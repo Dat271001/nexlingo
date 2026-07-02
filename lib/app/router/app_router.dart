@@ -53,10 +53,11 @@ GoRouter createAppRouter(AppDependencies dependencies) {
         path: AppRoutes.login,
         pageBuilder: (context, state) => _authTransitionPage(
           state: state,
-          direction: _AuthTransitionDirection.fromLeft,
+          motion: _AuthPageMotion.login,
           child: LoginPage(
             loginBloc: LoginBloc(login: dependencies.loginUseCase),
-            onRegisterPressed: () => context.go(AppRoutes.register),
+            onRegisterPressed: () =>
+                _switchAuthRoute(context, AppRoutes.register),
           ),
         ),
       ),
@@ -65,12 +66,12 @@ GoRouter createAppRouter(AppDependencies dependencies) {
         pageBuilder: (context, state) {
           return _authTransitionPage(
             state: state,
-            direction: _AuthTransitionDirection.fromRight,
+            motion: _AuthPageMotion.register,
             child: RegisterPage(
               registerBloc: RegisterBloc(
                 register: dependencies.registerUseCase,
               ),
-              onLoginPressed: () => context.go(AppRoutes.login),
+              onLoginPressed: () => _switchAuthRoute(context, AppRoutes.login),
               onChallengeCreated: (OtpChallenge challenge) {
                 context.go(
                   '${AppRoutes.verifyOtp}?challengeId=${challenge.challengeId}',
@@ -145,34 +146,71 @@ GoRouter createAppRouter(AppDependencies dependencies) {
   );
 }
 
-enum _AuthTransitionDirection { fromLeft, fromRight }
+const Duration _authFormTransitionDuration = Duration(milliseconds: 320);
+const Duration _authContainerTransitionDuration = Duration(milliseconds: 380);
+const double _authIncomingSlideDistance = 0.06;
+const double _authOutgoingSlideDistance = 0.025;
+
+enum _AuthPageMotion { login, register }
+
+bool _authRouteSwitchInProgress = false;
+
+void _switchAuthRoute(BuildContext context, String location) {
+  if (_authRouteSwitchInProgress) {
+    return;
+  }
+  FocusManager.instance.primaryFocus?.unfocus();
+  _authRouteSwitchInProgress = true;
+  context.go(location);
+  Future<void>.delayed(_authContainerTransitionDuration, () {
+    _authRouteSwitchInProgress = false;
+  });
+}
 
 CustomTransitionPage<void> _authTransitionPage({
   required GoRouterState state,
   required Widget child,
-  required _AuthTransitionDirection direction,
+  required _AuthPageMotion motion,
 }) {
-  final beginOffset = switch (direction) {
-    _AuthTransitionDirection.fromLeft => const Offset(-0.08, 0),
-    _AuthTransitionDirection.fromRight => const Offset(0.08, 0),
+  final incomingOffset = switch (motion) {
+    _AuthPageMotion.login => const Offset(-_authIncomingSlideDistance, 0),
+    _AuthPageMotion.register => const Offset(_authIncomingSlideDistance, 0),
+  };
+  final outgoingOffset = switch (motion) {
+    _AuthPageMotion.login => const Offset(-_authOutgoingSlideDistance, 0),
+    _AuthPageMotion.register => const Offset(_authOutgoingSlideDistance, 0),
   };
   return CustomTransitionPage<void>(
     key: state.pageKey,
-    transitionDuration: const Duration(milliseconds: 320),
-    reverseTransitionDuration: const Duration(milliseconds: 240),
+    transitionDuration: _authFormTransitionDuration,
+    reverseTransitionDuration: const Duration(milliseconds: 280),
     child: child,
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
-      final curvedAnimation = animation.drive(
+      final disableAnimations =
+          MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+      final incomingAnimation = animation.drive(
         CurveTween(curve: Curves.easeOutCubic),
       );
+      if (disableAnimations) {
+        return FadeTransition(opacity: incomingAnimation, child: child);
+      }
+      final outgoingAnimation = secondaryAnimation.drive(
+        CurveTween(curve: Curves.easeInOutCubic),
+      );
       return FadeTransition(
-        opacity: curvedAnimation,
+        opacity: incomingAnimation,
         child: SlideTransition(
           position: Tween<Offset>(
-            begin: beginOffset,
+            begin: incomingOffset,
             end: Offset.zero,
-          ).animate(curvedAnimation),
-          child: child,
+          ).animate(incomingAnimation),
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: Offset.zero,
+              end: outgoingOffset,
+            ).animate(outgoingAnimation),
+            child: child,
+          ),
         ),
       );
     },
