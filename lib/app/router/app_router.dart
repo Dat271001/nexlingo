@@ -51,24 +51,32 @@ GoRouter createAppRouter(AppDependencies dependencies) {
       ),
       GoRoute(
         path: AppRoutes.login,
-        builder: (context, state) {
-          return LoginPage(
+        pageBuilder: (context, state) => _authTransitionPage(
+          state: state,
+          direction: _AuthTransitionDirection.fromLeft,
+          child: LoginPage(
             loginBloc: LoginBloc(login: dependencies.loginUseCase),
             onRegisterPressed: () => context.go(AppRoutes.register),
-          );
-        },
+          ),
+        ),
       ),
       GoRoute(
         path: AppRoutes.register,
-        builder: (context, state) {
-          return RegisterPage(
-            registerBloc: RegisterBloc(register: dependencies.registerUseCase),
-            onLoginPressed: () => context.go(AppRoutes.login),
-            onChallengeCreated: (OtpChallenge challenge) {
-              context.go(
-                '${AppRoutes.verifyOtp}?challengeId=${challenge.challengeId}',
-              );
-            },
+        pageBuilder: (context, state) {
+          return _authTransitionPage(
+            state: state,
+            direction: _AuthTransitionDirection.fromRight,
+            child: RegisterPage(
+              registerBloc: RegisterBloc(
+                register: dependencies.registerUseCase,
+              ),
+              onLoginPressed: () => context.go(AppRoutes.login),
+              onChallengeCreated: (OtpChallenge challenge) {
+                context.go(
+                  '${AppRoutes.verifyOtp}?challengeId=${challenge.challengeId}',
+                );
+              },
+            ),
           );
         },
       ),
@@ -134,6 +142,40 @@ GoRouter createAppRouter(AppDependencies dependencies) {
         ],
       ),
     ],
+  );
+}
+
+enum _AuthTransitionDirection { fromLeft, fromRight }
+
+CustomTransitionPage<void> _authTransitionPage({
+  required GoRouterState state,
+  required Widget child,
+  required _AuthTransitionDirection direction,
+}) {
+  final beginOffset = switch (direction) {
+    _AuthTransitionDirection.fromLeft => const Offset(-0.08, 0),
+    _AuthTransitionDirection.fromRight => const Offset(0.08, 0),
+  };
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    transitionDuration: const Duration(milliseconds: 320),
+    reverseTransitionDuration: const Duration(milliseconds: 240),
+    child: child,
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final curvedAnimation = animation.drive(
+        CurveTween(curve: Curves.easeOutCubic),
+      );
+      return FadeTransition(
+        opacity: curvedAnimation,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: beginOffset,
+            end: Offset.zero,
+          ).animate(curvedAnimation),
+          child: child,
+        ),
+      );
+    },
   );
 }
 
