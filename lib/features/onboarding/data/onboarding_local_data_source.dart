@@ -23,7 +23,6 @@ final class SharedPreferencesOnboardingLocalDataSource
   @override
   Future<void> resetOnboardingCompleted() async {
     await _preferences.remove(StorageKeys.onboardingCompleted);
-
   }
 
   @override
