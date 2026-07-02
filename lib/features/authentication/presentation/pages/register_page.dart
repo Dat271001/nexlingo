@@ -126,12 +126,12 @@ final class _RegisterPageState extends State<RegisterPage>
                 context,
               ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700),
             ),
-            const SizedBox(height: AppSpacing.space2),
+            const SizedBox(height: AppSpacing.space1),
             Text(
               l10n.registerFormDescription,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
-            const SizedBox(height: AppSpacing.space6),
+            const SizedBox(height: AppSpacing.space4),
             AuthTextField(
               fieldKey: const Key('registerFullNameField'),
               controller: _nameController,
@@ -141,7 +141,7 @@ final class _RegisterPageState extends State<RegisterPage>
               textInputAction: TextInputAction.next,
               errorText: nameError,
             ),
-            const SizedBox(height: AppSpacing.space4),
+            const SizedBox(height: AppSpacing.space3),
             AuthTextField(
               fieldKey: const Key('registerEmailField'),
               controller: _emailController,
@@ -152,7 +152,7 @@ final class _RegisterPageState extends State<RegisterPage>
               textInputAction: TextInputAction.next,
               errorText: emailError,
             ),
-            const SizedBox(height: AppSpacing.space4),
+            const SizedBox(height: AppSpacing.space3),
             AuthTextField(
               fieldKey: const Key('registerPasswordField'),
               controller: _passwordController,
@@ -177,7 +177,7 @@ final class _RegisterPageState extends State<RegisterPage>
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.space4),
+            const SizedBox(height: AppSpacing.space3),
             AuthTextField(
               fieldKey: const Key('registerConfirmPasswordField'),
               controller: _confirmController,
@@ -217,13 +217,13 @@ final class _RegisterPageState extends State<RegisterPage>
                 controlAffinity: ListTileControlAffinity.leading,
               ),
             ),
-            const SizedBox(height: AppSpacing.space2),
+            const SizedBox(height: AppSpacing.space1),
             AuthPrimaryButton(
               label: l10n.registerButton,
               isLoading: state.status == RegisterStatus.loading,
               onPressed: () => _submit(context),
             ),
-            const SizedBox(height: AppSpacing.space5),
+            const SizedBox(height: AppSpacing.space3),
             AuthNavigationPrompt(
               prompt: l10n.alreadyHaveAccountPrompt,
               actionLabel: l10n.loginButton,

@@ -118,12 +118,12 @@ final class _LoginForm extends StatelessWidget {
                 context,
               ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700),
             ),
-            const SizedBox(height: AppSpacing.space2),
+            const SizedBox(height: AppSpacing.space1),
             Text(
               l10n.loginFormDescription,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
-            const SizedBox(height: AppSpacing.space6),
+            const SizedBox(height: AppSpacing.space4),
             AuthTextField(
               fieldKey: const Key('loginEmailField'),
               controller: emailController,
@@ -134,7 +134,7 @@ final class _LoginForm extends StatelessWidget {
               textInputAction: TextInputAction.next,
               errorText: emailError == null ? null : l10n.invalidEmail,
             ),
-            const SizedBox(height: AppSpacing.space4),
+            const SizedBox(height: AppSpacing.space3),
             AuthTextField(
               fieldKey: const Key('loginPasswordField'),
               controller: passwordController,
@@ -175,14 +175,14 @@ final class _LoginForm extends StatelessWidget {
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),
-            const SizedBox(height: AppSpacing.space2),
+            const SizedBox(height: AppSpacing.space1),
             AuthPrimaryButton(
               buttonKey: const Key('loginSubmitButton'),
               label: l10n.loginButton,
               isLoading: state.status == LoginStatus.loading,
               onPressed: () => _submit(context),
             ),
-            const SizedBox(height: AppSpacing.space5),
+            const SizedBox(height: AppSpacing.space3),
             AuthNavigationPrompt(
               prompt: l10n.dontHaveAccountPrompt,
               actionLabel: l10n.createAccountPrompt,

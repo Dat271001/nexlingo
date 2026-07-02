@@ -50,8 +50,8 @@ final class AuthCard extends StatelessWidget {
                 ? AppSpacing.space5
                 : AppSpacing.space6;
             final verticalPadding = isShort
-                ? AppSpacing.space6
-                : AppSpacing.space8;
+                ? AppSpacing.space4
+                : AppSpacing.space5;
             return SingleChildScrollView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: EdgeInsets.fromLTRB(

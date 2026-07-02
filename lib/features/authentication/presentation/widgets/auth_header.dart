@@ -31,9 +31,9 @@ final class AuthHeader extends StatelessWidget {
           ),
         );
       },
-      child: Column(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
           DecoratedBox(
             decoration: BoxDecoration(
@@ -41,24 +41,36 @@ final class AuthHeader extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppRadius.large),
             ),
             child: SizedBox.square(
-              dimension: 56,
-              child: Icon(icon, color: AppColors.onPrimary, size: 32),
+              dimension: 48,
+              child: Icon(icon, color: AppColors.onPrimary, size: 28),
             ),
           ),
-          const SizedBox(height: AppSpacing.space4),
-          Text(
-            title,
-            style: textTheme.displaySmall?.copyWith(
-              color: AppColors.onPrimary,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.4,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.space2),
-          Text(
-            subtitle,
-            style: textTheme.bodyLarge?.copyWith(
-              color: AppColors.onPrimary.withValues(alpha: 0.82),
+          const SizedBox(width: AppSpacing.space4),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.titleLarge?.copyWith(
+                    color: AppColors.onPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.space1),
+                Text(
+                  subtitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: AppColors.onPrimary.withValues(alpha: 0.84),
+                    height: 1.25,
+                  ),
+                ),
+              ],
             ),
           ),
         ],

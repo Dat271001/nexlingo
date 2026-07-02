@@ -40,8 +40,9 @@ final class AuthBackground extends StatelessWidget {
                   final height = constraints.maxHeight;
                   final width = constraints.maxWidth;
                   final isShort = height < 620;
-                  final headerHeight = isShort ? height * 0.26 : height * 0.32;
-                  final cardTop = headerHeight.clamp(124.0, 320.0).toDouble();
+                  final cardTop = (isShort ? height * 0.16 : height * 0.18)
+                      .clamp(100.0, 144.0)
+                      .toDouble();
                   final horizontalPadding = width < 360
                       ? AppSpacing.space5
                       : AppSpacing.space6;
@@ -52,7 +53,7 @@ final class AuthBackground extends StatelessWidget {
                         Positioned(
                           left: horizontalPadding,
                           right: horizontalPadding,
-                          top: isShort ? AppSpacing.space4 : AppSpacing.space8,
+                          top: isShort ? AppSpacing.space3 : AppSpacing.space6,
                           child: AuthHeader(
                             title: headerTitle,
                             subtitle: headerSubtitle,
