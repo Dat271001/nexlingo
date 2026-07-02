@@ -13,6 +13,7 @@ final class AuthBackground extends StatelessWidget {
     required this.headerAnimation,
     required this.cardAnimation,
     required this.child,
+    this.compact = false,
     super.key,
   });
 
@@ -22,6 +23,7 @@ final class AuthBackground extends StatelessWidget {
   final Animation<double> headerAnimation;
   final Animation<double> cardAnimation;
   final Widget child;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -40,9 +42,7 @@ final class AuthBackground extends StatelessWidget {
                   final height = constraints.maxHeight;
                   final width = constraints.maxWidth;
                   final isShort = height < 620;
-                  final cardTop = (isShort ? height * 0.16 : height * 0.18)
-                      .clamp(100.0, 144.0)
-                      .toDouble();
+                  final cardTop = _cardTop(height, isShort);
                   final horizontalPadding = width < 360
                       ? AppSpacing.space5
                       : AppSpacing.space6;
@@ -53,12 +53,13 @@ final class AuthBackground extends StatelessWidget {
                         Positioned(
                           left: horizontalPadding,
                           right: horizontalPadding,
-                          top: isShort ? AppSpacing.space3 : AppSpacing.space6,
+                          top: _headerTop(isShort),
                           child: AuthHeader(
                             title: headerTitle,
                             subtitle: headerSubtitle,
                             icon: headerIcon,
                             animation: headerAnimation,
+                            compact: compact,
                           ),
                         ),
                         Positioned.fill(
@@ -66,6 +67,7 @@ final class AuthBackground extends StatelessWidget {
                           child: AuthCard(
                             animation: cardAnimation,
                             bottomInset: mediaQuery.viewInsets.bottom,
+                            compact: compact,
                             child: child,
                           ),
                         ),
@@ -79,6 +81,23 @@ final class AuthBackground extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  double _cardTop(double height, bool isShort) {
+    if (compact) {
+      return (isShort ? height * 0.16 : height * 0.18)
+          .clamp(100.0, 144.0)
+          .toDouble();
+    }
+    final headerHeight = isShort ? height * 0.26 : height * 0.32;
+    return headerHeight.clamp(124.0, 320.0).toDouble();
+  }
+
+  double _headerTop(bool isShort) {
+    if (compact) {
+      return isShort ? AppSpacing.space3 : AppSpacing.space6;
+    }
+    return isShort ? AppSpacing.space4 : AppSpacing.space8;
   }
 }
 

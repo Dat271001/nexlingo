@@ -9,6 +9,7 @@ final class AuthHeader extends StatelessWidget {
     required this.subtitle,
     required this.icon,
     required this.animation,
+    this.compact = false,
     super.key,
   });
 
@@ -16,6 +17,7 @@ final class AuthHeader extends StatelessWidget {
   final String subtitle;
   final IconData icon;
   final Animation<double> animation;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -31,50 +33,131 @@ final class AuthHeader extends StatelessWidget {
           ),
         );
       },
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: <Widget>[
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: AppColors.onPrimary.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(AppRadius.large),
+      child: compact
+          ? _CompactHeader(
+              title: title,
+              subtitle: subtitle,
+              icon: icon,
+              textTheme: textTheme,
+            )
+          : _RegularHeader(
+              title: title,
+              subtitle: subtitle,
+              icon: icon,
+              textTheme: textTheme,
             ),
-            child: SizedBox.square(
-              dimension: 48,
-              child: Icon(icon, color: AppColors.onPrimary, size: 28),
-            ),
+    );
+  }
+}
+
+final class _RegularHeader extends StatelessWidget {
+  const _RegularHeader({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.textTheme,
+  });
+
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final TextTheme textTheme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: AppColors.onPrimary.withValues(alpha: 0.16),
+            borderRadius: BorderRadius.circular(AppRadius.large),
           ),
-          const SizedBox(width: AppSpacing.space4),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.titleLarge?.copyWith(
-                    color: AppColors.onPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.space1),
-                Text(
-                  subtitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: AppColors.onPrimary.withValues(alpha: 0.84),
-                    height: 1.25,
-                  ),
-                ),
-              ],
-            ),
+          child: SizedBox.square(
+            dimension: 56,
+            child: Icon(icon, color: AppColors.onPrimary, size: 32),
           ),
-        ],
-      ),
+        ),
+        const SizedBox(height: AppSpacing.space4),
+        Text(
+          title,
+          style: textTheme.displaySmall?.copyWith(
+            color: AppColors.onPrimary,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.4,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.space2),
+        Text(
+          subtitle,
+          style: textTheme.bodyLarge?.copyWith(
+            color: AppColors.onPrimary.withValues(alpha: 0.82),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+final class _CompactHeader extends StatelessWidget {
+  const _CompactHeader({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.textTheme,
+  });
+
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final TextTheme textTheme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: <Widget>[
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: AppColors.onPrimary.withValues(alpha: 0.16),
+            borderRadius: BorderRadius.circular(AppRadius.large),
+          ),
+          child: SizedBox.square(
+            dimension: 48,
+            child: Icon(icon, color: AppColors.onPrimary, size: 28),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.space4),
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.titleLarge?.copyWith(
+                  color: AppColors.onPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.space1),
+              Text(
+                subtitle,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: AppColors.onPrimary.withValues(alpha: 0.84),
+                  height: 1.25,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

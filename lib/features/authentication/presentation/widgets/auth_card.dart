@@ -8,12 +8,14 @@ final class AuthCard extends StatelessWidget {
     required this.animation,
     required this.child,
     required this.bottomInset,
+    this.compact = false,
     super.key,
   });
 
   final Animation<double> animation;
   final Widget child;
   final double bottomInset;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -49,9 +51,13 @@ final class AuthCard extends StatelessWidget {
             final horizontalPadding = width < 360
                 ? AppSpacing.space5
                 : AppSpacing.space6;
-            final verticalPadding = isShort
-                ? AppSpacing.space4
-                : AppSpacing.space5;
+            final verticalPadding = compact
+                ? isShort
+                      ? AppSpacing.space4
+                      : AppSpacing.space5
+                : isShort
+                ? AppSpacing.space6
+                : AppSpacing.space8;
             return SingleChildScrollView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: EdgeInsets.fromLTRB(

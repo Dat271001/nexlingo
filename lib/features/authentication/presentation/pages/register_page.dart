@@ -88,6 +88,7 @@ final class _RegisterPageState extends State<RegisterPage>
           headerIcon: Icons.school_outlined,
           headerAnimation: _headerAnimation,
           cardAnimation: _cardAnimation,
+          compact: true,
           child: _form(context),
         ),
       ),
