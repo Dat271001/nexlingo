@@ -1,4 +1,4 @@
-package com.example.nexlingo
+package app.nexlingo
 
 import io.flutter.embedding.android.FlutterActivity
 

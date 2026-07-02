@@ -1,0 +1,4 @@
+storeFile=../release/nexlingo-upload-key.jks
+storePassword=replace-with-ci-secret
+keyAlias=nexlingo
+keyPassword=replace-with-ci-secret
