@@ -1,0 +1,66 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:nexlingo/app/app_config.dart';
+import 'package:nexlingo/app/app_dependencies.dart';
+import 'package:nexlingo/app/router/app_router.dart';
+import 'package:nexlingo/core/localization/locale_cubit.dart';
+import 'package:nexlingo/core/localization/locale_state.dart';
+import 'package:nexlingo/core/theme/theme_cubit.dart';
+import 'package:nexlingo/core/theme/theme_state.dart';
+import 'package:nexlingo/design_system/theme/app_theme.dart';
+import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
+import 'package:nexlingo/l10n/generated/app_localizations.dart';
+
+final class NexlingoApp extends StatefulWidget {
+  const NexlingoApp({
+    required this.config,
+    required this.dependencies,
+    super.key,
+  });
+
+  final AppConfig config;
+  final AppDependencies dependencies;
+
+  @override
+  State<NexlingoApp> createState() => _NexlingoAppState();
+}
+
+final class _NexlingoAppState extends State<NexlingoApp> {
+  late final RouterConfig<Object> _router;
+
+  @override
+  void initState() {
+    super.initState();
+    _router = createAppRouter(widget.dependencies);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiBlocProvider(
+      providers: <BlocProvider<dynamic>>[
+        BlocProvider<SessionBloc>.value(value: widget.dependencies.sessionBloc),
+        BlocProvider<ThemeCubit>.value(value: widget.dependencies.themeCubit),
+        BlocProvider<LocaleCubit>.value(value: widget.dependencies.localeCubit),
+      ],
+      child: BlocBuilder<ThemeCubit, ThemeState>(
+        builder: (context, themeState) {
+          return BlocBuilder<LocaleCubit, LocaleState>(
+            builder: (context, localeState) {
+              return MaterialApp.router(
+                title: 'Nexlingo',
+                debugShowCheckedModeBanner: false,
+                routerConfig: _router,
+                theme: AppTheme.light(),
+                darkTheme: AppTheme.dark(),
+                themeMode: themeState.themeMode,
+                locale: localeState.locale,
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}

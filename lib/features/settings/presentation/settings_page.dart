@@ -1,0 +1,92 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:nexlingo/core/localization/locale_cubit.dart';
+import 'package:nexlingo/core/localization/locale_state.dart';
+import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/core/theme/theme_cubit.dart';
+import 'package:nexlingo/core/theme/theme_state.dart';
+import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
+import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
+import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
+
+final class SettingsPage extends StatelessWidget {
+  const SettingsPage({required this.logoutUseCase, super.key});
+
+  final LogoutUseCase logoutUseCase;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.settingsTitle)),
+      body: ListView(
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        children: <Widget>[
+          BlocBuilder<ThemeCubit, ThemeState>(
+            builder: (context, state) {
+              return SegmentedButton<ThemeMode>(
+                segments: <ButtonSegment<ThemeMode>>[
+                  ButtonSegment<ThemeMode>(
+                    value: ThemeMode.system,
+                    label: Text(l10n.themeSystem),
+                  ),
+                  ButtonSegment<ThemeMode>(
+                    value: ThemeMode.light,
+                    label: Text(l10n.themeLight),
+                  ),
+                  ButtonSegment<ThemeMode>(
+                    value: ThemeMode.dark,
+                    label: Text(l10n.themeDark),
+                  ),
+                ],
+                selected: <ThemeMode>{state.themeMode},
+                onSelectionChanged: (selection) {
+                  context.read<ThemeCubit>().setThemeMode(selection.first);
+                },
+              );
+            },
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          BlocBuilder<LocaleCubit, LocaleState>(
+            builder: (context, state) {
+              final selected = state.locale?.languageCode ?? 'system';
+              return SegmentedButton<String>(
+                segments: <ButtonSegment<String>>[
+                  ButtonSegment<String>(
+                    value: 'system',
+                    label: Text(l10n.languageSystem),
+                  ),
+                  ButtonSegment<String>(
+                    value: 'en',
+                    label: Text(l10n.languageEnglish),
+                  ),
+                  ButtonSegment<String>(
+                    value: 'vi',
+                    label: Text(l10n.languageVietnamese),
+                  ),
+                ],
+                selected: <String>{selected},
+                onSelectionChanged: (selection) {
+                  final value = selection.first;
+                  if (value == 'system') {
+                    context.read<LocaleCubit>().useSystemLocale();
+                    return;
+                  }
+                  context.read<LocaleCubit>().setLocale(Locale(value));
+                },
+              );
+            },
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          OutlinedButton(
+            onPressed: () {
+              context.read<SessionBloc>().add(const SessionLogoutRequested());
+            },
+            child: Text(l10n.logoutButton),
+          ),
+        ],
+      ),
+    );
+  }
+}

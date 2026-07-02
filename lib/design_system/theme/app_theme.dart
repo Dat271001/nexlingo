@@ -1,0 +1,145 @@
+import 'package:flutter/material.dart';
+import 'package:nexlingo/design_system/foundations/app_color_scheme.dart';
+import 'package:nexlingo/design_system/foundations/app_colors.dart';
+import 'package:nexlingo/design_system/foundations/app_radius.dart';
+import 'package:nexlingo/design_system/foundations/app_typography.dart';
+import 'package:nexlingo/shared/system_ui/system_ui.dart';
+
+abstract final class AppTheme {
+  static ThemeData light() {
+    final appColors = AppColorScheme.light();
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: AppColors.primary,
+          brightness: Brightness.light,
+          error: AppColors.error,
+        ).copyWith(
+          primary: AppColors.primary,
+          onPrimary: AppColors.onPrimary,
+          primaryContainer: AppColors.primaryLight,
+          onPrimaryContainer: AppColors.onPrimaryContainer,
+          secondary: AppColors.secondary,
+          onSecondary: AppColors.onSecondary,
+          secondaryContainer: AppColors.secondaryLight,
+          onSecondaryContainer: AppColors.secondaryDark,
+          error: AppColors.error,
+          onError: AppColors.neutral0,
+          errorContainer: AppColors.errorBackground,
+          onErrorContainer: AppColors.error,
+          surface: AppColors.surface,
+          onSurface: AppColors.textPrimary,
+          outline: AppColors.neutral300,
+          outlineVariant: AppColors.neutral200,
+        );
+    return _buildTheme(
+      scheme: scheme,
+      appColors: appColors,
+      scaffoldBackgroundColor: appColors.background,
+    );
+  }
+
+  static ThemeData dark() {
+    final appColors = AppColorScheme.dark();
+    final scheme = ColorScheme.fromSeed(
+      seedColor: AppColors.primary,
+      brightness: Brightness.dark,
+      error: const Color(0xFFFCA5A5),
+    );
+    return _buildTheme(
+      scheme: scheme,
+      appColors: appColors,
+      scaffoldBackgroundColor: appColors.background,
+    );
+  }
+
+  static ThemeData _buildTheme({
+    required ColorScheme scheme,
+    required AppColorScheme appColors,
+    required Color scaffoldBackgroundColor,
+  }) {
+    final textTheme = AppTypography.textTheme(appColors);
+    return ThemeData(
+      colorScheme: scheme,
+      useMaterial3: true,
+      scaffoldBackgroundColor: scaffoldBackgroundColor,
+      textTheme: textTheme,
+      primaryTextTheme: textTheme,
+      extensions: <ThemeExtension<dynamic>>[appColors],
+      appBarTheme: AppBarTheme(
+        centerTitle: false,
+        backgroundColor: scaffoldBackgroundColor,
+        foregroundColor: appColors.title,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        systemOverlayStyle: AppSystemUiOverlay.statusBar(
+          style: StatusBarStyle.auto,
+          backgroundColor: scaffoldBackgroundColor,
+        ),
+        titleTextStyle: textTheme.titleLarge,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: appColors.surface,
+        labelStyle: textTheme.bodyMedium?.copyWith(color: appColors.muted),
+        floatingLabelStyle: textTheme.labelLarge?.copyWith(
+          color: scheme.primary,
+        ),
+        hintStyle: textTheme.bodyMedium?.copyWith(color: appColors.muted),
+        errorStyle: textTheme.bodySmall?.copyWith(color: scheme.error),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 16,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.medium),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.medium),
+          borderSide: BorderSide(color: appColors.outline),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.medium),
+          borderSide: BorderSide(color: scheme.primary, width: 1.5),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.medium),
+          borderSide: BorderSide(color: scheme.error),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.medium),
+          borderSide: BorderSide(color: scheme.error, width: 1.5),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: scheme.primary,
+          foregroundColor: scheme.onPrimary,
+          disabledBackgroundColor: AppColors.disabledBackground,
+          disabledForegroundColor: AppColors.disabledText,
+          textStyle: textTheme.labelLarge,
+          minimumSize: const Size.fromHeight(52),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.large),
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: appColors.link,
+          textStyle: textTheme.labelLarge,
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        labelTextStyle: WidgetStatePropertyAll<TextStyle?>(
+          textTheme.labelMedium,
+        ),
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        selectedLabelTextStyle: textTheme.labelMedium?.copyWith(
+          color: scheme.primary,
+        ),
+        unselectedLabelTextStyle: textTheme.labelMedium,
+      ),
+    );
+  }
+}

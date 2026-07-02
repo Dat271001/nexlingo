@@ -1,0 +1,263 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:nexlingo/app/app_dependencies.dart';
+import 'package:nexlingo/app/router/router_refresh_notifier.dart';
+import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/features/authentication/domain/entities/otp_challenge.dart';
+import 'package:nexlingo/features/authentication/presentation/bloc/login/login_bloc.dart';
+import 'package:nexlingo/features/authentication/presentation/bloc/otp_verification/otp_verification_bloc.dart';
+import 'package:nexlingo/features/authentication/presentation/bloc/register/register_bloc.dart';
+import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
+import 'package:nexlingo/features/authentication/presentation/pages/login_page.dart';
+import 'package:nexlingo/features/authentication/presentation/pages/otp_verification_page.dart';
+import 'package:nexlingo/features/authentication/presentation/pages/register_page.dart';
+import 'package:nexlingo/features/home/presentation/home_page.dart';
+import 'package:nexlingo/features/learning/presentation/learning_page.dart';
+import 'package:nexlingo/features/onboarding/presentation/onboarding_page.dart';
+import 'package:nexlingo/features/practice/presentation/practice_page.dart';
+import 'package:nexlingo/features/profile/presentation/profile_page.dart';
+import 'package:nexlingo/features/settings/presentation/settings_page.dart';
+import 'package:nexlingo/shared/system_ui/system_ui.dart';
+import 'package:nexlingo/shared/widgets/app_empty_state.dart';
+
+abstract final class AppRoutes {
+  static const String splash = '/splash';
+  static const String onboarding = '/onboarding';
+  static const String login = '/login';
+  static const String register = '/register';
+  static const String verifyOtp = '/verify-otp';
+  static const String home = '/home';
+  static const String learning = '/learning';
+  static const String practice = '/practice';
+  static const String profile = '/profile';
+  static const String settings = '/settings';
+}
+
+GoRouter createAppRouter(AppDependencies dependencies) {
+  return GoRouter(
+    initialLocation: AppRoutes.splash,
+    refreshListenable: RouterRefreshNotifier(dependencies.sessionBloc.stream),
+    redirect: (context, state) =>
+        _redirect(dependencies.sessionBloc.state, state.uri.path),
+    errorBuilder: (context, state) => const NotFoundPage(),
+    routes: <RouteBase>[
+      GoRoute(
+        path: AppRoutes.splash,
+        builder: (context, state) => const SplashPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.onboarding,
+        builder: (context, state) => const OnboardingPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.login,
+        builder: (context, state) {
+          return LoginPage(
+            loginBloc: LoginBloc(login: dependencies.loginUseCase),
+            onRegisterPressed: () => context.go(AppRoutes.register),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.register,
+        builder: (context, state) {
+          return RegisterPage(
+            registerBloc: RegisterBloc(register: dependencies.registerUseCase),
+            onLoginPressed: () => context.go(AppRoutes.login),
+            onChallengeCreated: (OtpChallenge challenge) {
+              context.go(
+                '${AppRoutes.verifyOtp}?challengeId=${challenge.challengeId}',
+              );
+            },
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.verifyOtp,
+        builder: (context, state) {
+          final challengeId = state.uri.queryParameters['challengeId'] ?? '';
+          return OtpVerificationPage(
+            otpVerificationBloc: OtpVerificationBloc(
+              challengeId: challengeId,
+              verifyOtp: dependencies.verifyOtpUseCase,
+              resendOtp: dependencies.resendOtpUseCase,
+            ),
+          );
+        },
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return AppShell(navigationShell: navigationShell);
+        },
+        branches: <StatefulShellBranch>[
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: AppRoutes.home,
+                builder: (context, state) => const HomePage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: AppRoutes.learning,
+                builder: (context, state) => const LearningPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: AppRoutes.practice,
+                builder: (context, state) => const PracticePage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: AppRoutes.profile,
+                builder: (context, state) => const ProfilePage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: AppRoutes.settings,
+                builder: (context, state) =>
+                    SettingsPage(logoutUseCase: dependencies.logoutUseCase),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
+String? _redirect(SessionState sessionState, String location) {
+  final isAuthRoute =
+      location == AppRoutes.login ||
+      location == AppRoutes.register ||
+      location == AppRoutes.verifyOtp;
+  final isSplash = location == AppRoutes.splash;
+  final isOnboarding = location == AppRoutes.onboarding;
+
+  return switch (sessionState) {
+    SessionInitial() ||
+    SessionRestoring() => isSplash ? null : AppRoutes.splash,
+    SessionOnboardingRequired() => isOnboarding ? null : AppRoutes.onboarding,
+    SessionUnauthenticated() => isAuthRoute ? null : AppRoutes.login,
+    SessionExpired() => location == AppRoutes.login ? null : AppRoutes.login,
+    SessionAuthenticated() =>
+      isAuthRoute || isSplash || isOnboarding ? AppRoutes.home : null,
+  };
+}
+
+final class SplashPage extends StatelessWidget {
+  const SplashPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return StatusBarRegion(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      child: const Scaffold(body: Center(child: CircularProgressIndicator())),
+    );
+  }
+}
+
+final class AppShell extends StatelessWidget {
+  const AppShell({required this.navigationShell, super.key});
+
+  final StatefulNavigationShell navigationShell;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final labels = <String>[
+      l10n.homeTab,
+      l10n.learningTab,
+      l10n.practiceTab,
+      l10n.profileTab,
+      l10n.settingsTab,
+    ];
+    final icons = <IconData>[
+      Icons.home_outlined,
+      Icons.school_outlined,
+      Icons.mic_outlined,
+      Icons.person_outline,
+      Icons.settings_outlined,
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= 600) {
+          return Scaffold(
+            body: Row(
+              children: <Widget>[
+                NavigationRail(
+                  selectedIndex: navigationShell.currentIndex,
+                  onDestinationSelected: _goBranch,
+                  labelType: NavigationRailLabelType.all,
+                  destinations: List<NavigationRailDestination>.generate(
+                    labels.length,
+                    (index) => NavigationRailDestination(
+                      icon: Icon(icons[index]),
+                      label: Text(labels[index]),
+                    ),
+                  ),
+                ),
+                const VerticalDivider(width: 1),
+                Expanded(child: navigationShell),
+              ],
+            ),
+          );
+        }
+        return Scaffold(
+          body: navigationShell,
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: navigationShell.currentIndex,
+            onDestinationSelected: _goBranch,
+            destinations: List<NavigationDestination>.generate(
+              labels.length,
+              (index) => NavigationDestination(
+                icon: Icon(icons[index]),
+                label: labels[index],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _goBranch(int index) {
+    navigationShell.goBranch(
+      index,
+      initialLocation: index == navigationShell.currentIndex,
+    );
+  }
+}
+
+final class NotFoundPage extends StatelessWidget {
+  const NotFoundPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.notFoundTitle)),
+      body: AppEmptyState(
+        icon: Icons.search_off_outlined,
+        title: l10n.notFoundTitle,
+        message: l10n.notFoundMessage,
+        action: FilledButton.icon(
+          onPressed: () => context.go(AppRoutes.home),
+          icon: const Icon(Icons.home_outlined),
+          label: Text(l10n.homeTab),
+        ),
+      ),
+    );
+  }
+}
