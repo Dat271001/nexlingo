@@ -929,6 +929,42 @@ void main() {
     expect(bloc.isClosed, isTrue);
   });
 
+  test('close does not cancel pending recorder start twice', () async {
+    final closeStarted = Completer<void>();
+    final playbackStopResult = Completer<Result<void>>();
+    final cancelRecordingResult = Completer<Result<void>>();
+    late final PronunciationPracticeBloc bloc;
+    late final Future<void> closeFuture;
+    recordingRepository.cancelRecordingResult = cancelRecordingResult;
+    recordingRepository.durationStreamFactory = () {
+      if (!closeStarted.isCompleted) {
+        playbackRepository.stopResults.add(playbackStopResult);
+        closeFuture = bloc.close();
+        closeStarted.complete();
+      }
+      return const Stream<Duration>.empty();
+    };
+    bloc = buildBloc();
+    await addAndWait(
+      bloc,
+      const LoadExercise('ex001'),
+      PronunciationPracticeStatus.ready,
+    );
+
+    bloc.add(const StartRecording());
+    await closeStarted.future;
+    await Future<void>.delayed(Duration.zero);
+    expect(recordingRepository.cancelCalls, 1);
+
+    playbackStopResult.complete(const Result<void>.success(null));
+    await Future<void>.delayed(Duration.zero);
+    expect(recordingRepository.cancelCalls, 1);
+
+    cancelRecordingResult.complete(const Result<void>.success(null));
+    await closeFuture;
+    expect(recordingRepository.cancelCalls, 1);
+  });
+
   test('close stops recorded preview and deletes its temporary file', () async {
     final bloc = buildBloc();
     await recordAudio(bloc);
@@ -1022,6 +1058,7 @@ final class FakeRecordingRepository implements AudioRecordingRepository {
   int cancelCalls = 0;
   Completer<Result<void>>? startRecordingResult;
   Completer<void>? startRecordingStarted;
+  Completer<Result<void>>? cancelRecordingResult;
   void Function()? onCancelRecording;
   Stream<double> Function()? amplitudeStreamFactory;
   Stream<Duration> Function()? durationStreamFactory;
@@ -1039,7 +1076,7 @@ final class FakeRecordingRepository implements AudioRecordingRepository {
   Future<Result<void>> cancelRecording() async {
     cancelCalls++;
     onCancelRecording?.call();
-    return const Result<void>.success(null);
+    return cancelRecordingResult?.future ?? const Result<void>.success(null);
   }
 
   @override
@@ -1063,6 +1100,7 @@ final class FakeRecordingRepository implements AudioRecordingRepository {
 
 final class FakePlaybackRepository implements AudioPlaybackRepository {
   int stopCalls = 0;
+  final List<Completer<Result<void>>> stopResults = <Completer<Result<void>>>[];
 
   @override
   Stream<PlaybackState> get playbackState =>
@@ -1087,6 +1125,9 @@ final class FakePlaybackRepository implements AudioPlaybackRepository {
   @override
   Future<Result<void>> stop() async {
     stopCalls++;
+    if (stopResults.isNotEmpty) {
+      return stopResults.removeAt(0).future;
+    }
     return const Result<void>.success(null);
   }
 }

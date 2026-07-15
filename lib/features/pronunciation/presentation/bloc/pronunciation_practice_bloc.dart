@@ -979,15 +979,15 @@ final class PronunciationPracticeBloc
   @override
   Future<void> close() async {
     _isClosing = true;
+    if (_recordingStartCompletion != null) {
+      _recordingStartCancelRequested = true;
+      await _runCleanup(_recordingRepository.cancelRecording);
+    }
     _cancelActiveUpload();
     await _cancelRecordingSubscriptions();
     await _playbackStateSubscription?.cancel();
     _playbackStateSubscription = null;
     await _runCleanup(_playbackRepository.stop);
-    if (_recordingStartCompletion != null) {
-      _recordingStartCancelRequested = true;
-      await _runCleanup(_recordingRepository.cancelRecording);
-    }
     await _recordingStartCompletion?.future;
     if (state.status == PronunciationPracticeStatus.recording) {
       await _runCleanup(_recordingRepository.cancelRecording);
