@@ -1,5 +1,6 @@
 import 'package:json_annotation/json_annotation.dart';
 import 'package:nexlingo/features/pronunciation/data/dto/assessment_model_dto.dart';
+import 'package:nexlingo/features/pronunciation/data/dto/probabilities_response_dto.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/assessment_result.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
 
@@ -13,6 +14,7 @@ final class AssessmentResponseDto {
     required this.score,
     required this.classification,
     required this.confidence,
+    required this.probabilities,
     required this.model,
     required this.createdAt,
   });
@@ -25,6 +27,7 @@ final class AssessmentResponseDto {
   final int score;
   final String classification;
   final double confidence;
+  final ProbabilitiesResponseDto probabilities;
   final AssessmentModelDto model;
   final String createdAt;
 
@@ -37,6 +40,7 @@ final class AssessmentResponseDto {
       score: score,
       classification: PronunciationClassification.fromString(classification),
       confidence: confidence,
+      probabilities: probabilities.toEntity(),
       model: model.toEntity(),
       createdAt: DateTime.parse(createdAt),
     );

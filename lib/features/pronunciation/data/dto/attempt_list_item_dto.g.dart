@@ -1,0 +1,37 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'attempt_list_item_dto.dart';
+
+// **************************************************************************
+// JsonSerializableGenerator
+// **************************************************************************
+
+AttemptListItemDto _$AttemptListItemDtoFromJson(Map<String, dynamic> json) =>
+    AttemptListItemDto(
+      attemptId: json['attemptId'] as String,
+      targetText: json['targetText'] as String,
+      status: json['status'] as String,
+      createdAt: json['createdAt'] as String,
+      exerciseId: json['exerciseId'] as String?,
+      score: (json['score'] as num?)?.toInt(),
+      classification: json['classification'] as String?,
+      confidence: (json['confidence'] as num?)?.toDouble(),
+      modelVersion: json['modelVersion'] as String?,
+      failureCode: json['failureCode'] as String?,
+      completedAt: json['completedAt'] as String?,
+    );
+
+Map<String, dynamic> _$AttemptListItemDtoToJson(AttemptListItemDto instance) =>
+    <String, dynamic>{
+      'attemptId': instance.attemptId,
+      'exerciseId': instance.exerciseId,
+      'targetText': instance.targetText,
+      'status': instance.status,
+      'score': instance.score,
+      'classification': instance.classification,
+      'confidence': instance.confidence,
+      'modelVersion': instance.modelVersion,
+      'failureCode': instance.failureCode,
+      'createdAt': instance.createdAt,
+      'completedAt': instance.completedAt,
+    };

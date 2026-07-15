@@ -14,6 +14,8 @@ AssessmentResponseDto _$AssessmentResponseDtoFromJson(
       score: (json['score'] as num).toInt(),
       classification: json['classification'] as String,
       confidence: (json['confidence'] as num).toDouble(),
+      probabilities: ProbabilitiesResponseDto.fromJson(
+          json['probabilities'] as Map<String, dynamic>),
       model: AssessmentModelDto.fromJson(json['model'] as Map<String, dynamic>),
       createdAt: json['createdAt'] as String,
     );
@@ -26,6 +28,7 @@ Map<String, dynamic> _$AssessmentResponseDtoToJson(
       'score': instance.score,
       'classification': instance.classification,
       'confidence': instance.confidence,
+      'probabilities': instance.probabilities,
       'model': instance.model,
       'createdAt': instance.createdAt,
     };

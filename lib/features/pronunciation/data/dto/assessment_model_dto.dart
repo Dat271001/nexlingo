@@ -8,6 +8,8 @@ final class AssessmentModelDto {
   const AssessmentModelDto({
     required this.name,
     required this.version,
+    required this.dataFreezeVersion,
+    required this.scoreMappingVersion,
   });
 
   factory AssessmentModelDto.fromJson(Map<String, dynamic> json) =>
@@ -15,6 +17,8 @@ final class AssessmentModelDto {
 
   final String name;
   final String version;
+  final String dataFreezeVersion;
+  final String scoreMappingVersion;
 
   Map<String, dynamic> toJson() => _$AssessmentModelDtoToJson(this);
 
@@ -22,6 +26,8 @@ final class AssessmentModelDto {
     return AssessmentModel(
       name: name,
       version: version,
+      dataFreezeVersion: dataFreezeVersion,
+      scoreMappingVersion: scoreMappingVersion,
     );
   }
 }

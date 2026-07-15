@@ -1,0 +1,46 @@
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_status.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
+
+final class PronunciationAttemptSummary {
+  const PronunciationAttemptSummary({
+    required this.attemptId,
+    required this.targetText,
+    required this.status,
+    required this.createdAt,
+    this.exerciseId,
+    this.score,
+    this.classification,
+    this.confidence,
+    this.modelVersion,
+    this.failureCode,
+    this.completedAt,
+  });
+
+  final String attemptId;
+  final String? exerciseId;
+  final String targetText;
+  final PronunciationAttemptStatus status;
+  final int? score;
+  final PronunciationClassification? classification;
+  final double? confidence;
+  final String? modelVersion;
+  final String? failureCode;
+  final DateTime createdAt;
+  final DateTime? completedAt;
+}
+
+final class PronunciationAttemptPage {
+  const PronunciationAttemptPage({
+    required this.items,
+    required this.page,
+    required this.pageSize,
+    required this.totalItems,
+    required this.totalPages,
+  });
+
+  final List<PronunciationAttemptSummary> items;
+  final int page;
+  final int pageSize;
+  final int totalItems;
+  final int totalPages;
+}
