@@ -7,12 +7,12 @@ part of 'exercise_dto.dart';
 // **************************************************************************
 
 ExerciseDto _$ExerciseDtoFromJson(Map<String, dynamic> json) => ExerciseDto(
-      id: json['id'] as String,
-      targetText: json['targetText'] as String,
-      translation: json['translation'] as String?,
-      difficulty: json['difficulty'] as String?,
-      referenceAudioUrl: json['referenceAudioUrl'] as String?,
-    );
+  id: json['id'] as String,
+  targetText: json['targetText'] as String,
+  translation: json['translation'] as String?,
+  difficulty: json['difficulty'] as String?,
+  referenceAudioUrl: json['referenceAudioUrl'] as String?,
+);
 
 Map<String, dynamic> _$ExerciseDtoToJson(ExerciseDto instance) =>
     <String, dynamic>{

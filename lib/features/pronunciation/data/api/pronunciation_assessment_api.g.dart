@@ -47,11 +47,11 @@ class _PronunciationAssessmentApi implements PronunciationAssessmentApi {
     }
     final _options = _setStreamType<AssessmentResponseDto>(
       Options(
-        method: 'POST',
-        headers: _headers,
-        extra: _extra,
-        contentType: 'multipart/form-data',
-      )
+            method: 'POST',
+            headers: _headers,
+            extra: _extra,
+            contentType: 'multipart/form-data',
+          )
           .compose(
             _dio.options,
             '/api/v1/pronunciation/assess',
