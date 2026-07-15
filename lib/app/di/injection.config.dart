@@ -27,6 +27,7 @@ import 'package:nexlingo/core/network/interceptors/request_id_interceptor.dart'
 import 'package:nexlingo/core/network/interceptors/safe_logging_interceptor.dart'
     as _i414;
 import 'package:nexlingo/core/network/network_config.dart' as _i301;
+import 'package:nexlingo/core/storage/client_id_store.dart' as _i646;
 import 'package:nexlingo/features/pronunciation/data/api/pronunciation_assessment_api.dart'
     as _i633;
 import 'package:nexlingo/features/pronunciation/data/data_sources/exercise_local_data_source.dart'
@@ -82,6 +83,8 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i501.AudioPlayer>(() => pronunciationModule.audioPlayer);
     gh.lazySingleton<_i118.ExerciseLocalDataSource>(
         () => _i118.ExerciseLocalDataSource());
+    gh.lazySingleton<_i646.ClientIdStore>(
+        () => storageModule.clientIdStore(gh<_i558.FlutterSecureStorage>()));
     gh.lazySingleton<_i414.SafeLoggingInterceptor>(
         () => networkModule.safeLoggingInterceptor(gh<_i989.AppLogger>()));
     gh.lazySingleton<_i410.PronunciationExerciseRepository>(() =>

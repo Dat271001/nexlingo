@@ -3,4 +3,5 @@ abstract final class StorageKeys {
   static const String onboardingCompleted = 'onboarding.completed';
   static const String themeMode = 'settings.theme_mode';
   static const String localeCode = 'settings.locale_code';
+  static const String pronunciationClientId = 'pronunciation.client_id';
 }
