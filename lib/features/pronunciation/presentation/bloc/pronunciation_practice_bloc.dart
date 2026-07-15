@@ -323,10 +323,17 @@ final class PronunciationPracticeBloc
       ),
     );
 
+    final correlationTimestamp = DateTime.now().microsecondsSinceEpoch;
     final result = await _assessmentRepository.assessPronunciation(
-      targetText: exercise.targetText,
-      audio: recordedAudio,
-      onProgress: (progress) => add(_UpdateUploadProgress(progress)),
+      AssessmentSubmissionCommand(
+        targetText: exercise.targetText,
+        exerciseId: exercise.id,
+        audio: recordedAudio,
+        idempotencyKey: 'practice-idempotency-$correlationTimestamp',
+        clientId: 'practice-client-$correlationTimestamp',
+        requestId: 'practice-request-$correlationTimestamp',
+        onProgress: (progress) => add(_UpdateUploadProgress(progress)),
+      ),
     );
 
     result.fold(
