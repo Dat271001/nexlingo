@@ -902,6 +902,33 @@ void main() {
     expect(bloc.isClosed, isTrue);
   });
 
+  test('close during post-start cleanup does not emit recording', () async {
+    final closeStarted = Completer<void>();
+    late final PronunciationPracticeBloc bloc;
+    late final Future<void> closeFuture;
+    recordingRepository.durationStreamFactory = () {
+      if (!closeStarted.isCompleted) {
+        closeFuture = bloc.close();
+        closeStarted.complete();
+      }
+      return const Stream<Duration>.empty();
+    };
+    bloc = buildBloc();
+    await addAndWait(
+      bloc,
+      const LoadExercise('ex001'),
+      PronunciationPracticeStatus.ready,
+    );
+
+    bloc.add(const StartRecording());
+    await closeStarted.future;
+    await closeFuture;
+
+    expect(recordingRepository.cancelCalls, 1);
+    expect(bloc.state.status, isNot(PronunciationPracticeStatus.recording));
+    expect(bloc.isClosed, isTrue);
+  });
+
   test('close stops recorded preview and deletes its temporary file', () async {
     final bloc = buildBloc();
     await recordAudio(bloc);
@@ -996,13 +1023,17 @@ final class FakeRecordingRepository implements AudioRecordingRepository {
   Completer<Result<void>>? startRecordingResult;
   Completer<void>? startRecordingStarted;
   void Function()? onCancelRecording;
+  Stream<double> Function()? amplitudeStreamFactory;
+  Stream<Duration> Function()? durationStreamFactory;
   final List<String> deletedPaths = <String>[];
 
   @override
-  Stream<double> get amplitude => const Stream<double>.empty();
+  Stream<double> get amplitude =>
+      amplitudeStreamFactory?.call() ?? const Stream<double>.empty();
 
   @override
-  Stream<Duration> get recordingDuration => const Stream<Duration>.empty();
+  Stream<Duration> get recordingDuration =>
+      durationStreamFactory?.call() ?? const Stream<Duration>.empty();
 
   @override
   Future<Result<void>> cancelRecording() async {

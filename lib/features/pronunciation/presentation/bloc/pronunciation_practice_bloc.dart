@@ -362,6 +362,12 @@ final class PronunciationPracticeBloc
     }
 
     await _cancelRecordingSubscriptions();
+    if (_isClosingOrClosed) {
+      if (!_recordingStartCancelRequested) {
+        await _runCleanup(_recordingRepository.cancelRecording);
+      }
+      return;
+    }
     _recordingDurationSubscription = _recordingRepository.recordingDuration
         .listen((duration) {
           if (!isClosed) {
@@ -373,6 +379,13 @@ final class PronunciationPracticeBloc
         add(_UpdateAmplitude(amplitude));
       }
     });
+    if (_isClosingOrClosed) {
+      await _cancelRecordingSubscriptions();
+      if (!_recordingStartCancelRequested) {
+        await _runCleanup(_recordingRepository.cancelRecording);
+      }
+      return;
+    }
     emit(
       state.copyWith(
         status: PronunciationPracticeStatus.recording,
