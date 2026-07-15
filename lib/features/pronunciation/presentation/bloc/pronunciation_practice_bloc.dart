@@ -76,39 +76,35 @@ final class PronunciationPracticeBloc
     PronunciationPracticeEvent event,
     Emitter<PronunciationPracticeState> emit,
   ) async {
-    final completedUploadResult = event.completedUploadResult;
-    final completedOperationVersion = event.completedOperationVersion;
-    if (completedUploadResult != null && completedOperationVersion != null) {
-      await _onCompleteUpload(
-        completedOperationVersion,
-        completedUploadResult,
-        emit,
-      );
+    if (event case _CompleteUpload(:final operationVersion, :final result)) {
+      await _onCompleteUpload(operationVersion, result, emit);
       return;
     }
 
-    final recordingDuration = event.recordingDurationUpdate;
-    if (recordingDuration != null) {
+    if (event case _UpdateRecordingDuration(:final duration)) {
       if (state.status == PronunciationPracticeStatus.recording) {
-        emit(state.copyWith(recordingDuration: recordingDuration));
+        emit(state.copyWith(recordingDuration: duration));
       }
       return;
     }
 
-    final amplitude = event.amplitudeUpdate;
-    if (amplitude != null) {
+    if (event case _UpdateAmplitude(:final amplitude)) {
       if (state.status == PronunciationPracticeStatus.recording) {
         emit(state.copyWith(amplitude: amplitude));
       }
       return;
     }
 
-    final uploadProgress = event.uploadProgressUpdate;
-    if (uploadProgress != null) {
-      if (state.status == PronunciationPracticeStatus.uploading) {
+    if (event
+        case _UpdateUploadProgress(
+          :final operationVersion,
+          :final progress,
+        )) {
+      if (operationVersion == _operationVersion &&
+          state.status == PronunciationPracticeStatus.uploading) {
         emit(
           state.copyWith(
-            uploadProgress: uploadProgress.clamp(0.0, 1.0).toDouble(),
+            uploadProgress: progress.clamp(0.0, 1.0).toDouble(),
           ),
         );
       }
@@ -280,10 +276,21 @@ final class PronunciationPracticeBloc
   }
 
   Future<void> _onStartRecording(
-    Emitter<PronunciationPracticeState> emit,
-  ) async {
-    if (state.status != PronunciationPracticeStatus.ready &&
-        state.status != PronunciationPracticeStatus.recorded) {
+    Emitter<PronunciationPracticeState> emit, {
+    bool isRetake = false,
+  }) async {
+    final canStart = state.status == PronunciationPracticeStatus.ready ||
+        state.status == PronunciationPracticeStatus.recorded ||
+        (isRetake &&
+            switch (state.status) {
+              PronunciationPracticeStatus.recoverableError ||
+              PronunciationPracticeStatus.modelNotReady ||
+              PronunciationPracticeStatus.requestInProgress ||
+              PronunciationPracticeStatus.terminalError =>
+                true,
+              _ => false,
+            });
+    if (!canStart) {
       return;
     }
 
@@ -331,14 +338,14 @@ final class PronunciationPracticeBloc
         _recordingRepository.recordingDuration.listen(
       (duration) {
         if (!isClosed) {
-          add(PronunciationPracticeEvent.updateRecordingDuration(duration));
+          add(_UpdateRecordingDuration(duration));
         }
       },
     );
     _amplitudeSubscription = _recordingRepository.amplitude.listen(
       (amplitude) {
         if (!isClosed) {
-          add(PronunciationPracticeEvent.updateAmplitude(amplitude));
+          add(_UpdateAmplitude(amplitude));
         }
       },
     );
@@ -365,21 +372,15 @@ final class PronunciationPracticeBloc
     await _cancelRecordingSubscriptions();
     final result = await _recordingRepository.stopRecording();
     result.fold(
-      onSuccess: (recordedAudio) {
-        final session = PronunciationSubmissionSession(
+      onSuccess: (recordedAudio) => emit(
+        state.copyWith(
+          status: PronunciationPracticeStatus.recorded,
           recordedAudio: recordedAudio,
-          idempotencyKey: _idempotencyKeyFactory(),
-        );
-        emit(
-          state.copyWith(
-            status: PronunciationPracticeStatus.recorded,
-            recordedAudio: recordedAudio,
-            submissionSession: session,
-            clearFailure: true,
-            clearFailureDetails: true,
-          ),
-        );
-      },
+          clearFailure: true,
+          clearSubmissionSession: true,
+          clearFailureDetails: true,
+        ),
+      ),
       onFailure: (failure) => emit(
         state.copyWith(
           status: PronunciationPracticeStatus.recoverableError,
@@ -524,7 +525,7 @@ final class PronunciationPracticeBloc
         state.status == PronunciationPracticeStatus.uploading) {
       return;
     }
-    await _onStartRecording(emit);
+    await _onStartRecording(emit, isRetake: true);
   }
 
   void _onSubmitAssessment(Emitter<PronunciationPracticeState> emit) {
@@ -652,7 +653,7 @@ final class PronunciationPracticeBloc
         cancelToken: cancelToken,
         onProgress: (progress) {
           if (operationVersion == _operationVersion && !isClosed) {
-            add(PronunciationPracticeEvent.updateUploadProgress(progress));
+            add(_UpdateUploadProgress(operationVersion, progress));
           }
         },
       );
@@ -669,9 +670,7 @@ final class PronunciationPracticeBloc
     if (operationVersion != _operationVersion || isClosed) {
       return;
     }
-    add(
-      PronunciationPracticeEvent.completeUpload(operationVersion, result),
-    );
+    add(_CompleteUpload(operationVersion, result));
   }
 
   Future<void> _onCompleteUpload(
@@ -790,6 +789,32 @@ final class PronunciationPracticeBloc
     _playbackStateSubscription = null;
     await super.close();
   }
+}
+
+final class _UpdateRecordingDuration extends PronunciationPracticeEvent {
+  const _UpdateRecordingDuration(this.duration);
+
+  final Duration duration;
+}
+
+final class _UpdateAmplitude extends PronunciationPracticeEvent {
+  const _UpdateAmplitude(this.amplitude);
+
+  final double amplitude;
+}
+
+final class _UpdateUploadProgress extends PronunciationPracticeEvent {
+  const _UpdateUploadProgress(this.operationVersion, this.progress);
+
+  final int operationVersion;
+  final double progress;
+}
+
+final class _CompleteUpload extends PronunciationPracticeEvent {
+  const _CompleteUpload(this.operationVersion, this.result);
+
+  final int operationVersion;
+  final Result<AssessmentResult> result;
 }
 
 String _defaultIdempotencyKey() {

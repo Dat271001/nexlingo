@@ -90,7 +90,7 @@ void main() {
   });
 
   blocTest<PronunciationPracticeBloc, PronunciationPracticeState>(
-    'records, stores session with new idempotency key, uploads, deletes recording on success',
+    'records, creates a session on submit, uploads, and deletes on success',
     build: buildBloc,
     act: (bloc) async {
       bloc.add(const LoadExercise('ex001'));
@@ -114,11 +114,17 @@ void main() {
         'status',
         PronunciationPracticeStatus.recording,
       ),
-      isA<PronunciationPracticeState>().having(
-        (state) => state.status,
-        'status',
-        PronunciationPracticeStatus.recorded,
-      ),
+      isA<PronunciationPracticeState>()
+          .having(
+            (state) => state.status,
+            'status',
+            PronunciationPracticeStatus.recorded,
+          )
+          .having(
+            (state) => state.submissionSession,
+            'submission session',
+            isNull,
+          ),
       isA<PronunciationPracticeState>()
           .having(
             (state) => state.status,
@@ -142,6 +148,33 @@ void main() {
       expect(assessmentRepository.commands.single.clientId, 'client-1');
       expect(assessmentRepository.commands.single.requestId, 'req-1');
     },
+  );
+
+  blocTest<PronunciationPracticeBloc, PronunciationPracticeState>(
+    'recording without submission does not consume an idempotency key',
+    build: buildBloc,
+    act: (bloc) {
+      bloc.add(const LoadExercise('ex001'));
+      bloc.add(const StartRecording());
+      bloc.add(const StopRecording());
+    },
+    expect: () => <Matcher>[
+      _hasStatus(PronunciationPracticeStatus.loadingExercise),
+      _hasStatus(PronunciationPracticeStatus.ready),
+      _hasStatus(PronunciationPracticeStatus.recording),
+      isA<PronunciationPracticeState>()
+          .having(
+            (state) => state.status,
+            'status',
+            PronunciationPracticeStatus.recorded,
+          )
+          .having(
+            (state) => state.submissionSession,
+            'submission session',
+            isNull,
+          ),
+    ],
+    verify: (_) => expect(idempotencyKeyCount, 0),
   );
 
   blocTest<PronunciationPracticeBloc, PronunciationPracticeState>(
@@ -463,8 +496,79 @@ void main() {
     },
   );
 
+  test('queued stale upload progress does not update a retried upload',
+      () async {
+    assessmentRepository.handler =
+        (_) => Completer<Result<AssessmentResult>>().future;
+    final firstCommandReceived = Completer<AssessmentSubmissionCommand>();
+    assessmentRepository.nextCommand = firstCommandReceived;
+    final bloc = buildBloc();
+    addTearDown(bloc.close);
+    await recordAudio(bloc);
+    await addAndWait(
+      bloc,
+      const SubmitAssessment(),
+      PronunciationPracticeStatus.uploading,
+    );
+    final firstCommand = await firstCommandReceived.future;
+    final firstOperationVersion = bloc.state.operationVersion;
+    final staleProgress = firstCommand.onProgress!;
+    final retryStarted = bloc.stream.firstWhere(
+      (state) =>
+          state.status == PronunciationPracticeStatus.uploading &&
+          state.operationVersion > firstOperationVersion,
+    );
+
+    bloc.add(const CancelUpload());
+    bloc.add(const RetryUpload());
+    staleProgress(0.8);
+
+    await retryStarted;
+    await Future<void>.delayed(Duration.zero);
+    expect(bloc.state.uploadProgress, 0.0);
+  });
+
   blocTest<PronunciationPracticeBloc, PronunciationPracticeState>(
-    'retake deletes old recording and creates a new idempotency key',
+    'retake from MODEL_NOT_READY deletes the recording and starts again',
+    setUp: () {
+      assessmentRepository.handler = (_) async {
+        return Result<AssessmentResult>.failure(
+          _pronunciationFailure(
+            code: 'MODEL_NOT_READY',
+            retryable: true,
+          ),
+        );
+      };
+    },
+    build: buildBloc,
+    act: (bloc) async {
+      await recordAudio(bloc);
+      await addAndWait(
+        bloc,
+        const SubmitAssessment(),
+        PronunciationPracticeStatus.modelNotReady,
+      );
+      bloc.add(const RetakeRecording());
+    },
+    expect: () => <Matcher>[
+      _hasStatus(PronunciationPracticeStatus.loadingExercise),
+      _hasStatus(PronunciationPracticeStatus.ready),
+      _hasStatus(PronunciationPracticeStatus.recording),
+      _hasStatus(PronunciationPracticeStatus.recorded),
+      _hasStatus(PronunciationPracticeStatus.uploading),
+      _hasStatus(PronunciationPracticeStatus.modelNotReady),
+      _hasStatus(PronunciationPracticeStatus.recording),
+    ],
+    verify: (_) {
+      expect(recordingRepository.deletedPaths, <String>[
+        '/tmp/recording.wav',
+      ]);
+      expect(recordingRepository.startCalls, 2);
+    },
+  );
+
+  blocTest<PronunciationPracticeBloc, PronunciationPracticeState>(
+    'retake deletes old recording without creating a submission session',
     build: buildBloc,
     act: (bloc) async {
       await recordAudio(bloc);
@@ -481,7 +585,8 @@ void main() {
     },
     verify: (bloc) {
       expect(recordingRepository.deletedPaths, <String>['/tmp/recording.wav']);
-      expect(bloc.state.submissionSession?.idempotencyKey, 'idem-2');
+      expect(bloc.state.submissionSession, isNull);
+      expect(idempotencyKeyCount, 0);
     },
   );
 }
@@ -623,12 +728,15 @@ final class FakeAssessmentRepository
   Future<Result<AssessmentResult>> Function(AssessmentSubmissionCommand)?
       handler;
   Completer<Result<AssessmentResult>>? firstResult;
+  Completer<AssessmentSubmissionCommand>? nextCommand;
 
   @override
   Future<Result<AssessmentResult>> assessPronunciation(
     AssessmentSubmissionCommand command,
   ) {
     commands.add(command);
+    nextCommand?.complete(command);
+    nextCommand = null;
     return handler?.call(command) ??
         Future<Result<AssessmentResult>>.value(
           Result<AssessmentResult>.success(assessmentResult),
