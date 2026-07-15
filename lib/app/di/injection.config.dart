@@ -40,6 +40,8 @@ import 'package:nexlingo/features/pronunciation/data/repositories/permission_rep
     as _i816;
 import 'package:nexlingo/features/pronunciation/data/repositories/pronunciation_assessment_repository_impl.dart'
     as _i922;
+import 'package:nexlingo/features/pronunciation/data/repositories/pronunciation_attempt_repository_impl.dart'
+    as _i572;
 import 'package:nexlingo/features/pronunciation/data/repositories/pronunciation_exercise_repository_impl.dart'
     as _i442;
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart'
@@ -50,6 +52,8 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/permission_r
     as _i204;
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_assessment_repository.dart'
     as _i1017;
+import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_attempt_repository.dart'
+    as _i76;
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_exercise_repository.dart'
     as _i410;
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_practice_bloc.dart'
@@ -106,6 +110,9 @@ extension GetItInjectableX on _i174.GetIt {
         () => _i148.AudioPlaybackRepositoryImpl(gh<_i501.AudioPlayer>()));
     gh.lazySingleton<_i633.PronunciationAssessmentApi>(
         () => _i633.PronunciationAssessmentApi(gh<_i361.Dio>()));
+    gh.lazySingleton<_i76.PronunciationAttemptRepository>(() =>
+        _i572.PronunciationAttemptRepositoryImpl(
+            gh<_i633.PronunciationAssessmentApi>()));
     gh.lazySingleton<_i1017.PronunciationAssessmentRepository>(
         () => _i922.PronunciationAssessmentRepositoryImpl(
               gh<_i633.PronunciationAssessmentApi>(),
