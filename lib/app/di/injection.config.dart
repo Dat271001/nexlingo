@@ -125,6 +125,7 @@ extension GetItInjectableX on _i174.GetIt {
           playbackRepository: gh<_i663.AudioPlaybackRepository>(),
           assessmentRepository: gh<_i1017.PronunciationAssessmentRepository>(),
           permissionRepository: gh<_i204.PermissionRepository>(),
+          clientIdStore: gh<_i646.ClientIdStore>(),
         ));
     return this;
   }
