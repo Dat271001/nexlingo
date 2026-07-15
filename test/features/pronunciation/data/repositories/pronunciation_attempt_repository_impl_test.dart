@@ -91,6 +91,57 @@ void main() {
     );
   });
 
+  test(
+    'maps INVALID_PAGINATION list response to pronunciation failure details',
+    () async {
+      final requestOptions = RequestOptions(path: '/attempts');
+      when(
+        () => api.listAttempts(
+          page: any(named: 'page'),
+          pageSize: any(named: 'pageSize'),
+          status: any(named: 'status'),
+          classification: any(named: 'classification'),
+          exerciseId: any(named: 'exerciseId'),
+          dateFrom: any(named: 'dateFrom'),
+          dateTo: any(named: 'dateTo'),
+          sortBy: any(named: 'sortBy'),
+          sortDirection: any(named: 'sortDirection'),
+        ),
+      ).thenThrow(
+        DioException(
+          requestOptions: requestOptions,
+          response: Response<Map<String, dynamic>>(
+            requestOptions: requestOptions,
+            statusCode: 400,
+            data: const <String, dynamic>{
+              'code': 'INVALID_PAGINATION',
+              'message': 'Pagination parameters are invalid.',
+              'retryable': false,
+              'requestId': 'req-page',
+            },
+          ),
+          type: DioExceptionType.badResponse,
+        ),
+      );
+
+      final result = await repository.listAttempts(
+        const PronunciationAttemptQuery(page: 1, pageSize: 20),
+      );
+
+      expect(result.isFailure, isTrue);
+      expect(
+        result.failureOrNull?.message,
+        'Pagination parameters are invalid.',
+      );
+      expect(result.failureOrNull?.cause, isA<PronunciationFailureDetails>());
+      final details =
+          result.failureOrNull!.cause as PronunciationFailureDetails;
+      expect(details.code, 'INVALID_PAGINATION');
+      expect(details.retryable, isFalse);
+      expect(details.requestId, 'req-page');
+    },
+  );
+
   test('maps attempt detail response', () async {
     when(() => api.getAttempt('attempt-1')).thenAnswer(
       (_) async => const AttemptDetailResponseDto(

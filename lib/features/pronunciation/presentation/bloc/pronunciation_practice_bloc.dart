@@ -75,7 +75,9 @@ final class PronunciationPracticeBloc
   StreamSubscription<double>? _amplitudeSubscription;
   StreamSubscription<PlaybackState>? _playbackStateSubscription;
   CancelToken? _activeUploadCancelToken;
+  Completer<void>? _recordingStartCompletion;
   int _operationVersion = 0;
+  bool _isClosing = false;
 
   Future<void> _onEvent(
     PronunciationPracticeEvent event,
@@ -288,8 +290,26 @@ final class PronunciationPracticeBloc
       return;
     }
 
+    final startCompletion = Completer<void>();
+    _recordingStartCompletion = startCompletion;
+    try {
+      await _startRecording(emit);
+    } finally {
+      if (identical(_recordingStartCompletion, startCompletion)) {
+        _recordingStartCompletion = null;
+      }
+      if (!startCompletion.isCompleted) {
+        startCompletion.complete();
+      }
+    }
+  }
+
+  Future<void> _startRecording(Emitter<PronunciationPracticeState> emit) async {
     final permissionResult = await _permissionRepository
         .checkMicrophonePermission();
+    if (_isClosingOrClosed) {
+      return;
+    }
     final permissionFailure = permissionResult.failureOrNull;
     if (permissionFailure != null) {
       emit(
@@ -308,12 +328,24 @@ final class PronunciationPracticeBloc
     }
 
     await _playbackRepository.stop();
+    if (_isClosingOrClosed) {
+      return;
+    }
     final previousRecording = state.recordedAudio;
     if (previousRecording != null) {
       await _recordingRepository.deleteRecording(previousRecording.filePath);
     }
+    if (_isClosingOrClosed) {
+      return;
+    }
 
     final result = await _recordingRepository.startRecording();
+    if (_isClosingOrClosed) {
+      if (result.isSuccess) {
+        await _runCleanup(_recordingRepository.cancelRecording);
+      }
+      return;
+    }
     final failure = result.failureOrNull;
     if (failure != null) {
       emit(
@@ -931,11 +963,13 @@ final class PronunciationPracticeBloc
 
   @override
   Future<void> close() async {
+    _isClosing = true;
     _cancelActiveUpload();
     await _cancelRecordingSubscriptions();
     await _playbackStateSubscription?.cancel();
     _playbackStateSubscription = null;
     await _runCleanup(_playbackRepository.stop);
+    await _recordingStartCompletion?.future;
     if (state.status == PronunciationPracticeStatus.recording) {
       await _runCleanup(_recordingRepository.cancelRecording);
     }
@@ -956,6 +990,8 @@ final class PronunciationPracticeBloc
       // Shutdown cleanup is best effort; remaining resources must still close.
     }
   }
+
+  bool get _isClosingOrClosed => _isClosing || isClosed;
 }
 
 final class _UpdateRecordingDuration extends PronunciationPracticeEvent {

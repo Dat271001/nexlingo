@@ -43,6 +43,8 @@ final class PronunciationAttemptRepositoryImpl
         sortDirection: _sortDirectionToApi(query.sortDirection),
       );
       return Result.success(response.toEntity());
+    } on DioException catch (error) {
+      return Result.failure(_mapPronunciationDioException(error));
     } catch (error) {
       return Result.failure(ExceptionMapper.toFailure(error));
     }
