@@ -42,6 +42,10 @@ Future<void> bootstrap(AppConfig config) async {
         AppSystemUiOverlay.statusBar(style: StatusBarStyle.dark),
       );
       Bloc.observer = const AppBlocObserver(NoopAppLogger());
+      if (getIt.isRegistered<AppConfig>()) {
+        await getIt.unregister<AppConfig>();
+      }
+      getIt.registerSingleton<AppConfig>(config);
       configureGeneratedDependencies();
       FlutterError.onError = FlutterError.presentError;
       PlatformDispatcher.instance.onError = (error, stack) {

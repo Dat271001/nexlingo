@@ -3,9 +3,17 @@ import 'package:nexlingo/core/config/environment.dart';
 final class BuildConfig {
   const BuildConfig({required this.environment, required this.baseUrl});
 
+  static const String backendBaseUrlDefine = 'NEXLINGO_BACKEND_BASE_URL';
+  static const String _backendBaseUrlOverride =
+      String.fromEnvironment(backendBaseUrlDefine);
+
   factory BuildConfig.forEnvironment(Environment environment) {
+    final override = _backendBaseUrlOverride.trim();
+    if (override.isNotEmpty) {
+      return BuildConfig(environment: environment, baseUrl: override);
+    }
     final baseUrl = switch (environment) {
-      Environment.development => 'https://api.dev.nexlingo.example',
+      Environment.development => 'http://10.0.2.2:8000',
       Environment.staging => 'https://api.staging.nexlingo.example',
       Environment.production => 'https://api.nexlingo.example',
     };

@@ -7,6 +7,6 @@ void main() {
     final config = BuildConfig.forEnvironment(Environment.development);
 
     expect(config.environment, Environment.development);
-    expect(config.baseUrl, contains('dev'));
+    expect(config.baseUrl, 'http://10.0.2.2:8000');
   });
 }
