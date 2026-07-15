@@ -56,6 +56,10 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciatio
     as _i76;
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_exercise_repository.dart'
     as _i410;
+import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_detail_bloc.dart'
+    as _i479;
+import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_history_bloc.dart'
+    as _i558;
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_practice_bloc.dart'
     as _i500;
 import 'package:record/record.dart' as _i1039;
@@ -127,6 +131,12 @@ extension GetItInjectableX on _i174.GetIt {
           permissionRepository: gh<_i204.PermissionRepository>(),
           clientIdStore: gh<_i646.ClientIdStore>(),
         ));
+    gh.factory<_i479.PronunciationDetailBloc>(() =>
+        _i479.PronunciationDetailBloc(
+            repository: gh<_i76.PronunciationAttemptRepository>()));
+    gh.factory<_i558.PronunciationHistoryBloc>(() =>
+        _i558.PronunciationHistoryBloc(
+            repository: gh<_i76.PronunciationAttemptRepository>()));
     return this;
   }
 }
