@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/di/injection.dart';
+import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/responsive/device_class.dart';
 import 'package:nexlingo/core/responsive/responsive_builder.dart';
@@ -21,6 +22,13 @@ final class PronunciationExerciseListScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(context.l10n.pronunciationExercises),
+        actions: <Widget>[
+          IconButton(
+            onPressed: () => context.push(AppRoutes.pronunciationHistory),
+            icon: const Icon(Icons.history),
+            tooltip: context.l10n.viewHistory,
+          ),
+        ],
       ),
       body: _ExerciseListContent(),
     );
@@ -108,7 +116,7 @@ class _ExerciseListContentState extends State<_ExerciseListContent> {
             return _ExerciseCard(
               exercise: exercises[index],
               onTap: () => context.push(
-                '/practice/pronunciation/${exercises[index].id}',
+                AppRoutes.pronunciationPractice(exercises[index].id),
               ),
             );
           },
@@ -201,9 +209,9 @@ class _DifficultyBadge extends StatelessWidget {
         vertical: AppSpacing.xs,
       ),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(AppSpacing.sm),
-        border: Border.all(color: color.withOpacity(0.3)),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Text(
         label,

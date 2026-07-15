@@ -63,7 +63,7 @@ import 'app_localizations_vi.dart';
 /// property.
 abstract class AppLocalizations {
   AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -86,16 +86,16 @@ abstract class AppLocalizations {
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
-        delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ];
+    delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+  ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
-    Locale('vi'),
+    Locale('vi')
   ];
 
   /// No description provided for @appName.
@@ -517,6 +517,510 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The page you requested does not exist.'**
   String get notFoundMessage;
+
+  /// No description provided for @pronunciationPractice.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation Practice'**
+  String get pronunciationPractice;
+
+  /// No description provided for @pronunciationExercises.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation Exercises'**
+  String get pronunciationExercises;
+
+  /// No description provided for @selectExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an exercise to practice'**
+  String get selectExercise;
+
+  /// No description provided for @exerciseDifficultyBeginner.
+  ///
+  /// In en, this message translates to:
+  /// **'Beginner'**
+  String get exerciseDifficultyBeginner;
+
+  /// No description provided for @exerciseDifficultyIntermediate.
+  ///
+  /// In en, this message translates to:
+  /// **'Intermediate'**
+  String get exerciseDifficultyIntermediate;
+
+  /// No description provided for @exerciseDifficultyAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get exerciseDifficultyAdvanced;
+
+  /// No description provided for @targetSentence.
+  ///
+  /// In en, this message translates to:
+  /// **'Target sentence'**
+  String get targetSentence;
+
+  /// No description provided for @translation.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation'**
+  String get translation;
+
+  /// No description provided for @listenToReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen to reference'**
+  String get listenToReference;
+
+  /// No description provided for @playReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Play reference audio'**
+  String get playReference;
+
+  /// No description provided for @stopAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop audio'**
+  String get stopAudio;
+
+  /// No description provided for @startRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Start recording'**
+  String get startRecording;
+
+  /// No description provided for @stopRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop recording'**
+  String get stopRecording;
+
+  /// No description provided for @recording.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get recording;
+
+  /// No description provided for @recordingDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get recordingDuration;
+
+  /// No description provided for @reRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record again'**
+  String get reRecord;
+
+  /// No description provided for @playRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Play my recording'**
+  String get playRecording;
+
+  /// No description provided for @discardRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard recording'**
+  String get discardRecording;
+
+  /// No description provided for @submitAssessment.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit for assessment'**
+  String get submitAssessment;
+
+  /// No description provided for @uploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading'**
+  String get uploading;
+
+  /// No description provided for @uploadProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload progress'**
+  String get uploadProgress;
+
+  /// No description provided for @assessmentResultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Assessment Result'**
+  String get assessmentResultTitle;
+
+  /// No description provided for @pronunciationScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation Score'**
+  String get pronunciationScore;
+
+  /// No description provided for @classificationWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs Practice'**
+  String get classificationWrong;
+
+  /// No description provided for @classificationNearlyCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearly Correct'**
+  String get classificationNearlyCorrect;
+
+  /// No description provided for @classificationCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Excellent'**
+  String get classificationCorrect;
+
+  /// No description provided for @confidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Confidence'**
+  String get confidence;
+
+  /// No description provided for @retryExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Try Again'**
+  String get retryExercise;
+
+  /// No description provided for @continueToNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get continueToNext;
+
+  /// No description provided for @microphonePermissionRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone Access Required'**
+  String get microphonePermissionRequired;
+
+  /// No description provided for @microphonePermissionExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'To practice pronunciation, we need access to your microphone to record your speech.'**
+  String get microphonePermissionExplanation;
+
+  /// No description provided for @requestPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Grant Permission'**
+  String get requestPermission;
+
+  /// No description provided for @microphonePermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone Permission Denied'**
+  String get microphonePermissionDenied;
+
+  /// No description provided for @microphonePermissionDeniedExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'You denied microphone permission. Please grant permission to continue practicing.'**
+  String get microphonePermissionDeniedExplanation;
+
+  /// No description provided for @tryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try Again'**
+  String get tryAgain;
+
+  /// No description provided for @microphonePermissionPermanentlyDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone Permission Not Available'**
+  String get microphonePermissionPermanentlyDenied;
+
+  /// No description provided for @microphonePermissionPermanentlyDeniedExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone permission was permanently denied. Please enable it in your device settings.'**
+  String get microphonePermissionPermanentlyDeniedExplanation;
+
+  /// No description provided for @openSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get openSettings;
+
+  /// No description provided for @modelNotReadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Service Preparing'**
+  String get modelNotReadyTitle;
+
+  /// No description provided for @modelNotReadyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The pronunciation assessment service is being prepared. Please try again in a moment.'**
+  String get modelNotReadyMessage;
+
+  /// No description provided for @retryUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry Upload'**
+  String get retryUpload;
+
+  /// No description provided for @errorRecordingFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording failed. Please try again.'**
+  String get errorRecordingFailed;
+
+  /// No description provided for @errorPlaybackFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback failed. Please try again.'**
+  String get errorPlaybackFailed;
+
+  /// No description provided for @errorNetworkConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection. Please check your network.'**
+  String get errorNetworkConnection;
+
+  /// No description provided for @errorTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Request timed out. Please try again.'**
+  String get errorTimeout;
+
+  /// No description provided for @errorValidation.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid input. Please check your recording.'**
+  String get errorValidation;
+
+  /// No description provided for @errorPayloadTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording is too long. Please record a shorter clip.'**
+  String get errorPayloadTooLarge;
+
+  /// No description provided for @errorUnsupportedFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio format not supported. Please try again.'**
+  String get errorUnsupportedFormat;
+
+  /// No description provided for @errorServerError.
+  ///
+  /// In en, this message translates to:
+  /// **'Server error occurred. Please try again later.'**
+  String get errorServerError;
+
+  /// No description provided for @errorUnexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'An unexpected error occurred. Please try again.'**
+  String get errorUnexpected;
+
+  /// No description provided for @noExercisesAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No exercises available'**
+  String get noExercisesAvailable;
+
+  /// No description provided for @loadingExercises.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading exercises'**
+  String get loadingExercises;
+
+  /// No description provided for @loadingExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading exercise'**
+  String get loadingExercise;
+
+  /// No description provided for @assessmentHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Assessment history'**
+  String get assessmentHistory;
+
+  /// No description provided for @viewHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'View history'**
+  String get viewHistory;
+
+  /// No description provided for @attemptDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Attempt detail'**
+  String get attemptDetail;
+
+  /// No description provided for @attemptId.
+  ///
+  /// In en, this message translates to:
+  /// **'Attempt ID'**
+  String get attemptId;
+
+  /// No description provided for @modelVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Model version'**
+  String get modelVersion;
+
+  /// No description provided for @modelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Model name'**
+  String get modelName;
+
+  /// No description provided for @dataFreezeVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Data freeze'**
+  String get dataFreezeVersion;
+
+  /// No description provided for @scoreMappingVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Score mapping'**
+  String get scoreMappingVersion;
+
+  /// No description provided for @probabilityWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong probability'**
+  String get probabilityWrong;
+
+  /// No description provided for @probabilityNearlyCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearly correct probability'**
+  String get probabilityNearlyCorrect;
+
+  /// No description provided for @probabilityCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct probability'**
+  String get probabilityCorrect;
+
+  /// No description provided for @cancelUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel upload'**
+  String get cancelUpload;
+
+  /// No description provided for @uploadCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload cancelled'**
+  String get uploadCancelled;
+
+  /// No description provided for @servicePreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Service preparing'**
+  String get servicePreparing;
+
+  /// No description provided for @requestInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Assessment in progress'**
+  String get requestInProgress;
+
+  /// No description provided for @recoverableAssessmentError.
+  ///
+  /// In en, this message translates to:
+  /// **'Your recording was kept.'**
+  String get recoverableAssessmentError;
+
+  /// No description provided for @retrySameRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry same recording'**
+  String get retrySameRecording;
+
+  /// No description provided for @startNewAssessment.
+  ///
+  /// In en, this message translates to:
+  /// **'Start new assessment'**
+  String get startNewAssessment;
+
+  /// No description provided for @assessmentUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Assessment service unavailable'**
+  String get assessmentUnavailable;
+
+  /// No description provided for @attemptNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Assessment attempt was not found.'**
+  String get attemptNotFound;
+
+  /// No description provided for @historyEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No assessment history'**
+  String get historyEmptyTitle;
+
+  /// No description provided for @historyEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed assessments from this local environment will appear here.'**
+  String get historyEmptyMessage;
+
+  /// No description provided for @statusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get statusCompleted;
+
+  /// No description provided for @statusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get statusFailed;
+
+  /// No description provided for @statusProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing'**
+  String get statusProcessing;
+
+  /// No description provided for @statusUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown status'**
+  String get statusUnknown;
+
+  /// No description provided for @failureCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Failure code'**
+  String get failureCode;
+
+  /// No description provided for @failureMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Failure message'**
+  String get failureMessage;
+
+  /// No description provided for @retryable.
+  ///
+  /// In en, this message translates to:
+  /// **'Retryable'**
+  String get retryable;
+
+  /// No description provided for @completedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed at'**
+  String get completedAt;
+
+  /// No description provided for @createdAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Created at'**
+  String get createdAt;
 }
 
 class _AppLocalizationsDelegate
@@ -546,9 +1050,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   }
 
   throw FlutterError(
-    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-    'an issue with the localizations generation tool. Please file an issue '
-    'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.',
-  );
+      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+      'an issue with the localizations generation tool. Please file an issue '
+      'on GitHub with a reproducible sample app and the gen-l10n configuration '
+      'that was used.');
 }

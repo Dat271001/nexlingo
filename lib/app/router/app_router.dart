@@ -16,6 +16,10 @@ import 'package:nexlingo/features/learning/presentation/learning_page.dart';
 import 'package:nexlingo/features/onboarding/presentation/onboarding_page.dart';
 import 'package:nexlingo/features/practice/presentation/practice_page.dart';
 import 'package:nexlingo/features/profile/presentation/profile_page.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_attempt_detail_screen.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_exercise_list_screen.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_history_screen.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_practice_screen.dart';
 import 'package:nexlingo/features/settings/presentation/settings_page.dart';
 import 'package:nexlingo/shared/system_ui/system_ui.dart';
 import 'package:nexlingo/shared/widgets/app_empty_state.dart';
@@ -29,6 +33,12 @@ abstract final class AppRoutes {
   static const String home = '/home';
   static const String learning = '/learning';
   static const String practice = '/practice';
+  static const String pronunciationList = '/practice/pronunciation';
+  static const String pronunciationHistory = '/practice/pronunciation/history';
+  static String pronunciationAttemptDetail(String attemptId) =>
+      '/practice/pronunciation/attempts/$attemptId';
+  static String pronunciationPractice(String exerciseId) =>
+      '/practice/pronunciation/$exerciseId';
   static const String profile = '/profile';
   static const String settings = '/settings';
 }
@@ -120,6 +130,40 @@ GoRouter createAppRouter(AppDependencies dependencies) {
               GoRoute(
                 path: AppRoutes.practice,
                 builder: (context, state) => const PracticePage(),
+                routes: <RouteBase>[
+                  GoRoute(
+                    path: 'pronunciation',
+                    builder: (context, state) =>
+                        const PronunciationExerciseListScreen(),
+                    routes: <RouteBase>[
+                      GoRoute(
+                        path: 'history',
+                        builder: (context, state) =>
+                            const PronunciationHistoryScreen(),
+                      ),
+                      GoRoute(
+                        path: 'attempts/:attemptId',
+                        builder: (context, state) {
+                          final attemptId =
+                              state.pathParameters['attemptId'] ?? '';
+                          return PronunciationAttemptDetailScreen(
+                            attemptId: attemptId,
+                          );
+                        },
+                      ),
+                      GoRoute(
+                        path: ':exerciseId',
+                        builder: (context, state) {
+                          final exerciseId =
+                              state.pathParameters['exerciseId'] ?? '';
+                          return PronunciationPracticeScreen(
+                            exerciseId: exerciseId,
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
@@ -218,8 +262,7 @@ CustomTransitionPage<void> _authTransitionPage({
 }
 
 String? _redirect(SessionState sessionState, String location) {
-  final isAuthRoute =
-      location == AppRoutes.login ||
+  final isAuthRoute = location == AppRoutes.login ||
       location == AppRoutes.register ||
       location == AppRoutes.verifyOtp;
   final isSplash = location == AppRoutes.splash;
@@ -227,7 +270,8 @@ String? _redirect(SessionState sessionState, String location) {
 
   return switch (sessionState) {
     SessionInitial() ||
-    SessionRestoring() => isSplash ? null : AppRoutes.splash,
+    SessionRestoring() =>
+      isSplash ? null : AppRoutes.splash,
     SessionOnboardingRequired() => isOnboarding ? null : AppRoutes.onboarding,
     SessionUnauthenticated() => isAuthRoute ? null : AppRoutes.login,
     SessionExpired() => location == AppRoutes.login ? null : AppRoutes.login,

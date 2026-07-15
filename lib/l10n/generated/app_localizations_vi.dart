@@ -226,4 +226,265 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get notFoundMessage => 'Trang bạn yêu cầu không tồn tại.';
+
+  @override
+  String get pronunciationPractice => 'Luyện phát âm';
+
+  @override
+  String get pronunciationExercises => 'Bài tập phát âm';
+
+  @override
+  String get selectExercise => 'Chọn bài tập để luyện';
+
+  @override
+  String get exerciseDifficultyBeginner => 'Cơ bản';
+
+  @override
+  String get exerciseDifficultyIntermediate => 'Trung bình';
+
+  @override
+  String get exerciseDifficultyAdvanced => 'Nâng cao';
+
+  @override
+  String get targetSentence => 'Câu mục tiêu';
+
+  @override
+  String get translation => 'Bản dịch';
+
+  @override
+  String get listenToReference => 'Nghe mẫu';
+
+  @override
+  String get playReference => 'Phát âm thanh mẫu';
+
+  @override
+  String get stopAudio => 'Dừng âm thanh';
+
+  @override
+  String get startRecording => 'Bắt đầu ghi âm';
+
+  @override
+  String get stopRecording => 'Dừng ghi âm';
+
+  @override
+  String get recording => 'Đang ghi âm';
+
+  @override
+  String get recordingDuration => 'Thời lượng';
+
+  @override
+  String get reRecord => 'Ghi lại';
+
+  @override
+  String get playRecording => 'Nghe bản ghi';
+
+  @override
+  String get discardRecording => 'Xóa bản ghi';
+
+  @override
+  String get submitAssessment => 'Gửi đánh giá';
+
+  @override
+  String get uploading => 'Đang tải lên';
+
+  @override
+  String get uploadProgress => 'Tiến trình tải lên';
+
+  @override
+  String get assessmentResultTitle => 'Kết quả đánh giá';
+
+  @override
+  String get pronunciationScore => 'Điểm phát âm';
+
+  @override
+  String get classificationWrong => 'Cần luyện tập';
+
+  @override
+  String get classificationNearlyCorrect => 'Gần đúng';
+
+  @override
+  String get classificationCorrect => 'Xuất sắc';
+
+  @override
+  String get confidence => 'Độ tin cậy';
+
+  @override
+  String get retryExercise => 'Thử lại';
+
+  @override
+  String get continueToNext => 'Tiếp tục';
+
+  @override
+  String get microphonePermissionRequired => 'Cần quyền truy cập micrô';
+
+  @override
+  String get microphonePermissionExplanation =>
+      'Để luyện phát âm, chúng tôi cần quyền truy cập micrô để ghi âm giọng nói của bạn.';
+
+  @override
+  String get requestPermission => 'Cấp quyền';
+
+  @override
+  String get microphonePermissionDenied => 'Quyền micrô bị từ chối';
+
+  @override
+  String get microphonePermissionDeniedExplanation =>
+      'Bạn đã từ chối quyền micrô. Vui lòng cấp quyền để tiếp tục luyện tập.';
+
+  @override
+  String get tryAgain => 'Thử lại';
+
+  @override
+  String get microphonePermissionPermanentlyDenied => 'Không có quyền micrô';
+
+  @override
+  String get microphonePermissionPermanentlyDeniedExplanation =>
+      'Quyền micrô đã bị từ chối vĩnh viễn. Vui lòng bật trong cài đặt thiết bị.';
+
+  @override
+  String get openSettings => 'Mở cài đặt';
+
+  @override
+  String get modelNotReadyTitle => 'Dịch vụ đang chuẩn bị';
+
+  @override
+  String get modelNotReadyMessage =>
+      'Dịch vụ đánh giá phát âm đang được chuẩn bị. Vui lòng thử lại sau giây lát.';
+
+  @override
+  String get retryUpload => 'Thử tải lại';
+
+  @override
+  String get errorRecordingFailed => 'Ghi âm thất bại. Vui lòng thử lại.';
+
+  @override
+  String get errorPlaybackFailed => 'Phát lại thất bại. Vui lòng thử lại.';
+
+  @override
+  String get errorNetworkConnection =>
+      'Không có kết nối internet. Vui lòng kiểm tra mạng.';
+
+  @override
+  String get errorTimeout => 'Hết thời gian chờ. Vui lòng thử lại.';
+
+  @override
+  String get errorValidation =>
+      'Dữ liệu không hợp lệ. Vui lòng kiểm tra bản ghi.';
+
+  @override
+  String get errorPayloadTooLarge => 'Bản ghi quá dài. Vui lòng ghi ngắn hơn.';
+
+  @override
+  String get errorUnsupportedFormat =>
+      'Định dạng âm thanh không được hỗ trợ. Vui lòng thử lại.';
+
+  @override
+  String get errorServerError => 'Lỗi máy chủ. Vui lòng thử lại sau.';
+
+  @override
+  String get errorUnexpected =>
+      'Đã xảy ra lỗi không mong đợi. Vui lòng thử lại.';
+
+  @override
+  String get noExercisesAvailable => 'Không có bài tập';
+
+  @override
+  String get loadingExercises => 'Đang tải bài tập';
+
+  @override
+  String get loadingExercise => 'Đang tải bài tập';
+
+  @override
+  String get assessmentHistory => 'Lịch sử đánh giá';
+
+  @override
+  String get viewHistory => 'Xem lịch sử';
+
+  @override
+  String get attemptDetail => 'Chi tiết lượt đánh giá';
+
+  @override
+  String get attemptId => 'Mã lượt đánh giá';
+
+  @override
+  String get modelVersion => 'Phiên bản mô hình';
+
+  @override
+  String get modelName => 'Tên mô hình';
+
+  @override
+  String get dataFreezeVersion => 'Phiên bản dữ liệu';
+
+  @override
+  String get scoreMappingVersion => 'Phiên bản quy đổi điểm';
+
+  @override
+  String get probabilityWrong => 'Xác suất sai';
+
+  @override
+  String get probabilityNearlyCorrect => 'Xác suất gần đúng';
+
+  @override
+  String get probabilityCorrect => 'Xác suất đúng';
+
+  @override
+  String get cancelUpload => 'Hủy tải lên';
+
+  @override
+  String get uploadCancelled => 'Đã hủy tải lên';
+
+  @override
+  String get servicePreparing => 'Dịch vụ đang chuẩn bị';
+
+  @override
+  String get requestInProgress => 'Đánh giá đang xử lý';
+
+  @override
+  String get recoverableAssessmentError => 'Bản ghi của bạn đã được giữ lại.';
+
+  @override
+  String get retrySameRecording => 'Thử lại bản ghi này';
+
+  @override
+  String get startNewAssessment => 'Bắt đầu đánh giá mới';
+
+  @override
+  String get assessmentUnavailable => 'Dịch vụ đánh giá không khả dụng';
+
+  @override
+  String get attemptNotFound => 'Không tìm thấy lượt đánh giá.';
+
+  @override
+  String get historyEmptyTitle => 'Chưa có lịch sử đánh giá';
+
+  @override
+  String get historyEmptyMessage =>
+      'Các lượt đánh giá hoàn tất trong môi trường cục bộ này sẽ xuất hiện tại đây.';
+
+  @override
+  String get statusCompleted => 'Hoàn tất';
+
+  @override
+  String get statusFailed => 'Thất bại';
+
+  @override
+  String get statusProcessing => 'Đang xử lý';
+
+  @override
+  String get statusUnknown => 'Trạng thái không xác định';
+
+  @override
+  String get failureCode => 'Mã lỗi';
+
+  @override
+  String get failureMessage => 'Thông báo lỗi';
+
+  @override
+  String get retryable => 'Có thể thử lại';
+
+  @override
+  String get completedAt => 'Hoàn tất lúc';
+
+  @override
+  String get createdAt => 'Tạo lúc';
 }

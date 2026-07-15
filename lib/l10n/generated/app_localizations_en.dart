@@ -225,4 +225,267 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notFoundMessage => 'The page you requested does not exist.';
+
+  @override
+  String get pronunciationPractice => 'Pronunciation Practice';
+
+  @override
+  String get pronunciationExercises => 'Pronunciation Exercises';
+
+  @override
+  String get selectExercise => 'Select an exercise to practice';
+
+  @override
+  String get exerciseDifficultyBeginner => 'Beginner';
+
+  @override
+  String get exerciseDifficultyIntermediate => 'Intermediate';
+
+  @override
+  String get exerciseDifficultyAdvanced => 'Advanced';
+
+  @override
+  String get targetSentence => 'Target sentence';
+
+  @override
+  String get translation => 'Translation';
+
+  @override
+  String get listenToReference => 'Listen to reference';
+
+  @override
+  String get playReference => 'Play reference audio';
+
+  @override
+  String get stopAudio => 'Stop audio';
+
+  @override
+  String get startRecording => 'Start recording';
+
+  @override
+  String get stopRecording => 'Stop recording';
+
+  @override
+  String get recording => 'Recording';
+
+  @override
+  String get recordingDuration => 'Duration';
+
+  @override
+  String get reRecord => 'Record again';
+
+  @override
+  String get playRecording => 'Play my recording';
+
+  @override
+  String get discardRecording => 'Discard recording';
+
+  @override
+  String get submitAssessment => 'Submit for assessment';
+
+  @override
+  String get uploading => 'Uploading';
+
+  @override
+  String get uploadProgress => 'Upload progress';
+
+  @override
+  String get assessmentResultTitle => 'Assessment Result';
+
+  @override
+  String get pronunciationScore => 'Pronunciation Score';
+
+  @override
+  String get classificationWrong => 'Needs Practice';
+
+  @override
+  String get classificationNearlyCorrect => 'Nearly Correct';
+
+  @override
+  String get classificationCorrect => 'Excellent';
+
+  @override
+  String get confidence => 'Confidence';
+
+  @override
+  String get retryExercise => 'Try Again';
+
+  @override
+  String get continueToNext => 'Continue';
+
+  @override
+  String get microphonePermissionRequired => 'Microphone Access Required';
+
+  @override
+  String get microphonePermissionExplanation =>
+      'To practice pronunciation, we need access to your microphone to record your speech.';
+
+  @override
+  String get requestPermission => 'Grant Permission';
+
+  @override
+  String get microphonePermissionDenied => 'Microphone Permission Denied';
+
+  @override
+  String get microphonePermissionDeniedExplanation =>
+      'You denied microphone permission. Please grant permission to continue practicing.';
+
+  @override
+  String get tryAgain => 'Try Again';
+
+  @override
+  String get microphonePermissionPermanentlyDenied =>
+      'Microphone Permission Not Available';
+
+  @override
+  String get microphonePermissionPermanentlyDeniedExplanation =>
+      'Microphone permission was permanently denied. Please enable it in your device settings.';
+
+  @override
+  String get openSettings => 'Open Settings';
+
+  @override
+  String get modelNotReadyTitle => 'Service Preparing';
+
+  @override
+  String get modelNotReadyMessage =>
+      'The pronunciation assessment service is being prepared. Please try again in a moment.';
+
+  @override
+  String get retryUpload => 'Retry Upload';
+
+  @override
+  String get errorRecordingFailed => 'Recording failed. Please try again.';
+
+  @override
+  String get errorPlaybackFailed => 'Playback failed. Please try again.';
+
+  @override
+  String get errorNetworkConnection =>
+      'No internet connection. Please check your network.';
+
+  @override
+  String get errorTimeout => 'Request timed out. Please try again.';
+
+  @override
+  String get errorValidation => 'Invalid input. Please check your recording.';
+
+  @override
+  String get errorPayloadTooLarge =>
+      'Recording is too long. Please record a shorter clip.';
+
+  @override
+  String get errorUnsupportedFormat =>
+      'Audio format not supported. Please try again.';
+
+  @override
+  String get errorServerError =>
+      'Server error occurred. Please try again later.';
+
+  @override
+  String get errorUnexpected =>
+      'An unexpected error occurred. Please try again.';
+
+  @override
+  String get noExercisesAvailable => 'No exercises available';
+
+  @override
+  String get loadingExercises => 'Loading exercises';
+
+  @override
+  String get loadingExercise => 'Loading exercise';
+
+  @override
+  String get assessmentHistory => 'Assessment history';
+
+  @override
+  String get viewHistory => 'View history';
+
+  @override
+  String get attemptDetail => 'Attempt detail';
+
+  @override
+  String get attemptId => 'Attempt ID';
+
+  @override
+  String get modelVersion => 'Model version';
+
+  @override
+  String get modelName => 'Model name';
+
+  @override
+  String get dataFreezeVersion => 'Data freeze';
+
+  @override
+  String get scoreMappingVersion => 'Score mapping';
+
+  @override
+  String get probabilityWrong => 'Wrong probability';
+
+  @override
+  String get probabilityNearlyCorrect => 'Nearly correct probability';
+
+  @override
+  String get probabilityCorrect => 'Correct probability';
+
+  @override
+  String get cancelUpload => 'Cancel upload';
+
+  @override
+  String get uploadCancelled => 'Upload cancelled';
+
+  @override
+  String get servicePreparing => 'Service preparing';
+
+  @override
+  String get requestInProgress => 'Assessment in progress';
+
+  @override
+  String get recoverableAssessmentError => 'Your recording was kept.';
+
+  @override
+  String get retrySameRecording => 'Retry same recording';
+
+  @override
+  String get startNewAssessment => 'Start new assessment';
+
+  @override
+  String get assessmentUnavailable => 'Assessment service unavailable';
+
+  @override
+  String get attemptNotFound => 'Assessment attempt was not found.';
+
+  @override
+  String get historyEmptyTitle => 'No assessment history';
+
+  @override
+  String get historyEmptyMessage =>
+      'Completed assessments from this local environment will appear here.';
+
+  @override
+  String get statusCompleted => 'Completed';
+
+  @override
+  String get statusFailed => 'Failed';
+
+  @override
+  String get statusProcessing => 'Processing';
+
+  @override
+  String get statusUnknown => 'Unknown status';
+
+  @override
+  String get failureCode => 'Failure code';
+
+  @override
+  String get failureMessage => 'Failure message';
+
+  @override
+  String get retryable => 'Retryable';
+
+  @override
+  String get completedAt => 'Completed at';
+
+  @override
+  String get createdAt => 'Created at';
 }
