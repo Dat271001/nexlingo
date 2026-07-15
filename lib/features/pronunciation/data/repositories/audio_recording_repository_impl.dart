@@ -25,6 +25,7 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
   StreamSubscription<Amplitude>? _amplitudeSubscription;
   bool _isRecording = false;
   bool _isStartReserved = false;
+  int _startGeneration = 0;
 
   @override
   Future<Result<void>> startRecording() async {
@@ -36,15 +37,24 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
     }
 
     _isStartReserved = true;
+    final startGeneration = _startGeneration;
 
     try {
       final hasPermission = await _recorder.hasPermission();
+      if (!_isStartCurrent(startGeneration)) {
+        return _cancelledStartFailure();
+      }
+
       if (!hasPermission) {
         _resetRecordingState();
         return Result.failure(AppFailureExtensions.permissionDenied());
       }
 
       final directory = await getTemporaryDirectory();
+      if (!_isStartCurrent(startGeneration)) {
+        return _cancelledStartFailure();
+      }
+
       final filePath =
           '${directory.path}/recording_${DateTime.now().millisecondsSinceEpoch}.wav';
 
@@ -57,6 +67,12 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
         ),
         path: filePath,
       );
+
+      if (!_isStartCurrent(startGeneration)) {
+        await _recorder.cancel();
+        _resetRecordingState();
+        return _cancelledStartFailure();
+      }
 
       _isRecording = true;
       _recordingStartTime = DateTime.now();
@@ -110,6 +126,8 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
 
   @override
   Future<Result<void>> cancelRecording() async {
+    _startGeneration++;
+
     try {
       await _recorder.cancel();
       _resetRecordingState();
@@ -181,6 +199,13 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
     _stopAmplitudeMonitoring();
     _isRecording = false;
   }
+
+  bool _isStartCurrent(int startGeneration) =>
+      startGeneration == _startGeneration;
+
+  Result<void> _cancelledStartFailure() => Result.failure(
+        AppFailureExtensions.recordingFailed('Recording start was cancelled'),
+      );
 
   void dispose() {
     _durationController.close();

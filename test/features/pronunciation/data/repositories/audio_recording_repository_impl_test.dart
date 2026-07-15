@@ -77,7 +77,7 @@ void main() {
       });
 
       test(
-        'start remains reserved while cancellation overlaps permission',
+        'cancelled start fails without starting recorder after permission resumes',
         () async {
           final permissionCompleter = Completer<bool>();
           var permissionChecks = 0;
@@ -98,10 +98,11 @@ void main() {
           final second = await repository.startRecording();
           permissionCompleter.complete(true);
 
-          expect((await first).isSuccess, isTrue);
+          expect((await first).isFailure, isTrue);
           expect(second.isFailure, isTrue);
-          verify(() => mockRecorder.start(any(), path: any(named: 'path')))
-              .called(1);
+          verifyNever(
+            () => mockRecorder.start(any(), path: any(named: 'path')),
+          );
         },
       );
 
