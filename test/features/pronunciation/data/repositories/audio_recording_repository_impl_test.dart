@@ -77,20 +77,22 @@ void main() {
       });
 
       test(
-        'second start while recording returns failure and does not call recorder again',
+        'concurrent second start fails and starts the recorder once',
         () async {
+          final permissionCompleter = Completer<bool>();
           when(() => mockRecorder.hasPermission())
-              .thenAnswer((_) async => true);
+              .thenAnswer((_) => permissionCompleter.future);
           when(() => mockRecorder.start(any(), path: any(named: 'path')))
               .thenAnswer((_) async {});
           when(() => mockRecorder.onAmplitudeChanged(any()))
               .thenAnswer((_) => const Stream.empty());
 
-          final first = await repository.startRecording();
-          final second = await repository.startRecording();
+          final first = repository.startRecording();
+          final second = repository.startRecording();
+          permissionCompleter.complete(true);
 
-          expect(first.isSuccess, isTrue);
-          expect(second.isFailure, isTrue);
+          expect((await first).isSuccess, isTrue);
+          expect((await second).isFailure, isTrue);
           verify(() => mockRecorder.start(any(), path: any(named: 'path')))
               .called(1);
         },

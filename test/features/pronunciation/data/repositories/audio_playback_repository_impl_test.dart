@@ -142,10 +142,18 @@ void main() {
     group('pause', () {
       test('pause emits paused state after player pause succeeds', () async {
         when(() => mockPlayer.pause()).thenAnswer((_) async {});
+        final pausedState = repository.playbackState.first;
 
         final result = await repository.pause();
+        playerStateController.add(
+          just_audio.PlayerState(
+            false,
+            just_audio.ProcessingState.ready,
+          ),
+        );
 
         expect(result.isSuccess, isTrue);
+        expect(await pausedState, PlaybackState.paused);
         verify(() => mockPlayer.pause()).called(1);
       });
 

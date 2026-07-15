@@ -34,9 +34,12 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
       );
     }
 
+    _isRecording = true;
+
     try {
       final hasPermission = await _recorder.hasPermission();
       if (!hasPermission) {
+        _resetRecordingState();
         return Result.failure(AppFailureExtensions.permissionDenied());
       }
 
@@ -55,15 +58,12 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
       );
 
       _recordingStartTime = DateTime.now();
-      _isRecording = true;
       _startDurationTimer();
       _startAmplitudeMonitoring();
 
       return const Result.success(null);
     } catch (error) {
-      _stopDurationTimer();
-      _stopAmplitudeMonitoring();
-      _isRecording = false;
+      _resetRecordingState();
       return Result.failure(
         AppFailureExtensions.recordingFailed(error.toString()),
       );
@@ -81,9 +81,7 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
     try {
       final path = await _recorder.stop();
       final duration = DateTime.now().difference(_recordingStartTime!);
-      _stopDurationTimer();
-      _stopAmplitudeMonitoring();
-      _isRecording = false;
+      _resetRecordingState();
 
       if (path == null) {
         return Result.failure(
@@ -99,9 +97,7 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
         ),
       );
     } catch (error) {
-      _stopDurationTimer();
-      _stopAmplitudeMonitoring();
-      _isRecording = false;
+      _resetRecordingState();
       return Result.failure(
         AppFailureExtensions.recordingFailed(error.toString()),
       );
@@ -112,14 +108,10 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
   Future<Result<void>> cancelRecording() async {
     try {
       await _recorder.cancel();
-      _stopDurationTimer();
-      _stopAmplitudeMonitoring();
-      _isRecording = false;
+      _resetRecordingState();
       return const Result.success(null);
     } catch (error) {
-      _stopDurationTimer();
-      _stopAmplitudeMonitoring();
-      _isRecording = false;
+      _resetRecordingState();
       return Result.failure(ExceptionMapper.toFailure(error));
     }
   }
@@ -178,6 +170,12 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
   void _stopAmplitudeMonitoring() {
     _amplitudeSubscription?.cancel();
     _amplitudeSubscription = null;
+  }
+
+  void _resetRecordingState() {
+    _stopDurationTimer();
+    _stopAmplitudeMonitoring();
+    _isRecording = false;
   }
 
   void dispose() {
