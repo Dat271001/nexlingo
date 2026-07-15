@@ -21,15 +21,30 @@ class _PronunciationAssessmentApi implements PronunciationAssessmentApi {
 
   @override
   Future<AssessmentResponseDto> assessPronunciation({
-    required String targetText,
+    required String idempotencyKey,
+    required String clientId,
+    required String requestId,
     required MultipartFile audio,
+    required String targetText,
+    String? exerciseId,
+    CancelToken? cancelToken,
+    void Function(int, int)? onSendProgress,
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
-    final _headers = <String, dynamic>{};
+    queryParameters.removeWhere((k, v) => v == null);
+    final _headers = <String, dynamic>{
+      r'Idempotency-Key': idempotencyKey,
+      r'X-Client-ID': clientId,
+      r'X-Request-ID': requestId,
+    };
+    _headers.removeWhere((k, v) => v == null);
     final _data = FormData();
-    _data.fields.add(MapEntry('target_text', targetText));
     _data.files.add(MapEntry('audio', audio));
+    _data.fields.add(MapEntry('target_text', targetText));
+    if (exerciseId != null) {
+      _data.fields.add(MapEntry('exercise_id', exerciseId));
+    }
     final _options = _setStreamType<AssessmentResponseDto>(
       Options(
         method: 'POST',
@@ -42,6 +57,8 @@ class _PronunciationAssessmentApi implements PronunciationAssessmentApi {
             '/api/v1/pronunciation/assess',
             queryParameters: queryParameters,
             data: _data,
+            cancelToken: cancelToken,
+            onSendProgress: onSendProgress,
           )
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );
@@ -49,6 +66,81 @@ class _PronunciationAssessmentApi implements PronunciationAssessmentApi {
     late AssessmentResponseDto _value;
     try {
       _value = AssessmentResponseDto.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<AttemptListResponseDto> listAttempts({
+    int? page,
+    int? pageSize,
+    String? status,
+    String? classification,
+    String? exerciseId,
+    String? dateFrom,
+    String? dateTo,
+    String? sortBy,
+    String? sortDirection,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{
+      r'page': page,
+      r'pageSize': pageSize,
+      r'status': status,
+      r'classification': classification,
+      r'exerciseId': exerciseId,
+      r'dateFrom': dateFrom,
+      r'dateTo': dateTo,
+      r'sortBy': sortBy,
+      r'sortDirection': sortDirection,
+    };
+    queryParameters.removeWhere((k, v) => v == null);
+    final _headers = <String, dynamic>{};
+    const Map<String, dynamic>? _data = null;
+    final _options = _setStreamType<AttemptListResponseDto>(
+      Options(method: 'GET', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/api/v1/pronunciation/attempts',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, dynamic>>(_options);
+    late AttemptListResponseDto _value;
+    try {
+      _value = AttemptListResponseDto.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<AttemptDetailResponseDto> getAttempt(String attemptId) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    const Map<String, dynamic>? _data = null;
+    final _options = _setStreamType<AttemptDetailResponseDto>(
+      Options(method: 'GET', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/api/v1/pronunciation/attempts/${attemptId}',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, dynamic>>(_options);
+    late AttemptDetailResponseDto _value;
+    try {
+      _value = AttemptDetailResponseDto.fromJson(_result.data!);
     } on Object catch (e, s) {
       errorLogger?.logError(e, s, _options, response: _result);
       rethrow;

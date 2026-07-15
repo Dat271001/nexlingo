@@ -5,12 +5,11 @@ import 'package:http_parser/http_parser.dart' as http_parser;
 import 'package:injectable/injectable.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
-import 'package:nexlingo/core/error/app_failure_extensions.dart';
 import 'package:nexlingo/core/error/exception_mapper.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/pronunciation/data/api/pronunciation_assessment_api.dart';
+import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_error_response_dto.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/assessment_result.dart';
-import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_assessment_repository.dart';
 
 @LazySingleton(as: PronunciationAssessmentRepository)
@@ -22,83 +21,58 @@ final class PronunciationAssessmentRepositoryImpl
   final Dio _dio;
 
   @override
-  Future<Result<AssessmentResult>> assessPronunciation({
-    required String targetText,
-    required RecordedAudio audio,
-    void Function(double progress)? onProgress,
-  }) async {
-    CancelToken? cancelToken;
+  Future<Result<AssessmentResult>> assessPronunciation(
+    AssessmentSubmissionCommand command,
+  ) async {
     try {
-      final audioFile = File(audio.filePath);
-
-      // Create multipart file from path (stream-based, memory efficient)
+      final audioFile = File(command.audio.filePath);
       final multipartFile = await MultipartFile.fromFile(
-        audio.filePath,
+        command.audio.filePath,
         filename: audioFile.uri.pathSegments.last,
-        contentType: http_parser.MediaType.parse(audio.format.mimeType),
+        contentType: http_parser.MediaType.parse(command.audio.format.mimeType),
       );
-
-      // Configure cancel token for potential cancellation
-      cancelToken = CancelToken();
-
-      // Note: Progress callback would be configured via Dio interceptor
-      // For now, we omit it as BaseOptions doesn't support onSendProgress directly
-
       final response = await _api.assessPronunciation(
-        targetText: targetText,
+        idempotencyKey: command.idempotencyKey,
+        clientId: command.clientId,
+        requestId: command.requestId,
+        targetText: command.targetText,
+        exerciseId: command.exerciseId,
         audio: multipartFile,
+        cancelToken: command.cancelToken,
+        onSendProgress: (sent, total) {
+          if (total > 0) {
+            command.onProgress?.call(sent / total);
+          }
+        },
       );
-
       return Result.success(response.toEntity());
-    } on DioException catch (e) {
-      return Result.failure(_mapDioException(e));
+    } on DioException catch (error) {
+      return Result.failure(_mapPronunciationDioException(error));
     } catch (error) {
       return Result.failure(ExceptionMapper.toFailure(error));
     }
   }
 
-  AppFailure _mapDioException(DioException e) {
-    // Handle MODEL_NOT_READY (503) specially
-    if (e.response?.statusCode == 503) {
-      final errorCode = e.response?.data?['code'] as String?;
-      if (errorCode == 'MODEL_NOT_READY') {
-        return AppFailureExtensions.modelNotReady();
-      }
+  AppFailure _mapPronunciationDioException(DioException error) {
+    final data = error.response?.data;
+    if (data is Map<String, dynamic>) {
+      final response = PronunciationErrorResponseDto.fromJson(data);
+      return AppFailure(
+        code: _appErrorCodeForStatus(error.response?.statusCode),
+        message: response.message,
+        cause: response.toDetails(),
+      );
     }
+    return ExceptionMapper.toFailure(error);
+  }
 
-    // Handle specific HTTP status codes
-    switch (e.response?.statusCode) {
-      case 400:
-        final message =
-            e.response?.data?['message'] as String? ?? 'Invalid input';
-        return AppFailure(
-          code: AppErrorCode.validation,
-          message: message,
-        );
-      case 413:
-        return AppFailureExtensions.payloadTooLarge('Recording is too long');
-      case 415:
-        return AppFailureExtensions.unsupportedMediaType(
-          'Audio format not supported',
-        );
-      case null:
-        // Handle timeout errors
-        if (e.type == DioExceptionType.connectionTimeout ||
-            e.type == DioExceptionType.receiveTimeout ||
-            e.type == DioExceptionType.sendTimeout) {
-          return AppFailure(
-              code: AppErrorCode.timeout, message: 'Request timeout');
-        }
-        // Handle connection errors
-        if (e.type == DioExceptionType.connectionError) {
-          return AppFailure(
-            code: AppErrorCode.networkUnavailable,
-            message: 'Network connection error',
-          );
-        }
-        return ExceptionMapper.toFailure(e);
-      default:
-        return ExceptionMapper.toFailure(e);
+  AppErrorCode _appErrorCodeForStatus(int? statusCode) {
+    if (statusCode == 400 || statusCode == 413 || statusCode == 415) {
+      return AppErrorCode.validation;
     }
+    if (statusCode != null && statusCode >= 500) {
+      return AppErrorCode.server;
+    }
+    return AppErrorCode.unknown;
   }
 }
