@@ -23,9 +23,17 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
   Timer? _durationTimer;
   DateTime? _recordingStartTime;
   StreamSubscription<Amplitude>? _amplitudeSubscription;
+  bool _isRecording = false;
 
   @override
   Future<Result<void>> startRecording() async {
+    if (_isRecording) {
+      return Result.failure(
+        AppFailureExtensions.recordingFailed(
+            'Recording is already in progress'),
+      );
+    }
+
     try {
       final hasPermission = await _recorder.hasPermission();
       if (!hasPermission) {
@@ -47,11 +55,15 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
       );
 
       _recordingStartTime = DateTime.now();
+      _isRecording = true;
       _startDurationTimer();
       _startAmplitudeMonitoring();
 
       return const Result.success(null);
     } catch (error) {
+      _stopDurationTimer();
+      _stopAmplitudeMonitoring();
+      _isRecording = false;
       return Result.failure(
         AppFailureExtensions.recordingFailed(error.toString()),
       );
@@ -60,18 +72,24 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
 
   @override
   Future<Result<RecordedAudio>> stopRecording() async {
+    if (!_isRecording || _recordingStartTime == null) {
+      return Result.failure(
+        AppFailureExtensions.recordingFailed('No active recording'),
+      );
+    }
+
     try {
       final path = await _recorder.stop();
+      final duration = DateTime.now().difference(_recordingStartTime!);
       _stopDurationTimer();
       _stopAmplitudeMonitoring();
+      _isRecording = false;
 
       if (path == null) {
         return Result.failure(
           AppFailureExtensions.recordingFailed('No recording path'),
         );
       }
-
-      final duration = DateTime.now().difference(_recordingStartTime!);
 
       return Result.success(
         RecordedAudio(
@@ -81,6 +99,9 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
         ),
       );
     } catch (error) {
+      _stopDurationTimer();
+      _stopAmplitudeMonitoring();
+      _isRecording = false;
       return Result.failure(
         AppFailureExtensions.recordingFailed(error.toString()),
       );
@@ -93,8 +114,12 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
       await _recorder.cancel();
       _stopDurationTimer();
       _stopAmplitudeMonitoring();
+      _isRecording = false;
       return const Result.success(null);
     } catch (error) {
+      _stopDurationTimer();
+      _stopAmplitudeMonitoring();
+      _isRecording = false;
       return Result.failure(ExceptionMapper.toFailure(error));
     }
   }

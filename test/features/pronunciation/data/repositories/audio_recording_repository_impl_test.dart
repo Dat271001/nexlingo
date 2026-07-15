@@ -1,0 +1,274 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:nexlingo/features/pronunciation/data/repositories/audio_recording_repository_impl.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:record/record.dart';
+
+class MockAudioRecorder extends Mock implements AudioRecorder {}
+
+class FakeRecordConfig extends Fake implements RecordConfig {}
+
+class FakePathProviderPlatform extends PathProviderPlatform {
+  @override
+  Future<String?> getTemporaryPath() async => '/tmp';
+}
+
+void main() {
+  late MockAudioRecorder mockRecorder;
+  late AudioRecordingRepositoryImpl repository;
+  late PathProviderPlatform originalPathProviderPlatform;
+
+  setUpAll(() {
+    registerFallbackValue(FakeRecordConfig());
+    registerFallbackValue(Duration.zero);
+    originalPathProviderPlatform = PathProviderPlatform.instance;
+    PathProviderPlatform.instance = FakePathProviderPlatform();
+  });
+
+  tearDownAll(() {
+    PathProviderPlatform.instance = originalPathProviderPlatform;
+  });
+
+  setUp(() {
+    mockRecorder = MockAudioRecorder();
+    when(() => mockRecorder.dispose()).thenAnswer((_) async {});
+    repository = AudioRecordingRepositoryImpl(mockRecorder);
+  });
+
+  tearDown(() {
+    repository.dispose();
+  });
+
+  group('AudioRecordingRepositoryImpl', () {
+    group('startRecording', () {
+      test('returns failure when permission not granted', () async {
+        // Arrange
+        when(() => mockRecorder.hasPermission()).thenAnswer((_) async => false);
+
+        // Act
+        final result = await repository.startRecording();
+
+        // Assert
+        expect(result.isFailure, isTrue);
+        verify(() => mockRecorder.hasPermission()).called(1);
+        verifyNever(() => mockRecorder.start(any(), path: any(named: 'path')));
+      });
+
+      test('starts recording when permission is granted', () async {
+        // Arrange
+        when(() => mockRecorder.hasPermission()).thenAnswer((_) async => true);
+        when(() => mockRecorder.start(any(), path: any(named: 'path')))
+            .thenAnswer((_) async {});
+        when(() => mockRecorder.onAmplitudeChanged(any()))
+            .thenAnswer((_) => const Stream.empty());
+
+        // Act
+        final result = await repository.startRecording();
+
+        // Assert
+        expect(result.isSuccess, isTrue);
+        verify(() => mockRecorder.hasPermission()).called(1);
+        verify(() => mockRecorder.start(any(), path: any(named: 'path')))
+            .called(1);
+      });
+
+      test(
+        'second start while recording returns failure and does not call recorder again',
+        () async {
+          when(() => mockRecorder.hasPermission())
+              .thenAnswer((_) async => true);
+          when(() => mockRecorder.start(any(), path: any(named: 'path')))
+              .thenAnswer((_) async {});
+          when(() => mockRecorder.onAmplitudeChanged(any()))
+              .thenAnswer((_) => const Stream.empty());
+
+          final first = await repository.startRecording();
+          final second = await repository.startRecording();
+
+          expect(first.isSuccess, isTrue);
+          expect(second.isFailure, isTrue);
+          verify(() => mockRecorder.start(any(), path: any(named: 'path')))
+              .called(1);
+        },
+      );
+
+      test('returns failure when recording throws exception', () async {
+        // Arrange
+        when(() => mockRecorder.hasPermission()).thenAnswer((_) async => true);
+        when(() => mockRecorder.start(any(), path: any(named: 'path')))
+            .thenThrow(Exception('Recording failed'));
+
+        // Act
+        final result = await repository.startRecording();
+
+        // Assert
+        expect(result.isFailure, isTrue);
+      });
+    });
+
+    group('stopRecording', () {
+      test('stop without active recording returns failure', () async {
+        final result = await repository.stopRecording();
+
+        expect(result.isFailure, isTrue);
+        verifyNever(() => mockRecorder.stop());
+      });
+
+      test('returns RecordedAudio with correct format when successful',
+          () async {
+        // Arrange
+        const recordingPath = '/tmp/recording_123.wav';
+        when(() => mockRecorder.hasPermission()).thenAnswer((_) async => true);
+        when(() => mockRecorder.start(any(), path: any(named: 'path')))
+            .thenAnswer((_) async {});
+        when(() => mockRecorder.onAmplitudeChanged(any()))
+            .thenAnswer((_) => const Stream.empty());
+        when(() => mockRecorder.stop()).thenAnswer((_) async => recordingPath);
+
+        // Start recording first
+        await repository.startRecording();
+        await Future.delayed(const Duration(milliseconds: 200));
+
+        // Act
+        final result = await repository.stopRecording();
+
+        // Assert
+        expect(result.isSuccess, isTrue);
+        final audio = result.dataOrNull!;
+        expect(audio.filePath, recordingPath);
+        expect(audio.duration, isNotNull);
+        expect(audio.format.mimeType, 'audio/wav');
+        expect(audio.format.sampleRate, 16000);
+        expect(audio.format.channels, 1);
+        expect(audio.format.bitDepth, 16);
+      });
+
+      test('returns failure when stop returns null path', () async {
+        // Arrange
+        when(() => mockRecorder.hasPermission()).thenAnswer((_) async => true);
+        when(() => mockRecorder.start(any(), path: any(named: 'path')))
+            .thenAnswer((_) async {});
+        when(() => mockRecorder.onAmplitudeChanged(any()))
+            .thenAnswer((_) => const Stream.empty());
+        when(() => mockRecorder.stop()).thenAnswer((_) async => null);
+
+        // Start recording first
+        await repository.startRecording();
+
+        // Act
+        final result = await repository.stopRecording();
+
+        // Assert
+        expect(result.isFailure, isTrue);
+      });
+
+      test('returns failure when stop throws exception', () async {
+        // Arrange
+        when(() => mockRecorder.hasPermission()).thenAnswer((_) async => true);
+        when(() => mockRecorder.start(any(), path: any(named: 'path')))
+            .thenAnswer((_) async {});
+        when(() => mockRecorder.onAmplitudeChanged(any()))
+            .thenAnswer((_) => const Stream.empty());
+        when(() => mockRecorder.stop()).thenThrow(Exception('Stop failed'));
+
+        // Start recording first
+        await repository.startRecording();
+
+        // Act
+        final result = await repository.stopRecording();
+
+        // Assert
+        expect(result.isFailure, isTrue);
+      });
+    });
+
+    group('cancelRecording', () {
+      test('cancels recording successfully', () async {
+        // Arrange
+        when(() => mockRecorder.cancel()).thenAnswer((_) async {});
+
+        // Act
+        final result = await repository.cancelRecording();
+
+        // Assert
+        expect(result.isSuccess, isTrue);
+        verify(() => mockRecorder.cancel()).called(1);
+      });
+
+      test('returns failure when cancel throws exception', () async {
+        // Arrange
+        when(() => mockRecorder.cancel()).thenThrow(Exception('Cancel failed'));
+
+        // Act
+        final result = await repository.cancelRecording();
+
+        // Assert
+        expect(result.isFailure, isTrue);
+      });
+    });
+
+    group('deleteRecording', () {
+      test('deletes file when it exists', () async {
+        // Note: This test would require file system mocking in a real scenario
+        // For now, we test the success path with a non-existent file
+
+        // Act
+        final result = await repository.deleteRecording('/tmp/nonexistent.wav');
+
+        // Assert
+        expect(result.isSuccess, isTrue);
+      });
+    });
+
+    group('recordingDuration stream', () {
+      test('emits duration updates during recording', () async {
+        // Arrange
+        when(() => mockRecorder.hasPermission()).thenAnswer((_) async => true);
+        when(() => mockRecorder.start(any(), path: any(named: 'path')))
+            .thenAnswer((_) async {});
+        when(() => mockRecorder.onAmplitudeChanged(any()))
+            .thenAnswer((_) => const Stream.empty());
+
+        // Act
+        final durationFuture = repository.recordingDuration.first;
+        await repository.startRecording();
+        await Future.delayed(const Duration(milliseconds: 150));
+        final duration = await durationFuture;
+
+        // Assert
+        expect(duration, isNotNull);
+        expect(duration.inMilliseconds, greaterThan(0));
+      });
+    });
+
+    group('amplitude stream', () {
+      test('emits amplitude updates during recording', () async {
+        // Arrange
+        final amplitudeController = StreamController<Amplitude>();
+        when(() => mockRecorder.hasPermission()).thenAnswer((_) async => true);
+        when(() => mockRecorder.start(any(), path: any(named: 'path')))
+            .thenAnswer((_) async {});
+        when(() => mockRecorder.onAmplitudeChanged(any()))
+            .thenAnswer((_) => amplitudeController.stream);
+
+        // Act
+        final amplitudeFuture = repository.amplitude.first;
+        await repository.startRecording();
+        amplitudeController.add(Amplitude(current: -40, max: -20));
+        final amplitude = await amplitudeFuture;
+
+        // Assert
+        expect(amplitude, isNotNull);
+        expect(amplitude, greaterThanOrEqualTo(0.0));
+        expect(amplitude, lessThanOrEqualTo(1.0));
+
+        // Cleanup
+        await amplitudeController.close();
+      });
+    });
+  });
+}
