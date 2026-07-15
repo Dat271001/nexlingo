@@ -77,22 +77,29 @@ void main() {
       });
 
       test(
-        'concurrent second start fails and starts the recorder once',
+        'start remains reserved while cancellation overlaps permission',
         () async {
           final permissionCompleter = Completer<bool>();
-          when(() => mockRecorder.hasPermission())
-              .thenAnswer((_) => permissionCompleter.future);
+          var permissionChecks = 0;
+          when(() => mockRecorder.hasPermission()).thenAnswer((_) {
+            permissionChecks++;
+            return permissionChecks == 1
+                ? permissionCompleter.future
+                : Future.value(true);
+          });
           when(() => mockRecorder.start(any(), path: any(named: 'path')))
               .thenAnswer((_) async {});
           when(() => mockRecorder.onAmplitudeChanged(any()))
               .thenAnswer((_) => const Stream.empty());
+          when(() => mockRecorder.cancel()).thenAnswer((_) async {});
 
           final first = repository.startRecording();
-          final second = repository.startRecording();
+          await repository.cancelRecording();
+          final second = await repository.startRecording();
           permissionCompleter.complete(true);
 
           expect((await first).isSuccess, isTrue);
-          expect((await second).isFailure, isTrue);
+          expect(second.isFailure, isTrue);
           verify(() => mockRecorder.start(any(), path: any(named: 'path')))
               .called(1);
         },

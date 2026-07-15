@@ -24,17 +24,18 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
   DateTime? _recordingStartTime;
   StreamSubscription<Amplitude>? _amplitudeSubscription;
   bool _isRecording = false;
+  bool _isStartReserved = false;
 
   @override
   Future<Result<void>> startRecording() async {
-    if (_isRecording) {
+    if (_isRecording || _isStartReserved) {
       return Result.failure(
         AppFailureExtensions.recordingFailed(
             'Recording is already in progress'),
       );
     }
 
-    _isRecording = true;
+    _isStartReserved = true;
 
     try {
       final hasPermission = await _recorder.hasPermission();
@@ -57,6 +58,7 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
         path: filePath,
       );
 
+      _isRecording = true;
       _recordingStartTime = DateTime.now();
       _startDurationTimer();
       _startAmplitudeMonitoring();
@@ -67,6 +69,8 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
       return Result.failure(
         AppFailureExtensions.recordingFailed(error.toString()),
       );
+    } finally {
+      _isStartReserved = false;
     }
   }
 
