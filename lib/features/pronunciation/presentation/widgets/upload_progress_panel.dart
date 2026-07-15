@@ -5,11 +5,13 @@ import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 final class UploadProgressPanel extends StatelessWidget {
   const UploadProgressPanel({
     required this.progress,
+    required this.canCancel,
     required this.onCancel,
     super.key,
   });
 
   final double progress;
+  final bool canCancel;
   final VoidCallback onCancel;
 
   @override
@@ -38,7 +40,7 @@ final class UploadProgressPanel extends StatelessWidget {
             Align(
               alignment: Alignment.centerRight,
               child: OutlinedButton.icon(
-                onPressed: onCancel,
+                onPressed: canCancel ? onCancel : null,
                 icon: const Icon(Icons.close),
                 label: Text(l10n.cancelUpload),
               ),

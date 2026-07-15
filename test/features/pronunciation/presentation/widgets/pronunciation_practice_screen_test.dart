@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
@@ -77,7 +78,8 @@ void main() {
     expect(find.text('Your recording was kept.'), findsOneWidget);
   });
 
-  testWidgets('allows an active upload to be cancelled', (tester) async {
+  testWidgets('cancels an upload when cancellation is available',
+      (tester) async {
     final fixture = _fixture();
     getIt.registerFactory<PronunciationPracticeBloc>(() => fixture.bloc);
 
@@ -99,7 +101,84 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Cancel upload'), findsOneWidget);
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Cancel upload'));
+    await tester.pump();
+
+    expect(fixture.bloc.state.status, PronunciationPracticeStatus.recorded);
+  });
+
+  testWidgets('disables upload cancellation when it is unavailable', (
+    tester,
+  ) async {
+    final fixture = _fixture();
+    getIt.registerFactory<PronunciationPracticeBloc>(() => fixture.bloc);
+
+    await tester.pumpWidget(
+      const PronunciationWidgetTestApp(
+        child: PronunciationPracticeScreen(exerciseId: 'exercise-1'),
+      ),
+    );
+    await _pumpUntilReady(tester, fixture.bloc);
+    _emitState(
+      fixture.bloc,
+      const PronunciationPracticeState(
+        status: PronunciationPracticeStatus.uploading,
+        exercise: testExercise,
+        recordedAudio: testRecordedAudio,
+        uploadProgress: 0.42,
+      ),
+    );
+    await tester.pump();
+
+    final button = tester.widget<OutlinedButton>(
+      find.widgetWithText(OutlinedButton, 'Cancel upload'),
+    );
+    expect(button.onPressed, isNull);
+  });
+
+  testWidgets('shows upload cancellation feedback after cancelling completes', (
+    tester,
+  ) async {
+    final fixture = _fixture();
+    getIt.registerFactory<PronunciationPracticeBloc>(() => fixture.bloc);
+
+    await tester.pumpWidget(
+      const PronunciationWidgetTestApp(
+        child: PronunciationPracticeScreen(exerciseId: 'exercise-1'),
+      ),
+    );
+    await _pumpUntilReady(tester, fixture.bloc);
+    _emitState(
+      fixture.bloc,
+      const PronunciationPracticeState(
+        status: PronunciationPracticeStatus.uploading,
+        exercise: testExercise,
+        recordedAudio: testRecordedAudio,
+        uploadProgress: 0.42,
+        uploadCanBeCancelled: true,
+      ),
+    );
+    await tester.pump();
+    _emitState(
+      fixture.bloc,
+      const PronunciationPracticeState(
+        status: PronunciationPracticeStatus.uploadCancelling,
+        exercise: testExercise,
+        recordedAudio: testRecordedAudio,
+      ),
+    );
+    await tester.pump();
+    _emitState(
+      fixture.bloc,
+      const PronunciationPracticeState(
+        status: PronunciationPracticeStatus.recorded,
+        exercise: testExercise,
+        recordedAudio: testRecordedAudio,
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Upload cancelled'), findsOneWidget);
   });
 }
 

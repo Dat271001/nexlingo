@@ -41,9 +41,11 @@ final class _PracticeScreenContent extends StatelessWidget {
       appBar: AppBar(title: Text(context.l10n.pronunciationPractice)),
       body: BlocConsumer<PronunciationPracticeBloc, PronunciationPracticeState>(
         listenWhen: (previous, current) =>
-            previous.status == PronunciationPracticeStatus.uploading &&
-            current.status == PronunciationPracticeStatus.recorded &&
-            current.uploadProgress == 0,
+            (previous.status == PronunciationPracticeStatus.uploadCancelling &&
+                current.status == PronunciationPracticeStatus.recorded) ||
+            (previous.status == PronunciationPracticeStatus.uploading &&
+                current.status == PronunciationPracticeStatus.recorded &&
+                current.uploadProgress == 0),
         listener: (context, state) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(context.l10n.uploadCancelled)),
@@ -217,6 +219,7 @@ final class _StateContent extends StatelessWidget {
         _RecordedActions(state: state),
       PronunciationPracticeStatus.uploading => UploadProgressPanel(
           progress: state.uploadProgress ?? 0,
+          canCancel: state.uploadCanBeCancelled,
           onCancel: () => bloc.add(const CancelUpload()),
         ),
       PronunciationPracticeStatus.uploadCancelling =>
