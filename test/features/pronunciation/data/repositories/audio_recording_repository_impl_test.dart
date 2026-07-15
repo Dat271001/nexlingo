@@ -77,6 +77,45 @@ void main() {
       });
 
       test(
+        'rejects overlapping start while the first start is pending',
+        () async {
+          final permissionCompleter = Completer<bool>();
+          when(() => mockRecorder.hasPermission())
+              .thenAnswer((_) => permissionCompleter.future);
+          when(() => mockRecorder.start(any(), path: any(named: 'path')))
+              .thenAnswer((_) async {});
+          when(() => mockRecorder.onAmplitudeChanged(any()))
+              .thenAnswer((_) => const Stream.empty());
+
+          final first = repository.startRecording();
+          final second = await repository.startRecording();
+
+          permissionCompleter.complete(true);
+
+          expect(second.isFailure, isTrue);
+          expect((await first).isSuccess, isTrue);
+          verify(() => mockRecorder.start(any(), path: any(named: 'path')))
+              .called(1);
+        },
+      );
+
+      test('rejects a second start after recording becomes active', () async {
+        when(() => mockRecorder.hasPermission()).thenAnswer((_) async => true);
+        when(() => mockRecorder.start(any(), path: any(named: 'path')))
+            .thenAnswer((_) async {});
+        when(() => mockRecorder.onAmplitudeChanged(any()))
+            .thenAnswer((_) => const Stream.empty());
+
+        final first = await repository.startRecording();
+        final second = await repository.startRecording();
+
+        expect(first.isSuccess, isTrue);
+        expect(second.isFailure, isTrue);
+        verify(() => mockRecorder.start(any(), path: any(named: 'path')))
+            .called(1);
+      });
+
+      test(
         'cancelled start fails without starting recorder after permission resumes',
         () async {
           final permissionCompleter = Completer<bool>();
