@@ -78,6 +78,7 @@ final class PronunciationPracticeBloc
   Completer<void>? _recordingStartCompletion;
   int _operationVersion = 0;
   bool _isClosing = false;
+  bool _recordingStartCancelRequested = false;
 
   Future<void> _onEvent(
     PronunciationPracticeEvent event,
@@ -292,6 +293,7 @@ final class PronunciationPracticeBloc
 
     final startCompletion = Completer<void>();
     _recordingStartCompletion = startCompletion;
+    _recordingStartCancelRequested = false;
     try {
       await _startRecording(emit);
     } finally {
@@ -341,7 +343,7 @@ final class PronunciationPracticeBloc
 
     final result = await _recordingRepository.startRecording();
     if (_isClosingOrClosed) {
-      if (result.isSuccess) {
+      if (result.isSuccess && !_recordingStartCancelRequested) {
         await _runCleanup(_recordingRepository.cancelRecording);
       }
       return;
@@ -969,6 +971,10 @@ final class PronunciationPracticeBloc
     await _playbackStateSubscription?.cancel();
     _playbackStateSubscription = null;
     await _runCleanup(_playbackRepository.stop);
+    if (_recordingStartCompletion != null) {
+      _recordingStartCancelRequested = true;
+      await _runCleanup(_recordingRepository.cancelRecording);
+    }
     await _recordingStartCompletion?.future;
     if (state.status == PronunciationPracticeStatus.recording) {
       await _runCleanup(_recordingRepository.cancelRecording);

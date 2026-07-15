@@ -877,6 +877,31 @@ void main() {
     },
   );
 
+  test('close cancellation can release a pending recorder start', () async {
+    final startRecordingResult = Completer<Result<void>>();
+    final startRecordingStarted = Completer<void>();
+    recordingRepository.startRecordingResult = startRecordingResult;
+    recordingRepository.startRecordingStarted = startRecordingStarted;
+    recordingRepository.onCancelRecording = () {
+      if (!startRecordingResult.isCompleted) {
+        startRecordingResult.complete(const Result<void>.success(null));
+      }
+    };
+    final bloc = buildBloc();
+    await addAndWait(
+      bloc,
+      const LoadExercise('ex001'),
+      PronunciationPracticeStatus.ready,
+    );
+
+    bloc.add(const StartRecording());
+    await startRecordingStarted.future;
+    await bloc.close();
+
+    expect(recordingRepository.cancelCalls, 1);
+    expect(bloc.isClosed, isTrue);
+  });
+
   test('close stops recorded preview and deletes its temporary file', () async {
     final bloc = buildBloc();
     await recordAudio(bloc);
@@ -970,6 +995,7 @@ final class FakeRecordingRepository implements AudioRecordingRepository {
   int cancelCalls = 0;
   Completer<Result<void>>? startRecordingResult;
   Completer<void>? startRecordingStarted;
+  void Function()? onCancelRecording;
   final List<String> deletedPaths = <String>[];
 
   @override
@@ -981,6 +1007,7 @@ final class FakeRecordingRepository implements AudioRecordingRepository {
   @override
   Future<Result<void>> cancelRecording() async {
     cancelCalls++;
+    onCancelRecording?.call();
     return const Result<void>.success(null);
   }
 
