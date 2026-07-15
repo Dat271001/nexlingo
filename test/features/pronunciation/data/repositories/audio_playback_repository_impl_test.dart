@@ -68,7 +68,7 @@ void main() {
         // Arrange
         const url = 'https://example.com/audio.wav';
         when(() => mockPlayer.setUrl(url)).thenAnswer((_) async {
-          await Future.delayed(const Duration(milliseconds: 50));
+          await Future<void>.delayed(const Duration(milliseconds: 50));
           return null;
         });
         when(() => mockPlayer.play()).thenAnswer((_) async {});

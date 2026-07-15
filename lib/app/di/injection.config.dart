@@ -117,11 +117,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i76.PronunciationAttemptRepository>(() =>
         _i572.PronunciationAttemptRepositoryImpl(
             gh<_i633.PronunciationAssessmentApi>()));
-    gh.lazySingleton<_i1017.PronunciationAssessmentRepository>(
-        () => _i922.PronunciationAssessmentRepositoryImpl(
-              gh<_i633.PronunciationAssessmentApi>(),
-              gh<_i361.Dio>(),
-            ));
+    gh.lazySingleton<_i1017.PronunciationAssessmentRepository>(() =>
+        _i922.PronunciationAssessmentRepositoryImpl(
+            gh<_i633.PronunciationAssessmentApi>()));
     gh.factory<_i500.PronunciationPracticeBloc>(() =>
         _i500.PronunciationPracticeBloc(
           exerciseRepository: gh<_i410.PronunciationExerciseRepository>(),

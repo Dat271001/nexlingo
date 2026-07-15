@@ -31,8 +31,10 @@ void main() {
     final entity = dto.toEntity();
 
     expect(entity.items.single.status, PronunciationAttemptStatus.completed);
-    expect(entity.items.single.classification,
-        PronunciationClassification.correct);
+    expect(
+      entity.items.single.classification,
+      PronunciationClassification.correct,
+    );
     expect(entity.pageSize, 20);
   });
 

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
-import 'package:nexlingo/l10n/l10n.dart';
+import 'package:nexlingo/l10n/generated/app_localizations.dart';
 
 /// Displays a classification badge with color-coded visual indicator
 /// for pronunciation assessment results.
@@ -69,9 +70,9 @@ final class ClassificationBadge extends StatelessWidget {
         return _BadgeData(
           label: l10n.classificationNearlyCorrect,
           icon: Icons.warning_amber_rounded,
-          backgroundColor: Color(0xFFFFF4E5), // Orange/yellow container
-          iconColor: Color(0xFFED6C02), // Orange icon
-          textColor: Color(0xFF663C00), // Dark orange text
+          backgroundColor: const Color(0xFFFFF4E5), // Orange/yellow container
+          iconColor: const Color(0xFFED6C02), // Orange icon
+          textColor: const Color(0xFF663C00), // Dark orange text
         );
       case PronunciationClassification.correct:
         return _BadgeData(

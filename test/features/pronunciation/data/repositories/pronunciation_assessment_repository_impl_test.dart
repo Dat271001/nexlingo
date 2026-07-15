@@ -17,29 +17,26 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciatio
 class MockPronunciationAssessmentApi extends Mock
     implements PronunciationAssessmentApi {}
 
-class MockDio extends Mock implements Dio {}
-
 class FakeMultipartFile extends Fake implements MultipartFile {}
 
 void main() {
   late MockPronunciationAssessmentApi mockApi;
-  late MockDio mockDio;
   late PronunciationAssessmentRepositoryImpl repository;
   late Directory tempDirectory;
   late RecordedAudio audio;
 
-  final responseDto = AssessmentResponseDto(
+  const responseDto = AssessmentResponseDto(
     attemptId: 'attempt-123',
     targetText: 'Hello',
     score: 91,
     classification: 'CORRECT',
     confidence: 0.86,
-    probabilities: const ProbabilitiesResponseDto(
+    probabilities: ProbabilitiesResponseDto(
       wrong: 0.01,
       nearlyCorrect: 0.13,
       correct: 0.86,
     ),
-    model: const AssessmentModelDto(
+    model: AssessmentModelDto(
       name: 'wav2vec2-pronunciation',
       version: 'v1',
       dataFreezeVersion: 'df1',
@@ -64,9 +61,7 @@ void main() {
       format: AudioFormat.standard(),
     );
     mockApi = MockPronunciationAssessmentApi();
-    mockDio = MockDio();
-    when(() => mockDio.options).thenReturn(BaseOptions());
-    repository = PronunciationAssessmentRepositoryImpl(mockApi, mockDio);
+    repository = PronunciationAssessmentRepositoryImpl(mockApi);
   });
 
   tearDown(() async {

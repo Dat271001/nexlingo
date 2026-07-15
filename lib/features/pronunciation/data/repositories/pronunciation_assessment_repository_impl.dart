@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:http_parser/http_parser.dart' as http_parser;
 import 'package:injectable/injectable.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
@@ -15,10 +14,9 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciatio
 @LazySingleton(as: PronunciationAssessmentRepository)
 final class PronunciationAssessmentRepositoryImpl
     implements PronunciationAssessmentRepository {
-  const PronunciationAssessmentRepositoryImpl(this._api, this._dio);
+  const PronunciationAssessmentRepositoryImpl(this._api);
 
   final PronunciationAssessmentApi _api;
-  final Dio _dio;
 
   @override
   Future<Result<AssessmentResult>> assessPronunciation(
@@ -29,7 +27,7 @@ final class PronunciationAssessmentRepositoryImpl
       final multipartFile = await MultipartFile.fromFile(
         command.audio.filePath,
         filename: audioFile.uri.pathSegments.last,
-        contentType: http_parser.MediaType.parse(command.audio.format.mimeType),
+        contentType: DioMediaType.parse(command.audio.format.mimeType),
       );
       final response = await _api.assessPronunciation(
         idempotencyKey: command.idempotencyKey,

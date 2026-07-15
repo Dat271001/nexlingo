@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_exercise.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_practice_state.dart';
-import 'package:nexlingo/l10n/l10n.dart';
 
 /// Reference audio player widget that displays play controls for
 /// reference pronunciation audio when available.

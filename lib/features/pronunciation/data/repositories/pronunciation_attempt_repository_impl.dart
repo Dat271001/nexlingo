@@ -48,7 +48,8 @@ final class PronunciationAttemptRepositoryImpl
 
   @override
   Future<Result<PronunciationAttemptDetail>> getAttempt(
-      String attemptId) async {
+    String attemptId,
+  ) async {
     try {
       final response = await _api.getAttempt(attemptId);
       return Result.success(response.toEntity());

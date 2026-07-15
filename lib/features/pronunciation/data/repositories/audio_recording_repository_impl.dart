@@ -32,7 +32,8 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
     if (_isRecording || _isStartReserved) {
       return Result.failure(
         AppFailureExtensions.recordingFailed(
-            'Recording is already in progress'),
+          'Recording is already in progress',
+        ),
       );
     }
 

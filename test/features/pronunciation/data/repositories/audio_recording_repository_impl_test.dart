@@ -1,10 +1,10 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:nexlingo/features/pronunciation/data/repositories/audio_recording_repository_impl.dart';
-import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
+// path_provider exposes its platform interface for test overrides.
+// ignore: depend_on_referenced_packages
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:record/record.dart';
 
@@ -180,7 +180,7 @@ void main() {
 
         // Start recording first
         await repository.startRecording();
-        await Future.delayed(const Duration(milliseconds: 200));
+        await Future<void>.delayed(const Duration(milliseconds: 200));
 
         // Act
         final result = await repository.stopRecording();
@@ -285,7 +285,7 @@ void main() {
         // Act
         final durationFuture = repository.recordingDuration.first;
         await repository.startRecording();
-        await Future.delayed(const Duration(milliseconds: 150));
+        await Future<void>.delayed(const Duration(milliseconds: 150));
         final duration = await durationFuture;
 
         // Assert

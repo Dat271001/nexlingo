@@ -44,7 +44,7 @@ void main() {
     );
 
     await repository.listAttempts(
-      PronunciationAttemptQuery(
+      const PronunciationAttemptQuery(
         page: 1,
         pageSize: 20,
         classification: PronunciationClassification.correct,
