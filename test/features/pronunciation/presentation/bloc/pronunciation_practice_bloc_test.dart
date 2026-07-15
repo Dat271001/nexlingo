@@ -12,6 +12,9 @@ import 'package:nexlingo/features/pronunciation/domain/entities/assessment_resul
 import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/microphone_permission_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/playback_state.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_detail.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_status.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_summary.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_exercise.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_failure_details.dart';
@@ -20,6 +23,7 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playba
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/permission_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_assessment_repository.dart';
+import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_attempt_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_exercise_repository.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_practice_bloc.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_practice_event.dart';
@@ -30,6 +34,7 @@ void main() {
   late FakeRecordingRepository recordingRepository;
   late FakePlaybackRepository playbackRepository;
   late FakeAssessmentRepository assessmentRepository;
+  late FakeAttemptRepository attemptRepository;
   late FakePermissionRepository permissionRepository;
   late FakeClientIdStore clientIdStore;
   late int idempotencyKeyCount;
@@ -41,6 +46,7 @@ void main() {
       recordingRepository: recordingRepository,
       playbackRepository: playbackRepository,
       assessmentRepository: assessmentRepository,
+      attemptRepository: attemptRepository,
       permissionRepository: permissionRepository,
       clientIdStore: clientIdStore,
       idempotencyKeyFactory: () => 'idem-${++idempotencyKeyCount}',
@@ -83,6 +89,7 @@ void main() {
     recordingRepository = FakeRecordingRepository();
     playbackRepository = FakePlaybackRepository();
     assessmentRepository = FakeAssessmentRepository();
+    attemptRepository = FakeAttemptRepository();
     permissionRepository = FakePermissionRepository();
     clientIdStore = FakeClientIdStore();
     idempotencyKeyCount = 0;
@@ -281,10 +288,7 @@ void main() {
       assessmentRepository.handler = (command) async {
         await command.cancelToken!.whenCancel;
         return const Result<AssessmentResult>.failure(
-          AppFailure(
-            code: AppErrorCode.unknown,
-            message: 'Upload cancelled.',
-          ),
+          AppFailure(code: AppErrorCode.unknown, message: 'Upload cancelled.'),
         );
       };
     },
@@ -316,7 +320,7 @@ void main() {
         assessmentRepository.commands.single.cancelToken?.isCancelled,
         isTrue,
       );
-      expect(recordingRepository.deletedPaths, isEmpty);
+      expect(recordingRepository.deletedPaths, <String>['/tmp/recording.wav']);
     },
   );
 
@@ -325,10 +329,7 @@ void main() {
     setUp: () {
       assessmentRepository.handler = (_) async {
         return Result<AssessmentResult>.failure(
-          _pronunciationFailure(
-            code: 'MODEL_NOT_READY',
-            retryable: true,
-          ),
+          _pronunciationFailure(code: 'MODEL_NOT_READY', retryable: true),
         );
       };
     },
@@ -358,7 +359,9 @@ void main() {
             'idem-1',
           ),
     ],
-    verify: (_) => expect(recordingRepository.deletedPaths, isEmpty),
+    verify: (_) => expect(recordingRepository.deletedPaths, <String>[
+      '/tmp/recording.wav',
+    ]),
   );
 
   blocTest<PronunciationPracticeBloc, PronunciationPracticeState>(
@@ -496,47 +499,46 @@ void main() {
     },
   );
 
-  test('queued stale upload progress does not update a retried upload',
-      () async {
-    assessmentRepository.handler =
-        (_) => Completer<Result<AssessmentResult>>().future;
-    final firstCommandReceived = Completer<AssessmentSubmissionCommand>();
-    assessmentRepository.nextCommand = firstCommandReceived;
-    final bloc = buildBloc();
-    addTearDown(bloc.close);
-    await recordAudio(bloc);
-    await addAndWait(
-      bloc,
-      const SubmitAssessment(),
-      PronunciationPracticeStatus.uploading,
-    );
-    final firstCommand = await firstCommandReceived.future;
-    final firstOperationVersion = bloc.state.operationVersion;
-    final staleProgress = firstCommand.onProgress!;
-    final retryStarted = bloc.stream.firstWhere(
-      (state) =>
-          state.status == PronunciationPracticeStatus.uploading &&
-          state.operationVersion > firstOperationVersion,
-    );
+  test(
+    'queued stale upload progress does not update a retried upload',
+    () async {
+      assessmentRepository.handler = (_) =>
+          Completer<Result<AssessmentResult>>().future;
+      final firstCommandReceived = Completer<AssessmentSubmissionCommand>();
+      assessmentRepository.nextCommand = firstCommandReceived;
+      final bloc = buildBloc();
+      addTearDown(bloc.close);
+      await recordAudio(bloc);
+      await addAndWait(
+        bloc,
+        const SubmitAssessment(),
+        PronunciationPracticeStatus.uploading,
+      );
+      final firstCommand = await firstCommandReceived.future;
+      final firstOperationVersion = bloc.state.operationVersion;
+      final staleProgress = firstCommand.onProgress!;
+      final retryStarted = bloc.stream.firstWhere(
+        (state) =>
+            state.status == PronunciationPracticeStatus.uploading &&
+            state.operationVersion > firstOperationVersion,
+      );
 
-    bloc.add(const CancelUpload());
-    bloc.add(const RetryUpload());
-    staleProgress(0.8);
+      bloc.add(const CancelUpload());
+      bloc.add(const RetryUpload());
+      staleProgress(0.8);
 
-    await retryStarted;
-    await Future<void>.delayed(Duration.zero);
-    expect(bloc.state.uploadProgress, 0.0);
-  });
+      await retryStarted;
+      await Future<void>.delayed(Duration.zero);
+      expect(bloc.state.uploadProgress, 0.0);
+    },
+  );
 
   blocTest<PronunciationPracticeBloc, PronunciationPracticeState>(
     'retake from MODEL_NOT_READY deletes the recording and starts again',
     setUp: () {
       assessmentRepository.handler = (_) async {
         return Result<AssessmentResult>.failure(
-          _pronunciationFailure(
-            code: 'MODEL_NOT_READY',
-            retryable: true,
-          ),
+          _pronunciationFailure(code: 'MODEL_NOT_READY', retryable: true),
         );
       };
     },
@@ -560,9 +562,7 @@ void main() {
       _hasStatus(PronunciationPracticeStatus.recording),
     ],
     verify: (_) {
-      expect(recordingRepository.deletedPaths, <String>[
-        '/tmp/recording.wav',
-      ]);
+      expect(recordingRepository.deletedPaths, <String>['/tmp/recording.wav']);
       expect(recordingRepository.startCalls, 2);
     },
   );
@@ -584,11 +584,287 @@ void main() {
       );
     },
     verify: (bloc) {
-      expect(recordingRepository.deletedPaths, <String>['/tmp/recording.wav']);
+      expect(recordingRepository.deletedPaths, <String>[
+        '/tmp/recording.wav',
+        '/tmp/recording.wav',
+      ]);
       expect(bloc.state.submissionSession, isNull);
       expect(idempotencyKeyCount, 0);
     },
   );
+
+  test(
+    'request in progress with attempt ID refreshes completed detail without reposting',
+    () async {
+      assessmentRepository.handler = (_) async =>
+          Result<AssessmentResult>.failure(
+            _pronunciationFailure(
+              code: 'REQUEST_IN_PROGRESS',
+              retryable: true,
+              attemptId: 'attempt-processing',
+            ),
+          );
+      attemptRepository.handler = (_) async => Result.success(
+        PronunciationAttemptDetail(
+          attemptId: 'attempt-processing',
+          targetText: 'Hello',
+          status: PronunciationAttemptStatus.completed,
+          score: assessmentResult.score,
+          classification: assessmentResult.classification,
+          confidence: assessmentResult.confidence,
+          probabilities: assessmentResult.probabilities,
+          model: assessmentResult.model,
+          createdAt: assessmentResult.createdAt,
+        ),
+      );
+      final bloc = buildBloc();
+      addTearDown(bloc.close);
+      await recordAudio(bloc);
+      await addAndWait(
+        bloc,
+        const SubmitAssessment(),
+        PronunciationPracticeStatus.requestInProgress,
+      );
+
+      await addAndWait(
+        bloc,
+        const RetryUpload(),
+        PronunciationPracticeStatus.assessmentSuccess,
+      );
+
+      expect(assessmentRepository.commands, hasLength(1));
+      expect(attemptRepository.requestedAttemptIds, <String>[
+        'attempt-processing',
+      ]);
+      expect(bloc.state.assessmentResult?.score, assessmentResult.score);
+      expect(recordingRepository.deletedPaths, <String>['/tmp/recording.wav']);
+    },
+  );
+
+  test(
+    'processing attempt refresh preserves session without reposting',
+    () async {
+      assessmentRepository.handler = (_) async =>
+          Result<AssessmentResult>.failure(
+            _pronunciationFailure(
+              code: 'REQUEST_IN_PROGRESS',
+              retryable: true,
+              attemptId: 'attempt-processing',
+            ),
+          );
+      attemptRepository.handler = (_) async => Result.success(
+        PronunciationAttemptDetail(
+          attemptId: 'attempt-processing',
+          targetText: 'Hello',
+          status: PronunciationAttemptStatus.processing,
+          createdAt: DateTime.utc(2026),
+        ),
+      );
+      final bloc = buildBloc();
+      addTearDown(bloc.close);
+      await recordAudio(bloc);
+      await addAndWait(
+        bloc,
+        const SubmitAssessment(),
+        PronunciationPracticeStatus.requestInProgress,
+      );
+      final refreshed = bloc.stream.firstWhere(
+        (state) =>
+            attemptRepository.requestedAttemptIds.isNotEmpty &&
+            state.status == PronunciationPracticeStatus.requestInProgress,
+      );
+
+      bloc.add(const RetryUpload());
+      await refreshed;
+
+      expect(assessmentRepository.commands, hasLength(1));
+      expect(bloc.state.recordedAudio, isNotNull);
+      expect(bloc.state.submissionSession?.attemptId, 'attempt-processing');
+      expect(recordingRepository.deletedPaths, isEmpty);
+    },
+  );
+
+  test(
+    'failed attempt refresh applies terminal new-key retry policy',
+    () async {
+      var assessmentCalls = 0;
+      assessmentRepository.handler = (_) async {
+        assessmentCalls++;
+        if (assessmentCalls == 1) {
+          return Result<AssessmentResult>.failure(
+            _pronunciationFailure(
+              code: 'REQUEST_IN_PROGRESS',
+              retryable: true,
+              attemptId: 'attempt-processing',
+            ),
+          );
+        }
+        return Result<AssessmentResult>.success(assessmentResult);
+      };
+      attemptRepository.handler = (_) async => Result.success(
+        PronunciationAttemptDetail(
+          attemptId: 'attempt-processing',
+          targetText: 'Hello',
+          status: PronunciationAttemptStatus.failed,
+          failureCode: 'EMPTY_AUDIO',
+          failureMessage: 'The recording was empty.',
+          failureRetryable: false,
+          createdAt: DateTime.utc(2026),
+        ),
+      );
+      final bloc = buildBloc();
+      addTearDown(bloc.close);
+      await recordAudio(bloc);
+      await addAndWait(
+        bloc,
+        const SubmitAssessment(),
+        PronunciationPracticeStatus.requestInProgress,
+      );
+
+      await addAndWait(
+        bloc,
+        const RetryUpload(),
+        PronunciationPracticeStatus.terminalError,
+      );
+      await addAndWait(
+        bloc,
+        const StartNewAssessmentAfterFailure(),
+        PronunciationPracticeStatus.assessmentSuccess,
+      );
+
+      expect(
+        assessmentRepository.commands.map((command) => command.idempotencyKey),
+        <String>['idem-1', 'idem-2'],
+      );
+    },
+  );
+
+  test(
+    'failed retryable attempt refresh preserves same-key retry policy',
+    () async {
+      var assessmentCalls = 0;
+      assessmentRepository.handler = (_) async {
+        assessmentCalls++;
+        if (assessmentCalls == 1) {
+          return Result<AssessmentResult>.failure(
+            _pronunciationFailure(
+              code: 'REQUEST_IN_PROGRESS',
+              retryable: true,
+              attemptId: 'attempt-processing',
+            ),
+          );
+        }
+        return Result<AssessmentResult>.success(assessmentResult);
+      };
+      attemptRepository.handler = (_) async => Result.success(
+        PronunciationAttemptDetail(
+          attemptId: 'attempt-processing',
+          targetText: 'Hello',
+          status: PronunciationAttemptStatus.failed,
+          failureCode: 'ASSESSMENT_UNAVAILABLE',
+          failureMessage: 'Assessment is temporarily unavailable.',
+          failureRetryable: true,
+          createdAt: DateTime.utc(2026),
+        ),
+      );
+      final bloc = buildBloc();
+      addTearDown(bloc.close);
+      await recordAudio(bloc);
+      await addAndWait(
+        bloc,
+        const SubmitAssessment(),
+        PronunciationPracticeStatus.requestInProgress,
+      );
+
+      await addAndWait(
+        bloc,
+        const RetryUpload(),
+        PronunciationPracticeStatus.recoverableError,
+      );
+      await addAndWait(
+        bloc,
+        const RetryUpload(),
+        PronunciationPracticeStatus.assessmentSuccess,
+      );
+
+      expect(
+        assessmentRepository.commands.map((command) => command.idempotencyKey),
+        <String>['idem-1', 'idem-1'],
+      );
+    },
+  );
+
+  test(
+    'request in progress without attempt ID reposts with the same key',
+    () async {
+      var assessmentCalls = 0;
+      assessmentRepository.handler = (_) async {
+        assessmentCalls++;
+        if (assessmentCalls == 1) {
+          return Result<AssessmentResult>.failure(
+            _pronunciationFailure(code: 'REQUEST_IN_PROGRESS', retryable: true),
+          );
+        }
+        return Result<AssessmentResult>.success(assessmentResult);
+      };
+      final bloc = buildBloc();
+      addTearDown(bloc.close);
+      await recordAudio(bloc);
+      await addAndWait(
+        bloc,
+        const SubmitAssessment(),
+        PronunciationPracticeStatus.requestInProgress,
+      );
+
+      await addAndWait(
+        bloc,
+        const RetryUpload(),
+        PronunciationPracticeStatus.assessmentSuccess,
+      );
+
+      expect(attemptRepository.requestedAttemptIds, isEmpty);
+      expect(
+        assessmentRepository.commands.map((command) => command.idempotencyKey),
+        <String>['idem-1', 'idem-1'],
+      );
+    },
+  );
+
+  test('close cancels an active recording and stops playback', () async {
+    final bloc = buildBloc();
+    await addAndWait(
+      bloc,
+      const LoadExercise('ex001'),
+      PronunciationPracticeStatus.ready,
+    );
+    await addAndWait(
+      bloc,
+      const StartRecording(),
+      PronunciationPracticeStatus.recording,
+    );
+    final stopCallsBeforeClose = playbackRepository.stopCalls;
+
+    await bloc.close();
+
+    expect(recordingRepository.cancelCalls, 1);
+    expect(playbackRepository.stopCalls, stopCallsBeforeClose + 1);
+  });
+
+  test('close stops recorded preview and deletes its temporary file', () async {
+    final bloc = buildBloc();
+    await recordAudio(bloc);
+    await addAndWait(
+      bloc,
+      const PlayRecording(),
+      PronunciationPracticeStatus.playingRecording,
+    );
+    final stopCallsBeforeClose = playbackRepository.stopCalls;
+
+    await bloc.close();
+
+    expect(playbackRepository.stopCalls, stopCallsBeforeClose + 1);
+    expect(recordingRepository.deletedPaths, <String>['/tmp/recording.wav']);
+  });
 }
 
 Matcher _hasStatus(PronunciationPracticeStatus status) {
@@ -656,15 +932,15 @@ final class FakeExerciseRepository implements PronunciationExerciseRepository {
 
   @override
   Future<Result<List<PronunciationExercise>>> getExercises() async {
-    return const Result<
-        List<PronunciationExercise>>.success(<PronunciationExercise>[
-      exercise,
-    ]);
+    return const Result<List<PronunciationExercise>>.success(
+      <PronunciationExercise>[exercise],
+    );
   }
 }
 
 final class FakeRecordingRepository implements AudioRecordingRepository {
   int startCalls = 0;
+  int cancelCalls = 0;
   final List<String> deletedPaths = <String>[];
 
   @override
@@ -675,6 +951,7 @@ final class FakeRecordingRepository implements AudioRecordingRepository {
 
   @override
   Future<Result<void>> cancelRecording() async {
+    cancelCalls++;
     return const Result<void>.success(null);
   }
 
@@ -697,6 +974,8 @@ final class FakeRecordingRepository implements AudioRecordingRepository {
 }
 
 final class FakePlaybackRepository implements AudioPlaybackRepository {
+  int stopCalls = 0;
+
   @override
   Stream<PlaybackState> get playbackState =>
       const Stream<PlaybackState>.empty();
@@ -718,7 +997,10 @@ final class FakePlaybackRepository implements AudioPlaybackRepository {
   }
 
   @override
-  Future<Result<void>> stop() async => const Result<void>.success(null);
+  Future<Result<void>> stop() async {
+    stopCalls++;
+    return const Result<void>.success(null);
+  }
 }
 
 final class FakeAssessmentRepository
@@ -726,7 +1008,7 @@ final class FakeAssessmentRepository
   final List<AssessmentSubmissionCommand> commands =
       <AssessmentSubmissionCommand>[];
   Future<Result<AssessmentResult>> Function(AssessmentSubmissionCommand)?
-      handler;
+  handler;
   Completer<Result<AssessmentResult>>? firstResult;
   Completer<AssessmentSubmissionCommand>? nextCommand;
 
@@ -741,6 +1023,35 @@ final class FakeAssessmentRepository
         Future<Result<AssessmentResult>>.value(
           Result<AssessmentResult>.success(assessmentResult),
         );
+  }
+}
+
+final class FakeAttemptRepository implements PronunciationAttemptRepository {
+  final List<String> requestedAttemptIds = <String>[];
+  Future<Result<PronunciationAttemptDetail>> Function(String attemptId)?
+  handler;
+
+  @override
+  Future<Result<PronunciationAttemptDetail>> getAttempt(String attemptId) {
+    requestedAttemptIds.add(attemptId);
+    return handler?.call(attemptId) ??
+        Future<Result<PronunciationAttemptDetail>>.value(
+          Result<PronunciationAttemptDetail>.success(
+            PronunciationAttemptDetail(
+              attemptId: attemptId,
+              targetText: 'Hello',
+              status: PronunciationAttemptStatus.processing,
+              createdAt: DateTime.utc(2026),
+            ),
+          ),
+        );
+  }
+
+  @override
+  Future<Result<PronunciationAttemptPage>> listAttempts(
+    PronunciationAttemptQuery query,
+  ) {
+    throw UnimplementedError();
   }
 }
 
@@ -761,7 +1072,7 @@ final class FakePermissionRepository implements PermissionRepository {
 
   @override
   Future<Result<MicrophonePermissionStatus>>
-      requestMicrophonePermission() async {
+  requestMicrophonePermission() async {
     requestCalls++;
     return Result<MicrophonePermissionStatus>.success(requestStatus);
   }

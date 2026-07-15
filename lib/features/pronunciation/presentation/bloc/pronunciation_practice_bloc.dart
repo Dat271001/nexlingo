@@ -11,12 +11,15 @@ import 'package:nexlingo/core/storage/client_id_store.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/assessment_result.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/microphone_permission_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/playback_state.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_detail.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_failure_details.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_submission_session.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/permission_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_assessment_repository.dart';
+import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_attempt_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_exercise_repository.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_practice_event.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_practice_state.dart';
@@ -29,38 +32,40 @@ final class PronunciationPracticeBloc
     required AudioRecordingRepository recordingRepository,
     required AudioPlaybackRepository playbackRepository,
     required PronunciationAssessmentRepository assessmentRepository,
+    required PronunciationAttemptRepository attemptRepository,
     required PermissionRepository permissionRepository,
     required ClientIdStore clientIdStore,
     @ignoreParam String Function()? idempotencyKeyFactory,
     @ignoreParam String Function()? requestIdFactory,
-  })  : _exerciseRepository = exerciseRepository,
-        _recordingRepository = recordingRepository,
-        _playbackRepository = playbackRepository,
-        _assessmentRepository = assessmentRepository,
-        _permissionRepository = permissionRepository,
-        _clientIdStore = clientIdStore,
-        _idempotencyKeyFactory =
-            idempotencyKeyFactory ?? _defaultIdempotencyKey,
-        _requestIdFactory = requestIdFactory ?? _defaultRequestId,
-        super(
-          const PronunciationPracticeState(
-            status: PronunciationPracticeStatus.initial,
-          ),
-        ) {
+  }) : _exerciseRepository = exerciseRepository,
+       _recordingRepository = recordingRepository,
+       _playbackRepository = playbackRepository,
+       _assessmentRepository = assessmentRepository,
+       _attemptRepository = attemptRepository,
+       _permissionRepository = permissionRepository,
+       _clientIdStore = clientIdStore,
+       _idempotencyKeyFactory = idempotencyKeyFactory ?? _defaultIdempotencyKey,
+       _requestIdFactory = requestIdFactory ?? _defaultRequestId,
+       super(
+         const PronunciationPracticeState(
+           status: PronunciationPracticeStatus.initial,
+         ),
+       ) {
     on<PronunciationPracticeEvent>(_onEvent, transformer: sequential());
-    _playbackStateSubscription = _playbackRepository.playbackState.listen(
-      (playbackState) {
-        if (playbackState == PlaybackState.completed && !isClosed) {
-          add(const PlaybackCompleted());
-        }
-      },
-    );
+    _playbackStateSubscription = _playbackRepository.playbackState.listen((
+      playbackState,
+    ) {
+      if (playbackState == PlaybackState.completed && !isClosed) {
+        add(const PlaybackCompleted());
+      }
+    });
   }
 
   final PronunciationExerciseRepository _exerciseRepository;
   final AudioRecordingRepository _recordingRepository;
   final AudioPlaybackRepository _playbackRepository;
   final PronunciationAssessmentRepository _assessmentRepository;
+  final PronunciationAttemptRepository _attemptRepository;
   final PermissionRepository _permissionRepository;
   final ClientIdStore _clientIdStore;
   final String Function() _idempotencyKeyFactory;
@@ -95,17 +100,14 @@ final class PronunciationPracticeBloc
       return;
     }
 
-    if (event
-        case _UpdateUploadProgress(
-          :final operationVersion,
-          :final progress,
-        )) {
+    if (event case _UpdateUploadProgress(
+      :final operationVersion,
+      :final progress,
+    )) {
       if (operationVersion == _operationVersion &&
           state.status == PronunciationPracticeStatus.uploading) {
         emit(
-          state.copyWith(
-            uploadProgress: progress.clamp(0.0, 1.0).toDouble(),
-          ),
+          state.copyWith(uploadProgress: progress.clamp(0.0, 1.0).toDouble()),
         );
       }
       return;
@@ -141,7 +143,7 @@ final class PronunciationPracticeBloc
       case CancelUpload():
         _onCancelUpload(emit);
       case RetryUpload():
-        _onRetryUpload(emit);
+        await _onRetryUpload(emit);
       case StartNewAssessmentAfterFailure():
         _onStartNewAssessmentAfterFailure(emit);
       default:
@@ -219,10 +221,7 @@ final class PronunciationPracticeBloc
         checkResult.dataOrNull ?? MicrophonePermissionStatus.notRequested;
     if (currentStatus == MicrophonePermissionStatus.granted) {
       emit(
-        state.copyWith(
-          status: _restingStatus,
-          permissionStatus: currentStatus,
-        ),
+        state.copyWith(status: _restingStatus, permissionStatus: currentStatus),
       );
       return;
     }
@@ -236,8 +235,8 @@ final class PronunciationPracticeBloc
       return;
     }
 
-    final requestResult =
-        await _permissionRepository.requestMicrophonePermission();
+    final requestResult = await _permissionRepository
+        .requestMicrophonePermission();
     final requestFailure = requestResult.failureOrNull;
     if (requestFailure != null) {
       emit(
@@ -267,35 +266,30 @@ final class PronunciationPracticeBloc
       MicrophonePermissionStatus.notRequested =>
         PronunciationPracticeStatus.permissionDenied,
     };
-    emit(
-      state.copyWith(
-        status: status,
-        permissionStatus: permissionStatus,
-      ),
-    );
+    emit(state.copyWith(status: status, permissionStatus: permissionStatus));
   }
 
   Future<void> _onStartRecording(
     Emitter<PronunciationPracticeState> emit, {
     bool isRetake = false,
   }) async {
-    final canStart = state.status == PronunciationPracticeStatus.ready ||
+    final canStart =
+        state.status == PronunciationPracticeStatus.ready ||
         state.status == PronunciationPracticeStatus.recorded ||
         (isRetake &&
             switch (state.status) {
               PronunciationPracticeStatus.recoverableError ||
               PronunciationPracticeStatus.modelNotReady ||
               PronunciationPracticeStatus.requestInProgress ||
-              PronunciationPracticeStatus.terminalError =>
-                true,
+              PronunciationPracticeStatus.terminalError => true,
               _ => false,
             });
     if (!canStart) {
       return;
     }
 
-    final permissionResult =
-        await _permissionRepository.checkMicrophonePermission();
+    final permissionResult = await _permissionRepository
+        .checkMicrophonePermission();
     final permissionFailure = permissionResult.failureOrNull;
     if (permissionFailure != null) {
       emit(
@@ -334,21 +328,17 @@ final class PronunciationPracticeBloc
     }
 
     await _cancelRecordingSubscriptions();
-    _recordingDurationSubscription =
-        _recordingRepository.recordingDuration.listen(
-      (duration) {
-        if (!isClosed) {
-          add(_UpdateRecordingDuration(duration));
-        }
-      },
-    );
-    _amplitudeSubscription = _recordingRepository.amplitude.listen(
-      (amplitude) {
-        if (!isClosed) {
-          add(_UpdateAmplitude(amplitude));
-        }
-      },
-    );
+    _recordingDurationSubscription = _recordingRepository.recordingDuration
+        .listen((duration) {
+          if (!isClosed) {
+            add(_UpdateRecordingDuration(duration));
+          }
+        });
+    _amplitudeSubscription = _recordingRepository.amplitude.listen((amplitude) {
+      if (!isClosed) {
+        add(_UpdateAmplitude(amplitude));
+      }
+    });
     emit(
       state.copyWith(
         status: PronunciationPracticeStatus.recording,
@@ -444,8 +434,9 @@ final class PronunciationPracticeBloc
     }
     await _playbackRepository.stop();
     emit(state.copyWith(status: PronunciationPracticeStatus.playingRecording));
-    final result =
-        await _playbackRepository.playFromFile(recordedAudio.filePath);
+    final result = await _playbackRepository.playFromFile(
+      recordedAudio.filePath,
+    );
     final failure = result.failureOrNull;
     if (failure != null) {
       emit(
@@ -474,9 +465,7 @@ final class PronunciationPracticeBloc
     );
   }
 
-  Future<void> _onStopAudio(
-    Emitter<PronunciationPracticeState> emit,
-  ) async {
+  Future<void> _onStopAudio(Emitter<PronunciationPracticeState> emit) async {
     if (state.status != PronunciationPracticeStatus.playingReference &&
         state.status != PronunciationPracticeStatus.playingRecording) {
       return;
@@ -500,8 +489,9 @@ final class PronunciationPracticeBloc
       return;
     }
     await _playbackRepository.stop();
-    final result =
-        await _recordingRepository.deleteRecording(recordedAudio.filePath);
+    final result = await _recordingRepository.deleteRecording(
+      recordedAudio.filePath,
+    );
     final failure = result.failureOrNull;
     emit(
       state.copyWith(
@@ -536,7 +526,8 @@ final class PronunciationPracticeBloc
     if (recordedAudio == null || state.exercise == null) {
       return;
     }
-    final session = state.submissionSession ??
+    final session =
+        state.submissionSession ??
         PronunciationSubmissionSession(
           recordedAudio: recordedAudio,
           idempotencyKey: _idempotencyKeyFactory(),
@@ -562,12 +553,13 @@ final class PronunciationPracticeBloc
     );
   }
 
-  void _onRetryUpload(Emitter<PronunciationPracticeState> emit) {
+  Future<void> _onRetryUpload(Emitter<PronunciationPracticeState> emit) async {
     final session = state.submissionSession;
     if (session == null || state.exercise == null) {
       return;
     }
-    final canRetry = state.status == PronunciationPracticeStatus.recorded ||
+    final canRetry =
+        state.status == PronunciationPracticeStatus.recorded ||
         state.status == PronunciationPracticeStatus.recoverableError ||
         state.status == PronunciationPracticeStatus.modelNotReady ||
         state.status == PronunciationPracticeStatus.requestInProgress;
@@ -576,7 +568,140 @@ final class PronunciationPracticeBloc
             SubmissionFailureDisposition.terminalRetryNewKey) {
       return;
     }
+    if (session.failureDisposition ==
+            SubmissionFailureDisposition.requestInProgress &&
+        session.attemptId != null) {
+      await _refreshAttempt(session, emit);
+      return;
+    }
     _beginUpload(session, emit);
+  }
+
+  Future<void> _refreshAttempt(
+    PronunciationSubmissionSession session,
+    Emitter<PronunciationPracticeState> emit,
+  ) async {
+    final attemptId = session.attemptId;
+    if (attemptId == null) {
+      return;
+    }
+    final result = await _attemptRepository.getAttempt(attemptId);
+    final detail = result.dataOrNull;
+    if (detail != null) {
+      await _applyAttemptDetail(detail, session, emit);
+      return;
+    }
+
+    final failure = result.failureOrNull!;
+    final details = _failureDetails(failure);
+    if (_isRecoverableFailure(failure, details)) {
+      emit(
+        state.copyWith(
+          status: PronunciationPracticeStatus.recoverableError,
+          recordedAudio: session.recordedAudio,
+          submissionSession: session.withFailureDisposition(
+            SubmissionFailureDisposition.requestInProgress,
+          ),
+          failure: failure,
+          failureDetails: details,
+          uploadCanBeCancelled: false,
+        ),
+      );
+      return;
+    }
+    _emitSubmissionFailure(failure, emit);
+  }
+
+  Future<void> _applyAttemptDetail(
+    PronunciationAttemptDetail detail,
+    PronunciationSubmissionSession session,
+    Emitter<PronunciationPracticeState> emit,
+  ) async {
+    switch (detail.status) {
+      case PronunciationAttemptStatus.completed:
+        final result = _assessmentResultFromDetail(detail);
+        if (result == null) {
+          _emitSubmissionFailure(
+            const AppFailure(
+              code: AppErrorCode.parsing,
+              message: 'Completed assessment data is incomplete.',
+            ),
+            emit,
+          );
+          return;
+        }
+        await _completeAssessment(result, emit);
+      case PronunciationAttemptStatus.processing:
+        emit(
+          state.copyWith(
+            status: PronunciationPracticeStatus.requestInProgress,
+            recordedAudio: session.recordedAudio,
+            submissionSession: session.withFailureDisposition(
+              SubmissionFailureDisposition.requestInProgress,
+            ),
+            uploadCanBeCancelled: false,
+            clearFailure: true,
+            clearFailureDetails: true,
+          ),
+        );
+      case PronunciationAttemptStatus.failed:
+        final details = PronunciationFailureDetails(
+          code: detail.failureCode ?? 'ASSESSMENT_FAILED',
+          message: detail.failureMessage ?? 'Pronunciation assessment failed.',
+          retryable: detail.failureRetryable,
+          attemptId: detail.attemptId,
+        );
+        _emitSubmissionFailure(
+          AppFailure(
+            code: AppErrorCode.server,
+            message: details.message,
+            cause: details,
+          ),
+          emit,
+        );
+      case PronunciationAttemptStatus.unknown:
+        emit(
+          state.copyWith(
+            status: PronunciationPracticeStatus.requestInProgress,
+            recordedAudio: session.recordedAudio,
+            submissionSession: session.withFailureDisposition(
+              SubmissionFailureDisposition.requestInProgress,
+            ),
+            failure: const AppFailure(
+              code: AppErrorCode.unknown,
+              message: 'Assessment status is not available yet.',
+            ),
+            uploadCanBeCancelled: false,
+          ),
+        );
+    }
+  }
+
+  AssessmentResult? _assessmentResultFromDetail(
+    PronunciationAttemptDetail detail,
+  ) {
+    final score = detail.score;
+    final classification = detail.classification;
+    final confidence = detail.confidence;
+    final probabilities = detail.probabilities;
+    final model = detail.model;
+    if (score == null ||
+        classification == null ||
+        confidence == null ||
+        probabilities == null ||
+        model == null) {
+      return null;
+    }
+    return AssessmentResult(
+      attemptId: detail.attemptId,
+      targetText: detail.targetText,
+      score: score,
+      classification: classification,
+      confidence: confidence,
+      probabilities: probabilities,
+      model: model,
+      createdAt: detail.createdAt,
+    );
   }
 
   void _onStartNewAssessmentAfterFailure(
@@ -684,32 +809,50 @@ final class PronunciationPracticeBloc
     _activeUploadCancelToken = null;
     final assessmentResult = result.dataOrNull;
     if (assessmentResult != null) {
-      final recordedAudio = state.submissionSession?.recordedAudio;
-      if (recordedAudio != null) {
-        await _recordingRepository.deleteRecording(recordedAudio.filePath);
-      }
-      if (operationVersion != _operationVersion || isClosed) {
-        return;
-      }
-      emit(
-        state.copyWith(
-          status: PronunciationPracticeStatus.assessmentSuccess,
-          assessmentResult: assessmentResult,
-          uploadProgress: 1,
-          uploadCanBeCancelled: false,
-          clearRecordedAudio: true,
-          clearFailure: true,
-          clearSubmissionSession: true,
-          clearFailureDetails: true,
-        ),
+      await _completeAssessment(
+        assessmentResult,
+        emit,
+        operationVersion: operationVersion,
       );
       return;
     }
 
     final failure = result.failureOrNull!;
-    final details = failure.cause is PronunciationFailureDetails
-        ? failure.cause! as PronunciationFailureDetails
-        : null;
+    _emitSubmissionFailure(failure, emit);
+  }
+
+  Future<void> _completeAssessment(
+    AssessmentResult assessmentResult,
+    Emitter<PronunciationPracticeState> emit, {
+    int? operationVersion,
+  }) async {
+    final recordedAudio = state.submissionSession?.recordedAudio;
+    if (recordedAudio != null) {
+      await _recordingRepository.deleteRecording(recordedAudio.filePath);
+    }
+    if (isClosed ||
+        (operationVersion != null && operationVersion != _operationVersion)) {
+      return;
+    }
+    emit(
+      state.copyWith(
+        status: PronunciationPracticeStatus.assessmentSuccess,
+        assessmentResult: assessmentResult,
+        uploadProgress: 1,
+        uploadCanBeCancelled: false,
+        clearRecordedAudio: true,
+        clearFailure: true,
+        clearSubmissionSession: true,
+        clearFailureDetails: true,
+      ),
+    );
+  }
+
+  void _emitSubmissionFailure(
+    AppFailure failure,
+    Emitter<PronunciationPracticeState> emit,
+  ) {
+    final details = _failureDetails(failure);
     final currentSession = state.submissionSession;
     if (currentSession == null) {
       return;
@@ -718,8 +861,8 @@ final class PronunciationPracticeBloc
     final disposition = details?.isRequestInProgress ?? false
         ? SubmissionFailureDisposition.requestInProgress
         : isRecoverable
-            ? SubmissionFailureDisposition.ambiguousRetrySameKey
-            : SubmissionFailureDisposition.terminalRetryNewKey;
+        ? SubmissionFailureDisposition.ambiguousRetrySameKey
+        : SubmissionFailureDisposition.terminalRetryNewKey;
     var session = currentSession.withFailureDisposition(disposition);
     final attemptId = details?.attemptId;
     if (attemptId != null) {
@@ -728,10 +871,10 @@ final class PronunciationPracticeBloc
     final status = details?.isModelNotReady ?? false
         ? PronunciationPracticeStatus.modelNotReady
         : details?.isRequestInProgress ?? false
-            ? PronunciationPracticeStatus.requestInProgress
-            : isRecoverable
-                ? PronunciationPracticeStatus.recoverableError
-                : PronunciationPracticeStatus.terminalError;
+        ? PronunciationPracticeStatus.requestInProgress
+        : isRecoverable
+        ? PronunciationPracticeStatus.recoverableError
+        : PronunciationPracticeStatus.terminalError;
     emit(
       state.copyWith(
         status: status,
@@ -742,6 +885,12 @@ final class PronunciationPracticeBloc
         uploadCanBeCancelled: false,
       ),
     );
+  }
+
+  PronunciationFailureDetails? _failureDetails(AppFailure failure) {
+    return failure.cause is PronunciationFailureDetails
+        ? failure.cause! as PronunciationFailureDetails
+        : null;
   }
 
   bool _isRecoverableFailure(
@@ -755,8 +904,7 @@ final class PronunciationPracticeBloc
       AppErrorCode.networkUnavailable ||
       AppErrorCode.server ||
       AppErrorCode.timeout ||
-      AppErrorCode.unknown =>
-        true,
+      AppErrorCode.unknown => true,
       _ => false,
     };
   }
@@ -787,7 +935,26 @@ final class PronunciationPracticeBloc
     await _cancelRecordingSubscriptions();
     await _playbackStateSubscription?.cancel();
     _playbackStateSubscription = null;
+    await _runCleanup(_playbackRepository.stop);
+    if (state.status == PronunciationPracticeStatus.recording) {
+      await _runCleanup(_recordingRepository.cancelRecording);
+    }
+    final recordedAudio =
+        state.recordedAudio ?? state.submissionSession?.recordedAudio;
+    if (recordedAudio != null) {
+      await _runCleanup(
+        () => _recordingRepository.deleteRecording(recordedAudio.filePath),
+      );
+    }
     await super.close();
+  }
+
+  Future<void> _runCleanup(Future<Result<void>> Function() cleanup) async {
+    try {
+      await cleanup();
+    } catch (_) {
+      // Shutdown cleanup is best effort; remaining resources must still close.
+    }
   }
 }
 

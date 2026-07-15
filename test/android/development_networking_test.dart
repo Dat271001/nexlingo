@@ -13,21 +13,23 @@ void main() {
   });
 
   test(
-      'development network config permits cleartext only in development source set',
-      () {
-    final config = File(
-      'android/app/src/development/res/xml/development_network_security_config.xml',
-    );
+    'development network config permits cleartext only in development source set',
+    () {
+      final config = File(
+        'android/app/src/development/res/xml/development_network_security_config.xml',
+      );
 
-    expect(config.existsSync(), isTrue);
-    final content = config.readAsStringSync();
-    expect(content, contains('cleartextTrafficPermitted="true"'));
-  });
+      expect(config.existsSync(), isTrue);
+      final content = config.readAsStringSync();
+      expect(content, contains('cleartextTrafficPermitted="true"'));
+    },
+  );
 
-  test('main manifest keeps microphone permission', () {
+  test('main manifest declares pronunciation runtime permissions', () {
     final manifest = File('android/app/src/main/AndroidManifest.xml');
     final content = manifest.readAsStringSync();
 
     expect(content, contains('android.permission.RECORD_AUDIO'));
+    expect(content, contains('android.permission.INTERNET'));
   });
 }

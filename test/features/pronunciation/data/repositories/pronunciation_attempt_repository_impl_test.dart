@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:nexlingo/features/pronunciation/data/api/pronunciation_assessment_api.dart';
@@ -6,6 +7,7 @@ import 'package:nexlingo/features/pronunciation/data/dto/attempt_list_item_dto.d
 import 'package:nexlingo/features/pronunciation/data/dto/attempt_list_response_dto.dart';
 import 'package:nexlingo/features/pronunciation/data/repositories/pronunciation_attempt_repository_impl.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_failure_details.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_attempt_repository.dart';
 
 class MockPronunciationAssessmentApi extends Mock
@@ -105,4 +107,41 @@ void main() {
     expect(result.dataOrNull?.attemptId, 'attempt-1');
     verify(() => api.getAttempt('attempt-1')).called(1);
   });
+
+  test(
+    'maps ATTEMPT_NOT_FOUND response to pronunciation failure details',
+    () async {
+      final requestOptions = RequestOptions(path: '/attempts/missing');
+      when(() => api.getAttempt('missing')).thenThrow(
+        DioException(
+          requestOptions: requestOptions,
+          response: Response<Map<String, dynamic>>(
+            requestOptions: requestOptions,
+            statusCode: 404,
+            data: const <String, dynamic>{
+              'code': 'ATTEMPT_NOT_FOUND',
+              'message': 'Pronunciation attempt was not found.',
+              'retryable': false,
+              'requestId': 'req-404',
+            },
+          ),
+          type: DioExceptionType.badResponse,
+        ),
+      );
+
+      final result = await repository.getAttempt('missing');
+
+      expect(result.isFailure, isTrue);
+      expect(
+        result.failureOrNull?.message,
+        'Pronunciation attempt was not found.',
+      );
+      expect(result.failureOrNull?.cause, isA<PronunciationFailureDetails>());
+      final details =
+          result.failureOrNull!.cause as PronunciationFailureDetails;
+      expect(details.code, 'ATTEMPT_NOT_FOUND');
+      expect(details.retryable, isFalse);
+      expect(details.requestId, 'req-404');
+    },
+  );
 }

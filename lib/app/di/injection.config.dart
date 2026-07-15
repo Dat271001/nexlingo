@@ -65,76 +65,97 @@ import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_
 import 'package:record/record.dart' as _i1039;
 
 extension GetItInjectableX on _i174.GetIt {
-// initializes the registration of main-scope dependencies inside of GetIt
+  // initializes the registration of main-scope dependencies inside of GetIt
   _i174.GetIt init({
     String? environment,
     _i526.EnvironmentFilter? environmentFilter,
   }) {
-    final gh = _i526.GetItHelper(
-      this,
-      environment,
-      environmentFilter,
-    );
+    final gh = _i526.GetItHelper(this, environment, environmentFilter);
     final networkModule = _$NetworkModule();
     final serviceModule = _$ServiceModule();
     final storageModule = _$StorageModule();
     final pronunciationModule = _$PronunciationModule();
     gh.factory<_i987.DioFactory>(() => networkModule.dioFactory);
     gh.factory<_i843.SessionExpirationNotifier>(
-        () => serviceModule.sessionExpirationNotifier);
+      () => serviceModule.sessionExpirationNotifier,
+    );
     gh.factory<_i558.FlutterSecureStorage>(() => storageModule.secureStorage);
     gh.lazySingleton<_i275.RequestIdInterceptor>(
-        () => networkModule.requestIdInterceptor);
+      () => networkModule.requestIdInterceptor,
+    );
     gh.lazySingleton<_i989.AppLogger>(() => networkModule.appLogger);
     gh.lazySingleton<_i1039.AudioRecorder>(
-        () => pronunciationModule.audioRecorder);
+      () => pronunciationModule.audioRecorder,
+    );
     gh.lazySingleton<_i501.AudioPlayer>(() => pronunciationModule.audioPlayer);
     gh.lazySingleton<_i118.ExerciseLocalDataSource>(
-        () => _i118.ExerciseLocalDataSource());
+      () => _i118.ExerciseLocalDataSource(),
+    );
     gh.lazySingleton<_i646.ClientIdStore>(
-        () => storageModule.clientIdStore(gh<_i558.FlutterSecureStorage>()));
+      () => storageModule.clientIdStore(gh<_i558.FlutterSecureStorage>()),
+    );
     gh.lazySingleton<_i414.SafeLoggingInterceptor>(
-        () => networkModule.safeLoggingInterceptor(gh<_i989.AppLogger>()));
-    gh.lazySingleton<_i410.PronunciationExerciseRepository>(() =>
-        _i442.PronunciationExerciseRepositoryImpl(
-            gh<_i118.ExerciseLocalDataSource>()));
+      () => networkModule.safeLoggingInterceptor(gh<_i989.AppLogger>()),
+    );
+    gh.lazySingleton<_i410.PronunciationExerciseRepository>(
+      () => _i442.PronunciationExerciseRepositoryImpl(
+        gh<_i118.ExerciseLocalDataSource>(),
+      ),
+    );
     gh.lazySingleton<_i204.PermissionRepository>(
-        () => _i816.PermissionRepositoryImpl());
+      () => _i816.PermissionRepositoryImpl(),
+    );
     gh.lazySingleton<_i301.NetworkConfig>(
-        () => networkModule.networkConfig(gh<_i405.AppConfig>()));
-    gh.lazySingleton<_i361.Dio>(() => networkModule.dio(
-          gh<_i987.DioFactory>(),
-          gh<_i301.NetworkConfig>(),
-          gh<_i275.RequestIdInterceptor>(),
-          gh<_i414.SafeLoggingInterceptor>(),
-        ));
+      () => networkModule.networkConfig(gh<_i405.AppConfig>()),
+    );
+    gh.lazySingleton<_i361.Dio>(
+      () => networkModule.dio(
+        gh<_i987.DioFactory>(),
+        gh<_i301.NetworkConfig>(),
+        gh<_i275.RequestIdInterceptor>(),
+        gh<_i414.SafeLoggingInterceptor>(),
+      ),
+    );
     gh.lazySingleton<_i593.AudioRecordingRepository>(
-        () => _i809.AudioRecordingRepositoryImpl(gh<_i1039.AudioRecorder>()));
+      () => _i809.AudioRecordingRepositoryImpl(gh<_i1039.AudioRecorder>()),
+    );
     gh.lazySingleton<_i663.AudioPlaybackRepository>(
-        () => _i148.AudioPlaybackRepositoryImpl(gh<_i501.AudioPlayer>()));
+      () => _i148.AudioPlaybackRepositoryImpl(gh<_i501.AudioPlayer>()),
+    );
     gh.lazySingleton<_i633.PronunciationAssessmentApi>(
-        () => _i633.PronunciationAssessmentApi(gh<_i361.Dio>()));
-    gh.lazySingleton<_i76.PronunciationAttemptRepository>(() =>
-        _i572.PronunciationAttemptRepositoryImpl(
-            gh<_i633.PronunciationAssessmentApi>()));
-    gh.lazySingleton<_i1017.PronunciationAssessmentRepository>(() =>
-        _i922.PronunciationAssessmentRepositoryImpl(
-            gh<_i633.PronunciationAssessmentApi>()));
-    gh.factory<_i500.PronunciationPracticeBloc>(() =>
-        _i500.PronunciationPracticeBloc(
-          exerciseRepository: gh<_i410.PronunciationExerciseRepository>(),
-          recordingRepository: gh<_i593.AudioRecordingRepository>(),
-          playbackRepository: gh<_i663.AudioPlaybackRepository>(),
-          assessmentRepository: gh<_i1017.PronunciationAssessmentRepository>(),
-          permissionRepository: gh<_i204.PermissionRepository>(),
-          clientIdStore: gh<_i646.ClientIdStore>(),
-        ));
-    gh.factory<_i479.PronunciationDetailBloc>(() =>
-        _i479.PronunciationDetailBloc(
-            repository: gh<_i76.PronunciationAttemptRepository>()));
-    gh.factory<_i558.PronunciationHistoryBloc>(() =>
-        _i558.PronunciationHistoryBloc(
-            repository: gh<_i76.PronunciationAttemptRepository>()));
+      () => _i633.PronunciationAssessmentApi(gh<_i361.Dio>()),
+    );
+    gh.lazySingleton<_i76.PronunciationAttemptRepository>(
+      () => _i572.PronunciationAttemptRepositoryImpl(
+        gh<_i633.PronunciationAssessmentApi>(),
+      ),
+    );
+    gh.lazySingleton<_i1017.PronunciationAssessmentRepository>(
+      () => _i922.PronunciationAssessmentRepositoryImpl(
+        gh<_i633.PronunciationAssessmentApi>(),
+      ),
+    );
+    gh.factory<_i500.PronunciationPracticeBloc>(
+      () => _i500.PronunciationPracticeBloc(
+        exerciseRepository: gh<_i410.PronunciationExerciseRepository>(),
+        recordingRepository: gh<_i593.AudioRecordingRepository>(),
+        playbackRepository: gh<_i663.AudioPlaybackRepository>(),
+        assessmentRepository: gh<_i1017.PronunciationAssessmentRepository>(),
+        attemptRepository: gh<_i76.PronunciationAttemptRepository>(),
+        permissionRepository: gh<_i204.PermissionRepository>(),
+        clientIdStore: gh<_i646.ClientIdStore>(),
+      ),
+    );
+    gh.factory<_i479.PronunciationDetailBloc>(
+      () => _i479.PronunciationDetailBloc(
+        repository: gh<_i76.PronunciationAttemptRepository>(),
+      ),
+    );
+    gh.factory<_i558.PronunciationHistoryBloc>(
+      () => _i558.PronunciationHistoryBloc(
+        repository: gh<_i76.PronunciationAttemptRepository>(),
+      ),
+    );
     return this;
   }
 }

@@ -1,9 +1,11 @@
+import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/exception_mapper.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/pronunciation/data/api/pronunciation_assessment_api.dart';
+import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_error_response_dto.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_detail.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_summary.dart';
@@ -53,9 +55,34 @@ final class PronunciationAttemptRepositoryImpl
     try {
       final response = await _api.getAttempt(attemptId);
       return Result.success(response.toEntity());
+    } on DioException catch (error) {
+      return Result.failure(_mapPronunciationDioException(error));
     } catch (error) {
       return Result.failure(ExceptionMapper.toFailure(error));
     }
+  }
+
+  AppFailure _mapPronunciationDioException(DioException error) {
+    final data = error.response?.data;
+    if (data is Map<String, dynamic>) {
+      final response = PronunciationErrorResponseDto.fromJson(data);
+      return AppFailure(
+        code: _appErrorCodeForStatus(error.response?.statusCode),
+        message: response.message,
+        cause: response.toDetails(),
+      );
+    }
+    return ExceptionMapper.toFailure(error);
+  }
+
+  AppErrorCode _appErrorCodeForStatus(int? statusCode) {
+    if (statusCode == 400 || statusCode == 404) {
+      return AppErrorCode.validation;
+    }
+    if (statusCode != null && statusCode >= 500) {
+      return AppErrorCode.server;
+    }
+    return AppErrorCode.unknown;
   }
 
   String? _statusToApi(PronunciationAttemptStatus? status) {
