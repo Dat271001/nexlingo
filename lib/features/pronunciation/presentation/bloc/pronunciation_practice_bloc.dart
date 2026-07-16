@@ -732,11 +732,7 @@ final class PronunciationPracticeBloc
     final confidence = detail.confidence;
     final probabilities = detail.probabilities;
     final model = detail.model;
-    if (score == null ||
-        classification == null ||
-        confidence == null ||
-        probabilities == null ||
-        model == null) {
+    if (model == null) {
       return null;
     }
     return AssessmentResult(
@@ -750,6 +746,7 @@ final class PronunciationPracticeBloc
       createdAt: detail.createdAt,
       detailedFeedback: detail.detailedFeedback,
       contentMatch: detail.contentMatch,
+      audioQuality: detail.audioQuality,
       rawPronunciationScore: detail.rawPronunciationScore,
       rawPronunciationClassification: detail.rawPronunciationClassification,
       rawPronunciationConfidence: detail.rawPronunciationConfidence,

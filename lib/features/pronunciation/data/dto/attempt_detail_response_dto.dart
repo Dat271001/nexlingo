@@ -1,6 +1,7 @@
 import 'package:json_annotation/json_annotation.dart';
 import 'package:nexlingo/features/pronunciation/data/dto/assessment_model_dto.dart';
 import 'package:nexlingo/features/pronunciation/data/dto/probabilities_response_dto.dart';
+import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_audio_quality_dto.dart';
 import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_content_match_dto.dart';
 import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_detailed_feedback_dto.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_detail.dart';
@@ -24,6 +25,7 @@ final class AttemptDetailResponseDto {
     this.probabilities,
     this.model,
     this.contentMatch,
+    this.audioQuality,
     this.rawPronunciationScore,
     this.rawPronunciationClassification,
     this.rawPronunciationConfidence,
@@ -57,6 +59,7 @@ final class AttemptDetailResponseDto {
   final ProbabilitiesResponseDto? probabilities;
   final AssessmentModelDto? model;
   final ContentMatchResponseDto? contentMatch;
+  final AudioQualityResponseDto? audioQuality;
   final int? rawPronunciationScore;
   final String? rawPronunciationClassification;
   final double? rawPronunciationConfidence;
@@ -93,6 +96,7 @@ final class AttemptDetailResponseDto {
       probabilities: probabilities?.toEntity(),
       model: model?.toEntity(),
       contentMatch: contentMatch?.toEntity(),
+      audioQuality: audioQuality?.toEntity(),
       rawPronunciationScore: rawPronunciationScore,
       rawPronunciationClassification: rawPronunciationClassification == null
           ? null
@@ -101,7 +105,7 @@ final class AttemptDetailResponseDto {
             ),
       rawPronunciationConfidence: rawPronunciationConfidence,
       rawPronunciationProbabilities: rawPronunciationProbabilities?.toEntity(),
-      finalScore: finalScore ?? score,
+      finalScore: finalScore,
       finalClassification: finalClassification == null
           ? null
           : PronunciationClassification.fromString(finalClassification!),

@@ -648,4 +648,62 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get createdAt => 'Created at';
+
+  @override
+  String get audioQualityStatusLabel => 'Audio quality';
+
+  @override
+  String get audioQualityVersion => 'Audio quality version';
+
+  @override
+  String get audioQualityValidSpeech => 'Valid speech';
+
+  @override
+  String get audioQualityTooShort => 'Too short';
+
+  @override
+  String get audioQualitySilence => 'Silence';
+
+  @override
+  String get audioQualityLowVolume => 'Low volume';
+
+  @override
+  String get audioQualityInsufficientSpeech => 'Insufficient speech';
+
+  @override
+  String get audioQualityInvalidAudio => 'Invalid audio';
+
+  @override
+  String get audioQualityRetryMessage =>
+      'No clear speech was detected in the recording. Please record again in a quiet environment.';
+
+  @override
+  String get audioQualityTooShortMessage =>
+      'The recording is too short to assess. Please record the full sentence.';
+
+  @override
+  String get audioQualityLowVolumeMessage =>
+      'The recording volume is too low. Please move closer to the microphone and try again.';
+
+  @override
+  String get audioQualityInvalidAudioMessage =>
+      'The recording could not be read. Please record again.';
+
+  @override
+  String get audioDuration => 'Audio duration';
+
+  @override
+  String get audioPeakAmplitude => 'Peak amplitude';
+
+  @override
+  String get audioRmsEnergy => 'RMS energy';
+
+  @override
+  String get audioNonSilentFrameRatio => 'Non-silent frames';
+
+  @override
+  String get audioDetectedSpeechRatio => 'Detected speech';
+
+  @override
+  String get audioSpeechDetected => 'Speech detected';
 }

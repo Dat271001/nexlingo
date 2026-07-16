@@ -4,6 +4,7 @@ import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_detail.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_status.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_audio_quality.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/content_match_banner.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/pronunciation_detailed_feedback_section.dart';
@@ -45,6 +46,18 @@ final class AttemptDetailCard extends StatelessWidget {
                 label: l10n.pronunciationOverallResult,
                 value: _classificationLabel(context, classification),
               ),
+            if (detail.scoreValid == false) ...<Widget>[
+              _DetailRow(
+                label: l10n.pronunciationOverallResult,
+                value: l10n.contentUnverifiable,
+              ),
+              Text(
+                _audioQualityMessage(context, detail.audioQuality?.status),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
             if (detail.contentMatch != null ||
                 detail.scoreStatus != null) ...<Widget>[
               const SizedBox(height: AppSpacing.md),
@@ -57,7 +70,9 @@ final class AttemptDetailCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.md),
             PronunciationDetailedFeedbackSection(
               targetText: detail.targetText,
-              detailedFeedback: detail.detailedFeedback,
+              detailedFeedback: detail.scoreValid == false
+                  ? null
+                  : detail.detailedFeedback,
             ),
             const Divider(height: AppSpacing.xl),
             _AttemptTechnicalDetails(detail: detail),
@@ -116,6 +131,40 @@ final class _AttemptTechnicalDetails extends StatelessWidget {
           _DetailRow(
             label: l10n.targetWordCoverage,
             value: _percentage(contentMatch.targetWordCoverage),
+          ),
+        ],
+        if (detail.audioQuality case final audioQuality?) ...<Widget>[
+          _DetailRow(
+            label: l10n.audioQualityVersion,
+            value: audioQuality.version,
+          ),
+          _DetailRow(
+            label: l10n.audioQualityStatusLabel,
+            value: _audioQualityStatusLabel(context, audioQuality.status),
+          ),
+          _DetailRow(
+            label: l10n.audioDuration,
+            value: '${audioQuality.durationMs} ms',
+          ),
+          _DetailRow(
+            label: l10n.audioPeakAmplitude,
+            value: audioQuality.peakAmplitude.toStringAsFixed(4),
+          ),
+          _DetailRow(
+            label: l10n.audioRmsEnergy,
+            value: audioQuality.rmsEnergy.toStringAsFixed(4),
+          ),
+          _DetailRow(
+            label: l10n.audioNonSilentFrameRatio,
+            value: _percentage(audioQuality.nonSilentFrameRatio),
+          ),
+          _DetailRow(
+            label: l10n.audioDetectedSpeechRatio,
+            value: _percentage(audioQuality.detectedSpeechRatio),
+          ),
+          _BooleanDetailRow(
+            label: l10n.audioSpeechDetected,
+            value: audioQuality.speechDetected,
           ),
         ],
         if (detail.probabilities case final probabilities?) ...<Widget>[
@@ -268,6 +317,33 @@ String _classificationLabel(
 }
 
 String _percentage(double value) => '${(value * 100).toStringAsFixed(1)}%';
+
+String _audioQualityStatusLabel(
+  BuildContext context,
+  AudioQualityStatus status,
+) {
+  final l10n = context.l10n;
+  return switch (status) {
+    AudioQualityStatus.validSpeech => l10n.audioQualityValidSpeech,
+    AudioQualityStatus.tooShort => l10n.audioQualityTooShort,
+    AudioQualityStatus.silence => l10n.audioQualitySilence,
+    AudioQualityStatus.lowVolume => l10n.audioQualityLowVolume,
+    AudioQualityStatus.insufficientSpeech =>
+      l10n.audioQualityInsufficientSpeech,
+    AudioQualityStatus.invalidAudio => l10n.audioQualityInvalidAudio,
+  };
+}
+
+String _audioQualityMessage(BuildContext context, AudioQualityStatus? status) {
+  final l10n = context.l10n;
+  return switch (status) {
+    AudioQualityStatus.tooShort => l10n.audioQualityTooShortMessage,
+    AudioQualityStatus.lowVolume => l10n.audioQualityLowVolumeMessage,
+    AudioQualityStatus.insufficientSpeech => l10n.audioQualityRetryMessage,
+    AudioQualityStatus.invalidAudio => l10n.audioQualityInvalidAudioMessage,
+    _ => l10n.audioQualityRetryMessage,
+  };
+}
 
 String _formatDate(BuildContext context, DateTime value) {
   final locale = Localizations.localeOf(context).toLanguageTag();

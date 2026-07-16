@@ -6,6 +6,7 @@ import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_summary.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_audio_quality.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_content_match.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/content_match_banner.dart';
@@ -79,10 +80,7 @@ final class AttemptSummaryTile extends StatelessWidget {
                           ),
                           const SizedBox(width: AppSpacing.sm),
                           _ScoreBadge(
-                            score:
-                                attempt.scoreStatus ==
-                                    PronunciationScoreStatus
-                                        .unavailableContentUnverifiable
+                            score: attempt.scoreValid == false
                                 ? null
                                 : attempt.finalScore ?? attempt.score,
                             color: accent,
@@ -99,7 +97,8 @@ final class AttemptSummaryTile extends StatelessWidget {
                             color: statusColor,
                             icon: _statusIcon(attempt.status),
                           ),
-                          if (attempt.classification case final classification?)
+                          if (attempt.classification case final classification?
+                              when attempt.scoreValid != false)
                             _InfoChip(
                               label: _classificationLabel(
                                 context,
@@ -120,6 +119,20 @@ final class AttemptSummaryTile extends StatelessWidget {
                                 contentStatus,
                               ),
                               icon: contentMatchStatusIcon(contentStatus),
+                            ),
+                          if (attempt.audioQualityStatus case final audioStatus?
+                              when audioStatus !=
+                                  AudioQualityStatus.validSpeech)
+                            _InfoChip(
+                              label: _audioQualityStatusLabel(
+                                context,
+                                audioStatus,
+                              ),
+                              color: _audioQualityStatusColor(
+                                context,
+                                audioStatus,
+                              ),
+                              icon: _audioQualityStatusIcon(audioStatus),
                             ),
                           if (attempt.scoreStatus case final scoreStatus?
                               when scoreStatus !=
@@ -348,6 +361,10 @@ Color _attemptAccentColor(
   if (attempt.contentMatchStatus case final contentStatus?) {
     return contentMatchStatusColor(context, contentStatus);
   }
+  if (attempt.audioQualityStatus case final audioStatus?
+      when audioStatus != AudioQualityStatus.validSpeech) {
+    return _audioQualityStatusColor(context, audioStatus);
+  }
   if (attempt.classification case final classification?) {
     return _classificationColor(context, classification);
   }
@@ -375,6 +392,49 @@ Color _statusColor(BuildContext context, PronunciationAttemptStatus status) {
     PronunciationAttemptStatus.unknown => Theme.of(
       context,
     ).colorScheme.onSurfaceVariant,
+  };
+}
+
+String _audioQualityStatusLabel(
+  BuildContext context,
+  AudioQualityStatus status,
+) {
+  final l10n = context.l10n;
+  return switch (status) {
+    AudioQualityStatus.validSpeech => l10n.audioQualityValidSpeech,
+    AudioQualityStatus.tooShort => l10n.audioQualityTooShort,
+    AudioQualityStatus.silence => l10n.audioQualitySilence,
+    AudioQualityStatus.lowVolume => l10n.audioQualityLowVolume,
+    AudioQualityStatus.insufficientSpeech =>
+      l10n.audioQualityInsufficientSpeech,
+    AudioQualityStatus.invalidAudio => l10n.audioQualityInvalidAudio,
+  };
+}
+
+Color _audioQualityStatusColor(
+  BuildContext context,
+  AudioQualityStatus status,
+) {
+  return switch (status) {
+    AudioQualityStatus.validSpeech => AppColors.secondaryDark,
+    AudioQualityStatus.tooShort => AppColors.accentDark,
+    AudioQualityStatus.silence => Theme.of(
+      context,
+    ).colorScheme.onSurfaceVariant,
+    AudioQualityStatus.lowVolume => AppColors.accentDark,
+    AudioQualityStatus.insufficientSpeech => AppColors.accentDark,
+    AudioQualityStatus.invalidAudio => Theme.of(context).colorScheme.error,
+  };
+}
+
+IconData _audioQualityStatusIcon(AudioQualityStatus status) {
+  return switch (status) {
+    AudioQualityStatus.validSpeech => Icons.graphic_eq_rounded,
+    AudioQualityStatus.tooShort => Icons.timer_off_rounded,
+    AudioQualityStatus.silence => Icons.volume_off_rounded,
+    AudioQualityStatus.lowVolume => Icons.volume_down_rounded,
+    AudioQualityStatus.insufficientSpeech => Icons.record_voice_over_outlined,
+    AudioQualityStatus.invalidAudio => Icons.error_outline_rounded,
   };
 }
 

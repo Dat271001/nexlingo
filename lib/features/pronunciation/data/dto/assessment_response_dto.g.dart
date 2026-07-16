@@ -11,18 +11,25 @@ AssessmentResponseDto _$AssessmentResponseDtoFromJson(
 ) => AssessmentResponseDto(
   attemptId: json['attemptId'] as String,
   targetText: json['targetText'] as String,
-  score: (json['score'] as num).toInt(),
-  classification: json['classification'] as String,
-  confidence: (json['confidence'] as num).toDouble(),
-  probabilities: ProbabilitiesResponseDto.fromJson(
-    json['probabilities'] as Map<String, dynamic>,
-  ),
   model: AssessmentModelDto.fromJson(json['model'] as Map<String, dynamic>),
   createdAt: json['createdAt'] as String,
+  score: (json['score'] as num?)?.toInt(),
+  classification: json['classification'] as String?,
+  confidence: (json['confidence'] as num?)?.toDouble(),
+  probabilities: json['probabilities'] == null
+      ? null
+      : ProbabilitiesResponseDto.fromJson(
+          json['probabilities'] as Map<String, dynamic>,
+        ),
   contentMatch: json['contentMatch'] == null
       ? null
       : ContentMatchResponseDto.fromJson(
           json['contentMatch'] as Map<String, dynamic>,
+        ),
+  audioQuality: json['audioQuality'] == null
+      ? null
+      : AudioQualityResponseDto.fromJson(
+          json['audioQuality'] as Map<String, dynamic>,
         ),
   rawPronunciationScore: (json['rawPronunciationScore'] as num?)?.toInt(),
   rawPronunciationClassification:
@@ -69,6 +76,7 @@ Map<String, dynamic> _$AssessmentResponseDtoToJson(
   'model': instance.model,
   'createdAt': instance.createdAt,
   'contentMatch': instance.contentMatch,
+  'audioQuality': instance.audioQuality,
   'rawPronunciationScore': instance.rawPronunciationScore,
   'rawPronunciationClassification': instance.rawPronunciationClassification,
   'rawPronunciationConfidence': instance.rawPronunciationConfidence,

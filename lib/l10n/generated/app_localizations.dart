@@ -1321,6 +1321,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Created at'**
   String get createdAt;
+
+  /// No description provided for @audioQualityStatusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio quality'**
+  String get audioQualityStatusLabel;
+
+  /// No description provided for @audioQualityVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio quality version'**
+  String get audioQualityVersion;
+
+  /// No description provided for @audioQualityValidSpeech.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid speech'**
+  String get audioQualityValidSpeech;
+
+  /// No description provided for @audioQualityTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Too short'**
+  String get audioQualityTooShort;
+
+  /// No description provided for @audioQualitySilence.
+  ///
+  /// In en, this message translates to:
+  /// **'Silence'**
+  String get audioQualitySilence;
+
+  /// No description provided for @audioQualityLowVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Low volume'**
+  String get audioQualityLowVolume;
+
+  /// No description provided for @audioQualityInsufficientSpeech.
+  ///
+  /// In en, this message translates to:
+  /// **'Insufficient speech'**
+  String get audioQualityInsufficientSpeech;
+
+  /// No description provided for @audioQualityInvalidAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid audio'**
+  String get audioQualityInvalidAudio;
+
+  /// No description provided for @audioQualityRetryMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'No clear speech was detected in the recording. Please record again in a quiet environment.'**
+  String get audioQualityRetryMessage;
+
+  /// No description provided for @audioQualityTooShortMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording is too short to assess. Please record the full sentence.'**
+  String get audioQualityTooShortMessage;
+
+  /// No description provided for @audioQualityLowVolumeMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording volume is too low. Please move closer to the microphone and try again.'**
+  String get audioQualityLowVolumeMessage;
+
+  /// No description provided for @audioQualityInvalidAudioMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording could not be read. Please record again.'**
+  String get audioQualityInvalidAudioMessage;
+
+  /// No description provided for @audioDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio duration'**
+  String get audioDuration;
+
+  /// No description provided for @audioPeakAmplitude.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak amplitude'**
+  String get audioPeakAmplitude;
+
+  /// No description provided for @audioRmsEnergy.
+  ///
+  /// In en, this message translates to:
+  /// **'RMS energy'**
+  String get audioRmsEnergy;
+
+  /// No description provided for @audioNonSilentFrameRatio.
+  ///
+  /// In en, this message translates to:
+  /// **'Non-silent frames'**
+  String get audioNonSilentFrameRatio;
+
+  /// No description provided for @audioDetectedSpeechRatio.
+  ///
+  /// In en, this message translates to:
+  /// **'Detected speech'**
+  String get audioDetectedSpeechRatio;
+
+  /// No description provided for @audioSpeechDetected.
+  ///
+  /// In en, this message translates to:
+  /// **'Speech detected'**
+  String get audioSpeechDetected;
 }
 
 class _AppLocalizationsDelegate

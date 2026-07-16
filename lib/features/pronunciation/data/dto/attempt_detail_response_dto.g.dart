@@ -30,6 +30,11 @@ AttemptDetailResponseDto _$AttemptDetailResponseDtoFromJson(
       : ContentMatchResponseDto.fromJson(
           json['contentMatch'] as Map<String, dynamic>,
         ),
+  audioQuality: json['audioQuality'] == null
+      ? null
+      : AudioQualityResponseDto.fromJson(
+          json['audioQuality'] as Map<String, dynamic>,
+        ),
   rawPronunciationScore: (json['rawPronunciationScore'] as num?)?.toInt(),
   rawPronunciationClassification:
       json['rawPronunciationClassification'] as String?,
@@ -80,6 +85,7 @@ Map<String, dynamic> _$AttemptDetailResponseDtoToJson(
   'probabilities': instance.probabilities,
   'model': instance.model,
   'contentMatch': instance.contentMatch,
+  'audioQuality': instance.audioQuality,
   'rawPronunciationScore': instance.rawPronunciationScore,
   'rawPronunciationClassification': instance.rawPronunciationClassification,
   'rawPronunciationConfidence': instance.rawPronunciationConfidence,

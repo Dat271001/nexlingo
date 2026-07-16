@@ -1,4 +1,5 @@
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_status.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_audio_quality.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_content_match.dart';
 
@@ -14,7 +15,9 @@ final class PronunciationAttemptSummary {
     this.confidence,
     this.modelVersion,
     this.contentMatchStatus,
+    this.audioQualityStatus,
     this.scoreStatus,
+    this.scoreValid,
     this.finalScore,
     this.detailedFeedbackAvailable,
     this.detailedFeedbackVersion,
@@ -31,7 +34,9 @@ final class PronunciationAttemptSummary {
   final double? confidence;
   final String? modelVersion;
   final ContentMatchStatus? contentMatchStatus;
+  final AudioQualityStatus? audioQualityStatus;
   final PronunciationScoreStatus? scoreStatus;
+  final bool? scoreValid;
   final int? finalScore;
   final bool? detailedFeedbackAvailable;
   final String? detailedFeedbackVersion;

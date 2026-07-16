@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/features/pronunciation/data/dto/assessment_response_dto.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_audio_quality.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_content_match.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_detailed_feedback.dart';
 
 void main() {
@@ -29,11 +31,82 @@ void main() {
 
     expect(entity.attemptId, 'b80aaf50-931e-41a1-a4f4-2a36a1da82ab');
     expect(entity.classification, PronunciationClassification.correct);
-    expect(entity.probabilities.wrong, 0.01);
-    expect(entity.probabilities.nearlyCorrect, 0.13);
-    expect(entity.probabilities.correct, 0.86);
+    expect(entity.probabilities?.wrong, 0.01);
+    expect(entity.probabilities?.nearlyCorrect, 0.13);
+    expect(entity.probabilities?.correct, 0.86);
     expect(entity.model.dataFreezeVersion, 'data-freeze-v1');
     expect(entity.model.scoreMappingVersion, 'score-mapping-v1');
+  });
+
+  test('maps invalid audio response without score fallback', () {
+    final dto = AssessmentResponseDto.fromJson(const <String, dynamic>{
+      'attemptId': 'b80aaf50-931e-41a1-a4f4-2a36a1da82ab',
+      'targetText': 'Hello world',
+      'score': null,
+      'classification': null,
+      'confidence': null,
+      'probabilities': null,
+      'model': <String, dynamic>{
+        'name': 'wav2vec2-pronunciation',
+        'version': 'wav2vec2-pronunciation-v1',
+        'dataFreezeVersion': 'data-freeze-v1',
+        'scoreMappingVersion': 'score-mapping-v1',
+      },
+      'createdAt': '2026-07-15T13:32:09.487152Z',
+      'contentMatch': <String, dynamic>{
+        'version': 'content-match-gate-v1',
+        'status': 'UNVERIFIABLE',
+        'recognizedText': '',
+        'normalizedTargetText': 'hello world',
+        'normalizedRecognizedText': '',
+        'asrConfidence': 0.0,
+        'alignmentConfidence': 0.0,
+        'wordErrorRate': 1.0,
+        'characterErrorRate': 1.0,
+        'targetWordCoverage': 0.0,
+        'matchedWordRatio': 0.0,
+        'missingWordRatio': 1.0,
+        'substitutionRatio': 0.0,
+        'extraWordRatio': 0.0,
+        'speechCoverage': 0.0,
+        'wordOperations': <Object?>[],
+        'missingWords': <Object?>[],
+        'substitutedWords': <Object?>[],
+        'extraWords': <Object?>[],
+      },
+      'audioQuality': <String, dynamic>{
+        'version': 'audio-quality-gate-v1',
+        'status': 'SILENCE',
+        'durationMs': 3000,
+        'sampleRate': 16000,
+        'sampleCount': 48000,
+        'peakAmplitude': 0.0,
+        'rmsEnergy': 0.0,
+        'nonSilentFrameRatio': 0.0,
+        'detectedSpeechRatio': 0.0,
+        'speechDetected': false,
+      },
+      'finalScore': null,
+      'finalClassification': null,
+      'scoreValid': false,
+      'scoreStatus': 'UNAVAILABLE_CONTENT_UNVERIFIABLE',
+      'detailedFeedbackAvailable': false,
+    });
+
+    final entity = dto.toEntity();
+
+    expect(entity.score, isNull);
+    expect(entity.classification, isNull);
+    expect(entity.probabilities, isNull);
+    expect(entity.finalScore, isNull);
+    expect(entity.finalClassification, isNull);
+    expect(entity.scoreValid, isFalse);
+    expect(
+      entity.scoreStatus,
+      PronunciationScoreStatus.unavailableContentUnverifiable,
+    );
+    expect(entity.contentMatch?.status, ContentMatchStatus.unverifiable);
+    expect(entity.audioQuality?.status, AudioQualityStatus.silence);
   });
 
   test('maps detailed feedback from live OpenAPI fields defensively', () {

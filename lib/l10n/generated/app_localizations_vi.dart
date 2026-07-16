@@ -646,4 +646,62 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get createdAt => 'Tạo lúc';
+
+  @override
+  String get audioQualityStatusLabel => 'Chất lượng âm thanh';
+
+  @override
+  String get audioQualityVersion => 'Phiên bản kiểm tra âm thanh';
+
+  @override
+  String get audioQualityValidSpeech => 'Giọng nói hợp lệ';
+
+  @override
+  String get audioQualityTooShort => 'Bản ghi quá ngắn';
+
+  @override
+  String get audioQualitySilence => 'Im lặng';
+
+  @override
+  String get audioQualityLowVolume => 'Âm lượng thấp';
+
+  @override
+  String get audioQualityInsufficientSpeech => 'Không đủ giọng nói';
+
+  @override
+  String get audioQualityInvalidAudio => 'Âm thanh không hợp lệ';
+
+  @override
+  String get audioQualityRetryMessage =>
+      'Không phát hiện giọng nói rõ ràng trong bản ghi. Vui lòng ghi âm lại trong môi trường yên tĩnh.';
+
+  @override
+  String get audioQualityTooShortMessage =>
+      'Bản ghi quá ngắn để đánh giá. Vui lòng đọc đầy đủ câu.';
+
+  @override
+  String get audioQualityLowVolumeMessage =>
+      'Âm lượng bản ghi quá thấp. Vui lòng đưa mic gần hơn và thử lại.';
+
+  @override
+  String get audioQualityInvalidAudioMessage =>
+      'Không thể đọc bản ghi. Vui lòng ghi âm lại.';
+
+  @override
+  String get audioDuration => 'Thời lượng âm thanh';
+
+  @override
+  String get audioPeakAmplitude => 'Đỉnh biên độ';
+
+  @override
+  String get audioRmsEnergy => 'Năng lượng RMS';
+
+  @override
+  String get audioNonSilentFrameRatio => 'Khung không im lặng';
+
+  @override
+  String get audioDetectedSpeechRatio => 'Tỷ lệ giọng nói';
+
+  @override
+  String get audioSpeechDetected => 'Phát hiện giọng nói';
 }

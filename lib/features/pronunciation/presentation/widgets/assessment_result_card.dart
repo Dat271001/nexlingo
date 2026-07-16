@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/assessment_result.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_audio_quality.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/content_match_banner.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/pronunciation_detailed_feedback_section.dart';
@@ -40,7 +41,9 @@ final class AssessmentResultCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.lg),
             PronunciationDetailedFeedbackSection(
               targetText: result.targetText,
-              detailedFeedback: result.detailedFeedback,
+              detailedFeedback: result.scoreValid == false
+                  ? null
+                  : result.detailedFeedback,
             ),
             const Divider(height: AppSpacing.xl),
             _TechnicalDetails(result: result),
@@ -87,7 +90,26 @@ final class _ScoreAndClassification extends StatelessWidget {
               fontWeight: FontWeight.w800,
             ),
           ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            audioQualityMessage(context, result.audioQuality?.status),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
         ],
+      );
+    }
+    final displayScore = result.finalScore ?? result.score;
+    final displayClassification =
+        result.finalClassification ?? result.classification;
+    if (displayScore == null || displayClassification == null) {
+      return Text(
+        l10n.contentUnverifiable,
+        style: theme.textTheme.titleMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+          fontWeight: FontWeight.w800,
+        ),
       );
     }
     return Row(
@@ -100,7 +122,7 @@ final class _ScoreAndClassification extends StatelessWidget {
               Text(l10n.pronunciationScore, style: theme.textTheme.labelLarge),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                '${result.score}',
+                '$displayScore',
                 style: theme.textTheme.displaySmall?.copyWith(
                   color: theme.colorScheme.primary,
                   fontWeight: FontWeight.w700,
@@ -120,7 +142,7 @@ final class _ScoreAndClassification extends StatelessWidget {
                 textAlign: TextAlign.end,
               ),
               const SizedBox(height: AppSpacing.xs),
-              _ClassificationChip(classification: result.classification),
+              _ClassificationChip(classification: displayClassification),
             ],
           ),
         ),
@@ -147,10 +169,8 @@ final class _TechnicalDetails extends StatelessWidget {
       children: <Widget>[
         _DetailRow(label: l10n.targetSentence, value: result.targetText),
         _DetailRow(label: l10n.attemptId, value: result.attemptId),
-        _DetailRow(
-          label: l10n.confidence,
-          value: _percentage(result.confidence),
-        ),
+        if (result.confidence case final confidence?)
+          _DetailRow(label: l10n.confidence, value: _percentage(confidence)),
         if (result.contentMatch case final contentMatch?) ...<Widget>[
           _DetailRow(
             label: l10n.contentMatchVersion,
@@ -181,18 +201,54 @@ final class _TechnicalDetails extends StatelessWidget {
             value: _percentage(contentMatch.targetWordCoverage),
           ),
         ],
-        _DetailRow(
-          label: l10n.probabilityWrong,
-          value: _percentage(result.probabilities.wrong),
-        ),
-        _DetailRow(
-          label: l10n.probabilityNearlyCorrect,
-          value: _percentage(result.probabilities.nearlyCorrect),
-        ),
-        _DetailRow(
-          label: l10n.probabilityCorrect,
-          value: _percentage(result.probabilities.correct),
-        ),
+        if (result.audioQuality case final audioQuality?) ...<Widget>[
+          _DetailRow(
+            label: l10n.audioQualityVersion,
+            value: audioQuality.version,
+          ),
+          _DetailRow(
+            label: l10n.audioQualityStatusLabel,
+            value: audioQualityStatusLabel(context, audioQuality.status),
+          ),
+          _DetailRow(
+            label: l10n.audioDuration,
+            value: '${audioQuality.durationMs} ms',
+          ),
+          _DetailRow(
+            label: l10n.audioPeakAmplitude,
+            value: audioQuality.peakAmplitude.toStringAsFixed(4),
+          ),
+          _DetailRow(
+            label: l10n.audioRmsEnergy,
+            value: audioQuality.rmsEnergy.toStringAsFixed(4),
+          ),
+          _DetailRow(
+            label: l10n.audioNonSilentFrameRatio,
+            value: _percentage(audioQuality.nonSilentFrameRatio),
+          ),
+          _DetailRow(
+            label: l10n.audioDetectedSpeechRatio,
+            value: _percentage(audioQuality.detectedSpeechRatio),
+          ),
+          _BooleanDetailRow(
+            label: l10n.audioSpeechDetected,
+            value: audioQuality.speechDetected,
+          ),
+        ],
+        if (result.probabilities case final probabilities?) ...<Widget>[
+          _DetailRow(
+            label: l10n.probabilityWrong,
+            value: _percentage(probabilities.wrong),
+          ),
+          _DetailRow(
+            label: l10n.probabilityNearlyCorrect,
+            value: _percentage(probabilities.nearlyCorrect),
+          ),
+          _DetailRow(
+            label: l10n.probabilityCorrect,
+            value: _percentage(probabilities.correct),
+          ),
+        ],
         _DetailRow(label: l10n.modelName, value: result.model.name),
         _DetailRow(label: l10n.modelVersion, value: result.model.version),
         _DetailRow(
@@ -316,6 +372,33 @@ final class _BooleanDetailRow extends StatelessWidget {
 }
 
 String _percentage(double value) => '${(value * 100).toStringAsFixed(1)}%';
+
+String audioQualityStatusLabel(
+  BuildContext context,
+  AudioQualityStatus status,
+) {
+  final l10n = context.l10n;
+  return switch (status) {
+    AudioQualityStatus.validSpeech => l10n.audioQualityValidSpeech,
+    AudioQualityStatus.tooShort => l10n.audioQualityTooShort,
+    AudioQualityStatus.silence => l10n.audioQualitySilence,
+    AudioQualityStatus.lowVolume => l10n.audioQualityLowVolume,
+    AudioQualityStatus.insufficientSpeech =>
+      l10n.audioQualityInsufficientSpeech,
+    AudioQualityStatus.invalidAudio => l10n.audioQualityInvalidAudio,
+  };
+}
+
+String audioQualityMessage(BuildContext context, AudioQualityStatus? status) {
+  final l10n = context.l10n;
+  return switch (status) {
+    AudioQualityStatus.tooShort => l10n.audioQualityTooShortMessage,
+    AudioQualityStatus.lowVolume => l10n.audioQualityLowVolumeMessage,
+    AudioQualityStatus.insufficientSpeech => l10n.audioQualityRetryMessage,
+    AudioQualityStatus.invalidAudio => l10n.audioQualityInvalidAudioMessage,
+    _ => l10n.audioQualityRetryMessage,
+  };
+}
 
 String _formatDate(BuildContext context, DateTime value) {
   final locale = Localizations.localeOf(context).toLanguageTag();
