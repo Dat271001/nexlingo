@@ -237,6 +237,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get selectExercise => 'Chọn bài tập để luyện';
 
   @override
+  String get exerciseFilterDifficulty => 'Lọc theo độ khó';
+
+  @override
+  String get exerciseDifficultyAll => 'Tất cả';
+
+  @override
   String get exerciseDifficultyBeginner => 'Cơ bản';
 
   @override
@@ -462,6 +468,27 @@ class AppLocalizationsVi extends AppLocalizations {
       'Các lượt đánh giá hoàn tất trong môi trường cục bộ này sẽ xuất hiện tại đây.';
 
   @override
+  String get historyOverviewSubtitle =>
+      'Xem lại các lượt luyện phát âm gần đây và mở chi tiết.';
+
+  @override
+  String get historyTotalAttempts => 'Tổng lượt';
+
+  @override
+  String get historyAverageScore => 'Điểm trung bình';
+
+  @override
+  String get historyLatestAttempt => 'Lần gần nhất';
+
+  @override
+  String get historyLoadMore => 'Tải thêm lịch sử';
+
+  @override
+  String historyPageIndicator(int page, int totalPages) {
+    return 'Trang $page/$totalPages';
+  }
+
+  @override
   String get statusCompleted => 'Hoàn tất';
 
   @override
@@ -501,6 +528,16 @@ class AppLocalizationsVi extends AppLocalizations {
   String get pronunciationUnassessed => 'Chưa đánh giá';
 
   @override
+  String get pronunciationStatusHelpTitle => 'Chú giải màu';
+
+  @override
+  String get pronunciationStatusHelpTooltip => 'Giải thích màu phát âm';
+
+  @override
+  String get pronunciationStatusHelpMessage =>
+      'Màu sắc được lấy từ kết quả đánh giá do máy chủ trả về.';
+
+  @override
   String get pronunciationDetailedUnavailable =>
       'Không thể phân tích chi tiết lần ghi âm này.';
 
@@ -531,6 +568,66 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get pronunciationOverallResult => 'Kết quả tổng thể';
+
+  @override
+  String get contentMatched => 'Đã đọc đúng nội dung';
+
+  @override
+  String get contentPartiallyMatched => 'Nội dung chưa đầy đủ';
+
+  @override
+  String get contentMismatched => 'Đọc sai câu mục tiêu';
+
+  @override
+  String get contentUnverifiable => 'Không thể xác minh nội dung';
+
+  @override
+  String get contentPartialWarning =>
+      'Bạn chưa đọc đầy đủ câu mục tiêu. Một số phần đã được chấm, nhưng điểm đã bị giới hạn.';
+
+  @override
+  String get contentMismatchWarning =>
+      'Bạn đã đọc sai câu mục tiêu. Hãy đọc lại đúng câu được hiển thị.';
+
+  @override
+  String get contentUnverifiableWarning =>
+      'Không thể nhận diện rõ nội dung bản ghi. Hãy ghi âm lại trong môi trường yên tĩnh.';
+
+  @override
+  String get recognizedSentence => 'Hệ thống nhận diện';
+
+  @override
+  String get scoreStatusLabel => 'Trạng thái điểm';
+
+  @override
+  String get rawPronunciationScore => 'Điểm phát âm gốc';
+
+  @override
+  String get finalScore => 'Điểm cuối';
+
+  @override
+  String get scoreValid => 'Điểm hợp lệ';
+
+  @override
+  String get contentMatchVersion => 'Phiên bản xác minh nội dung';
+
+  @override
+  String get asrConfidence => 'Độ tin cậy ASR';
+
+  @override
+  String get wordErrorRate => 'Tỷ lệ lỗi từ';
+
+  @override
+  String get targetWordCoverage => 'Độ phủ câu mục tiêu';
+
+  @override
+  String get missingWords => 'Từ bỏ sót';
+
+  @override
+  String get substitutedWords => 'Từ thay thế';
+
+  @override
+  String get extraWords => 'Từ đọc thêm';
 
   @override
   String get detailedFeedbackVersion => 'Phiên bản phân tích chi tiết';

@@ -1,9 +1,11 @@
 import 'package:json_annotation/json_annotation.dart';
 import 'package:nexlingo/features/pronunciation/data/dto/assessment_model_dto.dart';
 import 'package:nexlingo/features/pronunciation/data/dto/probabilities_response_dto.dart';
+import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_content_match_dto.dart';
 import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_detailed_feedback_dto.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/assessment_result.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_content_match.dart';
 
 part 'assessment_response_dto.g.dart';
 
@@ -18,6 +20,15 @@ final class AssessmentResponseDto {
     required this.probabilities,
     required this.model,
     required this.createdAt,
+    this.contentMatch,
+    this.rawPronunciationScore,
+    this.rawPronunciationClassification,
+    this.rawPronunciationConfidence,
+    this.rawPronunciationProbabilities,
+    this.finalScore,
+    this.finalClassification,
+    this.scoreValid,
+    this.scoreStatus,
     this.detailedFeedbackAvailable,
     this.detailedFeedbackVersion,
     this.detailedStatusThresholdVersion,
@@ -37,6 +48,15 @@ final class AssessmentResponseDto {
   final ProbabilitiesResponseDto probabilities;
   final AssessmentModelDto model;
   final String createdAt;
+  final ContentMatchResponseDto? contentMatch;
+  final int? rawPronunciationScore;
+  final String? rawPronunciationClassification;
+  final double? rawPronunciationConfidence;
+  final ProbabilitiesResponseDto? rawPronunciationProbabilities;
+  final int? finalScore;
+  final String? finalClassification;
+  final bool? scoreValid;
+  final String? scoreStatus;
   final bool? detailedFeedbackAvailable;
   final String? detailedFeedbackVersion;
   final String? detailedStatusThresholdVersion;
@@ -56,6 +76,23 @@ final class AssessmentResponseDto {
       probabilities: probabilities.toEntity(),
       model: model.toEntity(),
       createdAt: DateTime.parse(createdAt),
+      contentMatch: contentMatch?.toEntity(),
+      rawPronunciationScore: rawPronunciationScore,
+      rawPronunciationClassification: rawPronunciationClassification == null
+          ? null
+          : PronunciationClassification.fromString(
+              rawPronunciationClassification!,
+            ),
+      rawPronunciationConfidence: rawPronunciationConfidence,
+      rawPronunciationProbabilities: rawPronunciationProbabilities?.toEntity(),
+      finalScore: finalScore ?? score,
+      finalClassification: finalClassification == null
+          ? null
+          : PronunciationClassification.fromString(finalClassification!),
+      scoreValid: scoreValid,
+      scoreStatus: scoreStatus == null
+          ? null
+          : PronunciationScoreStatus.fromApiString(scoreStatus),
       detailedFeedback: detailedFeedbackFromDtoFields(
         available: detailedFeedbackAvailable,
         version: detailedFeedbackVersion,

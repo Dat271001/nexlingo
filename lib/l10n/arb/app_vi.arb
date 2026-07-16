@@ -145,6 +145,22 @@
   "attemptNotFound": "Không tìm thấy lượt đánh giá.",
   "historyEmptyTitle": "Chưa có lịch sử đánh giá",
   "historyEmptyMessage": "Các lượt đánh giá hoàn tất trong môi trường cục bộ này sẽ xuất hiện tại đây.",
+  "historyOverviewSubtitle": "Xem lại các lượt luyện phát âm gần đây và mở chi tiết.",
+  "historyTotalAttempts": "Tổng lượt",
+  "historyAverageScore": "Điểm trung bình",
+  "historyLatestAttempt": "Lần gần nhất",
+  "historyLoadMore": "Tải thêm lịch sử",
+  "historyPageIndicator": "Trang {page}/{totalPages}",
+  "@historyPageIndicator": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "totalPages": {
+        "type": "int"
+      }
+    }
+  },
   "statusCompleted": "Hoàn tất",
   "statusFailed": "Thất bại",
   "statusProcessing": "Đang xử lý",
@@ -168,10 +184,35 @@
   "pronunciationDetailedNotAvailable": "Ch\u01b0a c\u00f3 ph\u00e2n t\u00edch chi ti\u1ebft",
   "pronunciationPhonemeDetails": "Chi ti\u1ebft \u00e2m v\u1ecb",
   "pronunciationOverallResult": "K\u1ebft qu\u1ea3 t\u1ed5ng th\u1ec3",
+  "contentMatched": "\u0110\u00e3 \u0111\u1ecdc \u0111\u00fang n\u1ed9i dung",
+  "contentPartiallyMatched": "N\u1ed9i dung ch\u01b0a \u0111\u1ea7y \u0111\u1ee7",
+  "contentMismatched": "\u0110\u1ecdc sai c\u00e2u m\u1ee5c ti\u00eau",
+  "contentUnverifiable": "Kh\u00f4ng th\u1ec3 x\u00e1c minh n\u1ed9i dung",
+  "contentPartialWarning": "B\u1ea1n ch\u01b0a \u0111\u1ecdc \u0111\u1ea7y \u0111\u1ee7 c\u00e2u m\u1ee5c ti\u00eau. M\u1ed9t s\u1ed1 ph\u1ea7n \u0111\u00e3 \u0111\u01b0\u1ee3c ch\u1ea5m, nh\u01b0ng \u0111i\u1ec3m \u0111\u00e3 b\u1ecb gi\u1edbi h\u1ea1n.",
+  "contentMismatchWarning": "B\u1ea1n \u0111\u00e3 \u0111\u1ecdc sai c\u00e2u m\u1ee5c ti\u00eau. H\u00e3y \u0111\u1ecdc l\u1ea1i \u0111\u00fang c\u00e2u \u0111\u01b0\u1ee3c hi\u1ec3n th\u1ecb.",
+  "contentUnverifiableWarning": "Kh\u00f4ng th\u1ec3 nh\u1eadn di\u1ec7n r\u00f5 n\u1ed9i dung b\u1ea3n ghi. H\u00e3y ghi \u00e2m l\u1ea1i trong m\u00f4i tr\u01b0\u1eddng y\u00ean t\u0129nh.",
+  "recognizedSentence": "H\u1ec7 th\u1ed1ng nh\u1eadn di\u1ec7n",
+  "scoreStatusLabel": "Tr\u1ea1ng th\u00e1i \u0111i\u1ec3m",
+  "rawPronunciationScore": "\u0110i\u1ec3m ph\u00e1t \u00e2m g\u1ed1c",
+  "finalScore": "\u0110i\u1ec3m cu\u1ed1i",
+  "scoreValid": "\u0110i\u1ec3m h\u1ee3p l\u1ec7",
+  "contentMatchVersion": "Phi\u00ean b\u1ea3n x\u00e1c minh n\u1ed9i dung",
+  "asrConfidence": "\u0110\u1ed9 tin c\u1eady ASR",
+  "wordErrorRate": "T\u1ef7 l\u1ec7 l\u1ed7i t\u1eeb",
+  "targetWordCoverage": "\u0110\u1ed9 ph\u1ee7 c\u00e2u m\u1ee5c ti\u00eau",
+  "missingWords": "T\u1eeb b\u1ecf s\u00f3t",
+  "substitutedWords": "T\u1eeb thay th\u1ebf",
+  "extraWords": "T\u1eeb \u0111\u1ecdc th\u00eam",
   "detailedFeedbackVersion": "Phi\u00ean b\u1ea3n ph\u00e2n t\u00edch chi ti\u1ebft",
   "detailedStatusThresholdVersion": "Phi\u00ean b\u1ea3n ng\u01b0\u1ee1ng chi ti\u1ebft",
   "alignmentStatus": "Tr\u1ea1ng th\u00e1i c\u0103n ch\u1ec9nh",
   "alignmentModelName": "M\u00f4 h\u00ecnh c\u0103n ch\u1ec9nh",
   "alignmentModelVersion": "Phi\u00ean b\u1ea3n m\u00f4 h\u00ecnh c\u0103n ch\u1ec9nh",
   "createdAt": "Tạo lúc"
+,
+  "exerciseFilterDifficulty": "L\u1ecdc theo \u0111\u1ed9 kh\u00f3",
+  "exerciseDifficultyAll": "T\u1ea5t c\u1ea3",
+  "pronunciationStatusHelpTitle": "Ch\u00fa gi\u1ea3i m\u00e0u",
+  "pronunciationStatusHelpTooltip": "Gi\u1ea3i th\u00edch m\u00e0u ph\u00e1t \u00e2m",
+  "pronunciationStatusHelpMessage": "M\u00e0u s\u1eafc \u0111\u01b0\u1ee3c l\u1ea5y t\u1eeb k\u1ebft qu\u1ea3 \u0111\u00e1nh gi\u00e1 do m\u00e1y ch\u1ee7 tr\u1ea3 v\u1ec1."
 }

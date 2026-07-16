@@ -1,5 +1,6 @@
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_content_match.dart';
 
 final class PronunciationAttemptSummary {
   const PronunciationAttemptSummary({
@@ -12,6 +13,9 @@ final class PronunciationAttemptSummary {
     this.classification,
     this.confidence,
     this.modelVersion,
+    this.contentMatchStatus,
+    this.scoreStatus,
+    this.finalScore,
     this.detailedFeedbackAvailable,
     this.detailedFeedbackVersion,
     this.failureCode,
@@ -26,6 +30,9 @@ final class PronunciationAttemptSummary {
   final PronunciationClassification? classification;
   final double? confidence;
   final String? modelVersion;
+  final ContentMatchStatus? contentMatchStatus;
+  final PronunciationScoreStatus? scoreStatus;
+  final int? finalScore;
   final bool? detailedFeedbackAvailable;
   final String? detailedFeedbackVersion;
   final String? failureCode;

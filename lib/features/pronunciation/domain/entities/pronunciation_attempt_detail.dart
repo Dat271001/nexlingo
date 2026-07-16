@@ -2,6 +2,7 @@ import 'package:nexlingo/features/pronunciation/domain/entities/assessment_model
 import 'package:nexlingo/features/pronunciation/domain/entities/assessment_probabilities.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_content_match.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_detailed_feedback.dart';
 
 final class PronunciationAttemptDetail {
@@ -17,6 +18,15 @@ final class PronunciationAttemptDetail {
     this.probabilities,
     this.model,
     this.detailedFeedback,
+    this.contentMatch,
+    this.rawPronunciationScore,
+    this.rawPronunciationClassification,
+    this.rawPronunciationConfidence,
+    this.rawPronunciationProbabilities,
+    this.finalScore,
+    this.finalClassification,
+    this.scoreValid,
+    this.scoreStatus,
     this.failureCode,
     this.failureMessage,
     this.failureRetryable,
@@ -33,6 +43,15 @@ final class PronunciationAttemptDetail {
   final AssessmentProbabilities? probabilities;
   final AssessmentModel? model;
   final PronunciationDetailedFeedback? detailedFeedback;
+  final PronunciationContentMatch? contentMatch;
+  final int? rawPronunciationScore;
+  final PronunciationClassification? rawPronunciationClassification;
+  final double? rawPronunciationConfidence;
+  final AssessmentProbabilities? rawPronunciationProbabilities;
+  final int? finalScore;
+  final PronunciationClassification? finalClassification;
+  final bool? scoreValid;
+  final PronunciationScoreStatus? scoreStatus;
   final String? failureCode;
   final String? failureMessage;
   final bool? failureRetryable;

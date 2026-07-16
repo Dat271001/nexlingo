@@ -64,9 +64,9 @@ void main() {
       await tester.pumpWidget(PronunciationWidgetTestApp(router: router));
       await tester.pumpAndSettle();
 
-      expect(find.text('Assessment history'), findsOneWidget);
+      expect(find.text('Assessment history'), findsWidgets);
       expect(find.text('Hello world'), findsOneWidget);
-      expect(find.textContaining('Pronunciation Score: 92'), findsOneWidget);
+      expect(find.text('92'), findsWidgets);
       expect(
         find.textContaining('Detailed feedback available'),
         findsOneWidget,

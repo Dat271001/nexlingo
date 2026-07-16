@@ -749,6 +749,15 @@ final class PronunciationPracticeBloc
       model: model,
       createdAt: detail.createdAt,
       detailedFeedback: detail.detailedFeedback,
+      contentMatch: detail.contentMatch,
+      rawPronunciationScore: detail.rawPronunciationScore,
+      rawPronunciationClassification: detail.rawPronunciationClassification,
+      rawPronunciationConfidence: detail.rawPronunciationConfidence,
+      rawPronunciationProbabilities: detail.rawPronunciationProbabilities,
+      finalScore: detail.finalScore,
+      finalClassification: detail.finalClassification,
+      scoreValid: detail.scoreValid,
+      scoreStatus: detail.scoreStatus,
     );
   }
 

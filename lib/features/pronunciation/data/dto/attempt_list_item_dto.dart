@@ -2,6 +2,7 @@ import 'package:json_annotation/json_annotation.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_summary.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_content_match.dart';
 
 part 'attempt_list_item_dto.g.dart';
 
@@ -17,6 +18,9 @@ final class AttemptListItemDto {
     this.classification,
     this.confidence,
     this.modelVersion,
+    this.contentMatchStatus,
+    this.scoreStatus,
+    this.finalScore,
     this.detailedFeedbackAvailable,
     this.detailedFeedbackVersion,
     this.failureCode,
@@ -34,6 +38,9 @@ final class AttemptListItemDto {
   final String? classification;
   final double? confidence;
   final String? modelVersion;
+  final String? contentMatchStatus;
+  final String? scoreStatus;
+  final int? finalScore;
   final bool? detailedFeedbackAvailable;
   final String? detailedFeedbackVersion;
   final String? failureCode;
@@ -54,6 +61,13 @@ final class AttemptListItemDto {
           : PronunciationClassification.fromString(classification!),
       confidence: confidence,
       modelVersion: modelVersion,
+      contentMatchStatus: contentMatchStatus == null
+          ? null
+          : ContentMatchStatus.fromApiString(contentMatchStatus),
+      scoreStatus: scoreStatus == null
+          ? null
+          : PronunciationScoreStatus.fromApiString(scoreStatus),
+      finalScore: finalScore ?? score,
       detailedFeedbackAvailable: detailedFeedbackAvailable,
       detailedFeedbackVersion: detailedFeedbackVersion,
       failureCode: failureCode,

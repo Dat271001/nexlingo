@@ -536,6 +536,18 @@ abstract class AppLocalizations {
   /// **'Select an exercise to practice'**
   String get selectExercise;
 
+  /// No description provided for @exerciseFilterDifficulty.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by difficulty'**
+  String get exerciseFilterDifficulty;
+
+  /// No description provided for @exerciseDifficultyAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All levels'**
+  String get exerciseDifficultyAll;
+
   /// No description provided for @exerciseDifficultyBeginner.
   ///
   /// In en, this message translates to:
@@ -968,6 +980,42 @@ abstract class AppLocalizations {
   /// **'Completed assessments from this local environment will appear here.'**
   String get historyEmptyMessage;
 
+  /// No description provided for @historyOverviewSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review recent pronunciation attempts and open details.'**
+  String get historyOverviewSubtitle;
+
+  /// No description provided for @historyTotalAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Total attempts'**
+  String get historyTotalAttempts;
+
+  /// No description provided for @historyAverageScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Average score'**
+  String get historyAverageScore;
+
+  /// No description provided for @historyLatestAttempt.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest attempt'**
+  String get historyLatestAttempt;
+
+  /// No description provided for @historyLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more history'**
+  String get historyLoadMore;
+
+  /// No description provided for @historyPageIndicator.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {totalPages}'**
+  String historyPageIndicator(int page, int totalPages);
+
   /// No description provided for @statusCompleted.
   ///
   /// In en, this message translates to:
@@ -1046,6 +1094,24 @@ abstract class AppLocalizations {
   /// **'Not assessed'**
   String get pronunciationUnassessed;
 
+  /// No description provided for @pronunciationStatusHelpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Color guide'**
+  String get pronunciationStatusHelpTitle;
+
+  /// No description provided for @pronunciationStatusHelpTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Explain pronunciation colors'**
+  String get pronunciationStatusHelpTooltip;
+
+  /// No description provided for @pronunciationStatusHelpMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Colors come from the assessment result returned by the server.'**
+  String get pronunciationStatusHelpMessage;
+
   /// No description provided for @pronunciationDetailedUnavailable.
   ///
   /// In en, this message translates to:
@@ -1105,6 +1171,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Overall result'**
   String get pronunciationOverallResult;
+
+  /// No description provided for @contentMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Content matched'**
+  String get contentMatched;
+
+  /// No description provided for @contentPartiallyMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Partially matched'**
+  String get contentPartiallyMatched;
+
+  /// No description provided for @contentMismatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Target sentence mismatch'**
+  String get contentMismatched;
+
+  /// No description provided for @contentUnverifiable.
+  ///
+  /// In en, this message translates to:
+  /// **'Content could not be verified'**
+  String get contentUnverifiable;
+
+  /// No description provided for @contentPartialWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'You did not read the full target sentence. Some parts were assessed, but the score was limited.'**
+  String get contentPartialWarning;
+
+  /// No description provided for @contentMismatchWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'You read a different target sentence. Read the displayed sentence and try again.'**
+  String get contentMismatchWarning;
+
+  /// No description provided for @contentUnverifiableWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording content could not be recognized clearly. Record again in a quiet environment.'**
+  String get contentUnverifiableWarning;
+
+  /// No description provided for @recognizedSentence.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognized sentence'**
+  String get recognizedSentence;
+
+  /// No description provided for @scoreStatusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Score status'**
+  String get scoreStatusLabel;
+
+  /// No description provided for @rawPronunciationScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Raw pronunciation score'**
+  String get rawPronunciationScore;
+
+  /// No description provided for @finalScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Final score'**
+  String get finalScore;
+
+  /// No description provided for @scoreValid.
+  ///
+  /// In en, this message translates to:
+  /// **'Score valid'**
+  String get scoreValid;
+
+  /// No description provided for @contentMatchVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Content match version'**
+  String get contentMatchVersion;
+
+  /// No description provided for @asrConfidence.
+  ///
+  /// In en, this message translates to:
+  /// **'ASR confidence'**
+  String get asrConfidence;
+
+  /// No description provided for @wordErrorRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Word error rate'**
+  String get wordErrorRate;
+
+  /// No description provided for @targetWordCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Target coverage'**
+  String get targetWordCoverage;
+
+  /// No description provided for @missingWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing words'**
+  String get missingWords;
+
+  /// No description provided for @substitutedWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Substituted words'**
+  String get substitutedWords;
+
+  /// No description provided for @extraWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra words'**
+  String get extraWords;
 
   /// No description provided for @detailedFeedbackVersion.
   ///

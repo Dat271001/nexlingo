@@ -5,6 +5,7 @@ import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_detail.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
+import 'package:nexlingo/features/pronunciation/presentation/widgets/content_match_banner.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/pronunciation_detailed_feedback_section.dart';
 
 final class AttemptDetailCard extends StatelessWidget {
@@ -36,33 +37,28 @@ final class AttemptDetailCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.lg),
-            if (detail.score case final score?)
+            if (detail.score case final score? when detail.scoreValid != false)
               _DetailRow(label: l10n.pronunciationScore, value: '$score'),
-            if (detail.classification case final classification?)
+            if (detail.classification case final classification?
+                when detail.scoreValid != false)
               _DetailRow(
                 label: l10n.pronunciationOverallResult,
                 value: _classificationLabel(context, classification),
               ),
+            if (detail.contentMatch != null ||
+                detail.scoreStatus != null) ...<Widget>[
+              const SizedBox(height: AppSpacing.md),
+              ContentMatchBanner(
+                targetText: detail.targetText,
+                contentMatch: detail.contentMatch,
+                scoreStatus: detail.scoreStatus,
+              ),
+            ],
             const SizedBox(height: AppSpacing.md),
             PronunciationDetailedFeedbackSection(
               targetText: detail.targetText,
               detailedFeedback: detail.detailedFeedback,
             ),
-            if (detail.probabilities case final probabilities?) ...<Widget>[
-              const Divider(height: AppSpacing.xl),
-              _DetailRow(
-                label: l10n.probabilityWrong,
-                value: _percentage(probabilities.wrong),
-              ),
-              _DetailRow(
-                label: l10n.probabilityNearlyCorrect,
-                value: _percentage(probabilities.nearlyCorrect),
-              ),
-              _DetailRow(
-                label: l10n.probabilityCorrect,
-                value: _percentage(probabilities.correct),
-              ),
-            ],
             const Divider(height: AppSpacing.xl),
             _AttemptTechnicalDetails(detail: detail),
           ],
@@ -93,6 +89,49 @@ final class _AttemptTechnicalDetails extends StatelessWidget {
           _DetailRow(label: l10n.pronunciationExercises, value: exerciseId),
         if (detail.confidence case final confidence?)
           _DetailRow(label: l10n.confidence, value: _percentage(confidence)),
+        if (detail.contentMatch case final contentMatch?) ...<Widget>[
+          _DetailRow(
+            label: l10n.contentMatchVersion,
+            value: contentMatch.version,
+          ),
+          if (detail.scoreStatus case final scoreStatus?)
+            _DetailRow(
+              label: l10n.scoreStatusLabel,
+              value: scoreStatusLabel(context, scoreStatus),
+            ),
+          if (detail.finalScore case final finalScore?)
+            _DetailRow(label: l10n.finalScore, value: '$finalScore'),
+          if (detail.rawPronunciationScore case final rawScore?)
+            _DetailRow(label: l10n.rawPronunciationScore, value: '$rawScore'),
+          if (detail.scoreValid case final scoreValid?)
+            _BooleanDetailRow(label: l10n.scoreValid, value: scoreValid),
+          _DetailRow(
+            label: l10n.asrConfidence,
+            value: _percentage(contentMatch.asrConfidence),
+          ),
+          _DetailRow(
+            label: l10n.wordErrorRate,
+            value: _percentage(contentMatch.wordErrorRate),
+          ),
+          _DetailRow(
+            label: l10n.targetWordCoverage,
+            value: _percentage(contentMatch.targetWordCoverage),
+          ),
+        ],
+        if (detail.probabilities case final probabilities?) ...<Widget>[
+          _DetailRow(
+            label: l10n.probabilityWrong,
+            value: _percentage(probabilities.wrong),
+          ),
+          _DetailRow(
+            label: l10n.probabilityNearlyCorrect,
+            value: _percentage(probabilities.nearlyCorrect),
+          ),
+          _DetailRow(
+            label: l10n.probabilityCorrect,
+            value: _percentage(probabilities.correct),
+          ),
+        ],
         if (detail.model case final model?) ...<Widget>[
           _DetailRow(label: l10n.modelName, value: model.name),
           _DetailRow(label: l10n.modelVersion, value: model.version),

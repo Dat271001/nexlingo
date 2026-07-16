@@ -236,6 +236,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selectExercise => 'Select an exercise to practice';
 
   @override
+  String get exerciseFilterDifficulty => 'Filter by difficulty';
+
+  @override
+  String get exerciseDifficultyAll => 'All levels';
+
+  @override
   String get exerciseDifficultyBeginner => 'Beginner';
 
   @override
@@ -463,6 +469,27 @@ class AppLocalizationsEn extends AppLocalizations {
       'Completed assessments from this local environment will appear here.';
 
   @override
+  String get historyOverviewSubtitle =>
+      'Review recent pronunciation attempts and open details.';
+
+  @override
+  String get historyTotalAttempts => 'Total attempts';
+
+  @override
+  String get historyAverageScore => 'Average score';
+
+  @override
+  String get historyLatestAttempt => 'Latest attempt';
+
+  @override
+  String get historyLoadMore => 'Load more history';
+
+  @override
+  String historyPageIndicator(int page, int totalPages) {
+    return 'Page $page of $totalPages';
+  }
+
+  @override
   String get statusCompleted => 'Completed';
 
   @override
@@ -502,6 +529,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pronunciationUnassessed => 'Not assessed';
 
   @override
+  String get pronunciationStatusHelpTitle => 'Color guide';
+
+  @override
+  String get pronunciationStatusHelpTooltip => 'Explain pronunciation colors';
+
+  @override
+  String get pronunciationStatusHelpMessage =>
+      'Colors come from the assessment result returned by the server.';
+
+  @override
   String get pronunciationDetailedUnavailable =>
       'Detailed pronunciation feedback is unavailable for this recording.';
 
@@ -533,6 +570,66 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pronunciationOverallResult => 'Overall result';
+
+  @override
+  String get contentMatched => 'Content matched';
+
+  @override
+  String get contentPartiallyMatched => 'Partially matched';
+
+  @override
+  String get contentMismatched => 'Target sentence mismatch';
+
+  @override
+  String get contentUnverifiable => 'Content could not be verified';
+
+  @override
+  String get contentPartialWarning =>
+      'You did not read the full target sentence. Some parts were assessed, but the score was limited.';
+
+  @override
+  String get contentMismatchWarning =>
+      'You read a different target sentence. Read the displayed sentence and try again.';
+
+  @override
+  String get contentUnverifiableWarning =>
+      'The recording content could not be recognized clearly. Record again in a quiet environment.';
+
+  @override
+  String get recognizedSentence => 'Recognized sentence';
+
+  @override
+  String get scoreStatusLabel => 'Score status';
+
+  @override
+  String get rawPronunciationScore => 'Raw pronunciation score';
+
+  @override
+  String get finalScore => 'Final score';
+
+  @override
+  String get scoreValid => 'Score valid';
+
+  @override
+  String get contentMatchVersion => 'Content match version';
+
+  @override
+  String get asrConfidence => 'ASR confidence';
+
+  @override
+  String get wordErrorRate => 'Word error rate';
+
+  @override
+  String get targetWordCoverage => 'Target coverage';
+
+  @override
+  String get missingWords => 'Missing words';
+
+  @override
+  String get substitutedWords => 'Substituted words';
+
+  @override
+  String get extraWords => 'Extra words';
 
   @override
   String get detailedFeedbackVersion => 'Detailed feedback version';

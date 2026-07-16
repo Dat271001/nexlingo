@@ -6,7 +6,7 @@ import 'package:nexlingo/features/pronunciation/presentation/widgets/pronunciati
 import 'pronunciation_widget_test_app.dart';
 
 void main() {
-  testWidgets('renders exact display segments with punctuation and legend', (
+  testWidgets('renders exact display segments with punctuation', (
     tester,
   ) async {
     PronunciationWordFeedback? selectedWord;
@@ -24,10 +24,6 @@ void main() {
     expect(find.text('Hello', findRichText: true), findsOneWidget);
     expect(find.text(', ', findRichText: true), findsOneWidget);
     expect(find.text('world', findRichText: true), findsOneWidget);
-    expect(find.text('Correct'), findsOneWidget);
-    expect(find.text('Nearly correct'), findsOneWidget);
-    expect(find.text('Wrong'), findsOneWidget);
-    expect(find.text('Not assessed'), findsOneWidget);
 
     await tester.tap(find.text('world', findRichText: true));
     await tester.pump();

@@ -4,12 +4,14 @@ import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/assessment_result.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
+import 'package:nexlingo/features/pronunciation/presentation/widgets/content_match_banner.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/pronunciation_detailed_feedback_section.dart';
 
 final class AssessmentResultCard extends StatelessWidget {
-  const AssessmentResultCard({required this.result, super.key});
+  const AssessmentResultCard({required this.result, this.onRetry, super.key});
 
   final AssessmentResult result;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -26,26 +28,36 @@ final class AssessmentResultCard extends StatelessWidget {
             Text(l10n.assessmentResultTitle, style: theme.textTheme.titleLarge),
             const SizedBox(height: AppSpacing.lg),
             _ScoreAndClassification(result: result),
+            if (result.contentMatch != null ||
+                result.scoreStatus != null) ...<Widget>[
+              const SizedBox(height: AppSpacing.md),
+              ContentMatchBanner(
+                targetText: result.targetText,
+                contentMatch: result.contentMatch,
+                scoreStatus: result.scoreStatus,
+              ),
+            ],
             const SizedBox(height: AppSpacing.lg),
             PronunciationDetailedFeedbackSection(
               targetText: result.targetText,
               detailedFeedback: result.detailedFeedback,
             ),
             const Divider(height: AppSpacing.xl),
-            _ProbabilityRow(
-              label: l10n.probabilityWrong,
-              probability: result.probabilities.wrong,
-            ),
-            _ProbabilityRow(
-              label: l10n.probabilityNearlyCorrect,
-              probability: result.probabilities.nearlyCorrect,
-            ),
-            _ProbabilityRow(
-              label: l10n.probabilityCorrect,
-              probability: result.probabilities.correct,
-            ),
-            const Divider(height: AppSpacing.xl),
             _TechnicalDetails(result: result),
+            if (onRetry case final retry?) ...<Widget>[
+              const SizedBox(height: AppSpacing.md),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: retry,
+                  icon: const Icon(Icons.replay),
+                  label: Text(l10n.retryExercise),
+                  style: TextButton.styleFrom(
+                    foregroundColor: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -62,6 +74,22 @@ final class _ScoreAndClassification extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    if (result.scoreValid == false) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(l10n.pronunciationScore, style: theme.textTheme.labelLarge),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            l10n.contentUnverifiable,
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      );
+    }
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -122,6 +150,48 @@ final class _TechnicalDetails extends StatelessWidget {
         _DetailRow(
           label: l10n.confidence,
           value: _percentage(result.confidence),
+        ),
+        if (result.contentMatch case final contentMatch?) ...<Widget>[
+          _DetailRow(
+            label: l10n.contentMatchVersion,
+            value: contentMatch.version,
+          ),
+          _DetailRow(
+            label: l10n.scoreStatusLabel,
+            value: result.scoreStatus == null
+                ? '-'
+                : scoreStatusLabel(context, result.scoreStatus!),
+          ),
+          if (result.finalScore case final finalScore?)
+            _DetailRow(label: l10n.finalScore, value: '$finalScore'),
+          if (result.rawPronunciationScore case final rawScore?)
+            _DetailRow(label: l10n.rawPronunciationScore, value: '$rawScore'),
+          if (result.scoreValid case final scoreValid?)
+            _BooleanDetailRow(label: l10n.scoreValid, value: scoreValid),
+          _DetailRow(
+            label: l10n.asrConfidence,
+            value: _percentage(contentMatch.asrConfidence),
+          ),
+          _DetailRow(
+            label: l10n.wordErrorRate,
+            value: _percentage(contentMatch.wordErrorRate),
+          ),
+          _DetailRow(
+            label: l10n.targetWordCoverage,
+            value: _percentage(contentMatch.targetWordCoverage),
+          ),
+        ],
+        _DetailRow(
+          label: l10n.probabilityWrong,
+          value: _percentage(result.probabilities.wrong),
+        ),
+        _DetailRow(
+          label: l10n.probabilityNearlyCorrect,
+          value: _percentage(result.probabilities.nearlyCorrect),
+        ),
+        _DetailRow(
+          label: l10n.probabilityCorrect,
+          value: _percentage(result.probabilities.correct),
         ),
         _DetailRow(label: l10n.modelName, value: result.model.name),
         _DetailRow(label: l10n.modelVersion, value: result.model.version),
@@ -202,34 +272,6 @@ final class _ClassificationChip extends StatelessWidget {
   }
 }
 
-final class _ProbabilityRow extends StatelessWidget {
-  const _ProbabilityRow({required this.label, required this.probability});
-
-  final String label;
-  final double probability;
-
-  @override
-  Widget build(BuildContext context) {
-    final value = probability.clamp(0.0, 1.0).toDouble();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(child: Text(label)),
-              Text(_percentage(value)),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          LinearProgressIndicator(value: value),
-        ],
-      ),
-    );
-  }
-}
-
 final class _DetailRow extends StatelessWidget {
   const _DetailRow({required this.label, required this.value});
 
@@ -258,6 +300,18 @@ final class _DetailRow extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+final class _BooleanDetailRow extends StatelessWidget {
+  const _BooleanDetailRow({required this.label, required this.value});
+
+  final String label;
+  final bool value;
+
+  @override
+  Widget build(BuildContext context) {
+    return _DetailRow(label: label, value: value ? 'true' : 'false');
   }
 }
 

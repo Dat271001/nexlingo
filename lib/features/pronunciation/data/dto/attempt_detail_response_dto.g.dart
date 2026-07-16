@@ -25,6 +25,25 @@ AttemptDetailResponseDto _$AttemptDetailResponseDtoFromJson(
   model: json['model'] == null
       ? null
       : AssessmentModelDto.fromJson(json['model'] as Map<String, dynamic>),
+  contentMatch: json['contentMatch'] == null
+      ? null
+      : ContentMatchResponseDto.fromJson(
+          json['contentMatch'] as Map<String, dynamic>,
+        ),
+  rawPronunciationScore: (json['rawPronunciationScore'] as num?)?.toInt(),
+  rawPronunciationClassification:
+      json['rawPronunciationClassification'] as String?,
+  rawPronunciationConfidence: (json['rawPronunciationConfidence'] as num?)
+      ?.toDouble(),
+  rawPronunciationProbabilities: json['rawPronunciationProbabilities'] == null
+      ? null
+      : ProbabilitiesResponseDto.fromJson(
+          json['rawPronunciationProbabilities'] as Map<String, dynamic>,
+        ),
+  finalScore: (json['finalScore'] as num?)?.toInt(),
+  finalClassification: json['finalClassification'] as String?,
+  scoreValid: json['scoreValid'] as bool?,
+  scoreStatus: json['scoreStatus'] as String?,
   detailedFeedbackAvailable: json['detailedFeedbackAvailable'] as bool?,
   detailedFeedbackVersion: json['detailedFeedbackVersion'] as String?,
   detailedStatusThresholdVersion:
@@ -60,6 +79,15 @@ Map<String, dynamic> _$AttemptDetailResponseDtoToJson(
   'confidence': instance.confidence,
   'probabilities': instance.probabilities,
   'model': instance.model,
+  'contentMatch': instance.contentMatch,
+  'rawPronunciationScore': instance.rawPronunciationScore,
+  'rawPronunciationClassification': instance.rawPronunciationClassification,
+  'rawPronunciationConfidence': instance.rawPronunciationConfidence,
+  'rawPronunciationProbabilities': instance.rawPronunciationProbabilities,
+  'finalScore': instance.finalScore,
+  'finalClassification': instance.finalClassification,
+  'scoreValid': instance.scoreValid,
+  'scoreStatus': instance.scoreStatus,
   'detailedFeedbackAvailable': instance.detailedFeedbackAvailable,
   'detailedFeedbackVersion': instance.detailedFeedbackVersion,
   'detailedStatusThresholdVersion': instance.detailedStatusThresholdVersion,
