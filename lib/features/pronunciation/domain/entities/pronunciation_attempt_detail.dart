@@ -2,6 +2,7 @@ import 'package:nexlingo/features/pronunciation/domain/entities/assessment_model
 import 'package:nexlingo/features/pronunciation/domain/entities/assessment_probabilities.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_detailed_feedback.dart';
 
 final class PronunciationAttemptDetail {
   const PronunciationAttemptDetail({
@@ -15,6 +16,7 @@ final class PronunciationAttemptDetail {
     this.confidence,
     this.probabilities,
     this.model,
+    this.detailedFeedback,
     this.failureCode,
     this.failureMessage,
     this.failureRetryable,
@@ -30,6 +32,7 @@ final class PronunciationAttemptDetail {
   final double? confidence;
   final AssessmentProbabilities? probabilities;
   final AssessmentModel? model;
+  final PronunciationDetailedFeedback? detailedFeedback;
   final String? failureCode;
   final String? failureMessage;
   final bool? failureRetryable;

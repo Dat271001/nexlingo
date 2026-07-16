@@ -17,6 +17,8 @@ AttemptListItemDto _$AttemptListItemDtoFromJson(Map<String, dynamic> json) =>
       classification: json['classification'] as String?,
       confidence: (json['confidence'] as num?)?.toDouble(),
       modelVersion: json['modelVersion'] as String?,
+      detailedFeedbackAvailable: json['detailedFeedbackAvailable'] as bool?,
+      detailedFeedbackVersion: json['detailedFeedbackVersion'] as String?,
       failureCode: json['failureCode'] as String?,
       completedAt: json['completedAt'] as String?,
     );
@@ -31,6 +33,8 @@ Map<String, dynamic> _$AttemptListItemDtoToJson(AttemptListItemDto instance) =>
       'classification': instance.classification,
       'confidence': instance.confidence,
       'modelVersion': instance.modelVersion,
+      'detailedFeedbackAvailable': instance.detailedFeedbackAvailable,
+      'detailedFeedbackVersion': instance.detailedFeedbackVersion,
       'failureCode': instance.failureCode,
       'createdAt': instance.createdAt,
       'completedAt': instance.completedAt,

@@ -4,6 +4,7 @@ import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/assessment_result.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
+import 'package:nexlingo/features/pronunciation/presentation/widgets/pronunciation_detailed_feedback_section.dart';
 
 final class AssessmentResultCard extends StatelessWidget {
   const AssessmentResultCard({required this.result, super.key});
@@ -22,42 +23,13 @@ final class AssessmentResultCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Text(
-              l10n.assessmentResultTitle,
-              style: theme.textTheme.titleLarge,
-            ),
+            Text(l10n.assessmentResultTitle, style: theme.textTheme.titleLarge),
             const SizedBox(height: AppSpacing.lg),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        l10n.pronunciationScore,
-                        style: theme.textTheme.labelLarge,
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        '${result.score}',
-                        style: theme.textTheme.displaySmall?.copyWith(
-                          color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                _ClassificationChip(classification: result.classification),
-              ],
-            ),
+            _ScoreAndClassification(result: result),
             const SizedBox(height: AppSpacing.lg),
-            _DetailRow(label: l10n.targetSentence, value: result.targetText),
-            _DetailRow(label: l10n.attemptId, value: result.attemptId),
-            _DetailRow(
-              label: l10n.confidence,
-              value: _percentage(result.confidence),
+            PronunciationDetailedFeedbackSection(
+              targetText: result.targetText,
+              detailedFeedback: result.detailedFeedback,
             ),
             const Divider(height: AppSpacing.xl),
             _ProbabilityRow(
@@ -73,23 +45,122 @@ final class AssessmentResultCard extends StatelessWidget {
               probability: result.probabilities.correct,
             ),
             const Divider(height: AppSpacing.xl),
-            _DetailRow(label: l10n.modelName, value: result.model.name),
-            _DetailRow(label: l10n.modelVersion, value: result.model.version),
-            _DetailRow(
-              label: l10n.dataFreezeVersion,
-              value: result.model.dataFreezeVersion,
-            ),
-            _DetailRow(
-              label: l10n.scoreMappingVersion,
-              value: result.model.scoreMappingVersion,
-            ),
-            _DetailRow(
-              label: l10n.createdAt,
-              value: _formatDate(context, result.createdAt),
-            ),
+            _TechnicalDetails(result: result),
           ],
         ),
       ),
+    );
+  }
+}
+
+final class _ScoreAndClassification extends StatelessWidget {
+  const _ScoreAndClassification({required this.result});
+
+  final AssessmentResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(l10n.pronunciationScore, style: theme.textTheme.labelLarge),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                '${result.score}',
+                style: theme.textTheme.displaySmall?.copyWith(
+                  color: theme.colorScheme.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: <Widget>[
+              Text(
+                l10n.pronunciationOverallResult,
+                style: theme.textTheme.labelLarge,
+                textAlign: TextAlign.end,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              _ClassificationChip(classification: result.classification),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+final class _TechnicalDetails extends StatelessWidget {
+  const _TechnicalDetails({required this.result});
+
+  final AssessmentResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final detailedFeedback = result.detailedFeedback;
+    final alignment = detailedFeedback?.alignment;
+
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: EdgeInsets.zero,
+      title: Text(l10n.pronunciationTechnicalDetails),
+      children: <Widget>[
+        _DetailRow(label: l10n.targetSentence, value: result.targetText),
+        _DetailRow(label: l10n.attemptId, value: result.attemptId),
+        _DetailRow(
+          label: l10n.confidence,
+          value: _percentage(result.confidence),
+        ),
+        _DetailRow(label: l10n.modelName, value: result.model.name),
+        _DetailRow(label: l10n.modelVersion, value: result.model.version),
+        _DetailRow(
+          label: l10n.dataFreezeVersion,
+          value: result.model.dataFreezeVersion,
+        ),
+        _DetailRow(
+          label: l10n.scoreMappingVersion,
+          value: result.model.scoreMappingVersion,
+        ),
+        if (detailedFeedback?.version case final version?)
+          _DetailRow(label: l10n.detailedFeedbackVersion, value: version),
+        if (detailedFeedback?.statusThresholdVersion case final threshold?)
+          _DetailRow(
+            label: l10n.detailedStatusThresholdVersion,
+            value: threshold,
+          ),
+        if (alignment case final alignment?) ...<Widget>[
+          _DetailRow(label: l10n.alignmentStatus, value: alignment.status),
+          if (alignment.confidence case final confidence?)
+            _DetailRow(
+              label: l10n.pronunciationAlignmentConfidence,
+              value: _percentage(confidence),
+            ),
+          if (alignment.modelName case final modelName?)
+            _DetailRow(label: l10n.alignmentModelName, value: modelName),
+          if (alignment.modelVersion case final modelVersion?)
+            _DetailRow(label: l10n.alignmentModelVersion, value: modelVersion),
+        ],
+        if (detailedFeedback?.error case final error?) ...<Widget>[
+          _DetailRow(label: l10n.failureCode, value: error.code),
+          _DetailRow(label: l10n.failureMessage, value: error.message),
+        ],
+        _DetailRow(
+          label: l10n.createdAt,
+          value: _formatDate(context, result.createdAt),
+        ),
+      ],
     );
   }
 }
@@ -105,20 +176,20 @@ final class _ClassificationChip extends StatelessWidget {
     final theme = Theme.of(context);
     final (label, color, icon) = switch (classification) {
       PronunciationClassification.wrong => (
-          l10n.classificationWrong,
-          theme.colorScheme.error,
-          Icons.error_outline,
-        ),
+        l10n.classificationWrong,
+        theme.colorScheme.error,
+        Icons.error_outline,
+      ),
       PronunciationClassification.nearlyCorrect => (
-          l10n.classificationNearlyCorrect,
-          Colors.orange.shade800,
-          Icons.adjust,
-        ),
+        l10n.classificationNearlyCorrect,
+        Colors.orange.shade800,
+        Icons.adjust,
+      ),
       PronunciationClassification.correct => (
-          l10n.classificationCorrect,
-          Colors.green.shade700,
-          Icons.check_circle_outline,
-        ),
+        l10n.classificationCorrect,
+        Colors.green.shade700,
+        Icons.check_circle_outline,
+      ),
     };
 
     return Chip(

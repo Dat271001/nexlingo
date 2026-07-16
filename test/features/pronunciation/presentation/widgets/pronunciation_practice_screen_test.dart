@@ -47,6 +47,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Assessment Result'), findsOneWidget);
+    expect(find.text('Pronunciation details'), findsOneWidget);
   });
 
   testWidgets('explains that a recoverable failure kept the recording', (
@@ -78,8 +79,9 @@ void main() {
     expect(find.text('Your recording was kept.'), findsOneWidget);
   });
 
-  testWidgets('cancels an upload when cancellation is available',
-      (tester) async {
+  testWidgets('cancels an upload when cancellation is available', (
+    tester,
+  ) async {
     final fixture = _fixture();
     getIt.registerFactory<PronunciationPracticeBloc>(() => fixture.bloc);
 

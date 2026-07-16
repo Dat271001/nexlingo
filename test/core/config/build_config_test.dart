@@ -9,20 +9,21 @@ void main() {
 
       expect(config.baseUrl, 'http://10.0.2.2:8000');
       expect(config.environment, Environment.development);
+      expect(BuildConfig.backendBaseUrlDefine, 'BACKEND_BASE_URL');
     });
 
-    test('staging does not use Android Emulator Backend URL', () {
-      final config = BuildConfig.forEnvironment(Environment.staging);
-
-      expect(config.baseUrl, isNot('http://10.0.2.2:8000'));
-      expect(config.baseUrl, startsWith('https://'));
+    test('staging requires an explicit Backend URL', () {
+      expect(
+        () => BuildConfig.forEnvironment(Environment.staging),
+        throwsStateError,
+      );
     });
 
-    test('production does not use Android Emulator Backend URL', () {
-      final config = BuildConfig.forEnvironment(Environment.production);
-
-      expect(config.baseUrl, isNot('http://10.0.2.2:8000'));
-      expect(config.baseUrl, startsWith('https://'));
+    test('production requires an explicit Backend URL', () {
+      expect(
+        () => BuildConfig.forEnvironment(Environment.production),
+        throwsStateError,
+      );
     });
   });
 }

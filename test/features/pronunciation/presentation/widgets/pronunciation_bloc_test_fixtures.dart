@@ -18,12 +18,13 @@ import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_
 
 final class PracticeBlocFixture {
   PracticeBlocFixture({required this.assessmentResult})
-      : assessmentRepository = StubAssessmentRepository(assessmentResult) {
+    : assessmentRepository = StubAssessmentRepository(assessmentResult) {
     bloc = PronunciationPracticeBloc(
       exerciseRepository: const StubExerciseRepository(),
       recordingRepository: const StubRecordingRepository(),
       playbackRepository: const StubPlaybackRepository(),
       assessmentRepository: assessmentRepository,
+      attemptRepository: const StubAttemptRepository(),
       permissionRepository: const StubPermissionRepository(),
       clientIdStore: const StubClientIdStore(),
       idempotencyKeyFactory: () => 'idempotency-key',
@@ -143,7 +144,7 @@ final class StubPermissionRepository implements PermissionRepository {
 
   @override
   Future<Result<MicrophonePermissionStatus>>
-      requestMicrophonePermission() async {
+  requestMicrophonePermission() async {
     return const Result<MicrophonePermissionStatus>.success(
       MicrophonePermissionStatus.granted,
     );

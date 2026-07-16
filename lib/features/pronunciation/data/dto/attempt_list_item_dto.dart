@@ -17,6 +17,8 @@ final class AttemptListItemDto {
     this.classification,
     this.confidence,
     this.modelVersion,
+    this.detailedFeedbackAvailable,
+    this.detailedFeedbackVersion,
     this.failureCode,
     this.completedAt,
   });
@@ -32,6 +34,8 @@ final class AttemptListItemDto {
   final String? classification;
   final double? confidence;
   final String? modelVersion;
+  final bool? detailedFeedbackAvailable;
+  final String? detailedFeedbackVersion;
   final String? failureCode;
   final String createdAt;
   final String? completedAt;
@@ -50,6 +54,8 @@ final class AttemptListItemDto {
           : PronunciationClassification.fromString(classification!),
       confidence: confidence,
       modelVersion: modelVersion,
+      detailedFeedbackAvailable: detailedFeedbackAvailable,
+      detailedFeedbackVersion: detailedFeedbackVersion,
       failureCode: failureCode,
       createdAt: DateTime.parse(createdAt),
       completedAt: completedAt == null ? null : DateTime.parse(completedAt!),

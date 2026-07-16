@@ -748,6 +748,7 @@ final class PronunciationPracticeBloc
       probabilities: probabilities,
       model: model,
       createdAt: detail.createdAt,
+      detailedFeedback: detail.detailedFeedback,
     );
   }
 

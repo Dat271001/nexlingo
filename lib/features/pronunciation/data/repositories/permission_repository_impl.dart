@@ -9,12 +9,37 @@ import 'package:permission_handler/permission_handler.dart'
 import 'package:permission_handler/permission_handler.dart'
     show Permission, PermissionStatus;
 
+abstract interface class MicrophonePermissionGateway {
+  Future<PermissionStatus> checkStatus();
+
+  Future<PermissionStatus> request();
+
+  Future<bool> openSettings();
+}
+
+@LazySingleton(as: MicrophonePermissionGateway)
+final class PermissionHandlerMicrophonePermissionGateway
+    implements MicrophonePermissionGateway {
+  @override
+  Future<PermissionStatus> checkStatus() => Permission.microphone.status;
+
+  @override
+  Future<PermissionStatus> request() => Permission.microphone.request();
+
+  @override
+  Future<bool> openSettings() => permission_handler.openAppSettings();
+}
+
 @LazySingleton(as: PermissionRepository)
 final class PermissionRepositoryImpl implements PermissionRepository {
+  const PermissionRepositoryImpl(this._gateway);
+
+  final MicrophonePermissionGateway _gateway;
+
   @override
   Future<Result<MicrophonePermissionStatus>> checkMicrophonePermission() async {
     try {
-      final status = await Permission.microphone.status;
+      final status = await _gateway.checkStatus();
       return Result.success(_mapPermissionStatus(status));
     } catch (error) {
       return Result.failure(ExceptionMapper.toFailure(error));
@@ -23,9 +48,9 @@ final class PermissionRepositoryImpl implements PermissionRepository {
 
   @override
   Future<Result<MicrophonePermissionStatus>>
-      requestMicrophonePermission() async {
+  requestMicrophonePermission() async {
     try {
-      final status = await Permission.microphone.request();
+      final status = await _gateway.request();
       return Result.success(_mapPermissionStatus(status));
     } catch (error) {
       return Result.failure(ExceptionMapper.toFailure(error));
@@ -35,12 +60,10 @@ final class PermissionRepositoryImpl implements PermissionRepository {
   @override
   Future<Result<void>> openAppSettings() async {
     try {
-      final opened = await permission_handler.openAppSettings();
+      final opened = await _gateway.openSettings();
       if (!opened) {
         return Result.failure(
-          AppFailureExtensions.permissionDenied(
-            'Could not open app settings',
-          ),
+          AppFailureExtensions.permissionDenied('Could not open app settings'),
         );
       }
       return const Result.success(null);

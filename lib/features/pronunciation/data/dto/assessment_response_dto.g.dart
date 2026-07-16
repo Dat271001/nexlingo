@@ -19,6 +19,23 @@ AssessmentResponseDto _$AssessmentResponseDtoFromJson(
   ),
   model: AssessmentModelDto.fromJson(json['model'] as Map<String, dynamic>),
   createdAt: json['createdAt'] as String,
+  detailedFeedbackAvailable: json['detailedFeedbackAvailable'] as bool?,
+  detailedFeedbackVersion: json['detailedFeedbackVersion'] as String?,
+  detailedStatusThresholdVersion:
+      json['detailedStatusThresholdVersion'] as String?,
+  detailedFeedbackError: json['detailedFeedbackError'] == null
+      ? null
+      : DetailedFeedbackErrorResponseDto.fromJson(
+          json['detailedFeedbackError'] as Map<String, dynamic>,
+        ),
+  alignment: json['alignment'] == null
+      ? null
+      : AlignmentResponseDto.fromJson(
+          json['alignment'] as Map<String, dynamic>,
+        ),
+  words: (json['words'] as List<dynamic>?)
+      ?.map((e) => WordFeedbackResponseDto.fromJson(e as Map<String, dynamic>))
+      .toList(),
 );
 
 Map<String, dynamic> _$AssessmentResponseDtoToJson(
@@ -32,4 +49,10 @@ Map<String, dynamic> _$AssessmentResponseDtoToJson(
   'probabilities': instance.probabilities,
   'model': instance.model,
   'createdAt': instance.createdAt,
+  'detailedFeedbackAvailable': instance.detailedFeedbackAvailable,
+  'detailedFeedbackVersion': instance.detailedFeedbackVersion,
+  'detailedStatusThresholdVersion': instance.detailedStatusThresholdVersion,
+  'detailedFeedbackError': instance.detailedFeedbackError,
+  'alignment': instance.alignment,
+  'words': instance.words,
 };

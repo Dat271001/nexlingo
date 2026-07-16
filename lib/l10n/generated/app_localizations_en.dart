@@ -487,5 +487,68 @@ class AppLocalizationsEn extends AppLocalizations {
   String get completedAt => 'Completed at';
 
   @override
+  String get pronunciationDetailedFeedbackTitle => 'Pronunciation details';
+
+  @override
+  String get pronunciationCorrect => 'Correct';
+
+  @override
+  String get pronunciationNearlyCorrect => 'Nearly correct';
+
+  @override
+  String get pronunciationWrong => 'Wrong';
+
+  @override
+  String get pronunciationUnassessed => 'Not assessed';
+
+  @override
+  String get pronunciationDetailedUnavailable =>
+      'Detailed pronunciation feedback is unavailable for this recording.';
+
+  @override
+  String get pronunciationOverallStillAvailable =>
+      'Your overall result is still available.';
+
+  @override
+  String get pronunciationWordScore => 'Word score';
+
+  @override
+  String get pronunciationWordStatus => 'Word status';
+
+  @override
+  String get pronunciationAlignmentConfidence => 'Alignment confidence';
+
+  @override
+  String get pronunciationTechnicalDetails => 'Technical details';
+
+  @override
+  String get pronunciationDetailedAvailable => 'Detailed feedback available';
+
+  @override
+  String get pronunciationDetailedNotAvailable =>
+      'Detailed feedback unavailable';
+
+  @override
+  String get pronunciationPhonemeDetails => 'Phoneme details';
+
+  @override
+  String get pronunciationOverallResult => 'Overall result';
+
+  @override
+  String get detailedFeedbackVersion => 'Detailed feedback version';
+
+  @override
+  String get detailedStatusThresholdVersion => 'Detailed threshold version';
+
+  @override
+  String get alignmentStatus => 'Alignment status';
+
+  @override
+  String get alignmentModelName => 'Alignment model';
+
+  @override
+  String get alignmentModelVersion => 'Alignment model version';
+
+  @override
   String get createdAt => 'Created at';
 }

@@ -88,8 +88,8 @@ extension GetItInjectableX on _i174.GetIt {
       () => pronunciationModule.audioRecorder,
     );
     gh.lazySingleton<_i501.AudioPlayer>(() => pronunciationModule.audioPlayer);
-    gh.lazySingleton<_i118.ExerciseLocalDataSource>(
-      () => _i118.ExerciseLocalDataSource(),
+    gh.lazySingleton<_i816.MicrophonePermissionGateway>(
+      () => _i816.PermissionHandlerMicrophonePermissionGateway(),
     );
     gh.lazySingleton<_i646.ClientIdStore>(
       () => storageModule.clientIdStore(gh<_i558.FlutterSecureStorage>()),
@@ -97,13 +97,8 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i414.SafeLoggingInterceptor>(
       () => networkModule.safeLoggingInterceptor(gh<_i989.AppLogger>()),
     );
-    gh.lazySingleton<_i410.PronunciationExerciseRepository>(
-      () => _i442.PronunciationExerciseRepositoryImpl(
-        gh<_i118.ExerciseLocalDataSource>(),
-      ),
-    );
-    gh.lazySingleton<_i204.PermissionRepository>(
-      () => _i816.PermissionRepositoryImpl(),
+    gh.lazySingleton<_i118.ExerciseDataSource>(
+      () => _i118.ExerciseLocalDataSource(),
     );
     gh.lazySingleton<_i301.NetworkConfig>(
       () => networkModule.networkConfig(gh<_i405.AppConfig>()),
@@ -121,6 +116,16 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i663.AudioPlaybackRepository>(
       () => _i148.AudioPlaybackRepositoryImpl(gh<_i501.AudioPlayer>()),
+    );
+    gh.lazySingleton<_i204.PermissionRepository>(
+      () => _i816.PermissionRepositoryImpl(
+        gh<_i816.MicrophonePermissionGateway>(),
+      ),
+    );
+    gh.lazySingleton<_i410.PronunciationExerciseRepository>(
+      () => _i442.PronunciationExerciseRepositoryImpl(
+        gh<_i118.ExerciseDataSource>(),
+      ),
     );
     gh.lazySingleton<_i633.PronunciationAssessmentApi>(
       () => _i633.PronunciationAssessmentApi(gh<_i361.Dio>()),

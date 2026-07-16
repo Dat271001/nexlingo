@@ -25,6 +25,10 @@ final class AttemptSummaryTile extends StatelessWidget {
       if (attempt.score case final score?) '${l10n.pronunciationScore}: $score',
       if (attempt.classification case final classification?)
         _classificationLabel(context, classification),
+      if (attempt.detailedFeedbackAvailable case final bool available)
+        available
+            ? l10n.pronunciationDetailedAvailable
+            : l10n.pronunciationDetailedNotAvailable,
       if (attempt.failureCode case final failureCode?)
         '${l10n.failureCode}: $failureCode',
     ];

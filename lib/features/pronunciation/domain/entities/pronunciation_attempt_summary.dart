@@ -12,6 +12,8 @@ final class PronunciationAttemptSummary {
     this.classification,
     this.confidence,
     this.modelVersion,
+    this.detailedFeedbackAvailable,
+    this.detailedFeedbackVersion,
     this.failureCode,
     this.completedAt,
   });
@@ -24,6 +26,8 @@ final class PronunciationAttemptSummary {
   final PronunciationClassification? classification;
   final double? confidence;
   final String? modelVersion;
+  final bool? detailedFeedbackAvailable;
+  final String? detailedFeedbackVersion;
   final String? failureCode;
   final DateTime createdAt;
   final DateTime? completedAt;

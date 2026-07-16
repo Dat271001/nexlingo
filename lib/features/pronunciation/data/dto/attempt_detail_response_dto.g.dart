@@ -25,6 +25,23 @@ AttemptDetailResponseDto _$AttemptDetailResponseDtoFromJson(
   model: json['model'] == null
       ? null
       : AssessmentModelDto.fromJson(json['model'] as Map<String, dynamic>),
+  detailedFeedbackAvailable: json['detailedFeedbackAvailable'] as bool?,
+  detailedFeedbackVersion: json['detailedFeedbackVersion'] as String?,
+  detailedStatusThresholdVersion:
+      json['detailedStatusThresholdVersion'] as String?,
+  detailedFeedbackError: json['detailedFeedbackError'] == null
+      ? null
+      : DetailedFeedbackErrorResponseDto.fromJson(
+          json['detailedFeedbackError'] as Map<String, dynamic>,
+        ),
+  alignment: json['alignment'] == null
+      ? null
+      : AlignmentResponseDto.fromJson(
+          json['alignment'] as Map<String, dynamic>,
+        ),
+  words: (json['words'] as List<dynamic>?)
+      ?.map((e) => WordFeedbackResponseDto.fromJson(e as Map<String, dynamic>))
+      .toList(),
   failureCode: json['failureCode'] as String?,
   failureMessage: json['failureMessage'] as String?,
   failureRetryable: json['failureRetryable'] as bool?,
@@ -43,6 +60,12 @@ Map<String, dynamic> _$AttemptDetailResponseDtoToJson(
   'confidence': instance.confidence,
   'probabilities': instance.probabilities,
   'model': instance.model,
+  'detailedFeedbackAvailable': instance.detailedFeedbackAvailable,
+  'detailedFeedbackVersion': instance.detailedFeedbackVersion,
+  'detailedStatusThresholdVersion': instance.detailedStatusThresholdVersion,
+  'detailedFeedbackError': instance.detailedFeedbackError,
+  'alignment': instance.alignment,
+  'words': instance.words,
   'failureCode': instance.failureCode,
   'failureMessage': instance.failureMessage,
   'failureRetryable': instance.failureRetryable,

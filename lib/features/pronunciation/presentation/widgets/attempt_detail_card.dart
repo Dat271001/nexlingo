@@ -5,6 +5,7 @@ import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_detail.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
+import 'package:nexlingo/features/pronunciation/presentation/widgets/pronunciation_detailed_feedback_section.dart';
 
 final class AttemptDetailCard extends StatelessWidget {
   const AttemptDetailCard({required this.detail, super.key});
@@ -35,21 +36,18 @@ final class AttemptDetailCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.lg),
-            _DetailRow(label: l10n.attemptId, value: detail.attemptId),
-            if (detail.exerciseId case final exerciseId?)
-              _DetailRow(label: l10n.pronunciationExercises, value: exerciseId),
             if (detail.score case final score?)
               _DetailRow(label: l10n.pronunciationScore, value: '$score'),
             if (detail.classification case final classification?)
               _DetailRow(
-                label: l10n.assessmentResultTitle,
+                label: l10n.pronunciationOverallResult,
                 value: _classificationLabel(context, classification),
               ),
-            if (detail.confidence case final confidence?)
-              _DetailRow(
-                label: l10n.confidence,
-                value: _percentage(confidence),
-              ),
+            const SizedBox(height: AppSpacing.md),
+            PronunciationDetailedFeedbackSection(
+              targetText: detail.targetText,
+              detailedFeedback: detail.detailedFeedback,
+            ),
             if (detail.probabilities case final probabilities?) ...<Widget>[
               const Divider(height: AppSpacing.xl),
               _DetailRow(
@@ -65,43 +63,87 @@ final class AttemptDetailCard extends StatelessWidget {
                 value: _percentage(probabilities.correct),
               ),
             ],
-            if (detail.model case final model?) ...<Widget>[
-              const Divider(height: AppSpacing.xl),
-              _DetailRow(label: l10n.modelName, value: model.name),
-              _DetailRow(label: l10n.modelVersion, value: model.version),
-              _DetailRow(
-                label: l10n.dataFreezeVersion,
-                value: model.dataFreezeVersion,
-              ),
-              _DetailRow(
-                label: l10n.scoreMappingVersion,
-                value: model.scoreMappingVersion,
-              ),
-            ],
-            if (detail.failureCode != null ||
-                detail.failureMessage != null ||
-                detail.failureRetryable != null) ...<Widget>[
-              const Divider(height: AppSpacing.xl),
-              if (detail.failureCode case final failureCode?)
-                _DetailRow(label: l10n.failureCode, value: failureCode),
-              if (detail.failureMessage case final failureMessage?)
-                _DetailRow(label: l10n.failureMessage, value: failureMessage),
-              if (detail.failureRetryable case final retryable?)
-                _BooleanDetailRow(label: l10n.retryable, value: retryable),
-            ],
             const Divider(height: AppSpacing.xl),
-            _DetailRow(
-              label: l10n.createdAt,
-              value: _formatDate(context, detail.createdAt),
-            ),
-            if (detail.completedAt case final completedAt?)
-              _DetailRow(
-                label: l10n.completedAt,
-                value: _formatDate(context, completedAt),
-              ),
+            _AttemptTechnicalDetails(detail: detail),
           ],
         ),
       ),
+    );
+  }
+}
+
+final class _AttemptTechnicalDetails extends StatelessWidget {
+  const _AttemptTechnicalDetails({required this.detail});
+
+  final PronunciationAttemptDetail detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final detailedFeedback = detail.detailedFeedback;
+    final alignment = detailedFeedback?.alignment;
+
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: EdgeInsets.zero,
+      title: Text(l10n.pronunciationTechnicalDetails),
+      children: <Widget>[
+        _DetailRow(label: l10n.attemptId, value: detail.attemptId),
+        if (detail.exerciseId case final exerciseId?)
+          _DetailRow(label: l10n.pronunciationExercises, value: exerciseId),
+        if (detail.confidence case final confidence?)
+          _DetailRow(label: l10n.confidence, value: _percentage(confidence)),
+        if (detail.model case final model?) ...<Widget>[
+          _DetailRow(label: l10n.modelName, value: model.name),
+          _DetailRow(label: l10n.modelVersion, value: model.version),
+          _DetailRow(
+            label: l10n.dataFreezeVersion,
+            value: model.dataFreezeVersion,
+          ),
+          _DetailRow(
+            label: l10n.scoreMappingVersion,
+            value: model.scoreMappingVersion,
+          ),
+        ],
+        if (detailedFeedback?.version case final version?)
+          _DetailRow(label: l10n.detailedFeedbackVersion, value: version),
+        if (detailedFeedback?.statusThresholdVersion case final threshold?)
+          _DetailRow(
+            label: l10n.detailedStatusThresholdVersion,
+            value: threshold,
+          ),
+        if (alignment case final alignment?) ...<Widget>[
+          _DetailRow(label: l10n.alignmentStatus, value: alignment.status),
+          if (alignment.confidence case final confidence?)
+            _DetailRow(
+              label: l10n.pronunciationAlignmentConfidence,
+              value: _percentage(confidence),
+            ),
+          if (alignment.modelName case final modelName?)
+            _DetailRow(label: l10n.alignmentModelName, value: modelName),
+          if (alignment.modelVersion case final modelVersion?)
+            _DetailRow(label: l10n.alignmentModelVersion, value: modelVersion),
+        ],
+        if (detailedFeedback?.error case final error?) ...<Widget>[
+          _DetailRow(label: l10n.failureCode, value: error.code),
+          _DetailRow(label: l10n.failureMessage, value: error.message),
+        ],
+        if (detail.failureCode case final failureCode?)
+          _DetailRow(label: l10n.failureCode, value: failureCode),
+        if (detail.failureMessage case final failureMessage?)
+          _DetailRow(label: l10n.failureMessage, value: failureMessage),
+        if (detail.failureRetryable case final retryable?)
+          _BooleanDetailRow(label: l10n.retryable, value: retryable),
+        _DetailRow(
+          label: l10n.createdAt,
+          value: _formatDate(context, detail.createdAt),
+        ),
+        if (detail.completedAt case final completedAt?)
+          _DetailRow(
+            label: l10n.completedAt,
+            value: _formatDate(context, completedAt),
+          ),
+      ],
     );
   }
 }

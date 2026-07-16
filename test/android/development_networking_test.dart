@@ -3,25 +3,15 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('development manifest uses development network security config', () {
-    final manifest = File('android/app/src/development/AndroidManifest.xml');
-
-    expect(manifest.existsSync(), isTrue);
-    final content = manifest.readAsStringSync();
-    expect(content, contains('android:networkSecurityConfig'));
-    expect(content, contains('@xml/development_network_security_config'));
-  });
-
   test(
-    'development network config permits cleartext only in development source set',
+    'development manifest does not enable cleartext for every build type',
     () {
-      final config = File(
-        'android/app/src/development/res/xml/development_network_security_config.xml',
-      );
+      final manifest = File('android/app/src/development/AndroidManifest.xml');
 
-      expect(config.existsSync(), isTrue);
-      final content = config.readAsStringSync();
-      expect(content, contains('cleartextTrafficPermitted="true"'));
+      expect(manifest.existsSync(), isTrue);
+      final content = manifest.readAsStringSync();
+      expect(content, isNot(contains('android:usesCleartextTraffic="true"')));
+      expect(content, isNot(contains('android:networkSecurityConfig')));
     },
   );
 
@@ -31,5 +21,12 @@ void main() {
 
     expect(content, contains('android.permission.RECORD_AUDIO'));
     expect(content, contains('android.permission.INTERNET'));
+  });
+
+  test('debug manifest allows cleartext HTTP for local development only', () {
+    final manifest = File('android/app/src/debug/AndroidManifest.xml');
+    final content = manifest.readAsStringSync();
+
+    expect(content, contains('android:usesCleartextTraffic="true"'));
   });
 }

@@ -63,7 +63,7 @@ import 'app_localizations_vi.dart';
 /// property.
 abstract class AppLocalizations {
   AppLocalizations(String locale)
-      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -86,16 +86,16 @@ abstract class AppLocalizations {
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
-    delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-  ];
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
-    Locale('vi')
+    Locale('vi'),
   ];
 
   /// No description provided for @appName.
@@ -1016,6 +1016,126 @@ abstract class AppLocalizations {
   /// **'Completed at'**
   String get completedAt;
 
+  /// No description provided for @pronunciationDetailedFeedbackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation details'**
+  String get pronunciationDetailedFeedbackTitle;
+
+  /// No description provided for @pronunciationCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct'**
+  String get pronunciationCorrect;
+
+  /// No description provided for @pronunciationNearlyCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearly correct'**
+  String get pronunciationNearlyCorrect;
+
+  /// No description provided for @pronunciationWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong'**
+  String get pronunciationWrong;
+
+  /// No description provided for @pronunciationUnassessed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not assessed'**
+  String get pronunciationUnassessed;
+
+  /// No description provided for @pronunciationDetailedUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed pronunciation feedback is unavailable for this recording.'**
+  String get pronunciationDetailedUnavailable;
+
+  /// No description provided for @pronunciationOverallStillAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Your overall result is still available.'**
+  String get pronunciationOverallStillAvailable;
+
+  /// No description provided for @pronunciationWordScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Word score'**
+  String get pronunciationWordScore;
+
+  /// No description provided for @pronunciationWordStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Word status'**
+  String get pronunciationWordStatus;
+
+  /// No description provided for @pronunciationAlignmentConfidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Alignment confidence'**
+  String get pronunciationAlignmentConfidence;
+
+  /// No description provided for @pronunciationTechnicalDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Technical details'**
+  String get pronunciationTechnicalDetails;
+
+  /// No description provided for @pronunciationDetailedAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed feedback available'**
+  String get pronunciationDetailedAvailable;
+
+  /// No description provided for @pronunciationDetailedNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed feedback unavailable'**
+  String get pronunciationDetailedNotAvailable;
+
+  /// No description provided for @pronunciationPhonemeDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Phoneme details'**
+  String get pronunciationPhonemeDetails;
+
+  /// No description provided for @pronunciationOverallResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall result'**
+  String get pronunciationOverallResult;
+
+  /// No description provided for @detailedFeedbackVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed feedback version'**
+  String get detailedFeedbackVersion;
+
+  /// No description provided for @detailedStatusThresholdVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed threshold version'**
+  String get detailedStatusThresholdVersion;
+
+  /// No description provided for @alignmentStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Alignment status'**
+  String get alignmentStatus;
+
+  /// No description provided for @alignmentModelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Alignment model'**
+  String get alignmentModelName;
+
+  /// No description provided for @alignmentModelVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Alignment model version'**
+  String get alignmentModelVersion;
+
   /// No description provided for @createdAt.
   ///
   /// In en, this message translates to:
@@ -1050,8 +1170,9 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   }
 
   throw FlutterError(
-      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-      'an issue with the localizations generation tool. Please file an issue '
-      'on GitHub with a reproducible sample app and the gen-l10n configuration '
-      'that was used.');
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
 }

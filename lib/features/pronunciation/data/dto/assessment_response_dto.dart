@@ -1,6 +1,7 @@
 import 'package:json_annotation/json_annotation.dart';
 import 'package:nexlingo/features/pronunciation/data/dto/assessment_model_dto.dart';
 import 'package:nexlingo/features/pronunciation/data/dto/probabilities_response_dto.dart';
+import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_detailed_feedback_dto.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/assessment_result.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
 
@@ -17,6 +18,12 @@ final class AssessmentResponseDto {
     required this.probabilities,
     required this.model,
     required this.createdAt,
+    this.detailedFeedbackAvailable,
+    this.detailedFeedbackVersion,
+    this.detailedStatusThresholdVersion,
+    this.detailedFeedbackError,
+    this.alignment,
+    this.words,
   });
 
   factory AssessmentResponseDto.fromJson(Map<String, dynamic> json) =>
@@ -30,6 +37,12 @@ final class AssessmentResponseDto {
   final ProbabilitiesResponseDto probabilities;
   final AssessmentModelDto model;
   final String createdAt;
+  final bool? detailedFeedbackAvailable;
+  final String? detailedFeedbackVersion;
+  final String? detailedStatusThresholdVersion;
+  final DetailedFeedbackErrorResponseDto? detailedFeedbackError;
+  final AlignmentResponseDto? alignment;
+  final List<WordFeedbackResponseDto>? words;
 
   Map<String, dynamic> toJson() => _$AssessmentResponseDtoToJson(this);
 
@@ -43,6 +56,14 @@ final class AssessmentResponseDto {
       probabilities: probabilities.toEntity(),
       model: model.toEntity(),
       createdAt: DateTime.parse(createdAt),
+      detailedFeedback: detailedFeedbackFromDtoFields(
+        available: detailedFeedbackAvailable,
+        version: detailedFeedbackVersion,
+        statusThresholdVersion: detailedStatusThresholdVersion,
+        error: detailedFeedbackError,
+        alignment: alignment,
+        words: words,
+      ),
     );
   }
 }

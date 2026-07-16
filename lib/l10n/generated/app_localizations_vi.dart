@@ -486,5 +486,67 @@ class AppLocalizationsVi extends AppLocalizations {
   String get completedAt => 'Hoàn tất lúc';
 
   @override
+  String get pronunciationDetailedFeedbackTitle => 'Chi tiết phát âm';
+
+  @override
+  String get pronunciationCorrect => 'Đúng';
+
+  @override
+  String get pronunciationNearlyCorrect => 'Gần đúng';
+
+  @override
+  String get pronunciationWrong => 'Sai';
+
+  @override
+  String get pronunciationUnassessed => 'Chưa đánh giá';
+
+  @override
+  String get pronunciationDetailedUnavailable =>
+      'Không thể phân tích chi tiết lần ghi âm này.';
+
+  @override
+  String get pronunciationOverallStillAvailable =>
+      'Điểm tổng thể vẫn được giữ lại.';
+
+  @override
+  String get pronunciationWordScore => 'Điểm từ';
+
+  @override
+  String get pronunciationWordStatus => 'Trạng thái từ';
+
+  @override
+  String get pronunciationAlignmentConfidence => 'Độ tin cậy căn chỉnh';
+
+  @override
+  String get pronunciationTechnicalDetails => 'Chi tiết kỹ thuật';
+
+  @override
+  String get pronunciationDetailedAvailable => 'Có phân tích chi tiết';
+
+  @override
+  String get pronunciationDetailedNotAvailable => 'Chưa có phân tích chi tiết';
+
+  @override
+  String get pronunciationPhonemeDetails => 'Chi tiết âm vị';
+
+  @override
+  String get pronunciationOverallResult => 'Kết quả tổng thể';
+
+  @override
+  String get detailedFeedbackVersion => 'Phiên bản phân tích chi tiết';
+
+  @override
+  String get detailedStatusThresholdVersion => 'Phiên bản ngưỡng chi tiết';
+
+  @override
+  String get alignmentStatus => 'Trạng thái căn chỉnh';
+
+  @override
+  String get alignmentModelName => 'Mô hình căn chỉnh';
+
+  @override
+  String get alignmentModelVersion => 'Phiên bản mô hình căn chỉnh';
+
+  @override
   String get createdAt => 'Tạo lúc';
 }

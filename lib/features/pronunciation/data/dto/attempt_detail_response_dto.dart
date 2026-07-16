@@ -1,6 +1,7 @@
 import 'package:json_annotation/json_annotation.dart';
 import 'package:nexlingo/features/pronunciation/data/dto/assessment_model_dto.dart';
 import 'package:nexlingo/features/pronunciation/data/dto/probabilities_response_dto.dart';
+import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_detailed_feedback_dto.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_detail.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
@@ -20,6 +21,12 @@ final class AttemptDetailResponseDto {
     this.confidence,
     this.probabilities,
     this.model,
+    this.detailedFeedbackAvailable,
+    this.detailedFeedbackVersion,
+    this.detailedStatusThresholdVersion,
+    this.detailedFeedbackError,
+    this.alignment,
+    this.words,
     this.failureCode,
     this.failureMessage,
     this.failureRetryable,
@@ -38,6 +45,12 @@ final class AttemptDetailResponseDto {
   final double? confidence;
   final ProbabilitiesResponseDto? probabilities;
   final AssessmentModelDto? model;
+  final bool? detailedFeedbackAvailable;
+  final String? detailedFeedbackVersion;
+  final String? detailedStatusThresholdVersion;
+  final DetailedFeedbackErrorResponseDto? detailedFeedbackError;
+  final AlignmentResponseDto? alignment;
+  final List<WordFeedbackResponseDto>? words;
   final String? failureCode;
   final String? failureMessage;
   final bool? failureRetryable;
@@ -59,6 +72,14 @@ final class AttemptDetailResponseDto {
       confidence: confidence,
       probabilities: probabilities?.toEntity(),
       model: model?.toEntity(),
+      detailedFeedback: detailedFeedbackFromDtoFields(
+        available: detailedFeedbackAvailable,
+        version: detailedFeedbackVersion,
+        statusThresholdVersion: detailedStatusThresholdVersion,
+        error: detailedFeedbackError,
+        alignment: alignment,
+        words: words,
+      ),
       failureCode: failureCode,
       failureMessage: failureMessage,
       failureRetryable: failureRetryable,

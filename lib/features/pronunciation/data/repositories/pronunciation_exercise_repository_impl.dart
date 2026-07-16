@@ -12,7 +12,7 @@ final class PronunciationExerciseRepositoryImpl
     implements PronunciationExerciseRepository {
   const PronunciationExerciseRepositoryImpl(this._localDataSource);
 
-  final ExerciseLocalDataSource _localDataSource;
+  final ExerciseDataSource _localDataSource;
 
   @override
   Future<Result<List<PronunciationExercise>>> getExercises() async {

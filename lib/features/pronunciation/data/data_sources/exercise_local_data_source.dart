@@ -3,8 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:injectable/injectable.dart';
 import 'package:nexlingo/features/pronunciation/data/dto/exercise_dto.dart';
 
-@lazySingleton
-final class ExerciseLocalDataSource {
+abstract interface class ExerciseDataSource {
+  Future<List<ExerciseDto>> loadExercises();
+}
+
+@LazySingleton(as: ExerciseDataSource)
+final class ExerciseLocalDataSource implements ExerciseDataSource {
+  @override
   Future<List<ExerciseDto>> loadExercises() async {
     try {
       final jsonString = await rootBundle.loadString(
