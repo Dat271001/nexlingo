@@ -12,7 +12,7 @@ abstract interface class ClientIdStore {
 
 final class SecureClientIdStore implements ClientIdStore {
   SecureClientIdStore(this._storage, {ClientIdFactory? idFactory})
-      : _idFactory = idFactory ?? _generateClientId;
+    : _idFactory = idFactory ?? _generateClientId;
 
   final FlutterSecureStorage _storage;
   final ClientIdFactory _idFactory;
@@ -24,8 +24,9 @@ final class SecureClientIdStore implements ClientIdStore {
 
   @override
   Future<String> readOrCreateClientId() async {
-    final existing =
-        await _storage.read(key: StorageKeys.pronunciationClientId);
+    final existing = await _storage.read(
+      key: StorageKeys.pronunciationClientId,
+    );
     if (existing != null && existing.trim().isNotEmpty) {
       return existing;
     }

@@ -7,10 +7,7 @@ import 'package:nexlingo/l10n/generated/app_localizations.dart';
 /// Displays a classification badge with color-coded visual indicator
 /// for pronunciation assessment results.
 final class ClassificationBadge extends StatelessWidget {
-  const ClassificationBadge({
-    required this.classification,
-    super.key,
-  });
+  const ClassificationBadge({required this.classification, super.key});
 
   final PronunciationClassification classification;
 
@@ -34,11 +31,7 @@ final class ClassificationBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            badgeData.icon,
-            size: 16,
-            color: badgeData.iconColor,
-          ),
+          Icon(badgeData.icon, size: 16, color: badgeData.iconColor),
           const SizedBox(width: AppSpacing.sm),
           Text(
             badgeData.label,

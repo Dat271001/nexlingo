@@ -1,8 +1,1 @@
-enum PlaybackState {
-  idle,
-  loading,
-  playing,
-  paused,
-  completed,
-  error,
-}
+enum PlaybackState { idle, loading, playing, paused, completed, error }

@@ -10,31 +10,19 @@ extension AppFailureExtensions on AppFailure {
   }
 
   static AppFailure payloadTooLarge(String message) {
-    return AppFailure(
-      code: AppErrorCode.validation,
-      message: message,
-    );
+    return AppFailure(code: AppErrorCode.validation, message: message);
   }
 
   static AppFailure unsupportedMediaType(String message) {
-    return AppFailure(
-      code: AppErrorCode.validation,
-      message: message,
-    );
+    return AppFailure(code: AppErrorCode.validation, message: message);
   }
 
   static AppFailure recordingFailed(String message) {
-    return AppFailure(
-      code: AppErrorCode.unknown,
-      message: message,
-    );
+    return AppFailure(code: AppErrorCode.unknown, message: message);
   }
 
   static AppFailure playbackFailed(String message) {
-    return AppFailure(
-      code: AppErrorCode.unknown,
-      message: message,
-    );
+    return AppFailure(code: AppErrorCode.unknown, message: message);
   }
 
   static AppFailure permissionDenied([String? message]) {

@@ -4,7 +4,7 @@ typedef RequestIdFactory = String Function();
 
 final class RequestIdInterceptor extends Interceptor {
   RequestIdInterceptor({RequestIdFactory? requestIdFactory})
-      : _requestIdFactory = requestIdFactory ?? _defaultRequestId;
+    : _requestIdFactory = requestIdFactory ?? _defaultRequestId;
 
   static const String headerName = 'X-Request-ID';
 

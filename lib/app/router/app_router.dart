@@ -262,7 +262,8 @@ CustomTransitionPage<void> _authTransitionPage({
 }
 
 String? _redirect(SessionState sessionState, String location) {
-  final isAuthRoute = location == AppRoutes.login ||
+  final isAuthRoute =
+      location == AppRoutes.login ||
       location == AppRoutes.register ||
       location == AppRoutes.verifyOtp;
   final isSplash = location == AppRoutes.splash;
@@ -270,8 +271,7 @@ String? _redirect(SessionState sessionState, String location) {
 
   return switch (sessionState) {
     SessionInitial() ||
-    SessionRestoring() =>
-      isSplash ? null : AppRoutes.splash,
+    SessionRestoring() => isSplash ? null : AppRoutes.splash,
     SessionOnboardingRequired() => isOnboarding ? null : AppRoutes.onboarding,
     SessionUnauthenticated() => isAuthRoute ? null : AppRoutes.login,
     SessionExpired() => location == AppRoutes.login ? null : AppRoutes.login,

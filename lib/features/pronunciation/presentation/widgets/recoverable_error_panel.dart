@@ -46,9 +46,9 @@ final class RecoverableErrorPanel extends StatelessWidget {
             Text(
               l10n.recoverableAssessmentError,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: AppSpacing.lg),
             Wrap(

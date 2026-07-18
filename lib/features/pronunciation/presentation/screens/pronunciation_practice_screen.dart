@@ -47,19 +47,16 @@ final class _PracticeScreenContent extends StatelessWidget {
                 current.status == PronunciationPracticeStatus.recorded &&
                 current.uploadProgress == 0),
         listener: (context, state) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.l10n.uploadCancelled)),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(context.l10n.uploadCancelled)));
         },
         builder: (context, state) {
           return SafeArea(
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 760),
-                child: _PracticeBody(
-                  exerciseId: exerciseId,
-                  state: state,
-                ),
+                child: _PracticeBody(exerciseId: exerciseId, state: state),
               ),
             ),
           );
@@ -89,9 +86,9 @@ final class _PracticeBody extends StatelessWidget {
       return AppErrorState(
         title: l10n.errorUnexpected,
         message: failure?.message ?? l10n.errorUnexpected,
-        onRetry: () => context
-            .read<PronunciationPracticeBloc>()
-            .add(LoadExercise(exerciseId)),
+        onRetry: () => context.read<PronunciationPracticeBloc>().add(
+          LoadExercise(exerciseId),
+        ),
         retryLabel: l10n.tryAgain,
       );
     }
@@ -160,7 +157,8 @@ final class _ReferenceAudioPanel extends StatelessWidget {
     final bloc = context.read<PronunciationPracticeBloc>();
     final isPlaying =
         state.status == PronunciationPracticeStatus.playingReference;
-    final disabled = state.status == PronunciationPracticeStatus.recording ||
+    final disabled =
+        state.status == PronunciationPracticeStatus.recording ||
         state.status == PronunciationPracticeStatus.uploading;
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
@@ -170,11 +168,12 @@ final class _ReferenceAudioPanel extends StatelessWidget {
         onPressed: disabled
             ? null
             : () => bloc.add(
-                  isPlaying ? const StopAudio() : const PlayReferenceAudio(),
-                ),
+                isPlaying ? const StopAudio() : const PlayReferenceAudio(),
+              ),
         icon: Icon(isPlaying ? Icons.stop : Icons.play_arrow),
-        tooltip:
-            isPlaying ? context.l10n.stopAudio : context.l10n.playReference,
+        tooltip: isPlaying
+            ? context.l10n.stopAudio
+            : context.l10n.playReference,
       ),
     );
   }
@@ -192,65 +191,70 @@ final class _StateContent extends StatelessWidget {
 
     return switch (state.status) {
       PronunciationPracticeStatus.ready ||
-      PronunciationPracticeStatus.playingReference =>
-        RecordingControls(
-          status: state.status,
-          recordingDuration: state.recordingDuration,
-          amplitude: state.amplitude,
-          onStartRecording: () => bloc.add(const StartRecording()),
-          onStopRecording: () => bloc.add(const StopRecording()),
-          onCancelRecording: () => bloc.add(const CancelRecording()),
-        ),
-      PronunciationPracticeStatus.requestingPermission =>
-        AppLoadingIndicator(label: l10n.requestPermission),
+      PronunciationPracticeStatus.playingReference => RecordingControls(
+        status: state.status,
+        recordingDuration: state.recordingDuration,
+        amplitude: state.amplitude,
+        onStartRecording: () => bloc.add(const StartRecording()),
+        onStopRecording: () => bloc.add(const StopRecording()),
+        onCancelRecording: () => bloc.add(const CancelRecording()),
+      ),
+      PronunciationPracticeStatus.requestingPermission => AppLoadingIndicator(
+        label: l10n.requestPermission,
+      ),
       PronunciationPracticeStatus.permissionDenied ||
       PronunciationPracticeStatus.permissionPermanentlyDenied =>
         _PermissionPanel(status: state.status),
       PronunciationPracticeStatus.recording => RecordingControls(
-          status: state.status,
-          recordingDuration: state.recordingDuration,
-          amplitude: state.amplitude,
-          onStartRecording: () => bloc.add(const StartRecording()),
-          onStopRecording: () => bloc.add(const StopRecording()),
-          onCancelRecording: () => bloc.add(const CancelRecording()),
-        ),
+        status: state.status,
+        recordingDuration: state.recordingDuration,
+        amplitude: state.amplitude,
+        onStartRecording: () => bloc.add(const StartRecording()),
+        onStopRecording: () => bloc.add(const StopRecording()),
+        onCancelRecording: () => bloc.add(const CancelRecording()),
+      ),
       PronunciationPracticeStatus.recorded ||
-      PronunciationPracticeStatus.playingRecording =>
-        _RecordedActions(state: state),
+      PronunciationPracticeStatus.playingRecording => _RecordedActions(
+        state: state,
+      ),
       PronunciationPracticeStatus.uploading => UploadProgressPanel(
-          progress: state.uploadProgress ?? 0,
-          canCancel: state.uploadCanBeCancelled,
-          onCancel: () => bloc.add(const CancelUpload()),
-        ),
-      PronunciationPracticeStatus.uploadCancelling =>
-        AppLoadingIndicator(label: l10n.uploadCancelled),
-      PronunciationPracticeStatus.assessmentSuccess =>
-        _AssessmentSuccess(state: state),
-      PronunciationPracticeStatus.recoverableError =>
-        _RecoverableFailure(state: state),
+        progress: state.uploadProgress ?? 0,
+        canCancel: state.uploadCanBeCancelled,
+        onCancel: () => bloc.add(const CancelUpload()),
+      ),
+      PronunciationPracticeStatus.uploadCancelling => AppLoadingIndicator(
+        label: l10n.uploadCancelled,
+      ),
+      PronunciationPracticeStatus.assessmentSuccess => _AssessmentSuccess(
+        state: state,
+      ),
+      PronunciationPracticeStatus.recoverableError => _RecoverableFailure(
+        state: state,
+      ),
       PronunciationPracticeStatus.modelNotReady => RecoverableErrorPanel(
-          title: l10n.servicePreparing,
-          message: state.failureDetails?.message ?? l10n.modelNotReadyMessage,
-          onRetrySameRecording: () => bloc.add(const RetryUpload()),
-          onRetake: () => bloc.add(const RetakeRecording()),
-        ),
+        title: l10n.servicePreparing,
+        message: state.failureDetails?.message ?? l10n.modelNotReadyMessage,
+        onRetrySameRecording: () => bloc.add(const RetryUpload()),
+        onRetake: () => bloc.add(const RetakeRecording()),
+      ),
       PronunciationPracticeStatus.requestInProgress => RecoverableErrorPanel(
-          title: l10n.requestInProgress,
-          message: state.failureDetails?.message ?? l10n.requestInProgress,
-          onRetrySameRecording: () => bloc.add(const RetryUpload()),
-          onRetake: () => bloc.add(const RetakeRecording()),
-        ),
+        title: l10n.requestInProgress,
+        message: state.failureDetails?.message ?? l10n.requestInProgress,
+        onRetrySameRecording: () => bloc.add(const RetryUpload()),
+        onRetake: () => bloc.add(const RetakeRecording()),
+      ),
       PronunciationPracticeStatus.terminalError => RecoverableErrorPanel(
-          title: l10n.assessmentUnavailable,
-          message: state.failure?.message ?? l10n.assessmentUnavailable,
-          onRetrySameRecording: () => bloc.add(const RetryUpload()),
-          onRetake: () => bloc.add(const RetakeRecording()),
-          onStartNewAssessment: () =>
-              bloc.add(const StartNewAssessmentAfterFailure()),
-        ),
+        title: l10n.assessmentUnavailable,
+        message: state.failure?.message ?? l10n.assessmentUnavailable,
+        onRetrySameRecording: () => bloc.add(const RetryUpload()),
+        onRetake: () => bloc.add(const RetakeRecording()),
+        onStartNewAssessment: () =>
+            bloc.add(const StartNewAssessmentAfterFailure()),
+      ),
       PronunciationPracticeStatus.initial ||
-      PronunciationPracticeStatus.loadingExercise =>
-        AppLoadingIndicator(label: l10n.loadingExercise),
+      PronunciationPracticeStatus.loadingExercise => AppLoadingIndicator(
+        label: l10n.loadingExercise,
+      ),
     };
   }
 }
@@ -329,9 +333,8 @@ final class _RecordedActions extends StatelessWidget {
           label: Text(l10n.discardRecording),
         ),
         OutlinedButton.icon(
-          onPressed: () => bloc.add(
-            playing ? const StopAudio() : const PlayRecording(),
-          ),
+          onPressed: () =>
+              bloc.add(playing ? const StopAudio() : const PlayRecording()),
           icon: Icon(playing ? Icons.stop : Icons.play_arrow),
           label: Text(l10n.playRecording),
         ),
@@ -341,8 +344,9 @@ final class _RecordedActions extends StatelessWidget {
           label: Text(l10n.reRecord),
         ),
         FilledButton.icon(
-          onPressed:
-              state.canSubmit ? () => bloc.add(const SubmitAssessment()) : null,
+          onPressed: state.canSubmit
+              ? () => bloc.add(const SubmitAssessment())
+              : null,
           icon: const Icon(Icons.send),
           label: Text(l10n.submitAssessment),
         ),
@@ -373,9 +377,9 @@ final class _AssessmentSuccess extends StatelessWidget {
           runSpacing: AppSpacing.sm,
           children: <Widget>[
             OutlinedButton.icon(
-              onPressed: () => context
-                  .read<PronunciationPracticeBloc>()
-                  .add(LoadExercise(state.exercise!.id)),
+              onPressed: () => context.read<PronunciationPracticeBloc>().add(
+                LoadExercise(state.exercise!.id),
+              ),
               icon: const Icon(Icons.replay),
               label: Text(context.l10n.retryExercise),
             ),

@@ -20,10 +20,12 @@ void main() {
         StreamController<just_audio.PlayerState>.broadcast();
     positionController = StreamController<Duration>.broadcast();
 
-    when(() => mockPlayer.playerStateStream)
-        .thenAnswer((_) => playerStateController.stream);
-    when(() => mockPlayer.positionStream)
-        .thenAnswer((_) => positionController.stream);
+    when(
+      () => mockPlayer.playerStateStream,
+    ).thenAnswer((_) => playerStateController.stream);
+    when(
+      () => mockPlayer.positionStream,
+    ).thenAnswer((_) => positionController.stream);
     when(() => mockPlayer.dispose()).thenAnswer((_) async {});
 
     repository = AudioPlaybackRepositoryImpl(mockPlayer);
@@ -87,8 +89,9 @@ void main() {
       test('loads and plays audio from file successfully', () async {
         // Arrange
         const filePath = '/path/to/audio.wav';
-        when(() => mockPlayer.setFilePath(filePath))
-            .thenAnswer((_) async => null);
+        when(
+          () => mockPlayer.setFilePath(filePath),
+        ).thenAnswer((_) async => null);
         when(() => mockPlayer.play()).thenAnswer((_) async {});
 
         // Act
@@ -103,8 +106,9 @@ void main() {
       test('returns failure when setFilePath throws exception', () async {
         // Arrange
         const filePath = '/path/to/audio.wav';
-        when(() => mockPlayer.setFilePath(filePath))
-            .thenThrow(Exception('File not found'));
+        when(
+          () => mockPlayer.setFilePath(filePath),
+        ).thenThrow(Exception('File not found'));
 
         // Act
         final result = await repository.playFromFile(filePath);
@@ -146,10 +150,7 @@ void main() {
 
         final result = await repository.pause();
         playerStateController.add(
-          just_audio.PlayerState(
-            false,
-            just_audio.ProcessingState.ready,
-          ),
+          just_audio.PlayerState(false, just_audio.ProcessingState.ready),
         );
 
         expect(result.isSuccess, isTrue);
@@ -188,10 +189,7 @@ void main() {
 
         // Act
         playerStateController.add(
-          just_audio.PlayerState(
-            false,
-            just_audio.ProcessingState.idle,
-          ),
+          just_audio.PlayerState(false, just_audio.ProcessingState.idle),
         );
         final state = await stateFuture;
 
@@ -205,10 +203,7 @@ void main() {
 
         // Act
         playerStateController.add(
-          just_audio.PlayerState(
-            false,
-            just_audio.ProcessingState.loading,
-          ),
+          just_audio.PlayerState(false, just_audio.ProcessingState.loading),
         );
         final state = await stateFuture;
 
@@ -222,10 +217,7 @@ void main() {
 
         // Act
         playerStateController.add(
-          just_audio.PlayerState(
-            true,
-            just_audio.ProcessingState.ready,
-          ),
+          just_audio.PlayerState(true, just_audio.ProcessingState.ready),
         );
         final state = await stateFuture;
 
@@ -239,10 +231,7 @@ void main() {
 
         // Act
         playerStateController.add(
-          just_audio.PlayerState(
-            false,
-            just_audio.ProcessingState.ready,
-          ),
+          just_audio.PlayerState(false, just_audio.ProcessingState.ready),
         );
         final state = await stateFuture;
 
@@ -256,10 +245,7 @@ void main() {
 
         // Act
         playerStateController.add(
-          just_audio.PlayerState(
-            false,
-            just_audio.ProcessingState.completed,
-          ),
+          just_audio.PlayerState(false, just_audio.ProcessingState.completed),
         );
         final state = await stateFuture;
 
@@ -273,10 +259,7 @@ void main() {
 
         // Act
         playerStateController.add(
-          just_audio.PlayerState(
-            false,
-            just_audio.ProcessingState.buffering,
-          ),
+          just_audio.PlayerState(false, just_audio.ProcessingState.buffering),
         );
         final state = await stateFuture;
 

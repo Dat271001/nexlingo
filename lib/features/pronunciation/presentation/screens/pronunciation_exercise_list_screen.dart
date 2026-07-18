@@ -127,10 +127,7 @@ class _ExerciseListContentState extends State<_ExerciseListContent> {
 }
 
 class _ExerciseCard extends StatelessWidget {
-  const _ExerciseCard({
-    required this.exercise,
-    required this.onTap,
-  });
+  const _ExerciseCard({required this.exercise, required this.onTap});
 
   final PronunciationExercise exercise;
   final VoidCallback onTap;
