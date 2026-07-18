@@ -36,6 +36,7 @@ final class AssessmentResponseDto {
     this.detailedStatusThresholdVersion,
     this.detailedFeedbackError,
     this.alignment,
+    this.phonemeAssessment,
     this.words,
   });
 
@@ -65,6 +66,7 @@ final class AssessmentResponseDto {
   final String? detailedStatusThresholdVersion;
   final DetailedFeedbackErrorResponseDto? detailedFeedbackError;
   final AlignmentResponseDto? alignment;
+  final PhonemeAssessmentResponseDto? phonemeAssessment;
   final List<WordFeedbackResponseDto>? words;
 
   Map<String, dynamic> toJson() => _$AssessmentResponseDtoToJson(this);
@@ -105,6 +107,7 @@ final class AssessmentResponseDto {
         statusThresholdVersion: detailedStatusThresholdVersion,
         error: detailedFeedbackError,
         alignment: alignment,
+        phonemeAssessment: phonemeAssessment,
         words: words,
       ),
     );

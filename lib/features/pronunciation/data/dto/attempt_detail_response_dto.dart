@@ -39,6 +39,7 @@ final class AttemptDetailResponseDto {
     this.detailedStatusThresholdVersion,
     this.detailedFeedbackError,
     this.alignment,
+    this.phonemeAssessment,
     this.words,
     this.failureCode,
     this.failureMessage,
@@ -73,6 +74,7 @@ final class AttemptDetailResponseDto {
   final String? detailedStatusThresholdVersion;
   final DetailedFeedbackErrorResponseDto? detailedFeedbackError;
   final AlignmentResponseDto? alignment;
+  final PhonemeAssessmentResponseDto? phonemeAssessment;
   final List<WordFeedbackResponseDto>? words;
   final String? failureCode;
   final String? failureMessage;
@@ -119,6 +121,7 @@ final class AttemptDetailResponseDto {
         statusThresholdVersion: detailedStatusThresholdVersion,
         error: detailedFeedbackError,
         alignment: alignment,
+        phonemeAssessment: phonemeAssessment,
         words: words,
       ),
       failureCode: failureCode,

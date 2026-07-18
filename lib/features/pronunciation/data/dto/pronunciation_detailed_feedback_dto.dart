@@ -55,6 +55,47 @@ final class AlignmentResponseDto {
 }
 
 @JsonSerializable()
+final class PhonemeAssessmentResponseDto {
+  const PhonemeAssessmentResponseDto({
+    this.available,
+    this.method,
+    this.reason,
+    this.phonemeModelVersion,
+    this.alignmentVersion,
+    this.lexiconVersion,
+    this.calibrationVersion,
+    this.phoneInventoryVersion,
+  });
+
+  factory PhonemeAssessmentResponseDto.fromJson(Map<String, dynamic> json) =>
+      _$PhonemeAssessmentResponseDtoFromJson(json);
+
+  final bool? available;
+  final String? method;
+  final String? reason;
+  final String? phonemeModelVersion;
+  final String? alignmentVersion;
+  final String? lexiconVersion;
+  final String? calibrationVersion;
+  final String? phoneInventoryVersion;
+
+  Map<String, dynamic> toJson() => _$PhonemeAssessmentResponseDtoToJson(this);
+
+  PronunciationPhonemeAssessment toEntity() {
+    return PronunciationPhonemeAssessment(
+      available: available,
+      method: method,
+      reason: reason,
+      phonemeModelVersion: phonemeModelVersion,
+      alignmentVersion: alignmentVersion,
+      lexiconVersion: lexiconVersion,
+      calibrationVersion: calibrationVersion,
+      phoneInventoryVersion: phoneInventoryVersion,
+    );
+  }
+}
+
+@JsonSerializable()
 final class WordFeedbackResponseDto {
   const WordFeedbackResponseDto({
     this.index,
@@ -112,6 +153,9 @@ final class PhonemeResponseDto {
     this.score,
     this.status,
     this.confidence,
+    this.rawScore,
+    this.alignmentConfidence,
+    this.likelyPronouncedAs,
   });
 
   factory PhonemeResponseDto.fromJson(Map<String, dynamic> json) =>
@@ -124,6 +168,9 @@ final class PhonemeResponseDto {
   final int? score;
   final String? status;
   final double? confidence;
+  final double? rawScore;
+  final double? alignmentConfidence;
+  final String? likelyPronouncedAs;
 
   Map<String, dynamic> toJson() => _$PhonemeResponseDtoToJson(this);
 
@@ -136,6 +183,9 @@ final class PhonemeResponseDto {
       score: score,
       status: DetailedPronunciationStatus.fromApiString(status),
       confidence: confidence,
+      rawScore: rawScore,
+      alignmentConfidence: alignmentConfidence,
+      likelyPronouncedAs: likelyPronouncedAs,
     );
   }
 }
@@ -182,6 +232,7 @@ PronunciationDetailedFeedback? detailedFeedbackFromDtoFields({
   required String? statusThresholdVersion,
   required DetailedFeedbackErrorResponseDto? error,
   required AlignmentResponseDto? alignment,
+  required PhonemeAssessmentResponseDto? phonemeAssessment,
   required List<WordFeedbackResponseDto>? words,
 }) {
   final hasDetailedPayload =
@@ -190,6 +241,7 @@ PronunciationDetailedFeedback? detailedFeedbackFromDtoFields({
       statusThresholdVersion != null ||
       error != null ||
       alignment != null ||
+      phonemeAssessment != null ||
       words != null;
   if (!hasDetailedPayload) {
     return null;
@@ -201,6 +253,7 @@ PronunciationDetailedFeedback? detailedFeedbackFromDtoFields({
     statusThresholdVersion: statusThresholdVersion,
     error: error?.toEntity(),
     alignment: alignment?.toEntity(),
+    phonemeAssessment: phonemeAssessment?.toEntity(),
     words:
         words?.map((word) => word.toEntity()).toList() ??
         const <PronunciationWordFeedback>[],

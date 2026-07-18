@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_detailed_feedback.dart';
+import 'package:nexlingo/features/pronunciation/presentation/widgets/phoneme_feedback_chip.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/pronunciation_colored_text.dart';
 
 final class PronunciationDetailedFeedbackSection extends StatelessWidget {
@@ -39,7 +40,7 @@ final class PronunciationDetailedFeedbackSection extends StatelessWidget {
           targetText: targetText,
           detailedFeedback: canRenderDetails ? feedback : null,
           onWordSelected: canRenderDetails
-              ? (word) => _showWordDetails(context, word)
+              ? (word) => _showWordDetails(context, feedback, word)
               : null,
         ),
       ],
@@ -47,13 +48,19 @@ final class PronunciationDetailedFeedbackSection extends StatelessWidget {
   }
 }
 
-void _showWordDetails(BuildContext context, PronunciationWordFeedback word) {
+void _showWordDetails(
+  BuildContext context,
+  PronunciationDetailedFeedback feedback,
+  PronunciationWordFeedback word,
+) {
   showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
     builder: (context) {
       final l10n = context.l10n;
       final phonemes = word.phonemes;
+      final canRenderPhonemes =
+          feedback.phonemeAssessment?.available == true && phonemes.isNotEmpty;
       return SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
@@ -74,7 +81,7 @@ void _showWordDetails(BuildContext context, PronunciationWordFeedback word) {
                   label: l10n.pronunciationAlignmentConfidence,
                   value: _percentage(confidence),
                 ),
-              if (phonemes.isNotEmpty) ...<Widget>[
+              if (canRenderPhonemes) ...<Widget>[
                 const Divider(height: AppSpacing.xl),
                 Text(
                   l10n.pronunciationPhonemeDetails,
@@ -84,20 +91,9 @@ void _showWordDetails(BuildContext context, PronunciationWordFeedback word) {
                 Wrap(
                   spacing: AppSpacing.sm,
                   runSpacing: AppSpacing.sm,
-                  children: phonemes.map((phoneme) {
-                    final color = detailedPronunciationStatusColor(
-                      context,
-                      phoneme.status,
-                    );
-                    return Chip(
-                      label: Text(
-                        '${phoneme.symbol}: '
-                        '${detailedPronunciationStatusLabel(context, phoneme.status)}',
-                      ),
-                      side: BorderSide(color: color.withValues(alpha: 0.40)),
-                      backgroundColor: color.withValues(alpha: 0.08),
-                    );
-                  }).toList(),
+                  children: phonemes
+                      .map((phoneme) => PhonemeFeedbackChip(phoneme: phoneme))
+                      .toList(),
                 ),
               ],
             ],

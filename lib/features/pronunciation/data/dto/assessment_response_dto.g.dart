@@ -59,6 +59,11 @@ AssessmentResponseDto _$AssessmentResponseDtoFromJson(
       : AlignmentResponseDto.fromJson(
           json['alignment'] as Map<String, dynamic>,
         ),
+  phonemeAssessment: json['phonemeAssessment'] == null
+      ? null
+      : PhonemeAssessmentResponseDto.fromJson(
+          json['phonemeAssessment'] as Map<String, dynamic>,
+        ),
   words: (json['words'] as List<dynamic>?)
       ?.map((e) => WordFeedbackResponseDto.fromJson(e as Map<String, dynamic>))
       .toList(),
@@ -90,5 +95,6 @@ Map<String, dynamic> _$AssessmentResponseDtoToJson(
   'detailedStatusThresholdVersion': instance.detailedStatusThresholdVersion,
   'detailedFeedbackError': instance.detailedFeedbackError,
   'alignment': instance.alignment,
+  'phonemeAssessment': instance.phonemeAssessment,
   'words': instance.words,
 };

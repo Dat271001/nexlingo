@@ -31,6 +31,7 @@ final class PronunciationDetailedFeedback {
     this.statusThresholdVersion,
     this.error,
     this.alignment,
+    this.phonemeAssessment,
     this.words = const <PronunciationWordFeedback>[],
   });
 
@@ -39,9 +40,32 @@ final class PronunciationDetailedFeedback {
   final String? statusThresholdVersion;
   final PronunciationDetailedFeedbackError? error;
   final PronunciationAlignmentInfo? alignment;
+  final PronunciationPhonemeAssessment? phonemeAssessment;
   final List<PronunciationWordFeedback> words;
 
   bool get isRenderable => available != false && words.isNotEmpty;
+}
+
+final class PronunciationPhonemeAssessment {
+  const PronunciationPhonemeAssessment({
+    this.available,
+    this.method,
+    this.reason,
+    this.phonemeModelVersion,
+    this.alignmentVersion,
+    this.lexiconVersion,
+    this.calibrationVersion,
+    this.phoneInventoryVersion,
+  });
+
+  final bool? available;
+  final String? method;
+  final String? reason;
+  final String? phonemeModelVersion;
+  final String? alignmentVersion;
+  final String? lexiconVersion;
+  final String? calibrationVersion;
+  final String? phoneInventoryVersion;
 }
 
 final class PronunciationAlignmentInfo {
@@ -91,6 +115,9 @@ final class PronunciationPhonemeFeedback {
     this.score,
     this.status = DetailedPronunciationStatus.unassessed,
     this.confidence,
+    this.rawScore,
+    this.alignmentConfidence,
+    this.likelyPronouncedAs,
   });
 
   final int? index;
@@ -100,6 +127,9 @@ final class PronunciationPhonemeFeedback {
   final int? score;
   final DetailedPronunciationStatus status;
   final double? confidence;
+  final double? rawScore;
+  final double? alignmentConfidence;
+  final String? likelyPronouncedAs;
 }
 
 final class PronunciationDisplaySegment {

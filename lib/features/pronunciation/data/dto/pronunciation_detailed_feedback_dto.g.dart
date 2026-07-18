@@ -35,6 +35,32 @@ Map<String, dynamic> _$AlignmentResponseDtoToJson(
   'modelVersion': instance.modelVersion,
 };
 
+PhonemeAssessmentResponseDto _$PhonemeAssessmentResponseDtoFromJson(
+  Map<String, dynamic> json,
+) => PhonemeAssessmentResponseDto(
+  available: json['available'] as bool?,
+  method: json['method'] as String?,
+  reason: json['reason'] as String?,
+  phonemeModelVersion: json['phonemeModelVersion'] as String?,
+  alignmentVersion: json['alignmentVersion'] as String?,
+  lexiconVersion: json['lexiconVersion'] as String?,
+  calibrationVersion: json['calibrationVersion'] as String?,
+  phoneInventoryVersion: json['phoneInventoryVersion'] as String?,
+);
+
+Map<String, dynamic> _$PhonemeAssessmentResponseDtoToJson(
+  PhonemeAssessmentResponseDto instance,
+) => <String, dynamic>{
+  'available': instance.available,
+  'method': instance.method,
+  'reason': instance.reason,
+  'phonemeModelVersion': instance.phonemeModelVersion,
+  'alignmentVersion': instance.alignmentVersion,
+  'lexiconVersion': instance.lexiconVersion,
+  'calibrationVersion': instance.calibrationVersion,
+  'phoneInventoryVersion': instance.phoneInventoryVersion,
+};
+
 WordFeedbackResponseDto _$WordFeedbackResponseDtoFromJson(
   Map<String, dynamic> json,
 ) => WordFeedbackResponseDto(
@@ -83,6 +109,9 @@ PhonemeResponseDto _$PhonemeResponseDtoFromJson(Map<String, dynamic> json) =>
       score: (json['score'] as num?)?.toInt(),
       status: json['status'] as String?,
       confidence: (json['confidence'] as num?)?.toDouble(),
+      rawScore: (json['rawScore'] as num?)?.toDouble(),
+      alignmentConfidence: (json['alignmentConfidence'] as num?)?.toDouble(),
+      likelyPronouncedAs: json['likelyPronouncedAs'] as String?,
     );
 
 Map<String, dynamic> _$PhonemeResponseDtoToJson(PhonemeResponseDto instance) =>
@@ -94,6 +123,9 @@ Map<String, dynamic> _$PhonemeResponseDtoToJson(PhonemeResponseDto instance) =>
       'score': instance.score,
       'status': instance.status,
       'confidence': instance.confidence,
+      'rawScore': instance.rawScore,
+      'alignmentConfidence': instance.alignmentConfidence,
+      'likelyPronouncedAs': instance.likelyPronouncedAs,
     };
 
 DisplaySegmentResponseDto _$DisplaySegmentResponseDtoFromJson(
