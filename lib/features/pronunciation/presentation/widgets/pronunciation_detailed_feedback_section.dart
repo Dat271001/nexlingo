@@ -19,6 +19,7 @@ final class PronunciationDetailedFeedbackSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final feedback = detailedFeedback;
     final canRenderDetails = feedback != null && feedback.isRenderable;
+    final phonemeReason = feedback?.phonemeAssessment?.reason?.trim();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -34,6 +35,10 @@ final class PronunciationDetailedFeedbackSection extends StatelessWidget {
           Text(context.l10n.pronunciationDetailedUnavailable),
           const SizedBox(height: AppSpacing.xs),
           Text(context.l10n.pronunciationOverallStillAvailable),
+          if (phonemeReason != null && phonemeReason.isNotEmpty) ...<Widget>[
+            const SizedBox(height: AppSpacing.xs),
+            Text(phonemeReason),
+          ],
           const SizedBox(height: AppSpacing.md),
         ],
         PronunciationColoredText(

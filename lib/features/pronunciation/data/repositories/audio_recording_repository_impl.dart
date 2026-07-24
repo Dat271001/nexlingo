@@ -110,6 +110,19 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
         );
       }
 
+      final recordedFile = File(path);
+      if (!await recordedFile.exists()) {
+        return Result.failure(
+          AppFailureExtensions.recordingFailed('Recorded file was not created'),
+        );
+      }
+      if (await recordedFile.length() == 0) {
+        await recordedFile.delete();
+        return Result.failure(
+          AppFailureExtensions.recordingFailed('Recorded file is empty'),
+        );
+      }
+
       return Result.success(
         RecordedAudio(
           filePath: path,

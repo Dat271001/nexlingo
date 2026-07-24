@@ -92,4 +92,30 @@ void main() {
     expect(find.byType(PhonemeFeedbackChip), findsNothing);
     expect(find.text('Phoneme details'), findsNothing);
   });
+
+  testWidgets('shows server phoneme fallback reason when details are empty', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const PronunciationWidgetTestApp(
+        child: Scaffold(
+          body: SingleChildScrollView(
+            child: PronunciationDetailedFeedbackSection(
+              targetText: 'Hello',
+              detailedFeedback: PronunciationDetailedFeedback(
+                available: false,
+                phonemeAssessment: PronunciationPhonemeAssessment(
+                  available: false,
+                  reason: 'AUDIO_QUALITY_REJECTED',
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('AUDIO_QUALITY_REJECTED'), findsOneWidget);
+    expect(find.byType(PhonemeFeedbackChip), findsNothing);
+  });
 }

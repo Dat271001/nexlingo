@@ -5,6 +5,7 @@ import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/assessment_result.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_audio_quality.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_detailed_feedback.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/content_match_banner.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/pronunciation_detailed_feedback_section.dart';
 
@@ -41,9 +42,7 @@ final class AssessmentResultCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.lg),
             PronunciationDetailedFeedbackSection(
               targetText: result.targetText,
-              detailedFeedback: result.scoreValid == false
-                  ? null
-                  : result.detailedFeedback,
+              detailedFeedback: _renderableDetailedFeedback(result),
             ),
             const Divider(height: AppSpacing.xl),
             _TechnicalDetails(result: result),
@@ -66,6 +65,20 @@ final class AssessmentResultCard extends StatelessWidget {
       ),
     );
   }
+}
+
+PronunciationDetailedFeedback? _renderableDetailedFeedback(
+  AssessmentResult result,
+) {
+  final feedback = result.detailedFeedback;
+  if (result.scoreValid != false) {
+    return feedback;
+  }
+  if (feedback?.phonemeAssessment?.available == true &&
+      feedback!.words.any((word) => word.phonemes.isNotEmpty)) {
+    return feedback;
+  }
+  return null;
 }
 
 final class _ScoreAndClassification extends StatelessWidget {

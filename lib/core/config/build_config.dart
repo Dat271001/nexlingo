@@ -3,13 +3,19 @@ import 'package:nexlingo/core/config/environment.dart';
 final class BuildConfig {
   const BuildConfig({required this.environment, required this.baseUrl});
 
+  static const String apiBaseUrlDefine = 'API_BASE_URL';
   static const String backendBaseUrlDefine = 'BACKEND_BASE_URL';
+  static const String _apiBaseUrlOverride = String.fromEnvironment(
+    apiBaseUrlDefine,
+  );
   static const String _backendBaseUrlOverride = String.fromEnvironment(
     backendBaseUrlDefine,
   );
 
   factory BuildConfig.forEnvironment(Environment environment) {
-    final override = _backendBaseUrlOverride.trim();
+    final override = _apiBaseUrlOverride.trim().isNotEmpty
+        ? _apiBaseUrlOverride.trim()
+        : _backendBaseUrlOverride.trim();
     if (override.isNotEmpty) {
       return BuildConfig(environment: environment, baseUrl: override);
     }
