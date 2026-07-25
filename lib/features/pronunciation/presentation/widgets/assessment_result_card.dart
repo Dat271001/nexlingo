@@ -26,7 +26,27 @@ final class AssessmentResultCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Text(l10n.assessmentResultTitle, style: theme.textTheme.titleLarge),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    l10n.assessmentResultTitle,
+                    style: theme.textTheme.titleLarge,
+                  ),
+                ),
+                if (onRetry case final retry?) ...<Widget>[
+                  const SizedBox(width: AppSpacing.md),
+                  TextButton.icon(
+                    onPressed: retry,
+                    icon: const Icon(Icons.replay),
+                    label: Text(l10n.retryExercise),
+                    style: TextButton.styleFrom(
+                      foregroundColor: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ],
+            ),
             const SizedBox(height: AppSpacing.lg),
             _ScoreAndClassification(result: result),
             if (result.contentMatch != null ||
@@ -47,20 +67,6 @@ final class AssessmentResultCard extends StatelessWidget {
             ),
             const Divider(height: AppSpacing.xl),
             _TechnicalDetails(result: result),
-            if (onRetry case final retry?) ...<Widget>[
-              const SizedBox(height: AppSpacing.md),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: retry,
-                  icon: const Icon(Icons.replay),
-                  label: Text(l10n.retryExercise),
-                  style: TextButton.styleFrom(
-                    foregroundColor: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ],
           ],
         ),
       ),

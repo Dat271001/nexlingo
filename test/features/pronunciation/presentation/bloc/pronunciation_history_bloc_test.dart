@@ -34,8 +34,11 @@ void main() {
     act: (bloc) => bloc.add(const PronunciationHistoryRequested()),
     expect: () => <Matcher>[
       isA<PronunciationHistoryLoading>(),
-      isA<PronunciationHistoryLoaded>()
-          .having((state) => state.page.page, 'page', 1),
+      isA<PronunciationHistoryLoaded>().having(
+        (state) => state.page.page,
+        'page',
+        1,
+      ),
     ],
   );
 
@@ -82,8 +85,11 @@ void main() {
       verify(
         () => repository.listAttempts(
           any(
-            that: isA<PronunciationAttemptQuery>()
-                .having((query) => query.page, 'page', 2),
+            that: isA<PronunciationAttemptQuery>().having(
+              (query) => query.page,
+              'page',
+              2,
+            ),
           ),
         ),
       ).called(1);

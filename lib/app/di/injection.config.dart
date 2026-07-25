@@ -83,7 +83,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i275.RequestIdInterceptor>(
       () => networkModule.requestIdInterceptor,
     );
-    gh.lazySingleton<_i989.AppLogger>(() => networkModule.appLogger);
     gh.lazySingleton<_i1039.AudioRecorder>(
       () => pronunciationModule.audioRecorder,
     );
@@ -94,22 +93,14 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i646.ClientIdStore>(
       () => storageModule.clientIdStore(gh<_i558.FlutterSecureStorage>()),
     );
-    gh.lazySingleton<_i414.SafeLoggingInterceptor>(
-      () => networkModule.safeLoggingInterceptor(gh<_i989.AppLogger>()),
-    );
     gh.lazySingleton<_i118.ExerciseDataSource>(
       () => _i118.ExerciseLocalDataSource(),
     );
     gh.lazySingleton<_i301.NetworkConfig>(
       () => networkModule.networkConfig(gh<_i405.AppConfig>()),
     );
-    gh.lazySingleton<_i361.Dio>(
-      () => networkModule.dio(
-        gh<_i987.DioFactory>(),
-        gh<_i301.NetworkConfig>(),
-        gh<_i275.RequestIdInterceptor>(),
-        gh<_i414.SafeLoggingInterceptor>(),
-      ),
+    gh.lazySingleton<_i989.AppLogger>(
+      () => networkModule.appLogger(gh<_i405.AppConfig>()),
     );
     gh.lazySingleton<_i593.AudioRecordingRepository>(
       () => _i809.AudioRecordingRepositoryImpl(gh<_i1039.AudioRecorder>()),
@@ -125,6 +116,17 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i410.PronunciationExerciseRepository>(
       () => _i442.PronunciationExerciseRepositoryImpl(
         gh<_i118.ExerciseDataSource>(),
+      ),
+    );
+    gh.lazySingleton<_i414.SafeLoggingInterceptor>(
+      () => networkModule.safeLoggingInterceptor(gh<_i989.AppLogger>()),
+    );
+    gh.lazySingleton<_i361.Dio>(
+      () => networkModule.dio(
+        gh<_i987.DioFactory>(),
+        gh<_i301.NetworkConfig>(),
+        gh<_i275.RequestIdInterceptor>(),
+        gh<_i414.SafeLoggingInterceptor>(),
       ),
     );
     gh.lazySingleton<_i633.PronunciationAssessmentApi>(

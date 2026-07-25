@@ -25,12 +25,15 @@ void main() {
   });
 
   test('stores request in progress attempt ID', () {
-    final session = PronunciationSubmissionSession(
-      recordedAudio: audio,
-      idempotencyKey: 'key-1',
-    ).withAttemptId('attempt-1').withFailureDisposition(
-          SubmissionFailureDisposition.requestInProgress,
-        );
+    final session =
+        PronunciationSubmissionSession(
+              recordedAudio: audio,
+              idempotencyKey: 'key-1',
+            )
+            .withAttemptId('attempt-1')
+            .withFailureDisposition(
+              SubmissionFailureDisposition.requestInProgress,
+            );
 
     expect(session.attemptId, 'attempt-1');
     expect(

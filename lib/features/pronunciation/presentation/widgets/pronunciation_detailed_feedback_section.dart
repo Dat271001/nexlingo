@@ -22,13 +22,20 @@ final class PronunciationDetailedFeedbackSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Text(
-          context.l10n.pronunciationDetailedFeedbackTitle,
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                context.l10n.pronunciationDetailedFeedbackTitle,
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
+            const PronunciationStatusHelpButton(),
+          ],
         ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: AppSpacing.sm),
         if (!canRenderDetails) ...<Widget>[
           Text(context.l10n.pronunciationDetailedUnavailable),
           const SizedBox(height: AppSpacing.xs),
@@ -42,7 +49,91 @@ final class PronunciationDetailedFeedbackSection extends StatelessWidget {
               ? (word) => _showWordDetails(context, word)
               : null,
         ),
+        if (canRenderDetails) ...<Widget>[
+          _InlinePhonemeFeedback(words: feedback.words),
+        ],
       ],
+    );
+  }
+}
+
+final class _InlinePhonemeFeedback extends StatelessWidget {
+  const _InlinePhonemeFeedback({required this.words});
+
+  final List<PronunciationWordFeedback> words;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = words
+        .where((word) => word.phonemes.isNotEmpty)
+        .map((word) => _InlineWordPhonemes(word: word))
+        .toList(growable: false);
+    if (rows.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          context.l10n.pronunciationPhonemeDetails,
+          style: Theme.of(
+            context,
+          ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        ...rows,
+      ],
+    );
+  }
+}
+
+final class _InlineWordPhonemes extends StatelessWidget {
+  const _InlineWordPhonemes({required this.word});
+
+  final PronunciationWordFeedback word;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            word.text,
+            style: theme.textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: word.phonemes.map((phoneme) {
+              final color = detailedPronunciationStatusColor(
+                context,
+                phoneme.status,
+              );
+              return Chip(
+                visualDensity: VisualDensity.compact,
+                label: Text(
+                  '${phoneme.symbol}: '
+                  '${detailedPronunciationStatusLabel(context, phoneme.status)}',
+                ),
+                side: BorderSide(color: color.withValues(alpha: 0.40)),
+                backgroundColor: color.withValues(alpha: 0.08),
+                labelStyle: theme.textTheme.labelMedium?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w700,
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
     );
   }
 }

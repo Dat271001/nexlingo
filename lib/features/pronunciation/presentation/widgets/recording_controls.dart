@@ -47,22 +47,36 @@ final class RecordingControls extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: <Widget>[
-              FilledButton.icon(
-                onPressed: onStopRecording,
-                icon: const Icon(Icons.stop),
-                label: Text(l10n.stopRecording),
-              ),
-              OutlinedButton.icon(
-                onPressed: onCancelRecording,
-                icon: const Icon(Icons.close),
-                label: Text(l10n.discardRecording),
-              ),
-            ],
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Row(
+              children: <Widget>[
+                IconButton.filled(
+                  onPressed: onCancelRecording,
+                  icon: const Icon(Icons.delete_outline),
+                  tooltip: l10n.discardRecording,
+                  style: IconButton.styleFrom(
+                    backgroundColor: theme.colorScheme.error,
+                    foregroundColor: theme.colorScheme.onError,
+                    fixedSize: const Size.square(52),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: onStopRecording,
+                    icon: const Icon(Icons.stop_rounded),
+                    label: Text(l10n.stopRecording),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(56),
+                      textStyle: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ] else ...<Widget>[
           FilledButton.icon(

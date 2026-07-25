@@ -1,5 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/constants/storage_keys.dart';
 import 'package:nexlingo/core/storage/client_id_store.dart';
 
@@ -26,20 +26,22 @@ void main() {
     expect(count, 1);
   });
 
-  test('clears client ID when app data reset path calls clearClientId',
-      () async {
-    const secureStorage = FlutterSecureStorage();
-    final store = SecureClientIdStore(
-      secureStorage,
-      idFactory: () => 'client-reset',
-    );
-    await store.readOrCreateClientId();
+  test(
+    'clears client ID when app data reset path calls clearClientId',
+    () async {
+      const secureStorage = FlutterSecureStorage();
+      final store = SecureClientIdStore(
+        secureStorage,
+        idFactory: () => 'client-reset',
+      );
+      await store.readOrCreateClientId();
 
-    await store.clearClientId();
+      await store.clearClientId();
 
-    expect(
-      await secureStorage.read(key: StorageKeys.pronunciationClientId),
-      isNull,
-    );
-  });
+      expect(
+        await secureStorage.read(key: StorageKeys.pronunciationClientId),
+        isNull,
+      );
+    },
+  );
 }

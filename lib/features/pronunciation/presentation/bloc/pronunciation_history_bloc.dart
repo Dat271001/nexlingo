@@ -9,8 +9,8 @@ import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_
 final class PronunciationHistoryBloc
     extends Bloc<PronunciationHistoryEvent, PronunciationHistoryState> {
   PronunciationHistoryBloc({required PronunciationAttemptRepository repository})
-      : _repository = repository,
-        super(const PronunciationHistoryInitial()) {
+    : _repository = repository,
+      super(const PronunciationHistoryInitial()) {
     on<PronunciationHistoryRequested>(_onRequested);
     on<PronunciationHistoryRefreshed>(_onRefreshed);
     on<PronunciationHistoryNextPageRequested>(_onNextPageRequested);
@@ -21,14 +21,12 @@ final class PronunciationHistoryBloc
   Future<void> _onRequested(
     PronunciationHistoryRequested event,
     Emitter<PronunciationHistoryState> emit,
-  ) =>
-      _loadPage(1, emit);
+  ) => _loadPage(1, emit);
 
   Future<void> _onRefreshed(
     PronunciationHistoryRefreshed event,
     Emitter<PronunciationHistoryState> emit,
-  ) =>
-      _loadPage(1, emit);
+  ) => _loadPage(1, emit);
 
   Future<void> _onNextPageRequested(
     PronunciationHistoryNextPageRequested event,

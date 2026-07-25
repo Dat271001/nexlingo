@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
 import 'package:nexlingo/features/authentication/domain/validators/email_validator.dart';
 import 'package:nexlingo/features/authentication/domain/validators/password_validator.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/login/login_bloc.dart';
@@ -11,6 +12,12 @@ import 'package:nexlingo/features/authentication/presentation/widgets/auth_backg
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_navigation_prompt.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_primary_button.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_text_field.dart';
+
+const AuthenticatedUser _temporaryLoginBypassUser = AuthenticatedUser(
+  id: 'temporary-user',
+  fullName: 'Nexlingo Learner',
+  email: 'temporary@nexlingo.local',
+);
 
 final class LoginPage extends StatefulWidget {
   const LoginPage({required this.loginBloc, this.onRegisterPressed, super.key});
@@ -195,11 +202,15 @@ final class _LoginForm extends StatelessWidget {
   }
 
   void _submit(BuildContext context) {
-    context.read<LoginBloc>().add(
-      LoginSubmitted(
-        email: emailController.text,
-        password: passwordController.text,
-      ),
+    // TODO: Restore this backend login flow when the API is available again.
+    // context.read<LoginBloc>().add(
+    //   LoginSubmitted(
+    //     email: emailController.text,
+    //     password: passwordController.text,
+    //   ),
+    // );
+    context.read<SessionBloc>().add(
+      const SessionAuthenticatedDetected(_temporaryLoginBypassUser),
     );
   }
 }

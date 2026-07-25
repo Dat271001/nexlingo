@@ -10,8 +10,8 @@ import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_
 final class PronunciationDetailBloc
     extends Bloc<PronunciationDetailEvent, PronunciationDetailState> {
   PronunciationDetailBloc({required PronunciationAttemptRepository repository})
-      : _repository = repository,
-        super(const PronunciationDetailInitial()) {
+    : _repository = repository,
+      super(const PronunciationDetailInitial()) {
     on<PronunciationDetailRequested>(_onRequested);
   }
 
@@ -33,10 +33,9 @@ final class PronunciationDetailBloc
     AppFailure failure,
     Emitter<PronunciationDetailState> emit,
   ) {
-    if (failure.cause
-        case PronunciationFailureDetails(
-          code: 'ATTEMPT_NOT_FOUND',
-        )) {
+    if (failure.cause case PronunciationFailureDetails(
+      code: 'ATTEMPT_NOT_FOUND',
+    )) {
       emit(const PronunciationDetailNotFound());
       return;
     }

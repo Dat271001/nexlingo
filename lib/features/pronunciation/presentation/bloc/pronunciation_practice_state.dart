@@ -80,8 +80,9 @@ final class PronunciationPracticeState {
     return PronunciationPracticeState(
       status: status ?? this.status,
       exercise: exercise ?? this.exercise,
-      recordedAudio:
-          clearRecordedAudio ? null : (recordedAudio ?? this.recordedAudio),
+      recordedAudio: clearRecordedAudio
+          ? null
+          : (recordedAudio ?? this.recordedAudio),
       assessmentResult: clearAssessmentResult
           ? null
           : (assessmentResult ?? this.assessmentResult),
@@ -93,8 +94,9 @@ final class PronunciationPracticeState {
       submissionSession: clearSubmissionSession
           ? null
           : (submissionSession ?? this.submissionSession),
-      failureDetails:
-          clearFailureDetails ? null : (failureDetails ?? this.failureDetails),
+      failureDetails: clearFailureDetails
+          ? null
+          : (failureDetails ?? this.failureDetails),
       uploadCanBeCancelled: uploadCanBeCancelled ?? this.uploadCanBeCancelled,
       operationVersion: operationVersion ?? this.operationVersion,
     );

@@ -4,7 +4,7 @@ import 'package:nexlingo/l10n/generated/app_localizations.dart';
 
 final class PronunciationWidgetTestApp extends StatelessWidget {
   const PronunciationWidgetTestApp({this.child, this.router, super.key})
-      : assert(child != null || router != null);
+    : assert(child != null || router != null);
 
   final Widget? child;
   final GoRouter? router;

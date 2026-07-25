@@ -30,8 +30,9 @@ final class ExerciseDto {
       id: id,
       targetText: targetText,
       translation: translation,
-      difficulty:
-          difficulty != null ? DifficultyLevel.fromString(difficulty!) : null,
+      difficulty: difficulty != null
+          ? DifficultyLevel.fromString(difficulty!)
+          : null,
       referenceAudioUrl: referenceAudioUrl,
     );
   }

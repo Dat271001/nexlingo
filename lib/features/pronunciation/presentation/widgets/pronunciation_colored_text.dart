@@ -23,35 +23,26 @@ final class PronunciationColoredText extends StatelessWidget {
 
     return Material(
       type: MaterialType.transparency,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Semantics(
-            label: canRenderDetails
-                ? _semanticLabel(context, feedback)
-                : targetText,
-            child: Text.rich(
-              TextSpan(
-                style: textStyle,
-                children: canRenderDetails
-                    ? _segmentSpans(context, feedback)
-                    : <InlineSpan>[
-                        TextSpan(
-                          text: targetText,
-                          style: textStyle?.copyWith(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-              ),
-              textScaler: MediaQuery.textScalerOf(context),
-            ),
+      child: Semantics(
+        label: canRenderDetails
+            ? _semanticLabel(context, feedback)
+            : targetText,
+        child: Text.rich(
+          TextSpan(
+            style: textStyle,
+            children: canRenderDetails
+                ? _segmentSpans(context, feedback)
+                : <InlineSpan>[
+                    TextSpan(
+                      text: targetText,
+                      style: textStyle?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          const PronunciationStatusLegend(),
-        ],
+          textScaler: MediaQuery.textScalerOf(context),
+        ),
       ),
     );
   }
@@ -122,15 +113,26 @@ final class PronunciationColoredText extends StatelessWidget {
     final spans = <InlineSpan>[];
 
     for (final word in feedback.words) {
+      if (spans.isNotEmpty) {
+        _appendNeutralText(context, spans, ' ');
+      }
+
       if (word.displaySegments.isEmpty) {
-        _appendWordFallback(context, spans, word);
+        spans.add(
+          _segmentSpan(
+            context,
+            PronunciationDisplaySegment(
+              text: word.text,
+              status: word.status,
+              score: word.score,
+            ),
+            word,
+          ),
+        );
         continue;
       }
 
       for (final segment in word.displaySegments) {
-        if (spans.isNotEmpty) {
-          _appendNeutralText(context, spans, ' ');
-        }
         spans.add(_segmentSpan(context, segment, word));
       }
     }
@@ -140,27 +142,6 @@ final class PronunciationColoredText extends StatelessWidget {
     }
 
     return spans;
-  }
-
-  void _appendWordFallback(
-    BuildContext context,
-    List<InlineSpan> spans,
-    PronunciationWordFeedback word,
-  ) {
-    if (spans.isNotEmpty) {
-      _appendNeutralText(context, spans, ' ');
-    }
-    spans.add(
-      _segmentSpan(
-        context,
-        PronunciationDisplaySegment(
-          text: word.text,
-          status: word.status,
-          score: word.score,
-        ),
-        word,
-      ),
-    );
   }
 
   void _appendNeutralText(
@@ -192,33 +173,25 @@ final class PronunciationColoredText extends StatelessWidget {
   ) {
     final label = _statusLabel(context, segment.status);
     final color = _statusColor(context, segment.status);
-    final style = Theme.of(context).textTheme.titleLarge?.copyWith(
-      color: color,
-      fontWeight: FontWeight.w700,
-      decoration: TextDecoration.underline,
-      decorationColor: color,
-      decorationThickness: 1.5,
-      backgroundColor: color.withValues(alpha: 0.10),
-    );
+    final style = Theme.of(
+      context,
+    ).textTheme.titleLarge?.copyWith(color: color, fontWeight: FontWeight.w700);
     final child = Text(segment.text, style: style);
     final selected = onWordSelected;
 
     return WidgetSpan(
       alignment: PlaceholderAlignment.baseline,
       baseline: TextBaseline.alphabetic,
-      child: Tooltip(
-        message: label,
-        child: Semantics(
-          button: selected != null,
-          label: '${segment.text}, $label',
-          child: selected == null
-              ? child
-              : InkWell(
-                  onTap: () => selected(word),
-                  borderRadius: BorderRadius.circular(4),
-                  child: child,
-                ),
-        ),
+      child: Semantics(
+        button: selected != null,
+        label: '${segment.text}, $label',
+        child: selected == null
+            ? child
+            : GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: () => selected(word),
+                child: child,
+              ),
       ),
     );
   }
@@ -238,6 +211,67 @@ final class PronunciationColoredText extends StatelessWidget {
       }
     }
     return parts.join(', ');
+  }
+}
+
+final class PronunciationStatusHelpButton extends StatelessWidget {
+  const PronunciationStatusHelpButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      onPressed: () => _showStatusHelp(context),
+      icon: const Icon(Icons.error_outline),
+      tooltip: context.l10n.pronunciationStatusHelpTooltip,
+    );
+  }
+
+  void _showStatusHelp(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (context) {
+        final l10n = context.l10n;
+        return AlertDialog(
+          title: Text(l10n.pronunciationStatusHelpTitle),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(l10n.pronunciationStatusHelpMessage),
+              const SizedBox(height: AppSpacing.md),
+              ...DetailedPronunciationStatus.values.map((status) {
+                final color = _statusColor(context, status);
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: Row(
+                    children: <Widget>[
+                      Icon(_statusIcon(status), size: 18, color: color),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          _statusLabel(context, status),
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                color: color,
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ],
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(MaterialLocalizations.of(context).okButtonLabel),
+            ),
+          ],
+        );
+      },
+    );
   }
 }
 

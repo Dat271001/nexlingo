@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
-import 'package:injectable/injectable.dart';
+import 'package:injectable/injectable.dart' hide Environment;
 import 'package:nexlingo/app/app_config.dart';
+import 'package:nexlingo/core/config/environment.dart';
 import 'package:nexlingo/core/logging/app_logger.dart';
 import 'package:nexlingo/core/network/dio_factory.dart';
 import 'package:nexlingo/core/network/interceptors/request_id_interceptor.dart';
@@ -20,7 +21,11 @@ abstract class NetworkModule {
   RequestIdInterceptor get requestIdInterceptor => RequestIdInterceptor();
 
   @lazySingleton
-  AppLogger get appLogger => const NoopAppLogger();
+  AppLogger appLogger(AppConfig config) {
+    return config.buildConfig.environment == Environment.development
+        ? const ConsoleAppLogger()
+        : const NoopAppLogger();
+  }
 
   @lazySingleton
   SafeLoggingInterceptor safeLoggingInterceptor(AppLogger logger) {

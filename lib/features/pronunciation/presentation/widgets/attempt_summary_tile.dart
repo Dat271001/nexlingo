@@ -8,8 +8,6 @@ import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_at
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_summary.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_audio_quality.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
-import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_content_match.dart';
-import 'package:nexlingo/features/pronunciation/presentation/widgets/content_match_banner.dart';
 
 final class AttemptSummaryTile extends StatelessWidget {
   const AttemptSummaryTile({
@@ -107,19 +105,6 @@ final class AttemptSummaryTile extends StatelessWidget {
                               color: accent,
                               icon: Icons.graphic_eq_rounded,
                             ),
-                          if (attempt.contentMatchStatus
-                              case final contentStatus?)
-                            _InfoChip(
-                              label: contentMatchStatusLabel(
-                                context,
-                                contentStatus,
-                              ),
-                              color: contentMatchStatusColor(
-                                context,
-                                contentStatus,
-                              ),
-                              icon: contentMatchStatusIcon(contentStatus),
-                            ),
                           if (attempt.audioQualityStatus case final audioStatus?
                               when audioStatus !=
                                   AudioQualityStatus.validSpeech)
@@ -133,14 +118,6 @@ final class AttemptSummaryTile extends StatelessWidget {
                                 audioStatus,
                               ),
                               icon: _audioQualityStatusIcon(audioStatus),
-                            ),
-                          if (attempt.scoreStatus case final scoreStatus?
-                              when scoreStatus !=
-                                  PronunciationScoreStatus.valid)
-                            _InfoChip(
-                              label: scoreStatusLabel(context, scoreStatus),
-                              color: _scoreStatusColor(context, scoreStatus),
-                              icon: _scoreStatusIcon(scoreStatus),
                             ),
                           if (attempt.detailedFeedbackAvailable
                               case final bool available)
@@ -205,30 +182,6 @@ final class AttemptSummaryTile extends StatelessWidget {
       ),
     );
   }
-}
-
-Color _scoreStatusColor(BuildContext context, PronunciationScoreStatus status) {
-  return switch (status) {
-    PronunciationScoreStatus.valid => AppColors.secondaryDark,
-    PronunciationScoreStatus.limitedPartialContent => AppColors.accentDark,
-    PronunciationScoreStatus.rejectedContentMismatch => Theme.of(
-      context,
-    ).colorScheme.error,
-    PronunciationScoreStatus.unavailableContentUnverifiable => Theme.of(
-      context,
-    ).colorScheme.onSurfaceVariant,
-  };
-}
-
-IconData _scoreStatusIcon(PronunciationScoreStatus status) {
-  return switch (status) {
-    PronunciationScoreStatus.valid => Icons.verified_rounded,
-    PronunciationScoreStatus.limitedPartialContent =>
-      Icons.warning_amber_rounded,
-    PronunciationScoreStatus.rejectedContentMismatch => Icons.error_rounded,
-    PronunciationScoreStatus.unavailableContentUnverifiable =>
-      Icons.help_outline_rounded,
-  };
 }
 
 final class _ScoreBadge extends StatelessWidget {
@@ -358,9 +311,6 @@ Color _attemptAccentColor(
   BuildContext context,
   PronunciationAttemptSummary attempt,
 ) {
-  if (attempt.contentMatchStatus case final contentStatus?) {
-    return contentMatchStatusColor(context, contentStatus);
-  }
   if (attempt.audioQualityStatus case final audioStatus?
       when audioStatus != AudioQualityStatus.validSpeech) {
     return _audioQualityStatusColor(context, audioStatus);

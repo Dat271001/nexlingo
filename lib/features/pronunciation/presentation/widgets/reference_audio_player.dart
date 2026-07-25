@@ -39,10 +39,7 @@ final class ReferenceAudioPlayer extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.md),
         child: Row(
           children: [
-            Icon(
-              Icons.hearing,
-              color: theme.colorScheme.primary,
-            ),
+            Icon(Icons.hearing, color: theme.colorScheme.primary),
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Text(

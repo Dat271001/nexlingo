@@ -65,18 +65,6 @@ final class ContentMatchBanner extends StatelessWidget {
               label: context.l10n.targetSentence,
               value: targetText,
             ),
-            if (match?.recognizedText case final recognizedText?)
-              _InlineDetail(
-                label: context.l10n.recognizedSentence,
-                value: recognizedText,
-              ),
-          ],
-          if (match != null &&
-              (match.missingWords.isNotEmpty ||
-                  match.substitutedWords.isNotEmpty ||
-                  match.extraWords.isNotEmpty)) ...<Widget>[
-            const SizedBox(height: AppSpacing.sm),
-            _WordIssues(match: match),
           ],
         ],
       ),
@@ -119,36 +107,6 @@ final class _InlineDetail extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-final class _WordIssues extends StatelessWidget {
-  const _WordIssues({required this.match});
-
-  final PronunciationContentMatch match;
-
-  @override
-  Widget build(BuildContext context) {
-    final rows = <Widget>[
-      if (match.missingWords.isNotEmpty)
-        _InlineDetail(
-          label: context.l10n.missingWords,
-          value: match.missingWords.map((word) => word.word).join(', '),
-        ),
-      if (match.substitutedWords.isNotEmpty)
-        _InlineDetail(
-          label: context.l10n.substitutedWords,
-          value: match.substitutedWords
-              .map((word) => '${word.targetWord} -> ${word.recognizedWord}')
-              .join(', '),
-        ),
-      if (match.extraWords.isNotEmpty)
-        _InlineDetail(
-          label: context.l10n.extraWords,
-          value: match.extraWords.map((word) => word.word).join(', '),
-        ),
-    ];
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: rows);
   }
 }
 

@@ -104,6 +104,30 @@ GoRouter createAppRouter(AppDependencies dependencies) {
           );
         },
       ),
+      GoRoute(
+        path: AppRoutes.pronunciationList,
+        builder: (context, state) => const PronunciationExerciseListScreen(),
+        routes: <RouteBase>[
+          GoRoute(
+            path: 'history',
+            builder: (context, state) => const PronunciationHistoryScreen(),
+          ),
+          GoRoute(
+            path: 'attempts/:attemptId',
+            builder: (context, state) {
+              final attemptId = state.pathParameters['attemptId'] ?? '';
+              return PronunciationAttemptDetailScreen(attemptId: attemptId);
+            },
+          ),
+          GoRoute(
+            path: ':exerciseId',
+            builder: (context, state) {
+              final exerciseId = state.pathParameters['exerciseId'] ?? '';
+              return PronunciationPracticeScreen(exerciseId: exerciseId);
+            },
+          ),
+        ],
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return AppShell(navigationShell: navigationShell);
@@ -130,40 +154,6 @@ GoRouter createAppRouter(AppDependencies dependencies) {
               GoRoute(
                 path: AppRoutes.practice,
                 builder: (context, state) => const PracticePage(),
-                routes: <RouteBase>[
-                  GoRoute(
-                    path: 'pronunciation',
-                    builder: (context, state) =>
-                        const PronunciationExerciseListScreen(),
-                    routes: <RouteBase>[
-                      GoRoute(
-                        path: 'history',
-                        builder: (context, state) =>
-                            const PronunciationHistoryScreen(),
-                      ),
-                      GoRoute(
-                        path: 'attempts/:attemptId',
-                        builder: (context, state) {
-                          final attemptId =
-                              state.pathParameters['attemptId'] ?? '';
-                          return PronunciationAttemptDetailScreen(
-                            attemptId: attemptId,
-                          );
-                        },
-                      ),
-                      GoRoute(
-                        path: ':exerciseId',
-                        builder: (context, state) {
-                          final exerciseId =
-                              state.pathParameters['exerciseId'] ?? '';
-                          return PronunciationPracticeScreen(
-                            exerciseId: exerciseId,
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ],
               ),
             ],
           ),
@@ -262,7 +252,8 @@ CustomTransitionPage<void> _authTransitionPage({
 }
 
 String? _redirect(SessionState sessionState, String location) {
-  final isAuthRoute = location == AppRoutes.login ||
+  final isAuthRoute =
+      location == AppRoutes.login ||
       location == AppRoutes.register ||
       location == AppRoutes.verifyOtp;
   final isSplash = location == AppRoutes.splash;
@@ -270,8 +261,7 @@ String? _redirect(SessionState sessionState, String location) {
 
   return switch (sessionState) {
     SessionInitial() ||
-    SessionRestoring() =>
-      isSplash ? null : AppRoutes.splash,
+    SessionRestoring() => isSplash ? null : AppRoutes.splash,
     SessionOnboardingRequired() => isOnboarding ? null : AppRoutes.onboarding,
     SessionUnauthenticated() => isAuthRoute ? null : AppRoutes.login,
     SessionExpired() => location == AppRoutes.login ? null : AppRoutes.login,
@@ -314,6 +304,13 @@ final class AppShell extends StatelessWidget {
       Icons.person_outline,
       Icons.settings_outlined,
     ];
+    final selectedIcons = <IconData>[
+      Icons.home_rounded,
+      Icons.school_rounded,
+      Icons.mic_rounded,
+      Icons.person_rounded,
+      Icons.settings_rounded,
+    ];
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth >= 600) {
@@ -328,6 +325,7 @@ final class AppShell extends StatelessWidget {
                     labels.length,
                     (index) => NavigationRailDestination(
                       icon: Icon(icons[index]),
+                      selectedIcon: Icon(selectedIcons[index]),
                       label: Text(labels[index]),
                     ),
                   ),
@@ -347,6 +345,7 @@ final class AppShell extends StatelessWidget {
               labels.length,
               (index) => NavigationDestination(
                 icon: Icon(icons[index]),
+                selectedIcon: Icon(selectedIcons[index]),
                 label: labels[index],
               ),
             ),

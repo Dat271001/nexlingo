@@ -20,9 +20,9 @@ void main() {
 
   setUp(() {
     repository = MockPronunciationAttemptRepository();
-    when(() => repository.getAttempt('attempt-1')).thenAnswer(
-      (_) async => Result.success(attemptDetail('attempt-1')),
-    );
+    when(
+      () => repository.getAttempt('attempt-1'),
+    ).thenAnswer((_) async => Result.success(attemptDetail('attempt-1')));
   });
 
   blocTest<PronunciationDetailBloc, PronunciationDetailState>(
@@ -31,8 +31,11 @@ void main() {
     act: (bloc) => bloc.add(const PronunciationDetailRequested('attempt-1')),
     expect: () => <Matcher>[
       isA<PronunciationDetailLoading>(),
-      isA<PronunciationDetailLoaded>()
-          .having((state) => state.detail.attemptId, 'attemptId', 'attempt-1'),
+      isA<PronunciationDetailLoaded>().having(
+        (state) => state.detail.attemptId,
+        'attemptId',
+        'attempt-1',
+      ),
     ],
   );
 

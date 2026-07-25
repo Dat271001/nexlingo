@@ -50,10 +50,12 @@ void main() {
   });
 
   setUp(() async {
-    tempDirectory =
-        await Directory.systemTemp.createTemp('pronunciation_test_');
-    final audioFile =
-        File('${tempDirectory.path}${Platform.pathSeparator}test.wav');
+    tempDirectory = await Directory.systemTemp.createTemp(
+      'pronunciation_test_',
+    );
+    final audioFile = File(
+      '${tempDirectory.path}${Platform.pathSeparator}test.wav',
+    );
     await audioFile.writeAsBytes(<int>[1, 2, 3]);
     audio = RecordedAudio(
       filePath: audioFile.path,
@@ -101,39 +103,43 @@ void main() {
 
   group('PronunciationAssessmentRepositoryImpl', () {
     test(
-        'passes idempotency, client, request, progress, and cancel token to API',
-        () async {
-      final cancelToken = CancelToken();
-      final submission = command(cancelToken: cancelToken, onProgress: (_) {});
-      when(
-        () => mockApi.assessPronunciation(
-          idempotencyKey: any(named: 'idempotencyKey'),
-          clientId: any(named: 'clientId'),
-          requestId: any(named: 'requestId'),
-          targetText: any(named: 'targetText'),
-          exerciseId: any(named: 'exerciseId'),
-          audio: any(named: 'audio'),
-          cancelToken: any(named: 'cancelToken'),
-          onSendProgress: any(named: 'onSendProgress'),
-        ),
-      ).thenAnswer((_) async => responseDto);
-
-      final result = await repository.assessPronunciation(submission);
-
-      expect(result.isSuccess, isTrue);
-      verify(
-        () => mockApi.assessPronunciation(
-          idempotencyKey: 'idem-1',
-          clientId: 'client-1',
-          requestId: 'request-1',
-          targetText: 'Hello',
-          exerciseId: 'ex001',
-          audio: any(named: 'audio'),
+      'passes idempotency, client, request, progress, and cancel token to API',
+      () async {
+        final cancelToken = CancelToken();
+        final submission = command(
           cancelToken: cancelToken,
-          onSendProgress: any(named: 'onSendProgress'),
-        ),
-      ).called(1);
-    });
+          onProgress: (_) {},
+        );
+        when(
+          () => mockApi.assessPronunciation(
+            idempotencyKey: any(named: 'idempotencyKey'),
+            clientId: any(named: 'clientId'),
+            requestId: any(named: 'requestId'),
+            targetText: any(named: 'targetText'),
+            exerciseId: any(named: 'exerciseId'),
+            audio: any(named: 'audio'),
+            cancelToken: any(named: 'cancelToken'),
+            onSendProgress: any(named: 'onSendProgress'),
+          ),
+        ).thenAnswer((_) async => responseDto);
+
+        final result = await repository.assessPronunciation(submission);
+
+        expect(result.isSuccess, isTrue);
+        verify(
+          () => mockApi.assessPronunciation(
+            idempotencyKey: 'idem-1',
+            clientId: 'client-1',
+            requestId: 'request-1',
+            targetText: 'Hello',
+            exerciseId: 'ex001',
+            audio: any(named: 'audio'),
+            cancelToken: cancelToken,
+            onSendProgress: any(named: 'onSendProgress'),
+          ),
+        ).called(1);
+      },
+    );
 
     test('reports normalized send progress', () async {
       final progress = <double>[];
@@ -187,8 +193,9 @@ void main() {
         DioException(
           requestOptions: RequestOptions(path: '/api/v1/pronunciation/assess'),
           response: Response<Map<String, dynamic>>(
-            requestOptions:
-                RequestOptions(path: '/api/v1/pronunciation/assess'),
+            requestOptions: RequestOptions(
+              path: '/api/v1/pronunciation/assess',
+            ),
             statusCode: 400,
             data: <String, dynamic>{
               'code': 'REQUEST_IN_PROGRESS',
@@ -209,75 +216,88 @@ void main() {
       expect(details.attemptId, 'attempt-1');
     });
 
-    test('maps EMPTY_AUDIO and UNSUPPORTED_AUDIO as validation failures',
-        () async {
-      for (final code in <String>['EMPTY_AUDIO', 'UNSUPPORTED_AUDIO']) {
+    test(
+      'maps EMPTY_AUDIO and UNSUPPORTED_AUDIO as validation failures',
+      () async {
+        for (final code in <String>['EMPTY_AUDIO', 'UNSUPPORTED_AUDIO']) {
+          whenAssessmentCallThrows(
+            DioException(
+              requestOptions: RequestOptions(
+                path: '/api/v1/pronunciation/assess',
+              ),
+              response: Response<Map<String, dynamic>>(
+                requestOptions: RequestOptions(
+                  path: '/api/v1/pronunciation/assess',
+                ),
+                statusCode: code == 'EMPTY_AUDIO' ? 400 : 415,
+                data: <String, dynamic>{
+                  'code': code,
+                  'message': 'Audio request failed.',
+                },
+              ),
+            ),
+          );
+
+          final result = await repository.assessPronunciation(command());
+
+          expect(result.isFailure, isTrue);
+          expect(result.failureOrNull?.message, 'Audio request failed.');
+          expect(result.failureOrNull?.code, AppErrorCode.validation);
+        }
+      },
+    );
+
+    test(
+      'maps ASSESSMENT_UNAVAILABLE as retryable preserved-recording failure',
+      () async {
         whenAssessmentCallThrows(
           DioException(
-            requestOptions:
-                RequestOptions(path: '/api/v1/pronunciation/assess'),
+            requestOptions: RequestOptions(
+              path: '/api/v1/pronunciation/assess',
+            ),
             response: Response<Map<String, dynamic>>(
-              requestOptions:
-                  RequestOptions(path: '/api/v1/pronunciation/assess'),
-              statusCode: code == 'EMPTY_AUDIO' ? 400 : 415,
+              requestOptions: RequestOptions(
+                path: '/api/v1/pronunciation/assess',
+              ),
+              statusCode: 503,
               data: <String, dynamic>{
-                'code': code,
-                'message': 'Audio request failed.',
+                'code': 'ASSESSMENT_UNAVAILABLE',
+                'message': 'Assessment service is unavailable.',
+                'retryable': true,
+                'attemptId': 'attempt-1',
+                'requestId': 'request-1',
               },
             ),
           ),
         );
 
         final result = await repository.assessPronunciation(command());
+        final details =
+            result.failureOrNull?.cause as PronunciationFailureDetails;
+
+        expect(details.preservesRecording, isTrue);
+        expect(details.retryable, isTrue);
+      },
+    );
+
+    test(
+      'maps cancel token cancellation without fake Backend result',
+      () async {
+        whenAssessmentCallThrows(
+          DioException(
+            requestOptions: RequestOptions(
+              path: '/api/v1/pronunciation/assess',
+            ),
+            type: DioExceptionType.cancel,
+          ),
+        );
+
+        final result = await repository.assessPronunciation(command());
 
         expect(result.isFailure, isTrue);
-        expect(result.failureOrNull?.message, 'Audio request failed.');
-        expect(result.failureOrNull?.code, AppErrorCode.validation);
-      }
-    });
-
-    test('maps ASSESSMENT_UNAVAILABLE as retryable preserved-recording failure',
-        () async {
-      whenAssessmentCallThrows(
-        DioException(
-          requestOptions: RequestOptions(path: '/api/v1/pronunciation/assess'),
-          response: Response<Map<String, dynamic>>(
-            requestOptions:
-                RequestOptions(path: '/api/v1/pronunciation/assess'),
-            statusCode: 503,
-            data: <String, dynamic>{
-              'code': 'ASSESSMENT_UNAVAILABLE',
-              'message': 'Assessment service is unavailable.',
-              'retryable': true,
-              'attemptId': 'attempt-1',
-              'requestId': 'request-1',
-            },
-          ),
-        ),
-      );
-
-      final result = await repository.assessPronunciation(command());
-      final details =
-          result.failureOrNull?.cause as PronunciationFailureDetails;
-
-      expect(details.preservesRecording, isTrue);
-      expect(details.retryable, isTrue);
-    });
-
-    test('maps cancel token cancellation without fake Backend result',
-        () async {
-      whenAssessmentCallThrows(
-        DioException(
-          requestOptions: RequestOptions(path: '/api/v1/pronunciation/assess'),
-          type: DioExceptionType.cancel,
-        ),
-      );
-
-      final result = await repository.assessPronunciation(command());
-
-      expect(result.isFailure, isTrue);
-      expect(result.dataOrNull, isNull);
-    });
+        expect(result.dataOrNull, isNull);
+      },
+    );
 
     test('maps malformed JSON as parsing failure', () async {
       whenAssessmentCallThrows(const FormatException('bad response'));

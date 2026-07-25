@@ -176,18 +176,14 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
 
   void _startAmplitudeMonitoring() {
     _amplitudeSubscription = _recorder
-        .onAmplitudeChanged(
-      const Duration(milliseconds: 200),
-    )
-        .listen(
-      (amp) {
-        // Normalize amplitude to 0.0-1.0 range
-        // Current amplitude is typically between -160 (silence) and 0 (loudest)
-        final normalized = (amp.current + 160) / 160;
-        final clamped = normalized.clamp(0.0, 1.0);
-        _amplitudeController.add(clamped);
-      },
-    );
+        .onAmplitudeChanged(const Duration(milliseconds: 200))
+        .listen((amp) {
+          // Normalize amplitude to 0.0-1.0 range
+          // Current amplitude is typically between -160 (silence) and 0 (loudest)
+          final normalized = (amp.current + 160) / 160;
+          final clamped = normalized.clamp(0.0, 1.0);
+          _amplitudeController.add(clamped);
+        });
   }
 
   void _stopAmplitudeMonitoring() {
@@ -205,8 +201,8 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
       startGeneration == _startGeneration;
 
   Result<void> _cancelledStartFailure() => Result.failure(
-        AppFailureExtensions.recordingFailed('Recording start was cancelled'),
-      );
+    AppFailureExtensions.recordingFailed('Recording start was cancelled'),
+  );
 
   void dispose() {
     _durationController.close();

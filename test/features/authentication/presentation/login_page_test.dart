@@ -11,6 +11,7 @@ import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_cas
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/login/login_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
+import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
 import 'package:nexlingo/features/authentication/presentation/pages/login_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -41,17 +42,20 @@ void main() {
       expect(registerPressed, isTrue);
     });
 
-    testWidgets('shows validation errors for empty submit', (tester) async {
-      await _pumpLoginPage(tester);
+    testWidgets('authenticates immediately without field validation', (
+      tester,
+    ) async {
+      final sessionBloc = await _pumpLoginPage(tester);
 
       await tester.tap(find.byKey(const Key('loginSubmitButton')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Enter a valid email address.'), findsOneWidget);
+      expect(find.text('Enter a valid email address.'), findsNothing);
       expect(
         find.text('Use at least 8 characters with letters and numbers.'),
-        findsOneWidget,
+        findsNothing,
       );
+      expect(sessionBloc.state, isA<SessionAuthenticated>());
     });
 
     testWidgets('toggles password visibility', (tester) async {
@@ -71,7 +75,9 @@ void main() {
       expect(passwordField.obscureText, isFalse);
     });
 
-    testWidgets('disables login button while loading', (tester) async {
+    testWidgets('keeps login button enabled during temporary auth bypass', (
+      tester,
+    ) async {
       await _pumpLoginPage(tester);
 
       await tester.enterText(
@@ -88,8 +94,7 @@ void main() {
       final button = tester.widget<FilledButton>(
         find.byKey(const Key('loginSubmitButton')),
       );
-      expect(button.onPressed, isNull);
-      await tester.pump(const Duration(milliseconds: 2));
+      expect(button.onPressed, isNotNull);
       await tester.pumpAndSettle();
     });
 
@@ -146,7 +151,7 @@ void main() {
   });
 }
 
-Future<void> _pumpLoginPage(
+Future<SessionBloc> _pumpLoginPage(
   WidgetTester tester, {
   Locale? locale,
   VoidCallback? onRegisterPressed,
@@ -190,4 +195,5 @@ Future<void> _pumpLoginPage(
   addTearDown(sessionBloc.close);
   addTearDown(localeCubit.close);
   addTearDown(themeCubit.close);
+  return sessionBloc;
 }

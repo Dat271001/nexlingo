@@ -61,10 +61,12 @@ void main() {
       test('starts recording when permission is granted', () async {
         // Arrange
         when(() => mockRecorder.hasPermission()).thenAnswer((_) async => true);
-        when(() => mockRecorder.start(any(), path: any(named: 'path')))
-            .thenAnswer((_) async {});
-        when(() => mockRecorder.onAmplitudeChanged(any()))
-            .thenAnswer((_) => const Stream.empty());
+        when(
+          () => mockRecorder.start(any(), path: any(named: 'path')),
+        ).thenAnswer((_) async {});
+        when(
+          () => mockRecorder.onAmplitudeChanged(any()),
+        ).thenAnswer((_) => const Stream.empty());
 
         // Act
         final result = await repository.startRecording();
@@ -72,20 +74,24 @@ void main() {
         // Assert
         expect(result.isSuccess, isTrue);
         verify(() => mockRecorder.hasPermission()).called(1);
-        verify(() => mockRecorder.start(any(), path: any(named: 'path')))
-            .called(1);
+        verify(
+          () => mockRecorder.start(any(), path: any(named: 'path')),
+        ).called(1);
       });
 
       test(
         'rejects overlapping start while the first start is pending',
         () async {
           final permissionCompleter = Completer<bool>();
-          when(() => mockRecorder.hasPermission())
-              .thenAnswer((_) => permissionCompleter.future);
-          when(() => mockRecorder.start(any(), path: any(named: 'path')))
-              .thenAnswer((_) async {});
-          when(() => mockRecorder.onAmplitudeChanged(any()))
-              .thenAnswer((_) => const Stream.empty());
+          when(
+            () => mockRecorder.hasPermission(),
+          ).thenAnswer((_) => permissionCompleter.future);
+          when(
+            () => mockRecorder.start(any(), path: any(named: 'path')),
+          ).thenAnswer((_) async {});
+          when(
+            () => mockRecorder.onAmplitudeChanged(any()),
+          ).thenAnswer((_) => const Stream.empty());
 
           final first = repository.startRecording();
           final second = await repository.startRecording();
@@ -94,25 +100,29 @@ void main() {
 
           expect(second.isFailure, isTrue);
           expect((await first).isSuccess, isTrue);
-          verify(() => mockRecorder.start(any(), path: any(named: 'path')))
-              .called(1);
+          verify(
+            () => mockRecorder.start(any(), path: any(named: 'path')),
+          ).called(1);
         },
       );
 
       test('rejects a second start after recording becomes active', () async {
         when(() => mockRecorder.hasPermission()).thenAnswer((_) async => true);
-        when(() => mockRecorder.start(any(), path: any(named: 'path')))
-            .thenAnswer((_) async {});
-        when(() => mockRecorder.onAmplitudeChanged(any()))
-            .thenAnswer((_) => const Stream.empty());
+        when(
+          () => mockRecorder.start(any(), path: any(named: 'path')),
+        ).thenAnswer((_) async {});
+        when(
+          () => mockRecorder.onAmplitudeChanged(any()),
+        ).thenAnswer((_) => const Stream.empty());
 
         final first = await repository.startRecording();
         final second = await repository.startRecording();
 
         expect(first.isSuccess, isTrue);
         expect(second.isFailure, isTrue);
-        verify(() => mockRecorder.start(any(), path: any(named: 'path')))
-            .called(1);
+        verify(
+          () => mockRecorder.start(any(), path: any(named: 'path')),
+        ).called(1);
       });
 
       test(
@@ -126,10 +136,12 @@ void main() {
                 ? permissionCompleter.future
                 : Future.value(true);
           });
-          when(() => mockRecorder.start(any(), path: any(named: 'path')))
-              .thenAnswer((_) async {});
-          when(() => mockRecorder.onAmplitudeChanged(any()))
-              .thenAnswer((_) => const Stream.empty());
+          when(
+            () => mockRecorder.start(any(), path: any(named: 'path')),
+          ).thenAnswer((_) async {});
+          when(
+            () => mockRecorder.onAmplitudeChanged(any()),
+          ).thenAnswer((_) => const Stream.empty());
           when(() => mockRecorder.cancel()).thenAnswer((_) async {});
 
           final first = repository.startRecording();
@@ -148,8 +160,9 @@ void main() {
       test('returns failure when recording throws exception', () async {
         // Arrange
         when(() => mockRecorder.hasPermission()).thenAnswer((_) async => true);
-        when(() => mockRecorder.start(any(), path: any(named: 'path')))
-            .thenThrow(Exception('Recording failed'));
+        when(
+          () => mockRecorder.start(any(), path: any(named: 'path')),
+        ).thenThrow(Exception('Recording failed'));
 
         // Act
         final result = await repository.startRecording();
@@ -167,42 +180,52 @@ void main() {
         verifyNever(() => mockRecorder.stop());
       });
 
-      test('returns RecordedAudio with correct format when successful',
-          () async {
-        // Arrange
-        const recordingPath = '/tmp/recording_123.wav';
-        when(() => mockRecorder.hasPermission()).thenAnswer((_) async => true);
-        when(() => mockRecorder.start(any(), path: any(named: 'path')))
-            .thenAnswer((_) async {});
-        when(() => mockRecorder.onAmplitudeChanged(any()))
-            .thenAnswer((_) => const Stream.empty());
-        when(() => mockRecorder.stop()).thenAnswer((_) async => recordingPath);
+      test(
+        'returns RecordedAudio with correct format when successful',
+        () async {
+          // Arrange
+          const recordingPath = '/tmp/recording_123.wav';
+          when(
+            () => mockRecorder.hasPermission(),
+          ).thenAnswer((_) async => true);
+          when(
+            () => mockRecorder.start(any(), path: any(named: 'path')),
+          ).thenAnswer((_) async {});
+          when(
+            () => mockRecorder.onAmplitudeChanged(any()),
+          ).thenAnswer((_) => const Stream.empty());
+          when(
+            () => mockRecorder.stop(),
+          ).thenAnswer((_) async => recordingPath);
 
-        // Start recording first
-        await repository.startRecording();
-        await Future<void>.delayed(const Duration(milliseconds: 200));
+          // Start recording first
+          await repository.startRecording();
+          await Future<void>.delayed(const Duration(milliseconds: 200));
 
-        // Act
-        final result = await repository.stopRecording();
+          // Act
+          final result = await repository.stopRecording();
 
-        // Assert
-        expect(result.isSuccess, isTrue);
-        final audio = result.dataOrNull!;
-        expect(audio.filePath, recordingPath);
-        expect(audio.duration, isNotNull);
-        expect(audio.format.mimeType, 'audio/wav');
-        expect(audio.format.sampleRate, 16000);
-        expect(audio.format.channels, 1);
-        expect(audio.format.bitDepth, 16);
-      });
+          // Assert
+          expect(result.isSuccess, isTrue);
+          final audio = result.dataOrNull!;
+          expect(audio.filePath, recordingPath);
+          expect(audio.duration, isNotNull);
+          expect(audio.format.mimeType, 'audio/wav');
+          expect(audio.format.sampleRate, 16000);
+          expect(audio.format.channels, 1);
+          expect(audio.format.bitDepth, 16);
+        },
+      );
 
       test('returns failure when stop returns null path', () async {
         // Arrange
         when(() => mockRecorder.hasPermission()).thenAnswer((_) async => true);
-        when(() => mockRecorder.start(any(), path: any(named: 'path')))
-            .thenAnswer((_) async {});
-        when(() => mockRecorder.onAmplitudeChanged(any()))
-            .thenAnswer((_) => const Stream.empty());
+        when(
+          () => mockRecorder.start(any(), path: any(named: 'path')),
+        ).thenAnswer((_) async {});
+        when(
+          () => mockRecorder.onAmplitudeChanged(any()),
+        ).thenAnswer((_) => const Stream.empty());
         when(() => mockRecorder.stop()).thenAnswer((_) async => null);
 
         // Start recording first
@@ -218,10 +241,12 @@ void main() {
       test('returns failure when stop throws exception', () async {
         // Arrange
         when(() => mockRecorder.hasPermission()).thenAnswer((_) async => true);
-        when(() => mockRecorder.start(any(), path: any(named: 'path')))
-            .thenAnswer((_) async {});
-        when(() => mockRecorder.onAmplitudeChanged(any()))
-            .thenAnswer((_) => const Stream.empty());
+        when(
+          () => mockRecorder.start(any(), path: any(named: 'path')),
+        ).thenAnswer((_) async {});
+        when(
+          () => mockRecorder.onAmplitudeChanged(any()),
+        ).thenAnswer((_) => const Stream.empty());
         when(() => mockRecorder.stop()).thenThrow(Exception('Stop failed'));
 
         // Start recording first
@@ -277,10 +302,12 @@ void main() {
       test('emits duration updates during recording', () async {
         // Arrange
         when(() => mockRecorder.hasPermission()).thenAnswer((_) async => true);
-        when(() => mockRecorder.start(any(), path: any(named: 'path')))
-            .thenAnswer((_) async {});
-        when(() => mockRecorder.onAmplitudeChanged(any()))
-            .thenAnswer((_) => const Stream.empty());
+        when(
+          () => mockRecorder.start(any(), path: any(named: 'path')),
+        ).thenAnswer((_) async {});
+        when(
+          () => mockRecorder.onAmplitudeChanged(any()),
+        ).thenAnswer((_) => const Stream.empty());
 
         // Act
         final durationFuture = repository.recordingDuration.first;
@@ -299,10 +326,12 @@ void main() {
         // Arrange
         final amplitudeController = StreamController<Amplitude>();
         when(() => mockRecorder.hasPermission()).thenAnswer((_) async => true);
-        when(() => mockRecorder.start(any(), path: any(named: 'path')))
-            .thenAnswer((_) async {});
-        when(() => mockRecorder.onAmplitudeChanged(any()))
-            .thenAnswer((_) => amplitudeController.stream);
+        when(
+          () => mockRecorder.start(any(), path: any(named: 'path')),
+        ).thenAnswer((_) async {});
+        when(
+          () => mockRecorder.onAmplitudeChanged(any()),
+        ).thenAnswer((_) => amplitudeController.stream);
 
         // Act
         final amplitudeFuture = repository.amplitude.first;

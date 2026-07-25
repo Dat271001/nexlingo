@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_exercise.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_practice_bloc.dart';
@@ -47,19 +48,16 @@ final class _PracticeScreenContent extends StatelessWidget {
                 current.status == PronunciationPracticeStatus.recorded &&
                 current.uploadProgress == 0),
         listener: (context, state) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.l10n.uploadCancelled)),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(context.l10n.uploadCancelled)));
         },
         builder: (context, state) {
           return SafeArea(
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 760),
-                child: _PracticeBody(
-                  exerciseId: exerciseId,
-                  state: state,
-                ),
+                child: _PracticeBody(exerciseId: exerciseId, state: state),
               ),
             ),
           );
@@ -89,9 +87,9 @@ final class _PracticeBody extends StatelessWidget {
       return AppErrorState(
         title: l10n.errorUnexpected,
         message: failure?.message ?? l10n.errorUnexpected,
-        onRetry: () => context
-            .read<PronunciationPracticeBloc>()
-            .add(LoadExercise(exerciseId)),
+        onRetry: () => context.read<PronunciationPracticeBloc>().add(
+          LoadExercise(exerciseId),
+        ),
         retryLabel: l10n.tryAgain,
       );
     }
@@ -160,7 +158,8 @@ final class _ReferenceAudioPanel extends StatelessWidget {
     final bloc = context.read<PronunciationPracticeBloc>();
     final isPlaying =
         state.status == PronunciationPracticeStatus.playingReference;
-    final disabled = state.status == PronunciationPracticeStatus.recording ||
+    final disabled =
+        state.status == PronunciationPracticeStatus.recording ||
         state.status == PronunciationPracticeStatus.uploading;
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
@@ -170,11 +169,12 @@ final class _ReferenceAudioPanel extends StatelessWidget {
         onPressed: disabled
             ? null
             : () => bloc.add(
-                  isPlaying ? const StopAudio() : const PlayReferenceAudio(),
-                ),
+                isPlaying ? const StopAudio() : const PlayReferenceAudio(),
+              ),
         icon: Icon(isPlaying ? Icons.stop : Icons.play_arrow),
-        tooltip:
-            isPlaying ? context.l10n.stopAudio : context.l10n.playReference,
+        tooltip: isPlaying
+            ? context.l10n.stopAudio
+            : context.l10n.playReference,
       ),
     );
   }
@@ -192,65 +192,70 @@ final class _StateContent extends StatelessWidget {
 
     return switch (state.status) {
       PronunciationPracticeStatus.ready ||
-      PronunciationPracticeStatus.playingReference =>
-        RecordingControls(
-          status: state.status,
-          recordingDuration: state.recordingDuration,
-          amplitude: state.amplitude,
-          onStartRecording: () => bloc.add(const StartRecording()),
-          onStopRecording: () => bloc.add(const StopRecording()),
-          onCancelRecording: () => bloc.add(const CancelRecording()),
-        ),
-      PronunciationPracticeStatus.requestingPermission =>
-        AppLoadingIndicator(label: l10n.requestPermission),
+      PronunciationPracticeStatus.playingReference => RecordingControls(
+        status: state.status,
+        recordingDuration: state.recordingDuration,
+        amplitude: state.amplitude,
+        onStartRecording: () => bloc.add(const StartRecording()),
+        onStopRecording: () => bloc.add(const StopRecording()),
+        onCancelRecording: () => bloc.add(const CancelRecording()),
+      ),
+      PronunciationPracticeStatus.requestingPermission => AppLoadingIndicator(
+        label: l10n.requestPermission,
+      ),
       PronunciationPracticeStatus.permissionDenied ||
       PronunciationPracticeStatus.permissionPermanentlyDenied =>
         _PermissionPanel(status: state.status),
       PronunciationPracticeStatus.recording => RecordingControls(
-          status: state.status,
-          recordingDuration: state.recordingDuration,
-          amplitude: state.amplitude,
-          onStartRecording: () => bloc.add(const StartRecording()),
-          onStopRecording: () => bloc.add(const StopRecording()),
-          onCancelRecording: () => bloc.add(const CancelRecording()),
-        ),
+        status: state.status,
+        recordingDuration: state.recordingDuration,
+        amplitude: state.amplitude,
+        onStartRecording: () => bloc.add(const StartRecording()),
+        onStopRecording: () => bloc.add(const StopRecording()),
+        onCancelRecording: () => bloc.add(const CancelRecording()),
+      ),
       PronunciationPracticeStatus.recorded ||
-      PronunciationPracticeStatus.playingRecording =>
-        _RecordedActions(state: state),
+      PronunciationPracticeStatus.playingRecording => _RecordedActions(
+        state: state,
+      ),
       PronunciationPracticeStatus.uploading => UploadProgressPanel(
-          progress: state.uploadProgress ?? 0,
-          canCancel: state.uploadCanBeCancelled,
-          onCancel: () => bloc.add(const CancelUpload()),
-        ),
-      PronunciationPracticeStatus.uploadCancelling =>
-        AppLoadingIndicator(label: l10n.uploadCancelled),
-      PronunciationPracticeStatus.assessmentSuccess =>
-        _AssessmentSuccess(state: state),
-      PronunciationPracticeStatus.recoverableError =>
-        _RecoverableFailure(state: state),
+        progress: state.uploadProgress ?? 0,
+        canCancel: state.uploadCanBeCancelled,
+        onCancel: () => bloc.add(const CancelUpload()),
+      ),
+      PronunciationPracticeStatus.uploadCancelling => AppLoadingIndicator(
+        label: l10n.uploadCancelled,
+      ),
+      PronunciationPracticeStatus.assessmentSuccess => _AssessmentSuccess(
+        state: state,
+      ),
+      PronunciationPracticeStatus.recoverableError => _RecoverableFailure(
+        state: state,
+      ),
       PronunciationPracticeStatus.modelNotReady => RecoverableErrorPanel(
-          title: l10n.servicePreparing,
-          message: state.failureDetails?.message ?? l10n.modelNotReadyMessage,
-          onRetrySameRecording: () => bloc.add(const RetryUpload()),
-          onRetake: () => bloc.add(const RetakeRecording()),
-        ),
+        title: l10n.servicePreparing,
+        message: state.failureDetails?.message ?? l10n.modelNotReadyMessage,
+        onRetrySameRecording: () => bloc.add(const RetryUpload()),
+        onRetake: () => bloc.add(const RetakeRecording()),
+      ),
       PronunciationPracticeStatus.requestInProgress => RecoverableErrorPanel(
-          title: l10n.requestInProgress,
-          message: state.failureDetails?.message ?? l10n.requestInProgress,
-          onRetrySameRecording: () => bloc.add(const RetryUpload()),
-          onRetake: () => bloc.add(const RetakeRecording()),
-        ),
+        title: l10n.requestInProgress,
+        message: state.failureDetails?.message ?? l10n.requestInProgress,
+        onRetrySameRecording: () => bloc.add(const RetryUpload()),
+        onRetake: () => bloc.add(const RetakeRecording()),
+      ),
       PronunciationPracticeStatus.terminalError => RecoverableErrorPanel(
-          title: l10n.assessmentUnavailable,
-          message: state.failure?.message ?? l10n.assessmentUnavailable,
-          onRetrySameRecording: () => bloc.add(const RetryUpload()),
-          onRetake: () => bloc.add(const RetakeRecording()),
-          onStartNewAssessment: () =>
-              bloc.add(const StartNewAssessmentAfterFailure()),
-        ),
+        title: l10n.assessmentUnavailable,
+        message: state.failure?.message ?? l10n.assessmentUnavailable,
+        onRetrySameRecording: () => bloc.add(const RetryUpload()),
+        onRetake: () => bloc.add(const RetakeRecording()),
+        onStartNewAssessment: () =>
+            bloc.add(const StartNewAssessmentAfterFailure()),
+      ),
       PronunciationPracticeStatus.initial ||
-      PronunciationPracticeStatus.loadingExercise =>
-        AppLoadingIndicator(label: l10n.loadingExercise),
+      PronunciationPracticeStatus.loadingExercise => AppLoadingIndicator(
+        label: l10n.loadingExercise,
+      ),
     };
   }
 }
@@ -318,35 +323,101 @@ final class _RecordedActions extends StatelessWidget {
     final l10n = context.l10n;
     final playing =
         state.status == PronunciationPracticeStatus.playingRecording;
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.sm,
+    final colorScheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        OutlinedButton.icon(
-          onPressed: () => bloc.add(const DiscardRecording()),
-          icon: const Icon(Icons.delete_outline),
-          label: Text(l10n.discardRecording),
-        ),
-        OutlinedButton.icon(
-          onPressed: () => bloc.add(
-            playing ? const StopAudio() : const PlayRecording(),
-          ),
-          icon: Icon(playing ? Icons.stop : Icons.play_arrow),
-          label: Text(l10n.playRecording),
-        ),
-        OutlinedButton.icon(
-          onPressed: () => bloc.add(const RetakeRecording()),
-          icon: const Icon(Icons.mic),
-          label: Text(l10n.reRecord),
-        ),
         FilledButton.icon(
-          onPressed:
-              state.canSubmit ? () => bloc.add(const SubmitAssessment()) : null,
-          icon: const Icon(Icons.send),
+          onPressed: state.canSubmit
+              ? () => bloc.add(const SubmitAssessment())
+              : null,
+          icon: const Icon(Icons.send_rounded),
           label: Text(l10n.submitAssessment),
         ),
+        const SizedBox(height: AppSpacing.md),
+        Row(
+          children: <Widget>[
+            Tooltip(
+              message: l10n.discardRecording,
+              child: IconButton.filledTonal(
+                onPressed: () => bloc.add(const DiscardRecording()),
+                style: IconButton.styleFrom(
+                  fixedSize: const Size.square(48),
+                  backgroundColor: colorScheme.errorContainer,
+                  foregroundColor: colorScheme.error,
+                ),
+                icon: const Icon(Icons.delete_outline_rounded),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: _RecordedSecondaryActionButton(
+                onPressed: () => bloc.add(
+                  playing ? const StopAudio() : const PlayRecording(),
+                ),
+                icon: playing ? Icons.stop_rounded : Icons.play_arrow_rounded,
+                label: l10n.playRecording,
+                foregroundColor: playing
+                    ? colorScheme.error
+                    : colorScheme.primary,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: _RecordedSecondaryActionButton(
+                onPressed: () => bloc.add(const RetakeRecording()),
+                icon: Icons.mic_rounded,
+                label: l10n.reRecord,
+                foregroundColor: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
       ],
+    );
+  }
+}
+
+final class _RecordedSecondaryActionButton extends StatelessWidget {
+  const _RecordedSecondaryActionButton({
+    required this.onPressed,
+    required this.icon,
+    required this.label,
+    required this.foregroundColor,
+  });
+
+  final VoidCallback onPressed;
+  final IconData icon;
+  final String label;
+  final Color foregroundColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return OutlinedButton(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: foregroundColor,
+        minimumSize: const Size.fromHeight(48),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+        textStyle: theme.textTheme.labelLarge?.copyWith(
+          fontWeight: FontWeight.w800,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.large),
+        ),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(icon, size: 20),
+            const SizedBox(width: AppSpacing.xs),
+            Text(label, maxLines: 1, softWrap: false),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -365,20 +436,18 @@ final class _AssessmentSuccess extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        AssessmentResultCard(result: result),
+        AssessmentResultCard(
+          result: result,
+          onRetry: () => context.read<PronunciationPracticeBloc>().add(
+            LoadExercise(state.exercise!.id),
+          ),
+        ),
         const SizedBox(height: AppSpacing.lg),
         Wrap(
           alignment: WrapAlignment.end,
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.sm,
           children: <Widget>[
-            OutlinedButton.icon(
-              onPressed: () => context
-                  .read<PronunciationPracticeBloc>()
-                  .add(LoadExercise(state.exercise!.id)),
-              icon: const Icon(Icons.replay),
-              label: Text(context.l10n.retryExercise),
-            ),
             FilledButton.icon(
               onPressed: () {
                 if (context.canPop()) {
