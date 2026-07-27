@@ -188,6 +188,9 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
   }
 
   void _startAmplitudeMonitoring() {
+    if (_amplitudeSubscription != null) {
+      return;
+    }
     _amplitudeSubscription = _recorder
         .onAmplitudeChanged(const Duration(milliseconds: 200))
         .listen((amp) {
@@ -199,14 +202,8 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
         });
   }
 
-  void _stopAmplitudeMonitoring() {
-    _amplitudeSubscription?.cancel();
-    _amplitudeSubscription = null;
-  }
-
   void _resetRecordingState() {
     _stopDurationTimer();
-    _stopAmplitudeMonitoring();
     _isRecording = false;
   }
 

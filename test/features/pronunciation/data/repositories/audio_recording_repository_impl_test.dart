@@ -127,6 +127,51 @@ void main() {
       });
 
       test(
+        'can start a new recording after stop with recorder amplitude stream',
+        () async {
+          final amplitudeController = StreamController<Amplitude>();
+          addTearDown(amplitudeController.close);
+          final recordingFiles = <File>[
+            File('${Directory.systemTemp.path}/recording_first.wav'),
+            File('${Directory.systemTemp.path}/recording_second.wav'),
+          ];
+          addTearDown(() async {
+            for (final file in recordingFiles) {
+              if (await file.exists()) {
+                await file.delete();
+              }
+            }
+          });
+          for (final file in recordingFiles) {
+            await file.writeAsBytes(<int>[1, 2, 3, 4]);
+          }
+          final stopPaths = recordingFiles.map((file) => file.path).toList();
+
+          when(
+            () => mockRecorder.hasPermission(),
+          ).thenAnswer((_) async => true);
+          when(
+            () => mockRecorder.start(any(), path: any(named: 'path')),
+          ).thenAnswer((_) async {});
+          when(
+            () => mockRecorder.onAmplitudeChanged(any()),
+          ).thenAnswer((_) => amplitudeController.stream);
+          when(
+            () => mockRecorder.stop(),
+          ).thenAnswer((_) async => stopPaths.removeAt(0));
+
+          final firstStart = await repository.startRecording();
+          final firstStop = await repository.stopRecording();
+          final secondStart = await repository.startRecording();
+
+          expect(firstStart.isSuccess, isTrue);
+          expect(firstStop.isSuccess, isTrue);
+          expect(secondStart.isSuccess, isTrue);
+          verify(() => mockRecorder.onAmplitudeChanged(any())).called(1);
+        },
+      );
+
+      test(
         'cancelled start fails without starting recorder after permission resumes',
         () async {
           final permissionCompleter = Completer<bool>();
