@@ -228,10 +228,37 @@ class AppLocalizationsVi extends AppLocalizations {
   String get notFoundMessage => 'Trang bạn yêu cầu không tồn tại.';
 
   @override
+  String get pronunciationTitle => 'Phát âm';
+
+  @override
   String get pronunciationPractice => 'Luyện phát âm';
 
   @override
   String get pronunciationExercises => 'Bài tập phát âm';
+
+  @override
+  String get pronunciationExerciseListSubtitle => 'Chọn một câu để luyện tập';
+
+  @override
+  String get pronunciationExerciseIntroTitle => 'Luyện phát âm của bạn';
+
+  @override
+  String get pronunciationExerciseIntroMessage =>
+      'Chọn một câu, ghi âm giọng nói và nhận phản hồi chi tiết.';
+
+  @override
+  String get pronunciationExerciseEmptyTitle => 'Không có bài luyện phát âm';
+
+  @override
+  String get pronunciationExerciseEmptyMessage =>
+      'Các câu luyện mới sẽ sớm được cập nhật.';
+
+  @override
+  String get pronunciationExerciseErrorTitle => 'Không thể tải bài luyện';
+
+  @override
+  String get pronunciationExerciseErrorMessage =>
+      'Vui lòng kiểm tra kết nối và thử lại.';
 
   @override
   String get selectExercise => 'Chọn bài tập để luyện';

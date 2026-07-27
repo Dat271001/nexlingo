@@ -518,6 +518,12 @@ abstract class AppLocalizations {
   /// **'The page you requested does not exist.'**
   String get notFoundMessage;
 
+  /// No description provided for @pronunciationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation'**
+  String get pronunciationTitle;
+
   /// No description provided for @pronunciationPractice.
   ///
   /// In en, this message translates to:
@@ -529,6 +535,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pronunciation Exercises'**
   String get pronunciationExercises;
+
+  /// No description provided for @pronunciationExerciseListSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a sentence to practice'**
+  String get pronunciationExerciseListSubtitle;
+
+  /// No description provided for @pronunciationExerciseIntroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice your pronunciation'**
+  String get pronunciationExerciseIntroTitle;
+
+  /// No description provided for @pronunciationExerciseIntroMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a sentence, record your voice and receive detailed feedback.'**
+  String get pronunciationExerciseIntroMessage;
+
+  /// No description provided for @pronunciationExerciseEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No pronunciation exercises'**
+  String get pronunciationExerciseEmptyTitle;
+
+  /// No description provided for @pronunciationExerciseEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'New practice sentences will be added soon.'**
+  String get pronunciationExerciseEmptyMessage;
+
+  /// No description provided for @pronunciationExerciseErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load exercises'**
+  String get pronunciationExerciseErrorTitle;
+
+  /// No description provided for @pronunciationExerciseErrorMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Please check your connection and try again.'**
+  String get pronunciationExerciseErrorMessage;
 
   /// No description provided for @selectExercise.
   ///
@@ -545,7 +593,7 @@ abstract class AppLocalizations {
   /// No description provided for @exerciseDifficultyAll.
   ///
   /// In en, this message translates to:
-  /// **'All levels'**
+  /// **'All'**
   String get exerciseDifficultyAll;
 
   /// No description provided for @exerciseDifficultyBeginner.

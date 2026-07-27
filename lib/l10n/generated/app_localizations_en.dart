@@ -227,10 +227,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notFoundMessage => 'The page you requested does not exist.';
 
   @override
+  String get pronunciationTitle => 'Pronunciation';
+
+  @override
   String get pronunciationPractice => 'Pronunciation Practice';
 
   @override
   String get pronunciationExercises => 'Pronunciation Exercises';
+
+  @override
+  String get pronunciationExerciseListSubtitle =>
+      'Choose a sentence to practice';
+
+  @override
+  String get pronunciationExerciseIntroTitle => 'Practice your pronunciation';
+
+  @override
+  String get pronunciationExerciseIntroMessage =>
+      'Choose a sentence, record your voice and receive detailed feedback.';
+
+  @override
+  String get pronunciationExerciseEmptyTitle => 'No pronunciation exercises';
+
+  @override
+  String get pronunciationExerciseEmptyMessage =>
+      'New practice sentences will be added soon.';
+
+  @override
+  String get pronunciationExerciseErrorTitle => 'Could not load exercises';
+
+  @override
+  String get pronunciationExerciseErrorMessage =>
+      'Please check your connection and try again.';
 
   @override
   String get selectExercise => 'Select an exercise to practice';
@@ -239,7 +267,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exerciseFilterDifficulty => 'Filter by difficulty';
 
   @override
-  String get exerciseDifficultyAll => 'All levels';
+  String get exerciseDifficultyAll => 'All';
 
   @override
   String get exerciseDifficultyBeginner => 'Beginner';

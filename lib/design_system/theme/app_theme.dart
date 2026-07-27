@@ -77,6 +77,17 @@ abstract final class AppTheme {
         ),
         titleTextStyle: textTheme.titleLarge,
       ),
+      cardTheme: CardThemeData(
+        color: appColors.surface,
+        surfaceTintColor: Colors.transparent,
+        shadowColor: AppColors.neutral900.withValues(alpha: 0.05),
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.large),
+          side: BorderSide(color: appColors.outline),
+        ),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: appColors.surface,
@@ -130,9 +141,23 @@ abstract final class AppTheme {
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        labelTextStyle: WidgetStatePropertyAll<TextStyle?>(
-          textTheme.labelMedium,
-        ),
+        backgroundColor: appColors.surface,
+        indicatorColor: scheme.secondaryContainer,
+        elevation: 0,
+        labelTextStyle: WidgetStateProperty.resolveWith<TextStyle?>((states) {
+          final selected = states.contains(WidgetState.selected);
+          return textTheme.labelMedium?.copyWith(
+            color: selected ? scheme.secondary : appColors.muted,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+          );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith<IconThemeData?>((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            color: selected ? scheme.secondary : appColors.muted,
+            size: 24,
+          );
+        }),
       ),
       navigationRailTheme: NavigationRailThemeData(
         selectedLabelTextStyle: textTheme.labelMedium?.copyWith(
