@@ -6,7 +6,7 @@ part of 'exercise_dto.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-ExerciseDto _$ExerciseDtoFromJson(Map<String, dynamic> json) => ExerciseDto(
+_ExerciseDto _$ExerciseDtoFromJson(Map<String, dynamic> json) => _ExerciseDto(
   id: json['id'] as String,
   targetText: json['targetText'] as String,
   translation: json['translation'] as String?,
@@ -14,7 +14,7 @@ ExerciseDto _$ExerciseDtoFromJson(Map<String, dynamic> json) => ExerciseDto(
   referenceAudioUrl: json['referenceAudioUrl'] as String?,
 );
 
-Map<String, dynamic> _$ExerciseDtoToJson(ExerciseDto instance) =>
+Map<String, dynamic> _$ExerciseDtoToJson(_ExerciseDto instance) =>
     <String, dynamic>{
       'id': instance.id,
       'targetText': instance.targetText,

@@ -1,29 +1,24 @@
-import 'package:json_annotation/json_annotation.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/difficulty_level.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_exercise.dart';
 
+part 'exercise_dto.freezed.dart';
 part 'exercise_dto.g.dart';
 
-@JsonSerializable()
-final class ExerciseDto {
-  const ExerciseDto({
-    required this.id,
-    required this.targetText,
-    this.translation,
-    this.difficulty,
-    this.referenceAudioUrl,
-  });
+@freezed
+abstract class ExerciseDto with _$ExerciseDto {
+  const factory ExerciseDto({
+    required String id,
+    required String targetText,
+    String? translation,
+    String? difficulty,
+    String? referenceAudioUrl,
+  }) = _ExerciseDto;
+
+  const ExerciseDto._();
 
   factory ExerciseDto.fromJson(Map<String, dynamic> json) =>
       _$ExerciseDtoFromJson(json);
-
-  final String id;
-  final String targetText;
-  final String? translation;
-  final String? difficulty;
-  final String? referenceAudioUrl;
-
-  Map<String, dynamic> toJson() => _$ExerciseDtoToJson(this);
 
   PronunciationExercise toEntity() {
     return PronunciationExercise(

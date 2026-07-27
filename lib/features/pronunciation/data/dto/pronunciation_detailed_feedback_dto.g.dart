@@ -6,20 +6,20 @@ part of 'pronunciation_detailed_feedback_dto.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-DetailedFeedbackErrorResponseDto _$DetailedFeedbackErrorResponseDtoFromJson(
+_DetailedFeedbackErrorResponseDto _$DetailedFeedbackErrorResponseDtoFromJson(
   Map<String, dynamic> json,
-) => DetailedFeedbackErrorResponseDto(
+) => _DetailedFeedbackErrorResponseDto(
   code: json['code'] as String,
   message: json['message'] as String,
 );
 
 Map<String, dynamic> _$DetailedFeedbackErrorResponseDtoToJson(
-  DetailedFeedbackErrorResponseDto instance,
+  _DetailedFeedbackErrorResponseDto instance,
 ) => <String, dynamic>{'code': instance.code, 'message': instance.message};
 
-AlignmentResponseDto _$AlignmentResponseDtoFromJson(
+_AlignmentResponseDto _$AlignmentResponseDtoFromJson(
   Map<String, dynamic> json,
-) => AlignmentResponseDto(
+) => _AlignmentResponseDto(
   status: json['status'] as String,
   confidence: (json['confidence'] as num?)?.toDouble(),
   modelName: json['modelName'] as String?,
@@ -27,7 +27,7 @@ AlignmentResponseDto _$AlignmentResponseDtoFromJson(
 );
 
 Map<String, dynamic> _$AlignmentResponseDtoToJson(
-  AlignmentResponseDto instance,
+  _AlignmentResponseDto instance,
 ) => <String, dynamic>{
   'status': instance.status,
   'confidence': instance.confidence,
@@ -35,9 +35,9 @@ Map<String, dynamic> _$AlignmentResponseDtoToJson(
   'modelVersion': instance.modelVersion,
 };
 
-PhonemeAssessmentResponseDto _$PhonemeAssessmentResponseDtoFromJson(
+_PhonemeAssessmentResponseDto _$PhonemeAssessmentResponseDtoFromJson(
   Map<String, dynamic> json,
-) => PhonemeAssessmentResponseDto(
+) => _PhonemeAssessmentResponseDto(
   available: json['available'] as bool?,
   method: json['method'] as String?,
   reason: json['reason'] as String?,
@@ -49,7 +49,7 @@ PhonemeAssessmentResponseDto _$PhonemeAssessmentResponseDtoFromJson(
 );
 
 Map<String, dynamic> _$PhonemeAssessmentResponseDtoToJson(
-  PhonemeAssessmentResponseDto instance,
+  _PhonemeAssessmentResponseDto instance,
 ) => <String, dynamic>{
   'available': instance.available,
   'method': instance.method,
@@ -61,9 +61,9 @@ Map<String, dynamic> _$PhonemeAssessmentResponseDtoToJson(
   'phoneInventoryVersion': instance.phoneInventoryVersion,
 };
 
-WordFeedbackResponseDto _$WordFeedbackResponseDtoFromJson(
+_WordFeedbackResponseDto _$WordFeedbackResponseDtoFromJson(
   Map<String, dynamic> json,
-) => WordFeedbackResponseDto(
+) => _WordFeedbackResponseDto(
   index: (json['index'] as num?)?.toInt(),
   text: json['text'] as String?,
   startMs: (json['startMs'] as num?)?.toInt(),
@@ -75,7 +75,7 @@ WordFeedbackResponseDto _$WordFeedbackResponseDtoFromJson(
       (json['phonemes'] as List<dynamic>?)
           ?.map((e) => PhonemeResponseDto.fromJson(e as Map<String, dynamic>))
           .toList() ??
-      [],
+      const <PhonemeResponseDto>[],
   displaySegments:
       (json['displaySegments'] as List<dynamic>?)
           ?.map(
@@ -83,11 +83,11 @@ WordFeedbackResponseDto _$WordFeedbackResponseDtoFromJson(
                 DisplaySegmentResponseDto.fromJson(e as Map<String, dynamic>),
           )
           .toList() ??
-      [],
+      const <DisplaySegmentResponseDto>[],
 );
 
 Map<String, dynamic> _$WordFeedbackResponseDtoToJson(
-  WordFeedbackResponseDto instance,
+  _WordFeedbackResponseDto instance,
 ) => <String, dynamic>{
   'index': instance.index,
   'text': instance.text,
@@ -100,8 +100,8 @@ Map<String, dynamic> _$WordFeedbackResponseDtoToJson(
   'displaySegments': instance.displaySegments,
 };
 
-PhonemeResponseDto _$PhonemeResponseDtoFromJson(Map<String, dynamic> json) =>
-    PhonemeResponseDto(
+_PhonemeResponseDto _$PhonemeResponseDtoFromJson(Map<String, dynamic> json) =>
+    _PhonemeResponseDto(
       index: (json['index'] as num?)?.toInt(),
       symbol: json['symbol'] as String?,
       startMs: (json['startMs'] as num?)?.toInt(),
@@ -114,7 +114,7 @@ PhonemeResponseDto _$PhonemeResponseDtoFromJson(Map<String, dynamic> json) =>
       likelyPronouncedAs: json['likelyPronouncedAs'] as String?,
     );
 
-Map<String, dynamic> _$PhonemeResponseDtoToJson(PhonemeResponseDto instance) =>
+Map<String, dynamic> _$PhonemeResponseDtoToJson(_PhonemeResponseDto instance) =>
     <String, dynamic>{
       'index': instance.index,
       'symbol': instance.symbol,
@@ -128,9 +128,9 @@ Map<String, dynamic> _$PhonemeResponseDtoToJson(PhonemeResponseDto instance) =>
       'likelyPronouncedAs': instance.likelyPronouncedAs,
     };
 
-DisplaySegmentResponseDto _$DisplaySegmentResponseDtoFromJson(
+_DisplaySegmentResponseDto _$DisplaySegmentResponseDtoFromJson(
   Map<String, dynamic> json,
-) => DisplaySegmentResponseDto(
+) => _DisplaySegmentResponseDto(
   text: json['text'] as String?,
   startChar: (json['startChar'] as num?)?.toInt(),
   endChar: (json['endChar'] as num?)?.toInt(),
@@ -140,11 +140,11 @@ DisplaySegmentResponseDto _$DisplaySegmentResponseDtoFromJson(
       (json['phonemeIndexes'] as List<dynamic>?)
           ?.map((e) => (e as num).toInt())
           .toList() ??
-      [],
+      const <int>[],
 );
 
 Map<String, dynamic> _$DisplaySegmentResponseDtoToJson(
-  DisplaySegmentResponseDto instance,
+  _DisplaySegmentResponseDto instance,
 ) => <String, dynamic>{
   'text': instance.text,
   'startChar': instance.startChar,

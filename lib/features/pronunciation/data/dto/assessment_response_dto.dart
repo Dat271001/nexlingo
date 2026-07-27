@@ -1,4 +1,4 @@
-import 'package:json_annotation/json_annotation.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:nexlingo/features/pronunciation/data/dto/assessment_model_dto.dart';
 import 'package:nexlingo/features/pronunciation/data/dto/probabilities_response_dto.dart';
 import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_audio_quality_dto.dart';
@@ -8,68 +8,43 @@ import 'package:nexlingo/features/pronunciation/domain/entities/assessment_resul
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_content_match.dart';
 
+part 'assessment_response_dto.freezed.dart';
 part 'assessment_response_dto.g.dart';
 
-@JsonSerializable()
-final class AssessmentResponseDto {
-  const AssessmentResponseDto({
-    required this.attemptId,
-    required this.targetText,
-    required this.model,
-    required this.createdAt,
-    this.score,
-    this.classification,
-    this.confidence,
-    this.probabilities,
-    this.contentMatch,
-    this.audioQuality,
-    this.rawPronunciationScore,
-    this.rawPronunciationClassification,
-    this.rawPronunciationConfidence,
-    this.rawPronunciationProbabilities,
-    this.finalScore,
-    this.finalClassification,
-    this.scoreValid,
-    this.scoreStatus,
-    this.detailedFeedbackAvailable,
-    this.detailedFeedbackVersion,
-    this.detailedStatusThresholdVersion,
-    this.detailedFeedbackError,
-    this.alignment,
-    this.phonemeAssessment,
-    this.words,
-  });
+@freezed
+abstract class AssessmentResponseDto with _$AssessmentResponseDto {
+  const factory AssessmentResponseDto({
+    required String attemptId,
+    required String targetText,
+    required AssessmentModelDto model,
+    required String createdAt,
+    int? score,
+    String? classification,
+    double? confidence,
+    ProbabilitiesResponseDto? probabilities,
+    ContentMatchResponseDto? contentMatch,
+    AudioQualityResponseDto? audioQuality,
+    int? rawPronunciationScore,
+    String? rawPronunciationClassification,
+    double? rawPronunciationConfidence,
+    ProbabilitiesResponseDto? rawPronunciationProbabilities,
+    int? finalScore,
+    String? finalClassification,
+    bool? scoreValid,
+    String? scoreStatus,
+    bool? detailedFeedbackAvailable,
+    String? detailedFeedbackVersion,
+    String? detailedStatusThresholdVersion,
+    DetailedFeedbackErrorResponseDto? detailedFeedbackError,
+    AlignmentResponseDto? alignment,
+    PhonemeAssessmentResponseDto? phonemeAssessment,
+    @Default(<WordFeedbackResponseDto>[]) List<WordFeedbackResponseDto> words,
+  }) = _AssessmentResponseDto;
+
+  const AssessmentResponseDto._();
 
   factory AssessmentResponseDto.fromJson(Map<String, dynamic> json) =>
       _$AssessmentResponseDtoFromJson(json);
-
-  final String attemptId;
-  final String targetText;
-  final int? score;
-  final String? classification;
-  final double? confidence;
-  final ProbabilitiesResponseDto? probabilities;
-  final AssessmentModelDto model;
-  final String createdAt;
-  final ContentMatchResponseDto? contentMatch;
-  final AudioQualityResponseDto? audioQuality;
-  final int? rawPronunciationScore;
-  final String? rawPronunciationClassification;
-  final double? rawPronunciationConfidence;
-  final ProbabilitiesResponseDto? rawPronunciationProbabilities;
-  final int? finalScore;
-  final String? finalClassification;
-  final bool? scoreValid;
-  final String? scoreStatus;
-  final bool? detailedFeedbackAvailable;
-  final String? detailedFeedbackVersion;
-  final String? detailedStatusThresholdVersion;
-  final DetailedFeedbackErrorResponseDto? detailedFeedbackError;
-  final AlignmentResponseDto? alignment;
-  final PhonemeAssessmentResponseDto? phonemeAssessment;
-  final List<WordFeedbackResponseDto>? words;
-
-  Map<String, dynamic> toJson() => _$AssessmentResponseDtoToJson(this);
 
   AssessmentResult toEntity() {
     return AssessmentResult(

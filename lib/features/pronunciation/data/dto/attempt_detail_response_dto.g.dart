@@ -6,9 +6,9 @@ part of 'attempt_detail_response_dto.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-AttemptDetailResponseDto _$AttemptDetailResponseDtoFromJson(
+_AttemptDetailResponseDto _$AttemptDetailResponseDtoFromJson(
   Map<String, dynamic> json,
-) => AttemptDetailResponseDto(
+) => _AttemptDetailResponseDto(
   attemptId: json['attemptId'] as String,
   targetText: json['targetText'] as String,
   status: json['status'] as String,
@@ -68,9 +68,13 @@ AttemptDetailResponseDto _$AttemptDetailResponseDtoFromJson(
       : PhonemeAssessmentResponseDto.fromJson(
           json['phonemeAssessment'] as Map<String, dynamic>,
         ),
-  words: (json['words'] as List<dynamic>?)
-      ?.map((e) => WordFeedbackResponseDto.fromJson(e as Map<String, dynamic>))
-      .toList(),
+  words:
+      (json['words'] as List<dynamic>?)
+          ?.map(
+            (e) => WordFeedbackResponseDto.fromJson(e as Map<String, dynamic>),
+          )
+          .toList() ??
+      const <WordFeedbackResponseDto>[],
   failureCode: json['failureCode'] as String?,
   failureMessage: json['failureMessage'] as String?,
   failureRetryable: json['failureRetryable'] as bool?,
@@ -78,12 +82,13 @@ AttemptDetailResponseDto _$AttemptDetailResponseDtoFromJson(
 );
 
 Map<String, dynamic> _$AttemptDetailResponseDtoToJson(
-  AttemptDetailResponseDto instance,
+  _AttemptDetailResponseDto instance,
 ) => <String, dynamic>{
   'attemptId': instance.attemptId,
-  'exerciseId': instance.exerciseId,
   'targetText': instance.targetText,
   'status': instance.status,
+  'createdAt': instance.createdAt,
+  'exerciseId': instance.exerciseId,
   'score': instance.score,
   'classification': instance.classification,
   'confidence': instance.confidence,
@@ -109,6 +114,5 @@ Map<String, dynamic> _$AttemptDetailResponseDtoToJson(
   'failureCode': instance.failureCode,
   'failureMessage': instance.failureMessage,
   'failureRetryable': instance.failureRetryable,
-  'createdAt': instance.createdAt,
   'completedAt': instance.completedAt,
 };
