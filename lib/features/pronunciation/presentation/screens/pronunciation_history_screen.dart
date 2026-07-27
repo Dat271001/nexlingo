@@ -8,7 +8,7 @@ import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_history_bloc.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_history_event.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_history_state.dart';
-import 'package:nexlingo/features/pronunciation/presentation/widgets/attempt_summary_tile.dart';
+import 'package:nexlingo/features/pronunciation/presentation/widgets/pronunciation_history_card.dart';
 import 'package:nexlingo/shared/widgets/app_empty_state.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
 import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
@@ -81,7 +81,7 @@ final class _PronunciationHistoryView extends StatelessWidget {
                     );
                   }
                   final attempt = page.items[index];
-                  return AttemptSummaryTile(
+                  return PronunciationHistoryCard(
                     attempt: attempt,
                     onTap: () => context.push(
                       AppRoutes.pronunciationAttemptDetail(attempt.attemptId),

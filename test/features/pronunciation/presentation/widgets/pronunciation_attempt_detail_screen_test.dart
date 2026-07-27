@@ -78,7 +78,7 @@ void main() {
     expect(find.text('Attempt detail'), findsOneWidget);
     expect(find.text('92'), findsOneWidget);
     expect(find.text('Pronunciation details'), findsOneWidget);
-    expect(find.text('Hello', findRichText: true), findsOneWidget);
+    expect(find.text('Hello', findRichText: true), findsWidgets);
 
     await tester.ensureVisible(find.text('Technical details'));
     await tester.pumpAndSettle();

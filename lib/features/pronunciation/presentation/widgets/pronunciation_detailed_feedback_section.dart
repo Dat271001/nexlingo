@@ -4,6 +4,7 @@ import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_detailed_feedback.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/phoneme_feedback_chip.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/pronunciation_colored_text.dart';
+import 'package:nexlingo/features/pronunciation/presentation/widgets/pronunciation_word_feedback_card.dart';
 
 final class PronunciationDetailedFeedbackSection extends StatelessWidget {
   const PronunciationDetailedFeedbackSection({
@@ -48,6 +49,19 @@ final class PronunciationDetailedFeedbackSection extends StatelessWidget {
               ? (word) => _showWordDetails(context, feedback, word)
               : null,
         ),
+        if (canRenderDetails) ...<Widget>[
+          const SizedBox(height: AppSpacing.md),
+          ...feedback.words.map(
+            (word) => Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: PronunciationWordFeedbackCard(
+                word: word,
+                phonemeAssessmentAvailable:
+                    feedback.phonemeAssessment?.available == true,
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }

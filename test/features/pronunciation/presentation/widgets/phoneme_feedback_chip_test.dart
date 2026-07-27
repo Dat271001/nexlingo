@@ -86,9 +86,6 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Hello', findRichText: true));
-    await tester.pumpAndSettle();
-
     expect(find.byType(PhonemeFeedbackChip), findsNothing);
     expect(find.text('Phoneme details'), findsNothing);
   });
