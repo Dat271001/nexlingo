@@ -73,6 +73,12 @@ dev_dependencies:
   bloc_test: ^10.0.0
   mocktail: ^1.0.5
 
+dependency_overrides:
+  # record_linux 0.7.2 does not implement newer record_platform_interface
+  # methods. Keep record 5.x stable for the demo and pin the compatible
+  # interface line until record is upgraded deliberately.
+  record_platform_interface: 1.2.0
+
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 
