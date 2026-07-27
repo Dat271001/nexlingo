@@ -1,16 +1,15 @@
-sealed class PronunciationHistoryEvent {
-  const PronunciationHistoryEvent();
-}
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-final class PronunciationHistoryRequested extends PronunciationHistoryEvent {
-  const PronunciationHistoryRequested();
-}
+part 'pronunciation_history_event.freezed.dart';
 
-final class PronunciationHistoryRefreshed extends PronunciationHistoryEvent {
-  const PronunciationHistoryRefreshed();
-}
+@freezed
+sealed class PronunciationHistoryEvent with _$PronunciationHistoryEvent {
+  const factory PronunciationHistoryEvent.requested() =
+      PronunciationHistoryRequested;
 
-final class PronunciationHistoryNextPageRequested
-    extends PronunciationHistoryEvent {
-  const PronunciationHistoryNextPageRequested();
+  const factory PronunciationHistoryEvent.refreshed() =
+      PronunciationHistoryRefreshed;
+
+  const factory PronunciationHistoryEvent.nextPageRequested() =
+      PronunciationHistoryNextPageRequested;
 }

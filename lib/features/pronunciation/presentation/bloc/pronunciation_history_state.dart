@@ -1,30 +1,23 @@
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_summary.dart';
 
-sealed class PronunciationHistoryState {
-  const PronunciationHistoryState();
-}
+part 'pronunciation_history_state.freezed.dart';
 
-final class PronunciationHistoryInitial extends PronunciationHistoryState {
-  const PronunciationHistoryInitial();
-}
+@freezed
+sealed class PronunciationHistoryState with _$PronunciationHistoryState {
+  const factory PronunciationHistoryState.initial() =
+      PronunciationHistoryInitial;
 
-final class PronunciationHistoryLoading extends PronunciationHistoryState {
-  const PronunciationHistoryLoading();
-}
+  const factory PronunciationHistoryState.loading() =
+      PronunciationHistoryLoading;
 
-final class PronunciationHistoryLoaded extends PronunciationHistoryState {
-  const PronunciationHistoryLoaded({required this.page});
+  const factory PronunciationHistoryState.loaded({
+    required PronunciationAttemptPage page,
+  }) = PronunciationHistoryLoaded;
 
-  final PronunciationAttemptPage page;
-}
+  const factory PronunciationHistoryState.empty() = PronunciationHistoryEmpty;
 
-final class PronunciationHistoryEmpty extends PronunciationHistoryState {
-  const PronunciationHistoryEmpty();
-}
-
-final class PronunciationHistoryFailure extends PronunciationHistoryState {
-  const PronunciationHistoryFailure(this.failure);
-
-  final AppFailure failure;
+  const factory PronunciationHistoryState.failure(AppFailure failure) =
+      PronunciationHistoryFailure;
 }

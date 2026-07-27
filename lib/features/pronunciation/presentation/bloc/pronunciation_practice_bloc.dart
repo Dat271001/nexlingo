@@ -84,26 +84,26 @@ final class PronunciationPracticeBloc
     PronunciationPracticeEvent event,
     Emitter<PronunciationPracticeState> emit,
   ) async {
-    if (event case _CompleteUpload(:final operationVersion, :final result)) {
+    if (event case CompleteUpload(:final operationVersion, :final result)) {
       await _onCompleteUpload(operationVersion, result, emit);
       return;
     }
 
-    if (event case _UpdateRecordingDuration(:final duration)) {
+    if (event case UpdateRecordingDuration(:final duration)) {
       if (state.status == PronunciationPracticeStatus.recording) {
         emit(state.copyWith(recordingDuration: duration));
       }
       return;
     }
 
-    if (event case _UpdateAmplitude(:final amplitude)) {
+    if (event case UpdateAmplitude(:final amplitude)) {
       if (state.status == PronunciationPracticeStatus.recording) {
         emit(state.copyWith(amplitude: amplitude));
       }
       return;
     }
 
-    if (event case _UpdateUploadProgress(
+    if (event case UpdateUploadProgress(
       :final operationVersion,
       :final progress,
     )) {
@@ -165,7 +165,7 @@ final class PronunciationPracticeBloc
     }
 
     emit(
-      state.copyWith(
+      state.copyWithCleared(
         status: PronunciationPracticeStatus.loadingExercise,
         uploadProgress: 0,
         uploadCanBeCancelled: false,
@@ -181,7 +181,7 @@ final class PronunciationPracticeBloc
     final result = await _exerciseRepository.getExerciseById(event.exerciseId);
     result.fold(
       onSuccess: (exercise) => emit(
-        state.copyWith(
+        state.copyWithCleared(
           status: PronunciationPracticeStatus.ready,
           exercise: exercise,
           clearFailure: true,
@@ -201,7 +201,7 @@ final class PronunciationPracticeBloc
     Emitter<PronunciationPracticeState> emit,
   ) async {
     emit(
-      state.copyWith(
+      state.copyWithCleared(
         status: PronunciationPracticeStatus.requestingPermission,
         clearFailure: true,
         clearFailureDetails: true,
@@ -351,7 +351,7 @@ final class PronunciationPracticeBloc
     final failure = result.failureOrNull;
     if (failure != null) {
       emit(
-        state.copyWith(
+        state.copyWithCleared(
           status: PronunciationPracticeStatus.recoverableError,
           failure: failure,
           clearRecordedAudio: previousRecording != null,
@@ -371,12 +371,12 @@ final class PronunciationPracticeBloc
     _recordingDurationSubscription = _recordingRepository.recordingDuration
         .listen((duration) {
           if (!isClosed) {
-            add(_UpdateRecordingDuration(duration));
+            add(UpdateRecordingDuration(duration));
           }
         });
     _amplitudeSubscription = _recordingRepository.amplitude.listen((amplitude) {
       if (!isClosed) {
-        add(_UpdateAmplitude(amplitude));
+        add(UpdateAmplitude(amplitude));
       }
     });
     if (_isClosingOrClosed) {
@@ -387,7 +387,7 @@ final class PronunciationPracticeBloc
       return;
     }
     emit(
-      state.copyWith(
+      state.copyWithCleared(
         status: PronunciationPracticeStatus.recording,
         recordingDuration: Duration.zero,
         amplitude: 0,
@@ -410,7 +410,7 @@ final class PronunciationPracticeBloc
     final result = await _recordingRepository.stopRecording();
     result.fold(
       onSuccess: (recordedAudio) => emit(
-        state.copyWith(
+        state.copyWithCleared(
           status: PronunciationPracticeStatus.recorded,
           recordedAudio: recordedAudio,
           clearFailure: true,
@@ -437,7 +437,7 @@ final class PronunciationPracticeBloc
     final result = await _recordingRepository.cancelRecording();
     final failure = result.failureOrNull;
     emit(
-      state.copyWith(
+      state.copyWithCleared(
         status: failure == null
             ? PronunciationPracticeStatus.ready
             : PronunciationPracticeStatus.recoverableError,
@@ -504,7 +504,7 @@ final class PronunciationPracticeBloc
     }
     final result = await _playbackRepository.pause();
     emit(
-      state.copyWith(
+      state.copyWithCleared(
         status: _restingStatus,
         failure: result.failureOrNull,
         clearFailure: result.isSuccess,
@@ -519,7 +519,7 @@ final class PronunciationPracticeBloc
     }
     final result = await _playbackRepository.stop();
     emit(
-      state.copyWith(
+      state.copyWithCleared(
         status: _restingStatus,
         failure: result.failureOrNull,
         clearFailure: result.isSuccess,
@@ -541,7 +541,7 @@ final class PronunciationPracticeBloc
     );
     final failure = result.failureOrNull;
     emit(
-      state.copyWith(
+      state.copyWithCleared(
         status: failure == null
             ? PronunciationPracticeStatus.ready
             : PronunciationPracticeStatus.recoverableError,
@@ -680,7 +680,7 @@ final class PronunciationPracticeBloc
         await _completeAssessment(result, emit);
       case PronunciationAttemptStatus.processing:
         emit(
-          state.copyWith(
+          state.copyWithCleared(
             status: PronunciationPracticeStatus.requestInProgress,
             recordedAudio: session.recordedAudio,
             submissionSession: session.withFailureDisposition(
@@ -708,7 +708,7 @@ final class PronunciationPracticeBloc
         );
       case PronunciationAttemptStatus.unknown:
         emit(
-          state.copyWith(
+          state.copyWithCleared(
             status: PronunciationPracticeStatus.requestInProgress,
             recordedAudio: session.recordedAudio,
             submissionSession: session.withFailureDisposition(
@@ -786,7 +786,7 @@ final class PronunciationPracticeBloc
     final operationVersion = ++_operationVersion;
     _activeUploadCancelToken = cancelToken;
     emit(
-      state.copyWith(
+      state.copyWithCleared(
         status: PronunciationPracticeStatus.uploading,
         recordedAudio: session.recordedAudio,
         submissionSession: session,
@@ -832,7 +832,7 @@ final class PronunciationPracticeBloc
         cancelToken: cancelToken,
         onProgress: (progress) {
           if (operationVersion == _operationVersion && !isClosed) {
-            add(_UpdateUploadProgress(operationVersion, progress));
+            add(UpdateUploadProgress(operationVersion, progress));
           }
         },
       );
@@ -849,7 +849,7 @@ final class PronunciationPracticeBloc
     if (operationVersion != _operationVersion || isClosed) {
       return;
     }
-    add(_CompleteUpload(operationVersion, result));
+    add(CompleteUpload(operationVersion, result));
   }
 
   Future<void> _onCompleteUpload(
@@ -889,7 +889,7 @@ final class PronunciationPracticeBloc
       return;
     }
     emit(
-      state.copyWith(
+      state.copyWithCleared(
         status: PronunciationPracticeStatus.assessmentSuccess,
         assessmentResult: assessmentResult,
         uploadProgress: 1,
@@ -1018,32 +1018,6 @@ final class PronunciationPracticeBloc
   }
 
   bool get _isClosingOrClosed => _isClosing || isClosed;
-}
-
-final class _UpdateRecordingDuration extends PronunciationPracticeEvent {
-  const _UpdateRecordingDuration(this.duration);
-
-  final Duration duration;
-}
-
-final class _UpdateAmplitude extends PronunciationPracticeEvent {
-  const _UpdateAmplitude(this.amplitude);
-
-  final double amplitude;
-}
-
-final class _UpdateUploadProgress extends PronunciationPracticeEvent {
-  const _UpdateUploadProgress(this.operationVersion, this.progress);
-
-  final int operationVersion;
-  final double progress;
-}
-
-final class _CompleteUpload extends PronunciationPracticeEvent {
-  const _CompleteUpload(this.operationVersion, this.result);
-
-  final int operationVersion;
-  final Result<AssessmentResult> result;
 }
 
 String _defaultIdempotencyKey() {

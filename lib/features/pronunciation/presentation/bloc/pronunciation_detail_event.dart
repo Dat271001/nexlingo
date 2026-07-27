@@ -1,9 +1,9 @@
-sealed class PronunciationDetailEvent {
-  const PronunciationDetailEvent();
-}
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-final class PronunciationDetailRequested extends PronunciationDetailEvent {
-  const PronunciationDetailRequested(this.attemptId);
+part 'pronunciation_detail_event.freezed.dart';
 
-  final String attemptId;
+@freezed
+sealed class PronunciationDetailEvent with _$PronunciationDetailEvent {
+  const factory PronunciationDetailEvent.requested(String attemptId) =
+      PronunciationDetailRequested;
 }
