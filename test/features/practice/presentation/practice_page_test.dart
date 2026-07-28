@@ -33,9 +33,10 @@ void main() {
       ),
     );
 
-    expect(find.text('Pronunciation Practice'), findsOneWidget);
+    expect(find.text('Luyện theo câu'), findsOneWidget);
+    expect(find.text('Luyện theo hội thoại'), findsOneWidget);
 
-    await tester.tap(find.text('Pronunciation Practice'));
+    await tester.tap(find.text('Luyện theo câu'));
     await tester.pumpAndSettle();
 
     expect(find.text('Pronunciation destination'), findsOneWidget);

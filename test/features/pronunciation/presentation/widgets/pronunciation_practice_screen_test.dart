@@ -11,6 +11,7 @@ import 'package:nexlingo/features/pronunciation/domain/entities/assessment_proba
 import 'package:nexlingo/features/pronunciation/domain/entities/assessment_result.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_practice_target.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_practice_bloc.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_practice_state.dart';
@@ -41,6 +42,7 @@ void main() {
       PronunciationPracticeState(
         status: PronunciationPracticeStatus.assessmentSuccess,
         exercise: testExercise,
+        practiceTarget: testPracticeTarget,
         assessmentResult: assessmentResult,
       ),
     );
@@ -64,11 +66,12 @@ void main() {
     await _pumpUntilReady(tester, fixture.bloc);
     _emitState(
       fixture.bloc,
-      const PronunciationPracticeState(
+      PronunciationPracticeState(
         status: PronunciationPracticeStatus.recoverableError,
         exercise: testExercise,
+        practiceTarget: testPracticeTarget,
         recordedAudio: testRecordedAudio,
-        failure: AppFailure(
+        failure: const AppFailure(
           code: AppErrorCode.timeout,
           message: 'The assessment timed out.',
         ),
@@ -93,9 +96,10 @@ void main() {
     await _pumpUntilReady(tester, fixture.bloc);
     _emitState(
       fixture.bloc,
-      const PronunciationPracticeState(
+      PronunciationPracticeState(
         status: PronunciationPracticeStatus.uploading,
         exercise: testExercise,
+        practiceTarget: testPracticeTarget,
         recordedAudio: testRecordedAudio,
         uploadProgress: 0.42,
         uploadCanBeCancelled: true,
@@ -123,9 +127,10 @@ void main() {
     await _pumpUntilReady(tester, fixture.bloc);
     _emitState(
       fixture.bloc,
-      const PronunciationPracticeState(
+      PronunciationPracticeState(
         status: PronunciationPracticeStatus.uploading,
         exercise: testExercise,
+        practiceTarget: testPracticeTarget,
         recordedAudio: testRecordedAudio,
         uploadProgress: 0.42,
       ),
@@ -152,9 +157,10 @@ void main() {
     await _pumpUntilReady(tester, fixture.bloc);
     _emitState(
       fixture.bloc,
-      const PronunciationPracticeState(
+      PronunciationPracticeState(
         status: PronunciationPracticeStatus.uploading,
         exercise: testExercise,
+        practiceTarget: testPracticeTarget,
         recordedAudio: testRecordedAudio,
         uploadProgress: 0.42,
         uploadCanBeCancelled: true,
@@ -163,18 +169,20 @@ void main() {
     await tester.pump();
     _emitState(
       fixture.bloc,
-      const PronunciationPracticeState(
+      PronunciationPracticeState(
         status: PronunciationPracticeStatus.uploadCancelling,
         exercise: testExercise,
+        practiceTarget: testPracticeTarget,
         recordedAudio: testRecordedAudio,
       ),
     );
     await tester.pump();
     _emitState(
       fixture.bloc,
-      const PronunciationPracticeState(
+      PronunciationPracticeState(
         status: PronunciationPracticeStatus.recorded,
         exercise: testExercise,
+        practiceTarget: testPracticeTarget,
         recordedAudio: testRecordedAudio,
       ),
     );
@@ -232,6 +240,9 @@ final AssessmentResult assessmentResult = AssessmentResult(
   ),
   createdAt: DateTime.utc(2026, 7, 15),
 );
+
+final PronunciationPracticeTarget testPracticeTarget =
+    PronunciationPracticeTarget.sentence(testExercise);
 
 const RecordedAudio testRecordedAudio = RecordedAudio(
   filePath: 'test-recording.wav',
