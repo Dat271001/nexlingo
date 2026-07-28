@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/di/injection.dart';
+import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
-import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_exercise.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_practice_context.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_practice_target.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_practice_bloc.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_practice_event.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_practice_state.dart';
@@ -16,24 +18,48 @@ import 'package:nexlingo/shared/widgets/app_error_state.dart';
 import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
 
 final class PronunciationPracticeScreen extends StatelessWidget {
-  const PronunciationPracticeScreen({required this.exerciseId, super.key});
+  const PronunciationPracticeScreen({required this.exerciseId, super.key})
+    : dialogueId = null,
+      turnId = null;
 
-  final String exerciseId;
+  const PronunciationPracticeScreen.dialogueTurn({
+    required this.dialogueId,
+    required this.turnId,
+    super.key,
+  }) : exerciseId = null;
+
+  final String? exerciseId;
+  final String? dialogueId;
+  final String? turnId;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider<PronunciationPracticeBloc>(
-      create: (_) =>
-          getIt<PronunciationPracticeBloc>()..add(LoadExercise(exerciseId)),
-      child: _PracticeScreenContent(exerciseId: exerciseId),
+      create: (_) {
+        final bloc = getIt<PronunciationPracticeBloc>();
+        final dialogueId = this.dialogueId;
+        final turnId = this.turnId;
+        if (dialogueId != null && turnId != null) {
+          return bloc
+            ..add(LoadDialogueTurn(dialogueId: dialogueId, turnId: turnId));
+        }
+        return bloc..add(LoadExercise(exerciseId ?? ''));
+      },
+      child: _PracticeScreenContent(
+        exerciseId: exerciseId,
+        dialogueId: dialogueId,
+        turnId: turnId,
+      ),
     );
   }
 }
 
 final class _PracticeScreenContent extends StatelessWidget {
-  const _PracticeScreenContent({required this.exerciseId});
+  const _PracticeScreenContent({this.exerciseId, this.dialogueId, this.turnId});
 
-  final String exerciseId;
+  final String? exerciseId;
+  final String? dialogueId;
+  final String? turnId;
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +82,12 @@ final class _PracticeScreenContent extends StatelessWidget {
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 760),
-                child: _PracticeBody(exerciseId: exerciseId, state: state),
+                child: _PracticeBody(
+                  exerciseId: exerciseId,
+                  dialogueId: dialogueId,
+                  turnId: turnId,
+                  state: state,
+                ),
               ),
             ),
           );
@@ -67,9 +98,16 @@ final class _PracticeScreenContent extends StatelessWidget {
 }
 
 final class _PracticeBody extends StatelessWidget {
-  const _PracticeBody({required this.exerciseId, required this.state});
+  const _PracticeBody({
+    required this.state,
+    this.exerciseId,
+    this.dialogueId,
+    this.turnId,
+  });
 
-  final String exerciseId;
+  final String? exerciseId;
+  final String? dialogueId;
+  final String? turnId;
   final PronunciationPracticeState state;
 
   @override
@@ -80,15 +118,13 @@ final class _PracticeBody extends StatelessWidget {
       return AppLoadingIndicator(label: l10n.loadingExercise);
     }
 
-    final exercise = state.exercise;
-    if (exercise == null) {
+    final target = state.practiceTarget;
+    if (target == null) {
       final failure = state.failure;
       return AppErrorState(
         title: l10n.errorUnexpected,
         message: failure?.message ?? l10n.errorUnexpected,
-        onRetry: () => context.read<PronunciationPracticeBloc>().add(
-          LoadExercise(exerciseId),
-        ),
+        onRetry: () => _reload(context),
         retryLabel: l10n.tryAgain,
       );
     }
@@ -96,8 +132,8 @@ final class _PracticeBody extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: <Widget>[
-        _TargetSentencePanel(exercise: exercise),
-        if (exercise.referenceAudioUrl != null) ...<Widget>[
+        _TargetSentencePanel(target: target),
+        if (target.referenceAudioUrl != null) ...<Widget>[
           const SizedBox(height: AppSpacing.md),
           _ReferenceAudioPanel(state: state),
         ],
@@ -106,12 +142,21 @@ final class _PracticeBody extends StatelessWidget {
       ],
     );
   }
+
+  void _reload(BuildContext context) {
+    final bloc = context.read<PronunciationPracticeBloc>();
+    if (dialogueId != null && turnId != null) {
+      bloc.add(LoadDialogueTurn(dialogueId: dialogueId!, turnId: turnId!));
+      return;
+    }
+    bloc.add(LoadExercise(exerciseId ?? ''));
+  }
 }
 
 final class _TargetSentencePanel extends StatelessWidget {
-  const _TargetSentencePanel({required this.exercise});
+  const _TargetSentencePanel({required this.target});
 
-  final PronunciationExercise exercise;
+  final PronunciationPracticeTarget target;
 
   @override
   Widget build(BuildContext context) {
@@ -124,14 +169,25 @@ final class _TargetSentencePanel extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Text(
-              context.l10n.targetSentence,
+              target.isDialogueTurn
+                  ? 'Lượt hội thoại'
+                  : context.l10n.targetSentence,
               style: theme.textTheme.labelLarge?.copyWith(
                 color: theme.colorScheme.primary,
               ),
             ),
+            if (target.isDialogueTurn) ...<Widget>[
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                '${target.dialogueTitle} · Lượt ${target.turnOrder}/${target.totalTurnCount} · ${target.speakerDisplayName}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
             const SizedBox(height: AppSpacing.sm),
-            Text(exercise.targetText, style: theme.textTheme.headlineSmall),
-            if (exercise.translation case final translation?) ...<Widget>[
+            Text(target.targetText, style: theme.textTheme.headlineSmall),
+            if (target.translation case final translation?) ...<Widget>[
               const SizedBox(height: AppSpacing.md),
               Text(
                 translation,
@@ -378,24 +434,58 @@ final class _AssessmentSuccess extends StatelessWidget {
           children: <Widget>[
             OutlinedButton.icon(
               onPressed: () => context.read<PronunciationPracticeBloc>().add(
-                LoadExercise(state.exercise!.id),
+                state.practiceTarget?.isDialogueTurn ?? false
+                    ? LoadDialogueTurn(
+                        dialogueId: state.practiceTarget!.dialogueId!,
+                        turnId: state.practiceTarget!.turnId!,
+                      )
+                    : LoadExercise(state.exercise!.id),
               ),
               icon: const Icon(Icons.replay),
               label: Text(context.l10n.retryExercise),
             ),
             FilledButton.icon(
               onPressed: () {
+                final practiceContext = result.practiceContext;
+                if (practiceContext?.nextTurnId != null &&
+                    practiceContext?.dialogueId != null) {
+                  context.pushReplacement(
+                    AppRoutes.pronunciationDialogueTurnPractice(
+                      practiceContext!.dialogueId!,
+                      practiceContext.nextTurnId!,
+                    ),
+                  );
+                  return;
+                }
+                if (practiceContext?.dialogueId != null) {
+                  context.go(
+                    AppRoutes.pronunciationDialogueDetail(
+                      practiceContext!.dialogueId!,
+                    ),
+                  );
+                  return;
+                }
                 if (context.canPop()) {
                   context.pop();
                 }
               },
               icon: const Icon(Icons.arrow_forward),
-              label: Text(context.l10n.continueToNext),
+              label: Text(_continueLabel(result.practiceContext)),
             ),
           ],
         ),
       ],
     );
+  }
+
+  String _continueLabel(PronunciationPracticeContext? practiceContext) {
+    if (practiceContext?.nextTurnId != null) {
+      return 'Câu tiếp theo';
+    }
+    if (practiceContext?.isDialogueTurn ?? false) {
+      return 'Quay lại hội thoại';
+    }
+    return 'Tiếp tục';
   }
 }
 
@@ -415,7 +505,19 @@ final class _RecoverableFailure extends StatelessWidget {
       return AppErrorState(
         title: l10n.errorUnexpected,
         message: failure?.message ?? l10n.errorUnexpected,
-        onRetry: () => bloc.add(LoadExercise(state.exercise!.id)),
+        onRetry: () {
+          final target = state.practiceTarget;
+          if (target != null && target.isDialogueTurn) {
+            bloc.add(
+              LoadDialogueTurn(
+                dialogueId: target.dialogueId!,
+                turnId: target.turnId!,
+              ),
+            );
+            return;
+          }
+          bloc.add(LoadExercise(state.exercise!.id));
+        },
         retryLabel: l10n.tryAgain,
       );
     }

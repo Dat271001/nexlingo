@@ -4,6 +4,7 @@ import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/assessment_result.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_detailed_feedback.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_practice_context.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/content_match_banner.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/pronunciation_detailed_feedback_section.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/pronunciation_score_card.dart';
@@ -33,6 +34,10 @@ final class AssessmentResultCard extends StatelessWidget {
           children: <Widget>[
             Text(l10n.assessmentResultTitle, style: theme.textTheme.titleLarge),
             const SizedBox(height: AppSpacing.md),
+            if (result.practiceContext case final context?) ...<Widget>[
+              _DialogueContextCard(context: context),
+              const SizedBox(height: AppSpacing.md),
+            ],
             _TargetSentenceCard(targetText: result.targetText),
             const SizedBox(height: AppSpacing.md),
             PronunciationScoreCard(
@@ -85,6 +90,38 @@ final class AssessmentResultCard extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+final class _DialogueContextCard extends StatelessWidget {
+  const _DialogueContextCard({required this.context});
+
+  final PronunciationPracticeContext context;
+
+  @override
+  Widget build(BuildContext buildContext) {
+    final theme = Theme.of(buildContext);
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.primaryContainer.withValues(alpha: 0.32),
+        borderRadius: BorderRadius.circular(AppRadius.large),
+      ),
+      child: Row(
+        children: <Widget>[
+          const Icon(Icons.forum_rounded),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              '${context.dialogueTitle ?? 'Hội thoại'} · Lượt ${context.turnOrder ?? '-'} · ${context.speakerDisplayName ?? ''}',
+              style: theme.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

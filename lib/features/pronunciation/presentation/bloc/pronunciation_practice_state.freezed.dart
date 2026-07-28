@@ -14,7 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$PronunciationPracticeState {
 
- PronunciationPracticeStatus get status; PronunciationExercise? get exercise; RecordedAudio? get recordedAudio; AssessmentResult? get assessmentResult; Duration? get recordingDuration; double? get amplitude; double? get uploadProgress; AppFailure? get failure; MicrophonePermissionStatus? get permissionStatus; PronunciationSubmissionSession? get submissionSession; PronunciationFailureDetails? get failureDetails; bool get uploadCanBeCancelled; int get operationVersion;
+ PronunciationPracticeStatus get status; PronunciationExercise? get exercise; PronunciationPracticeTarget? get practiceTarget; RecordedAudio? get recordedAudio; AssessmentResult? get assessmentResult; Duration? get recordingDuration; double? get amplitude; double? get uploadProgress; AppFailure? get failure; MicrophonePermissionStatus? get permissionStatus; PronunciationSubmissionSession? get submissionSession; PronunciationFailureDetails? get failureDetails; bool get uploadCanBeCancelled; int get operationVersion;
 /// Create a copy of PronunciationPracticeState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,16 +25,16 @@ $PronunciationPracticeStateCopyWith<PronunciationPracticeState> get copyWith => 
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PronunciationPracticeState&&(identical(other.status, status) || other.status == status)&&(identical(other.exercise, exercise) || other.exercise == exercise)&&(identical(other.recordedAudio, recordedAudio) || other.recordedAudio == recordedAudio)&&(identical(other.assessmentResult, assessmentResult) || other.assessmentResult == assessmentResult)&&(identical(other.recordingDuration, recordingDuration) || other.recordingDuration == recordingDuration)&&(identical(other.amplitude, amplitude) || other.amplitude == amplitude)&&(identical(other.uploadProgress, uploadProgress) || other.uploadProgress == uploadProgress)&&(identical(other.failure, failure) || other.failure == failure)&&(identical(other.permissionStatus, permissionStatus) || other.permissionStatus == permissionStatus)&&(identical(other.submissionSession, submissionSession) || other.submissionSession == submissionSession)&&(identical(other.failureDetails, failureDetails) || other.failureDetails == failureDetails)&&(identical(other.uploadCanBeCancelled, uploadCanBeCancelled) || other.uploadCanBeCancelled == uploadCanBeCancelled)&&(identical(other.operationVersion, operationVersion) || other.operationVersion == operationVersion));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PronunciationPracticeState&&(identical(other.status, status) || other.status == status)&&(identical(other.exercise, exercise) || other.exercise == exercise)&&(identical(other.practiceTarget, practiceTarget) || other.practiceTarget == practiceTarget)&&(identical(other.recordedAudio, recordedAudio) || other.recordedAudio == recordedAudio)&&(identical(other.assessmentResult, assessmentResult) || other.assessmentResult == assessmentResult)&&(identical(other.recordingDuration, recordingDuration) || other.recordingDuration == recordingDuration)&&(identical(other.amplitude, amplitude) || other.amplitude == amplitude)&&(identical(other.uploadProgress, uploadProgress) || other.uploadProgress == uploadProgress)&&(identical(other.failure, failure) || other.failure == failure)&&(identical(other.permissionStatus, permissionStatus) || other.permissionStatus == permissionStatus)&&(identical(other.submissionSession, submissionSession) || other.submissionSession == submissionSession)&&(identical(other.failureDetails, failureDetails) || other.failureDetails == failureDetails)&&(identical(other.uploadCanBeCancelled, uploadCanBeCancelled) || other.uploadCanBeCancelled == uploadCanBeCancelled)&&(identical(other.operationVersion, operationVersion) || other.operationVersion == operationVersion));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,status,exercise,recordedAudio,assessmentResult,recordingDuration,amplitude,uploadProgress,failure,permissionStatus,submissionSession,failureDetails,uploadCanBeCancelled,operationVersion);
+int get hashCode => Object.hash(runtimeType,status,exercise,practiceTarget,recordedAudio,assessmentResult,recordingDuration,amplitude,uploadProgress,failure,permissionStatus,submissionSession,failureDetails,uploadCanBeCancelled,operationVersion);
 
 @override
 String toString() {
-  return 'PronunciationPracticeState(status: $status, exercise: $exercise, recordedAudio: $recordedAudio, assessmentResult: $assessmentResult, recordingDuration: $recordingDuration, amplitude: $amplitude, uploadProgress: $uploadProgress, failure: $failure, permissionStatus: $permissionStatus, submissionSession: $submissionSession, failureDetails: $failureDetails, uploadCanBeCancelled: $uploadCanBeCancelled, operationVersion: $operationVersion)';
+  return 'PronunciationPracticeState(status: $status, exercise: $exercise, practiceTarget: $practiceTarget, recordedAudio: $recordedAudio, assessmentResult: $assessmentResult, recordingDuration: $recordingDuration, amplitude: $amplitude, uploadProgress: $uploadProgress, failure: $failure, permissionStatus: $permissionStatus, submissionSession: $submissionSession, failureDetails: $failureDetails, uploadCanBeCancelled: $uploadCanBeCancelled, operationVersion: $operationVersion)';
 }
 
 
@@ -45,7 +45,7 @@ abstract mixin class $PronunciationPracticeStateCopyWith<$Res>  {
   factory $PronunciationPracticeStateCopyWith(PronunciationPracticeState value, $Res Function(PronunciationPracticeState) _then) = _$PronunciationPracticeStateCopyWithImpl;
 @useResult
 $Res call({
- PronunciationPracticeStatus status, PronunciationExercise? exercise, RecordedAudio? recordedAudio, AssessmentResult? assessmentResult, Duration? recordingDuration, double? amplitude, double? uploadProgress, AppFailure? failure, MicrophonePermissionStatus? permissionStatus, PronunciationSubmissionSession? submissionSession, PronunciationFailureDetails? failureDetails, bool uploadCanBeCancelled, int operationVersion
+ PronunciationPracticeStatus status, PronunciationExercise? exercise, PronunciationPracticeTarget? practiceTarget, RecordedAudio? recordedAudio, AssessmentResult? assessmentResult, Duration? recordingDuration, double? amplitude, double? uploadProgress, AppFailure? failure, MicrophonePermissionStatus? permissionStatus, PronunciationSubmissionSession? submissionSession, PronunciationFailureDetails? failureDetails, bool uploadCanBeCancelled, int operationVersion
 });
 
 
@@ -62,11 +62,12 @@ class _$PronunciationPracticeStateCopyWithImpl<$Res>
 
 /// Create a copy of PronunciationPracticeState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? status = null,Object? exercise = freezed,Object? recordedAudio = freezed,Object? assessmentResult = freezed,Object? recordingDuration = freezed,Object? amplitude = freezed,Object? uploadProgress = freezed,Object? failure = freezed,Object? permissionStatus = freezed,Object? submissionSession = freezed,Object? failureDetails = freezed,Object? uploadCanBeCancelled = null,Object? operationVersion = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? status = null,Object? exercise = freezed,Object? practiceTarget = freezed,Object? recordedAudio = freezed,Object? assessmentResult = freezed,Object? recordingDuration = freezed,Object? amplitude = freezed,Object? uploadProgress = freezed,Object? failure = freezed,Object? permissionStatus = freezed,Object? submissionSession = freezed,Object? failureDetails = freezed,Object? uploadCanBeCancelled = null,Object? operationVersion = null,}) {
   return _then(_self.copyWith(
 status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as PronunciationPracticeStatus,exercise: freezed == exercise ? _self.exercise : exercise // ignore: cast_nullable_to_non_nullable
-as PronunciationExercise?,recordedAudio: freezed == recordedAudio ? _self.recordedAudio : recordedAudio // ignore: cast_nullable_to_non_nullable
+as PronunciationExercise?,practiceTarget: freezed == practiceTarget ? _self.practiceTarget : practiceTarget // ignore: cast_nullable_to_non_nullable
+as PronunciationPracticeTarget?,recordedAudio: freezed == recordedAudio ? _self.recordedAudio : recordedAudio // ignore: cast_nullable_to_non_nullable
 as RecordedAudio?,assessmentResult: freezed == assessmentResult ? _self.assessmentResult : assessmentResult // ignore: cast_nullable_to_non_nullable
 as AssessmentResult?,recordingDuration: freezed == recordingDuration ? _self.recordingDuration : recordingDuration // ignore: cast_nullable_to_non_nullable
 as Duration?,amplitude: freezed == amplitude ? _self.amplitude : amplitude // ignore: cast_nullable_to_non_nullable
@@ -162,10 +163,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( PronunciationPracticeStatus status,  PronunciationExercise? exercise,  RecordedAudio? recordedAudio,  AssessmentResult? assessmentResult,  Duration? recordingDuration,  double? amplitude,  double? uploadProgress,  AppFailure? failure,  MicrophonePermissionStatus? permissionStatus,  PronunciationSubmissionSession? submissionSession,  PronunciationFailureDetails? failureDetails,  bool uploadCanBeCancelled,  int operationVersion)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( PronunciationPracticeStatus status,  PronunciationExercise? exercise,  PronunciationPracticeTarget? practiceTarget,  RecordedAudio? recordedAudio,  AssessmentResult? assessmentResult,  Duration? recordingDuration,  double? amplitude,  double? uploadProgress,  AppFailure? failure,  MicrophonePermissionStatus? permissionStatus,  PronunciationSubmissionSession? submissionSession,  PronunciationFailureDetails? failureDetails,  bool uploadCanBeCancelled,  int operationVersion)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PronunciationPracticeState() when $default != null:
-return $default(_that.status,_that.exercise,_that.recordedAudio,_that.assessmentResult,_that.recordingDuration,_that.amplitude,_that.uploadProgress,_that.failure,_that.permissionStatus,_that.submissionSession,_that.failureDetails,_that.uploadCanBeCancelled,_that.operationVersion);case _:
+return $default(_that.status,_that.exercise,_that.practiceTarget,_that.recordedAudio,_that.assessmentResult,_that.recordingDuration,_that.amplitude,_that.uploadProgress,_that.failure,_that.permissionStatus,_that.submissionSession,_that.failureDetails,_that.uploadCanBeCancelled,_that.operationVersion);case _:
   return orElse();
 
 }
@@ -183,10 +184,10 @@ return $default(_that.status,_that.exercise,_that.recordedAudio,_that.assessment
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( PronunciationPracticeStatus status,  PronunciationExercise? exercise,  RecordedAudio? recordedAudio,  AssessmentResult? assessmentResult,  Duration? recordingDuration,  double? amplitude,  double? uploadProgress,  AppFailure? failure,  MicrophonePermissionStatus? permissionStatus,  PronunciationSubmissionSession? submissionSession,  PronunciationFailureDetails? failureDetails,  bool uploadCanBeCancelled,  int operationVersion)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( PronunciationPracticeStatus status,  PronunciationExercise? exercise,  PronunciationPracticeTarget? practiceTarget,  RecordedAudio? recordedAudio,  AssessmentResult? assessmentResult,  Duration? recordingDuration,  double? amplitude,  double? uploadProgress,  AppFailure? failure,  MicrophonePermissionStatus? permissionStatus,  PronunciationSubmissionSession? submissionSession,  PronunciationFailureDetails? failureDetails,  bool uploadCanBeCancelled,  int operationVersion)  $default,) {final _that = this;
 switch (_that) {
 case _PronunciationPracticeState():
-return $default(_that.status,_that.exercise,_that.recordedAudio,_that.assessmentResult,_that.recordingDuration,_that.amplitude,_that.uploadProgress,_that.failure,_that.permissionStatus,_that.submissionSession,_that.failureDetails,_that.uploadCanBeCancelled,_that.operationVersion);case _:
+return $default(_that.status,_that.exercise,_that.practiceTarget,_that.recordedAudio,_that.assessmentResult,_that.recordingDuration,_that.amplitude,_that.uploadProgress,_that.failure,_that.permissionStatus,_that.submissionSession,_that.failureDetails,_that.uploadCanBeCancelled,_that.operationVersion);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -203,10 +204,10 @@ return $default(_that.status,_that.exercise,_that.recordedAudio,_that.assessment
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( PronunciationPracticeStatus status,  PronunciationExercise? exercise,  RecordedAudio? recordedAudio,  AssessmentResult? assessmentResult,  Duration? recordingDuration,  double? amplitude,  double? uploadProgress,  AppFailure? failure,  MicrophonePermissionStatus? permissionStatus,  PronunciationSubmissionSession? submissionSession,  PronunciationFailureDetails? failureDetails,  bool uploadCanBeCancelled,  int operationVersion)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( PronunciationPracticeStatus status,  PronunciationExercise? exercise,  PronunciationPracticeTarget? practiceTarget,  RecordedAudio? recordedAudio,  AssessmentResult? assessmentResult,  Duration? recordingDuration,  double? amplitude,  double? uploadProgress,  AppFailure? failure,  MicrophonePermissionStatus? permissionStatus,  PronunciationSubmissionSession? submissionSession,  PronunciationFailureDetails? failureDetails,  bool uploadCanBeCancelled,  int operationVersion)?  $default,) {final _that = this;
 switch (_that) {
 case _PronunciationPracticeState() when $default != null:
-return $default(_that.status,_that.exercise,_that.recordedAudio,_that.assessmentResult,_that.recordingDuration,_that.amplitude,_that.uploadProgress,_that.failure,_that.permissionStatus,_that.submissionSession,_that.failureDetails,_that.uploadCanBeCancelled,_that.operationVersion);case _:
+return $default(_that.status,_that.exercise,_that.practiceTarget,_that.recordedAudio,_that.assessmentResult,_that.recordingDuration,_that.amplitude,_that.uploadProgress,_that.failure,_that.permissionStatus,_that.submissionSession,_that.failureDetails,_that.uploadCanBeCancelled,_that.operationVersion);case _:
   return null;
 
 }
@@ -218,11 +219,12 @@ return $default(_that.status,_that.exercise,_that.recordedAudio,_that.assessment
 
 
 class _PronunciationPracticeState extends PronunciationPracticeState {
-  const _PronunciationPracticeState({this.status = PronunciationPracticeStatus.initial, this.exercise, this.recordedAudio, this.assessmentResult, this.recordingDuration, this.amplitude, this.uploadProgress, this.failure, this.permissionStatus, this.submissionSession, this.failureDetails, this.uploadCanBeCancelled = false, this.operationVersion = 0}): super._();
+  const _PronunciationPracticeState({this.status = PronunciationPracticeStatus.initial, this.exercise, this.practiceTarget, this.recordedAudio, this.assessmentResult, this.recordingDuration, this.amplitude, this.uploadProgress, this.failure, this.permissionStatus, this.submissionSession, this.failureDetails, this.uploadCanBeCancelled = false, this.operationVersion = 0}): super._();
   
 
 @override@JsonKey() final  PronunciationPracticeStatus status;
 @override final  PronunciationExercise? exercise;
+@override final  PronunciationPracticeTarget? practiceTarget;
 @override final  RecordedAudio? recordedAudio;
 @override final  AssessmentResult? assessmentResult;
 @override final  Duration? recordingDuration;
@@ -245,16 +247,16 @@ _$PronunciationPracticeStateCopyWith<_PronunciationPracticeState> get copyWith =
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PronunciationPracticeState&&(identical(other.status, status) || other.status == status)&&(identical(other.exercise, exercise) || other.exercise == exercise)&&(identical(other.recordedAudio, recordedAudio) || other.recordedAudio == recordedAudio)&&(identical(other.assessmentResult, assessmentResult) || other.assessmentResult == assessmentResult)&&(identical(other.recordingDuration, recordingDuration) || other.recordingDuration == recordingDuration)&&(identical(other.amplitude, amplitude) || other.amplitude == amplitude)&&(identical(other.uploadProgress, uploadProgress) || other.uploadProgress == uploadProgress)&&(identical(other.failure, failure) || other.failure == failure)&&(identical(other.permissionStatus, permissionStatus) || other.permissionStatus == permissionStatus)&&(identical(other.submissionSession, submissionSession) || other.submissionSession == submissionSession)&&(identical(other.failureDetails, failureDetails) || other.failureDetails == failureDetails)&&(identical(other.uploadCanBeCancelled, uploadCanBeCancelled) || other.uploadCanBeCancelled == uploadCanBeCancelled)&&(identical(other.operationVersion, operationVersion) || other.operationVersion == operationVersion));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PronunciationPracticeState&&(identical(other.status, status) || other.status == status)&&(identical(other.exercise, exercise) || other.exercise == exercise)&&(identical(other.practiceTarget, practiceTarget) || other.practiceTarget == practiceTarget)&&(identical(other.recordedAudio, recordedAudio) || other.recordedAudio == recordedAudio)&&(identical(other.assessmentResult, assessmentResult) || other.assessmentResult == assessmentResult)&&(identical(other.recordingDuration, recordingDuration) || other.recordingDuration == recordingDuration)&&(identical(other.amplitude, amplitude) || other.amplitude == amplitude)&&(identical(other.uploadProgress, uploadProgress) || other.uploadProgress == uploadProgress)&&(identical(other.failure, failure) || other.failure == failure)&&(identical(other.permissionStatus, permissionStatus) || other.permissionStatus == permissionStatus)&&(identical(other.submissionSession, submissionSession) || other.submissionSession == submissionSession)&&(identical(other.failureDetails, failureDetails) || other.failureDetails == failureDetails)&&(identical(other.uploadCanBeCancelled, uploadCanBeCancelled) || other.uploadCanBeCancelled == uploadCanBeCancelled)&&(identical(other.operationVersion, operationVersion) || other.operationVersion == operationVersion));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,status,exercise,recordedAudio,assessmentResult,recordingDuration,amplitude,uploadProgress,failure,permissionStatus,submissionSession,failureDetails,uploadCanBeCancelled,operationVersion);
+int get hashCode => Object.hash(runtimeType,status,exercise,practiceTarget,recordedAudio,assessmentResult,recordingDuration,amplitude,uploadProgress,failure,permissionStatus,submissionSession,failureDetails,uploadCanBeCancelled,operationVersion);
 
 @override
 String toString() {
-  return 'PronunciationPracticeState(status: $status, exercise: $exercise, recordedAudio: $recordedAudio, assessmentResult: $assessmentResult, recordingDuration: $recordingDuration, amplitude: $amplitude, uploadProgress: $uploadProgress, failure: $failure, permissionStatus: $permissionStatus, submissionSession: $submissionSession, failureDetails: $failureDetails, uploadCanBeCancelled: $uploadCanBeCancelled, operationVersion: $operationVersion)';
+  return 'PronunciationPracticeState(status: $status, exercise: $exercise, practiceTarget: $practiceTarget, recordedAudio: $recordedAudio, assessmentResult: $assessmentResult, recordingDuration: $recordingDuration, amplitude: $amplitude, uploadProgress: $uploadProgress, failure: $failure, permissionStatus: $permissionStatus, submissionSession: $submissionSession, failureDetails: $failureDetails, uploadCanBeCancelled: $uploadCanBeCancelled, operationVersion: $operationVersion)';
 }
 
 
@@ -265,7 +267,7 @@ abstract mixin class _$PronunciationPracticeStateCopyWith<$Res> implements $Pron
   factory _$PronunciationPracticeStateCopyWith(_PronunciationPracticeState value, $Res Function(_PronunciationPracticeState) _then) = __$PronunciationPracticeStateCopyWithImpl;
 @override @useResult
 $Res call({
- PronunciationPracticeStatus status, PronunciationExercise? exercise, RecordedAudio? recordedAudio, AssessmentResult? assessmentResult, Duration? recordingDuration, double? amplitude, double? uploadProgress, AppFailure? failure, MicrophonePermissionStatus? permissionStatus, PronunciationSubmissionSession? submissionSession, PronunciationFailureDetails? failureDetails, bool uploadCanBeCancelled, int operationVersion
+ PronunciationPracticeStatus status, PronunciationExercise? exercise, PronunciationPracticeTarget? practiceTarget, RecordedAudio? recordedAudio, AssessmentResult? assessmentResult, Duration? recordingDuration, double? amplitude, double? uploadProgress, AppFailure? failure, MicrophonePermissionStatus? permissionStatus, PronunciationSubmissionSession? submissionSession, PronunciationFailureDetails? failureDetails, bool uploadCanBeCancelled, int operationVersion
 });
 
 
@@ -282,11 +284,12 @@ class __$PronunciationPracticeStateCopyWithImpl<$Res>
 
 /// Create a copy of PronunciationPracticeState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? status = null,Object? exercise = freezed,Object? recordedAudio = freezed,Object? assessmentResult = freezed,Object? recordingDuration = freezed,Object? amplitude = freezed,Object? uploadProgress = freezed,Object? failure = freezed,Object? permissionStatus = freezed,Object? submissionSession = freezed,Object? failureDetails = freezed,Object? uploadCanBeCancelled = null,Object? operationVersion = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? status = null,Object? exercise = freezed,Object? practiceTarget = freezed,Object? recordedAudio = freezed,Object? assessmentResult = freezed,Object? recordingDuration = freezed,Object? amplitude = freezed,Object? uploadProgress = freezed,Object? failure = freezed,Object? permissionStatus = freezed,Object? submissionSession = freezed,Object? failureDetails = freezed,Object? uploadCanBeCancelled = null,Object? operationVersion = null,}) {
   return _then(_PronunciationPracticeState(
 status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as PronunciationPracticeStatus,exercise: freezed == exercise ? _self.exercise : exercise // ignore: cast_nullable_to_non_nullable
-as PronunciationExercise?,recordedAudio: freezed == recordedAudio ? _self.recordedAudio : recordedAudio // ignore: cast_nullable_to_non_nullable
+as PronunciationExercise?,practiceTarget: freezed == practiceTarget ? _self.practiceTarget : practiceTarget // ignore: cast_nullable_to_non_nullable
+as PronunciationPracticeTarget?,recordedAudio: freezed == recordedAudio ? _self.recordedAudio : recordedAudio // ignore: cast_nullable_to_non_nullable
 as RecordedAudio?,assessmentResult: freezed == assessmentResult ? _self.assessmentResult : assessmentResult // ignore: cast_nullable_to_non_nullable
 as AssessmentResult?,recordingDuration: freezed == recordingDuration ? _self.recordingDuration : recordingDuration // ignore: cast_nullable_to_non_nullable
 as Duration?,amplitude: freezed == amplitude ? _self.amplitude : amplitude // ignore: cast_nullable_to_non_nullable

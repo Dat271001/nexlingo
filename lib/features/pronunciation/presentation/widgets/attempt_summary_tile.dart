@@ -92,6 +92,28 @@ final class AttemptSummaryTile extends StatelessWidget {
                         runSpacing: AppSpacing.xs,
                         children: <Widget>[
                           _InfoChip(
+                            label: attempt.practiceMode == 'DIALOGUE_TURN'
+                                ? 'Luyện hội thoại'
+                                : 'Luyện câu',
+                            color: AppColors.primary,
+                            icon: attempt.practiceMode == 'DIALOGUE_TURN'
+                                ? Icons.forum_rounded
+                                : Icons.short_text_rounded,
+                          ),
+                          if (attempt.dialogue case final dialogue?)
+                            _InfoChip(
+                              label: dialogue.title,
+                              color: AppColors.primaryDark,
+                              icon: Icons.chat_bubble_outline_rounded,
+                            ),
+                          if (attempt.dialogueTurn case final turn?)
+                            _InfoChip(
+                              label:
+                                  'Lượt ${turn.orderIndex} · ${turn.speakerDisplayName}',
+                              color: AppColors.ink500,
+                              icon: Icons.person_outline_rounded,
+                            ),
+                          _InfoChip(
                             label: _statusLabel(context, attempt.status),
                             color: statusColor,
                             icon: _statusIcon(attempt.status),

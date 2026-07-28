@@ -17,6 +17,8 @@ import 'package:nexlingo/features/onboarding/presentation/onboarding_page.dart';
 import 'package:nexlingo/features/practice/presentation/practice_page.dart';
 import 'package:nexlingo/features/profile/presentation/profile_page.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_attempt_detail_screen.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_dialogue_detail_screen.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_dialogue_list_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_exercise_list_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_history_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_practice_screen.dart';
@@ -34,6 +36,14 @@ abstract final class AppRoutes {
   static const String learning = '/learning';
   static const String practice = '/practice';
   static const String pronunciationList = '/practice/pronunciation';
+  static const String pronunciationDialogues =
+      '/practice/pronunciation/dialogues';
+  static String pronunciationDialogueDetail(String dialogueId) =>
+      '/practice/pronunciation/dialogues/$dialogueId';
+  static String pronunciationDialogueTurnPractice(
+    String dialogueId,
+    String turnId,
+  ) => '/practice/pronunciation/dialogues/$dialogueId/turns/$turnId/practice';
   static const String pronunciationHistory = '/practice/pronunciation/history';
   static String pronunciationAttemptDetail(String attemptId) =>
       '/practice/pronunciation/attempts/$attemptId';
@@ -118,6 +128,36 @@ GoRouter createAppRouter(AppDependencies dependencies) {
               final attemptId = state.pathParameters['attemptId'] ?? '';
               return PronunciationAttemptDetailScreen(attemptId: attemptId);
             },
+          ),
+          GoRoute(
+            path: 'dialogues',
+            builder: (context, state) =>
+                const PronunciationDialogueListScreen(),
+            routes: <RouteBase>[
+              GoRoute(
+                path: ':dialogueId',
+                builder: (context, state) {
+                  final dialogueId = state.pathParameters['dialogueId'] ?? '';
+                  return PronunciationDialogueDetailScreen(
+                    dialogueId: dialogueId,
+                  );
+                },
+                routes: <RouteBase>[
+                  GoRoute(
+                    path: 'turns/:turnId/practice',
+                    builder: (context, state) {
+                      final dialogueId =
+                          state.pathParameters['dialogueId'] ?? '';
+                      final turnId = state.pathParameters['turnId'] ?? '';
+                      return PronunciationPracticeScreen.dialogueTurn(
+                        dialogueId: dialogueId,
+                        turnId: turnId,
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ],
           ),
           GoRoute(
             path: ':exerciseId',

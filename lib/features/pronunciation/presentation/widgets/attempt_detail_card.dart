@@ -15,31 +15,89 @@ final class AttemptDetailCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final model = detail.model;
     if (model != null) {
-      return AssessmentResultCard(
-        result: AssessmentResult(
-          attemptId: detail.attemptId,
-          targetText: detail.targetText,
-          score: detail.score,
-          classification: detail.classification,
-          confidence: detail.confidence,
-          probabilities: detail.probabilities,
-          model: model,
-          createdAt: detail.createdAt,
-          detailedFeedback: detail.detailedFeedback,
-          contentMatch: detail.contentMatch,
-          audioQuality: detail.audioQuality,
-          rawPronunciationScore: detail.rawPronunciationScore,
-          rawPronunciationClassification: detail.rawPronunciationClassification,
-          rawPronunciationConfidence: detail.rawPronunciationConfidence,
-          rawPronunciationProbabilities: detail.rawPronunciationProbabilities,
-          finalScore: detail.finalScore,
-          finalClassification: detail.finalClassification,
-          scoreValid: detail.scoreValid,
-          scoreStatus: detail.scoreStatus,
-        ),
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          if (detail.dialogue != null ||
+              detail.dialogueTurn != null) ...<Widget>[
+            _AttemptDialogueContextCard(detail: detail),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          AssessmentResultCard(
+            result: AssessmentResult(
+              attemptId: detail.attemptId,
+              targetText: detail.targetText,
+              score: detail.score,
+              classification: detail.classification,
+              confidence: detail.confidence,
+              probabilities: detail.probabilities,
+              model: model,
+              createdAt: detail.createdAt,
+              detailedFeedback: detail.detailedFeedback,
+              contentMatch: detail.contentMatch,
+              audioQuality: detail.audioQuality,
+              rawPronunciationScore: detail.rawPronunciationScore,
+              rawPronunciationClassification:
+                  detail.rawPronunciationClassification,
+              rawPronunciationConfidence: detail.rawPronunciationConfidence,
+              rawPronunciationProbabilities:
+                  detail.rawPronunciationProbabilities,
+              finalScore: detail.finalScore,
+              finalClassification: detail.finalClassification,
+              scoreValid: detail.scoreValid,
+              scoreStatus: detail.scoreStatus,
+            ),
+          ),
+        ],
       );
     }
-    return _FallbackAttemptDetailCard(detail: detail);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (detail.dialogue != null || detail.dialogueTurn != null) ...<Widget>[
+          _AttemptDialogueContextCard(detail: detail),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        _FallbackAttemptDetailCard(detail: detail),
+      ],
+    );
+  }
+}
+
+final class _AttemptDialogueContextCard extends StatelessWidget {
+  const _AttemptDialogueContextCard({required this.detail});
+
+  final PronunciationAttemptDetail detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dialogue = detail.dialogue;
+    final turn = detail.dialogueTurn;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Row(
+          children: <Widget>[
+            const Icon(Icons.forum_rounded),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                [
+                  if (dialogue != null) 'Hội thoại: ${dialogue.title}',
+                  if (turn != null)
+                    'Lượt ${turn.orderIndex} · ${turn.speakerDisplayName}',
+                ].join('\n'),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
