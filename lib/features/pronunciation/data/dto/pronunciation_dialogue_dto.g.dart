@@ -76,6 +76,11 @@ _DialogueDetailResponseDto _$DialogueDetailResponseDtoFromJson(
   progressPercent: (json['progressPercent'] as num).toDouble(),
   isCompleted: json['isCompleted'] as bool,
   lastPracticedAt: json['lastPracticedAt'] as String?,
+  completionSummary: json['completionSummary'] == null
+      ? null
+      : DialogueCompletionSummaryDto.fromJson(
+          json['completionSummary'] as Map<String, dynamic>,
+        ),
   turns:
       (json['turns'] as List<dynamic>?)
           ?.map((e) => DialogueTurnDto.fromJson(e as Map<String, dynamic>))
@@ -98,7 +103,64 @@ Map<String, dynamic> _$DialogueDetailResponseDtoToJson(
   'progressPercent': instance.progressPercent,
   'isCompleted': instance.isCompleted,
   'lastPracticedAt': instance.lastPracticedAt,
+  'completionSummary': instance.completionSummary,
   'turns': instance.turns,
+};
+
+_DialogueCompletionSummaryDto _$DialogueCompletionSummaryDtoFromJson(
+  Map<String, dynamic> json,
+) => _DialogueCompletionSummaryDto(
+  isCompleted: json['isCompleted'] as bool,
+  completedTurnCount: (json['completedTurnCount'] as num).toInt(),
+  totalTurnCount: (json['totalTurnCount'] as num).toInt(),
+  averageBestScore: (json['averageBestScore'] as num?)?.toDouble(),
+  strongestTurns:
+      (json['strongestTurns'] as List<dynamic>?)
+          ?.map(
+            (e) =>
+                DialogueCompletionTurnDto.fromJson(e as Map<String, dynamic>),
+          )
+          .toList() ??
+      const <DialogueCompletionTurnDto>[],
+  needsPracticeTurns:
+      (json['needsPracticeTurns'] as List<dynamic>?)
+          ?.map(
+            (e) =>
+                DialogueCompletionTurnDto.fromJson(e as Map<String, dynamic>),
+          )
+          .toList() ??
+      const <DialogueCompletionTurnDto>[],
+);
+
+Map<String, dynamic> _$DialogueCompletionSummaryDtoToJson(
+  _DialogueCompletionSummaryDto instance,
+) => <String, dynamic>{
+  'isCompleted': instance.isCompleted,
+  'completedTurnCount': instance.completedTurnCount,
+  'totalTurnCount': instance.totalTurnCount,
+  'averageBestScore': instance.averageBestScore,
+  'strongestTurns': instance.strongestTurns,
+  'needsPracticeTurns': instance.needsPracticeTurns,
+};
+
+_DialogueCompletionTurnDto _$DialogueCompletionTurnDtoFromJson(
+  Map<String, dynamic> json,
+) => _DialogueCompletionTurnDto(
+  turnId: json['turnId'] as String,
+  orderIndex: (json['orderIndex'] as num).toInt(),
+  targetText: json['targetText'] as String,
+  bestScore: (json['bestScore'] as num?)?.toInt(),
+  bestClassification: json['bestClassification'] as String?,
+);
+
+Map<String, dynamic> _$DialogueCompletionTurnDtoToJson(
+  _DialogueCompletionTurnDto instance,
+) => <String, dynamic>{
+  'turnId': instance.turnId,
+  'orderIndex': instance.orderIndex,
+  'targetText': instance.targetText,
+  'bestScore': instance.bestScore,
+  'bestClassification': instance.bestClassification,
 };
 
 _DialogueTurnDto _$DialogueTurnDtoFromJson(Map<String, dynamic> json) =>

@@ -78,6 +78,48 @@ final class PronunciationDialogueTurn {
   final int totalTurnCount;
 }
 
+final class PronunciationDialogueCompletionTurn {
+  const PronunciationDialogueCompletionTurn({
+    required this.turnId,
+    required this.orderIndex,
+    required this.targetText,
+    this.bestScore,
+    this.bestClassification,
+  });
+
+  final String turnId;
+  final int orderIndex;
+  final String targetText;
+  final int? bestScore;
+  final String? bestClassification;
+}
+
+final class PronunciationDialogueCompletionSummary {
+  const PronunciationDialogueCompletionSummary({
+    required this.isCompleted,
+    required this.completedTurnCount,
+    required this.totalTurnCount,
+    required this.averageBestScore,
+    required this.strongestTurns,
+    required this.needsPracticeTurns,
+  });
+
+  const PronunciationDialogueCompletionSummary.empty()
+    : isCompleted = false,
+      completedTurnCount = 0,
+      totalTurnCount = 0,
+      averageBestScore = null,
+      strongestTurns = const <PronunciationDialogueCompletionTurn>[],
+      needsPracticeTurns = const <PronunciationDialogueCompletionTurn>[];
+
+  final bool isCompleted;
+  final int completedTurnCount;
+  final int totalTurnCount;
+  final double? averageBestScore;
+  final List<PronunciationDialogueCompletionTurn> strongestTurns;
+  final List<PronunciationDialogueCompletionTurn> needsPracticeTurns;
+}
+
 final class PronunciationDialogueDetail {
   const PronunciationDialogueDetail({
     required this.id,
@@ -92,6 +134,8 @@ final class PronunciationDialogueDetail {
     required this.progressPercent,
     required this.isCompleted,
     required this.turns,
+    this.completionSummary =
+        const PronunciationDialogueCompletionSummary.empty(),
     this.lastPracticedAt,
   });
 
@@ -108,6 +152,7 @@ final class PronunciationDialogueDetail {
   final bool isCompleted;
   final DateTime? lastPracticedAt;
   final List<PronunciationDialogueTurn> turns;
+  final PronunciationDialogueCompletionSummary completionSummary;
 
   PronunciationDialogueTurn? turnById(String turnId) {
     for (final turn in turns) {

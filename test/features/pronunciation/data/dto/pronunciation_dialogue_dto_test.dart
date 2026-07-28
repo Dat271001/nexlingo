@@ -42,6 +42,30 @@ void main() {
       'progressPercent': 0.0,
       'isCompleted': false,
       'lastPracticedAt': null,
+      'completionSummary': <String, dynamic>{
+        'isCompleted': true,
+        'completedTurnCount': 1,
+        'totalTurnCount': 1,
+        'averageBestScore': 86.5,
+        'strongestTurns': <Map<String, dynamic>>[
+          <String, dynamic>{
+            'turnId': 'turn-1',
+            'orderIndex': 1,
+            'targetText': 'Good morning. Can I have a coffee?',
+            'bestScore': 86,
+            'bestClassification': 'CORRECT',
+          },
+        ],
+        'needsPracticeTurns': <Map<String, dynamic>>[
+          <String, dynamic>{
+            'turnId': 'turn-1',
+            'orderIndex': 1,
+            'targetText': 'Good morning. Can I have a coffee?',
+            'bestScore': 86,
+            'bestClassification': 'CORRECT',
+          },
+        ],
+      },
       'turns': <Map<String, dynamic>>[
         <String, dynamic>{
           'id': 'turn-1',
@@ -66,5 +90,9 @@ void main() {
     expect(detail.turns.single.targetText, contains('coffee'));
     expect(detail.turns.single.bestScore, isNull);
     expect(detail.turns.single.isCompleted, isFalse);
+    expect(detail.completionSummary.isCompleted, isTrue);
+    expect(detail.completionSummary.averageBestScore, 86.5);
+    expect(detail.completionSummary.strongestTurns.single.turnId, 'turn-1');
+    expect(detail.completionSummary.needsPracticeTurns.single.bestScore, 86);
   });
 }

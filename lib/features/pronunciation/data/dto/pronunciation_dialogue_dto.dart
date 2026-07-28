@@ -85,6 +85,7 @@ abstract class DialogueDetailResponseDto with _$DialogueDetailResponseDto {
     required double progressPercent,
     required bool isCompleted,
     String? lastPracticedAt,
+    DialogueCompletionSummaryDto? completionSummary,
     @Default(<DialogueTurnDto>[]) List<DialogueTurnDto> turns,
   }) = _DialogueDetailResponseDto;
 
@@ -109,7 +110,76 @@ abstract class DialogueDetailResponseDto with _$DialogueDetailResponseDto {
       lastPracticedAt: lastPracticedAt == null
           ? null
           : DateTime.parse(lastPracticedAt!),
+      completionSummary:
+          completionSummary?.toEntity() ??
+          PronunciationDialogueCompletionSummary(
+            isCompleted: isCompleted,
+            completedTurnCount: completedTurnCount,
+            totalTurnCount: totalTurnCount,
+            averageBestScore: null,
+            strongestTurns: const <PronunciationDialogueCompletionTurn>[],
+            needsPracticeTurns: const <PronunciationDialogueCompletionTurn>[],
+          ),
       turns: turns.map((turn) => turn.toEntity()).toList(),
+    );
+  }
+}
+
+@freezed
+abstract class DialogueCompletionSummaryDto
+    with _$DialogueCompletionSummaryDto {
+  const factory DialogueCompletionSummaryDto({
+    required bool isCompleted,
+    required int completedTurnCount,
+    required int totalTurnCount,
+    double? averageBestScore,
+    @Default(<DialogueCompletionTurnDto>[])
+    List<DialogueCompletionTurnDto> strongestTurns,
+    @Default(<DialogueCompletionTurnDto>[])
+    List<DialogueCompletionTurnDto> needsPracticeTurns,
+  }) = _DialogueCompletionSummaryDto;
+
+  const DialogueCompletionSummaryDto._();
+
+  factory DialogueCompletionSummaryDto.fromJson(Map<String, dynamic> json) =>
+      _$DialogueCompletionSummaryDtoFromJson(json);
+
+  PronunciationDialogueCompletionSummary toEntity() {
+    return PronunciationDialogueCompletionSummary(
+      isCompleted: isCompleted,
+      completedTurnCount: completedTurnCount,
+      totalTurnCount: totalTurnCount,
+      averageBestScore: averageBestScore,
+      strongestTurns: strongestTurns.map((turn) => turn.toEntity()).toList(),
+      needsPracticeTurns: needsPracticeTurns
+          .map((turn) => turn.toEntity())
+          .toList(),
+    );
+  }
+}
+
+@freezed
+abstract class DialogueCompletionTurnDto with _$DialogueCompletionTurnDto {
+  const factory DialogueCompletionTurnDto({
+    required String turnId,
+    required int orderIndex,
+    required String targetText,
+    int? bestScore,
+    String? bestClassification,
+  }) = _DialogueCompletionTurnDto;
+
+  const DialogueCompletionTurnDto._();
+
+  factory DialogueCompletionTurnDto.fromJson(Map<String, dynamic> json) =>
+      _$DialogueCompletionTurnDtoFromJson(json);
+
+  PronunciationDialogueCompletionTurn toEntity() {
+    return PronunciationDialogueCompletionTurn(
+      turnId: turnId,
+      orderIndex: orderIndex,
+      targetText: targetText,
+      bestScore: bestScore,
+      bestClassification: bestClassification,
     );
   }
 }
