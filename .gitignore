@@ -52,3 +52,4 @@ app.*.map.json
 .codegraph/
 .superpowers/
 untranslated_messages.txt
+artifacts/ui-review/

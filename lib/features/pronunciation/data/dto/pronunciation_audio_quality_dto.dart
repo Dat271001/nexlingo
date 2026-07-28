@@ -1,38 +1,28 @@
-import 'package:json_annotation/json_annotation.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_audio_quality.dart';
 
+part 'pronunciation_audio_quality_dto.freezed.dart';
 part 'pronunciation_audio_quality_dto.g.dart';
 
-@JsonSerializable()
-final class AudioQualityResponseDto {
-  const AudioQualityResponseDto({
-    required this.version,
-    required this.status,
-    required this.durationMs,
-    required this.sampleRate,
-    required this.sampleCount,
-    required this.peakAmplitude,
-    required this.rmsEnergy,
-    required this.nonSilentFrameRatio,
-    required this.detectedSpeechRatio,
-    required this.speechDetected,
-  });
+@freezed
+abstract class AudioQualityResponseDto with _$AudioQualityResponseDto {
+  const factory AudioQualityResponseDto({
+    required String version,
+    required String status,
+    required int durationMs,
+    required int sampleRate,
+    required int sampleCount,
+    required double peakAmplitude,
+    required double rmsEnergy,
+    required double nonSilentFrameRatio,
+    required double detectedSpeechRatio,
+    required bool speechDetected,
+  }) = _AudioQualityResponseDto;
+
+  const AudioQualityResponseDto._();
 
   factory AudioQualityResponseDto.fromJson(Map<String, dynamic> json) =>
       _$AudioQualityResponseDtoFromJson(json);
-
-  final String version;
-  final String status;
-  final int durationMs;
-  final int sampleRate;
-  final int sampleCount;
-  final double peakAmplitude;
-  final double rmsEnergy;
-  final double nonSilentFrameRatio;
-  final double detectedSpeechRatio;
-  final bool speechDetected;
-
-  Map<String, dynamic> toJson() => _$AudioQualityResponseDtoToJson(this);
 
   PronunciationAudioQuality toEntity() {
     return PronunciationAudioQuality(

@@ -110,6 +110,19 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
         );
       }
 
+      final recordedFile = File(path);
+      if (!await recordedFile.exists()) {
+        return Result.failure(
+          AppFailureExtensions.recordingFailed('Recorded file was not created'),
+        );
+      }
+      if (await recordedFile.length() == 0) {
+        await recordedFile.delete();
+        return Result.failure(
+          AppFailureExtensions.recordingFailed('Recorded file is empty'),
+        );
+      }
+
       return Result.success(
         RecordedAudio(
           filePath: path,
@@ -175,6 +188,9 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
   }
 
   void _startAmplitudeMonitoring() {
+    if (_amplitudeSubscription != null) {
+      return;
+    }
     _amplitudeSubscription = _recorder
         .onAmplitudeChanged(const Duration(milliseconds: 200))
         .listen((amp) {
@@ -186,14 +202,8 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
         });
   }
 
-  void _stopAmplitudeMonitoring() {
-    _amplitudeSubscription?.cancel();
-    _amplitudeSubscription = null;
-  }
-
   void _resetRecordingState() {
     _stopDurationTimer();
-    _stopAmplitudeMonitoring();
     _isRecording = false;
   }
 

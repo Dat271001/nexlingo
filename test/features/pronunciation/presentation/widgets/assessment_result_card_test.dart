@@ -1,173 +1,168 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/assessment_model.dart';
-import 'package:nexlingo/features/pronunciation/domain/entities/assessment_probabilities.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/assessment_result.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_content_match.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_detailed_feedback.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/assessment_result_card.dart';
+import 'package:nexlingo/features/pronunciation/presentation/widgets/phoneme_feedback_chip.dart';
 
 import 'pronunciation_widget_test_app.dart';
 
 void main() {
-  testWidgets('places retry action at the end of the result header', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      PronunciationWidgetTestApp(
-        child: Scaffold(
-          body: AssessmentResultCard(result: _assessmentResult, onRetry: () {}),
+  testWidgets(
+    'renders target sentence and keeps technical metadata collapsed',
+    (tester) async {
+      await tester.pumpWidget(
+        PronunciationWidgetTestApp(
+          child: Scaffold(
+            body: SingleChildScrollView(
+              child: AssessmentResultCard(result: richResult),
+            ),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
 
-    final titleRect = tester.getRect(find.text('Assessment Result'));
-    final retryRect = tester.getRect(
-      find.widgetWithText(TextButton, 'Try Again'),
-    );
+      expect(find.text('Target sentence'), findsOneWidget);
+      expect(find.text('Hello world'), findsOneWidget);
+      expect(find.text('Overall result'), findsOneWidget);
+      expect(find.text('Technical details'), findsOneWidget);
+      expect(find.text('attempt-rich'), findsNothing);
 
-    expect(
-      (titleRect.center.dy - retryRect.center.dy).abs(),
-      lessThanOrEqualTo(1),
-    );
-    expect(titleRect.left, lessThan(retryRect.left));
-  });
+      await tester.ensureVisible(find.text('Technical details'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Technical details'));
+      await tester.pumpAndSettle();
 
-  testWidgets('hides recognized sentence because ASR text can be unreliable', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      PronunciationWidgetTestApp(
-        child: Scaffold(body: AssessmentResultCard(result: _contentMismatch)),
-      ),
-    );
-    await tester.pumpAndSettle();
+      expect(find.text('attempt-rich'), findsOneWidget);
+      expect(
+        find.text('mfa_alignment_and_logistic_acoustic_features'),
+        findsOneWidget,
+      );
+    },
+  );
 
-    expect(find.text('Recognized sentence: i would like coffee'), findsNothing);
-  });
+  testWidgets(
+    'renders available phoneme details even when sentence score is invalid',
+    (tester) async {
+      await tester.pumpWidget(
+        PronunciationWidgetTestApp(
+          child: Scaffold(
+            body: SingleChildScrollView(
+              child: AssessmentResultCard(result: demoResult),
+            ),
+          ),
+        ),
+      );
 
-  testWidgets('renders returned phoneme feedback without requiring word tap', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      PronunciationWidgetTestApp(
-        child: Scaffold(body: AssessmentResultCard(result: _phonemeResult)),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Phoneme details'), findsOneWidget);
-    expect(find.text('HH: Correct'), findsOneWidget);
-    expect(find.text('AH: Nearly correct'), findsOneWidget);
-  });
+      expect(find.byType(PhonemeFeedbackChip), findsOneWidget);
+      expect(find.text('W: Correct (85)'), findsOneWidget);
+    },
+  );
 }
 
-final AssessmentResult _assessmentResult = AssessmentResult(
-  attemptId: 'attempt-1',
+final richResult = AssessmentResult(
+  attemptId: 'attempt-rich',
   targetText: 'Hello world',
-  score: 92,
+  score: 91,
   classification: PronunciationClassification.correct,
-  confidence: 0.94,
-  probabilities: const AssessmentProbabilities(
-    wrong: 0.01,
-    nearlyCorrect: 0.05,
-    correct: 0.94,
-  ),
-  model: const AssessmentModel(
-    name: 'wav2vec2',
-    version: '1.0.0',
-    dataFreezeVersion: '2026-07',
-    scoreMappingVersion: '1',
-  ),
-  createdAt: DateTime.utc(2026, 7, 15),
-);
-
-final AssessmentResult _contentMismatch = AssessmentResult(
-  attemptId: 'attempt-2',
-  targetText: 'Hello world',
-  score: 30,
-  classification: PronunciationClassification.wrong,
-  confidence: 0.70,
-  probabilities: const AssessmentProbabilities(
-    wrong: 0.70,
-    nearlyCorrect: 0.20,
-    correct: 0.10,
-  ),
-  model: const AssessmentModel(
-    name: 'wav2vec2',
-    version: '1.0.0',
-    dataFreezeVersion: '2026-07',
-    scoreMappingVersion: '1',
-  ),
+  scoreValid: true,
+  scoreStatus: PronunciationScoreStatus.valid,
   contentMatch: const PronunciationContentMatch(
-    version: 'content-match-gate-v1',
-    status: ContentMatchStatus.mismatched,
-    recognizedText: 'i would like coffee',
+    version: 'content-match-v1',
+    status: ContentMatchStatus.matched,
+    recognizedText: 'Hello world',
     normalizedTargetText: 'hello world',
-    normalizedRecognizedText: 'i would like coffee',
-    asrConfidence: 0.82,
-    alignmentConfidence: 0.20,
-    wordErrorRate: 1.0,
-    characterErrorRate: 0.85,
-    targetWordCoverage: 0.0,
-    matchedWordRatio: 0.0,
-    missingWordRatio: 1.0,
-    substitutionRatio: 1.0,
-    extraWordRatio: 0.0,
-    speechCoverage: 0.91,
+    normalizedRecognizedText: 'hello world',
+    asrConfidence: 0.91,
+    alignmentConfidence: 0.88,
+    wordErrorRate: 0,
+    characterErrorRate: 0,
+    targetWordCoverage: 1,
+    matchedWordRatio: 1,
+    missingWordRatio: 0,
+    substitutionRatio: 0,
+    extraWordRatio: 0,
+    speechCoverage: 1,
   ),
-  scoreStatus: PronunciationScoreStatus.rejectedContentMismatch,
-  createdAt: DateTime.utc(2026, 7, 15),
-);
-
-final AssessmentResult _phonemeResult = AssessmentResult(
-  attemptId: 'attempt-3',
-  targetText: 'Hello',
-  score: 88,
-  classification: PronunciationClassification.correct,
-  confidence: 0.91,
   model: const AssessmentModel(
     name: 'phoneme-acoustic-logistic-safety-champion-v1',
-    version: '1.0.0',
-    dataFreezeVersion: '2026-07',
-    scoreMappingVersion: '1',
+    version: 'phoneme-only-mfa-logistic-v1',
+    dataFreezeVersion: 'phoneme-data-freeze-v1',
+    scoreMappingVersion: 'phoneme-aggregate-demo-v1',
   ),
+  createdAt: DateTime.utc(2026, 7, 27),
   detailedFeedback: const PronunciationDetailedFeedback(
     available: true,
-    version: 'phoneme-feedback-v1',
+    version: 'detailed-feedback-v1',
+    phonemeAssessment: PronunciationPhonemeAssessment(
+      available: true,
+      method: 'mfa_alignment_and_logistic_acoustic_features',
+    ),
     words: <PronunciationWordFeedback>[
       PronunciationWordFeedback(
         index: 0,
         text: 'Hello',
-        score: 88,
+        score: 91,
         status: DetailedPronunciationStatus.correct,
         phonemes: <PronunciationPhonemeFeedback>[
           PronunciationPhonemeFeedback(
             index: 0,
             symbol: 'HH',
-            score: 96,
+            score: 90,
             status: DetailedPronunciationStatus.correct,
-          ),
-          PronunciationPhonemeFeedback(
-            index: 1,
-            symbol: 'AH',
-            score: 73,
-            status: DetailedPronunciationStatus.nearlyCorrect,
-          ),
-        ],
-        displaySegments: <PronunciationDisplaySegment>[
-          PronunciationDisplaySegment(
-            text: 'Hello',
-            startChar: 0,
-            endChar: 5,
-            status: DetailedPronunciationStatus.correct,
-            phonemeIndexes: <int>[0, 1],
+            confidence: 0.89,
           ),
         ],
       ),
     ],
   ),
-  createdAt: DateTime.utc(2026, 7, 15),
+);
+
+final demoResult = AssessmentResult(
+  attemptId: 'attempt-1',
+  targetText: 'WE',
+  scoreValid: false,
+  scoreStatus: PronunciationScoreStatus.unavailableContentUnverifiable,
+  model: const AssessmentModel(
+    name: 'phoneme-only-demo-fallback',
+    version: 'phoneme-only-mfa-logistic-v1',
+    dataFreezeVersion: 'phoneme-data-freeze-v1',
+    scoreMappingVersion: 'phoneme-aggregate-demo-v1',
+  ),
+  createdAt: DateTime.utc(2026, 7, 24),
+  detailedFeedback: const PronunciationDetailedFeedback(
+    available: true,
+    phonemeAssessment: PronunciationPhonemeAssessment(
+      available: true,
+      method: 'MFA_LOGISTIC_ACOUSTIC_V1',
+    ),
+    words: <PronunciationWordFeedback>[
+      PronunciationWordFeedback(
+        index: 0,
+        text: 'WE',
+        score: 85,
+        status: DetailedPronunciationStatus.correct,
+        phonemes: <PronunciationPhonemeFeedback>[
+          PronunciationPhonemeFeedback(
+            index: 0,
+            symbol: 'W',
+            score: 85,
+            status: DetailedPronunciationStatus.correct,
+          ),
+        ],
+        displaySegments: <PronunciationDisplaySegment>[
+          PronunciationDisplaySegment(
+            text: 'WE',
+            startChar: 0,
+            endChar: 2,
+            score: 85,
+            status: DetailedPronunciationStatus.correct,
+            phonemeIndexes: <int>[0],
+          ),
+        ],
+      ),
+    ],
+  ),
 );

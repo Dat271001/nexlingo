@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
-import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_exercise.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_practice_bloc.dart';
@@ -323,101 +322,35 @@ final class _RecordedActions extends StatelessWidget {
     final l10n = context.l10n;
     final playing =
         state.status == PronunciationPracticeStatus.playingRecording;
-    final colorScheme = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.sm,
       children: <Widget>[
+        OutlinedButton.icon(
+          onPressed: () => bloc.add(const DiscardRecording()),
+          icon: const Icon(Icons.delete_outline),
+          label: Text(l10n.discardRecording),
+        ),
+        OutlinedButton.icon(
+          onPressed: () =>
+              bloc.add(playing ? const StopAudio() : const PlayRecording()),
+          icon: Icon(playing ? Icons.stop : Icons.play_arrow),
+          label: Text(l10n.playRecording),
+        ),
+        OutlinedButton.icon(
+          onPressed: () => bloc.add(const RetakeRecording()),
+          icon: const Icon(Icons.mic),
+          label: Text(l10n.reRecord),
+        ),
         FilledButton.icon(
           onPressed: state.canSubmit
               ? () => bloc.add(const SubmitAssessment())
               : null,
-          icon: const Icon(Icons.send_rounded),
+          icon: const Icon(Icons.send),
           label: Text(l10n.submitAssessment),
         ),
-        const SizedBox(height: AppSpacing.md),
-        Row(
-          children: <Widget>[
-            Tooltip(
-              message: l10n.discardRecording,
-              child: IconButton.filledTonal(
-                onPressed: () => bloc.add(const DiscardRecording()),
-                style: IconButton.styleFrom(
-                  fixedSize: const Size.square(48),
-                  backgroundColor: colorScheme.errorContainer,
-                  foregroundColor: colorScheme.error,
-                ),
-                icon: const Icon(Icons.delete_outline_rounded),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: _RecordedSecondaryActionButton(
-                onPressed: () => bloc.add(
-                  playing ? const StopAudio() : const PlayRecording(),
-                ),
-                icon: playing ? Icons.stop_rounded : Icons.play_arrow_rounded,
-                label: l10n.playRecording,
-                foregroundColor: playing
-                    ? colorScheme.error
-                    : colorScheme.primary,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: _RecordedSecondaryActionButton(
-                onPressed: () => bloc.add(const RetakeRecording()),
-                icon: Icons.mic_rounded,
-                label: l10n.reRecord,
-                foregroundColor: colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
       ],
-    );
-  }
-}
-
-final class _RecordedSecondaryActionButton extends StatelessWidget {
-  const _RecordedSecondaryActionButton({
-    required this.onPressed,
-    required this.icon,
-    required this.label,
-    required this.foregroundColor,
-  });
-
-  final VoidCallback onPressed;
-  final IconData icon;
-  final String label;
-  final Color foregroundColor;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return OutlinedButton(
-      onPressed: onPressed,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: foregroundColor,
-        minimumSize: const Size.fromHeight(48),
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-        textStyle: theme.textTheme.labelLarge?.copyWith(
-          fontWeight: FontWeight.w800,
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.large),
-        ),
-      ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(icon, size: 20),
-            const SizedBox(width: AppSpacing.xs),
-            Text(label, maxLines: 1, softWrap: false),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -436,18 +369,20 @@ final class _AssessmentSuccess extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        AssessmentResultCard(
-          result: result,
-          onRetry: () => context.read<PronunciationPracticeBloc>().add(
-            LoadExercise(state.exercise!.id),
-          ),
-        ),
+        AssessmentResultCard(result: result),
         const SizedBox(height: AppSpacing.lg),
         Wrap(
           alignment: WrapAlignment.end,
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.sm,
           children: <Widget>[
+            OutlinedButton.icon(
+              onPressed: () => context.read<PronunciationPracticeBloc>().add(
+                LoadExercise(state.exercise!.id),
+              ),
+              icon: const Icon(Icons.replay),
+              label: Text(context.l10n.retryExercise),
+            ),
             FilledButton.icon(
               onPressed: () {
                 if (context.canPop()) {

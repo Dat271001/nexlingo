@@ -1,73 +1,66 @@
-abstract base class PronunciationPracticeEvent {
-  const PronunciationPracticeEvent();
-}
+import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:nexlingo/core/error/result.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/assessment_result.dart';
 
-final class LoadExercise extends PronunciationPracticeEvent {
-  const LoadExercise(this.exerciseId);
+part 'pronunciation_practice_event.freezed.dart';
 
-  final String exerciseId;
-}
+@freezed
+sealed class PronunciationPracticeEvent with _$PronunciationPracticeEvent {
+  const factory PronunciationPracticeEvent.loadExercise(String exerciseId) =
+      LoadExercise;
 
-final class RequestMicrophonePermission extends PronunciationPracticeEvent {
-  const RequestMicrophonePermission();
-}
+  const factory PronunciationPracticeEvent.requestMicrophonePermission() =
+      RequestMicrophonePermission;
 
-final class OpenAppSettings extends PronunciationPracticeEvent {
-  const OpenAppSettings();
-}
+  const factory PronunciationPracticeEvent.openAppSettings() = OpenAppSettings;
 
-final class StartRecording extends PronunciationPracticeEvent {
-  const StartRecording();
-}
+  const factory PronunciationPracticeEvent.startRecording() = StartRecording;
 
-final class StopRecording extends PronunciationPracticeEvent {
-  const StopRecording();
-}
+  const factory PronunciationPracticeEvent.stopRecording() = StopRecording;
 
-final class CancelRecording extends PronunciationPracticeEvent {
-  const CancelRecording();
-}
+  const factory PronunciationPracticeEvent.cancelRecording() = CancelRecording;
 
-final class PlayReferenceAudio extends PronunciationPracticeEvent {
-  const PlayReferenceAudio();
-}
+  const factory PronunciationPracticeEvent.playReferenceAudio() =
+      PlayReferenceAudio;
 
-final class PlayRecording extends PronunciationPracticeEvent {
-  const PlayRecording();
-}
+  const factory PronunciationPracticeEvent.playRecording() = PlayRecording;
 
-final class PausePlayback extends PronunciationPracticeEvent {
-  const PausePlayback();
-}
+  const factory PronunciationPracticeEvent.pausePlayback() = PausePlayback;
 
-final class StopAudio extends PronunciationPracticeEvent {
-  const StopAudio();
-}
+  const factory PronunciationPracticeEvent.stopAudio() = StopAudio;
 
-final class PlaybackCompleted extends PronunciationPracticeEvent {
-  const PlaybackCompleted();
-}
+  const factory PronunciationPracticeEvent.playbackCompleted() =
+      PlaybackCompleted;
 
-final class DiscardRecording extends PronunciationPracticeEvent {
-  const DiscardRecording();
-}
+  const factory PronunciationPracticeEvent.discardRecording() =
+      DiscardRecording;
 
-final class RetakeRecording extends PronunciationPracticeEvent {
-  const RetakeRecording();
-}
+  const factory PronunciationPracticeEvent.retakeRecording() = RetakeRecording;
 
-final class SubmitAssessment extends PronunciationPracticeEvent {
-  const SubmitAssessment();
-}
+  const factory PronunciationPracticeEvent.submitAssessment() =
+      SubmitAssessment;
 
-final class CancelUpload extends PronunciationPracticeEvent {
-  const CancelUpload();
-}
+  const factory PronunciationPracticeEvent.cancelUpload() = CancelUpload;
 
-final class RetryUpload extends PronunciationPracticeEvent {
-  const RetryUpload();
-}
+  const factory PronunciationPracticeEvent.retryUpload() = RetryUpload;
 
-final class StartNewAssessmentAfterFailure extends PronunciationPracticeEvent {
-  const StartNewAssessmentAfterFailure();
+  const factory PronunciationPracticeEvent.startNewAssessmentAfterFailure() =
+      StartNewAssessmentAfterFailure;
+
+  const factory PronunciationPracticeEvent.updateRecordingDuration(
+    Duration duration,
+  ) = UpdateRecordingDuration;
+
+  const factory PronunciationPracticeEvent.updateAmplitude(double amplitude) =
+      UpdateAmplitude;
+
+  const factory PronunciationPracticeEvent.updateUploadProgress(
+    int operationVersion,
+    double progress,
+  ) = UpdateUploadProgress;
+
+  const factory PronunciationPracticeEvent.completeUpload(
+    int operationVersion,
+    Result<AssessmentResult> result,
+  ) = CompleteUpload;
 }

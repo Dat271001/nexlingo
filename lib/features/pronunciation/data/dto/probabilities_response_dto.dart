@@ -1,27 +1,21 @@
-import 'package:json_annotation/json_annotation.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/assessment_probabilities.dart';
 
+part 'probabilities_response_dto.freezed.dart';
 part 'probabilities_response_dto.g.dart';
 
-@JsonSerializable()
-final class ProbabilitiesResponseDto {
-  const ProbabilitiesResponseDto({
-    required this.wrong,
-    required this.nearlyCorrect,
-    required this.correct,
-  });
+@freezed
+abstract class ProbabilitiesResponseDto with _$ProbabilitiesResponseDto {
+  const factory ProbabilitiesResponseDto({
+    @JsonKey(name: 'WRONG') required double wrong,
+    @JsonKey(name: 'NEARLY_CORRECT') required double nearlyCorrect,
+    @JsonKey(name: 'CORRECT') required double correct,
+  }) = _ProbabilitiesResponseDto;
+
+  const ProbabilitiesResponseDto._();
 
   factory ProbabilitiesResponseDto.fromJson(Map<String, dynamic> json) =>
       _$ProbabilitiesResponseDtoFromJson(json);
-
-  @JsonKey(name: 'WRONG')
-  final double wrong;
-  @JsonKey(name: 'NEARLY_CORRECT')
-  final double nearlyCorrect;
-  @JsonKey(name: 'CORRECT')
-  final double correct;
-
-  Map<String, dynamic> toJson() => _$ProbabilitiesResponseDtoToJson(this);
 
   AssessmentProbabilities toEntity() {
     return AssessmentProbabilities(

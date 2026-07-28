@@ -6,9 +6,9 @@ part of 'assessment_response_dto.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-AssessmentResponseDto _$AssessmentResponseDtoFromJson(
+_AssessmentResponseDto _$AssessmentResponseDtoFromJson(
   Map<String, dynamic> json,
-) => AssessmentResponseDto(
+) => _AssessmentResponseDto(
   attemptId: json['attemptId'] as String,
   targetText: json['targetText'] as String,
   model: AssessmentModelDto.fromJson(json['model'] as Map<String, dynamic>),
@@ -59,22 +59,31 @@ AssessmentResponseDto _$AssessmentResponseDtoFromJson(
       : AlignmentResponseDto.fromJson(
           json['alignment'] as Map<String, dynamic>,
         ),
-  words: (json['words'] as List<dynamic>?)
-      ?.map((e) => WordFeedbackResponseDto.fromJson(e as Map<String, dynamic>))
-      .toList(),
+  phonemeAssessment: json['phonemeAssessment'] == null
+      ? null
+      : PhonemeAssessmentResponseDto.fromJson(
+          json['phonemeAssessment'] as Map<String, dynamic>,
+        ),
+  words:
+      (json['words'] as List<dynamic>?)
+          ?.map(
+            (e) => WordFeedbackResponseDto.fromJson(e as Map<String, dynamic>),
+          )
+          .toList() ??
+      const <WordFeedbackResponseDto>[],
 );
 
 Map<String, dynamic> _$AssessmentResponseDtoToJson(
-  AssessmentResponseDto instance,
+  _AssessmentResponseDto instance,
 ) => <String, dynamic>{
   'attemptId': instance.attemptId,
   'targetText': instance.targetText,
+  'model': instance.model,
+  'createdAt': instance.createdAt,
   'score': instance.score,
   'classification': instance.classification,
   'confidence': instance.confidence,
   'probabilities': instance.probabilities,
-  'model': instance.model,
-  'createdAt': instance.createdAt,
   'contentMatch': instance.contentMatch,
   'audioQuality': instance.audioQuality,
   'rawPronunciationScore': instance.rawPronunciationScore,
@@ -90,5 +99,6 @@ Map<String, dynamic> _$AssessmentResponseDtoToJson(
   'detailedStatusThresholdVersion': instance.detailedStatusThresholdVersion,
   'detailedFeedbackError': instance.detailedFeedbackError,
   'alignment': instance.alignment,
+  'phonemeAssessment': instance.phonemeAssessment,
   'words': instance.words,
 };

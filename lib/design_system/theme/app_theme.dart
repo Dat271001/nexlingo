@@ -27,11 +27,6 @@ abstract final class AppTheme {
           errorContainer: AppColors.errorBackground,
           onErrorContainer: AppColors.error,
           surface: AppColors.surface,
-          surfaceContainerLowest: AppColors.neutral0,
-          surfaceContainerLow: AppColors.neutral25,
-          surfaceContainer: AppColors.neutral50,
-          surfaceContainerHigh: AppColors.neutral100,
-          surfaceContainerHighest: AppColors.neutral100,
           onSurface: AppColors.textPrimary,
           outline: AppColors.neutral300,
           outlineVariant: AppColors.neutral200,
@@ -71,7 +66,7 @@ abstract final class AppTheme {
       primaryTextTheme: textTheme,
       extensions: <ThemeExtension<dynamic>>[appColors],
       appBarTheme: AppBarTheme(
-        centerTitle: true,
+        centerTitle: false,
         backgroundColor: scaffoldBackgroundColor,
         foregroundColor: appColors.title,
         elevation: 0,
@@ -80,18 +75,16 @@ abstract final class AppTheme {
           style: StatusBarStyle.auto,
           backgroundColor: scaffoldBackgroundColor,
         ),
-        titleTextStyle: textTheme.titleMedium?.copyWith(
-          fontSize: 17,
-          fontWeight: FontWeight.w600,
-          color: appColors.title,
-        ),
+        titleTextStyle: textTheme.titleLarge,
       ),
       cardTheme: CardThemeData(
         color: appColors.surface,
         surfaceTintColor: Colors.transparent,
+        shadowColor: AppColors.neutral900.withValues(alpha: 0.05),
         elevation: 0,
+        margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.medium),
+          borderRadius: BorderRadius.circular(AppRadius.large),
           side: BorderSide(color: appColors.outline),
         ),
       ),
@@ -149,41 +142,28 @@ abstract final class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: appColors.surface,
-        indicatorColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
+        indicatorColor: scheme.secondaryContainer,
         elevation: 0,
-        height: 76,
-        iconTheme: WidgetStateProperty.resolveWith<IconThemeData>((states) {
-          final selected = states.contains(WidgetState.selected);
-          return IconThemeData(
-            color: selected ? scheme.primary : appColors.muted,
-            size: selected ? 27 : 23,
-          );
-        }),
         labelTextStyle: WidgetStateProperty.resolveWith<TextStyle?>((states) {
           final selected = states.contains(WidgetState.selected);
           return textTheme.labelMedium?.copyWith(
-            color: selected ? scheme.primary : appColors.muted,
-            fontSize: selected ? 13 : 11,
-            fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+            color: selected ? scheme.secondary : appColors.muted,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+          );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith<IconThemeData?>((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            color: selected ? scheme.secondary : appColors.muted,
+            size: 24,
           );
         }),
       ),
       navigationRailTheme: NavigationRailThemeData(
-        backgroundColor: appColors.surface,
-        indicatorColor: Colors.transparent,
-        selectedIconTheme: IconThemeData(color: scheme.primary, size: 28),
-        unselectedIconTheme: IconThemeData(color: appColors.muted, size: 24),
         selectedLabelTextStyle: textTheme.labelMedium?.copyWith(
           color: scheme.primary,
-          fontSize: 13,
-          fontWeight: FontWeight.w800,
         ),
-        unselectedLabelTextStyle: textTheme.labelMedium?.copyWith(
-          color: appColors.muted,
-          fontSize: 11,
-          fontWeight: FontWeight.w500,
-        ),
+        unselectedLabelTextStyle: textTheme.labelMedium,
       ),
     );
   }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -126,6 +127,51 @@ void main() {
       });
 
       test(
+        'can start a new recording after stop with recorder amplitude stream',
+        () async {
+          final amplitudeController = StreamController<Amplitude>();
+          addTearDown(amplitudeController.close);
+          final recordingFiles = <File>[
+            File('${Directory.systemTemp.path}/recording_first.wav'),
+            File('${Directory.systemTemp.path}/recording_second.wav'),
+          ];
+          addTearDown(() async {
+            for (final file in recordingFiles) {
+              if (await file.exists()) {
+                await file.delete();
+              }
+            }
+          });
+          for (final file in recordingFiles) {
+            await file.writeAsBytes(<int>[1, 2, 3, 4]);
+          }
+          final stopPaths = recordingFiles.map((file) => file.path).toList();
+
+          when(
+            () => mockRecorder.hasPermission(),
+          ).thenAnswer((_) async => true);
+          when(
+            () => mockRecorder.start(any(), path: any(named: 'path')),
+          ).thenAnswer((_) async {});
+          when(
+            () => mockRecorder.onAmplitudeChanged(any()),
+          ).thenAnswer((_) => amplitudeController.stream);
+          when(
+            () => mockRecorder.stop(),
+          ).thenAnswer((_) async => stopPaths.removeAt(0));
+
+          final firstStart = await repository.startRecording();
+          final firstStop = await repository.stopRecording();
+          final secondStart = await repository.startRecording();
+
+          expect(firstStart.isSuccess, isTrue);
+          expect(firstStop.isSuccess, isTrue);
+          expect(secondStart.isSuccess, isTrue);
+          verify(() => mockRecorder.onAmplitudeChanged(any())).called(1);
+        },
+      );
+
+      test(
         'cancelled start fails without starting recorder after permission resumes',
         () async {
           final permissionCompleter = Completer<bool>();
@@ -184,7 +230,16 @@ void main() {
         'returns RecordedAudio with correct format when successful',
         () async {
           // Arrange
-          const recordingPath = '/tmp/recording_123.wav';
+          final recordingFile = File(
+            '${Directory.systemTemp.path}/recording_123.wav',
+          );
+          addTearDown(() async {
+            if (await recordingFile.exists()) {
+              await recordingFile.delete();
+            }
+          });
+          await recordingFile.writeAsBytes(<int>[1, 2, 3, 4]);
+          final recordingPath = recordingFile.path;
           when(
             () => mockRecorder.hasPermission(),
           ).thenAnswer((_) async => true);
@@ -216,6 +271,57 @@ void main() {
           expect(audio.format.bitDepth, 16);
         },
       );
+
+      test('returns failure when stopped file is missing', () async {
+        final recordingPath =
+            '${Directory.systemTemp.path}/missing_recording.wav';
+        final recordingFile = File(recordingPath);
+        if (await recordingFile.exists()) {
+          await recordingFile.delete();
+        }
+        when(() => mockRecorder.hasPermission()).thenAnswer((_) async => true);
+        when(
+          () => mockRecorder.start(any(), path: any(named: 'path')),
+        ).thenAnswer((_) async {});
+        when(
+          () => mockRecorder.onAmplitudeChanged(any()),
+        ).thenAnswer((_) => const Stream.empty());
+        when(() => mockRecorder.stop()).thenAnswer((_) async => recordingPath);
+
+        await repository.startRecording();
+
+        final result = await repository.stopRecording();
+
+        expect(result.isFailure, isTrue);
+      });
+
+      test('returns failure when stopped file is empty', () async {
+        final recordingFile = File(
+          '${Directory.systemTemp.path}/empty_recording.wav',
+        );
+        addTearDown(() async {
+          if (await recordingFile.exists()) {
+            await recordingFile.delete();
+          }
+        });
+        await recordingFile.writeAsBytes(<int>[]);
+        when(() => mockRecorder.hasPermission()).thenAnswer((_) async => true);
+        when(
+          () => mockRecorder.start(any(), path: any(named: 'path')),
+        ).thenAnswer((_) async {});
+        when(
+          () => mockRecorder.onAmplitudeChanged(any()),
+        ).thenAnswer((_) => const Stream.empty());
+        when(
+          () => mockRecorder.stop(),
+        ).thenAnswer((_) async => recordingFile.path);
+
+        await repository.startRecording();
+
+        final result = await repository.stopRecording();
+
+        expect(result.isFailure, isTrue);
+      });
 
       test('returns failure when stop returns null path', () async {
         // Arrange

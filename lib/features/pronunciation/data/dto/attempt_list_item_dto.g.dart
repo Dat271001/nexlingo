@@ -6,8 +6,8 @@ part of 'attempt_list_item_dto.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-AttemptListItemDto _$AttemptListItemDtoFromJson(Map<String, dynamic> json) =>
-    AttemptListItemDto(
+_AttemptListItemDto _$AttemptListItemDtoFromJson(Map<String, dynamic> json) =>
+    _AttemptListItemDto(
       attemptId: json['attemptId'] as String,
       targetText: json['targetText'] as String,
       status: json['status'] as String,
@@ -28,12 +28,13 @@ AttemptListItemDto _$AttemptListItemDtoFromJson(Map<String, dynamic> json) =>
       completedAt: json['completedAt'] as String?,
     );
 
-Map<String, dynamic> _$AttemptListItemDtoToJson(AttemptListItemDto instance) =>
+Map<String, dynamic> _$AttemptListItemDtoToJson(_AttemptListItemDto instance) =>
     <String, dynamic>{
       'attemptId': instance.attemptId,
-      'exerciseId': instance.exerciseId,
       'targetText': instance.targetText,
       'status': instance.status,
+      'createdAt': instance.createdAt,
+      'exerciseId': instance.exerciseId,
       'score': instance.score,
       'classification': instance.classification,
       'confidence': instance.confidence,
@@ -46,6 +47,5 @@ Map<String, dynamic> _$AttemptListItemDtoToJson(AttemptListItemDto instance) =>
       'detailedFeedbackAvailable': instance.detailedFeedbackAvailable,
       'detailedFeedbackVersion': instance.detailedFeedbackVersion,
       'failureCode': instance.failureCode,
-      'createdAt': instance.createdAt,
       'completedAt': instance.completedAt,
     };

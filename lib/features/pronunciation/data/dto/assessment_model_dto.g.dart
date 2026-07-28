@@ -6,15 +6,15 @@ part of 'assessment_model_dto.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-AssessmentModelDto _$AssessmentModelDtoFromJson(Map<String, dynamic> json) =>
-    AssessmentModelDto(
+_AssessmentModelDto _$AssessmentModelDtoFromJson(Map<String, dynamic> json) =>
+    _AssessmentModelDto(
       name: json['name'] as String,
       version: json['version'] as String,
       dataFreezeVersion: json['dataFreezeVersion'] as String,
       scoreMappingVersion: json['scoreMappingVersion'] as String,
     );
 
-Map<String, dynamic> _$AssessmentModelDtoToJson(AssessmentModelDto instance) =>
+Map<String, dynamic> _$AssessmentModelDtoToJson(_AssessmentModelDto instance) =>
     <String, dynamic>{
       'name': instance.name,
       'version': instance.version,

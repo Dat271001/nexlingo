@@ -6,9 +6,9 @@ part of 'pronunciation_audio_quality_dto.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-AudioQualityResponseDto _$AudioQualityResponseDtoFromJson(
+_AudioQualityResponseDto _$AudioQualityResponseDtoFromJson(
   Map<String, dynamic> json,
-) => AudioQualityResponseDto(
+) => _AudioQualityResponseDto(
   version: json['version'] as String,
   status: json['status'] as String,
   durationMs: (json['durationMs'] as num).toInt(),
@@ -22,7 +22,7 @@ AudioQualityResponseDto _$AudioQualityResponseDtoFromJson(
 );
 
 Map<String, dynamic> _$AudioQualityResponseDtoToJson(
-  AudioQualityResponseDto instance,
+  _AudioQualityResponseDto instance,
 ) => <String, dynamic>{
   'version': instance.version,
   'status': instance.status,

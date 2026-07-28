@@ -6,9 +6,9 @@ part of 'pronunciation_content_match_dto.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-ContentMatchResponseDto _$ContentMatchResponseDtoFromJson(
+_ContentMatchResponseDto _$ContentMatchResponseDtoFromJson(
   Map<String, dynamic> json,
-) => ContentMatchResponseDto(
+) => _ContentMatchResponseDto(
   version: json['version'] as String,
   status: json['status'] as String,
   recognizedText: json['recognizedText'] as String,
@@ -30,14 +30,14 @@ ContentMatchResponseDto _$ContentMatchResponseDtoFromJson(
             (e) => WordOperationResponseDto.fromJson(e as Map<String, dynamic>),
           )
           .toList() ??
-      [],
+      const <WordOperationResponseDto>[],
   missingWords:
       (json['missingWords'] as List<dynamic>?)
           ?.map(
             (e) => MissingWordResponseDto.fromJson(e as Map<String, dynamic>),
           )
           .toList() ??
-      [],
+      const <MissingWordResponseDto>[],
   substitutedWords:
       (json['substitutedWords'] as List<dynamic>?)
           ?.map(
@@ -45,16 +45,16 @@ ContentMatchResponseDto _$ContentMatchResponseDtoFromJson(
                 SubstitutedWordResponseDto.fromJson(e as Map<String, dynamic>),
           )
           .toList() ??
-      [],
+      const <SubstitutedWordResponseDto>[],
   extraWords:
       (json['extraWords'] as List<dynamic>?)
           ?.map((e) => ExtraWordResponseDto.fromJson(e as Map<String, dynamic>))
           .toList() ??
-      [],
+      const <ExtraWordResponseDto>[],
 );
 
 Map<String, dynamic> _$ContentMatchResponseDtoToJson(
-  ContentMatchResponseDto instance,
+  _ContentMatchResponseDto instance,
 ) => <String, dynamic>{
   'version': instance.version,
   'status': instance.status,
@@ -77,9 +77,9 @@ Map<String, dynamic> _$ContentMatchResponseDtoToJson(
   'extraWords': instance.extraWords,
 };
 
-WordOperationResponseDto _$WordOperationResponseDtoFromJson(
+_WordOperationResponseDto _$WordOperationResponseDtoFromJson(
   Map<String, dynamic> json,
-) => WordOperationResponseDto(
+) => _WordOperationResponseDto(
   kind: json['kind'] as String,
   targetIndex: (json['targetIndex'] as num?)?.toInt(),
   targetWord: json['targetWord'] as String?,
@@ -88,7 +88,7 @@ WordOperationResponseDto _$WordOperationResponseDtoFromJson(
 );
 
 Map<String, dynamic> _$WordOperationResponseDtoToJson(
-  WordOperationResponseDto instance,
+  _WordOperationResponseDto instance,
 ) => <String, dynamic>{
   'kind': instance.kind,
   'targetIndex': instance.targetIndex,
@@ -97,23 +97,23 @@ Map<String, dynamic> _$WordOperationResponseDtoToJson(
   'recognizedWord': instance.recognizedWord,
 };
 
-MissingWordResponseDto _$MissingWordResponseDtoFromJson(
+_MissingWordResponseDto _$MissingWordResponseDtoFromJson(
   Map<String, dynamic> json,
-) => MissingWordResponseDto(
+) => _MissingWordResponseDto(
   targetIndex: (json['targetIndex'] as num).toInt(),
   word: json['word'] as String,
 );
 
 Map<String, dynamic> _$MissingWordResponseDtoToJson(
-  MissingWordResponseDto instance,
+  _MissingWordResponseDto instance,
 ) => <String, dynamic>{
   'targetIndex': instance.targetIndex,
   'word': instance.word,
 };
 
-SubstitutedWordResponseDto _$SubstitutedWordResponseDtoFromJson(
+_SubstitutedWordResponseDto _$SubstitutedWordResponseDtoFromJson(
   Map<String, dynamic> json,
-) => SubstitutedWordResponseDto(
+) => _SubstitutedWordResponseDto(
   targetIndex: (json['targetIndex'] as num).toInt(),
   targetWord: json['targetWord'] as String,
   recognizedIndex: (json['recognizedIndex'] as num).toInt(),
@@ -121,7 +121,7 @@ SubstitutedWordResponseDto _$SubstitutedWordResponseDtoFromJson(
 );
 
 Map<String, dynamic> _$SubstitutedWordResponseDtoToJson(
-  SubstitutedWordResponseDto instance,
+  _SubstitutedWordResponseDto instance,
 ) => <String, dynamic>{
   'targetIndex': instance.targetIndex,
   'targetWord': instance.targetWord,
@@ -129,15 +129,15 @@ Map<String, dynamic> _$SubstitutedWordResponseDtoToJson(
   'recognizedWord': instance.recognizedWord,
 };
 
-ExtraWordResponseDto _$ExtraWordResponseDtoFromJson(
+_ExtraWordResponseDto _$ExtraWordResponseDtoFromJson(
   Map<String, dynamic> json,
-) => ExtraWordResponseDto(
+) => _ExtraWordResponseDto(
   recognizedIndex: (json['recognizedIndex'] as num).toInt(),
   word: json['word'] as String,
 );
 
 Map<String, dynamic> _$ExtraWordResponseDtoToJson(
-  ExtraWordResponseDto instance,
+  _ExtraWordResponseDto instance,
 ) => <String, dynamic>{
   'recognizedIndex': instance.recognizedIndex,
   'word': instance.word,

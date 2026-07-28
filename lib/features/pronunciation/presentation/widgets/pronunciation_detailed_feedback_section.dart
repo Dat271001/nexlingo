@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_detailed_feedback.dart';
+import 'package:nexlingo/features/pronunciation/presentation/widgets/phoneme_feedback_chip.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/pronunciation_colored_text.dart';
+import 'package:nexlingo/features/pronunciation/presentation/widgets/pronunciation_word_feedback_card.dart';
 
 final class PronunciationDetailedFeedbackSection extends StatelessWidget {
   const PronunciationDetailedFeedbackSection({
@@ -18,133 +20,66 @@ final class PronunciationDetailedFeedbackSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final feedback = detailedFeedback;
     final canRenderDetails = feedback != null && feedback.isRenderable;
+    final phonemeReason = feedback?.phonemeAssessment?.reason?.trim();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(
-                context.l10n.pronunciationDetailedFeedbackTitle,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-              ),
-            ),
-            const PronunciationStatusHelpButton(),
-          ],
+        Text(
+          context.l10n.pronunciationDetailedFeedbackTitle,
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
         ),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: AppSpacing.md),
         if (!canRenderDetails) ...<Widget>[
           Text(context.l10n.pronunciationDetailedUnavailable),
           const SizedBox(height: AppSpacing.xs),
           Text(context.l10n.pronunciationOverallStillAvailable),
+          if (phonemeReason != null && phonemeReason.isNotEmpty) ...<Widget>[
+            const SizedBox(height: AppSpacing.xs),
+            Text(phonemeReason),
+          ],
           const SizedBox(height: AppSpacing.md),
         ],
         PronunciationColoredText(
           targetText: targetText,
           detailedFeedback: canRenderDetails ? feedback : null,
           onWordSelected: canRenderDetails
-              ? (word) => _showWordDetails(context, word)
+              ? (word) => _showWordDetails(context, feedback, word)
               : null,
         ),
         if (canRenderDetails) ...<Widget>[
-          _InlinePhonemeFeedback(words: feedback.words),
-        ],
-      ],
-    );
-  }
-}
-
-final class _InlinePhonemeFeedback extends StatelessWidget {
-  const _InlinePhonemeFeedback({required this.words});
-
-  final List<PronunciationWordFeedback> words;
-
-  @override
-  Widget build(BuildContext context) {
-    final rows = words
-        .where((word) => word.phonemes.isNotEmpty)
-        .map((word) => _InlineWordPhonemes(word: word))
-        .toList(growable: false);
-    if (rows.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        const SizedBox(height: AppSpacing.md),
-        Text(
-          context.l10n.pronunciationPhonemeDetails,
-          style: Theme.of(
-            context,
-          ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        ...rows,
-      ],
-    );
-  }
-}
-
-final class _InlineWordPhonemes extends StatelessWidget {
-  const _InlineWordPhonemes({required this.word});
-
-  final PronunciationWordFeedback word;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            word.text,
-            style: theme.textTheme.labelLarge?.copyWith(
-              fontWeight: FontWeight.w700,
+          const SizedBox(height: AppSpacing.md),
+          ...feedback.words.map(
+            (word) => Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: PronunciationWordFeedbackCard(
+                word: word,
+                phonemeAssessmentAvailable:
+                    feedback.phonemeAssessment?.available == true,
+              ),
             ),
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: word.phonemes.map((phoneme) {
-              final color = detailedPronunciationStatusColor(
-                context,
-                phoneme.status,
-              );
-              return Chip(
-                visualDensity: VisualDensity.compact,
-                label: Text(
-                  '${phoneme.symbol}: '
-                  '${detailedPronunciationStatusLabel(context, phoneme.status)}',
-                ),
-                side: BorderSide(color: color.withValues(alpha: 0.40)),
-                backgroundColor: color.withValues(alpha: 0.08),
-                labelStyle: theme.textTheme.labelMedium?.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w700,
-                ),
-              );
-            }).toList(),
-          ),
         ],
-      ),
+      ],
     );
   }
 }
 
-void _showWordDetails(BuildContext context, PronunciationWordFeedback word) {
+void _showWordDetails(
+  BuildContext context,
+  PronunciationDetailedFeedback feedback,
+  PronunciationWordFeedback word,
+) {
   showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
     builder: (context) {
       final l10n = context.l10n;
       final phonemes = word.phonemes;
+      final canRenderPhonemes =
+          feedback.phonemeAssessment?.available == true && phonemes.isNotEmpty;
       return SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
@@ -165,7 +100,7 @@ void _showWordDetails(BuildContext context, PronunciationWordFeedback word) {
                   label: l10n.pronunciationAlignmentConfidence,
                   value: _percentage(confidence),
                 ),
-              if (phonemes.isNotEmpty) ...<Widget>[
+              if (canRenderPhonemes) ...<Widget>[
                 const Divider(height: AppSpacing.xl),
                 Text(
                   l10n.pronunciationPhonemeDetails,
@@ -175,20 +110,9 @@ void _showWordDetails(BuildContext context, PronunciationWordFeedback word) {
                 Wrap(
                   spacing: AppSpacing.sm,
                   runSpacing: AppSpacing.sm,
-                  children: phonemes.map((phoneme) {
-                    final color = detailedPronunciationStatusColor(
-                      context,
-                      phoneme.status,
-                    );
-                    return Chip(
-                      label: Text(
-                        '${phoneme.symbol}: '
-                        '${detailedPronunciationStatusLabel(context, phoneme.status)}',
-                      ),
-                      side: BorderSide(color: color.withValues(alpha: 0.40)),
-                      backgroundColor: color.withValues(alpha: 0.08),
-                    );
-                  }).toList(),
+                  children: phonemes
+                      .map((phoneme) => PhonemeFeedbackChip(phoneme: phoneme))
+                      .toList(),
                 ),
               ],
             ],

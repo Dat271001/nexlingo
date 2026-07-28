@@ -1,3 +1,4 @@
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/assessment_result.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/microphone_permission_status.dart';
@@ -5,6 +6,8 @@ import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_ex
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_failure_details.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_submission_session.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
+
+part 'pronunciation_practice_state.freezed.dart';
 
 enum PronunciationPracticeStatus {
   initial,
@@ -26,38 +29,43 @@ enum PronunciationPracticeStatus {
   terminalError,
 }
 
-final class PronunciationPracticeState {
-  const PronunciationPracticeState({
-    required this.status,
-    this.exercise,
-    this.recordedAudio,
-    this.assessmentResult,
-    this.recordingDuration,
-    this.amplitude,
-    this.uploadProgress,
-    this.failure,
-    this.permissionStatus,
-    this.submissionSession,
-    this.failureDetails,
-    this.uploadCanBeCancelled = false,
-    this.operationVersion = 0,
-  });
+@freezed
+abstract class PronunciationPracticeState with _$PronunciationPracticeState {
+  const factory PronunciationPracticeState({
+    @Default(PronunciationPracticeStatus.initial)
+    PronunciationPracticeStatus status,
+    PronunciationExercise? exercise,
+    RecordedAudio? recordedAudio,
+    AssessmentResult? assessmentResult,
+    Duration? recordingDuration,
+    double? amplitude,
+    double? uploadProgress,
+    AppFailure? failure,
+    MicrophonePermissionStatus? permissionStatus,
+    PronunciationSubmissionSession? submissionSession,
+    PronunciationFailureDetails? failureDetails,
+    @Default(false) bool uploadCanBeCancelled,
+    @Default(0) int operationVersion,
+  }) = _PronunciationPracticeState;
 
-  final PronunciationPracticeStatus status;
-  final PronunciationExercise? exercise;
-  final RecordedAudio? recordedAudio;
-  final AssessmentResult? assessmentResult;
-  final Duration? recordingDuration;
-  final double? amplitude;
-  final double? uploadProgress;
-  final AppFailure? failure;
-  final MicrophonePermissionStatus? permissionStatus;
-  final PronunciationSubmissionSession? submissionSession;
-  final PronunciationFailureDetails? failureDetails;
-  final bool uploadCanBeCancelled;
-  final int operationVersion;
+  const PronunciationPracticeState._();
 
-  PronunciationPracticeState copyWith({
+  bool get canRecord =>
+      status == PronunciationPracticeStatus.ready ||
+      status == PronunciationPracticeStatus.recorded;
+
+  bool get canPlayReference =>
+      exercise?.referenceAudioUrl != null &&
+      status != PronunciationPracticeStatus.recording &&
+      status != PronunciationPracticeStatus.playingReference &&
+      status != PronunciationPracticeStatus.uploading;
+
+  bool get canSubmit =>
+      recordedAudio != null && status == PronunciationPracticeStatus.recorded;
+}
+
+extension PronunciationPracticeStateClearCopy on PronunciationPracticeState {
+  PronunciationPracticeState copyWithCleared({
     PronunciationPracticeStatus? status,
     PronunciationExercise? exercise,
     RecordedAudio? recordedAudio,
@@ -77,7 +85,7 @@ final class PronunciationPracticeState {
     bool clearSubmissionSession = false,
     bool clearFailureDetails = false,
   }) {
-    return PronunciationPracticeState(
+    return copyWith(
       status: status ?? this.status,
       exercise: exercise ?? this.exercise,
       recordedAudio: clearRecordedAudio
@@ -101,17 +109,4 @@ final class PronunciationPracticeState {
       operationVersion: operationVersion ?? this.operationVersion,
     );
   }
-
-  bool get canRecord =>
-      status == PronunciationPracticeStatus.ready ||
-      status == PronunciationPracticeStatus.recorded;
-
-  bool get canPlayReference =>
-      exercise?.referenceAudioUrl != null &&
-      status != PronunciationPracticeStatus.recording &&
-      status != PronunciationPracticeStatus.playingReference &&
-      status != PronunciationPracticeStatus.uploading;
-
-  bool get canSubmit =>
-      recordedAudio != null && status == PronunciationPracticeStatus.recorded;
 }

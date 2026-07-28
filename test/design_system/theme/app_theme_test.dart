@@ -16,6 +16,9 @@ void main() {
       expect(theme.textTheme.bodySmall?.color, colors?.muted);
       expect(theme.textTheme.labelLarge?.fontWeight, FontWeight.w600);
       expect(theme.textTheme.bodyLarge?.height, 1.5);
+      expect(theme.cardTheme.color, colors?.surface);
+      expect(theme.cardTheme.surfaceTintColor, Colors.transparent);
+      expect(theme.navigationBarTheme.backgroundColor, colors?.surface);
     });
 
     test(

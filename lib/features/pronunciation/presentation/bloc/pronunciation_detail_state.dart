@@ -1,30 +1,22 @@
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_detail.dart';
 
-sealed class PronunciationDetailState {
-  const PronunciationDetailState();
-}
+part 'pronunciation_detail_state.freezed.dart';
 
-final class PronunciationDetailInitial extends PronunciationDetailState {
-  const PronunciationDetailInitial();
-}
+@freezed
+sealed class PronunciationDetailState with _$PronunciationDetailState {
+  const factory PronunciationDetailState.initial() = PronunciationDetailInitial;
 
-final class PronunciationDetailLoading extends PronunciationDetailState {
-  const PronunciationDetailLoading();
-}
+  const factory PronunciationDetailState.loading() = PronunciationDetailLoading;
 
-final class PronunciationDetailLoaded extends PronunciationDetailState {
-  const PronunciationDetailLoaded(this.detail);
+  const factory PronunciationDetailState.loaded(
+    PronunciationAttemptDetail detail,
+  ) = PronunciationDetailLoaded;
 
-  final PronunciationAttemptDetail detail;
-}
+  const factory PronunciationDetailState.notFound() =
+      PronunciationDetailNotFound;
 
-final class PronunciationDetailNotFound extends PronunciationDetailState {
-  const PronunciationDetailNotFound();
-}
-
-final class PronunciationDetailFailure extends PronunciationDetailState {
-  const PronunciationDetailFailure(this.failure);
-
-  final AppFailure failure;
+  const factory PronunciationDetailState.failure(AppFailure failure) =
+      PronunciationDetailFailure;
 }
