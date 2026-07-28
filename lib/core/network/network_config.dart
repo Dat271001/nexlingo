@@ -6,7 +6,6 @@ final class NetworkConfig {
     this.receiveTimeout = const Duration(seconds: 3000),
   });
 
-
   final String baseUrl;
   final Duration connectTimeout;
   final Duration sendTimeout;
