@@ -25,8 +25,34 @@ final class AssessmentSubmissionCommand {
   final void Function(double progress)? onProgress;
 }
 
+final class DialogueTurnAssessmentSubmissionCommand {
+  const DialogueTurnAssessmentSubmissionCommand({
+    required this.dialogueId,
+    required this.turnId,
+    required this.audio,
+    required this.idempotencyKey,
+    required this.clientId,
+    required this.requestId,
+    this.cancelToken,
+    this.onProgress,
+  });
+
+  final String dialogueId;
+  final String turnId;
+  final RecordedAudio audio;
+  final String idempotencyKey;
+  final String clientId;
+  final String requestId;
+  final CancelToken? cancelToken;
+  final void Function(double progress)? onProgress;
+}
+
 abstract interface class PronunciationAssessmentRepository {
   Future<Result<AssessmentResult>> assessPronunciation(
     AssessmentSubmissionCommand command,
+  );
+
+  Future<Result<AssessmentResult>> assessDialogueTurn(
+    DialogueTurnAssessmentSubmissionCommand command,
   );
 }

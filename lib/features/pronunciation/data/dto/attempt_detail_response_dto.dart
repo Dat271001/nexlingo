@@ -4,6 +4,7 @@ import 'package:nexlingo/features/pronunciation/data/dto/probabilities_response_
 import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_audio_quality_dto.dart';
 import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_content_match_dto.dart';
 import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_detailed_feedback_dto.dart';
+import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_practice_context_dto.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_detail.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
@@ -19,6 +20,9 @@ abstract class AttemptDetailResponseDto with _$AttemptDetailResponseDto {
     required String targetText,
     required String status,
     required String createdAt,
+    @Default('SENTENCE') String practiceMode,
+    DialogueContextDto? dialogue,
+    DialogueTurnContextDto? dialogueTurn,
     String? exerciseId,
     int? score,
     String? classification,
@@ -58,6 +62,9 @@ abstract class AttemptDetailResponseDto with _$AttemptDetailResponseDto {
       attemptId: attemptId,
       exerciseId: exerciseId,
       targetText: targetText,
+      practiceMode: practiceMode,
+      dialogue: dialogue?.toEntity(),
+      dialogueTurn: dialogueTurn?.toEntity(),
       status: PronunciationAttemptStatus.fromApiString(status),
       score: score,
       classification: classification == null

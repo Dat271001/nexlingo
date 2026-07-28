@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_practice_context_dto.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_summary.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_audio_quality.dart';
@@ -15,6 +16,9 @@ abstract class AttemptListItemDto with _$AttemptListItemDto {
     required String targetText,
     required String status,
     required String createdAt,
+    @Default('SENTENCE') String practiceMode,
+    DialogueContextDto? dialogue,
+    DialogueTurnContextDto? dialogueTurn,
     String? exerciseId,
     int? score,
     String? classification,
@@ -41,6 +45,9 @@ abstract class AttemptListItemDto with _$AttemptListItemDto {
       attemptId: attemptId,
       exerciseId: exerciseId,
       targetText: targetText,
+      practiceMode: practiceMode,
+      dialogue: dialogue?.toEntity(),
+      dialogueTurn: dialogueTurn?.toEntity(),
       status: PronunciationAttemptStatus.fromApiString(status),
       score: score,
       classification: classification == null
