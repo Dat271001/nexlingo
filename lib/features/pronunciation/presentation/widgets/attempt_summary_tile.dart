@@ -8,6 +8,7 @@ import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_at
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_summary.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_audio_quality.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
+import 'package:nexlingo/features/pronunciation/presentation/widgets/content_match_banner.dart';
 
 final class AttemptSummaryTile extends StatelessWidget {
   const AttemptSummaryTile({
@@ -104,6 +105,19 @@ final class AttemptSummaryTile extends StatelessWidget {
                               ),
                               color: accent,
                               icon: Icons.graphic_eq_rounded,
+                            ),
+                          if (attempt.contentMatchStatus
+                              case final contentStatus?)
+                            _InfoChip(
+                              label: contentMatchStatusLabel(
+                                context,
+                                contentStatus,
+                              ),
+                              color: contentMatchStatusColor(
+                                context,
+                                contentStatus,
+                              ),
+                              icon: contentMatchStatusIcon(contentStatus),
                             ),
                           if (attempt.audioQualityStatus case final audioStatus?
                               when audioStatus !=
