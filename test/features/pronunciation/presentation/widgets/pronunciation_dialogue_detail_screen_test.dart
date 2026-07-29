@@ -1,100 +1,357 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/core/error/result.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/assessment_model.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/assessment_result.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_dialogue.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_dialogue_repository.dart';
-import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_dialogue_detail_bloc.dart';
+import 'package:nexlingo/features/pronunciation/domain/services/dialogue_partner_speech_service.dart';
+import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_dialogue_session_bloc.dart';
+import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_dialogue_session_event.dart';
+import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_practice_bloc.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_dialogue_detail_screen.dart';
 
+import 'pronunciation_bloc_test_fixtures.dart';
 import 'pronunciation_widget_test_app.dart';
 
 void main() {
   tearDown(() async {
-    if (getIt.isRegistered<PronunciationDialogueDetailBloc>()) {
-      await getIt.unregister<PronunciationDialogueDetailBloc>();
+    if (getIt.isRegistered<PronunciationDialogueSessionBloc>()) {
+      await getIt.unregister<PronunciationDialogueSessionBloc>();
     }
+    if (getIt.isRegistered<PronunciationPracticeBloc>()) {
+      await getIt.unregister<PronunciationPracticeBloc>();
+    }
+  });
+
+  testWidgets(
+    'renders only reached turns and keeps future turns absent from tree',
+    (tester) async {
+      final speech = _ControllableSpeechService();
+      _registerDialogueSession(_sixTurnDialogue, speech);
+      final router = _dialogueRouter();
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(PronunciationWidgetTestApp(router: router));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Welcome to the interview.'), findsOneWidget);
+      expect(find.text('Thank you for inviting me.'), findsNothing);
+      expect(find.text('What do you do for work?'), findsNothing);
+      expect(find.text('I build Flutter apps.'), findsNothing);
+
+      speech.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Welcome to the interview.'), findsOneWidget);
+      expect(find.text('Thank you for inviting me.'), findsNothing);
+      expect(find.text('Gợi ý'), findsOneWidget);
+      expect(find.text('What do you do for work?'), findsNothing);
+      expect(find.text('I build Flutter apps.'), findsNothing);
+
+      await tester.tap(find.text('Gợi ý'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Thank you for inviting me.'), findsOneWidget);
+      expect(find.text('GỢI Ý BẠN CÓ THỂ NÓI'), findsOneWidget);
+      expect(find.text('What do you do for work?'), findsNothing);
+      expect(find.text('I build Flutter apps.'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'successful assessment renders completed bubble and opens detail',
+    (tester) async {
+      final speech = _ControllableSpeechService();
+      _registerDialogueSession(_sixTurnDialogue, speech);
+      final router = _dialogueRouter();
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(PronunciationWidgetTestApp(router: router));
+      await tester.pumpAndSettle();
+      speech.complete();
+      await tester.pumpAndSettle();
+
+      final sessionBloc = tester
+          .element(find.byKey(const Key('dialogueSessionTimeline')))
+          .read<PronunciationDialogueSessionBloc>();
+      sessionBloc.add(
+        PronunciationDialogueSessionAssessmentSucceeded(
+          _assessment(
+            attemptId: 'attempt-1',
+            targetText: 'Thank you for inviting me.',
+            classification: PronunciationClassification.correct,
+            score: 92,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey<String>('learner-completed-turn-2')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Tốt'), findsWidgets);
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('learner-completed-turn-2')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Attempt attempt-1'), findsOneWidget);
+    },
+  );
+
+  testWidgets('unassessed response does not reveal future partner turn', (
+    tester,
+  ) async {
+    final speech = _ControllableSpeechService();
+    _registerDialogueSession(_sixTurnDialogue, speech);
+    final router = _dialogueRouter();
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(PronunciationWidgetTestApp(router: router));
+    await tester.pumpAndSettle();
+    speech.complete();
+    await tester.pumpAndSettle();
+
+    final sessionBloc = tester
+        .element(find.byKey(const Key('dialogueSessionTimeline')))
+        .read<PronunciationDialogueSessionBloc>();
+    sessionBloc.add(
+      PronunciationDialogueSessionAssessmentSucceeded(
+        _assessment(
+          attemptId: 'attempt-unassessed',
+          targetText: 'Thank you for inviting me.',
+          classification: null,
+          score: null,
+          scoreValid: false,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Chưa thể chấm'), findsWidgets);
+    expect(find.text('Luyện lại'), findsOneWidget);
+    expect(find.text('Tiếp tục hội thoại'), findsNothing);
+    expect(find.text('What do you do for work?'), findsNothing);
   });
 
   testWidgets('renders completed dialogue summary and weak-turn action', (
     tester,
   ) async {
-    getIt.registerFactory<PronunciationDialogueDetailBloc>(
-      () => PronunciationDialogueDetailBloc(
-        repository: const _DialogueRepository(detail: _completedDetail),
-      ),
-    );
-    final router = GoRouter(
-      initialLocation: '/dialogues/dialogue-1',
-      routes: <RouteBase>[
-        GoRoute(
-          path: '/dialogues/:dialogueId',
-          builder: (_, state) => PronunciationDialogueDetailScreen(
-            dialogueId: state.pathParameters['dialogueId']!,
-          ),
-        ),
-        GoRoute(
-          path:
-              '/practice/pronunciation/dialogues/:dialogueId/turns/:turnId/practice',
-          builder: (_, state) => Scaffold(
-            body: Text('Practice ${state.pathParameters['turnId']}'),
-          ),
-        ),
-        GoRoute(
-          path: '/practice/pronunciation/dialogues',
-          builder: (context, state) =>
-              const Scaffold(body: Text('Dialogue list')),
-        ),
-      ],
-    );
+    final speech = _ControllableSpeechService();
+    _registerDialogueSession(_completedDetail, speech);
+    final router = _dialogueRouter();
     addTearDown(router.dispose);
 
     await tester.pumpWidget(PronunciationWidgetTestApp(router: router));
     await tester.pumpAndSettle();
 
-    expect(find.text('Hoàn thành hội thoại'), findsOneWidget);
     expect(find.text('84.0'), findsOneWidget);
-    expect(find.text('Lượt mạnh nhất'), findsOneWidget);
-    expect(find.text('Cần luyện thêm'), findsOneWidget);
-    expect(find.textContaining('Good morning'), findsWidgets);
-    expect(find.text('Luyện câu cần cải thiện'), findsOneWidget);
+    expect(find.byIcon(Icons.trending_up_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.tips_and_updates_rounded), findsWidgets);
+    expect(find.textContaining('1. Good morning'), findsOneWidget);
+    expect(
+      find.textContaining('2. Would you like anything else'),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Icons.flag_rounded), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Luyện câu cần cải thiện'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Luyện câu cần cải thiện'));
+    await tester.tap(find.byIcon(Icons.flag_rounded));
     await tester.pumpAndSettle();
 
     expect(find.text('Practice turn-2'), findsOneWidget);
   });
 }
 
-const _turn1 = PronunciationDialogueTurn(
-  id: 'turn-1',
-  orderIndex: 1,
-  speakerKey: 'A',
-  speakerDisplayName: 'Customer',
-  targetText: 'Good morning. Can I have a coffee?',
-  translation: 'Chào buổi sáng.',
-  attemptCount: 1,
-  bestScore: 92,
-  bestClassification: 'CORRECT',
-  isCompleted: true,
-  totalTurnCount: 2,
-);
+void _registerDialogueSession(
+  PronunciationDialogueDetail detail,
+  DialoguePartnerSpeechService speech,
+) {
+  final repository = _DialogueRepository(detail);
+  getIt.registerFactory<PronunciationDialogueSessionBloc>(
+    () => PronunciationDialogueSessionBloc(
+      repository: repository,
+      speechService: speech,
+    ),
+  );
+  getIt.registerFactory<PronunciationPracticeBloc>(
+    () => PronunciationPracticeBloc(
+      exerciseRepository: const StubExerciseRepository(),
+      recordingRepository: const StubRecordingRepository(),
+      playbackRepository: const StubPlaybackRepository(),
+      assessmentRepository: StubAssessmentRepository(
+        Future<Result<AssessmentResult>>.value(
+          Result<AssessmentResult>.success(
+            _assessment(
+              attemptId: 'attempt-1',
+              targetText: 'Thank you for inviting me.',
+              classification: PronunciationClassification.correct,
+              score: 92,
+            ),
+          ),
+        ),
+      ),
+      attemptRepository: const StubAttemptRepository(),
+      dialogueRepository: repository,
+      permissionRepository: const StubPermissionRepository(),
+      clientIdStore: const StubClientIdStore(),
+      idempotencyKeyFactory: () => 'idempotency-key',
+      requestIdFactory: () => 'request-id',
+    ),
+  );
+}
 
-const _turn2 = PronunciationDialogueTurn(
-  id: 'turn-2',
-  orderIndex: 2,
-  speakerKey: 'B',
-  speakerDisplayName: 'Barista',
-  targetText: 'Would you like anything else?',
-  translation: 'Bạn có muốn dùng thêm gì không?',
-  attemptCount: 1,
-  bestScore: 76,
-  bestClassification: 'NEARLY_CORRECT',
-  isCompleted: true,
-  totalTurnCount: 2,
+GoRouter _dialogueRouter() {
+  return GoRouter(
+    initialLocation: '/dialogues/dialogue-1',
+    routes: <RouteBase>[
+      GoRoute(
+        path: '/dialogues/:dialogueId',
+        builder: (_, state) => PronunciationDialogueDetailScreen(
+          dialogueId: state.pathParameters['dialogueId']!,
+        ),
+      ),
+      GoRoute(
+        path:
+            '/practice/pronunciation/dialogues/:dialogueId/turns/:turnId/practice',
+        builder: (_, state) =>
+            Scaffold(body: Text('Practice ${state.pathParameters['turnId']}')),
+      ),
+      GoRoute(
+        path: '/practice/pronunciation/dialogues',
+        builder: (_, _) => const Scaffold(body: Text('Dialogue list')),
+      ),
+      GoRoute(
+        path: '/practice/pronunciation/attempts/:attemptId',
+        builder: (_, state) => Scaffold(
+          body: Text('Attempt ${state.pathParameters['attemptId']}'),
+        ),
+      ),
+    ],
+  );
+}
+
+AssessmentResult _assessment({
+  required String attemptId,
+  required String targetText,
+  required PronunciationClassification? classification,
+  required int? score,
+  bool? scoreValid,
+}) {
+  return AssessmentResult(
+    attemptId: attemptId,
+    targetText: targetText,
+    score: score,
+    classification: classification,
+    confidence: classification == null ? null : 0.88,
+    model: const AssessmentModel(
+      name: 'phoneme-acoustic-logistic-safety-champion-v1',
+      version: '1',
+      dataFreezeVersion: 'demo',
+      scoreMappingVersion: 'demo',
+    ),
+    createdAt: DateTime.utc(2026, 7, 29),
+    scoreValid: scoreValid,
+  );
+}
+
+const _sixTurnDialogue = PronunciationDialogueDetail(
+  id: 'dialogue-1',
+  slug: 'job-interview',
+  title: 'Job interview',
+  description: 'Practice a job interview.',
+  scenarioContext: 'You are the candidate.',
+  learnerRoleName: 'Candidate',
+  partnerDisplayName: 'Interviewer',
+  topic: 'CAREER',
+  difficulty: 'BEGINNER',
+  estimatedMinutes: 7,
+  completedTurnCount: 0,
+  totalTurnCount: 3,
+  progressPercent: 0,
+  isCompleted: false,
+  conversationTurnCount: 6,
+  assessableTurnCount: 3,
+  turns: <PronunciationDialogueTurn>[
+    PronunciationDialogueTurn(
+      id: 'turn-1',
+      orderIndex: 1,
+      turnRole: 'PARTNER',
+      isAssessable: false,
+      speakerKey: 'partner',
+      speakerDisplayName: 'Interviewer',
+      targetText: 'Welcome to the interview.',
+      attemptCount: 0,
+      isCompleted: false,
+      totalTurnCount: 3,
+    ),
+    PronunciationDialogueTurn(
+      id: 'turn-2',
+      orderIndex: 2,
+      turnRole: 'LEARNER',
+      speakerKey: 'learner',
+      speakerDisplayName: 'Candidate',
+      targetText: 'Thank you for inviting me.',
+      translation: 'Cảm ơn anh chị đã mời tôi.',
+      attemptCount: 0,
+      isCompleted: false,
+      totalTurnCount: 3,
+    ),
+    PronunciationDialogueTurn(
+      id: 'turn-3',
+      orderIndex: 3,
+      turnRole: 'PARTNER',
+      isAssessable: false,
+      speakerKey: 'partner',
+      speakerDisplayName: 'Interviewer',
+      targetText: 'What do you do for work?',
+      attemptCount: 0,
+      isCompleted: false,
+      totalTurnCount: 3,
+    ),
+    PronunciationDialogueTurn(
+      id: 'turn-4',
+      orderIndex: 4,
+      turnRole: 'LEARNER',
+      speakerKey: 'learner',
+      speakerDisplayName: 'Candidate',
+      targetText: 'I build Flutter apps.',
+      attemptCount: 0,
+      isCompleted: false,
+      totalTurnCount: 3,
+    ),
+    PronunciationDialogueTurn(
+      id: 'turn-5',
+      orderIndex: 5,
+      turnRole: 'PARTNER',
+      isAssessable: false,
+      speakerKey: 'partner',
+      speakerDisplayName: 'Interviewer',
+      targetText: 'Why do you want this job?',
+      attemptCount: 0,
+      isCompleted: false,
+      totalTurnCount: 3,
+    ),
+    PronunciationDialogueTurn(
+      id: 'turn-6',
+      orderIndex: 6,
+      turnRole: 'LEARNER',
+      speakerKey: 'learner',
+      speakerDisplayName: 'Candidate',
+      targetText: 'It matches my skills and goals.',
+      attemptCount: 0,
+      isCompleted: false,
+      totalTurnCount: 3,
+    ),
+  ],
 );
 
 const _completedDetail = PronunciationDialogueDetail(
@@ -133,11 +390,38 @@ const _completedDetail = PronunciationDialogueDetail(
       ),
     ],
   ),
-  turns: <PronunciationDialogueTurn>[_turn1, _turn2],
+  turns: <PronunciationDialogueTurn>[
+    PronunciationDialogueTurn(
+      id: 'turn-1',
+      orderIndex: 1,
+      speakerKey: 'A',
+      speakerDisplayName: 'Customer',
+      targetText: 'Good morning. Can I have a coffee?',
+      attemptCount: 1,
+      bestScore: 92,
+      bestClassification: 'CORRECT',
+      bestAttemptId: 'attempt-1',
+      isCompleted: true,
+      totalTurnCount: 2,
+    ),
+    PronunciationDialogueTurn(
+      id: 'turn-2',
+      orderIndex: 2,
+      speakerKey: 'B',
+      speakerDisplayName: 'Barista',
+      targetText: 'Would you like anything else?',
+      attemptCount: 1,
+      bestScore: 76,
+      bestClassification: 'NEARLY_CORRECT',
+      bestAttemptId: 'attempt-2',
+      isCompleted: true,
+      totalTurnCount: 2,
+    ),
+  ],
 );
 
 final class _DialogueRepository implements PronunciationDialogueRepository {
-  const _DialogueRepository({required this.detail});
+  const _DialogueRepository(this.detail);
 
   final PronunciationDialogueDetail detail;
 
@@ -160,5 +444,31 @@ final class _DialogueRepository implements PronunciationDialogueRepository {
     String dialogueId,
   ) async {
     return Result<PronunciationDialogueDetail>.success(detail);
+  }
+}
+
+final class _ControllableSpeechService implements DialoguePartnerSpeechService {
+  Completer<void>? _activeSpeech;
+
+  @override
+  bool get supportsSpeech => true;
+
+  @override
+  Future<void> speak({required String text, required String locale}) {
+    final completer = Completer<void>();
+    _activeSpeech = completer;
+    return completer.future;
+  }
+
+  void complete() {
+    final completer = _activeSpeech;
+    if (completer != null && !completer.isCompleted) {
+      completer.complete();
+    }
+  }
+
+  @override
+  Future<void> stop() async {
+    complete();
   }
 }

@@ -13,6 +13,7 @@ _PracticeContextDto _$PracticeContextDtoFromJson(Map<String, dynamic> json) =>
       dialogueTitle: json['dialogueTitle'] as String?,
       turnId: json['turnId'] as String?,
       turnOrder: (json['turnOrder'] as num?)?.toInt(),
+      turnRole: json['turnRole'] as String?,
       speakerKey: json['speakerKey'] as String?,
       speakerDisplayName: json['speakerDisplayName'] as String?,
       completedTurnCount: (json['completedTurnCount'] as num?)?.toInt(),
@@ -20,6 +21,8 @@ _PracticeContextDto _$PracticeContextDtoFromJson(Map<String, dynamic> json) =>
       progressPercent: (json['progressPercent'] as num?)?.toDouble(),
       isDialogueCompleted: json['isDialogueCompleted'] as bool?,
       nextTurnId: json['nextTurnId'] as String?,
+      nextConversationTurnId: json['nextConversationTurnId'] as String?,
+      nextLearnerTurnId: json['nextLearnerTurnId'] as String?,
     );
 
 Map<String, dynamic> _$PracticeContextDtoToJson(_PracticeContextDto instance) =>
@@ -29,6 +32,7 @@ Map<String, dynamic> _$PracticeContextDtoToJson(_PracticeContextDto instance) =>
       'dialogueTitle': instance.dialogueTitle,
       'turnId': instance.turnId,
       'turnOrder': instance.turnOrder,
+      'turnRole': instance.turnRole,
       'speakerKey': instance.speakerKey,
       'speakerDisplayName': instance.speakerDisplayName,
       'completedTurnCount': instance.completedTurnCount,
@@ -36,6 +40,8 @@ Map<String, dynamic> _$PracticeContextDtoToJson(_PracticeContextDto instance) =>
       'progressPercent': instance.progressPercent,
       'isDialogueCompleted': instance.isDialogueCompleted,
       'nextTurnId': instance.nextTurnId,
+      'nextConversationTurnId': instance.nextConversationTurnId,
+      'nextLearnerTurnId': instance.nextLearnerTurnId,
     };
 
 _DialogueContextDto _$DialogueContextDtoFromJson(Map<String, dynamic> json) =>

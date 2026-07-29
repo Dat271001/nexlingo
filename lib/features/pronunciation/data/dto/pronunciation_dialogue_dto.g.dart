@@ -34,10 +34,27 @@ _DialogueListItemDto _$DialogueListItemDtoFromJson(Map<String, dynamic> json) =>
       slug: json['slug'] as String,
       title: json['title'] as String,
       description: json['description'] as String,
+      scenarioContext: json['scenarioContext'] as String?,
+      learnerRoleName: json['learnerRoleName'] as String?,
+      partnerRoleName: json['partnerRoleName'] as String?,
+      partnerDisplayName: json['partnerDisplayName'] as String?,
+      coverKey: json['coverKey'] as String?,
+      objectives:
+          (json['objectives'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const <String>[],
+      usefulPhrases:
+          (json['usefulPhrases'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const <String>[],
       topic: json['topic'] as String,
       difficulty: json['difficulty'] as String,
       estimatedMinutes: (json['estimatedMinutes'] as num).toInt(),
       turnCount: (json['turnCount'] as num).toInt(),
+      conversationTurnCount: (json['conversationTurnCount'] as num?)?.toInt(),
+      assessableTurnCount: (json['assessableTurnCount'] as num?)?.toInt(),
       completedTurnCount: (json['completedTurnCount'] as num).toInt(),
       progressPercent: (json['progressPercent'] as num).toDouble(),
       isCompleted: json['isCompleted'] as bool,
@@ -51,10 +68,19 @@ Map<String, dynamic> _$DialogueListItemDtoToJson(
   'slug': instance.slug,
   'title': instance.title,
   'description': instance.description,
+  'scenarioContext': instance.scenarioContext,
+  'learnerRoleName': instance.learnerRoleName,
+  'partnerRoleName': instance.partnerRoleName,
+  'partnerDisplayName': instance.partnerDisplayName,
+  'coverKey': instance.coverKey,
+  'objectives': instance.objectives,
+  'usefulPhrases': instance.usefulPhrases,
   'topic': instance.topic,
   'difficulty': instance.difficulty,
   'estimatedMinutes': instance.estimatedMinutes,
   'turnCount': instance.turnCount,
+  'conversationTurnCount': instance.conversationTurnCount,
+  'assessableTurnCount': instance.assessableTurnCount,
   'completedTurnCount': instance.completedTurnCount,
   'progressPercent': instance.progressPercent,
   'isCompleted': instance.isCompleted,
@@ -68,9 +94,26 @@ _DialogueDetailResponseDto _$DialogueDetailResponseDtoFromJson(
   slug: json['slug'] as String,
   title: json['title'] as String,
   description: json['description'] as String,
+  scenarioContext: json['scenarioContext'] as String?,
+  learnerRoleName: json['learnerRoleName'] as String?,
+  partnerRoleName: json['partnerRoleName'] as String?,
+  partnerDisplayName: json['partnerDisplayName'] as String?,
+  coverKey: json['coverKey'] as String?,
+  objectives:
+      (json['objectives'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const <String>[],
+  usefulPhrases:
+      (json['usefulPhrases'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const <String>[],
   topic: json['topic'] as String,
   difficulty: json['difficulty'] as String,
   estimatedMinutes: (json['estimatedMinutes'] as num).toInt(),
+  conversationTurnCount: (json['conversationTurnCount'] as num?)?.toInt(),
+  assessableTurnCount: (json['assessableTurnCount'] as num?)?.toInt(),
   completedTurnCount: (json['completedTurnCount'] as num).toInt(),
   totalTurnCount: (json['totalTurnCount'] as num).toInt(),
   progressPercent: (json['progressPercent'] as num).toDouble(),
@@ -95,9 +138,18 @@ Map<String, dynamic> _$DialogueDetailResponseDtoToJson(
   'slug': instance.slug,
   'title': instance.title,
   'description': instance.description,
+  'scenarioContext': instance.scenarioContext,
+  'learnerRoleName': instance.learnerRoleName,
+  'partnerRoleName': instance.partnerRoleName,
+  'partnerDisplayName': instance.partnerDisplayName,
+  'coverKey': instance.coverKey,
+  'objectives': instance.objectives,
+  'usefulPhrases': instance.usefulPhrases,
   'topic': instance.topic,
   'difficulty': instance.difficulty,
   'estimatedMinutes': instance.estimatedMinutes,
+  'conversationTurnCount': instance.conversationTurnCount,
+  'assessableTurnCount': instance.assessableTurnCount,
   'completedTurnCount': instance.completedTurnCount,
   'totalTurnCount': instance.totalTurnCount,
   'progressPercent': instance.progressPercent,
@@ -167,10 +219,12 @@ _DialogueTurnDto _$DialogueTurnDtoFromJson(Map<String, dynamic> json) =>
     _DialogueTurnDto(
       id: json['id'] as String,
       orderIndex: (json['orderIndex'] as num).toInt(),
+      turnRole: json['turnRole'] as String? ?? 'LEARNER',
       speakerKey: json['speakerKey'] as String,
       speakerDisplayName: json['speakerDisplayName'] as String,
       targetText: json['targetText'] as String,
       attemptCount: (json['attemptCount'] as num).toInt(),
+      isAssessable: json['isAssessable'] as bool? ?? true,
       isCompleted: json['isCompleted'] as bool,
       totalTurnCount: (json['totalTurnCount'] as num).toInt(),
       translation: json['translation'] as String?,
@@ -186,10 +240,12 @@ Map<String, dynamic> _$DialogueTurnDtoToJson(_DialogueTurnDto instance) =>
     <String, dynamic>{
       'id': instance.id,
       'orderIndex': instance.orderIndex,
+      'turnRole': instance.turnRole,
       'speakerKey': instance.speakerKey,
       'speakerDisplayName': instance.speakerDisplayName,
       'targetText': instance.targetText,
       'attemptCount': instance.attemptCount,
+      'isAssessable': instance.isAssessable,
       'isCompleted': instance.isCompleted,
       'totalTurnCount': instance.totalTurnCount,
       'translation': instance.translation,

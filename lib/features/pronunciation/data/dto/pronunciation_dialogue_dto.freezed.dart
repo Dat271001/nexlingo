@@ -293,7 +293,7 @@ as int,
 /// @nodoc
 mixin _$DialogueListItemDto {
 
- String get id; String get slug; String get title; String get description; String get topic; String get difficulty; int get estimatedMinutes; int get turnCount; int get completedTurnCount; double get progressPercent; bool get isCompleted; String? get lastPracticedAt;
+ String get id; String get slug; String get title; String get description; String? get scenarioContext; String? get learnerRoleName; String? get partnerRoleName; String? get partnerDisplayName; String? get coverKey; List<String> get objectives; List<String> get usefulPhrases; String get topic; String get difficulty; int get estimatedMinutes; int get turnCount; int? get conversationTurnCount; int? get assessableTurnCount; int get completedTurnCount; double get progressPercent; bool get isCompleted; String? get lastPracticedAt;
 /// Create a copy of DialogueListItemDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -306,16 +306,16 @@ $DialogueListItemDtoCopyWith<DialogueListItemDto> get copyWith => _$DialogueList
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DialogueListItemDto&&(identical(other.id, id) || other.id == id)&&(identical(other.slug, slug) || other.slug == slug)&&(identical(other.title, title) || other.title == title)&&(identical(other.description, description) || other.description == description)&&(identical(other.topic, topic) || other.topic == topic)&&(identical(other.difficulty, difficulty) || other.difficulty == difficulty)&&(identical(other.estimatedMinutes, estimatedMinutes) || other.estimatedMinutes == estimatedMinutes)&&(identical(other.turnCount, turnCount) || other.turnCount == turnCount)&&(identical(other.completedTurnCount, completedTurnCount) || other.completedTurnCount == completedTurnCount)&&(identical(other.progressPercent, progressPercent) || other.progressPercent == progressPercent)&&(identical(other.isCompleted, isCompleted) || other.isCompleted == isCompleted)&&(identical(other.lastPracticedAt, lastPracticedAt) || other.lastPracticedAt == lastPracticedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DialogueListItemDto&&(identical(other.id, id) || other.id == id)&&(identical(other.slug, slug) || other.slug == slug)&&(identical(other.title, title) || other.title == title)&&(identical(other.description, description) || other.description == description)&&(identical(other.scenarioContext, scenarioContext) || other.scenarioContext == scenarioContext)&&(identical(other.learnerRoleName, learnerRoleName) || other.learnerRoleName == learnerRoleName)&&(identical(other.partnerRoleName, partnerRoleName) || other.partnerRoleName == partnerRoleName)&&(identical(other.partnerDisplayName, partnerDisplayName) || other.partnerDisplayName == partnerDisplayName)&&(identical(other.coverKey, coverKey) || other.coverKey == coverKey)&&const DeepCollectionEquality().equals(other.objectives, objectives)&&const DeepCollectionEquality().equals(other.usefulPhrases, usefulPhrases)&&(identical(other.topic, topic) || other.topic == topic)&&(identical(other.difficulty, difficulty) || other.difficulty == difficulty)&&(identical(other.estimatedMinutes, estimatedMinutes) || other.estimatedMinutes == estimatedMinutes)&&(identical(other.turnCount, turnCount) || other.turnCount == turnCount)&&(identical(other.conversationTurnCount, conversationTurnCount) || other.conversationTurnCount == conversationTurnCount)&&(identical(other.assessableTurnCount, assessableTurnCount) || other.assessableTurnCount == assessableTurnCount)&&(identical(other.completedTurnCount, completedTurnCount) || other.completedTurnCount == completedTurnCount)&&(identical(other.progressPercent, progressPercent) || other.progressPercent == progressPercent)&&(identical(other.isCompleted, isCompleted) || other.isCompleted == isCompleted)&&(identical(other.lastPracticedAt, lastPracticedAt) || other.lastPracticedAt == lastPracticedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,slug,title,description,topic,difficulty,estimatedMinutes,turnCount,completedTurnCount,progressPercent,isCompleted,lastPracticedAt);
+int get hashCode => Object.hashAll([runtimeType,id,slug,title,description,scenarioContext,learnerRoleName,partnerRoleName,partnerDisplayName,coverKey,const DeepCollectionEquality().hash(objectives),const DeepCollectionEquality().hash(usefulPhrases),topic,difficulty,estimatedMinutes,turnCount,conversationTurnCount,assessableTurnCount,completedTurnCount,progressPercent,isCompleted,lastPracticedAt]);
 
 @override
 String toString() {
-  return 'DialogueListItemDto(id: $id, slug: $slug, title: $title, description: $description, topic: $topic, difficulty: $difficulty, estimatedMinutes: $estimatedMinutes, turnCount: $turnCount, completedTurnCount: $completedTurnCount, progressPercent: $progressPercent, isCompleted: $isCompleted, lastPracticedAt: $lastPracticedAt)';
+  return 'DialogueListItemDto(id: $id, slug: $slug, title: $title, description: $description, scenarioContext: $scenarioContext, learnerRoleName: $learnerRoleName, partnerRoleName: $partnerRoleName, partnerDisplayName: $partnerDisplayName, coverKey: $coverKey, objectives: $objectives, usefulPhrases: $usefulPhrases, topic: $topic, difficulty: $difficulty, estimatedMinutes: $estimatedMinutes, turnCount: $turnCount, conversationTurnCount: $conversationTurnCount, assessableTurnCount: $assessableTurnCount, completedTurnCount: $completedTurnCount, progressPercent: $progressPercent, isCompleted: $isCompleted, lastPracticedAt: $lastPracticedAt)';
 }
 
 
@@ -326,7 +326,7 @@ abstract mixin class $DialogueListItemDtoCopyWith<$Res>  {
   factory $DialogueListItemDtoCopyWith(DialogueListItemDto value, $Res Function(DialogueListItemDto) _then) = _$DialogueListItemDtoCopyWithImpl;
 @useResult
 $Res call({
- String id, String slug, String title, String description, String topic, String difficulty, int estimatedMinutes, int turnCount, int completedTurnCount, double progressPercent, bool isCompleted, String? lastPracticedAt
+ String id, String slug, String title, String description, String? scenarioContext, String? learnerRoleName, String? partnerRoleName, String? partnerDisplayName, String? coverKey, List<String> objectives, List<String> usefulPhrases, String topic, String difficulty, int estimatedMinutes, int turnCount, int? conversationTurnCount, int? assessableTurnCount, int completedTurnCount, double progressPercent, bool isCompleted, String? lastPracticedAt
 });
 
 
@@ -343,17 +343,26 @@ class _$DialogueListItemDtoCopyWithImpl<$Res>
 
 /// Create a copy of DialogueListItemDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? slug = null,Object? title = null,Object? description = null,Object? topic = null,Object? difficulty = null,Object? estimatedMinutes = null,Object? turnCount = null,Object? completedTurnCount = null,Object? progressPercent = null,Object? isCompleted = null,Object? lastPracticedAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? slug = null,Object? title = null,Object? description = null,Object? scenarioContext = freezed,Object? learnerRoleName = freezed,Object? partnerRoleName = freezed,Object? partnerDisplayName = freezed,Object? coverKey = freezed,Object? objectives = null,Object? usefulPhrases = null,Object? topic = null,Object? difficulty = null,Object? estimatedMinutes = null,Object? turnCount = null,Object? conversationTurnCount = freezed,Object? assessableTurnCount = freezed,Object? completedTurnCount = null,Object? progressPercent = null,Object? isCompleted = null,Object? lastPracticedAt = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,slug: null == slug ? _self.slug : slug // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,description: null == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
-as String,topic: null == topic ? _self.topic : topic // ignore: cast_nullable_to_non_nullable
+as String,scenarioContext: freezed == scenarioContext ? _self.scenarioContext : scenarioContext // ignore: cast_nullable_to_non_nullable
+as String?,learnerRoleName: freezed == learnerRoleName ? _self.learnerRoleName : learnerRoleName // ignore: cast_nullable_to_non_nullable
+as String?,partnerRoleName: freezed == partnerRoleName ? _self.partnerRoleName : partnerRoleName // ignore: cast_nullable_to_non_nullable
+as String?,partnerDisplayName: freezed == partnerDisplayName ? _self.partnerDisplayName : partnerDisplayName // ignore: cast_nullable_to_non_nullable
+as String?,coverKey: freezed == coverKey ? _self.coverKey : coverKey // ignore: cast_nullable_to_non_nullable
+as String?,objectives: null == objectives ? _self.objectives : objectives // ignore: cast_nullable_to_non_nullable
+as List<String>,usefulPhrases: null == usefulPhrases ? _self.usefulPhrases : usefulPhrases // ignore: cast_nullable_to_non_nullable
+as List<String>,topic: null == topic ? _self.topic : topic // ignore: cast_nullable_to_non_nullable
 as String,difficulty: null == difficulty ? _self.difficulty : difficulty // ignore: cast_nullable_to_non_nullable
 as String,estimatedMinutes: null == estimatedMinutes ? _self.estimatedMinutes : estimatedMinutes // ignore: cast_nullable_to_non_nullable
 as int,turnCount: null == turnCount ? _self.turnCount : turnCount // ignore: cast_nullable_to_non_nullable
-as int,completedTurnCount: null == completedTurnCount ? _self.completedTurnCount : completedTurnCount // ignore: cast_nullable_to_non_nullable
+as int,conversationTurnCount: freezed == conversationTurnCount ? _self.conversationTurnCount : conversationTurnCount // ignore: cast_nullable_to_non_nullable
+as int?,assessableTurnCount: freezed == assessableTurnCount ? _self.assessableTurnCount : assessableTurnCount // ignore: cast_nullable_to_non_nullable
+as int?,completedTurnCount: null == completedTurnCount ? _self.completedTurnCount : completedTurnCount // ignore: cast_nullable_to_non_nullable
 as int,progressPercent: null == progressPercent ? _self.progressPercent : progressPercent // ignore: cast_nullable_to_non_nullable
 as double,isCompleted: null == isCompleted ? _self.isCompleted : isCompleted // ignore: cast_nullable_to_non_nullable
 as bool,lastPracticedAt: freezed == lastPracticedAt ? _self.lastPracticedAt : lastPracticedAt // ignore: cast_nullable_to_non_nullable
@@ -442,10 +451,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String slug,  String title,  String description,  String topic,  String difficulty,  int estimatedMinutes,  int turnCount,  int completedTurnCount,  double progressPercent,  bool isCompleted,  String? lastPracticedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String slug,  String title,  String description,  String? scenarioContext,  String? learnerRoleName,  String? partnerRoleName,  String? partnerDisplayName,  String? coverKey,  List<String> objectives,  List<String> usefulPhrases,  String topic,  String difficulty,  int estimatedMinutes,  int turnCount,  int? conversationTurnCount,  int? assessableTurnCount,  int completedTurnCount,  double progressPercent,  bool isCompleted,  String? lastPracticedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _DialogueListItemDto() when $default != null:
-return $default(_that.id,_that.slug,_that.title,_that.description,_that.topic,_that.difficulty,_that.estimatedMinutes,_that.turnCount,_that.completedTurnCount,_that.progressPercent,_that.isCompleted,_that.lastPracticedAt);case _:
+return $default(_that.id,_that.slug,_that.title,_that.description,_that.scenarioContext,_that.learnerRoleName,_that.partnerRoleName,_that.partnerDisplayName,_that.coverKey,_that.objectives,_that.usefulPhrases,_that.topic,_that.difficulty,_that.estimatedMinutes,_that.turnCount,_that.conversationTurnCount,_that.assessableTurnCount,_that.completedTurnCount,_that.progressPercent,_that.isCompleted,_that.lastPracticedAt);case _:
   return orElse();
 
 }
@@ -463,10 +472,10 @@ return $default(_that.id,_that.slug,_that.title,_that.description,_that.topic,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String slug,  String title,  String description,  String topic,  String difficulty,  int estimatedMinutes,  int turnCount,  int completedTurnCount,  double progressPercent,  bool isCompleted,  String? lastPracticedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String slug,  String title,  String description,  String? scenarioContext,  String? learnerRoleName,  String? partnerRoleName,  String? partnerDisplayName,  String? coverKey,  List<String> objectives,  List<String> usefulPhrases,  String topic,  String difficulty,  int estimatedMinutes,  int turnCount,  int? conversationTurnCount,  int? assessableTurnCount,  int completedTurnCount,  double progressPercent,  bool isCompleted,  String? lastPracticedAt)  $default,) {final _that = this;
 switch (_that) {
 case _DialogueListItemDto():
-return $default(_that.id,_that.slug,_that.title,_that.description,_that.topic,_that.difficulty,_that.estimatedMinutes,_that.turnCount,_that.completedTurnCount,_that.progressPercent,_that.isCompleted,_that.lastPracticedAt);case _:
+return $default(_that.id,_that.slug,_that.title,_that.description,_that.scenarioContext,_that.learnerRoleName,_that.partnerRoleName,_that.partnerDisplayName,_that.coverKey,_that.objectives,_that.usefulPhrases,_that.topic,_that.difficulty,_that.estimatedMinutes,_that.turnCount,_that.conversationTurnCount,_that.assessableTurnCount,_that.completedTurnCount,_that.progressPercent,_that.isCompleted,_that.lastPracticedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -483,10 +492,10 @@ return $default(_that.id,_that.slug,_that.title,_that.description,_that.topic,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String slug,  String title,  String description,  String topic,  String difficulty,  int estimatedMinutes,  int turnCount,  int completedTurnCount,  double progressPercent,  bool isCompleted,  String? lastPracticedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String slug,  String title,  String description,  String? scenarioContext,  String? learnerRoleName,  String? partnerRoleName,  String? partnerDisplayName,  String? coverKey,  List<String> objectives,  List<String> usefulPhrases,  String topic,  String difficulty,  int estimatedMinutes,  int turnCount,  int? conversationTurnCount,  int? assessableTurnCount,  int completedTurnCount,  double progressPercent,  bool isCompleted,  String? lastPracticedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _DialogueListItemDto() when $default != null:
-return $default(_that.id,_that.slug,_that.title,_that.description,_that.topic,_that.difficulty,_that.estimatedMinutes,_that.turnCount,_that.completedTurnCount,_that.progressPercent,_that.isCompleted,_that.lastPracticedAt);case _:
+return $default(_that.id,_that.slug,_that.title,_that.description,_that.scenarioContext,_that.learnerRoleName,_that.partnerRoleName,_that.partnerDisplayName,_that.coverKey,_that.objectives,_that.usefulPhrases,_that.topic,_that.difficulty,_that.estimatedMinutes,_that.turnCount,_that.conversationTurnCount,_that.assessableTurnCount,_that.completedTurnCount,_that.progressPercent,_that.isCompleted,_that.lastPracticedAt);case _:
   return null;
 
 }
@@ -498,17 +507,38 @@ return $default(_that.id,_that.slug,_that.title,_that.description,_that.topic,_t
 @JsonSerializable()
 
 class _DialogueListItemDto extends DialogueListItemDto {
-  const _DialogueListItemDto({required this.id, required this.slug, required this.title, required this.description, required this.topic, required this.difficulty, required this.estimatedMinutes, required this.turnCount, required this.completedTurnCount, required this.progressPercent, required this.isCompleted, this.lastPracticedAt}): super._();
+  const _DialogueListItemDto({required this.id, required this.slug, required this.title, required this.description, this.scenarioContext, this.learnerRoleName, this.partnerRoleName, this.partnerDisplayName, this.coverKey, final  List<String> objectives = const <String>[], final  List<String> usefulPhrases = const <String>[], required this.topic, required this.difficulty, required this.estimatedMinutes, required this.turnCount, this.conversationTurnCount, this.assessableTurnCount, required this.completedTurnCount, required this.progressPercent, required this.isCompleted, this.lastPracticedAt}): _objectives = objectives,_usefulPhrases = usefulPhrases,super._();
   factory _DialogueListItemDto.fromJson(Map<String, dynamic> json) => _$DialogueListItemDtoFromJson(json);
 
 @override final  String id;
 @override final  String slug;
 @override final  String title;
 @override final  String description;
+@override final  String? scenarioContext;
+@override final  String? learnerRoleName;
+@override final  String? partnerRoleName;
+@override final  String? partnerDisplayName;
+@override final  String? coverKey;
+ final  List<String> _objectives;
+@override@JsonKey() List<String> get objectives {
+  if (_objectives is EqualUnmodifiableListView) return _objectives;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_objectives);
+}
+
+ final  List<String> _usefulPhrases;
+@override@JsonKey() List<String> get usefulPhrases {
+  if (_usefulPhrases is EqualUnmodifiableListView) return _usefulPhrases;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_usefulPhrases);
+}
+
 @override final  String topic;
 @override final  String difficulty;
 @override final  int estimatedMinutes;
 @override final  int turnCount;
+@override final  int? conversationTurnCount;
+@override final  int? assessableTurnCount;
 @override final  int completedTurnCount;
 @override final  double progressPercent;
 @override final  bool isCompleted;
@@ -527,16 +557,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _DialogueListItemDto&&(identical(other.id, id) || other.id == id)&&(identical(other.slug, slug) || other.slug == slug)&&(identical(other.title, title) || other.title == title)&&(identical(other.description, description) || other.description == description)&&(identical(other.topic, topic) || other.topic == topic)&&(identical(other.difficulty, difficulty) || other.difficulty == difficulty)&&(identical(other.estimatedMinutes, estimatedMinutes) || other.estimatedMinutes == estimatedMinutes)&&(identical(other.turnCount, turnCount) || other.turnCount == turnCount)&&(identical(other.completedTurnCount, completedTurnCount) || other.completedTurnCount == completedTurnCount)&&(identical(other.progressPercent, progressPercent) || other.progressPercent == progressPercent)&&(identical(other.isCompleted, isCompleted) || other.isCompleted == isCompleted)&&(identical(other.lastPracticedAt, lastPracticedAt) || other.lastPracticedAt == lastPracticedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _DialogueListItemDto&&(identical(other.id, id) || other.id == id)&&(identical(other.slug, slug) || other.slug == slug)&&(identical(other.title, title) || other.title == title)&&(identical(other.description, description) || other.description == description)&&(identical(other.scenarioContext, scenarioContext) || other.scenarioContext == scenarioContext)&&(identical(other.learnerRoleName, learnerRoleName) || other.learnerRoleName == learnerRoleName)&&(identical(other.partnerRoleName, partnerRoleName) || other.partnerRoleName == partnerRoleName)&&(identical(other.partnerDisplayName, partnerDisplayName) || other.partnerDisplayName == partnerDisplayName)&&(identical(other.coverKey, coverKey) || other.coverKey == coverKey)&&const DeepCollectionEquality().equals(other._objectives, _objectives)&&const DeepCollectionEquality().equals(other._usefulPhrases, _usefulPhrases)&&(identical(other.topic, topic) || other.topic == topic)&&(identical(other.difficulty, difficulty) || other.difficulty == difficulty)&&(identical(other.estimatedMinutes, estimatedMinutes) || other.estimatedMinutes == estimatedMinutes)&&(identical(other.turnCount, turnCount) || other.turnCount == turnCount)&&(identical(other.conversationTurnCount, conversationTurnCount) || other.conversationTurnCount == conversationTurnCount)&&(identical(other.assessableTurnCount, assessableTurnCount) || other.assessableTurnCount == assessableTurnCount)&&(identical(other.completedTurnCount, completedTurnCount) || other.completedTurnCount == completedTurnCount)&&(identical(other.progressPercent, progressPercent) || other.progressPercent == progressPercent)&&(identical(other.isCompleted, isCompleted) || other.isCompleted == isCompleted)&&(identical(other.lastPracticedAt, lastPracticedAt) || other.lastPracticedAt == lastPracticedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,slug,title,description,topic,difficulty,estimatedMinutes,turnCount,completedTurnCount,progressPercent,isCompleted,lastPracticedAt);
+int get hashCode => Object.hashAll([runtimeType,id,slug,title,description,scenarioContext,learnerRoleName,partnerRoleName,partnerDisplayName,coverKey,const DeepCollectionEquality().hash(_objectives),const DeepCollectionEquality().hash(_usefulPhrases),topic,difficulty,estimatedMinutes,turnCount,conversationTurnCount,assessableTurnCount,completedTurnCount,progressPercent,isCompleted,lastPracticedAt]);
 
 @override
 String toString() {
-  return 'DialogueListItemDto(id: $id, slug: $slug, title: $title, description: $description, topic: $topic, difficulty: $difficulty, estimatedMinutes: $estimatedMinutes, turnCount: $turnCount, completedTurnCount: $completedTurnCount, progressPercent: $progressPercent, isCompleted: $isCompleted, lastPracticedAt: $lastPracticedAt)';
+  return 'DialogueListItemDto(id: $id, slug: $slug, title: $title, description: $description, scenarioContext: $scenarioContext, learnerRoleName: $learnerRoleName, partnerRoleName: $partnerRoleName, partnerDisplayName: $partnerDisplayName, coverKey: $coverKey, objectives: $objectives, usefulPhrases: $usefulPhrases, topic: $topic, difficulty: $difficulty, estimatedMinutes: $estimatedMinutes, turnCount: $turnCount, conversationTurnCount: $conversationTurnCount, assessableTurnCount: $assessableTurnCount, completedTurnCount: $completedTurnCount, progressPercent: $progressPercent, isCompleted: $isCompleted, lastPracticedAt: $lastPracticedAt)';
 }
 
 
@@ -547,7 +577,7 @@ abstract mixin class _$DialogueListItemDtoCopyWith<$Res> implements $DialogueLis
   factory _$DialogueListItemDtoCopyWith(_DialogueListItemDto value, $Res Function(_DialogueListItemDto) _then) = __$DialogueListItemDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String slug, String title, String description, String topic, String difficulty, int estimatedMinutes, int turnCount, int completedTurnCount, double progressPercent, bool isCompleted, String? lastPracticedAt
+ String id, String slug, String title, String description, String? scenarioContext, String? learnerRoleName, String? partnerRoleName, String? partnerDisplayName, String? coverKey, List<String> objectives, List<String> usefulPhrases, String topic, String difficulty, int estimatedMinutes, int turnCount, int? conversationTurnCount, int? assessableTurnCount, int completedTurnCount, double progressPercent, bool isCompleted, String? lastPracticedAt
 });
 
 
@@ -564,17 +594,26 @@ class __$DialogueListItemDtoCopyWithImpl<$Res>
 
 /// Create a copy of DialogueListItemDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? slug = null,Object? title = null,Object? description = null,Object? topic = null,Object? difficulty = null,Object? estimatedMinutes = null,Object? turnCount = null,Object? completedTurnCount = null,Object? progressPercent = null,Object? isCompleted = null,Object? lastPracticedAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? slug = null,Object? title = null,Object? description = null,Object? scenarioContext = freezed,Object? learnerRoleName = freezed,Object? partnerRoleName = freezed,Object? partnerDisplayName = freezed,Object? coverKey = freezed,Object? objectives = null,Object? usefulPhrases = null,Object? topic = null,Object? difficulty = null,Object? estimatedMinutes = null,Object? turnCount = null,Object? conversationTurnCount = freezed,Object? assessableTurnCount = freezed,Object? completedTurnCount = null,Object? progressPercent = null,Object? isCompleted = null,Object? lastPracticedAt = freezed,}) {
   return _then(_DialogueListItemDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,slug: null == slug ? _self.slug : slug // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,description: null == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
-as String,topic: null == topic ? _self.topic : topic // ignore: cast_nullable_to_non_nullable
+as String,scenarioContext: freezed == scenarioContext ? _self.scenarioContext : scenarioContext // ignore: cast_nullable_to_non_nullable
+as String?,learnerRoleName: freezed == learnerRoleName ? _self.learnerRoleName : learnerRoleName // ignore: cast_nullable_to_non_nullable
+as String?,partnerRoleName: freezed == partnerRoleName ? _self.partnerRoleName : partnerRoleName // ignore: cast_nullable_to_non_nullable
+as String?,partnerDisplayName: freezed == partnerDisplayName ? _self.partnerDisplayName : partnerDisplayName // ignore: cast_nullable_to_non_nullable
+as String?,coverKey: freezed == coverKey ? _self.coverKey : coverKey // ignore: cast_nullable_to_non_nullable
+as String?,objectives: null == objectives ? _self._objectives : objectives // ignore: cast_nullable_to_non_nullable
+as List<String>,usefulPhrases: null == usefulPhrases ? _self._usefulPhrases : usefulPhrases // ignore: cast_nullable_to_non_nullable
+as List<String>,topic: null == topic ? _self.topic : topic // ignore: cast_nullable_to_non_nullable
 as String,difficulty: null == difficulty ? _self.difficulty : difficulty // ignore: cast_nullable_to_non_nullable
 as String,estimatedMinutes: null == estimatedMinutes ? _self.estimatedMinutes : estimatedMinutes // ignore: cast_nullable_to_non_nullable
 as int,turnCount: null == turnCount ? _self.turnCount : turnCount // ignore: cast_nullable_to_non_nullable
-as int,completedTurnCount: null == completedTurnCount ? _self.completedTurnCount : completedTurnCount // ignore: cast_nullable_to_non_nullable
+as int,conversationTurnCount: freezed == conversationTurnCount ? _self.conversationTurnCount : conversationTurnCount // ignore: cast_nullable_to_non_nullable
+as int?,assessableTurnCount: freezed == assessableTurnCount ? _self.assessableTurnCount : assessableTurnCount // ignore: cast_nullable_to_non_nullable
+as int?,completedTurnCount: null == completedTurnCount ? _self.completedTurnCount : completedTurnCount // ignore: cast_nullable_to_non_nullable
 as int,progressPercent: null == progressPercent ? _self.progressPercent : progressPercent // ignore: cast_nullable_to_non_nullable
 as double,isCompleted: null == isCompleted ? _self.isCompleted : isCompleted // ignore: cast_nullable_to_non_nullable
 as bool,lastPracticedAt: freezed == lastPracticedAt ? _self.lastPracticedAt : lastPracticedAt // ignore: cast_nullable_to_non_nullable
@@ -589,7 +628,7 @@ as String?,
 /// @nodoc
 mixin _$DialogueDetailResponseDto {
 
- String get id; String get slug; String get title; String get description; String get topic; String get difficulty; int get estimatedMinutes; int get completedTurnCount; int get totalTurnCount; double get progressPercent; bool get isCompleted; String? get lastPracticedAt; DialogueCompletionSummaryDto? get completionSummary; List<DialogueTurnDto> get turns;
+ String get id; String get slug; String get title; String get description; String? get scenarioContext; String? get learnerRoleName; String? get partnerRoleName; String? get partnerDisplayName; String? get coverKey; List<String> get objectives; List<String> get usefulPhrases; String get topic; String get difficulty; int get estimatedMinutes; int? get conversationTurnCount; int? get assessableTurnCount; int get completedTurnCount; int get totalTurnCount; double get progressPercent; bool get isCompleted; String? get lastPracticedAt; DialogueCompletionSummaryDto? get completionSummary; List<DialogueTurnDto> get turns;
 /// Create a copy of DialogueDetailResponseDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -602,16 +641,16 @@ $DialogueDetailResponseDtoCopyWith<DialogueDetailResponseDto> get copyWith => _$
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DialogueDetailResponseDto&&(identical(other.id, id) || other.id == id)&&(identical(other.slug, slug) || other.slug == slug)&&(identical(other.title, title) || other.title == title)&&(identical(other.description, description) || other.description == description)&&(identical(other.topic, topic) || other.topic == topic)&&(identical(other.difficulty, difficulty) || other.difficulty == difficulty)&&(identical(other.estimatedMinutes, estimatedMinutes) || other.estimatedMinutes == estimatedMinutes)&&(identical(other.completedTurnCount, completedTurnCount) || other.completedTurnCount == completedTurnCount)&&(identical(other.totalTurnCount, totalTurnCount) || other.totalTurnCount == totalTurnCount)&&(identical(other.progressPercent, progressPercent) || other.progressPercent == progressPercent)&&(identical(other.isCompleted, isCompleted) || other.isCompleted == isCompleted)&&(identical(other.lastPracticedAt, lastPracticedAt) || other.lastPracticedAt == lastPracticedAt)&&(identical(other.completionSummary, completionSummary) || other.completionSummary == completionSummary)&&const DeepCollectionEquality().equals(other.turns, turns));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DialogueDetailResponseDto&&(identical(other.id, id) || other.id == id)&&(identical(other.slug, slug) || other.slug == slug)&&(identical(other.title, title) || other.title == title)&&(identical(other.description, description) || other.description == description)&&(identical(other.scenarioContext, scenarioContext) || other.scenarioContext == scenarioContext)&&(identical(other.learnerRoleName, learnerRoleName) || other.learnerRoleName == learnerRoleName)&&(identical(other.partnerRoleName, partnerRoleName) || other.partnerRoleName == partnerRoleName)&&(identical(other.partnerDisplayName, partnerDisplayName) || other.partnerDisplayName == partnerDisplayName)&&(identical(other.coverKey, coverKey) || other.coverKey == coverKey)&&const DeepCollectionEquality().equals(other.objectives, objectives)&&const DeepCollectionEquality().equals(other.usefulPhrases, usefulPhrases)&&(identical(other.topic, topic) || other.topic == topic)&&(identical(other.difficulty, difficulty) || other.difficulty == difficulty)&&(identical(other.estimatedMinutes, estimatedMinutes) || other.estimatedMinutes == estimatedMinutes)&&(identical(other.conversationTurnCount, conversationTurnCount) || other.conversationTurnCount == conversationTurnCount)&&(identical(other.assessableTurnCount, assessableTurnCount) || other.assessableTurnCount == assessableTurnCount)&&(identical(other.completedTurnCount, completedTurnCount) || other.completedTurnCount == completedTurnCount)&&(identical(other.totalTurnCount, totalTurnCount) || other.totalTurnCount == totalTurnCount)&&(identical(other.progressPercent, progressPercent) || other.progressPercent == progressPercent)&&(identical(other.isCompleted, isCompleted) || other.isCompleted == isCompleted)&&(identical(other.lastPracticedAt, lastPracticedAt) || other.lastPracticedAt == lastPracticedAt)&&(identical(other.completionSummary, completionSummary) || other.completionSummary == completionSummary)&&const DeepCollectionEquality().equals(other.turns, turns));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,slug,title,description,topic,difficulty,estimatedMinutes,completedTurnCount,totalTurnCount,progressPercent,isCompleted,lastPracticedAt,completionSummary,const DeepCollectionEquality().hash(turns));
+int get hashCode => Object.hashAll([runtimeType,id,slug,title,description,scenarioContext,learnerRoleName,partnerRoleName,partnerDisplayName,coverKey,const DeepCollectionEquality().hash(objectives),const DeepCollectionEquality().hash(usefulPhrases),topic,difficulty,estimatedMinutes,conversationTurnCount,assessableTurnCount,completedTurnCount,totalTurnCount,progressPercent,isCompleted,lastPracticedAt,completionSummary,const DeepCollectionEquality().hash(turns)]);
 
 @override
 String toString() {
-  return 'DialogueDetailResponseDto(id: $id, slug: $slug, title: $title, description: $description, topic: $topic, difficulty: $difficulty, estimatedMinutes: $estimatedMinutes, completedTurnCount: $completedTurnCount, totalTurnCount: $totalTurnCount, progressPercent: $progressPercent, isCompleted: $isCompleted, lastPracticedAt: $lastPracticedAt, completionSummary: $completionSummary, turns: $turns)';
+  return 'DialogueDetailResponseDto(id: $id, slug: $slug, title: $title, description: $description, scenarioContext: $scenarioContext, learnerRoleName: $learnerRoleName, partnerRoleName: $partnerRoleName, partnerDisplayName: $partnerDisplayName, coverKey: $coverKey, objectives: $objectives, usefulPhrases: $usefulPhrases, topic: $topic, difficulty: $difficulty, estimatedMinutes: $estimatedMinutes, conversationTurnCount: $conversationTurnCount, assessableTurnCount: $assessableTurnCount, completedTurnCount: $completedTurnCount, totalTurnCount: $totalTurnCount, progressPercent: $progressPercent, isCompleted: $isCompleted, lastPracticedAt: $lastPracticedAt, completionSummary: $completionSummary, turns: $turns)';
 }
 
 
@@ -622,7 +661,7 @@ abstract mixin class $DialogueDetailResponseDtoCopyWith<$Res>  {
   factory $DialogueDetailResponseDtoCopyWith(DialogueDetailResponseDto value, $Res Function(DialogueDetailResponseDto) _then) = _$DialogueDetailResponseDtoCopyWithImpl;
 @useResult
 $Res call({
- String id, String slug, String title, String description, String topic, String difficulty, int estimatedMinutes, int completedTurnCount, int totalTurnCount, double progressPercent, bool isCompleted, String? lastPracticedAt, DialogueCompletionSummaryDto? completionSummary, List<DialogueTurnDto> turns
+ String id, String slug, String title, String description, String? scenarioContext, String? learnerRoleName, String? partnerRoleName, String? partnerDisplayName, String? coverKey, List<String> objectives, List<String> usefulPhrases, String topic, String difficulty, int estimatedMinutes, int? conversationTurnCount, int? assessableTurnCount, int completedTurnCount, int totalTurnCount, double progressPercent, bool isCompleted, String? lastPracticedAt, DialogueCompletionSummaryDto? completionSummary, List<DialogueTurnDto> turns
 });
 
 
@@ -639,16 +678,25 @@ class _$DialogueDetailResponseDtoCopyWithImpl<$Res>
 
 /// Create a copy of DialogueDetailResponseDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? slug = null,Object? title = null,Object? description = null,Object? topic = null,Object? difficulty = null,Object? estimatedMinutes = null,Object? completedTurnCount = null,Object? totalTurnCount = null,Object? progressPercent = null,Object? isCompleted = null,Object? lastPracticedAt = freezed,Object? completionSummary = freezed,Object? turns = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? slug = null,Object? title = null,Object? description = null,Object? scenarioContext = freezed,Object? learnerRoleName = freezed,Object? partnerRoleName = freezed,Object? partnerDisplayName = freezed,Object? coverKey = freezed,Object? objectives = null,Object? usefulPhrases = null,Object? topic = null,Object? difficulty = null,Object? estimatedMinutes = null,Object? conversationTurnCount = freezed,Object? assessableTurnCount = freezed,Object? completedTurnCount = null,Object? totalTurnCount = null,Object? progressPercent = null,Object? isCompleted = null,Object? lastPracticedAt = freezed,Object? completionSummary = freezed,Object? turns = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,slug: null == slug ? _self.slug : slug // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,description: null == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
-as String,topic: null == topic ? _self.topic : topic // ignore: cast_nullable_to_non_nullable
+as String,scenarioContext: freezed == scenarioContext ? _self.scenarioContext : scenarioContext // ignore: cast_nullable_to_non_nullable
+as String?,learnerRoleName: freezed == learnerRoleName ? _self.learnerRoleName : learnerRoleName // ignore: cast_nullable_to_non_nullable
+as String?,partnerRoleName: freezed == partnerRoleName ? _self.partnerRoleName : partnerRoleName // ignore: cast_nullable_to_non_nullable
+as String?,partnerDisplayName: freezed == partnerDisplayName ? _self.partnerDisplayName : partnerDisplayName // ignore: cast_nullable_to_non_nullable
+as String?,coverKey: freezed == coverKey ? _self.coverKey : coverKey // ignore: cast_nullable_to_non_nullable
+as String?,objectives: null == objectives ? _self.objectives : objectives // ignore: cast_nullable_to_non_nullable
+as List<String>,usefulPhrases: null == usefulPhrases ? _self.usefulPhrases : usefulPhrases // ignore: cast_nullable_to_non_nullable
+as List<String>,topic: null == topic ? _self.topic : topic // ignore: cast_nullable_to_non_nullable
 as String,difficulty: null == difficulty ? _self.difficulty : difficulty // ignore: cast_nullable_to_non_nullable
 as String,estimatedMinutes: null == estimatedMinutes ? _self.estimatedMinutes : estimatedMinutes // ignore: cast_nullable_to_non_nullable
-as int,completedTurnCount: null == completedTurnCount ? _self.completedTurnCount : completedTurnCount // ignore: cast_nullable_to_non_nullable
+as int,conversationTurnCount: freezed == conversationTurnCount ? _self.conversationTurnCount : conversationTurnCount // ignore: cast_nullable_to_non_nullable
+as int?,assessableTurnCount: freezed == assessableTurnCount ? _self.assessableTurnCount : assessableTurnCount // ignore: cast_nullable_to_non_nullable
+as int?,completedTurnCount: null == completedTurnCount ? _self.completedTurnCount : completedTurnCount // ignore: cast_nullable_to_non_nullable
 as int,totalTurnCount: null == totalTurnCount ? _self.totalTurnCount : totalTurnCount // ignore: cast_nullable_to_non_nullable
 as int,progressPercent: null == progressPercent ? _self.progressPercent : progressPercent // ignore: cast_nullable_to_non_nullable
 as double,isCompleted: null == isCompleted ? _self.isCompleted : isCompleted // ignore: cast_nullable_to_non_nullable
@@ -752,10 +800,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String slug,  String title,  String description,  String topic,  String difficulty,  int estimatedMinutes,  int completedTurnCount,  int totalTurnCount,  double progressPercent,  bool isCompleted,  String? lastPracticedAt,  DialogueCompletionSummaryDto? completionSummary,  List<DialogueTurnDto> turns)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String slug,  String title,  String description,  String? scenarioContext,  String? learnerRoleName,  String? partnerRoleName,  String? partnerDisplayName,  String? coverKey,  List<String> objectives,  List<String> usefulPhrases,  String topic,  String difficulty,  int estimatedMinutes,  int? conversationTurnCount,  int? assessableTurnCount,  int completedTurnCount,  int totalTurnCount,  double progressPercent,  bool isCompleted,  String? lastPracticedAt,  DialogueCompletionSummaryDto? completionSummary,  List<DialogueTurnDto> turns)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _DialogueDetailResponseDto() when $default != null:
-return $default(_that.id,_that.slug,_that.title,_that.description,_that.topic,_that.difficulty,_that.estimatedMinutes,_that.completedTurnCount,_that.totalTurnCount,_that.progressPercent,_that.isCompleted,_that.lastPracticedAt,_that.completionSummary,_that.turns);case _:
+return $default(_that.id,_that.slug,_that.title,_that.description,_that.scenarioContext,_that.learnerRoleName,_that.partnerRoleName,_that.partnerDisplayName,_that.coverKey,_that.objectives,_that.usefulPhrases,_that.topic,_that.difficulty,_that.estimatedMinutes,_that.conversationTurnCount,_that.assessableTurnCount,_that.completedTurnCount,_that.totalTurnCount,_that.progressPercent,_that.isCompleted,_that.lastPracticedAt,_that.completionSummary,_that.turns);case _:
   return orElse();
 
 }
@@ -773,10 +821,10 @@ return $default(_that.id,_that.slug,_that.title,_that.description,_that.topic,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String slug,  String title,  String description,  String topic,  String difficulty,  int estimatedMinutes,  int completedTurnCount,  int totalTurnCount,  double progressPercent,  bool isCompleted,  String? lastPracticedAt,  DialogueCompletionSummaryDto? completionSummary,  List<DialogueTurnDto> turns)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String slug,  String title,  String description,  String? scenarioContext,  String? learnerRoleName,  String? partnerRoleName,  String? partnerDisplayName,  String? coverKey,  List<String> objectives,  List<String> usefulPhrases,  String topic,  String difficulty,  int estimatedMinutes,  int? conversationTurnCount,  int? assessableTurnCount,  int completedTurnCount,  int totalTurnCount,  double progressPercent,  bool isCompleted,  String? lastPracticedAt,  DialogueCompletionSummaryDto? completionSummary,  List<DialogueTurnDto> turns)  $default,) {final _that = this;
 switch (_that) {
 case _DialogueDetailResponseDto():
-return $default(_that.id,_that.slug,_that.title,_that.description,_that.topic,_that.difficulty,_that.estimatedMinutes,_that.completedTurnCount,_that.totalTurnCount,_that.progressPercent,_that.isCompleted,_that.lastPracticedAt,_that.completionSummary,_that.turns);case _:
+return $default(_that.id,_that.slug,_that.title,_that.description,_that.scenarioContext,_that.learnerRoleName,_that.partnerRoleName,_that.partnerDisplayName,_that.coverKey,_that.objectives,_that.usefulPhrases,_that.topic,_that.difficulty,_that.estimatedMinutes,_that.conversationTurnCount,_that.assessableTurnCount,_that.completedTurnCount,_that.totalTurnCount,_that.progressPercent,_that.isCompleted,_that.lastPracticedAt,_that.completionSummary,_that.turns);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -793,10 +841,10 @@ return $default(_that.id,_that.slug,_that.title,_that.description,_that.topic,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String slug,  String title,  String description,  String topic,  String difficulty,  int estimatedMinutes,  int completedTurnCount,  int totalTurnCount,  double progressPercent,  bool isCompleted,  String? lastPracticedAt,  DialogueCompletionSummaryDto? completionSummary,  List<DialogueTurnDto> turns)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String slug,  String title,  String description,  String? scenarioContext,  String? learnerRoleName,  String? partnerRoleName,  String? partnerDisplayName,  String? coverKey,  List<String> objectives,  List<String> usefulPhrases,  String topic,  String difficulty,  int estimatedMinutes,  int? conversationTurnCount,  int? assessableTurnCount,  int completedTurnCount,  int totalTurnCount,  double progressPercent,  bool isCompleted,  String? lastPracticedAt,  DialogueCompletionSummaryDto? completionSummary,  List<DialogueTurnDto> turns)?  $default,) {final _that = this;
 switch (_that) {
 case _DialogueDetailResponseDto() when $default != null:
-return $default(_that.id,_that.slug,_that.title,_that.description,_that.topic,_that.difficulty,_that.estimatedMinutes,_that.completedTurnCount,_that.totalTurnCount,_that.progressPercent,_that.isCompleted,_that.lastPracticedAt,_that.completionSummary,_that.turns);case _:
+return $default(_that.id,_that.slug,_that.title,_that.description,_that.scenarioContext,_that.learnerRoleName,_that.partnerRoleName,_that.partnerDisplayName,_that.coverKey,_that.objectives,_that.usefulPhrases,_that.topic,_that.difficulty,_that.estimatedMinutes,_that.conversationTurnCount,_that.assessableTurnCount,_that.completedTurnCount,_that.totalTurnCount,_that.progressPercent,_that.isCompleted,_that.lastPracticedAt,_that.completionSummary,_that.turns);case _:
   return null;
 
 }
@@ -808,16 +856,37 @@ return $default(_that.id,_that.slug,_that.title,_that.description,_that.topic,_t
 @JsonSerializable()
 
 class _DialogueDetailResponseDto extends DialogueDetailResponseDto {
-  const _DialogueDetailResponseDto({required this.id, required this.slug, required this.title, required this.description, required this.topic, required this.difficulty, required this.estimatedMinutes, required this.completedTurnCount, required this.totalTurnCount, required this.progressPercent, required this.isCompleted, this.lastPracticedAt, this.completionSummary, final  List<DialogueTurnDto> turns = const <DialogueTurnDto>[]}): _turns = turns,super._();
+  const _DialogueDetailResponseDto({required this.id, required this.slug, required this.title, required this.description, this.scenarioContext, this.learnerRoleName, this.partnerRoleName, this.partnerDisplayName, this.coverKey, final  List<String> objectives = const <String>[], final  List<String> usefulPhrases = const <String>[], required this.topic, required this.difficulty, required this.estimatedMinutes, this.conversationTurnCount, this.assessableTurnCount, required this.completedTurnCount, required this.totalTurnCount, required this.progressPercent, required this.isCompleted, this.lastPracticedAt, this.completionSummary, final  List<DialogueTurnDto> turns = const <DialogueTurnDto>[]}): _objectives = objectives,_usefulPhrases = usefulPhrases,_turns = turns,super._();
   factory _DialogueDetailResponseDto.fromJson(Map<String, dynamic> json) => _$DialogueDetailResponseDtoFromJson(json);
 
 @override final  String id;
 @override final  String slug;
 @override final  String title;
 @override final  String description;
+@override final  String? scenarioContext;
+@override final  String? learnerRoleName;
+@override final  String? partnerRoleName;
+@override final  String? partnerDisplayName;
+@override final  String? coverKey;
+ final  List<String> _objectives;
+@override@JsonKey() List<String> get objectives {
+  if (_objectives is EqualUnmodifiableListView) return _objectives;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_objectives);
+}
+
+ final  List<String> _usefulPhrases;
+@override@JsonKey() List<String> get usefulPhrases {
+  if (_usefulPhrases is EqualUnmodifiableListView) return _usefulPhrases;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_usefulPhrases);
+}
+
 @override final  String topic;
 @override final  String difficulty;
 @override final  int estimatedMinutes;
+@override final  int? conversationTurnCount;
+@override final  int? assessableTurnCount;
 @override final  int completedTurnCount;
 @override final  int totalTurnCount;
 @override final  double progressPercent;
@@ -845,16 +914,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _DialogueDetailResponseDto&&(identical(other.id, id) || other.id == id)&&(identical(other.slug, slug) || other.slug == slug)&&(identical(other.title, title) || other.title == title)&&(identical(other.description, description) || other.description == description)&&(identical(other.topic, topic) || other.topic == topic)&&(identical(other.difficulty, difficulty) || other.difficulty == difficulty)&&(identical(other.estimatedMinutes, estimatedMinutes) || other.estimatedMinutes == estimatedMinutes)&&(identical(other.completedTurnCount, completedTurnCount) || other.completedTurnCount == completedTurnCount)&&(identical(other.totalTurnCount, totalTurnCount) || other.totalTurnCount == totalTurnCount)&&(identical(other.progressPercent, progressPercent) || other.progressPercent == progressPercent)&&(identical(other.isCompleted, isCompleted) || other.isCompleted == isCompleted)&&(identical(other.lastPracticedAt, lastPracticedAt) || other.lastPracticedAt == lastPracticedAt)&&(identical(other.completionSummary, completionSummary) || other.completionSummary == completionSummary)&&const DeepCollectionEquality().equals(other._turns, _turns));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _DialogueDetailResponseDto&&(identical(other.id, id) || other.id == id)&&(identical(other.slug, slug) || other.slug == slug)&&(identical(other.title, title) || other.title == title)&&(identical(other.description, description) || other.description == description)&&(identical(other.scenarioContext, scenarioContext) || other.scenarioContext == scenarioContext)&&(identical(other.learnerRoleName, learnerRoleName) || other.learnerRoleName == learnerRoleName)&&(identical(other.partnerRoleName, partnerRoleName) || other.partnerRoleName == partnerRoleName)&&(identical(other.partnerDisplayName, partnerDisplayName) || other.partnerDisplayName == partnerDisplayName)&&(identical(other.coverKey, coverKey) || other.coverKey == coverKey)&&const DeepCollectionEquality().equals(other._objectives, _objectives)&&const DeepCollectionEquality().equals(other._usefulPhrases, _usefulPhrases)&&(identical(other.topic, topic) || other.topic == topic)&&(identical(other.difficulty, difficulty) || other.difficulty == difficulty)&&(identical(other.estimatedMinutes, estimatedMinutes) || other.estimatedMinutes == estimatedMinutes)&&(identical(other.conversationTurnCount, conversationTurnCount) || other.conversationTurnCount == conversationTurnCount)&&(identical(other.assessableTurnCount, assessableTurnCount) || other.assessableTurnCount == assessableTurnCount)&&(identical(other.completedTurnCount, completedTurnCount) || other.completedTurnCount == completedTurnCount)&&(identical(other.totalTurnCount, totalTurnCount) || other.totalTurnCount == totalTurnCount)&&(identical(other.progressPercent, progressPercent) || other.progressPercent == progressPercent)&&(identical(other.isCompleted, isCompleted) || other.isCompleted == isCompleted)&&(identical(other.lastPracticedAt, lastPracticedAt) || other.lastPracticedAt == lastPracticedAt)&&(identical(other.completionSummary, completionSummary) || other.completionSummary == completionSummary)&&const DeepCollectionEquality().equals(other._turns, _turns));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,slug,title,description,topic,difficulty,estimatedMinutes,completedTurnCount,totalTurnCount,progressPercent,isCompleted,lastPracticedAt,completionSummary,const DeepCollectionEquality().hash(_turns));
+int get hashCode => Object.hashAll([runtimeType,id,slug,title,description,scenarioContext,learnerRoleName,partnerRoleName,partnerDisplayName,coverKey,const DeepCollectionEquality().hash(_objectives),const DeepCollectionEquality().hash(_usefulPhrases),topic,difficulty,estimatedMinutes,conversationTurnCount,assessableTurnCount,completedTurnCount,totalTurnCount,progressPercent,isCompleted,lastPracticedAt,completionSummary,const DeepCollectionEquality().hash(_turns)]);
 
 @override
 String toString() {
-  return 'DialogueDetailResponseDto(id: $id, slug: $slug, title: $title, description: $description, topic: $topic, difficulty: $difficulty, estimatedMinutes: $estimatedMinutes, completedTurnCount: $completedTurnCount, totalTurnCount: $totalTurnCount, progressPercent: $progressPercent, isCompleted: $isCompleted, lastPracticedAt: $lastPracticedAt, completionSummary: $completionSummary, turns: $turns)';
+  return 'DialogueDetailResponseDto(id: $id, slug: $slug, title: $title, description: $description, scenarioContext: $scenarioContext, learnerRoleName: $learnerRoleName, partnerRoleName: $partnerRoleName, partnerDisplayName: $partnerDisplayName, coverKey: $coverKey, objectives: $objectives, usefulPhrases: $usefulPhrases, topic: $topic, difficulty: $difficulty, estimatedMinutes: $estimatedMinutes, conversationTurnCount: $conversationTurnCount, assessableTurnCount: $assessableTurnCount, completedTurnCount: $completedTurnCount, totalTurnCount: $totalTurnCount, progressPercent: $progressPercent, isCompleted: $isCompleted, lastPracticedAt: $lastPracticedAt, completionSummary: $completionSummary, turns: $turns)';
 }
 
 
@@ -865,7 +934,7 @@ abstract mixin class _$DialogueDetailResponseDtoCopyWith<$Res> implements $Dialo
   factory _$DialogueDetailResponseDtoCopyWith(_DialogueDetailResponseDto value, $Res Function(_DialogueDetailResponseDto) _then) = __$DialogueDetailResponseDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String slug, String title, String description, String topic, String difficulty, int estimatedMinutes, int completedTurnCount, int totalTurnCount, double progressPercent, bool isCompleted, String? lastPracticedAt, DialogueCompletionSummaryDto? completionSummary, List<DialogueTurnDto> turns
+ String id, String slug, String title, String description, String? scenarioContext, String? learnerRoleName, String? partnerRoleName, String? partnerDisplayName, String? coverKey, List<String> objectives, List<String> usefulPhrases, String topic, String difficulty, int estimatedMinutes, int? conversationTurnCount, int? assessableTurnCount, int completedTurnCount, int totalTurnCount, double progressPercent, bool isCompleted, String? lastPracticedAt, DialogueCompletionSummaryDto? completionSummary, List<DialogueTurnDto> turns
 });
 
 
@@ -882,16 +951,25 @@ class __$DialogueDetailResponseDtoCopyWithImpl<$Res>
 
 /// Create a copy of DialogueDetailResponseDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? slug = null,Object? title = null,Object? description = null,Object? topic = null,Object? difficulty = null,Object? estimatedMinutes = null,Object? completedTurnCount = null,Object? totalTurnCount = null,Object? progressPercent = null,Object? isCompleted = null,Object? lastPracticedAt = freezed,Object? completionSummary = freezed,Object? turns = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? slug = null,Object? title = null,Object? description = null,Object? scenarioContext = freezed,Object? learnerRoleName = freezed,Object? partnerRoleName = freezed,Object? partnerDisplayName = freezed,Object? coverKey = freezed,Object? objectives = null,Object? usefulPhrases = null,Object? topic = null,Object? difficulty = null,Object? estimatedMinutes = null,Object? conversationTurnCount = freezed,Object? assessableTurnCount = freezed,Object? completedTurnCount = null,Object? totalTurnCount = null,Object? progressPercent = null,Object? isCompleted = null,Object? lastPracticedAt = freezed,Object? completionSummary = freezed,Object? turns = null,}) {
   return _then(_DialogueDetailResponseDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,slug: null == slug ? _self.slug : slug // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,description: null == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
-as String,topic: null == topic ? _self.topic : topic // ignore: cast_nullable_to_non_nullable
+as String,scenarioContext: freezed == scenarioContext ? _self.scenarioContext : scenarioContext // ignore: cast_nullable_to_non_nullable
+as String?,learnerRoleName: freezed == learnerRoleName ? _self.learnerRoleName : learnerRoleName // ignore: cast_nullable_to_non_nullable
+as String?,partnerRoleName: freezed == partnerRoleName ? _self.partnerRoleName : partnerRoleName // ignore: cast_nullable_to_non_nullable
+as String?,partnerDisplayName: freezed == partnerDisplayName ? _self.partnerDisplayName : partnerDisplayName // ignore: cast_nullable_to_non_nullable
+as String?,coverKey: freezed == coverKey ? _self.coverKey : coverKey // ignore: cast_nullable_to_non_nullable
+as String?,objectives: null == objectives ? _self._objectives : objectives // ignore: cast_nullable_to_non_nullable
+as List<String>,usefulPhrases: null == usefulPhrases ? _self._usefulPhrases : usefulPhrases // ignore: cast_nullable_to_non_nullable
+as List<String>,topic: null == topic ? _self.topic : topic // ignore: cast_nullable_to_non_nullable
 as String,difficulty: null == difficulty ? _self.difficulty : difficulty // ignore: cast_nullable_to_non_nullable
 as String,estimatedMinutes: null == estimatedMinutes ? _self.estimatedMinutes : estimatedMinutes // ignore: cast_nullable_to_non_nullable
-as int,completedTurnCount: null == completedTurnCount ? _self.completedTurnCount : completedTurnCount // ignore: cast_nullable_to_non_nullable
+as int,conversationTurnCount: freezed == conversationTurnCount ? _self.conversationTurnCount : conversationTurnCount // ignore: cast_nullable_to_non_nullable
+as int?,assessableTurnCount: freezed == assessableTurnCount ? _self.assessableTurnCount : assessableTurnCount // ignore: cast_nullable_to_non_nullable
+as int?,completedTurnCount: null == completedTurnCount ? _self.completedTurnCount : completedTurnCount // ignore: cast_nullable_to_non_nullable
 as int,totalTurnCount: null == totalTurnCount ? _self.totalTurnCount : totalTurnCount // ignore: cast_nullable_to_non_nullable
 as int,progressPercent: null == progressPercent ? _self.progressPercent : progressPercent // ignore: cast_nullable_to_non_nullable
 as double,isCompleted: null == isCompleted ? _self.isCompleted : isCompleted // ignore: cast_nullable_to_non_nullable
@@ -1486,7 +1564,7 @@ as String?,
 /// @nodoc
 mixin _$DialogueTurnDto {
 
- String get id; int get orderIndex; String get speakerKey; String get speakerDisplayName; String get targetText; int get attemptCount; bool get isCompleted; int get totalTurnCount; String? get translation; String? get optionalHint; int? get bestScore; String? get bestClassification; String? get bestAttemptId; String? get lastAttemptId; String? get lastPracticedAt;
+ String get id; int get orderIndex; String get turnRole; String get speakerKey; String get speakerDisplayName; String get targetText; int get attemptCount; bool get isAssessable; bool get isCompleted; int get totalTurnCount; String? get translation; String? get optionalHint; int? get bestScore; String? get bestClassification; String? get bestAttemptId; String? get lastAttemptId; String? get lastPracticedAt;
 /// Create a copy of DialogueTurnDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1499,16 +1577,16 @@ $DialogueTurnDtoCopyWith<DialogueTurnDto> get copyWith => _$DialogueTurnDtoCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DialogueTurnDto&&(identical(other.id, id) || other.id == id)&&(identical(other.orderIndex, orderIndex) || other.orderIndex == orderIndex)&&(identical(other.speakerKey, speakerKey) || other.speakerKey == speakerKey)&&(identical(other.speakerDisplayName, speakerDisplayName) || other.speakerDisplayName == speakerDisplayName)&&(identical(other.targetText, targetText) || other.targetText == targetText)&&(identical(other.attemptCount, attemptCount) || other.attemptCount == attemptCount)&&(identical(other.isCompleted, isCompleted) || other.isCompleted == isCompleted)&&(identical(other.totalTurnCount, totalTurnCount) || other.totalTurnCount == totalTurnCount)&&(identical(other.translation, translation) || other.translation == translation)&&(identical(other.optionalHint, optionalHint) || other.optionalHint == optionalHint)&&(identical(other.bestScore, bestScore) || other.bestScore == bestScore)&&(identical(other.bestClassification, bestClassification) || other.bestClassification == bestClassification)&&(identical(other.bestAttemptId, bestAttemptId) || other.bestAttemptId == bestAttemptId)&&(identical(other.lastAttemptId, lastAttemptId) || other.lastAttemptId == lastAttemptId)&&(identical(other.lastPracticedAt, lastPracticedAt) || other.lastPracticedAt == lastPracticedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DialogueTurnDto&&(identical(other.id, id) || other.id == id)&&(identical(other.orderIndex, orderIndex) || other.orderIndex == orderIndex)&&(identical(other.turnRole, turnRole) || other.turnRole == turnRole)&&(identical(other.speakerKey, speakerKey) || other.speakerKey == speakerKey)&&(identical(other.speakerDisplayName, speakerDisplayName) || other.speakerDisplayName == speakerDisplayName)&&(identical(other.targetText, targetText) || other.targetText == targetText)&&(identical(other.attemptCount, attemptCount) || other.attemptCount == attemptCount)&&(identical(other.isAssessable, isAssessable) || other.isAssessable == isAssessable)&&(identical(other.isCompleted, isCompleted) || other.isCompleted == isCompleted)&&(identical(other.totalTurnCount, totalTurnCount) || other.totalTurnCount == totalTurnCount)&&(identical(other.translation, translation) || other.translation == translation)&&(identical(other.optionalHint, optionalHint) || other.optionalHint == optionalHint)&&(identical(other.bestScore, bestScore) || other.bestScore == bestScore)&&(identical(other.bestClassification, bestClassification) || other.bestClassification == bestClassification)&&(identical(other.bestAttemptId, bestAttemptId) || other.bestAttemptId == bestAttemptId)&&(identical(other.lastAttemptId, lastAttemptId) || other.lastAttemptId == lastAttemptId)&&(identical(other.lastPracticedAt, lastPracticedAt) || other.lastPracticedAt == lastPracticedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,orderIndex,speakerKey,speakerDisplayName,targetText,attemptCount,isCompleted,totalTurnCount,translation,optionalHint,bestScore,bestClassification,bestAttemptId,lastAttemptId,lastPracticedAt);
+int get hashCode => Object.hash(runtimeType,id,orderIndex,turnRole,speakerKey,speakerDisplayName,targetText,attemptCount,isAssessable,isCompleted,totalTurnCount,translation,optionalHint,bestScore,bestClassification,bestAttemptId,lastAttemptId,lastPracticedAt);
 
 @override
 String toString() {
-  return 'DialogueTurnDto(id: $id, orderIndex: $orderIndex, speakerKey: $speakerKey, speakerDisplayName: $speakerDisplayName, targetText: $targetText, attemptCount: $attemptCount, isCompleted: $isCompleted, totalTurnCount: $totalTurnCount, translation: $translation, optionalHint: $optionalHint, bestScore: $bestScore, bestClassification: $bestClassification, bestAttemptId: $bestAttemptId, lastAttemptId: $lastAttemptId, lastPracticedAt: $lastPracticedAt)';
+  return 'DialogueTurnDto(id: $id, orderIndex: $orderIndex, turnRole: $turnRole, speakerKey: $speakerKey, speakerDisplayName: $speakerDisplayName, targetText: $targetText, attemptCount: $attemptCount, isAssessable: $isAssessable, isCompleted: $isCompleted, totalTurnCount: $totalTurnCount, translation: $translation, optionalHint: $optionalHint, bestScore: $bestScore, bestClassification: $bestClassification, bestAttemptId: $bestAttemptId, lastAttemptId: $lastAttemptId, lastPracticedAt: $lastPracticedAt)';
 }
 
 
@@ -1519,7 +1597,7 @@ abstract mixin class $DialogueTurnDtoCopyWith<$Res>  {
   factory $DialogueTurnDtoCopyWith(DialogueTurnDto value, $Res Function(DialogueTurnDto) _then) = _$DialogueTurnDtoCopyWithImpl;
 @useResult
 $Res call({
- String id, int orderIndex, String speakerKey, String speakerDisplayName, String targetText, int attemptCount, bool isCompleted, int totalTurnCount, String? translation, String? optionalHint, int? bestScore, String? bestClassification, String? bestAttemptId, String? lastAttemptId, String? lastPracticedAt
+ String id, int orderIndex, String turnRole, String speakerKey, String speakerDisplayName, String targetText, int attemptCount, bool isAssessable, bool isCompleted, int totalTurnCount, String? translation, String? optionalHint, int? bestScore, String? bestClassification, String? bestAttemptId, String? lastAttemptId, String? lastPracticedAt
 });
 
 
@@ -1536,15 +1614,17 @@ class _$DialogueTurnDtoCopyWithImpl<$Res>
 
 /// Create a copy of DialogueTurnDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? orderIndex = null,Object? speakerKey = null,Object? speakerDisplayName = null,Object? targetText = null,Object? attemptCount = null,Object? isCompleted = null,Object? totalTurnCount = null,Object? translation = freezed,Object? optionalHint = freezed,Object? bestScore = freezed,Object? bestClassification = freezed,Object? bestAttemptId = freezed,Object? lastAttemptId = freezed,Object? lastPracticedAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? orderIndex = null,Object? turnRole = null,Object? speakerKey = null,Object? speakerDisplayName = null,Object? targetText = null,Object? attemptCount = null,Object? isAssessable = null,Object? isCompleted = null,Object? totalTurnCount = null,Object? translation = freezed,Object? optionalHint = freezed,Object? bestScore = freezed,Object? bestClassification = freezed,Object? bestAttemptId = freezed,Object? lastAttemptId = freezed,Object? lastPracticedAt = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,orderIndex: null == orderIndex ? _self.orderIndex : orderIndex // ignore: cast_nullable_to_non_nullable
-as int,speakerKey: null == speakerKey ? _self.speakerKey : speakerKey // ignore: cast_nullable_to_non_nullable
+as int,turnRole: null == turnRole ? _self.turnRole : turnRole // ignore: cast_nullable_to_non_nullable
+as String,speakerKey: null == speakerKey ? _self.speakerKey : speakerKey // ignore: cast_nullable_to_non_nullable
 as String,speakerDisplayName: null == speakerDisplayName ? _self.speakerDisplayName : speakerDisplayName // ignore: cast_nullable_to_non_nullable
 as String,targetText: null == targetText ? _self.targetText : targetText // ignore: cast_nullable_to_non_nullable
 as String,attemptCount: null == attemptCount ? _self.attemptCount : attemptCount // ignore: cast_nullable_to_non_nullable
-as int,isCompleted: null == isCompleted ? _self.isCompleted : isCompleted // ignore: cast_nullable_to_non_nullable
+as int,isAssessable: null == isAssessable ? _self.isAssessable : isAssessable // ignore: cast_nullable_to_non_nullable
+as bool,isCompleted: null == isCompleted ? _self.isCompleted : isCompleted // ignore: cast_nullable_to_non_nullable
 as bool,totalTurnCount: null == totalTurnCount ? _self.totalTurnCount : totalTurnCount // ignore: cast_nullable_to_non_nullable
 as int,translation: freezed == translation ? _self.translation : translation // ignore: cast_nullable_to_non_nullable
 as String?,optionalHint: freezed == optionalHint ? _self.optionalHint : optionalHint // ignore: cast_nullable_to_non_nullable
@@ -1638,10 +1718,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  int orderIndex,  String speakerKey,  String speakerDisplayName,  String targetText,  int attemptCount,  bool isCompleted,  int totalTurnCount,  String? translation,  String? optionalHint,  int? bestScore,  String? bestClassification,  String? bestAttemptId,  String? lastAttemptId,  String? lastPracticedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  int orderIndex,  String turnRole,  String speakerKey,  String speakerDisplayName,  String targetText,  int attemptCount,  bool isAssessable,  bool isCompleted,  int totalTurnCount,  String? translation,  String? optionalHint,  int? bestScore,  String? bestClassification,  String? bestAttemptId,  String? lastAttemptId,  String? lastPracticedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _DialogueTurnDto() when $default != null:
-return $default(_that.id,_that.orderIndex,_that.speakerKey,_that.speakerDisplayName,_that.targetText,_that.attemptCount,_that.isCompleted,_that.totalTurnCount,_that.translation,_that.optionalHint,_that.bestScore,_that.bestClassification,_that.bestAttemptId,_that.lastAttemptId,_that.lastPracticedAt);case _:
+return $default(_that.id,_that.orderIndex,_that.turnRole,_that.speakerKey,_that.speakerDisplayName,_that.targetText,_that.attemptCount,_that.isAssessable,_that.isCompleted,_that.totalTurnCount,_that.translation,_that.optionalHint,_that.bestScore,_that.bestClassification,_that.bestAttemptId,_that.lastAttemptId,_that.lastPracticedAt);case _:
   return orElse();
 
 }
@@ -1659,10 +1739,10 @@ return $default(_that.id,_that.orderIndex,_that.speakerKey,_that.speakerDisplayN
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  int orderIndex,  String speakerKey,  String speakerDisplayName,  String targetText,  int attemptCount,  bool isCompleted,  int totalTurnCount,  String? translation,  String? optionalHint,  int? bestScore,  String? bestClassification,  String? bestAttemptId,  String? lastAttemptId,  String? lastPracticedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  int orderIndex,  String turnRole,  String speakerKey,  String speakerDisplayName,  String targetText,  int attemptCount,  bool isAssessable,  bool isCompleted,  int totalTurnCount,  String? translation,  String? optionalHint,  int? bestScore,  String? bestClassification,  String? bestAttemptId,  String? lastAttemptId,  String? lastPracticedAt)  $default,) {final _that = this;
 switch (_that) {
 case _DialogueTurnDto():
-return $default(_that.id,_that.orderIndex,_that.speakerKey,_that.speakerDisplayName,_that.targetText,_that.attemptCount,_that.isCompleted,_that.totalTurnCount,_that.translation,_that.optionalHint,_that.bestScore,_that.bestClassification,_that.bestAttemptId,_that.lastAttemptId,_that.lastPracticedAt);case _:
+return $default(_that.id,_that.orderIndex,_that.turnRole,_that.speakerKey,_that.speakerDisplayName,_that.targetText,_that.attemptCount,_that.isAssessable,_that.isCompleted,_that.totalTurnCount,_that.translation,_that.optionalHint,_that.bestScore,_that.bestClassification,_that.bestAttemptId,_that.lastAttemptId,_that.lastPracticedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1679,10 +1759,10 @@ return $default(_that.id,_that.orderIndex,_that.speakerKey,_that.speakerDisplayN
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  int orderIndex,  String speakerKey,  String speakerDisplayName,  String targetText,  int attemptCount,  bool isCompleted,  int totalTurnCount,  String? translation,  String? optionalHint,  int? bestScore,  String? bestClassification,  String? bestAttemptId,  String? lastAttemptId,  String? lastPracticedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  int orderIndex,  String turnRole,  String speakerKey,  String speakerDisplayName,  String targetText,  int attemptCount,  bool isAssessable,  bool isCompleted,  int totalTurnCount,  String? translation,  String? optionalHint,  int? bestScore,  String? bestClassification,  String? bestAttemptId,  String? lastAttemptId,  String? lastPracticedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _DialogueTurnDto() when $default != null:
-return $default(_that.id,_that.orderIndex,_that.speakerKey,_that.speakerDisplayName,_that.targetText,_that.attemptCount,_that.isCompleted,_that.totalTurnCount,_that.translation,_that.optionalHint,_that.bestScore,_that.bestClassification,_that.bestAttemptId,_that.lastAttemptId,_that.lastPracticedAt);case _:
+return $default(_that.id,_that.orderIndex,_that.turnRole,_that.speakerKey,_that.speakerDisplayName,_that.targetText,_that.attemptCount,_that.isAssessable,_that.isCompleted,_that.totalTurnCount,_that.translation,_that.optionalHint,_that.bestScore,_that.bestClassification,_that.bestAttemptId,_that.lastAttemptId,_that.lastPracticedAt);case _:
   return null;
 
 }
@@ -1694,15 +1774,17 @@ return $default(_that.id,_that.orderIndex,_that.speakerKey,_that.speakerDisplayN
 @JsonSerializable()
 
 class _DialogueTurnDto extends DialogueTurnDto {
-  const _DialogueTurnDto({required this.id, required this.orderIndex, required this.speakerKey, required this.speakerDisplayName, required this.targetText, required this.attemptCount, required this.isCompleted, required this.totalTurnCount, this.translation, this.optionalHint, this.bestScore, this.bestClassification, this.bestAttemptId, this.lastAttemptId, this.lastPracticedAt}): super._();
+  const _DialogueTurnDto({required this.id, required this.orderIndex, this.turnRole = 'LEARNER', required this.speakerKey, required this.speakerDisplayName, required this.targetText, required this.attemptCount, this.isAssessable = true, required this.isCompleted, required this.totalTurnCount, this.translation, this.optionalHint, this.bestScore, this.bestClassification, this.bestAttemptId, this.lastAttemptId, this.lastPracticedAt}): super._();
   factory _DialogueTurnDto.fromJson(Map<String, dynamic> json) => _$DialogueTurnDtoFromJson(json);
 
 @override final  String id;
 @override final  int orderIndex;
+@override@JsonKey() final  String turnRole;
 @override final  String speakerKey;
 @override final  String speakerDisplayName;
 @override final  String targetText;
 @override final  int attemptCount;
+@override@JsonKey() final  bool isAssessable;
 @override final  bool isCompleted;
 @override final  int totalTurnCount;
 @override final  String? translation;
@@ -1726,16 +1808,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _DialogueTurnDto&&(identical(other.id, id) || other.id == id)&&(identical(other.orderIndex, orderIndex) || other.orderIndex == orderIndex)&&(identical(other.speakerKey, speakerKey) || other.speakerKey == speakerKey)&&(identical(other.speakerDisplayName, speakerDisplayName) || other.speakerDisplayName == speakerDisplayName)&&(identical(other.targetText, targetText) || other.targetText == targetText)&&(identical(other.attemptCount, attemptCount) || other.attemptCount == attemptCount)&&(identical(other.isCompleted, isCompleted) || other.isCompleted == isCompleted)&&(identical(other.totalTurnCount, totalTurnCount) || other.totalTurnCount == totalTurnCount)&&(identical(other.translation, translation) || other.translation == translation)&&(identical(other.optionalHint, optionalHint) || other.optionalHint == optionalHint)&&(identical(other.bestScore, bestScore) || other.bestScore == bestScore)&&(identical(other.bestClassification, bestClassification) || other.bestClassification == bestClassification)&&(identical(other.bestAttemptId, bestAttemptId) || other.bestAttemptId == bestAttemptId)&&(identical(other.lastAttemptId, lastAttemptId) || other.lastAttemptId == lastAttemptId)&&(identical(other.lastPracticedAt, lastPracticedAt) || other.lastPracticedAt == lastPracticedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _DialogueTurnDto&&(identical(other.id, id) || other.id == id)&&(identical(other.orderIndex, orderIndex) || other.orderIndex == orderIndex)&&(identical(other.turnRole, turnRole) || other.turnRole == turnRole)&&(identical(other.speakerKey, speakerKey) || other.speakerKey == speakerKey)&&(identical(other.speakerDisplayName, speakerDisplayName) || other.speakerDisplayName == speakerDisplayName)&&(identical(other.targetText, targetText) || other.targetText == targetText)&&(identical(other.attemptCount, attemptCount) || other.attemptCount == attemptCount)&&(identical(other.isAssessable, isAssessable) || other.isAssessable == isAssessable)&&(identical(other.isCompleted, isCompleted) || other.isCompleted == isCompleted)&&(identical(other.totalTurnCount, totalTurnCount) || other.totalTurnCount == totalTurnCount)&&(identical(other.translation, translation) || other.translation == translation)&&(identical(other.optionalHint, optionalHint) || other.optionalHint == optionalHint)&&(identical(other.bestScore, bestScore) || other.bestScore == bestScore)&&(identical(other.bestClassification, bestClassification) || other.bestClassification == bestClassification)&&(identical(other.bestAttemptId, bestAttemptId) || other.bestAttemptId == bestAttemptId)&&(identical(other.lastAttemptId, lastAttemptId) || other.lastAttemptId == lastAttemptId)&&(identical(other.lastPracticedAt, lastPracticedAt) || other.lastPracticedAt == lastPracticedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,orderIndex,speakerKey,speakerDisplayName,targetText,attemptCount,isCompleted,totalTurnCount,translation,optionalHint,bestScore,bestClassification,bestAttemptId,lastAttemptId,lastPracticedAt);
+int get hashCode => Object.hash(runtimeType,id,orderIndex,turnRole,speakerKey,speakerDisplayName,targetText,attemptCount,isAssessable,isCompleted,totalTurnCount,translation,optionalHint,bestScore,bestClassification,bestAttemptId,lastAttemptId,lastPracticedAt);
 
 @override
 String toString() {
-  return 'DialogueTurnDto(id: $id, orderIndex: $orderIndex, speakerKey: $speakerKey, speakerDisplayName: $speakerDisplayName, targetText: $targetText, attemptCount: $attemptCount, isCompleted: $isCompleted, totalTurnCount: $totalTurnCount, translation: $translation, optionalHint: $optionalHint, bestScore: $bestScore, bestClassification: $bestClassification, bestAttemptId: $bestAttemptId, lastAttemptId: $lastAttemptId, lastPracticedAt: $lastPracticedAt)';
+  return 'DialogueTurnDto(id: $id, orderIndex: $orderIndex, turnRole: $turnRole, speakerKey: $speakerKey, speakerDisplayName: $speakerDisplayName, targetText: $targetText, attemptCount: $attemptCount, isAssessable: $isAssessable, isCompleted: $isCompleted, totalTurnCount: $totalTurnCount, translation: $translation, optionalHint: $optionalHint, bestScore: $bestScore, bestClassification: $bestClassification, bestAttemptId: $bestAttemptId, lastAttemptId: $lastAttemptId, lastPracticedAt: $lastPracticedAt)';
 }
 
 
@@ -1746,7 +1828,7 @@ abstract mixin class _$DialogueTurnDtoCopyWith<$Res> implements $DialogueTurnDto
   factory _$DialogueTurnDtoCopyWith(_DialogueTurnDto value, $Res Function(_DialogueTurnDto) _then) = __$DialogueTurnDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, int orderIndex, String speakerKey, String speakerDisplayName, String targetText, int attemptCount, bool isCompleted, int totalTurnCount, String? translation, String? optionalHint, int? bestScore, String? bestClassification, String? bestAttemptId, String? lastAttemptId, String? lastPracticedAt
+ String id, int orderIndex, String turnRole, String speakerKey, String speakerDisplayName, String targetText, int attemptCount, bool isAssessable, bool isCompleted, int totalTurnCount, String? translation, String? optionalHint, int? bestScore, String? bestClassification, String? bestAttemptId, String? lastAttemptId, String? lastPracticedAt
 });
 
 
@@ -1763,15 +1845,17 @@ class __$DialogueTurnDtoCopyWithImpl<$Res>
 
 /// Create a copy of DialogueTurnDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? orderIndex = null,Object? speakerKey = null,Object? speakerDisplayName = null,Object? targetText = null,Object? attemptCount = null,Object? isCompleted = null,Object? totalTurnCount = null,Object? translation = freezed,Object? optionalHint = freezed,Object? bestScore = freezed,Object? bestClassification = freezed,Object? bestAttemptId = freezed,Object? lastAttemptId = freezed,Object? lastPracticedAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? orderIndex = null,Object? turnRole = null,Object? speakerKey = null,Object? speakerDisplayName = null,Object? targetText = null,Object? attemptCount = null,Object? isAssessable = null,Object? isCompleted = null,Object? totalTurnCount = null,Object? translation = freezed,Object? optionalHint = freezed,Object? bestScore = freezed,Object? bestClassification = freezed,Object? bestAttemptId = freezed,Object? lastAttemptId = freezed,Object? lastPracticedAt = freezed,}) {
   return _then(_DialogueTurnDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,orderIndex: null == orderIndex ? _self.orderIndex : orderIndex // ignore: cast_nullable_to_non_nullable
-as int,speakerKey: null == speakerKey ? _self.speakerKey : speakerKey // ignore: cast_nullable_to_non_nullable
+as int,turnRole: null == turnRole ? _self.turnRole : turnRole // ignore: cast_nullable_to_non_nullable
+as String,speakerKey: null == speakerKey ? _self.speakerKey : speakerKey // ignore: cast_nullable_to_non_nullable
 as String,speakerDisplayName: null == speakerDisplayName ? _self.speakerDisplayName : speakerDisplayName // ignore: cast_nullable_to_non_nullable
 as String,targetText: null == targetText ? _self.targetText : targetText // ignore: cast_nullable_to_non_nullable
 as String,attemptCount: null == attemptCount ? _self.attemptCount : attemptCount // ignore: cast_nullable_to_non_nullable
-as int,isCompleted: null == isCompleted ? _self.isCompleted : isCompleted // ignore: cast_nullable_to_non_nullable
+as int,isAssessable: null == isAssessable ? _self.isAssessable : isAssessable // ignore: cast_nullable_to_non_nullable
+as bool,isCompleted: null == isCompleted ? _self.isCompleted : isCompleted // ignore: cast_nullable_to_non_nullable
 as bool,totalTurnCount: null == totalTurnCount ? _self.totalTurnCount : totalTurnCount // ignore: cast_nullable_to_non_nullable
 as int,translation: freezed == translation ? _self.translation : translation // ignore: cast_nullable_to_non_nullable
 as String?,optionalHint: freezed == optionalHint ? _self.optionalHint : optionalHint // ignore: cast_nullable_to_non_nullable

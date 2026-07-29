@@ -14,47 +14,48 @@ final class PracticePage extends StatelessWidget {
     final theme = Theme.of(context);
     final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.practiceTitle)),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  l10n.practiceTitle,
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    color: AppColors.ink900,
-                    fontWeight: FontWeight.w900,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    l10n.practiceTitle,
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      color: AppColors.ink900,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
                 ),
-              ),
-              IconButton.filledTonal(
-                onPressed: () => context.go(AppRoutes.pronunciationHistory),
-                icon: const Icon(Icons.history_rounded),
-                tooltip: l10n.viewHistory,
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          _PracticeModeCard(
-            icon: Icons.short_text_rounded,
-            title: 'Luyện theo câu',
-            description:
-                'Chọn một câu có sẵn, ghi âm và nhận phản hồi chi tiết.',
-            buttonLabel: 'Câu đơn',
-            onTap: () => context.go(AppRoutes.pronunciationList),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          _PracticeModeCard(
-            icon: Icons.forum_rounded,
-            title: 'Luyện theo hội thoại',
-            description:
-                'Luyện từng lượt nói trong các tình huống giao tiếp thực tế.',
-            buttonLabel: 'Hội thoại',
-            onTap: () => context.go(AppRoutes.pronunciationDialogues),
-          ),
-        ],
+                IconButton.filledTonal(
+                  onPressed: () => context.go(AppRoutes.pronunciationHistory),
+                  icon: const Icon(Icons.history_rounded),
+                  tooltip: l10n.viewHistory,
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            _PracticeModeCard(
+              icon: Icons.short_text_rounded,
+              title: 'Luyện theo câu',
+              description:
+                  'Chọn một câu có sẵn, ghi âm và nhận phản hồi chi tiết.',
+              buttonLabel: 'Câu đơn',
+              onTap: () => context.go(AppRoutes.pronunciationList),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _PracticeModeCard(
+              icon: Icons.forum_rounded,
+              title: 'Luyện theo hội thoại',
+              description:
+                  'Luyện từng lượt nói trong các tình huống giao tiếp thực tế.',
+              buttonLabel: 'Hội thoại',
+              onTap: () => context.go(AppRoutes.pronunciationDialogues),
+            ),
+          ],
+        ),
       ),
     );
   }

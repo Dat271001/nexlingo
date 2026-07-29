@@ -447,16 +447,6 @@ final class _AssessmentSuccess extends StatelessWidget {
             FilledButton.icon(
               onPressed: () {
                 final practiceContext = result.practiceContext;
-                if (practiceContext?.nextTurnId != null &&
-                    practiceContext?.dialogueId != null) {
-                  context.pushReplacement(
-                    AppRoutes.pronunciationDialogueTurnPractice(
-                      practiceContext!.dialogueId!,
-                      practiceContext.nextTurnId!,
-                    ),
-                  );
-                  return;
-                }
                 if (practiceContext?.dialogueId != null) {
                   context.go(
                     AppRoutes.pronunciationDialogueDetail(
@@ -479,7 +469,8 @@ final class _AssessmentSuccess extends StatelessWidget {
   }
 
   String _continueLabel(PronunciationPracticeContext? practiceContext) {
-    if (practiceContext?.nextTurnId != null) {
+    if (practiceContext?.isDialogueTurn == false &&
+        practiceContext?.nextTurnId != null) {
       return 'Câu tiếp theo';
     }
     if (practiceContext?.isDialogueTurn ?? false) {

@@ -246,6 +246,19 @@ final class PronunciationPracticeBloc
           );
           return;
         }
+        if (!turn.isAssessable) {
+          emit(
+            state.copyWith(
+              status: PronunciationPracticeStatus.recoverableError,
+              failure: const AppFailure(
+                code: AppErrorCode.validation,
+                message:
+                    'LÆ°á»£t nÃ y lÃ  lá»i thoáº¡i máº«u. HÃ£y chá»n lÆ°á»£t cá»§a báº¡n Ä‘á»ƒ luyá»‡n.',
+              ),
+            ),
+          );
+          return;
+        }
         emit(
           state.copyWithCleared(
             status: PronunciationPracticeStatus.ready,

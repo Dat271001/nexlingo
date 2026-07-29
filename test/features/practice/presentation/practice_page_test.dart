@@ -33,6 +33,9 @@ void main() {
       ),
     );
 
+    final l10n = AppLocalizations.of(tester.element(find.byType(PracticePage)));
+
+    expect(find.text(l10n.practiceTitle), findsOneWidget);
     expect(find.text('Luyện theo câu'), findsOneWidget);
     expect(find.text('Luyện theo hội thoại'), findsOneWidget);
 

@@ -81,6 +81,17 @@ void main() {
     expect(find.text('History route'), findsOneWidget);
   });
 
+  testWidgets('shows a back action to return to the practice hub', (
+    tester,
+  ) async {
+    await _pumpScreen(tester, _FakeExerciseRepository.success(_exercises));
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Practice route'), findsOneWidget);
+  });
+
   testWidgets('shows lightweight loading skeletons while exercises load', (
     tester,
   ) async {
@@ -245,6 +256,11 @@ Future<void> _pumpScreen(
   final router = GoRouter(
     initialLocation: AppRoutes.pronunciationList,
     routes: <RouteBase>[
+      GoRoute(
+        path: AppRoutes.practice,
+        builder: (context, state) =>
+            const Scaffold(body: Center(child: Text('Practice route'))),
+      ),
       GoRoute(
         path: AppRoutes.pronunciationList,
         builder: (context, state) => const PronunciationExerciseListScreen(),

@@ -12,16 +12,35 @@ final class PronunciationDialogue {
     required this.progressPercent,
     required this.isCompleted,
     this.lastPracticedAt,
-  });
+    this.scenarioContext,
+    this.learnerRoleName,
+    this.partnerRoleName,
+    this.partnerDisplayName,
+    this.coverKey,
+    this.objectives = const <String>[],
+    this.usefulPhrases = const <String>[],
+    int? conversationTurnCount,
+    int? assessableTurnCount,
+  }) : conversationTurnCount = conversationTurnCount ?? turnCount,
+       assessableTurnCount = assessableTurnCount ?? turnCount;
 
   final String id;
   final String slug;
   final String title;
   final String description;
+  final String? scenarioContext;
+  final String? learnerRoleName;
+  final String? partnerRoleName;
+  final String? partnerDisplayName;
+  final String? coverKey;
+  final List<String> objectives;
+  final List<String> usefulPhrases;
   final String topic;
   final String difficulty;
   final int estimatedMinutes;
   final int turnCount;
+  final int conversationTurnCount;
+  final int assessableTurnCount;
   final int completedTurnCount;
   final double progressPercent;
   final bool isCompleted;
@@ -52,6 +71,8 @@ final class PronunciationDialogueTurn {
     required this.attemptCount,
     required this.isCompleted,
     required this.totalTurnCount,
+    this.turnRole = 'LEARNER',
+    this.isAssessable = true,
     this.translation,
     this.optionalHint,
     this.bestScore,
@@ -63,6 +84,7 @@ final class PronunciationDialogueTurn {
 
   final String id;
   final int orderIndex;
+  final String turnRole;
   final String speakerKey;
   final String speakerDisplayName;
   final String targetText;
@@ -74,8 +96,12 @@ final class PronunciationDialogueTurn {
   final String? bestAttemptId;
   final String? lastAttemptId;
   final DateTime? lastPracticedAt;
+  final bool isAssessable;
   final bool isCompleted;
   final int totalTurnCount;
+
+  bool get isPartnerTurn => turnRole == 'PARTNER';
+  bool get isLearnerTurn => turnRole == 'LEARNER' && isAssessable;
 }
 
 final class PronunciationDialogueCompletionTurn {
@@ -134,18 +160,37 @@ final class PronunciationDialogueDetail {
     required this.progressPercent,
     required this.isCompleted,
     required this.turns,
+    this.scenarioContext,
+    this.learnerRoleName,
+    this.partnerRoleName,
+    this.partnerDisplayName,
+    this.coverKey,
+    this.objectives = const <String>[],
+    this.usefulPhrases = const <String>[],
+    int? conversationTurnCount,
+    int? assessableTurnCount,
     this.completionSummary =
         const PronunciationDialogueCompletionSummary.empty(),
     this.lastPracticedAt,
-  });
+  }) : conversationTurnCount = conversationTurnCount ?? totalTurnCount,
+       assessableTurnCount = assessableTurnCount ?? totalTurnCount;
 
   final String id;
   final String slug;
   final String title;
   final String description;
+  final String? scenarioContext;
+  final String? learnerRoleName;
+  final String? partnerRoleName;
+  final String? partnerDisplayName;
+  final String? coverKey;
+  final List<String> objectives;
+  final List<String> usefulPhrases;
   final String topic;
   final String difficulty;
   final int estimatedMinutes;
+  final int conversationTurnCount;
+  final int assessableTurnCount;
   final int completedTurnCount;
   final int totalTurnCount;
   final double progressPercent;
@@ -161,5 +206,17 @@ final class PronunciationDialogueDetail {
       }
     }
     return null;
+  }
+
+  List<PronunciationDialogueTurn> get assessableTurns =>
+      turns.where((turn) => turn.isLearnerTurn).toList(growable: false);
+
+  PronunciationDialogueTurn? get nextLearnerTurn {
+    for (final turn in turns) {
+      if (turn.isLearnerTurn && !turn.isCompleted) {
+        return turn;
+      }
+    }
+    return assessableTurns.isEmpty ? null : assessableTurns.first;
   }
 }

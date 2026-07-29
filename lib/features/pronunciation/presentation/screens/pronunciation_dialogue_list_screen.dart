@@ -33,86 +33,98 @@ final class _DialogueListView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Luyện theo hội thoại'),
-        actions: <Widget>[
-          IconButton(
-            onPressed: () => context.push(AppRoutes.pronunciationHistory),
-            icon: const Icon(Icons.history_rounded),
-            tooltip: 'Lịch sử',
+    return PopScope<void>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          context.go(AppRoutes.practice);
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            onPressed: () => context.go(AppRoutes.practice),
+            icon: const Icon(Icons.arrow_back_rounded),
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           ),
-        ],
-      ),
-      body:
-          BlocBuilder<
-            PronunciationDialogueListBloc,
-            PronunciationDialogueListState
-          >(
-            builder: (context, state) {
-              return switch (state) {
-                PronunciationDialogueListInitial() ||
-                PronunciationDialogueListLoading() => const AppLoadingIndicator(
-                  label: 'Đang tải hội thoại...',
-                ),
-                PronunciationDialogueListEmpty() => const AppEmptyState(
-                  icon: Icons.forum_outlined,
-                  title: 'Chưa có hội thoại',
-                  message: 'Backend chưa trả về chủ đề hội thoại nào.',
-                ),
-                PronunciationDialogueListFailure(:final failure) =>
-                  AppErrorState(
-                    title: 'Không tải được hội thoại',
-                    message: failure.message,
-                    retryLabel: 'Thử lại',
-                    onRetry: () => context
-                        .read<PronunciationDialogueListBloc>()
-                        .add(const PronunciationDialogueListStarted()),
+          title: const Text('Luyện theo hội thoại'),
+          actions: <Widget>[
+            IconButton(
+              onPressed: () => context.push(AppRoutes.pronunciationHistory),
+              icon: const Icon(Icons.history_rounded),
+              tooltip: 'Lịch sử',
+            ),
+          ],
+        ),
+        body:
+            BlocBuilder<
+              PronunciationDialogueListBloc,
+              PronunciationDialogueListState
+            >(
+              builder: (context, state) {
+                return switch (state) {
+                  PronunciationDialogueListInitial() ||
+                  PronunciationDialogueListLoading() =>
+                    const AppLoadingIndicator(label: 'Đang tải hội thoại...'),
+                  PronunciationDialogueListEmpty() => const AppEmptyState(
+                    icon: Icons.forum_outlined,
+                    title: 'Chưa có hội thoại',
+                    message: 'Backend chưa trả về chủ đề hội thoại nào.',
                   ),
-                PronunciationDialogueListData(:final page) => RefreshIndicator(
-                  onRefresh: () async {
-                    context.read<PronunciationDialogueListBloc>().add(
-                      const PronunciationDialogueListRefreshed(),
-                    );
-                    await context
-                        .read<PronunciationDialogueListBloc>()
-                        .stream
-                        .first;
-                  },
-                  child: ListView.separated(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
-                    itemBuilder: (context, index) {
-                      if (index == page.items.length) {
-                        return Center(
-                          child: TextButton.icon(
-                            onPressed: () => context
-                                .read<PronunciationDialogueListBloc>()
-                                .add(
-                                  const PronunciationDialogueListLoadMoreRequested(),
-                                ),
-                            icon: const Icon(Icons.expand_more_rounded),
-                            label: const Text('Tải thêm'),
+                  PronunciationDialogueListFailure(:final failure) =>
+                    AppErrorState(
+                      title: 'Không tải được hội thoại',
+                      message: failure.message,
+                      retryLabel: 'Thử lại',
+                      onRetry: () => context
+                          .read<PronunciationDialogueListBloc>()
+                          .add(const PronunciationDialogueListStarted()),
+                    ),
+                  PronunciationDialogueListData(:final page) => RefreshIndicator(
+                    onRefresh: () async {
+                      context.read<PronunciationDialogueListBloc>().add(
+                        const PronunciationDialogueListRefreshed(),
+                      );
+                      await context
+                          .read<PronunciationDialogueListBloc>()
+                          .stream
+                          .first;
+                    },
+                    child: ListView.separated(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      itemBuilder: (context, index) {
+                        if (index == page.items.length) {
+                          return Center(
+                            child: TextButton.icon(
+                              onPressed: () => context
+                                  .read<PronunciationDialogueListBloc>()
+                                  .add(
+                                    const PronunciationDialogueListLoadMoreRequested(),
+                                  ),
+                              icon: const Icon(Icons.expand_more_rounded),
+                              label: const Text('Tải thêm'),
+                            ),
+                          );
+                        }
+                        final dialogue = page.items[index];
+                        return _DialogueCard(
+                          dialogue: dialogue,
+                          onTap: () => context.push(
+                            AppRoutes.pronunciationDialogueDetail(dialogue.id),
                           ),
                         );
-                      }
-                      final dialogue = page.items[index];
-                      return _DialogueCard(
-                        dialogue: dialogue,
-                        onTap: () => context.push(
-                          AppRoutes.pronunciationDialogueDetail(dialogue.id),
-                        ),
-                      );
-                    },
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(height: AppSpacing.md),
-                    itemCount:
-                        page.items.length +
-                        (page.items.length < page.total ? 1 : 0),
+                      },
+                      separatorBuilder: (_, _) =>
+                          const SizedBox(height: AppSpacing.md),
+                      itemCount:
+                          page.items.length +
+                          (page.items.length < page.total ? 1 : 0),
+                    ),
                   ),
-                ),
-              };
-            },
-          ),
+                };
+              },
+            ),
+      ),
     );
   }
 }

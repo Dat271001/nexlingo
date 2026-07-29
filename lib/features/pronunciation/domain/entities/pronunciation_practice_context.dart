@@ -5,6 +5,7 @@ final class PronunciationPracticeContext {
     this.dialogueTitle,
     this.turnId,
     this.turnOrder,
+    this.turnRole,
     this.speakerKey,
     this.speakerDisplayName,
     this.completedTurnCount,
@@ -12,6 +13,8 @@ final class PronunciationPracticeContext {
     this.progressPercent,
     this.isDialogueCompleted,
     this.nextTurnId,
+    this.nextConversationTurnId,
+    this.nextLearnerTurnId,
   });
 
   final String mode;
@@ -19,6 +22,7 @@ final class PronunciationPracticeContext {
   final String? dialogueTitle;
   final String? turnId;
   final int? turnOrder;
+  final String? turnRole;
   final String? speakerKey;
   final String? speakerDisplayName;
   final int? completedTurnCount;
@@ -26,6 +30,8 @@ final class PronunciationPracticeContext {
   final double? progressPercent;
   final bool? isDialogueCompleted;
   final String? nextTurnId;
+  final String? nextConversationTurnId;
+  final String? nextLearnerTurnId;
 
   bool get isDialogueTurn => mode == 'DIALOGUE_TURN';
 }

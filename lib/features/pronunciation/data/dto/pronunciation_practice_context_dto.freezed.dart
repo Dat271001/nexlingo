@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$PracticeContextDto {
 
- String get mode; String? get dialogueId; String? get dialogueTitle; String? get turnId; int? get turnOrder; String? get speakerKey; String? get speakerDisplayName; int? get completedTurnCount; int? get totalTurnCount; double? get progressPercent; bool? get isDialogueCompleted; String? get nextTurnId;
+ String get mode; String? get dialogueId; String? get dialogueTitle; String? get turnId; int? get turnOrder; String? get turnRole; String? get speakerKey; String? get speakerDisplayName; int? get completedTurnCount; int? get totalTurnCount; double? get progressPercent; bool? get isDialogueCompleted; String? get nextTurnId; String? get nextConversationTurnId; String? get nextLearnerTurnId;
 /// Create a copy of PracticeContextDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +28,16 @@ $PracticeContextDtoCopyWith<PracticeContextDto> get copyWith => _$PracticeContex
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PracticeContextDto&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.dialogueId, dialogueId) || other.dialogueId == dialogueId)&&(identical(other.dialogueTitle, dialogueTitle) || other.dialogueTitle == dialogueTitle)&&(identical(other.turnId, turnId) || other.turnId == turnId)&&(identical(other.turnOrder, turnOrder) || other.turnOrder == turnOrder)&&(identical(other.speakerKey, speakerKey) || other.speakerKey == speakerKey)&&(identical(other.speakerDisplayName, speakerDisplayName) || other.speakerDisplayName == speakerDisplayName)&&(identical(other.completedTurnCount, completedTurnCount) || other.completedTurnCount == completedTurnCount)&&(identical(other.totalTurnCount, totalTurnCount) || other.totalTurnCount == totalTurnCount)&&(identical(other.progressPercent, progressPercent) || other.progressPercent == progressPercent)&&(identical(other.isDialogueCompleted, isDialogueCompleted) || other.isDialogueCompleted == isDialogueCompleted)&&(identical(other.nextTurnId, nextTurnId) || other.nextTurnId == nextTurnId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PracticeContextDto&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.dialogueId, dialogueId) || other.dialogueId == dialogueId)&&(identical(other.dialogueTitle, dialogueTitle) || other.dialogueTitle == dialogueTitle)&&(identical(other.turnId, turnId) || other.turnId == turnId)&&(identical(other.turnOrder, turnOrder) || other.turnOrder == turnOrder)&&(identical(other.turnRole, turnRole) || other.turnRole == turnRole)&&(identical(other.speakerKey, speakerKey) || other.speakerKey == speakerKey)&&(identical(other.speakerDisplayName, speakerDisplayName) || other.speakerDisplayName == speakerDisplayName)&&(identical(other.completedTurnCount, completedTurnCount) || other.completedTurnCount == completedTurnCount)&&(identical(other.totalTurnCount, totalTurnCount) || other.totalTurnCount == totalTurnCount)&&(identical(other.progressPercent, progressPercent) || other.progressPercent == progressPercent)&&(identical(other.isDialogueCompleted, isDialogueCompleted) || other.isDialogueCompleted == isDialogueCompleted)&&(identical(other.nextTurnId, nextTurnId) || other.nextTurnId == nextTurnId)&&(identical(other.nextConversationTurnId, nextConversationTurnId) || other.nextConversationTurnId == nextConversationTurnId)&&(identical(other.nextLearnerTurnId, nextLearnerTurnId) || other.nextLearnerTurnId == nextLearnerTurnId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,mode,dialogueId,dialogueTitle,turnId,turnOrder,speakerKey,speakerDisplayName,completedTurnCount,totalTurnCount,progressPercent,isDialogueCompleted,nextTurnId);
+int get hashCode => Object.hash(runtimeType,mode,dialogueId,dialogueTitle,turnId,turnOrder,turnRole,speakerKey,speakerDisplayName,completedTurnCount,totalTurnCount,progressPercent,isDialogueCompleted,nextTurnId,nextConversationTurnId,nextLearnerTurnId);
 
 @override
 String toString() {
-  return 'PracticeContextDto(mode: $mode, dialogueId: $dialogueId, dialogueTitle: $dialogueTitle, turnId: $turnId, turnOrder: $turnOrder, speakerKey: $speakerKey, speakerDisplayName: $speakerDisplayName, completedTurnCount: $completedTurnCount, totalTurnCount: $totalTurnCount, progressPercent: $progressPercent, isDialogueCompleted: $isDialogueCompleted, nextTurnId: $nextTurnId)';
+  return 'PracticeContextDto(mode: $mode, dialogueId: $dialogueId, dialogueTitle: $dialogueTitle, turnId: $turnId, turnOrder: $turnOrder, turnRole: $turnRole, speakerKey: $speakerKey, speakerDisplayName: $speakerDisplayName, completedTurnCount: $completedTurnCount, totalTurnCount: $totalTurnCount, progressPercent: $progressPercent, isDialogueCompleted: $isDialogueCompleted, nextTurnId: $nextTurnId, nextConversationTurnId: $nextConversationTurnId, nextLearnerTurnId: $nextLearnerTurnId)';
 }
 
 
@@ -48,7 +48,7 @@ abstract mixin class $PracticeContextDtoCopyWith<$Res>  {
   factory $PracticeContextDtoCopyWith(PracticeContextDto value, $Res Function(PracticeContextDto) _then) = _$PracticeContextDtoCopyWithImpl;
 @useResult
 $Res call({
- String mode, String? dialogueId, String? dialogueTitle, String? turnId, int? turnOrder, String? speakerKey, String? speakerDisplayName, int? completedTurnCount, int? totalTurnCount, double? progressPercent, bool? isDialogueCompleted, String? nextTurnId
+ String mode, String? dialogueId, String? dialogueTitle, String? turnId, int? turnOrder, String? turnRole, String? speakerKey, String? speakerDisplayName, int? completedTurnCount, int? totalTurnCount, double? progressPercent, bool? isDialogueCompleted, String? nextTurnId, String? nextConversationTurnId, String? nextLearnerTurnId
 });
 
 
@@ -65,20 +65,23 @@ class _$PracticeContextDtoCopyWithImpl<$Res>
 
 /// Create a copy of PracticeContextDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? mode = null,Object? dialogueId = freezed,Object? dialogueTitle = freezed,Object? turnId = freezed,Object? turnOrder = freezed,Object? speakerKey = freezed,Object? speakerDisplayName = freezed,Object? completedTurnCount = freezed,Object? totalTurnCount = freezed,Object? progressPercent = freezed,Object? isDialogueCompleted = freezed,Object? nextTurnId = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? mode = null,Object? dialogueId = freezed,Object? dialogueTitle = freezed,Object? turnId = freezed,Object? turnOrder = freezed,Object? turnRole = freezed,Object? speakerKey = freezed,Object? speakerDisplayName = freezed,Object? completedTurnCount = freezed,Object? totalTurnCount = freezed,Object? progressPercent = freezed,Object? isDialogueCompleted = freezed,Object? nextTurnId = freezed,Object? nextConversationTurnId = freezed,Object? nextLearnerTurnId = freezed,}) {
   return _then(_self.copyWith(
 mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
 as String,dialogueId: freezed == dialogueId ? _self.dialogueId : dialogueId // ignore: cast_nullable_to_non_nullable
 as String?,dialogueTitle: freezed == dialogueTitle ? _self.dialogueTitle : dialogueTitle // ignore: cast_nullable_to_non_nullable
 as String?,turnId: freezed == turnId ? _self.turnId : turnId // ignore: cast_nullable_to_non_nullable
 as String?,turnOrder: freezed == turnOrder ? _self.turnOrder : turnOrder // ignore: cast_nullable_to_non_nullable
-as int?,speakerKey: freezed == speakerKey ? _self.speakerKey : speakerKey // ignore: cast_nullable_to_non_nullable
+as int?,turnRole: freezed == turnRole ? _self.turnRole : turnRole // ignore: cast_nullable_to_non_nullable
+as String?,speakerKey: freezed == speakerKey ? _self.speakerKey : speakerKey // ignore: cast_nullable_to_non_nullable
 as String?,speakerDisplayName: freezed == speakerDisplayName ? _self.speakerDisplayName : speakerDisplayName // ignore: cast_nullable_to_non_nullable
 as String?,completedTurnCount: freezed == completedTurnCount ? _self.completedTurnCount : completedTurnCount // ignore: cast_nullable_to_non_nullable
 as int?,totalTurnCount: freezed == totalTurnCount ? _self.totalTurnCount : totalTurnCount // ignore: cast_nullable_to_non_nullable
 as int?,progressPercent: freezed == progressPercent ? _self.progressPercent : progressPercent // ignore: cast_nullable_to_non_nullable
 as double?,isDialogueCompleted: freezed == isDialogueCompleted ? _self.isDialogueCompleted : isDialogueCompleted // ignore: cast_nullable_to_non_nullable
 as bool?,nextTurnId: freezed == nextTurnId ? _self.nextTurnId : nextTurnId // ignore: cast_nullable_to_non_nullable
+as String?,nextConversationTurnId: freezed == nextConversationTurnId ? _self.nextConversationTurnId : nextConversationTurnId // ignore: cast_nullable_to_non_nullable
+as String?,nextLearnerTurnId: freezed == nextLearnerTurnId ? _self.nextLearnerTurnId : nextLearnerTurnId // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -164,10 +167,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String mode,  String? dialogueId,  String? dialogueTitle,  String? turnId,  int? turnOrder,  String? speakerKey,  String? speakerDisplayName,  int? completedTurnCount,  int? totalTurnCount,  double? progressPercent,  bool? isDialogueCompleted,  String? nextTurnId)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String mode,  String? dialogueId,  String? dialogueTitle,  String? turnId,  int? turnOrder,  String? turnRole,  String? speakerKey,  String? speakerDisplayName,  int? completedTurnCount,  int? totalTurnCount,  double? progressPercent,  bool? isDialogueCompleted,  String? nextTurnId,  String? nextConversationTurnId,  String? nextLearnerTurnId)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PracticeContextDto() when $default != null:
-return $default(_that.mode,_that.dialogueId,_that.dialogueTitle,_that.turnId,_that.turnOrder,_that.speakerKey,_that.speakerDisplayName,_that.completedTurnCount,_that.totalTurnCount,_that.progressPercent,_that.isDialogueCompleted,_that.nextTurnId);case _:
+return $default(_that.mode,_that.dialogueId,_that.dialogueTitle,_that.turnId,_that.turnOrder,_that.turnRole,_that.speakerKey,_that.speakerDisplayName,_that.completedTurnCount,_that.totalTurnCount,_that.progressPercent,_that.isDialogueCompleted,_that.nextTurnId,_that.nextConversationTurnId,_that.nextLearnerTurnId);case _:
   return orElse();
 
 }
@@ -185,10 +188,10 @@ return $default(_that.mode,_that.dialogueId,_that.dialogueTitle,_that.turnId,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String mode,  String? dialogueId,  String? dialogueTitle,  String? turnId,  int? turnOrder,  String? speakerKey,  String? speakerDisplayName,  int? completedTurnCount,  int? totalTurnCount,  double? progressPercent,  bool? isDialogueCompleted,  String? nextTurnId)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String mode,  String? dialogueId,  String? dialogueTitle,  String? turnId,  int? turnOrder,  String? turnRole,  String? speakerKey,  String? speakerDisplayName,  int? completedTurnCount,  int? totalTurnCount,  double? progressPercent,  bool? isDialogueCompleted,  String? nextTurnId,  String? nextConversationTurnId,  String? nextLearnerTurnId)  $default,) {final _that = this;
 switch (_that) {
 case _PracticeContextDto():
-return $default(_that.mode,_that.dialogueId,_that.dialogueTitle,_that.turnId,_that.turnOrder,_that.speakerKey,_that.speakerDisplayName,_that.completedTurnCount,_that.totalTurnCount,_that.progressPercent,_that.isDialogueCompleted,_that.nextTurnId);case _:
+return $default(_that.mode,_that.dialogueId,_that.dialogueTitle,_that.turnId,_that.turnOrder,_that.turnRole,_that.speakerKey,_that.speakerDisplayName,_that.completedTurnCount,_that.totalTurnCount,_that.progressPercent,_that.isDialogueCompleted,_that.nextTurnId,_that.nextConversationTurnId,_that.nextLearnerTurnId);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -205,10 +208,10 @@ return $default(_that.mode,_that.dialogueId,_that.dialogueTitle,_that.turnId,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String mode,  String? dialogueId,  String? dialogueTitle,  String? turnId,  int? turnOrder,  String? speakerKey,  String? speakerDisplayName,  int? completedTurnCount,  int? totalTurnCount,  double? progressPercent,  bool? isDialogueCompleted,  String? nextTurnId)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String mode,  String? dialogueId,  String? dialogueTitle,  String? turnId,  int? turnOrder,  String? turnRole,  String? speakerKey,  String? speakerDisplayName,  int? completedTurnCount,  int? totalTurnCount,  double? progressPercent,  bool? isDialogueCompleted,  String? nextTurnId,  String? nextConversationTurnId,  String? nextLearnerTurnId)?  $default,) {final _that = this;
 switch (_that) {
 case _PracticeContextDto() when $default != null:
-return $default(_that.mode,_that.dialogueId,_that.dialogueTitle,_that.turnId,_that.turnOrder,_that.speakerKey,_that.speakerDisplayName,_that.completedTurnCount,_that.totalTurnCount,_that.progressPercent,_that.isDialogueCompleted,_that.nextTurnId);case _:
+return $default(_that.mode,_that.dialogueId,_that.dialogueTitle,_that.turnId,_that.turnOrder,_that.turnRole,_that.speakerKey,_that.speakerDisplayName,_that.completedTurnCount,_that.totalTurnCount,_that.progressPercent,_that.isDialogueCompleted,_that.nextTurnId,_that.nextConversationTurnId,_that.nextLearnerTurnId);case _:
   return null;
 
 }
@@ -220,7 +223,7 @@ return $default(_that.mode,_that.dialogueId,_that.dialogueTitle,_that.turnId,_th
 @JsonSerializable()
 
 class _PracticeContextDto extends PracticeContextDto {
-  const _PracticeContextDto({required this.mode, this.dialogueId, this.dialogueTitle, this.turnId, this.turnOrder, this.speakerKey, this.speakerDisplayName, this.completedTurnCount, this.totalTurnCount, this.progressPercent, this.isDialogueCompleted, this.nextTurnId}): super._();
+  const _PracticeContextDto({required this.mode, this.dialogueId, this.dialogueTitle, this.turnId, this.turnOrder, this.turnRole, this.speakerKey, this.speakerDisplayName, this.completedTurnCount, this.totalTurnCount, this.progressPercent, this.isDialogueCompleted, this.nextTurnId, this.nextConversationTurnId, this.nextLearnerTurnId}): super._();
   factory _PracticeContextDto.fromJson(Map<String, dynamic> json) => _$PracticeContextDtoFromJson(json);
 
 @override final  String mode;
@@ -228,6 +231,7 @@ class _PracticeContextDto extends PracticeContextDto {
 @override final  String? dialogueTitle;
 @override final  String? turnId;
 @override final  int? turnOrder;
+@override final  String? turnRole;
 @override final  String? speakerKey;
 @override final  String? speakerDisplayName;
 @override final  int? completedTurnCount;
@@ -235,6 +239,8 @@ class _PracticeContextDto extends PracticeContextDto {
 @override final  double? progressPercent;
 @override final  bool? isDialogueCompleted;
 @override final  String? nextTurnId;
+@override final  String? nextConversationTurnId;
+@override final  String? nextLearnerTurnId;
 
 /// Create a copy of PracticeContextDto
 /// with the given fields replaced by the non-null parameter values.
@@ -249,16 +255,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PracticeContextDto&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.dialogueId, dialogueId) || other.dialogueId == dialogueId)&&(identical(other.dialogueTitle, dialogueTitle) || other.dialogueTitle == dialogueTitle)&&(identical(other.turnId, turnId) || other.turnId == turnId)&&(identical(other.turnOrder, turnOrder) || other.turnOrder == turnOrder)&&(identical(other.speakerKey, speakerKey) || other.speakerKey == speakerKey)&&(identical(other.speakerDisplayName, speakerDisplayName) || other.speakerDisplayName == speakerDisplayName)&&(identical(other.completedTurnCount, completedTurnCount) || other.completedTurnCount == completedTurnCount)&&(identical(other.totalTurnCount, totalTurnCount) || other.totalTurnCount == totalTurnCount)&&(identical(other.progressPercent, progressPercent) || other.progressPercent == progressPercent)&&(identical(other.isDialogueCompleted, isDialogueCompleted) || other.isDialogueCompleted == isDialogueCompleted)&&(identical(other.nextTurnId, nextTurnId) || other.nextTurnId == nextTurnId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PracticeContextDto&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.dialogueId, dialogueId) || other.dialogueId == dialogueId)&&(identical(other.dialogueTitle, dialogueTitle) || other.dialogueTitle == dialogueTitle)&&(identical(other.turnId, turnId) || other.turnId == turnId)&&(identical(other.turnOrder, turnOrder) || other.turnOrder == turnOrder)&&(identical(other.turnRole, turnRole) || other.turnRole == turnRole)&&(identical(other.speakerKey, speakerKey) || other.speakerKey == speakerKey)&&(identical(other.speakerDisplayName, speakerDisplayName) || other.speakerDisplayName == speakerDisplayName)&&(identical(other.completedTurnCount, completedTurnCount) || other.completedTurnCount == completedTurnCount)&&(identical(other.totalTurnCount, totalTurnCount) || other.totalTurnCount == totalTurnCount)&&(identical(other.progressPercent, progressPercent) || other.progressPercent == progressPercent)&&(identical(other.isDialogueCompleted, isDialogueCompleted) || other.isDialogueCompleted == isDialogueCompleted)&&(identical(other.nextTurnId, nextTurnId) || other.nextTurnId == nextTurnId)&&(identical(other.nextConversationTurnId, nextConversationTurnId) || other.nextConversationTurnId == nextConversationTurnId)&&(identical(other.nextLearnerTurnId, nextLearnerTurnId) || other.nextLearnerTurnId == nextLearnerTurnId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,mode,dialogueId,dialogueTitle,turnId,turnOrder,speakerKey,speakerDisplayName,completedTurnCount,totalTurnCount,progressPercent,isDialogueCompleted,nextTurnId);
+int get hashCode => Object.hash(runtimeType,mode,dialogueId,dialogueTitle,turnId,turnOrder,turnRole,speakerKey,speakerDisplayName,completedTurnCount,totalTurnCount,progressPercent,isDialogueCompleted,nextTurnId,nextConversationTurnId,nextLearnerTurnId);
 
 @override
 String toString() {
-  return 'PracticeContextDto(mode: $mode, dialogueId: $dialogueId, dialogueTitle: $dialogueTitle, turnId: $turnId, turnOrder: $turnOrder, speakerKey: $speakerKey, speakerDisplayName: $speakerDisplayName, completedTurnCount: $completedTurnCount, totalTurnCount: $totalTurnCount, progressPercent: $progressPercent, isDialogueCompleted: $isDialogueCompleted, nextTurnId: $nextTurnId)';
+  return 'PracticeContextDto(mode: $mode, dialogueId: $dialogueId, dialogueTitle: $dialogueTitle, turnId: $turnId, turnOrder: $turnOrder, turnRole: $turnRole, speakerKey: $speakerKey, speakerDisplayName: $speakerDisplayName, completedTurnCount: $completedTurnCount, totalTurnCount: $totalTurnCount, progressPercent: $progressPercent, isDialogueCompleted: $isDialogueCompleted, nextTurnId: $nextTurnId, nextConversationTurnId: $nextConversationTurnId, nextLearnerTurnId: $nextLearnerTurnId)';
 }
 
 
@@ -269,7 +275,7 @@ abstract mixin class _$PracticeContextDtoCopyWith<$Res> implements $PracticeCont
   factory _$PracticeContextDtoCopyWith(_PracticeContextDto value, $Res Function(_PracticeContextDto) _then) = __$PracticeContextDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String mode, String? dialogueId, String? dialogueTitle, String? turnId, int? turnOrder, String? speakerKey, String? speakerDisplayName, int? completedTurnCount, int? totalTurnCount, double? progressPercent, bool? isDialogueCompleted, String? nextTurnId
+ String mode, String? dialogueId, String? dialogueTitle, String? turnId, int? turnOrder, String? turnRole, String? speakerKey, String? speakerDisplayName, int? completedTurnCount, int? totalTurnCount, double? progressPercent, bool? isDialogueCompleted, String? nextTurnId, String? nextConversationTurnId, String? nextLearnerTurnId
 });
 
 
@@ -286,20 +292,23 @@ class __$PracticeContextDtoCopyWithImpl<$Res>
 
 /// Create a copy of PracticeContextDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? mode = null,Object? dialogueId = freezed,Object? dialogueTitle = freezed,Object? turnId = freezed,Object? turnOrder = freezed,Object? speakerKey = freezed,Object? speakerDisplayName = freezed,Object? completedTurnCount = freezed,Object? totalTurnCount = freezed,Object? progressPercent = freezed,Object? isDialogueCompleted = freezed,Object? nextTurnId = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? mode = null,Object? dialogueId = freezed,Object? dialogueTitle = freezed,Object? turnId = freezed,Object? turnOrder = freezed,Object? turnRole = freezed,Object? speakerKey = freezed,Object? speakerDisplayName = freezed,Object? completedTurnCount = freezed,Object? totalTurnCount = freezed,Object? progressPercent = freezed,Object? isDialogueCompleted = freezed,Object? nextTurnId = freezed,Object? nextConversationTurnId = freezed,Object? nextLearnerTurnId = freezed,}) {
   return _then(_PracticeContextDto(
 mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
 as String,dialogueId: freezed == dialogueId ? _self.dialogueId : dialogueId // ignore: cast_nullable_to_non_nullable
 as String?,dialogueTitle: freezed == dialogueTitle ? _self.dialogueTitle : dialogueTitle // ignore: cast_nullable_to_non_nullable
 as String?,turnId: freezed == turnId ? _self.turnId : turnId // ignore: cast_nullable_to_non_nullable
 as String?,turnOrder: freezed == turnOrder ? _self.turnOrder : turnOrder // ignore: cast_nullable_to_non_nullable
-as int?,speakerKey: freezed == speakerKey ? _self.speakerKey : speakerKey // ignore: cast_nullable_to_non_nullable
+as int?,turnRole: freezed == turnRole ? _self.turnRole : turnRole // ignore: cast_nullable_to_non_nullable
+as String?,speakerKey: freezed == speakerKey ? _self.speakerKey : speakerKey // ignore: cast_nullable_to_non_nullable
 as String?,speakerDisplayName: freezed == speakerDisplayName ? _self.speakerDisplayName : speakerDisplayName // ignore: cast_nullable_to_non_nullable
 as String?,completedTurnCount: freezed == completedTurnCount ? _self.completedTurnCount : completedTurnCount // ignore: cast_nullable_to_non_nullable
 as int?,totalTurnCount: freezed == totalTurnCount ? _self.totalTurnCount : totalTurnCount // ignore: cast_nullable_to_non_nullable
 as int?,progressPercent: freezed == progressPercent ? _self.progressPercent : progressPercent // ignore: cast_nullable_to_non_nullable
 as double?,isDialogueCompleted: freezed == isDialogueCompleted ? _self.isDialogueCompleted : isDialogueCompleted // ignore: cast_nullable_to_non_nullable
 as bool?,nextTurnId: freezed == nextTurnId ? _self.nextTurnId : nextTurnId // ignore: cast_nullable_to_non_nullable
+as String?,nextConversationTurnId: freezed == nextConversationTurnId ? _self.nextConversationTurnId : nextConversationTurnId // ignore: cast_nullable_to_non_nullable
+as String?,nextLearnerTurnId: freezed == nextLearnerTurnId ? _self.nextLearnerTurnId : nextLearnerTurnId // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

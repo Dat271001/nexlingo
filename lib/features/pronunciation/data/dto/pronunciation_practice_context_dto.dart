@@ -12,6 +12,7 @@ abstract class PracticeContextDto with _$PracticeContextDto {
     String? dialogueTitle,
     String? turnId,
     int? turnOrder,
+    String? turnRole,
     String? speakerKey,
     String? speakerDisplayName,
     int? completedTurnCount,
@@ -19,6 +20,8 @@ abstract class PracticeContextDto with _$PracticeContextDto {
     double? progressPercent,
     bool? isDialogueCompleted,
     String? nextTurnId,
+    String? nextConversationTurnId,
+    String? nextLearnerTurnId,
   }) = _PracticeContextDto;
 
   const PracticeContextDto._();
@@ -33,6 +36,7 @@ abstract class PracticeContextDto with _$PracticeContextDto {
       dialogueTitle: dialogueTitle,
       turnId: turnId,
       turnOrder: turnOrder,
+      turnRole: turnRole,
       speakerKey: speakerKey,
       speakerDisplayName: speakerDisplayName,
       completedTurnCount: completedTurnCount,
@@ -40,6 +44,8 @@ abstract class PracticeContextDto with _$PracticeContextDto {
       progressPercent: progressPercent,
       isDialogueCompleted: isDialogueCompleted,
       nextTurnId: nextTurnId,
+      nextConversationTurnId: nextConversationTurnId,
+      nextLearnerTurnId: nextLearnerTurnId,
     );
   }
 }

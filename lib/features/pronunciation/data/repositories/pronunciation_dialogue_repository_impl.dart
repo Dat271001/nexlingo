@@ -90,6 +90,8 @@ final class PronunciationDialogueRepositoryImpl
     return switch (code) {
       'DIALOGUE_NOT_FOUND' => 'Không tìm thấy đoạn hội thoại này.',
       'DIALOGUE_TURN_NOT_FOUND' => 'Không tìm thấy lượt thoại cần luyện.',
+      'DIALOGUE_TURN_NOT_ASSESSABLE' =>
+        'LÆ°á»£t nÃ y lÃ  lá»i thoáº¡i máº«u, báº¡n chá»‰ cáº§n luyá»‡n cÃ¡c lÆ°á»£t cá»§a mÃ¬nh.',
       _ => fallback,
     };
   }

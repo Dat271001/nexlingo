@@ -28,6 +28,11 @@ final class PronunciationExerciseListScreen extends StatelessWidget {
       appBar: AppBar(
         toolbarHeight: 72,
         titleSpacing: 0,
+        leading: IconButton(
+          onPressed: () => context.go(AppRoutes.practice),
+          icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+        ),
         title: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,

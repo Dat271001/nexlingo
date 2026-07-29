@@ -16,6 +16,7 @@ final class PronunciationPracticeTarget {
     this.dialogueTitle,
     this.turnId,
     this.turnOrder,
+    this.turnRole,
     this.totalTurnCount,
     this.speakerKey,
     this.speakerDisplayName,
@@ -36,6 +37,12 @@ final class PronunciationPracticeTarget {
     required PronunciationDialogueDetail dialogue,
     required PronunciationDialogueTurn turn,
   }) {
+    final learnerTurns = dialogue.assessableTurns;
+    final learnerIndex = learnerTurns.indexWhere((item) => item.id == turn.id);
+    final learnerTurnOrder = learnerIndex >= 0
+        ? learnerIndex + 1
+        : turn.orderIndex;
+
     return PronunciationPracticeTarget._(
       mode: PronunciationPracticeMode.dialogueTurn,
       id: turn.id,
@@ -44,7 +51,8 @@ final class PronunciationPracticeTarget {
       dialogueId: dialogue.id,
       dialogueTitle: dialogue.title,
       turnId: turn.id,
-      turnOrder: turn.orderIndex,
+      turnOrder: learnerTurnOrder,
+      turnRole: turn.turnRole,
       totalTurnCount: dialogue.totalTurnCount,
       speakerKey: turn.speakerKey,
       speakerDisplayName: turn.speakerDisplayName,
@@ -61,6 +69,7 @@ final class PronunciationPracticeTarget {
   final String? dialogueTitle;
   final String? turnId;
   final int? turnOrder;
+  final String? turnRole;
   final int? totalTurnCount;
   final String? speakerKey;
   final String? speakerDisplayName;
