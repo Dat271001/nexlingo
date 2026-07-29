@@ -4,6 +4,7 @@ import 'package:nexlingo/features/pronunciation/data/dto/probabilities_response_
 import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_audio_quality_dto.dart';
 import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_content_match_dto.dart';
 import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_detailed_feedback_dto.dart';
+import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_practice_context_dto.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/assessment_result.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_content_match.dart';
@@ -38,6 +39,7 @@ abstract class AssessmentResponseDto with _$AssessmentResponseDto {
     DetailedFeedbackErrorResponseDto? detailedFeedbackError,
     AlignmentResponseDto? alignment,
     PhonemeAssessmentResponseDto? phonemeAssessment,
+    PracticeContextDto? practiceContext,
     @Default(<WordFeedbackResponseDto>[]) List<WordFeedbackResponseDto> words,
   }) = _AssessmentResponseDto;
 
@@ -76,6 +78,7 @@ abstract class AssessmentResponseDto with _$AssessmentResponseDto {
       scoreStatus: scoreStatus == null
           ? null
           : PronunciationScoreStatus.fromApiString(scoreStatus),
+      practiceContext: practiceContext?.toEntity(),
       detailedFeedback: detailedFeedbackFromDtoFields(
         available: detailedFeedbackAvailable,
         version: detailedFeedbackVersion,

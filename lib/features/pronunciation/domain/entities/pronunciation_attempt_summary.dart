@@ -2,6 +2,7 @@ import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_at
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_audio_quality.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_content_match.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_practice_context.dart';
 
 final class PronunciationAttemptSummary {
   const PronunciationAttemptSummary({
@@ -9,6 +10,9 @@ final class PronunciationAttemptSummary {
     required this.targetText,
     required this.status,
     required this.createdAt,
+    this.practiceMode = 'SENTENCE',
+    this.dialogue,
+    this.dialogueTurn,
     this.exerciseId,
     this.score,
     this.classification,
@@ -28,6 +32,9 @@ final class PronunciationAttemptSummary {
   final String attemptId;
   final String? exerciseId;
   final String targetText;
+  final String practiceMode;
+  final PronunciationAttemptDialogueContext? dialogue;
+  final PronunciationAttemptDialogueTurnContext? dialogueTurn;
   final PronunciationAttemptStatus status;
   final int? score;
   final PronunciationClassification? classification;

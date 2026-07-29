@@ -12,6 +12,17 @@ _AttemptListItemDto _$AttemptListItemDtoFromJson(Map<String, dynamic> json) =>
       targetText: json['targetText'] as String,
       status: json['status'] as String,
       createdAt: json['createdAt'] as String,
+      practiceMode: json['practiceMode'] as String? ?? 'SENTENCE',
+      dialogue: json['dialogue'] == null
+          ? null
+          : DialogueContextDto.fromJson(
+              json['dialogue'] as Map<String, dynamic>,
+            ),
+      dialogueTurn: json['dialogueTurn'] == null
+          ? null
+          : DialogueTurnContextDto.fromJson(
+              json['dialogueTurn'] as Map<String, dynamic>,
+            ),
       exerciseId: json['exerciseId'] as String?,
       score: (json['score'] as num?)?.toInt(),
       classification: json['classification'] as String?,
@@ -34,6 +45,9 @@ Map<String, dynamic> _$AttemptListItemDtoToJson(_AttemptListItemDto instance) =>
       'targetText': instance.targetText,
       'status': instance.status,
       'createdAt': instance.createdAt,
+      'practiceMode': instance.practiceMode,
+      'dialogue': instance.dialogue,
+      'dialogueTurn': instance.dialogueTurn,
       'exerciseId': instance.exerciseId,
       'score': instance.score,
       'classification': instance.classification,

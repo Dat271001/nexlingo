@@ -4,6 +4,7 @@ import 'package:nexlingo/features/pronunciation/domain/entities/assessment_resul
 import 'package:nexlingo/features/pronunciation/domain/entities/microphone_permission_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_exercise.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_failure_details.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_practice_target.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_submission_session.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
 
@@ -35,6 +36,7 @@ abstract class PronunciationPracticeState with _$PronunciationPracticeState {
     @Default(PronunciationPracticeStatus.initial)
     PronunciationPracticeStatus status,
     PronunciationExercise? exercise,
+    PronunciationPracticeTarget? practiceTarget,
     RecordedAudio? recordedAudio,
     AssessmentResult? assessmentResult,
     Duration? recordingDuration,
@@ -56,6 +58,7 @@ abstract class PronunciationPracticeState with _$PronunciationPracticeState {
 
   bool get canPlayReference =>
       exercise?.referenceAudioUrl != null &&
+      practiceTarget?.referenceAudioUrl != null &&
       status != PronunciationPracticeStatus.recording &&
       status != PronunciationPracticeStatus.playingReference &&
       status != PronunciationPracticeStatus.uploading;
@@ -68,6 +71,7 @@ extension PronunciationPracticeStateClearCopy on PronunciationPracticeState {
   PronunciationPracticeState copyWithCleared({
     PronunciationPracticeStatus? status,
     PronunciationExercise? exercise,
+    PronunciationPracticeTarget? practiceTarget,
     RecordedAudio? recordedAudio,
     AssessmentResult? assessmentResult,
     Duration? recordingDuration,
@@ -80,6 +84,7 @@ extension PronunciationPracticeStateClearCopy on PronunciationPracticeState {
     bool? uploadCanBeCancelled,
     int? operationVersion,
     bool clearRecordedAudio = false,
+    bool clearPracticeTarget = false,
     bool clearAssessmentResult = false,
     bool clearFailure = false,
     bool clearSubmissionSession = false,
@@ -88,6 +93,9 @@ extension PronunciationPracticeStateClearCopy on PronunciationPracticeState {
     return copyWith(
       status: status ?? this.status,
       exercise: exercise ?? this.exercise,
+      practiceTarget: clearPracticeTarget
+          ? null
+          : (practiceTarget ?? this.practiceTarget),
       recordedAudio: clearRecordedAudio
           ? null
           : (recordedAudio ?? this.recordedAudio),

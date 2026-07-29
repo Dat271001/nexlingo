@@ -16,6 +16,7 @@ import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_at
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_summary.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_dialogue.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_exercise.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_failure_details.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
@@ -24,6 +25,7 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/audio_record
 import 'package:nexlingo/features/pronunciation/domain/repositories/permission_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_assessment_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_attempt_repository.dart';
+import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_dialogue_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_exercise_repository.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_practice_bloc.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_practice_event.dart';
@@ -35,6 +37,7 @@ void main() {
   late FakePlaybackRepository playbackRepository;
   late FakeAssessmentRepository assessmentRepository;
   late FakeAttemptRepository attemptRepository;
+  late FakeDialogueRepository dialogueRepository;
   late FakePermissionRepository permissionRepository;
   late FakeClientIdStore clientIdStore;
   late int idempotencyKeyCount;
@@ -47,6 +50,7 @@ void main() {
       playbackRepository: playbackRepository,
       assessmentRepository: assessmentRepository,
       attemptRepository: attemptRepository,
+      dialogueRepository: dialogueRepository,
       permissionRepository: permissionRepository,
       clientIdStore: clientIdStore,
       idempotencyKeyFactory: () => 'idem-${++idempotencyKeyCount}',
@@ -90,6 +94,7 @@ void main() {
     playbackRepository = FakePlaybackRepository();
     assessmentRepository = FakeAssessmentRepository();
     attemptRepository = FakeAttemptRepository();
+    dialogueRepository = FakeDialogueRepository();
     permissionRepository = FakePermissionRepository();
     clientIdStore = FakeClientIdStore();
     idempotencyKeyCount = 0;
@@ -1152,6 +1157,29 @@ final class FakeAssessmentRepository
         Future<Result<AssessmentResult>>.value(
           Result<AssessmentResult>.success(assessmentResult),
         );
+  }
+
+  @override
+  Future<Result<AssessmentResult>> assessDialogueTurn(
+    DialogueTurnAssessmentSubmissionCommand command,
+  ) {
+    return Future<Result<AssessmentResult>>.value(
+      Result<AssessmentResult>.success(assessmentResult),
+    );
+  }
+}
+
+final class FakeDialogueRepository implements PronunciationDialogueRepository {
+  @override
+  Future<Result<PronunciationDialoguePage>> getDialogues(DialogueQuery query) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<Result<PronunciationDialogueDetail>> getDialogueDetail(
+    String dialogueId,
+  ) {
+    throw UnimplementedError();
   }
 }
 

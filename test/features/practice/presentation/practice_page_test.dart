@@ -33,9 +33,13 @@ void main() {
       ),
     );
 
-    expect(find.text('Pronunciation Practice'), findsOneWidget);
+    final l10n = AppLocalizations.of(tester.element(find.byType(PracticePage)));
 
-    await tester.tap(find.text('Pronunciation Practice'));
+    expect(find.text(l10n.practiceTitle), findsOneWidget);
+    expect(find.text('Luyện theo câu'), findsOneWidget);
+    expect(find.text('Luyện theo hội thoại'), findsOneWidget);
+
+    await tester.tap(find.text('Luyện theo câu'));
     await tester.pumpAndSettle();
 
     expect(find.text('Pronunciation destination'), findsOneWidget);

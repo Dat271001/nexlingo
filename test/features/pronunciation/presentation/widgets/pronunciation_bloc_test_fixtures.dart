@@ -6,6 +6,7 @@ import 'package:nexlingo/features/pronunciation/domain/entities/microphone_permi
 import 'package:nexlingo/features/pronunciation/domain/entities/playback_state.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_detail.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_summary.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_dialogue.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_exercise.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
@@ -13,6 +14,7 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/audio_record
 import 'package:nexlingo/features/pronunciation/domain/repositories/permission_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_assessment_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_attempt_repository.dart';
+import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_dialogue_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_exercise_repository.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_practice_bloc.dart';
 
@@ -25,6 +27,7 @@ final class PracticeBlocFixture {
       playbackRepository: const StubPlaybackRepository(),
       assessmentRepository: assessmentRepository,
       attemptRepository: const StubAttemptRepository(),
+      dialogueRepository: const StubDialogueRepository(),
       permissionRepository: const StubPermissionRepository(),
       clientIdStore: const StubClientIdStore(),
       idempotencyKeyFactory: () => 'idempotency-key',
@@ -46,6 +49,13 @@ final class StubAssessmentRepository
   @override
   Future<Result<AssessmentResult>> assessPronunciation(
     AssessmentSubmissionCommand command,
+  ) {
+    return result;
+  }
+
+  @override
+  Future<Result<AssessmentResult>> assessDialogueTurn(
+    DialogueTurnAssessmentSubmissionCommand command,
   ) {
     return result;
   }
@@ -179,6 +189,22 @@ final class StubAttemptRepository implements PronunciationAttemptRepository {
     PronunciationAttemptQuery query,
   ) async {
     return pageResult!;
+  }
+}
+
+final class StubDialogueRepository implements PronunciationDialogueRepository {
+  const StubDialogueRepository();
+
+  @override
+  Future<Result<PronunciationDialoguePage>> getDialogues(DialogueQuery query) {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<Result<PronunciationDialogueDetail>> getDialogueDetail(
+    String dialogueId,
+  ) {
+    throw UnimplementedError();
   }
 }
 

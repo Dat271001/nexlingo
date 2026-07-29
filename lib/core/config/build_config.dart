@@ -20,7 +20,7 @@ final class BuildConfig {
       return BuildConfig(environment: environment, baseUrl: override);
     }
     final baseUrl = switch (environment) {
-      Environment.development => 'http://192.168.4.25:8000',
+      Environment.development => 'http://10.0.2.2:8000',
       Environment.staging || Environment.production => throw StateError(
         'BACKEND_BASE_URL is required for ${environment.name} builds.',
       ),

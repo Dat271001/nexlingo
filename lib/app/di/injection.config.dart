@@ -42,6 +42,8 @@ import 'package:nexlingo/features/pronunciation/data/repositories/pronunciation_
     as _i922;
 import 'package:nexlingo/features/pronunciation/data/repositories/pronunciation_attempt_repository_impl.dart'
     as _i572;
+import 'package:nexlingo/features/pronunciation/data/repositories/pronunciation_dialogue_repository_impl.dart'
+    as _i524;
 import 'package:nexlingo/features/pronunciation/data/repositories/pronunciation_exercise_repository_impl.dart'
     as _i442;
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart'
@@ -54,10 +56,20 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciatio
     as _i1017;
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_attempt_repository.dart'
     as _i76;
+import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_dialogue_repository.dart'
+    as _i260;
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_exercise_repository.dart'
     as _i410;
+import 'package:nexlingo/features/pronunciation/domain/services/dialogue_partner_speech_service.dart'
+    as _i560;
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_detail_bloc.dart'
     as _i479;
+import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_dialogue_detail_bloc.dart'
+    as _i970;
+import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_dialogue_list_bloc.dart'
+    as _i904;
+import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_dialogue_session_bloc.dart'
+    as _i643;
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_history_bloc.dart'
     as _i558;
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_practice_bloc.dart'
@@ -87,6 +99,9 @@ extension GetItInjectableX on _i174.GetIt {
       () => pronunciationModule.audioRecorder,
     );
     gh.lazySingleton<_i501.AudioPlayer>(() => pronunciationModule.audioPlayer);
+    gh.lazySingleton<_i560.DialoguePartnerSpeechService>(
+      () => const _i560.TextOnlyDialoguePartnerSpeechService(),
+    );
     gh.lazySingleton<_i816.MicrophonePermissionGateway>(
       () => _i816.PermissionHandlerMicrophonePermissionGateway(),
     );
@@ -137,9 +152,25 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i633.PronunciationAssessmentApi>(),
       ),
     );
+    gh.lazySingleton<_i260.PronunciationDialogueRepository>(
+      () => _i524.PronunciationDialogueRepositoryImpl(
+        gh<_i633.PronunciationAssessmentApi>(),
+        gh<_i646.ClientIdStore>(),
+      ),
+    );
     gh.lazySingleton<_i1017.PronunciationAssessmentRepository>(
       () => _i922.PronunciationAssessmentRepositoryImpl(
         gh<_i633.PronunciationAssessmentApi>(),
+      ),
+    );
+    gh.factory<_i970.PronunciationDialogueDetailBloc>(
+      () => _i970.PronunciationDialogueDetailBloc(
+        repository: gh<_i260.PronunciationDialogueRepository>(),
+      ),
+    );
+    gh.factory<_i904.PronunciationDialogueListBloc>(
+      () => _i904.PronunciationDialogueListBloc(
+        repository: gh<_i260.PronunciationDialogueRepository>(),
       ),
     );
     gh.factory<_i500.PronunciationPracticeBloc>(
@@ -149,6 +180,7 @@ extension GetItInjectableX on _i174.GetIt {
         playbackRepository: gh<_i663.AudioPlaybackRepository>(),
         assessmentRepository: gh<_i1017.PronunciationAssessmentRepository>(),
         attemptRepository: gh<_i76.PronunciationAttemptRepository>(),
+        dialogueRepository: gh<_i260.PronunciationDialogueRepository>(),
         permissionRepository: gh<_i204.PermissionRepository>(),
         clientIdStore: gh<_i646.ClientIdStore>(),
       ),
@@ -161,6 +193,12 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i558.PronunciationHistoryBloc>(
       () => _i558.PronunciationHistoryBloc(
         repository: gh<_i76.PronunciationAttemptRepository>(),
+      ),
+    );
+    gh.factory<_i643.PronunciationDialogueSessionBloc>(
+      () => _i643.PronunciationDialogueSessionBloc(
+        repository: gh<_i260.PronunciationDialogueRepository>(),
+        speechService: gh<_i560.DialoguePartnerSpeechService>(),
       ),
     );
     return this;

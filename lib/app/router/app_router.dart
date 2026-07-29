@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/app_dependencies.dart';
 import 'package:nexlingo/app/router/router_refresh_notifier.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/design_system/foundations/app_colors.dart';
+import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/authentication/domain/entities/otp_challenge.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/login/login_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/otp_verification/otp_verification_bloc.dart';
@@ -17,6 +19,8 @@ import 'package:nexlingo/features/onboarding/presentation/onboarding_page.dart';
 import 'package:nexlingo/features/practice/presentation/practice_page.dart';
 import 'package:nexlingo/features/profile/presentation/profile_page.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_attempt_detail_screen.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_dialogue_detail_screen.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_dialogue_list_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_exercise_list_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_history_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_practice_screen.dart';
@@ -34,6 +38,14 @@ abstract final class AppRoutes {
   static const String learning = '/learning';
   static const String practice = '/practice';
   static const String pronunciationList = '/practice/pronunciation';
+  static const String pronunciationDialogues =
+      '/practice/pronunciation/dialogues';
+  static String pronunciationDialogueDetail(String dialogueId) =>
+      '/practice/pronunciation/dialogues/$dialogueId';
+  static String pronunciationDialogueTurnPractice(
+    String dialogueId,
+    String turnId,
+  ) => '/practice/pronunciation/dialogues/$dialogueId/turns/$turnId/practice';
   static const String pronunciationHistory = '/practice/pronunciation/history';
   static String pronunciationAttemptDetail(String attemptId) =>
       '/practice/pronunciation/attempts/$attemptId';
@@ -103,6 +115,32 @@ GoRouter createAppRouter(AppDependencies dependencies) {
             ),
           );
         },
+      ),
+      GoRoute(
+        path: AppRoutes.pronunciationDialogues,
+        builder: (context, state) => const PronunciationDialogueListScreen(),
+        routes: <RouteBase>[
+          GoRoute(
+            path: ':dialogueId',
+            builder: (context, state) {
+              final dialogueId = state.pathParameters['dialogueId'] ?? '';
+              return PronunciationDialogueDetailScreen(dialogueId: dialogueId);
+            },
+            routes: <RouteBase>[
+              GoRoute(
+                path: 'turns/:turnId/practice',
+                builder: (context, state) {
+                  final dialogueId = state.pathParameters['dialogueId'] ?? '';
+                  final turnId = state.pathParameters['turnId'] ?? '';
+                  return PronunciationPracticeScreen.dialogueTurn(
+                    dialogueId: dialogueId,
+                    turnId: turnId,
+                  );
+                },
+              ),
+            ],
+          ),
+        ],
       ),
       GoRoute(
         path: AppRoutes.pronunciationList,
@@ -338,17 +376,12 @@ final class AppShell extends StatelessWidget {
         }
         return Scaffold(
           body: navigationShell,
-          bottomNavigationBar: NavigationBar(
+          bottomNavigationBar: _AppBottomNavigationBar(
             selectedIndex: navigationShell.currentIndex,
             onDestinationSelected: _goBranch,
-            destinations: List<NavigationDestination>.generate(
-              labels.length,
-              (index) => NavigationDestination(
-                icon: Icon(icons[index]),
-                selectedIcon: Icon(selectedIcons[index]),
-                label: labels[index],
-              ),
-            ),
+            labels: labels,
+            icons: icons,
+            selectedIcons: selectedIcons,
           ),
         );
       },
@@ -359,6 +392,153 @@ final class AppShell extends StatelessWidget {
     navigationShell.goBranch(
       index,
       initialLocation: index == navigationShell.currentIndex,
+    );
+  }
+}
+
+final class _AppBottomNavigationBar extends StatelessWidget {
+  const _AppBottomNavigationBar({
+    required this.selectedIndex,
+    required this.onDestinationSelected,
+    required this.labels,
+    required this.icons,
+    required this.selectedIcons,
+  });
+
+  static const int _centerIndex = 2;
+
+  final int selectedIndex;
+  final ValueChanged<int> onDestinationSelected;
+  final List<String> labels;
+  final List<IconData> icons;
+  final List<IconData> selectedIcons;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      key: const Key('appShellBottomBar'),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        border: const Border(top: BorderSide(color: AppColors.border)),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: AppColors.ink900.withValues(alpha: 0.06),
+            blurRadius: 20,
+            offset: const Offset(0, -8),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 76,
+          child: Row(
+            children: List<Widget>.generate(labels.length, (index) {
+              return _AppBottomNavigationItem(
+                key: Key('appShellNavItem-$index'),
+                label: labels[index],
+                icon: icons[index],
+                selectedIcon: selectedIcons[index],
+                selected: index == selectedIndex,
+                center: index == _centerIndex,
+                onTap: () => onDestinationSelected(index),
+              );
+            }),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+final class _AppBottomNavigationItem extends StatelessWidget {
+  const _AppBottomNavigationItem({
+    required this.label,
+    required this.icon,
+    required this.selectedIcon,
+    required this.selected,
+    required this.center,
+    required this.onTap,
+    super.key,
+  });
+
+  final String label;
+  final IconData icon;
+  final IconData selectedIcon;
+  final bool selected;
+  final bool center;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final activeColor = theme.colorScheme.primary;
+    final inactiveColor = AppColors.ink500;
+    final contentColor = selected ? activeColor : inactiveColor;
+    final labelStyle = theme.textTheme.labelMedium?.copyWith(
+      color: contentColor,
+      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+      height: 1.1,
+    );
+
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: label,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(28),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xs,
+                vertical: AppSpacing.xs,
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  if (center)
+                    AnimatedContainer(
+                      key: const Key('appShellCenterNavCircle'),
+                      duration: const Duration(milliseconds: 180),
+                      curve: Curves.easeOutCubic,
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryLight,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.primary.withValues(alpha: 0.12),
+                        ),
+                      ),
+                      child: Icon(
+                        selected ? selectedIcon : icon,
+                        color: contentColor,
+                        size: 25,
+                      ),
+                    )
+                  else
+                    Icon(
+                      selected ? selectedIcon : icon,
+                      color: contentColor,
+                      size: 25,
+                    ),
+                  const SizedBox(height: 4),
+                  Text(
+                    label,
+                    style: labelStyle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

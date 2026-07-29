@@ -9,6 +9,11 @@ sealed class PronunciationPracticeEvent with _$PronunciationPracticeEvent {
   const factory PronunciationPracticeEvent.loadExercise(String exerciseId) =
       LoadExercise;
 
+  const factory PronunciationPracticeEvent.loadDialogueTurn({
+    required String dialogueId,
+    required String turnId,
+  }) = LoadDialogueTurn;
+
   const factory PronunciationPracticeEvent.requestMicrophonePermission() =
       RequestMicrophonePermission;
 

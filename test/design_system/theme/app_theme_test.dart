@@ -22,6 +22,25 @@ void main() {
     });
 
     test(
+      'bottom navigation selected state uses primary blue without a pill',
+      () {
+        final theme = AppTheme.light();
+        final selectedStates = <WidgetState>{WidgetState.selected};
+
+        final selectedLabel = theme.navigationBarTheme.labelTextStyle?.resolve(
+          selectedStates,
+        );
+        final selectedIcon = theme.navigationBarTheme.iconTheme?.resolve(
+          selectedStates,
+        );
+
+        expect(theme.navigationBarTheme.indicatorColor, Colors.transparent);
+        expect(selectedLabel?.color, theme.colorScheme.primary);
+        expect(selectedIcon?.color, theme.colorScheme.primary);
+      },
+    );
+
+    test(
       'dark theme uses different semantic surfaces and readable body color',
       () {
         final lightColors = AppTheme.light().extension<AppColorScheme>()!;
