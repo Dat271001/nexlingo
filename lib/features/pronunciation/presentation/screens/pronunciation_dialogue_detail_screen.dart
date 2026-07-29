@@ -608,13 +608,13 @@ final class _DialogueTimeline extends StatelessWidget {
       key: const Key('dialogueSessionTimeline'),
       controller: controller,
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.lg,
-        AppSpacing.lg,
-        240,
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        188,
       ),
       itemCount: turns.length + 1,
-      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
+      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
       itemBuilder: (context, index) {
         if (index == 0) {
           return _ScenarioBriefCard(state: state);
@@ -684,7 +684,7 @@ final class _ScenarioBriefCard extends StatelessWidget {
         children: <Widget>[
           Text(
             'TÌNH HUỐNG',
-            style: theme.textTheme.titleSmall?.copyWith(
+            style: theme.textTheme.labelLarge?.copyWith(
               color: const Color(0xFFFF8A22),
               fontWeight: FontWeight.w900,
               letterSpacing: 0.6,
@@ -693,18 +693,18 @@ final class _ScenarioBriefCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           Text(
             detail.scenarioContext ?? detail.description,
-            style: theme.textTheme.headlineSmall?.copyWith(
+            style: theme.textTheme.titleMedium?.copyWith(
               color: Colors.white,
               fontWeight: FontWeight.w800,
-              height: 1.16,
+              height: 1.25,
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.md),
           Row(
             children: <Widget>[
               Text(
                 'NHIỆM VỤ',
-                style: theme.textTheme.titleSmall?.copyWith(
+                style: theme.textTheme.labelLarge?.copyWith(
                   color: const Color(0xFFFF8A22),
                   fontWeight: FontWeight.w900,
                   letterSpacing: 0.6,
@@ -739,10 +739,10 @@ final class _ScenarioBriefCard extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: AppSpacing.xs),
               child: Text(
                 '- $objective',
-                style: theme.textTheme.titleMedium?.copyWith(
+                style: theme.textTheme.bodyMedium?.copyWith(
                   color: Colors.white,
-                  height: 1.22,
-                  fontWeight: FontWeight.w700,
+                  height: 1.28,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -774,10 +774,10 @@ final class _PartnerMessageBubble extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           _CharacterAvatar(name: turn.speakerDisplayName, isLearner: false),
-          const SizedBox(width: AppSpacing.sm),
+          const SizedBox(width: AppSpacing.xs),
           Flexible(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 620),
+              constraints: const BoxConstraints(maxWidth: 320),
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: const Color(0xFF202226).withValues(alpha: 0.90),
@@ -792,14 +792,17 @@ final class _PartnerMessageBubble extends StatelessWidget {
                   ),
                   boxShadow: <BoxShadow>[
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.24),
-                      blurRadius: 24,
-                      offset: const Offset(0, 12),
+                      color: Colors.black.withValues(alpha: 0.18),
+                      blurRadius: 14,
+                      offset: const Offset(0, 8),
                     ),
                   ],
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.sm,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
@@ -810,7 +813,7 @@ final class _PartnerMessageBubble extends StatelessWidget {
                                 ? Icons.volume_up_rounded
                                 : Icons.volume_up_outlined,
                             color: AppColors.primary,
-                            size: 26,
+                            size: 20,
                           ),
                           const SizedBox(width: AppSpacing.xs),
                           Expanded(
@@ -818,7 +821,7 @@ final class _PartnerMessageBubble extends StatelessWidget {
                               turn.speakerDisplayName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.labelLarge?.copyWith(
+                              style: theme.textTheme.labelMedium?.copyWith(
                                 color: Colors.white.withValues(alpha: 0.76),
                                 fontWeight: FontWeight.w900,
                               ),
@@ -827,7 +830,13 @@ final class _PartnerMessageBubble extends StatelessWidget {
                           IconButton(
                             tooltip: 'Nghe lại lời thoại',
                             onPressed: onReplay,
+                            constraints: const BoxConstraints.tightFor(
+                              width: 36,
+                              height: 36,
+                            ),
+                            padding: EdgeInsets.zero,
                             icon: const Icon(Icons.replay_rounded),
+                            iconSize: 20,
                             color: Colors.white,
                           ),
                         ],
@@ -835,9 +844,9 @@ final class _PartnerMessageBubble extends StatelessWidget {
                       const SizedBox(height: AppSpacing.xs),
                       Text(
                         turn.targetText,
-                        style: theme.textTheme.headlineSmall?.copyWith(
+                        style: theme.textTheme.bodyLarge?.copyWith(
                           color: Colors.white,
-                          height: 1.18,
+                          height: 1.26,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -845,7 +854,7 @@ final class _PartnerMessageBubble extends StatelessWidget {
                         const SizedBox(height: AppSpacing.sm),
                         Text(
                           translation,
-                          style: theme.textTheme.bodyMedium?.copyWith(
+                          style: theme.textTheme.bodySmall?.copyWith(
                             color: Colors.white.withValues(alpha: 0.64),
                             height: 1.35,
                           ),
@@ -887,7 +896,7 @@ final class _LearnerSuggestionBubble extends StatelessWidget {
       child: Align(
         alignment: Alignment.centerRight,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 620),
+          constraints: const BoxConstraints(maxWidth: 300),
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: AppColors.primaryLight,
@@ -903,7 +912,10 @@ final class _LearnerSuggestionBubble extends StatelessWidget {
               ),
             ),
             child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.sm,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
@@ -928,17 +940,17 @@ final class _LearnerSuggestionBubble extends StatelessWidget {
                   const SizedBox(height: AppSpacing.sm),
                   Text(
                     turn.targetText,
-                    style: theme.textTheme.titleLarge?.copyWith(
+                    style: theme.textTheme.bodyLarge?.copyWith(
                       color: AppColors.ink900,
-                      height: 1.25,
-                      fontWeight: FontWeight.w900,
+                      height: 1.28,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                   if (turn.translation case final translation?) ...<Widget>[
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       translation,
-                      style: theme.textTheme.bodyMedium?.copyWith(
+                      style: theme.textTheme.bodySmall?.copyWith(
                         color: AppColors.ink500,
                         height: 1.35,
                       ),
@@ -984,15 +996,15 @@ final class _LearnerCompletedBubble extends StatelessWidget {
     return Semantics(
       button: true,
       label: 'Kết quả của bạn: ${summary.label}. ${turn.targetText}',
-      child: Align(
-        alignment: Alignment.centerRight,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(28),
-              onTap: onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: onTap,
+        child: Align(
+          alignment: Alignment.centerRight,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 292),
+            child: Material(
+              color: Colors.transparent,
               child: Ink(
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
@@ -1008,22 +1020,26 @@ final class _LearnerCompletedBubble extends StatelessWidget {
                   ),
                   boxShadow: <BoxShadow>[
                     BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.32),
-                      blurRadius: 24,
-                      offset: const Offset(0, 12),
+                      color: AppColors.primary.withValues(alpha: 0.24),
+                      blurRadius: 16,
+                      offset: const Offset(0, 8),
                     ),
                   ],
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.sm,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
                         turn.targetText,
-                        style: theme.textTheme.labelLarge?.copyWith(
+                        style: theme.textTheme.bodyMedium?.copyWith(
                           color: Colors.white,
-                          fontWeight: FontWeight.w900,
+                          height: 1.25,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.sm),
@@ -1049,10 +1065,10 @@ final class _PartnerSpeakingIndicator extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = turn?.speakerDisplayName ?? 'Partner';
     return Container(
-      constraints: const BoxConstraints(minHeight: 54),
+      constraints: const BoxConstraints(minHeight: 44),
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs,
       ),
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.62),
@@ -1062,13 +1078,18 @@ final class _PartnerSpeakingIndicator extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          const Icon(Icons.volume_up_rounded, color: AppColors.primary),
-          const SizedBox(width: AppSpacing.sm),
+          const Icon(
+            Icons.volume_up_rounded,
+            color: AppColors.primary,
+            size: 18,
+          ),
+          const SizedBox(width: AppSpacing.xs),
           Expanded(
             child: Text(
               '$name đang nói...',
               style: const TextStyle(
                 color: Colors.white,
+                fontSize: 13,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -1100,10 +1121,10 @@ final class _ActiveLearnerPracticePanel extends StatelessWidget {
       top: false,
       child: Padding(
         padding: EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.sm,
-          AppSpacing.lg,
-          AppSpacing.md + bottom,
+          AppSpacing.md,
+          AppSpacing.xs,
+          AppSpacing.md,
+          AppSpacing.sm + bottom,
         ),
         child: _PracticeControls(
           state: practiceState,
@@ -1252,21 +1273,21 @@ final class _SpeechHintBubble extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.xLarge),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.22),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
+            color: Colors.black.withValues(alpha: 0.16),
+            blurRadius: 14,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.sm,
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.xs,
         ),
         child: Text(
           text,
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
             color: AppColors.ink500,
             fontWeight: FontWeight.w800,
           ),
@@ -1289,27 +1310,27 @@ final class _PrimaryMicButton extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(34),
+          borderRadius: BorderRadius.circular(38),
           onTap: onPressed,
           child: Ink(
-            width: 132,
-            height: 88,
+            width: 76,
+            height: 76,
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 colors: <Color>[Color(0xFF2FE6C4), Color(0xFF10B7B1)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              borderRadius: BorderRadius.circular(34),
+              borderRadius: BorderRadius.circular(38),
               boxShadow: <BoxShadow>[
                 BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.38),
-                  blurRadius: 30,
-                  offset: const Offset(0, 16),
+                  color: AppColors.primary.withValues(alpha: 0.30),
+                  blurRadius: 20,
+                  offset: const Offset(0, 10),
                 ),
               ],
             ),
-            child: const Icon(Icons.mic_rounded, color: Colors.white, size: 54),
+            child: const Icon(Icons.mic_rounded, color: Colors.white, size: 36),
           ),
         ),
       ),
@@ -1334,14 +1355,17 @@ final class _BottomPillButton extends StatelessWidget {
       style: FilledButton.styleFrom(
         backgroundColor: Colors.white.withValues(alpha: 0.18),
         foregroundColor: Colors.white,
-        minimumSize: const Size(96, 54),
+        minimumSize: const Size(88, 44),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
       ),
       onPressed: onPressed,
-      icon: Icon(icon),
-      label: Text(label, style: const TextStyle(fontWeight: FontWeight.w900)),
+      icon: Icon(icon, size: 18),
+      label: Text(
+        label,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900),
+      ),
     );
   }
 }
@@ -1367,9 +1391,9 @@ final class _RoundGhostButton extends StatelessWidget {
         disabledBackgroundColor: Colors.white.withValues(alpha: 0.08),
         foregroundColor: Colors.white,
         disabledForegroundColor: Colors.white.withValues(alpha: 0.36),
-        minimumSize: const Size(54, 54),
+        minimumSize: const Size(44, 44),
       ),
-      icon: Icon(icon),
+      icon: Icon(icon, size: 20),
     );
   }
 }
@@ -1405,17 +1429,17 @@ final class _SuggestionSheet extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
             Text(
               turn.targetText,
-              style: theme.textTheme.headlineSmall?.copyWith(
+              style: theme.textTheme.titleLarge?.copyWith(
                 color: AppColors.ink900,
                 fontWeight: FontWeight.w900,
-                height: 1.18,
+                height: 1.22,
               ),
             ),
             if (turn.translation case final translation?) ...<Widget>[
               const SizedBox(height: AppSpacing.sm),
               Text(
                 translation,
-                style: theme.textTheme.bodyLarge?.copyWith(
+                style: theme.textTheme.bodyMedium?.copyWith(
                   color: AppColors.ink500,
                   height: 1.35,
                 ),
@@ -1459,8 +1483,8 @@ final class _RecordingRow extends StatelessWidget {
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.sm,
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.xs,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -1469,7 +1493,7 @@ final class _RecordingRow extends StatelessWidget {
                 const SizedBox(width: AppSpacing.xs),
                 Text(
                   _formatDuration(duration),
-                  style: theme.textTheme.headlineSmall?.copyWith(
+                  style: theme.textTheme.titleLarge?.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.w900,
                   ),
@@ -1480,13 +1504,13 @@ final class _RecordingRow extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: AppSpacing.sm),
         Row(
           children: <Widget>[
             Expanded(
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(64),
+                  minimumSize: const Size.fromHeight(52),
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
@@ -1500,8 +1524,8 @@ final class _RecordingRow extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.sm),
             SizedBox(
-              width: 56,
-              height: 56,
+              width: 48,
+              height: 48,
               child: IconButton.outlined(
                 style: IconButton.styleFrom(
                   foregroundColor: Colors.white,
@@ -1563,7 +1587,7 @@ final class _RecordedRow extends StatelessWidget {
         const SizedBox(height: AppSpacing.sm),
         FilledButton.icon(
           style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(64),
+            minimumSize: const Size.fromHeight(52),
             backgroundColor: AppColors.primary,
             foregroundColor: Colors.white,
             shape: RoundedRectangleBorder(
@@ -1594,7 +1618,7 @@ final class _GlassActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return OutlinedButton.icon(
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size.fromHeight(56),
+        minimumSize: const Size.fromHeight(48),
         foregroundColor: Colors.white,
         backgroundColor: Colors.white.withValues(alpha: 0.12),
         side: BorderSide(color: Colors.white.withValues(alpha: 0.24)),
@@ -1896,10 +1920,10 @@ final class _AssessmentBadge extends StatelessWidget {
     return Semantics(
       label: 'Trạng thái phát âm: ${summary.label}$score',
       child: Container(
-        constraints: const BoxConstraints(minHeight: 48),
+        constraints: const BoxConstraints(minHeight: 36),
         padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.sm,
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.xs,
         ),
         decoration: BoxDecoration(
           color: highContrast
@@ -1915,11 +1939,11 @@ final class _AssessmentBadge extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(icon, size: 18, color: badgeColor),
+            Icon(icon, size: 16, color: badgeColor),
             const SizedBox(width: AppSpacing.xs),
             Text(
               '${summary.label}$score',
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
                 color: badgeColor,
                 fontWeight: FontWeight.w900,
               ),
@@ -1976,7 +2000,7 @@ final class _CharacterAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final initial = name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
     return CircleAvatar(
-      radius: 24,
+      radius: 18,
       backgroundColor: isLearner
           ? AppColors.primary
           : Colors.white.withValues(alpha: 0.90),
@@ -2059,9 +2083,9 @@ final class _MiniAmplitude extends StatelessWidget {
         final active = index / 8 <= normalized;
         return AnimatedContainer(
           duration: const Duration(milliseconds: 100),
-          width: 4,
-          height: active ? 24 : 8,
-          margin: const EdgeInsets.symmetric(horizontal: 2),
+          width: 3,
+          height: active ? 18 : 7,
+          margin: const EdgeInsets.symmetric(horizontal: 1.5),
           decoration: BoxDecoration(
             color: active
                 ? AppColors.primary
