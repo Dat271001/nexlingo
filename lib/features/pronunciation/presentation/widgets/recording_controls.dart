@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_colors.dart';
-import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_practice_state.dart';
 
@@ -79,23 +78,33 @@ final class RecordingControls extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.xs),
-              _RecordingStatusPill(label: l10n.recording),
               const SizedBox(height: AppSpacing.lg),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
+              Row(
                 children: <Widget>[
-                  FilledButton.icon(
-                    onPressed: onStopRecording,
-                    icon: const Icon(Icons.stop_rounded),
-                    label: Text(l10n.stopRecording),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: onStopRecording,
+                      icon: const Icon(Icons.stop_rounded),
+                      label: Text(l10n.stopRecording),
+                    ),
                   ),
-                  OutlinedButton.icon(
-                    onPressed: onCancelRecording,
-                    icon: const Icon(Icons.close_rounded),
-                    label: Text(l10n.discardRecording),
+                  const SizedBox(width: AppSpacing.sm),
+                  SizedBox.square(
+                    dimension: 56,
+                    child: IconButton.outlined(
+                      onPressed: onCancelRecording,
+                      tooltip: l10n.discardRecording,
+                      icon: const Icon(Icons.delete_outline_rounded),
+                      style: IconButton.styleFrom(
+                        shape: const CircleBorder(),
+                        foregroundColor: theme.colorScheme.error,
+                        side: BorderSide(
+                          color: theme.colorScheme.error.withValues(
+                            alpha: 0.32,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -122,42 +131,6 @@ final class RecordingControls extends StatelessWidget {
   bool get _canRecord =>
       status == PronunciationPracticeStatus.ready ||
       status == PronunciationPracticeStatus.recorded;
-}
-
-final class _RecordingStatusPill extends StatelessWidget {
-  const _RecordingStatusPill({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.error;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.xs,
-      ),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: color.withValues(alpha: 0.18)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Icon(Icons.fiber_manual_record_rounded, size: 14, color: color),
-          const SizedBox(width: AppSpacing.xs),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 final class _AmplitudeVisualizer extends StatelessWidget {

@@ -14,7 +14,19 @@ final class PracticePage extends StatelessWidget {
     final theme = Theme.of(context);
     final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.practiceTitle)),
+      appBar: AppBar(
+        title: Text(l10n.practiceTitle),
+        actions: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpacing.sm),
+            child: IconButton(
+              onPressed: () => context.go(AppRoutes.pronunciationHistory),
+              icon: const Icon(Icons.history_rounded),
+              tooltip: l10n.viewHistory,
+            ),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: <Widget>[
@@ -90,12 +102,6 @@ final class PracticePage extends StatelessWidget {
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          OutlinedButton.icon(
-            onPressed: () => context.go(AppRoutes.pronunciationHistory),
-            icon: const Icon(Icons.history),
-            label: Text(l10n.viewHistory),
           ),
         ],
       ),

@@ -7,9 +7,9 @@ abstract final class AppColors {
   static const Color onPrimary = Color(0xFFFFFFFF);
   static const Color onPrimaryContainer = Color(0xFF1E3A8A);
 
-  static const Color secondary = Color(0xFF25B99A);
-  static const Color secondaryDark = Color(0xFF168E77);
-  static const Color secondaryLight = Color(0xFFE7F8F3);
+  static const Color secondary = Color(0xFF2563EB);
+  static const Color secondaryDark = Color(0xFF1D4ED8);
+  static const Color secondaryLight = Color(0xFFEFF6FF);
   static const Color onSecondary = Color(0xFFFFFFFF);
 
   static const Color accent = Color(0xFFFFB547);
