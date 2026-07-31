@@ -16,6 +16,7 @@ import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_dialogue_session_event.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_practice_bloc.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_dialogue_detail_screen.dart';
+import 'package:nexlingo/features/pronunciation/presentation/widgets/assessment_result_card.dart';
 
 import 'pronunciation_bloc_test_fixtures.dart';
 import 'pronunciation_widget_test_app.dart';
@@ -40,6 +41,10 @@ void main() {
 
       await tester.pumpWidget(PronunciationWidgetTestApp(router: router));
       await tester.pumpAndSettle();
+      expect(find.text('Mẫu câu nên dùng'), findsOneWidget);
+
+      await tester.tap(find.text('Bắt đầu'));
+      await tester.pumpAndSettle();
 
       expect(find.text('Welcome to the interview.'), findsOneWidget);
       expect(find.text('Thank you for inviting me.'), findsNothing);
@@ -51,15 +56,12 @@ void main() {
 
       expect(find.text('Welcome to the interview.'), findsOneWidget);
       expect(find.text('Thank you for inviting me.'), findsNothing);
-      expect(find.text('Gợi ý'), findsOneWidget);
+      expect(find.text('Bấm để nói'), findsOneWidget);
+      expect(find.text('Gợi ý'), findsNothing);
       expect(find.text('What do you do for work?'), findsNothing);
       expect(find.text('I build Flutter apps.'), findsNothing);
 
-      await tester.tap(find.text('Gợi ý'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Thank you for inviting me.'), findsOneWidget);
-      expect(find.text('GỢI Ý BẠN CÓ THỂ NÓI'), findsOneWidget);
+      expect(find.text('Thank you for inviting me.'), findsNothing);
       expect(find.text('What do you do for work?'), findsNothing);
       expect(find.text('I build Flutter apps.'), findsNothing);
     },
@@ -74,6 +76,8 @@ void main() {
       addTearDown(router.dispose);
 
       await tester.pumpWidget(PronunciationWidgetTestApp(router: router));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bắt đầu'));
       await tester.pumpAndSettle();
       speech.complete();
       await tester.pumpAndSettle();
@@ -94,17 +98,15 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.byKey(const ValueKey<String>('learner-completed-turn-2')),
+        find.byKey(const ValueKey<String>('learner-response-attempt-1')),
         findsOneWidget,
       );
       expect(find.textContaining('Tốt'), findsWidgets);
 
-      await tester.tap(
-        find.byKey(const ValueKey<String>('learner-completed-turn-2')),
-      );
+      await tester.tap(find.text('Tốt').last);
       await tester.pumpAndSettle();
 
-      expect(find.text('Attempt attempt-1'), findsOneWidget);
+      expect(find.byType(AssessmentResultCard), findsOneWidget);
     },
   );
 
@@ -117,6 +119,8 @@ void main() {
     addTearDown(router.dispose);
 
     await tester.pumpWidget(PronunciationWidgetTestApp(router: router));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bắt đầu'));
     await tester.pumpAndSettle();
     speech.complete();
     await tester.pumpAndSettle();
@@ -137,8 +141,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Chưa thể chấm'), findsWidgets);
-    expect(find.text('Luyện lại'), findsOneWidget);
+    expect(find.textContaining('Cải thiện'), findsWidgets);
+    expect(find.textContaining('understood'), findsWidgets);
     expect(find.text('Tiếp tục hội thoại'), findsNothing);
     expect(find.text('What do you do for work?'), findsNothing);
   });
@@ -152,6 +156,8 @@ void main() {
     addTearDown(router.dispose);
 
     await tester.pumpWidget(PronunciationWidgetTestApp(router: router));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bắt đầu'));
     await tester.pumpAndSettle();
 
     expect(find.text('84.0'), findsOneWidget);

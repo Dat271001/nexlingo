@@ -115,7 +115,7 @@ DialogueTurnAssessmentSummary dialogueSummaryFromAssessment(
     return DialogueTurnAssessmentSummary(
       attemptId: assessment.attemptId,
       status: DialogueAssessmentDisplayStatus.unassessed,
-      label: 'Chưa thể chấm',
+      label: 'Cải thiện',
       message: _unassessedMessage(assessment),
     );
   }
@@ -129,7 +129,7 @@ DialogueTurnAssessmentSummary dialogueSummaryFromAssessment(
     return DialogueTurnAssessmentSummary(
       attemptId: assessment.attemptId,
       status: DialogueAssessmentDisplayStatus.unassessed,
-      label: 'Chưa thể chấm',
+      label: 'Cải thiện',
       message: _unassessedMessage(assessment),
     );
   }
@@ -145,18 +145,17 @@ DialogueTurnAssessmentSummary dialogueSummaryFromAssessment(
     PronunciationClassification.nearlyCorrect => DialogueTurnAssessmentSummary(
       attemptId: assessment.attemptId,
       status: DialogueAssessmentDisplayStatus.nearlyCorrect,
-      label: 'Cần cải thiện',
+      label: 'Cải thiện',
       score: assessment.score,
-      message: 'Phát âm gần đúng. Xem chi tiết hoặc luyện lại nếu muốn.',
+      message: 'Phát âm gần đúng. Bạn có thể xem chi tiết để nói tự nhiên hơn.',
       advancesDialogue: true,
     ),
     PronunciationClassification.wrong => DialogueTurnAssessmentSummary(
       attemptId: assessment.attemptId,
       status: DialogueAssessmentDisplayStatus.wrong,
-      label: 'Thử lại',
+      label: 'Cải thiện',
       score: assessment.score,
-      message: 'Câu này cần luyện thêm trước khi dùng trong hội thoại.',
-      advancesDialogue: true,
+      message: 'Mình chưa hiểu rõ câu trả lời. Hãy nói lại một lần nữa nhé.',
     ),
   };
 }
@@ -209,16 +208,15 @@ DialogueTurnAssessmentSummary? dialogueSummaryFromCompletedTurn(
     PronunciationClassification.nearlyCorrect => DialogueTurnAssessmentSummary(
       attemptId: attemptId,
       status: DialogueAssessmentDisplayStatus.nearlyCorrect,
-      label: 'Cần cải thiện',
+      label: 'Cải thiện',
       score: turn.bestScore,
       advancesDialogue: true,
     ),
     PronunciationClassification.wrong => DialogueTurnAssessmentSummary(
       attemptId: attemptId,
       status: DialogueAssessmentDisplayStatus.wrong,
-      label: 'Thử lại',
+      label: 'Cải thiện',
       score: turn.bestScore,
-      advancesDialogue: true,
     ),
   };
 }
@@ -237,12 +235,12 @@ String _unassessedMessage(AssessmentResult assessment) {
   if (contentStatus == 'MISMATCHED' ||
       contentStatus == 'UNVERIFIABLE' ||
       contentStatus == 'CONTENT_MISMATCH') {
-    return 'Nội dung ghi âm chưa khớp với câu cần luyện. Hãy nghe lại câu gợi ý và thử lại.';
+    return 'Mình chưa nghe rõ hoặc chưa hiểu câu trả lời. Bạn trả lời lại giúp mình nhé.';
   }
   if (audioStatus == 'NO_SPEECH_DETECTED' ||
       audioStatus == 'LOW_VOLUME' ||
       audioStatus == 'INSUFFICIENT_SPEECH') {
-    return 'Không thu được giọng nói rõ ràng. Hãy kiểm tra micro và thử lại.';
+    return 'Mình chưa nghe thấy giọng nói rõ ràng. Bạn nói lại giúp mình nhé.';
   }
-  return 'Chưa thể chấm lượt nói này. Hãy thử ghi âm lại.';
+  return 'Mình chưa hiểu rõ câu trả lời. Bạn nói lại một lần nữa nhé.';
 }

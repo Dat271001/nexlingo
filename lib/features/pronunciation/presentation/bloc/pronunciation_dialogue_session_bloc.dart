@@ -303,15 +303,15 @@ final class PronunciationDialogueSessionBloc
     }
     final summary = dialogueSummaryFromAssessment(assessment);
     final attempts = Map<String, String>.of(state.attemptIdByLearnerTurn);
-    if (summary.advancesDialogue) {
-      attempts[activeTurnId] = assessment.attemptId;
-    }
+    attempts[activeTurnId] = assessment.attemptId;
     final summaries = Map<String, DialogueTurnAssessmentSummary>.of(
       state.assessmentSummaryByLearnerTurn,
     )..[activeTurnId] = summary;
     emit(
       state.copyWith(
-        phase: DialogueSessionPhase.quickFeedback,
+        phase: summary.advancesDialogue
+            ? DialogueSessionPhase.quickFeedback
+            : DialogueSessionPhase.waitingForLearner,
         latestAssessment: assessment,
         attemptIdByLearnerTurn: attempts,
         assessmentSummaryByLearnerTurn: summaries,

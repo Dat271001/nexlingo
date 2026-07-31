@@ -112,12 +112,12 @@ void main() {
     );
     await _flush();
 
-    expect(bloc.state.phase, DialogueSessionPhase.quickFeedback);
+    expect(bloc.state.phase, DialogueSessionPhase.waitingForLearner);
     expect(bloc.state.activeLearnerTurnId, 'turn-2');
-    expect(bloc.state.attemptIdByLearnerTurn, isNot(contains('turn-2')));
+    expect(bloc.state.attemptIdByLearnerTurn['turn-2'], 'attempt-unassessed');
     expect(
       bloc.state.assessmentSummaryByLearnerTurn['turn-2']?.label,
-      'Chưa thể chấm',
+      'Cải thiện',
     );
 
     bloc.add(const ContinueRequested());
@@ -170,12 +170,15 @@ void main() {
 
       final summary = bloc.state.assessmentSummaryByLearnerTurn['turn-2'];
 
-      expect(bloc.state.phase, DialogueSessionPhase.quickFeedback);
+      expect(bloc.state.phase, DialogueSessionPhase.waitingForLearner);
       expect(bloc.state.activeLearnerTurnId, 'turn-2');
       expect(bloc.state.canContinue, isFalse);
-      expect(summary?.label, 'Chưa thể chấm');
+      expect(summary?.label, 'Cải thiện');
       expect(summary?.advancesDialogue, isFalse);
-      expect(bloc.state.attemptIdByLearnerTurn, isNot(contains('turn-2')));
+      expect(
+        bloc.state.attemptIdByLearnerTurn['turn-2'],
+        'attempt-content-mismatch',
+      );
 
       bloc.add(const ContinueRequested());
       await _flush();

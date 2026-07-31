@@ -1,9 +1,9 @@
 final class NetworkConfig {
   const NetworkConfig({
     required this.baseUrl,
-    this.connectTimeout = const Duration(seconds: 3000),
-    this.sendTimeout = const Duration(seconds: 3000),
-    this.receiveTimeout = const Duration(seconds: 3000),
+    this.connectTimeout = const Duration(seconds: 30),
+    this.sendTimeout = const Duration(seconds: 30),
+    this.receiveTimeout = const Duration(seconds: 30),
   });
 
   final String baseUrl;
