@@ -1,0 +1,108 @@
+# Nexlingo User Flows
+
+This file is a reasoning aid, not a rigid product specification.
+
+## Evidence Tiers
+
+### Known / Verified
+
+Behavior directly supported by code, docs, tests, routes, BLoCs, repositories/services, or prior Superpowers specs. Known behavior may be relied on.
+
+### Inferred From Current Implementation
+
+Candidate behavior implied by current UI or demo surfaces. It may inform proposals, but future agents must not silently promote it into confirmed business requirements or extend it into new functionality without approval or stronger evidence.
+
+### Unknown / Unresolved
+
+Business decisions future agents must not invent. Unknown behavior must be recorded in the Superpowers spec when it materially affects business behavior, navigation, permissions, required data/backend contracts, persistence semantics, irreversible actions, or the user's final outcome.
+
+## Known / Verified
+
+### Onboarding / Auth / Session
+
+Evidence: `lib/app/router/app_router.dart`, `lib/features/authentication/`, `lib/features/onboarding/`, `README.md`, `test/app/router/app_router_test.dart`, session/auth tests.
+
+Flow:
+App launch -> splash/session restoration -> onboarding when required -> auth route when unauthenticated -> authenticated shell -> logout returns to auth flow.
+
+Applicable alternatives: session restoring, onboarding completion in progress, session expired, unknown route.
+
+### Shell / Main Navigation
+
+Evidence: `StatefulShellRoute.indexedStack` in `lib/app/router/app_router.dart`, localized tab labels, `test/app/router/app_router_test.dart`.
+
+Flow:
+Authenticated shell -> Home, Learning, Practice, Profile, or Settings tab -> branch keeps its own navigation stack.
+
+Applicable alternatives: compact bottom bar, medium/expanded navigation rail.
+
+### Pronunciation Exercise Selection
+
+Evidence: `AppRoutes.pronunciationList`, `PronunciationExerciseListScreen`, `PronunciationExerciseRepository`, exercise list widget tests.
+
+Flow:
+Practice -> pronunciation exercise list -> optional difficulty filter -> exercise card -> pronunciation practice screen.
+
+Applicable alternatives: loading exercises, empty exercises, load failure with retry.
+
+### Recording -> Assessment Submission -> Result
+
+Evidence: `PronunciationPracticeScreen`, `PronunciationPracticeBloc`, recording/playback repositories, assessment repository, practice BLoC/widget tests.
+
+Flow:
+Practice target loads -> user records -> recording is available for playback/retake/discard -> submit assessment -> upload progress -> assessment result -> continue/back path.
+
+Applicable alternatives: microphone permission denied, upload cancellation, submission failure, retake, missing target.
+
+### Pronunciation Failure / Retry Paths
+
+Evidence: `PronunciationPracticeStatus`, `RecoverableErrorPanel`, `UploadProgressPanel`, `pronunciation_user_messages.dart`, pronunciation BLoC tests.
+
+Flow:
+Submission or load operation fails -> user sees understandable failure -> retry same operation when supported or retake/reload when needed -> returns to recording or result flow.
+
+Applicable alternatives: network unavailable, model not ready, request in progress, terminal failure, preserved recording availability.
+
+### Dialogue Pronunciation Practice
+
+Evidence: `AppRoutes.pronunciationDialogues`, `PronunciationDialogueListScreen`, `PronunciationDialogueDetailScreen`, `PronunciationDialogueSessionBloc`, dialogue widget/BLoC tests.
+
+Flow:
+Practice -> dialogue list -> dialogue detail/lesson intro -> optional phrase bank -> start session -> partner turn -> learner turn recording/assessment -> quick feedback -> continue/retry -> completion.
+
+Applicable alternatives: dialogue list loading/empty/failure, permission denied, retry current turn, completion summary.
+
+### Pronunciation History -> Detail
+
+Evidence: `PronunciationHistoryScreen`, `PronunciationAttemptDetailScreen`, history/detail BLoCs, attempt repository, widget tests.
+
+Flow:
+Practice or pronunciation routes -> history list -> attempt item -> attempt detail -> review result/feedback.
+
+Applicable alternatives: history loading, empty history, paginated load more, detail not found, load failure with retry.
+
+### Theme / Language Settings
+
+Evidence: `SettingsPage`, `ThemeCubit`, `LocaleCubit`, storage tests, `lib/l10n/arb/`.
+
+Flow:
+Settings -> choose theme mode or language -> preference persists -> app rebuilds with selected mode/locale.
+
+Applicable alternatives: system theme, system locale, logout action.
+
+## Inferred From Current Implementation
+
+- Home quick actions suggest pronunciation and dialogue practice are currently the strongest product entry points.
+- Some home copy suggests daily goals, streaks, or quick learning actions, but real progress semantics are not confirmed.
+- Profile currently exposes minimal authenticated-user information and does not confirm a full profile product model.
+- Learning currently exists as a shell destination, but real lesson progression is not confirmed.
+
+## Unknown / Unresolved
+
+- Real lesson map, curriculum, or progression logic.
+- XP, streak, daily goal, and achievement rules.
+- Profile editing, avatar, learner level, or account management depth.
+- Subscription/payment/premium behavior.
+- Offline learning or cache semantics.
+- Analytics/audit events.
+- New AI capabilities beyond current pronunciation assessment behavior.
