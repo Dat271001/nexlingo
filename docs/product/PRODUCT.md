@@ -1,0 +1,90 @@
+# Nexlingo Product Source Of Truth
+
+## Product Summary
+
+Nexlingo is a Flutter mobile English-learning app. Current repository evidence supports bilingual English/Vietnamese localization, onboarding, authentication/session routing, protected shell navigation, theme/language settings, and a developed pronunciation-practice vertical.
+
+Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentication/`, `lib/features/onboarding/`, `lib/features/pronunciation/`, `lib/features/settings/`.
+
+## Target Users
+
+- English learners using a mobile app.
+- Vietnamese-speaking learners are directly supported by current localization and copy.
+- Additional user roles are not confirmed.
+
+## Known Product Domains
+
+- Auth/session: onboarding, login/register/OTP surfaces, session restoration, logout, protected routes.
+- Main navigation: Home, Learning, Practice, Profile, Settings shell destinations.
+- Pronunciation exercises: exercise list, difficulty filtering, recording, assessment submission, result display.
+- Dialogue pronunciation practice: dialogue list/detail, scenario framing, learner turns, recording, quick feedback, completion.
+- Pronunciation history/detail: assessment list and attempt detail.
+- Settings: theme mode and language selection.
+
+## Product Principles
+
+1. The user must always understand what to do next.
+2. Every screen must have a clear purpose.
+3. Primary actions must be visually obvious.
+4. Avoid unnecessary screens and unnecessary user input.
+5. Prefer existing user information instead of asking the user to re-enter data.
+6. Never leave the user at a dead end.
+7. Important operations must provide visible feedback.
+8. Network-dependent features must have proper loading and recovery behavior.
+9. Destructive actions require appropriate confirmation.
+10. UX improvements may be proposed proactively.
+11. Agents must not invent new business capabilities without explicit requirements or verified evidence.
+12. Existing product behavior takes priority over generic UI trends.
+
+## Terminology
+
+- Exercise: a single pronunciation target sentence.
+- Attempt: a submitted recording and its assessment result.
+- Dialogue: a multi-turn speaking practice scenario.
+- Turn: one partner or learner line in a dialogue.
+- Assessment: backend-generated pronunciation evaluation for an attempt.
+- Session: authenticated app state and route access state.
+
+## Unknown / Unresolved Business Decisions
+
+- Real lesson progression rules.
+- XP, streak, daily goal, and progress semantics.
+- Production profile data model.
+- Subscription, payment, or premium behavior.
+- Analytics/audit requirements.
+- Offline cache or persistence semantics.
+- Additional roles or permissions.
+- New AI behavior beyond current pronunciation assessment flows.
+- Production backend availability for authentication.
+
+## Follow-Up Backlog
+
+### Design Drift
+
+- Align older `docs/design.md` notes with current implemented color/token state through a dedicated future plan.
+- Audit raw visual constants outside the design-system token layer.
+
+### Localization
+
+- Move hardcoded Vietnamese UI copy into ARB files when touching affected flows.
+- Check suspected encoding issues in rendered UI and source files before copy cleanup.
+
+### Component Reuse
+
+- Shared state widgets exist, but broader shared app scaffold/card/button/input/status/skeleton patterns are not confirmed.
+- Add shared abstractions only after demonstrated reuse or clear product-level patterns.
+
+### Architecture/Maintainability
+
+- `PronunciationDialogueDetailScreen` is large and may need focused decomposition.
+- Mature feature-local pronunciation widgets may be documented as families before extraction.
+
+### Product Ambiguity
+
+- Do not add offline persistence, learning progression, XP/streak rules, subscriptions, analytics, or new auth behavior without approved requirements.
+- Treat the current temporary login bypass as implementation state, not permanent product policy.
+
+### Testing/Visual Verification
+
+- UI review should cover applicable states, not only successful rendering.
+- Do not add golden-test or Widgetbook infrastructure until a future plan proves value.
