@@ -18,13 +18,14 @@ requirement
 -> derive affected screens
 -> screen contract
 -> applicable state matrix
--> UX/UI review
--> existing component/design-system check
--> Superpowers spec
+-> UI/UX specialist analysis where available and relevant
+-> check against DESIGN.md and existing components
+-> Superpowers design/spec approval
 -> implementation plan
 -> implementation
 -> analyzer/tests
--> rendered UI review
+-> rendered UI
+-> UI/UX visual review where useful
 -> fixes
 -> verification
 ```
@@ -83,6 +84,8 @@ It should require agents to:
 - reason from user goal and journey before creating a screen;
 - include screen contracts and applicable-state analysis in the Superpowers
   spec for task-local feature/UI work;
+- use an available UI/UX specialist skill for meaningful UI analysis/review
+  where relevant, while treating it as advisory rather than product truth;
 - run formatting, analyzer, relevant tests, rendered UI review where practical,
   and final verification before completion.
 
@@ -160,6 +163,22 @@ Flow entries should use:
 ```text
 Entry point -> Screen/action -> Decision -> Screen/action -> Success
 ```
+
+The first implementation of `USER_FLOWS.md` should cover these evidence-based
+baseline flows:
+
+- onboarding/auth/session;
+- shell/main navigation;
+- pronunciation exercise selection;
+- recording -> assessment submission -> result;
+- pronunciation failure/retry paths;
+- dialogue pronunciation practice;
+- pronunciation history -> detail;
+- theme/language settings.
+
+Thin or placeholder learning/profile areas should be recorded as
+`Inferred From Current Implementation` or `Unknown / Unresolved`, not expanded
+into invented product flows.
 
 Alternatives and edge cases should be applicability-based, not mechanically
 attached to every flow.
@@ -291,6 +310,31 @@ irreversible actions, or the user's final outcome, record it in the
 Superpowers design/spec as unresolved and obtain approval before implementing
 that behavior.
 
+## UI/UX Specialist Governance
+
+For meaningful UI work, use an available UI/UX specialist skill, such as UI UX
+Pro Max, where relevant to analyze interaction design, information hierarchy,
+visual hierarchy, accessibility, and rendered UI quality.
+
+The UI/UX skill is an advisor and reviewer, not the source of product truth.
+Its recommendations must be evaluated in this priority order:
+
+```text
+explicit requirements
+-> Known / Verified product behavior
+-> existing application behavior and architecture
+-> PRODUCT / USER_FLOWS / UX_PRINCIPLES
+-> DESIGN.md and implemented design system
+-> UI/UX skill recommendations
+```
+
+UI/UX recommendations must be adapted to Flutter/mobile constraints. They must
+not introduce unsupported business behavior, override established product
+behavior, or blindly apply web/desktop patterns.
+
+If no suitable UI/UX skill is available, continue using repository UX
+principles, `DESIGN.md`, existing components, and Superpowers reasoning.
+
 ## Testing And Visual Review
 
 Use the current project testing approach: unit tests, BLoC tests,
@@ -329,7 +373,7 @@ Use this as a feature-scoped checklist. Only relevant items apply.
 [ ] Existing related flows/screens/components were inspected.
 [ ] User journey and affected screens were considered.
 [ ] Screen contract/state matrix were included in the Superpowers spec.
-[ ] Unknown business decisions were recorded and approved before implementation.
+[ ] Materially blocking unknown business decisions were recorded and approved before implementing the affected behavior.
 [ ] Primary action and exits are clear.
 [ ] Loading/empty/error/retry/validation/submission states are handled where applicable.
 [ ] Duplicate submissions are prevented where needed.
