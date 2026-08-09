@@ -82,7 +82,7 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
 ### Product Ambiguity
 
 - Do not add offline persistence, learning progression, XP/streak rules, subscriptions, analytics, or new auth behavior without approved requirements.
-- Treat the current temporary login bypass as implementation state, not permanent product policy.
+- Treat the current demo authentication backend as implementation state, not permanent production authentication policy.
 
 ### Testing/Visual Verification
 
