@@ -56,7 +56,7 @@ Applicable alternatives: microphone permission denied, upload cancellation, subm
 
 ### Pronunciation Failure / Retry Paths
 
-Evidence: `PronunciationPracticeStatus`, `RecoverableErrorPanel`, `UploadProgressPanel`, `pronunciation_user_messages.dart`, pronunciation BLoC tests.
+Evidence: `PronunciationPracticeStatus`, `RecoverableErrorPanel`, `UploadProgressPanel`, `test/features/pronunciation/presentation/bloc/pronunciation_practice_bloc_test.dart`.
 
 Flow:
 Submission or load operation fails -> user sees understandable failure -> retry same operation when supported or retake/reload when needed -> returns to recording or result flow.
