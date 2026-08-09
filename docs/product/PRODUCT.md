@@ -55,7 +55,7 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
 - Offline cache or persistence semantics.
 - Additional roles or permissions.
 - New AI behavior beyond current pronunciation assessment flows.
-- Production backend availability for authentication.
+- Authentication currently has two implementation layers: a deterministic demo authentication backend/data source exists, while `LoginPage` currently comments out backend submission and authenticates a hard-coded temporary local user. Both are implementation state, not permanent production authentication policy.
 
 ## Follow-Up Backlog
 

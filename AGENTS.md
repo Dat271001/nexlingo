@@ -52,3 +52,17 @@ Material unknowns must be recorded in the Superpowers design/spec and approved b
 ## Verification
 
 For docs-only work, verify scope, links, and consistency. For code/UI work, also run formatter, analyzer, relevant tests, rendered UI review where practical, fixes, and final verification. Do not claim visual correctness without rendered evidence when no rendered evidence was inspected.
+
+## Feature Definition of Done
+
+For each feature, apply the relevant checks:
+
+- Product goal is understood; existing flows, screens, and components are inspected.
+- The complete user journey and affected screens are considered, with a screen contract/state matrix recorded in the Superpowers spec.
+- Materially blocking unknowns are approved before affected behavior is implemented.
+- The primary action and exits are clear; navigation has no dead ends.
+- Applicable loading, empty, error, retry, validation, submission, and duplicate-submit prevention states are handled.
+- SafeArea, keyboard, long text, small screens, and large text are considered where applicable.
+- Layout is accessibility- and localization-safe; existing tokens and components are used.
+- No unsupported business capability is invented.
+- Formatter, analyzer, and relevant tests pass; rendered UI is reviewed where practical, and visual or interaction issues are fixed.
