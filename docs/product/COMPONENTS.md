@@ -1,0 +1,64 @@
+# Component Registry
+
+This registry is intentionally small. It lists shared primitives and meaningful reusable component families that future agents should inspect before creating new UI.
+
+Do not catalog every feature-local widget. Do not create a new shared abstraction merely because a shared `AppCard`, `AppButton`, or `AppScaffold` is absent. Add shared abstractions only when there is demonstrated reuse or a clear product-level pattern.
+
+## Design-System Primitives
+
+- `AppColors`: primitive, semantic, neutral, accent, and pronunciation color values.
+- `AppColorScheme`: app-specific theme extension for background, surface, text, link, and status roles.
+- `AppTypography`: Material text theme mapping.
+- `AppSpacing`: spacing scale and screen padding values.
+- `AppRadius`: radius scale and pill radius.
+- `AppTheme`: Material 3 light/dark theme wiring.
+- `AppThemeExtensions`: `BuildContext` access to app color extensions.
+
+Use these before hardcoded visual values.
+
+## Responsive And Layout Helpers
+
+- `ResponsiveBuilder`, `ResponsiveInfo`, `DeviceClass`, `ContentConstraints`, and shared constraints.
+- Use Flutter-native constraints, SafeArea, flexible layout, wrapping, and scroll views.
+- Do not add a second responsive framework.
+
+## Shared State Widgets
+
+### `AppLoadingIndicator`
+
+Use for centered loading states with optional semantic label.
+
+Relevant states: loading, slow network, submission progress when a feature-specific progress component is not needed.
+
+### `AppEmptyState`
+
+Use for empty collections or not-found style states with optional action.
+
+Relevant states: empty, no result, not found.
+
+### `AppErrorState`
+
+Use for recoverable full-screen errors with optional retry.
+
+Relevant states: error, retry, network failure presentation when retry is supported.
+
+### `AppSectionHeader`
+
+Use for simple section headings with optional trailing action.
+
+## Feature-Local Families To Inspect
+
+### Auth UI Family
+
+Inspect before auth-related UI changes: `AuthBackground`, `AuthCard`, `AuthHeader`, `AuthTextField`, `AuthPrimaryButton`, `AuthNavigationPrompt`.
+
+### Pronunciation UI Families
+
+Inspect before pronunciation-related UI changes:
+
+- result/detail/history cards;
+- recording controls;
+- feedback chips and word/phoneme feedback widgets;
+- upload progress and recoverable error panels.
+
+These are feature-local references unless a future approved plan extracts shared patterns.
