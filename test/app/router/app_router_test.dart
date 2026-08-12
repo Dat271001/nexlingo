@@ -80,12 +80,19 @@ void main() {
       expect(find.byKey(const Key('appShellBottomBar')), findsOneWidget);
       expect(find.byKey(const Key('appShellCenterNavCircle')), findsOneWidget);
 
+      final colorScheme = Theme.of(
+        tester.element(find.byKey(const Key('appShellBottomBar'))),
+      ).colorScheme;
       final inactiveCircle = tester.widget<AnimatedContainer>(
         find.byKey(const Key('appShellCenterNavCircle')),
       );
       final inactiveDecoration = inactiveCircle.decoration as BoxDecoration;
+      expect(
+        tester.getSize(find.byKey(const Key('appShellCenterNavCircle'))),
+        const Size(60, 60),
+      );
       expect(inactiveDecoration.shape, BoxShape.circle);
-      expect(inactiveDecoration.color, AppColors.primaryLight);
+      expect(inactiveDecoration.color, colorScheme.primary);
 
       router.go(AppRoutes.practice);
       await tester.pumpAndSettle();
@@ -94,7 +101,7 @@ void main() {
         find.byKey(const Key('appShellCenterNavCircle')),
       );
       final activeDecoration = activeCircle.decoration as BoxDecoration;
-      expect(activeDecoration.color, inactiveDecoration.color);
+      expect(activeDecoration.color, colorScheme.primary);
 
       final activePracticeLabel = tester.widget<Text>(
         find.descendant(

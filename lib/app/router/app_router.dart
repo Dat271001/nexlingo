@@ -4,6 +4,7 @@ import 'package:nexlingo/app/app_dependencies.dart';
 import 'package:nexlingo/app/router/router_refresh_notifier.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_colors.dart';
+import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/authentication/domain/entities/otp_challenge.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/login/login_bloc.dart';
@@ -406,6 +407,11 @@ final class _AppBottomNavigationBar extends StatelessWidget {
   });
 
   static const int _centerIndex = 2;
+  static const double _barHeight = 76;
+  static const double _centerButtonSize = 60;
+  static const double _centerOverlap = 20;
+  static const double _horizontalMargin = 16;
+  static const double _bottomMargin = 8;
 
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
@@ -415,37 +421,81 @@ final class _AppBottomNavigationBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      key: const Key('appShellBottomBar'),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        border: const Border(top: BorderSide(color: AppColors.border)),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: AppColors.ink900.withValues(alpha: 0.06),
-            blurRadius: 20,
-            offset: const Offset(0, -8),
+    final theme = Theme.of(context);
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+
+    return SizedBox(
+      height: _barHeight + _centerOverlap + _bottomMargin + bottomInset,
+      child: Stack(
+        alignment: Alignment.topCenter,
+        children: <Widget>[
+          Positioned(
+            left: _horizontalMargin,
+            right: _horizontalMargin,
+            bottom: _bottomMargin + bottomInset,
+            height: _barHeight,
+            child: DecoratedBox(
+              key: const Key('appShellBottomBar'),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface,
+                borderRadius: BorderRadius.circular(AppRadius.large),
+                border: Border.all(
+                  color: theme.colorScheme.outlineVariant.withValues(
+                    alpha: 0.72,
+                  ),
+                ),
+                boxShadow: <BoxShadow>[
+                  BoxShadow(
+                    color: AppColors.ink900.withValues(alpha: 0.10),
+                    blurRadius: 18,
+                    offset: const Offset(0, -4),
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.large),
+                child: Row(
+                  children: <Widget>[
+                    for (final index in <int>[0, 1])
+                      _AppBottomNavigationItem(
+                        key: Key('appShellNavItem-$index'),
+                        label: labels[index],
+                        icon: icons[index],
+                        selectedIcon: selectedIcons[index],
+                        selected: index == selectedIndex,
+                        center: false,
+                        onTap: () => onDestinationSelected(index),
+                      ),
+                    const SizedBox(width: 76),
+                    for (final index in <int>[3, 4])
+                      _AppBottomNavigationItem(
+                        key: Key('appShellNavItem-$index'),
+                        label: labels[index],
+                        icon: icons[index],
+                        selectedIcon: selectedIcons[index],
+                        selected: index == selectedIndex,
+                        center: false,
+                        onTap: () => onDestinationSelected(index),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 0,
+            child: _AppBottomNavigationItem(
+              key: const Key('appShellNavItem-2'),
+              label: labels[_centerIndex],
+              icon: icons[_centerIndex],
+              selectedIcon: selectedIcons[_centerIndex],
+              selected: selectedIndex == _centerIndex,
+              center: true,
+              centerButtonSize: _centerButtonSize,
+              onTap: () => onDestinationSelected(_centerIndex),
+            ),
           ),
         ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 76,
-          child: Row(
-            children: List<Widget>.generate(labels.length, (index) {
-              return _AppBottomNavigationItem(
-                key: Key('appShellNavItem-$index'),
-                label: labels[index],
-                icon: icons[index],
-                selectedIcon: selectedIcons[index],
-                selected: index == selectedIndex,
-                center: index == _centerIndex,
-                onTap: () => onDestinationSelected(index),
-              );
-            }),
-          ),
-        ),
       ),
     );
   }
@@ -458,6 +508,7 @@ final class _AppBottomNavigationItem extends StatelessWidget {
     required this.selectedIcon,
     required this.selected,
     required this.center,
+    this.centerButtonSize = 46,
     required this.onTap,
     super.key,
   });
@@ -467,6 +518,7 @@ final class _AppBottomNavigationItem extends StatelessWidget {
   final IconData selectedIcon;
   final bool selected;
   final bool center;
+  final double centerButtonSize;
   final VoidCallback onTap;
 
   @override
@@ -481,65 +533,79 @@ final class _AppBottomNavigationItem extends StatelessWidget {
       height: 1.1,
     );
 
-    return Expanded(
-      child: Semantics(
-        button: true,
-        selected: selected,
-        label: label,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(28),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.xs,
-                vertical: AppSpacing.xs,
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  if (center)
-                    AnimatedContainer(
-                      key: const Key('appShellCenterNavCircle'),
-                      duration: const Duration(milliseconds: 180),
-                      curve: Curves.easeOutCubic,
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryLight,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: AppColors.primary.withValues(alpha: 0.12),
+    final item = Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadius.x3Large),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: AppSpacing.xs,
+              vertical: center ? 0 : AppSpacing.xs,
+            ),
+            child: Column(
+              mainAxisAlignment: center
+                  ? MainAxisAlignment.start
+                  : MainAxisAlignment.center,
+              children: <Widget>[
+                if (center)
+                  AnimatedContainer(
+                    key: const Key('appShellCenterNavCircle'),
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOutCubic,
+                    width: centerButtonSize,
+                    height: centerButtonSize,
+                    decoration: BoxDecoration(
+                      color: activeColor,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: theme.colorScheme.surface,
+                        width: 4,
+                      ),
+                      boxShadow: <BoxShadow>[
+                        BoxShadow(
+                          color: activeColor.withValues(alpha: 0.28),
+                          blurRadius: 14,
+                          offset: const Offset(0, 6),
                         ),
-                      ),
-                      child: Icon(
-                        selected ? selectedIcon : icon,
-                        color: contentColor,
-                        size: 25,
-                      ),
-                    )
-                  else
-                    Icon(
-                      selected ? selectedIcon : icon,
-                      color: contentColor,
-                      size: 25,
+                      ],
                     ),
-                  const SizedBox(height: 4),
-                  Text(
-                    label,
-                    style: labelStyle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
+                    child: Icon(
+                      selected ? selectedIcon : icon,
+                      color: theme.colorScheme.onPrimary,
+                      size: 27,
+                    ),
+                  )
+                else
+                  Icon(
+                    selected ? selectedIcon : icon,
+                    color: contentColor,
+                    size: 25,
                   ),
-                ],
-              ),
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  style: labelStyle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                ),
+              ],
             ),
           ),
         ),
       ),
     );
+
+    if (center) {
+      return SizedBox(width: 84, height: 84, child: item);
+    }
+
+    return Expanded(child: item);
   }
 }
 
