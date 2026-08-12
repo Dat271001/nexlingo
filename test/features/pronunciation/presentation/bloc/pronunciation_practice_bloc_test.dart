@@ -15,6 +15,7 @@ import 'package:nexlingo/features/pronunciation/domain/entities/playback_state.d
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_detail.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_summary.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_audio_quality.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_detailed_feedback.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_dialogue.dart';
@@ -936,6 +937,41 @@ void main() {
       assessmentResult.attemptId,
     ]);
     expect(bloc.state.assessmentResult?.detailedFeedback?.words, isEmpty);
+  });
+
+  test('terminal silence result does not start detail polling', () async {
+    assessmentRepository.handler = (_) async => Result.success(
+      AssessmentResult(
+        attemptId: assessmentResult.attemptId,
+        targetText: assessmentResult.targetText,
+        model: assessmentResult.model,
+        createdAt: assessmentResult.createdAt,
+        audioQuality: const PronunciationAudioQuality(
+          version: 'audio-quality-v1',
+          status: AudioQualityStatus.silence,
+          durationMs: 2000,
+          sampleRate: 16000,
+          sampleCount: 32000,
+          peakAmplitude: 0,
+          rmsEnergy: 0,
+          nonSilentFrameRatio: 0,
+          detectedSpeechRatio: 0,
+          speechDetected: false,
+        ),
+      ),
+    );
+    final bloc = buildBloc();
+    addTearDown(bloc.close);
+    await recordAudio(bloc);
+
+    await addAndWait(
+      bloc,
+      const SubmitAssessment(),
+      PronunciationPracticeStatus.assessmentSuccess,
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    expect(attemptRepository.requestedAttemptIds, isEmpty);
   });
 
   test('close cancels an active recording and stops playback', () async {

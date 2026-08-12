@@ -13,6 +13,7 @@ import 'package:nexlingo/features/pronunciation/domain/entities/microphone_permi
 import 'package:nexlingo/features/pronunciation/domain/entities/playback_state.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_detail.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_status.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_audio_quality.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_content_match.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_failure_details.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_practice_target.dart';
@@ -944,7 +945,8 @@ final class PronunciationPracticeBloc
   }
 
   bool _needsAttemptAnalysis(AssessmentResult assessmentResult) {
-    if (assessmentResult.scoreStatus ==
+    if (assessmentResult.audioQuality?.status == AudioQualityStatus.silence ||
+        assessmentResult.scoreStatus ==
             PronunciationScoreStatus.rejectedContentMismatch ||
         assessmentResult.contentMatch?.status ==
             ContentMatchStatus.mismatched ||
