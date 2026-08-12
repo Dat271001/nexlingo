@@ -128,6 +128,43 @@ void main() {
   });
 
   test(
+    'a duplicate completed attempt does not replace the next active learner turn',
+    () async {
+      final bloc = _buildBloc(_sixTurnDialogue);
+      addTearDown(bloc.close);
+
+      bloc
+        ..add(const PronunciationDialogueSessionStarted('dialogue-1'))
+        ..add(const PartnerSpeechCompleted('turn-1'));
+      await _flush();
+
+      final assessment = _assessment(
+        attemptId: 'attempt-a',
+        targetText: 'Thank you for inviting me.',
+        classification: PronunciationClassification.correct,
+        score: 92,
+      );
+      bloc.add(PronunciationDialogueSessionAssessmentSucceeded(assessment));
+      await _flush();
+      bloc.add(const ContinueRequested());
+      await _flush();
+      bloc.add(const PartnerSpeechCompleted('turn-3'));
+      await _flush();
+
+      expect(bloc.state.activeLearnerTurnId, 'turn-4');
+      expect(bloc.state.phase, DialogueSessionPhase.waitingForLearner);
+
+      bloc.add(PronunciationDialogueSessionAssessmentSucceeded(assessment));
+      await _flush();
+
+      expect(bloc.state.activeLearnerTurnId, 'turn-4');
+      expect(bloc.state.phase, DialogueSessionPhase.waitingForLearner);
+      expect(bloc.state.attemptIdByLearnerTurn['turn-2'], 'attempt-a');
+      expect(bloc.state.attemptIdByLearnerTurn.containsKey('turn-4'), isFalse);
+    },
+  );
+
+  test(
     'content mismatch with a sentence score stays on current learner turn',
     () async {
       final bloc = _buildBloc(_sixTurnDialogue);

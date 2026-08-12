@@ -301,6 +301,13 @@ final class PronunciationDialogueSessionBloc
     if (activeTurnId == null) {
       return;
     }
+    final belongsToHistoricalTurn = state.attemptIdByLearnerTurn.entries.any(
+      (entry) =>
+          entry.key != activeTurnId && entry.value == assessment.attemptId,
+    );
+    if (belongsToHistoricalTurn) {
+      return;
+    }
     final summary = dialogueSummaryFromAssessment(assessment);
     final attempts = Map<String, String>.of(state.attemptIdByLearnerTurn);
     attempts[activeTurnId] = assessment.attemptId;

@@ -5,11 +5,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/app/router/app_router.dart';
+import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/assessment_result.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_dialogue.dart';
+import 'package:nexlingo/features/pronunciation/domain/services/pronunciation_attempt_analysis_coordinator.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_dialogue_session_bloc.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_dialogue_session_event.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_dialogue_session_state.dart';
@@ -61,6 +63,9 @@ final class _DialogueSessionViewState extends State<_DialogueSessionView> {
   final ScrollController _scrollController = ScrollController();
   final Map<String, List<_LearnerChatAttempt>> _learnerAttemptsByTurn =
       <String, List<_LearnerChatAttempt>>{};
+  final Map<String, StreamSubscription<Result<AssessmentResult>>>
+  _attemptAnalysisSubscriptions =
+      <String, StreamSubscription<Result<AssessmentResult>>>{};
   String? _lastPartnerSpeechRequested;
   String? _lastLoadedLearnerTurnId;
   String? _lastAutoContinuedTurnId;
@@ -69,6 +74,9 @@ final class _DialogueSessionViewState extends State<_DialogueSessionView> {
 
   @override
   void dispose() {
+    for (final subscription in _attemptAnalysisSubscriptions.values) {
+      unawaited(subscription.cancel());
+    }
     _scrollController.dispose();
     super.dispose();
   }
@@ -154,6 +162,7 @@ final class _DialogueSessionViewState extends State<_DialogueSessionView> {
     PronunciationDialogueSessionState state,
   ) {
     _scheduleAutoScroll();
+    _watchAttemptAnalysis(state.latestAssessment);
     final sessionBloc = context.read<PronunciationDialogueSessionBloc>();
     final practiceBloc = context.read<PronunciationPracticeBloc>();
     final partnerTurnId = state.currentPartnerTurnId;
@@ -344,6 +353,80 @@ final class _DialogueSessionViewState extends State<_DialogueSessionView> {
       } else {
         _learnerAttemptsByTurn[turnId] = attempts;
       }
+    });
+  }
+
+  void _watchAttemptAnalysis(AssessmentResult? assessment) {
+    if (assessment == null ||
+        _attemptAnalysisSubscriptions.containsKey(assessment.attemptId)) {
+      return;
+    }
+    late final StreamSubscription<Result<AssessmentResult>> subscription;
+    subscription = getIt<PronunciationAttemptAnalysisCoordinator>()
+        .watch(assessment)
+        .listen(
+          (result) {
+            final update = result.dataOrNull;
+            if (update != null) {
+              _replaceLearnerAttemptAnalysis(update);
+            }
+          },
+          onDone: () {
+            unawaited(subscription.cancel());
+          },
+        );
+    _attemptAnalysisSubscriptions[assessment.attemptId] = subscription;
+  }
+
+  void _replaceLearnerAttemptAnalysis(AssessmentResult assessment) {
+    if (!mounted) {
+      return;
+    }
+    for (final entry in _learnerAttemptsByTurn.entries) {
+      final attempts = List<_LearnerChatAttempt>.of(entry.value);
+      final index = attempts.indexWhere(
+        (attempt) => attempt.id == assessment.attemptId,
+      );
+      if (index < 0) {
+        continue;
+      }
+      final current = attempts[index];
+      if (current.summary == null) {
+        return;
+      }
+      setState(() {
+        attempts[index] = _LearnerChatAttempt.assessed(
+          id: current.id,
+          turnId: current.turnId,
+          summary: current.summary!,
+          assessment: assessment,
+        );
+        _learnerAttemptsByTurn[entry.key] = attempts;
+      });
+      return;
+    }
+
+    final sessionState = context.read<PronunciationDialogueSessionBloc>().state;
+    final turnId = sessionState.attemptIdByLearnerTurn.entries
+        .where((entry) => entry.value == assessment.attemptId)
+        .map((entry) => entry.key)
+        .firstOrNull;
+    if (turnId == null) {
+      return;
+    }
+    final summary = sessionState.assessmentSummaryByLearnerTurn[turnId];
+    if (summary == null) {
+      return;
+    }
+    setState(() {
+      _learnerAttemptsByTurn[turnId] = <_LearnerChatAttempt>[
+        _LearnerChatAttempt.assessed(
+          id: assessment.attemptId,
+          turnId: turnId,
+          summary: summary,
+          assessment: assessment,
+        ),
+      ];
     });
   }
 

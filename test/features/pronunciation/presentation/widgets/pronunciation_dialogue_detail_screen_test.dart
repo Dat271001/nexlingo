@@ -8,12 +8,19 @@ import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/assessment_model.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/assessment_result.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_detail.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_status.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_summary.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_detailed_feedback.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_dialogue.dart';
+import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_attempt_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_dialogue_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/services/dialogue_partner_speech_service.dart';
+import 'package:nexlingo/features/pronunciation/domain/services/pronunciation_attempt_analysis_coordinator.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_dialogue_session_bloc.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_dialogue_session_event.dart';
+import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_dialogue_session_state.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_practice_bloc.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_dialogue_detail_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/assessment_result_card.dart';
@@ -28,6 +35,9 @@ void main() {
     }
     if (getIt.isRegistered<PronunciationPracticeBloc>()) {
       await getIt.unregister<PronunciationPracticeBloc>();
+    }
+    if (getIt.isRegistered<PronunciationAttemptAnalysisCoordinator>()) {
+      await getIt.unregister<PronunciationAttemptAnalysisCoordinator>();
     }
   });
 
@@ -147,6 +157,86 @@ void main() {
     expect(find.text('What do you do for work?'), findsNothing);
   });
 
+  testWidgets(
+    'completed phonemes update the submitted bubble without changing the next learner turn',
+    (tester) async {
+      final speech = _ControllableSpeechService();
+      final attemptRepository = _ControlledAttemptRepository();
+      _registerDialogueSession(
+        _sixTurnDialogue,
+        speech,
+        analysisCoordinator: PronunciationAttemptAnalysisCoordinator(
+          repository: attemptRepository,
+          pollInterval: Duration.zero,
+        ),
+      );
+      final router = _dialogueRouter();
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(PronunciationWidgetTestApp(router: router));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('\u0042\u1eaf\u0074 \u0111\u1ea7\u0075'));
+      await tester.pumpAndSettle();
+      speech.complete();
+      await tester.pumpAndSettle();
+
+      final sessionBloc = tester
+          .element(find.byKey(const Key('dialogueSessionTimeline')))
+          .read<PronunciationDialogueSessionBloc>();
+      sessionBloc.add(
+        PronunciationDialogueSessionAssessmentSucceeded(
+          _assessment(
+            attemptId: 'attempt-a',
+            targetText: 'Thank you for inviting me.',
+            classification: PronunciationClassification.correct,
+            score: 92,
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(attemptRepository.requestStarted.isCompleted, isTrue);
+
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pump();
+      speech.complete();
+      await tester.pumpAndSettle();
+
+      expect(sessionBloc.state.activeLearnerTurnId, 'turn-4');
+      expect(
+        find.byKey(const ValueKey<String>('learner-response-attempt-a')),
+        findsOneWidget,
+      );
+
+      attemptRepository.complete(_completedAttemptDetail());
+      await tester.pumpAndSettle();
+
+      expect(sessionBloc.state.activeLearnerTurnId, 'turn-4');
+      expect(sessionBloc.state.phase, DialogueSessionPhase.waitingForLearner);
+      await tester.drag(
+        find.byKey(const Key('dialogueSessionTimeline')),
+        const Offset(0, 500),
+      );
+      await tester.pumpAndSettle();
+      final responseBubble = find.byKey(
+        const ValueKey<String>('learner-response-attempt-a'),
+      );
+      await tester.ensureVisible(responseBubble);
+      await tester.tap(
+        find.descendant(
+          of: responseBubble,
+          matching: find.byType(GestureDetector),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(AssessmentResultCard), findsOneWidget);
+      final updatedWord = find.text('Thank', findRichText: true).last;
+      await tester.ensureVisible(updatedWord);
+      await tester.tap(updatedWord);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('TH:'), findsOneWidget);
+    },
+  );
+
   testWidgets('renders completed dialogue summary and weak-turn action', (
     tester,
   ) async {
@@ -179,8 +269,9 @@ void main() {
 
 void _registerDialogueSession(
   PronunciationDialogueDetail detail,
-  DialoguePartnerSpeechService speech,
-) {
+  DialoguePartnerSpeechService speech, {
+  PronunciationAttemptAnalysisCoordinator? analysisCoordinator,
+}) {
   final repository = _DialogueRepository(detail);
   getIt.registerFactory<PronunciationDialogueSessionBloc>(
     () => PronunciationDialogueSessionBloc(
@@ -212,6 +303,13 @@ void _registerDialogueSession(
       idempotencyKeyFactory: () => 'idempotency-key',
       requestIdFactory: () => 'request-id',
     ),
+  );
+  getIt.registerSingleton<PronunciationAttemptAnalysisCoordinator>(
+    analysisCoordinator ??
+        const PronunciationAttemptAnalysisCoordinator(
+          repository: StubAttemptRepository(),
+          maxAttempts: 0,
+        ),
   );
 }
 
@@ -266,6 +364,37 @@ AssessmentResult _assessment({
     ),
     createdAt: DateTime.utc(2026, 7, 29),
     scoreValid: scoreValid,
+  );
+}
+
+PronunciationAttemptDetail _completedAttemptDetail() {
+  return PronunciationAttemptDetail(
+    attemptId: 'attempt-a',
+    targetText: 'Thank you for inviting me.',
+    status: PronunciationAttemptStatus.completed,
+    score: 92,
+    classification: PronunciationClassification.correct,
+    confidence: 0.88,
+    model: const AssessmentModel(
+      name: 'phoneme-acoustic-logistic-safety-champion-v1',
+      version: '1',
+      dataFreezeVersion: 'demo',
+      scoreMappingVersion: 'demo',
+    ),
+    createdAt: DateTime.utc(2026, 7, 29),
+    detailedFeedback: const PronunciationDetailedFeedback(
+      available: true,
+      phonemeAssessment: PronunciationPhonemeAssessment(available: true),
+      words: <PronunciationWordFeedback>[
+        PronunciationWordFeedback(
+          index: 0,
+          text: 'Thank',
+          phonemes: <PronunciationPhonemeFeedback>[
+            PronunciationPhonemeFeedback(index: 0, symbol: 'TH'),
+          ],
+        ),
+      ],
+    ),
   );
 }
 
@@ -476,5 +605,31 @@ final class _ControllableSpeechService implements DialoguePartnerSpeechService {
   @override
   Future<void> stop() async {
     complete();
+  }
+}
+
+final class _ControlledAttemptRepository
+    implements PronunciationAttemptRepository {
+  final Completer<void> requestStarted = Completer<void>();
+  final Completer<Result<PronunciationAttemptDetail>> _response =
+      Completer<Result<PronunciationAttemptDetail>>();
+
+  @override
+  Future<Result<PronunciationAttemptDetail>> getAttempt(String attemptId) {
+    if (!requestStarted.isCompleted) {
+      requestStarted.complete();
+    }
+    return _response.future;
+  }
+
+  void complete(PronunciationAttemptDetail detail) {
+    _response.complete(Result<PronunciationAttemptDetail>.success(detail));
+  }
+
+  @override
+  Future<Result<PronunciationAttemptPage>> listAttempts(
+    PronunciationAttemptQuery query,
+  ) {
+    throw UnimplementedError();
   }
 }
