@@ -11,6 +11,7 @@ import 'package:nexlingo/features/pronunciation/domain/entities/assessment_proba
 import 'package:nexlingo/features/pronunciation/domain/entities/assessment_result.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_failure_details.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_practice_target.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_practice_bloc.dart';
@@ -50,6 +51,50 @@ void main() {
 
     expect(find.text('Assessment Result'), findsOneWidget);
     expect(find.text('Pronunciation details'), findsOneWidget);
+  });
+
+  testWidgets('surfaces detailed analysis failure with the fast result', (
+    tester,
+  ) async {
+    final fixture = _fixture();
+    getIt.registerFactory<PronunciationPracticeBloc>(() => fixture.bloc);
+
+    await tester.pumpWidget(
+      const PronunciationWidgetTestApp(
+        child: PronunciationPracticeScreen(exerciseId: 'exercise-1'),
+      ),
+    );
+    await _pumpUntilReady(tester, fixture.bloc);
+    _emitState(
+      fixture.bloc,
+      PronunciationPracticeState(
+        status: PronunciationPracticeStatus.assessmentSuccess,
+        exercise: testExercise,
+        practiceTarget: testPracticeTarget,
+        assessmentResult: assessmentResult,
+        failure: const AppFailure(
+          code: AppErrorCode.server,
+          message: 'Detailed pronunciation analysis failed.',
+          cause: PronunciationFailureDetails(
+            code: 'PHONEME_ANALYSIS_FAILED',
+            message: 'Detailed pronunciation analysis failed.',
+            attemptId: 'attempt-1',
+          ),
+        ),
+        failureDetails: const PronunciationFailureDetails(
+          code: 'PHONEME_ANALYSIS_FAILED',
+          message: 'Detailed pronunciation analysis failed.',
+          attemptId: 'attempt-1',
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Assessment Result'), findsOneWidget);
+    expect(
+      find.text('Detailed pronunciation analysis failed.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('explains that a recoverable failure kept the recording', (

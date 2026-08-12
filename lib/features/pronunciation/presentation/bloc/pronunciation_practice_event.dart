@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/assessment_result.dart';
 
@@ -72,4 +73,9 @@ sealed class PronunciationPracticeEvent with _$PronunciationPracticeEvent {
   const factory PronunciationPracticeEvent.analysisUpdated(
     AssessmentResult assessmentResult,
   ) = AnalysisUpdated;
+
+  const factory PronunciationPracticeEvent.analysisFailed({
+    required String attemptId,
+    required AppFailure failure,
+  }) = AnalysisFailed;
 }

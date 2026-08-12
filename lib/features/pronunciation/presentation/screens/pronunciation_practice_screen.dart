@@ -426,6 +426,13 @@ final class _AssessmentSuccess extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         AssessmentResultCard(result: result),
+        if (state.failure case final failure?) ...<Widget>[
+          const SizedBox(height: AppSpacing.lg),
+          AppErrorState(
+            title: context.l10n.pronunciationDetailedFeedbackTitle,
+            message: state.failureDetails?.message ?? failure.message,
+          ),
+        ],
         const SizedBox(height: AppSpacing.lg),
         Wrap(
           alignment: WrapAlignment.end,

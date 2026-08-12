@@ -105,6 +105,11 @@ final class PronunciationPracticeBloc
       return;
     }
 
+    if (event case AnalysisFailed(:final attemptId, :final failure)) {
+      _onAnalysisFailed(attemptId, failure, emit);
+      return;
+    }
+
     if (event case CompleteUpload(:final operationVersion, :final result)) {
       await _onCompleteUpload(operationVersion, result, emit);
       return;
@@ -919,6 +924,16 @@ final class PronunciationPracticeBloc
             final update = result.dataOrNull;
             if (update != null && !isClosed) {
               add(AnalysisUpdated(update));
+              return;
+            }
+            final failure = result.failureOrNull;
+            if (failure != null && !isClosed) {
+              add(
+                AnalysisFailed(
+                  attemptId: assessmentResult.attemptId,
+                  failure: failure,
+                ),
+              );
             }
           },
           onDone: () {
@@ -942,6 +957,22 @@ final class PronunciationPracticeBloc
       return;
     }
     emit(state.copyWith(assessmentResult: update));
+  }
+
+  void _onAnalysisFailed(
+    String attemptId,
+    AppFailure failure,
+    Emitter<PronunciationPracticeState> emit,
+  ) {
+    if (state.assessmentResult?.attemptId != attemptId) {
+      return;
+    }
+    emit(
+      state.copyWith(
+        failure: failure,
+        failureDetails: _failureDetails(failure),
+      ),
+    );
   }
 
   bool _needsAttemptAnalysis(AssessmentResult assessmentResult) {

@@ -899,6 +899,39 @@ void main() {
     );
   });
 
+  test('terminal failed detail surfaces matching analysis failure', () async {
+    attemptRepository.handler = (_) async => Result.success(
+      PronunciationAttemptDetail(
+        attemptId: assessmentResult.attemptId,
+        targetText: assessmentResult.targetText,
+        status: PronunciationAttemptStatus.failed,
+        createdAt: assessmentResult.createdAt,
+        failureCode: 'PHONEME_ANALYSIS_FAILED',
+        failureMessage: 'Detailed pronunciation analysis failed.',
+        failureRetryable: false,
+      ),
+    );
+    final bloc = buildBloc();
+    addTearDown(bloc.close);
+    await recordAudio(bloc);
+
+    await addAndWait(
+      bloc,
+      const SubmitAssessment(),
+      PronunciationPracticeStatus.assessmentSuccess,
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+
+    expect(bloc.state.status, PronunciationPracticeStatus.assessmentSuccess);
+    expect(bloc.state.assessmentResult?.attemptId, assessmentResult.attemptId);
+    expect(
+      bloc.state.failure?.message,
+      'Detailed pronunciation analysis failed.',
+    );
+    expect(bloc.state.failureDetails?.code, 'PHONEME_ANALYSIS_FAILED');
+    expect(bloc.state.failureDetails?.attemptId, assessmentResult.attemptId);
+  });
+
   test('terminal content mismatch stops after one detail poll', () async {
     attemptRepository.handler = (_) async => Result.success(
       PronunciationAttemptDetail(

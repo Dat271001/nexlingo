@@ -11,7 +11,9 @@ import 'package:nexlingo/features/pronunciation/domain/entities/assessment_resul
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_detail.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_summary.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_audio_quality.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_content_match.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_detailed_feedback.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_dialogue.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_attempt_repository.dart';
@@ -237,6 +239,98 @@ void main() {
     },
   );
 
+  for (final scenario in <({String name, AssessmentResult assessment})>[
+    (
+      name: 'content mismatch',
+      assessment: _assessment(
+        attemptId: 'attempt-mismatch',
+        targetText: 'Thank you for inviting me.',
+        classification: null,
+        score: null,
+        scoreValid: false,
+        scoreStatus: PronunciationScoreStatus.rejectedContentMismatch,
+      ),
+    ),
+    (
+      name: 'silence',
+      assessment: _assessment(
+        attemptId: 'attempt-silence',
+        targetText: 'Thank you for inviting me.',
+        classification: null,
+        score: null,
+        scoreValid: false,
+        audioQuality: const PronunciationAudioQuality(
+          version: 'audio-quality-v1',
+          status: AudioQualityStatus.silence,
+          durationMs: 2000,
+          sampleRate: 16000,
+          sampleCount: 32000,
+          peakAmplitude: 0,
+          rmsEnergy: 0,
+          nonSilentFrameRatio: 0,
+          detectedSpeechRatio: 0,
+          speechDetected: false,
+        ),
+      ),
+    ),
+    (
+      name: 'existing real phonemes',
+      assessment: _assessment(
+        attemptId: 'attempt-detailed',
+        targetText: 'Thank you for inviting me.',
+        classification: null,
+        score: null,
+        scoreValid: false,
+        detailedFeedback: const PronunciationDetailedFeedback(
+          available: true,
+          phonemeAssessment: PronunciationPhonemeAssessment(available: true),
+          words: <PronunciationWordFeedback>[
+            PronunciationWordFeedback(
+              index: 0,
+              text: 'Thank',
+              phonemes: <PronunciationPhonemeFeedback>[
+                PronunciationPhonemeFeedback(index: 0, symbol: 'TH'),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  ]) {
+    testWidgets('${scenario.name} makes zero detail requests', (tester) async {
+      final speech = _ControllableSpeechService();
+      final attemptRepository = _CountingAttemptRepository();
+      _registerDialogueSession(
+        _sixTurnDialogue,
+        speech,
+        analysisCoordinator: PronunciationAttemptAnalysisCoordinator(
+          repository: attemptRepository,
+          pollInterval: Duration.zero,
+          maxAttempts: 1,
+        ),
+      );
+      final router = _dialogueRouter();
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(PronunciationWidgetTestApp(router: router));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('\u0042\u1eaf\u0074 \u0111\u1ea7\u0075'));
+      await tester.pumpAndSettle();
+      speech.complete();
+      await tester.pumpAndSettle();
+
+      final sessionBloc = tester
+          .element(find.byKey(const Key('dialogueSessionTimeline')))
+          .read<PronunciationDialogueSessionBloc>();
+      sessionBloc.add(
+        PronunciationDialogueSessionAssessmentSucceeded(scenario.assessment),
+      );
+      await tester.pumpAndSettle();
+
+      expect(attemptRepository.requestCount, 0);
+    });
+  }
+
   testWidgets('renders completed dialogue summary and weak-turn action', (
     tester,
   ) async {
@@ -349,6 +443,9 @@ AssessmentResult _assessment({
   required PronunciationClassification? classification,
   required int? score,
   bool? scoreValid,
+  PronunciationScoreStatus? scoreStatus,
+  PronunciationAudioQuality? audioQuality,
+  PronunciationDetailedFeedback? detailedFeedback,
 }) {
   return AssessmentResult(
     attemptId: attemptId,
@@ -364,6 +461,9 @@ AssessmentResult _assessment({
     ),
     createdAt: DateTime.utc(2026, 7, 29),
     scoreValid: scoreValid,
+    scoreStatus: scoreStatus,
+    audioQuality: audioQuality,
+    detailedFeedback: detailedFeedback,
   );
 }
 
@@ -624,6 +724,33 @@ final class _ControlledAttemptRepository
 
   void complete(PronunciationAttemptDetail detail) {
     _response.complete(Result<PronunciationAttemptDetail>.success(detail));
+  }
+
+  @override
+  Future<Result<PronunciationAttemptPage>> listAttempts(
+    PronunciationAttemptQuery query,
+  ) {
+    throw UnimplementedError();
+  }
+}
+
+final class _CountingAttemptRepository
+    implements PronunciationAttemptRepository {
+  int requestCount = 0;
+
+  @override
+  Future<Result<PronunciationAttemptDetail>> getAttempt(
+    String attemptId,
+  ) async {
+    requestCount++;
+    return Result<PronunciationAttemptDetail>.success(
+      PronunciationAttemptDetail(
+        attemptId: attemptId,
+        targetText: 'Thank you for inviting me.',
+        status: PronunciationAttemptStatus.processing,
+        createdAt: DateTime.utc(2026, 7, 29),
+      ),
+    );
   }
 
   @override

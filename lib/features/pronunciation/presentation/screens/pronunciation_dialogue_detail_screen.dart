@@ -10,6 +10,8 @@ import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/assessment_result.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_audio_quality.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_content_match.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_dialogue.dart';
 import 'package:nexlingo/features/pronunciation/domain/services/pronunciation_attempt_analysis_coordinator.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_dialogue_session_bloc.dart';
@@ -358,6 +360,7 @@ final class _DialogueSessionViewState extends State<_DialogueSessionView> {
 
   void _watchAttemptAnalysis(AssessmentResult? assessment) {
     if (assessment == null ||
+        !_needsAttemptAnalysis(assessment) ||
         _attemptAnalysisSubscriptions.containsKey(assessment.attemptId)) {
       return;
     }
@@ -376,6 +379,22 @@ final class _DialogueSessionViewState extends State<_DialogueSessionView> {
           },
         );
     _attemptAnalysisSubscriptions[assessment.attemptId] = subscription;
+  }
+
+  bool _needsAttemptAnalysis(AssessmentResult assessment) {
+    if (assessment.audioQuality?.status == AudioQualityStatus.silence ||
+        assessment.scoreStatus ==
+            PronunciationScoreStatus.rejectedContentMismatch ||
+        assessment.contentMatch?.status == ContentMatchStatus.mismatched ||
+        assessment.detailedFeedback?.phonemeAssessment?.reason
+                ?.trim()
+                .toUpperCase() ==
+            'CONTENT_MISMATCH') {
+      return false;
+    }
+    final detailedFeedback = assessment.detailedFeedback;
+    return detailedFeedback?.phonemeAssessment?.available != true ||
+        !detailedFeedback!.words.any((word) => word.phonemes.isNotEmpty);
   }
 
   void _replaceLearnerAttemptAnalysis(AssessmentResult assessment) {
