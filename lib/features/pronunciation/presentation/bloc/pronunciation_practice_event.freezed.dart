@@ -55,7 +55,7 @@ extension PronunciationPracticeEventPatterns on PronunciationPracticeEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( LoadExercise value)?  loadExercise,TResult Function( LoadDialogueTurn value)?  loadDialogueTurn,TResult Function( RequestMicrophonePermission value)?  requestMicrophonePermission,TResult Function( OpenAppSettings value)?  openAppSettings,TResult Function( StartRecording value)?  startRecording,TResult Function( StopRecording value)?  stopRecording,TResult Function( CancelRecording value)?  cancelRecording,TResult Function( PlayReferenceAudio value)?  playReferenceAudio,TResult Function( PlayRecording value)?  playRecording,TResult Function( PausePlayback value)?  pausePlayback,TResult Function( StopAudio value)?  stopAudio,TResult Function( PlaybackCompleted value)?  playbackCompleted,TResult Function( DiscardRecording value)?  discardRecording,TResult Function( RetakeRecording value)?  retakeRecording,TResult Function( SubmitAssessment value)?  submitAssessment,TResult Function( CancelUpload value)?  cancelUpload,TResult Function( RetryUpload value)?  retryUpload,TResult Function( StartNewAssessmentAfterFailure value)?  startNewAssessmentAfterFailure,TResult Function( UpdateRecordingDuration value)?  updateRecordingDuration,TResult Function( UpdateAmplitude value)?  updateAmplitude,TResult Function( UpdateUploadProgress value)?  updateUploadProgress,TResult Function( CompleteUpload value)?  completeUpload,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( LoadExercise value)?  loadExercise,TResult Function( LoadDialogueTurn value)?  loadDialogueTurn,TResult Function( RequestMicrophonePermission value)?  requestMicrophonePermission,TResult Function( OpenAppSettings value)?  openAppSettings,TResult Function( StartRecording value)?  startRecording,TResult Function( StopRecording value)?  stopRecording,TResult Function( CancelRecording value)?  cancelRecording,TResult Function( PlayReferenceAudio value)?  playReferenceAudio,TResult Function( PlayRecording value)?  playRecording,TResult Function( PausePlayback value)?  pausePlayback,TResult Function( StopAudio value)?  stopAudio,TResult Function( PlaybackCompleted value)?  playbackCompleted,TResult Function( DiscardRecording value)?  discardRecording,TResult Function( RetakeRecording value)?  retakeRecording,TResult Function( SubmitAssessment value)?  submitAssessment,TResult Function( CancelUpload value)?  cancelUpload,TResult Function( RetryUpload value)?  retryUpload,TResult Function( StartNewAssessmentAfterFailure value)?  startNewAssessmentAfterFailure,TResult Function( UpdateRecordingDuration value)?  updateRecordingDuration,TResult Function( UpdateAmplitude value)?  updateAmplitude,TResult Function( UpdateUploadProgress value)?  updateUploadProgress,TResult Function( CompleteUpload value)?  completeUpload,TResult Function( AnalysisUpdated value)?  analysisUpdated,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case LoadExercise() when loadExercise != null:
@@ -80,7 +80,8 @@ return startNewAssessmentAfterFailure(_that);case UpdateRecordingDuration() when
 return updateRecordingDuration(_that);case UpdateAmplitude() when updateAmplitude != null:
 return updateAmplitude(_that);case UpdateUploadProgress() when updateUploadProgress != null:
 return updateUploadProgress(_that);case CompleteUpload() when completeUpload != null:
-return completeUpload(_that);case _:
+return completeUpload(_that);case AnalysisUpdated() when analysisUpdated != null:
+return analysisUpdated(_that);case _:
   return orElse();
 
 }
@@ -98,7 +99,7 @@ return completeUpload(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( LoadExercise value)  loadExercise,required TResult Function( LoadDialogueTurn value)  loadDialogueTurn,required TResult Function( RequestMicrophonePermission value)  requestMicrophonePermission,required TResult Function( OpenAppSettings value)  openAppSettings,required TResult Function( StartRecording value)  startRecording,required TResult Function( StopRecording value)  stopRecording,required TResult Function( CancelRecording value)  cancelRecording,required TResult Function( PlayReferenceAudio value)  playReferenceAudio,required TResult Function( PlayRecording value)  playRecording,required TResult Function( PausePlayback value)  pausePlayback,required TResult Function( StopAudio value)  stopAudio,required TResult Function( PlaybackCompleted value)  playbackCompleted,required TResult Function( DiscardRecording value)  discardRecording,required TResult Function( RetakeRecording value)  retakeRecording,required TResult Function( SubmitAssessment value)  submitAssessment,required TResult Function( CancelUpload value)  cancelUpload,required TResult Function( RetryUpload value)  retryUpload,required TResult Function( StartNewAssessmentAfterFailure value)  startNewAssessmentAfterFailure,required TResult Function( UpdateRecordingDuration value)  updateRecordingDuration,required TResult Function( UpdateAmplitude value)  updateAmplitude,required TResult Function( UpdateUploadProgress value)  updateUploadProgress,required TResult Function( CompleteUpload value)  completeUpload,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( LoadExercise value)  loadExercise,required TResult Function( LoadDialogueTurn value)  loadDialogueTurn,required TResult Function( RequestMicrophonePermission value)  requestMicrophonePermission,required TResult Function( OpenAppSettings value)  openAppSettings,required TResult Function( StartRecording value)  startRecording,required TResult Function( StopRecording value)  stopRecording,required TResult Function( CancelRecording value)  cancelRecording,required TResult Function( PlayReferenceAudio value)  playReferenceAudio,required TResult Function( PlayRecording value)  playRecording,required TResult Function( PausePlayback value)  pausePlayback,required TResult Function( StopAudio value)  stopAudio,required TResult Function( PlaybackCompleted value)  playbackCompleted,required TResult Function( DiscardRecording value)  discardRecording,required TResult Function( RetakeRecording value)  retakeRecording,required TResult Function( SubmitAssessment value)  submitAssessment,required TResult Function( CancelUpload value)  cancelUpload,required TResult Function( RetryUpload value)  retryUpload,required TResult Function( StartNewAssessmentAfterFailure value)  startNewAssessmentAfterFailure,required TResult Function( UpdateRecordingDuration value)  updateRecordingDuration,required TResult Function( UpdateAmplitude value)  updateAmplitude,required TResult Function( UpdateUploadProgress value)  updateUploadProgress,required TResult Function( CompleteUpload value)  completeUpload,required TResult Function( AnalysisUpdated value)  analysisUpdated,}){
 final _that = this;
 switch (_that) {
 case LoadExercise():
@@ -123,7 +124,8 @@ return startNewAssessmentAfterFailure(_that);case UpdateRecordingDuration():
 return updateRecordingDuration(_that);case UpdateAmplitude():
 return updateAmplitude(_that);case UpdateUploadProgress():
 return updateUploadProgress(_that);case CompleteUpload():
-return completeUpload(_that);}
+return completeUpload(_that);case AnalysisUpdated():
+return analysisUpdated(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -137,7 +139,7 @@ return completeUpload(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( LoadExercise value)?  loadExercise,TResult? Function( LoadDialogueTurn value)?  loadDialogueTurn,TResult? Function( RequestMicrophonePermission value)?  requestMicrophonePermission,TResult? Function( OpenAppSettings value)?  openAppSettings,TResult? Function( StartRecording value)?  startRecording,TResult? Function( StopRecording value)?  stopRecording,TResult? Function( CancelRecording value)?  cancelRecording,TResult? Function( PlayReferenceAudio value)?  playReferenceAudio,TResult? Function( PlayRecording value)?  playRecording,TResult? Function( PausePlayback value)?  pausePlayback,TResult? Function( StopAudio value)?  stopAudio,TResult? Function( PlaybackCompleted value)?  playbackCompleted,TResult? Function( DiscardRecording value)?  discardRecording,TResult? Function( RetakeRecording value)?  retakeRecording,TResult? Function( SubmitAssessment value)?  submitAssessment,TResult? Function( CancelUpload value)?  cancelUpload,TResult? Function( RetryUpload value)?  retryUpload,TResult? Function( StartNewAssessmentAfterFailure value)?  startNewAssessmentAfterFailure,TResult? Function( UpdateRecordingDuration value)?  updateRecordingDuration,TResult? Function( UpdateAmplitude value)?  updateAmplitude,TResult? Function( UpdateUploadProgress value)?  updateUploadProgress,TResult? Function( CompleteUpload value)?  completeUpload,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( LoadExercise value)?  loadExercise,TResult? Function( LoadDialogueTurn value)?  loadDialogueTurn,TResult? Function( RequestMicrophonePermission value)?  requestMicrophonePermission,TResult? Function( OpenAppSettings value)?  openAppSettings,TResult? Function( StartRecording value)?  startRecording,TResult? Function( StopRecording value)?  stopRecording,TResult? Function( CancelRecording value)?  cancelRecording,TResult? Function( PlayReferenceAudio value)?  playReferenceAudio,TResult? Function( PlayRecording value)?  playRecording,TResult? Function( PausePlayback value)?  pausePlayback,TResult? Function( StopAudio value)?  stopAudio,TResult? Function( PlaybackCompleted value)?  playbackCompleted,TResult? Function( DiscardRecording value)?  discardRecording,TResult? Function( RetakeRecording value)?  retakeRecording,TResult? Function( SubmitAssessment value)?  submitAssessment,TResult? Function( CancelUpload value)?  cancelUpload,TResult? Function( RetryUpload value)?  retryUpload,TResult? Function( StartNewAssessmentAfterFailure value)?  startNewAssessmentAfterFailure,TResult? Function( UpdateRecordingDuration value)?  updateRecordingDuration,TResult? Function( UpdateAmplitude value)?  updateAmplitude,TResult? Function( UpdateUploadProgress value)?  updateUploadProgress,TResult? Function( CompleteUpload value)?  completeUpload,TResult? Function( AnalysisUpdated value)?  analysisUpdated,}){
 final _that = this;
 switch (_that) {
 case LoadExercise() when loadExercise != null:
@@ -162,7 +164,8 @@ return startNewAssessmentAfterFailure(_that);case UpdateRecordingDuration() when
 return updateRecordingDuration(_that);case UpdateAmplitude() when updateAmplitude != null:
 return updateAmplitude(_that);case UpdateUploadProgress() when updateUploadProgress != null:
 return updateUploadProgress(_that);case CompleteUpload() when completeUpload != null:
-return completeUpload(_that);case _:
+return completeUpload(_that);case AnalysisUpdated() when analysisUpdated != null:
+return analysisUpdated(_that);case _:
   return null;
 
 }
@@ -179,7 +182,7 @@ return completeUpload(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String exerciseId)?  loadExercise,TResult Function( String dialogueId,  String turnId)?  loadDialogueTurn,TResult Function()?  requestMicrophonePermission,TResult Function()?  openAppSettings,TResult Function()?  startRecording,TResult Function()?  stopRecording,TResult Function()?  cancelRecording,TResult Function()?  playReferenceAudio,TResult Function()?  playRecording,TResult Function()?  pausePlayback,TResult Function()?  stopAudio,TResult Function()?  playbackCompleted,TResult Function()?  discardRecording,TResult Function()?  retakeRecording,TResult Function()?  submitAssessment,TResult Function()?  cancelUpload,TResult Function()?  retryUpload,TResult Function()?  startNewAssessmentAfterFailure,TResult Function( Duration duration)?  updateRecordingDuration,TResult Function( double amplitude)?  updateAmplitude,TResult Function( int operationVersion,  double progress)?  updateUploadProgress,TResult Function( int operationVersion,  Result<AssessmentResult> result)?  completeUpload,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String exerciseId)?  loadExercise,TResult Function( String dialogueId,  String turnId)?  loadDialogueTurn,TResult Function()?  requestMicrophonePermission,TResult Function()?  openAppSettings,TResult Function()?  startRecording,TResult Function()?  stopRecording,TResult Function()?  cancelRecording,TResult Function()?  playReferenceAudio,TResult Function()?  playRecording,TResult Function()?  pausePlayback,TResult Function()?  stopAudio,TResult Function()?  playbackCompleted,TResult Function()?  discardRecording,TResult Function()?  retakeRecording,TResult Function()?  submitAssessment,TResult Function()?  cancelUpload,TResult Function()?  retryUpload,TResult Function()?  startNewAssessmentAfterFailure,TResult Function( Duration duration)?  updateRecordingDuration,TResult Function( double amplitude)?  updateAmplitude,TResult Function( int operationVersion,  double progress)?  updateUploadProgress,TResult Function( int operationVersion,  Result<AssessmentResult> result)?  completeUpload,TResult Function( AssessmentResult assessmentResult)?  analysisUpdated,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case LoadExercise() when loadExercise != null:
 return loadExercise(_that.exerciseId);case LoadDialogueTurn() when loadDialogueTurn != null:
@@ -203,7 +206,8 @@ return startNewAssessmentAfterFailure();case UpdateRecordingDuration() when upda
 return updateRecordingDuration(_that.duration);case UpdateAmplitude() when updateAmplitude != null:
 return updateAmplitude(_that.amplitude);case UpdateUploadProgress() when updateUploadProgress != null:
 return updateUploadProgress(_that.operationVersion,_that.progress);case CompleteUpload() when completeUpload != null:
-return completeUpload(_that.operationVersion,_that.result);case _:
+return completeUpload(_that.operationVersion,_that.result);case AnalysisUpdated() when analysisUpdated != null:
+return analysisUpdated(_that.assessmentResult);case _:
   return orElse();
 
 }
@@ -221,7 +225,7 @@ return completeUpload(_that.operationVersion,_that.result);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String exerciseId)  loadExercise,required TResult Function( String dialogueId,  String turnId)  loadDialogueTurn,required TResult Function()  requestMicrophonePermission,required TResult Function()  openAppSettings,required TResult Function()  startRecording,required TResult Function()  stopRecording,required TResult Function()  cancelRecording,required TResult Function()  playReferenceAudio,required TResult Function()  playRecording,required TResult Function()  pausePlayback,required TResult Function()  stopAudio,required TResult Function()  playbackCompleted,required TResult Function()  discardRecording,required TResult Function()  retakeRecording,required TResult Function()  submitAssessment,required TResult Function()  cancelUpload,required TResult Function()  retryUpload,required TResult Function()  startNewAssessmentAfterFailure,required TResult Function( Duration duration)  updateRecordingDuration,required TResult Function( double amplitude)  updateAmplitude,required TResult Function( int operationVersion,  double progress)  updateUploadProgress,required TResult Function( int operationVersion,  Result<AssessmentResult> result)  completeUpload,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String exerciseId)  loadExercise,required TResult Function( String dialogueId,  String turnId)  loadDialogueTurn,required TResult Function()  requestMicrophonePermission,required TResult Function()  openAppSettings,required TResult Function()  startRecording,required TResult Function()  stopRecording,required TResult Function()  cancelRecording,required TResult Function()  playReferenceAudio,required TResult Function()  playRecording,required TResult Function()  pausePlayback,required TResult Function()  stopAudio,required TResult Function()  playbackCompleted,required TResult Function()  discardRecording,required TResult Function()  retakeRecording,required TResult Function()  submitAssessment,required TResult Function()  cancelUpload,required TResult Function()  retryUpload,required TResult Function()  startNewAssessmentAfterFailure,required TResult Function( Duration duration)  updateRecordingDuration,required TResult Function( double amplitude)  updateAmplitude,required TResult Function( int operationVersion,  double progress)  updateUploadProgress,required TResult Function( int operationVersion,  Result<AssessmentResult> result)  completeUpload,required TResult Function( AssessmentResult assessmentResult)  analysisUpdated,}) {final _that = this;
 switch (_that) {
 case LoadExercise():
 return loadExercise(_that.exerciseId);case LoadDialogueTurn():
@@ -245,7 +249,8 @@ return startNewAssessmentAfterFailure();case UpdateRecordingDuration():
 return updateRecordingDuration(_that.duration);case UpdateAmplitude():
 return updateAmplitude(_that.amplitude);case UpdateUploadProgress():
 return updateUploadProgress(_that.operationVersion,_that.progress);case CompleteUpload():
-return completeUpload(_that.operationVersion,_that.result);}
+return completeUpload(_that.operationVersion,_that.result);case AnalysisUpdated():
+return analysisUpdated(_that.assessmentResult);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -259,7 +264,7 @@ return completeUpload(_that.operationVersion,_that.result);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String exerciseId)?  loadExercise,TResult? Function( String dialogueId,  String turnId)?  loadDialogueTurn,TResult? Function()?  requestMicrophonePermission,TResult? Function()?  openAppSettings,TResult? Function()?  startRecording,TResult? Function()?  stopRecording,TResult? Function()?  cancelRecording,TResult? Function()?  playReferenceAudio,TResult? Function()?  playRecording,TResult? Function()?  pausePlayback,TResult? Function()?  stopAudio,TResult? Function()?  playbackCompleted,TResult? Function()?  discardRecording,TResult? Function()?  retakeRecording,TResult? Function()?  submitAssessment,TResult? Function()?  cancelUpload,TResult? Function()?  retryUpload,TResult? Function()?  startNewAssessmentAfterFailure,TResult? Function( Duration duration)?  updateRecordingDuration,TResult? Function( double amplitude)?  updateAmplitude,TResult? Function( int operationVersion,  double progress)?  updateUploadProgress,TResult? Function( int operationVersion,  Result<AssessmentResult> result)?  completeUpload,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String exerciseId)?  loadExercise,TResult? Function( String dialogueId,  String turnId)?  loadDialogueTurn,TResult? Function()?  requestMicrophonePermission,TResult? Function()?  openAppSettings,TResult? Function()?  startRecording,TResult? Function()?  stopRecording,TResult? Function()?  cancelRecording,TResult? Function()?  playReferenceAudio,TResult? Function()?  playRecording,TResult? Function()?  pausePlayback,TResult? Function()?  stopAudio,TResult? Function()?  playbackCompleted,TResult? Function()?  discardRecording,TResult? Function()?  retakeRecording,TResult? Function()?  submitAssessment,TResult? Function()?  cancelUpload,TResult? Function()?  retryUpload,TResult? Function()?  startNewAssessmentAfterFailure,TResult? Function( Duration duration)?  updateRecordingDuration,TResult? Function( double amplitude)?  updateAmplitude,TResult? Function( int operationVersion,  double progress)?  updateUploadProgress,TResult? Function( int operationVersion,  Result<AssessmentResult> result)?  completeUpload,TResult? Function( AssessmentResult assessmentResult)?  analysisUpdated,}) {final _that = this;
 switch (_that) {
 case LoadExercise() when loadExercise != null:
 return loadExercise(_that.exerciseId);case LoadDialogueTurn() when loadDialogueTurn != null:
@@ -283,7 +288,8 @@ return startNewAssessmentAfterFailure();case UpdateRecordingDuration() when upda
 return updateRecordingDuration(_that.duration);case UpdateAmplitude() when updateAmplitude != null:
 return updateAmplitude(_that.amplitude);case UpdateUploadProgress() when updateUploadProgress != null:
 return updateUploadProgress(_that.operationVersion,_that.progress);case CompleteUpload() when completeUpload != null:
-return completeUpload(_that.operationVersion,_that.result);case _:
+return completeUpload(_that.operationVersion,_that.result);case AnalysisUpdated() when analysisUpdated != null:
+return analysisUpdated(_that.assessmentResult);case _:
   return null;
 
 }
@@ -1199,6 +1205,72 @@ class _$CompleteUploadCopyWithImpl<$Res>
 null == operationVersion ? _self.operationVersion : operationVersion // ignore: cast_nullable_to_non_nullable
 as int,null == result ? _self.result : result // ignore: cast_nullable_to_non_nullable
 as Result<AssessmentResult>,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class AnalysisUpdated implements PronunciationPracticeEvent {
+  const AnalysisUpdated(this.assessmentResult);
+
+
+ final  AssessmentResult assessmentResult;
+
+/// Create a copy of PronunciationPracticeEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$AnalysisUpdatedCopyWith<AnalysisUpdated> get copyWith => _$AnalysisUpdatedCopyWithImpl<AnalysisUpdated>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AnalysisUpdated&&(identical(other.assessmentResult, assessmentResult) || other.assessmentResult == assessmentResult));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,assessmentResult);
+
+@override
+String toString() {
+  return 'PronunciationPracticeEvent.analysisUpdated(assessmentResult: $assessmentResult)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $AnalysisUpdatedCopyWith<$Res> implements $PronunciationPracticeEventCopyWith<$Res> {
+  factory $AnalysisUpdatedCopyWith(AnalysisUpdated value, $Res Function(AnalysisUpdated) _then) = _$AnalysisUpdatedCopyWithImpl;
+@useResult
+$Res call({
+ AssessmentResult assessmentResult
+});
+
+
+
+
+}
+/// @nodoc
+class _$AnalysisUpdatedCopyWithImpl<$Res>
+    implements $AnalysisUpdatedCopyWith<$Res> {
+  _$AnalysisUpdatedCopyWithImpl(this._self, this._then);
+
+  final AnalysisUpdated _self;
+  final $Res Function(AnalysisUpdated) _then;
+
+/// Create a copy of PronunciationPracticeEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? assessmentResult = null,}) {
+  return _then(AnalysisUpdated(
+null == assessmentResult ? _self.assessmentResult : assessmentResult // ignore: cast_nullable_to_non_nullable
+as AssessmentResult,
   ));
 }
 

@@ -16,6 +16,7 @@ import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_at
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_summary.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_classification.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_detailed_feedback.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_dialogue.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_exercise.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_failure_details.dart';
@@ -800,7 +801,7 @@ void main() {
   );
 
   test(
-    'request in progress without attempt ID reposts with the same key',
+    'request in progress without attempt ID reposts and watches the new attempt',
     () async {
       var assessmentCalls = 0;
       assessmentRepository.handler = (_) async {
@@ -827,13 +828,115 @@ void main() {
         PronunciationPracticeStatus.assessmentSuccess,
       );
 
-      expect(attemptRepository.requestedAttemptIds, isEmpty);
+      expect(attemptRepository.requestedAttemptIds, <String>[
+        'attempt-success',
+      ]);
       expect(
         assessmentRepository.commands.map((command) => command.idempotencyKey),
         <String>['idem-1', 'idem-1'],
       );
     },
   );
+
+  test('polled phonemes replace pending sentence feedback', () async {
+    attemptRepository.handler = (_) async => Result.success(
+      PronunciationAttemptDetail(
+        attemptId: assessmentResult.attemptId,
+        targetText: assessmentResult.targetText,
+        status: PronunciationAttemptStatus.completed,
+        score: assessmentResult.score,
+        classification: assessmentResult.classification,
+        confidence: assessmentResult.confidence,
+        probabilities: assessmentResult.probabilities,
+        model: assessmentResult.model,
+        createdAt: assessmentResult.createdAt,
+        detailedFeedback: const PronunciationDetailedFeedback(
+          available: true,
+          phonemeAssessment: PronunciationPhonemeAssessment(available: true),
+          words: <PronunciationWordFeedback>[
+            PronunciationWordFeedback(
+              index: 0,
+              text: 'Hello',
+              phonemes: <PronunciationPhonemeFeedback>[
+                PronunciationPhonemeFeedback(index: 0, symbol: 'HH'),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    final bloc = buildBloc();
+    addTearDown(bloc.close);
+    await recordAudio(bloc);
+    final detailedResult = bloc.stream.firstWhere(
+      (state) =>
+          state
+              .assessmentResult
+              ?.detailedFeedback
+              ?.phonemeAssessment
+              ?.available ==
+          true,
+    );
+
+    bloc.add(const SubmitAssessment());
+    await detailedResult;
+
+    expect(attemptRepository.requestedAttemptIds, <String>[
+      assessmentResult.attemptId,
+    ]);
+    expect(
+      bloc
+          .state
+          .assessmentResult
+          ?.detailedFeedback
+          ?.words
+          .single
+          .phonemes
+          .single
+          .symbol,
+      'HH',
+    );
+  });
+
+  test('terminal content mismatch stops after one detail poll', () async {
+    attemptRepository.handler = (_) async => Result.success(
+      PronunciationAttemptDetail(
+        attemptId: assessmentResult.attemptId,
+        targetText: assessmentResult.targetText,
+        status: PronunciationAttemptStatus.completed,
+        score: assessmentResult.score,
+        classification: assessmentResult.classification,
+        confidence: assessmentResult.confidence,
+        probabilities: assessmentResult.probabilities,
+        model: assessmentResult.model,
+        createdAt: assessmentResult.createdAt,
+        detailedFeedback: const PronunciationDetailedFeedback(
+          available: false,
+          phonemeAssessment: PronunciationPhonemeAssessment(
+            available: false,
+            reason: 'CONTENT_MISMATCH',
+          ),
+        ),
+      ),
+    );
+    final bloc = buildBloc();
+    addTearDown(bloc.close);
+    await recordAudio(bloc);
+    final mismatch = bloc.stream.firstWhere(
+      (state) =>
+          state.assessmentResult?.detailedFeedback?.phonemeAssessment?.reason ==
+          'CONTENT_MISMATCH',
+    );
+
+    bloc.add(const SubmitAssessment());
+    await mismatch;
+    await Future<void>.delayed(Duration.zero);
+
+    expect(attemptRepository.requestedAttemptIds, <String>[
+      assessmentResult.attemptId,
+    ]);
+    expect(bloc.state.assessmentResult?.detailedFeedback?.words, isEmpty);
+  });
 
   test('close cancels an active recording and stops playback', () async {
     final bloc = buildBloc();

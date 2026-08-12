@@ -60,6 +60,23 @@ void main() {
       expect(find.text('W: Correct (85)'), findsOneWidget);
     },
   );
+
+  testWidgets('renders terminal content mismatch reason without phonemes', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      PronunciationWidgetTestApp(
+        child: Scaffold(
+          body: SingleChildScrollView(
+            child: AssessmentResultCard(result: contentMismatchResult),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('CONTENT_MISMATCH'), findsOneWidget);
+    expect(find.byType(PhonemeFeedbackChip), findsNothing);
+  });
 }
 
 final richResult = AssessmentResult(
@@ -164,5 +181,26 @@ final demoResult = AssessmentResult(
         ],
       ),
     ],
+  ),
+);
+
+final contentMismatchResult = AssessmentResult(
+  attemptId: 'attempt-content-mismatch',
+  targetText: 'Hello world',
+  scoreValid: false,
+  scoreStatus: PronunciationScoreStatus.rejectedContentMismatch,
+  model: const AssessmentModel(
+    name: 'phoneme-only-demo-fallback',
+    version: 'phoneme-only-mfa-logistic-v1',
+    dataFreezeVersion: 'phoneme-data-freeze-v1',
+    scoreMappingVersion: 'phoneme-aggregate-demo-v1',
+  ),
+  createdAt: DateTime.utc(2026, 7, 31),
+  detailedFeedback: const PronunciationDetailedFeedback(
+    available: false,
+    phonemeAssessment: PronunciationPhonemeAssessment(
+      available: false,
+      reason: 'CONTENT_MISMATCH',
+    ),
   ),
 );

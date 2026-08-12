@@ -13,6 +13,7 @@ import 'package:nexlingo/features/pronunciation/domain/entities/microphone_permi
 import 'package:nexlingo/features/pronunciation/domain/entities/playback_state.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_detail.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_status.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_content_match.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_failure_details.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_practice_target.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_submission_session.dart';
@@ -23,6 +24,7 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciatio
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_attempt_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_dialogue_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_exercise_repository.dart';
+import 'package:nexlingo/features/pronunciation/domain/services/pronunciation_attempt_analysis_coordinator.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_practice_event.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_practice_state.dart';
 
@@ -38,12 +40,18 @@ final class PronunciationPracticeBloc
     required PronunciationDialogueRepository dialogueRepository,
     required PermissionRepository permissionRepository,
     required ClientIdStore clientIdStore,
+    @ignoreParam PronunciationAttemptAnalysisCoordinator? analysisCoordinator,
     @ignoreParam String Function()? idempotencyKeyFactory,
     @ignoreParam String Function()? requestIdFactory,
   }) : _exerciseRepository = exerciseRepository,
        _recordingRepository = recordingRepository,
        _playbackRepository = playbackRepository,
        _assessmentRepository = assessmentRepository,
+       _attemptAnalysisCoordinator =
+           analysisCoordinator ??
+           PronunciationAttemptAnalysisCoordinator(
+             repository: attemptRepository,
+           ),
        _attemptRepository = attemptRepository,
        _dialogueRepository = dialogueRepository,
        _permissionRepository = permissionRepository,
@@ -69,6 +77,7 @@ final class PronunciationPracticeBloc
   final AudioRecordingRepository _recordingRepository;
   final AudioPlaybackRepository _playbackRepository;
   final PronunciationAssessmentRepository _assessmentRepository;
+  final PronunciationAttemptAnalysisCoordinator _attemptAnalysisCoordinator;
   final PronunciationAttemptRepository _attemptRepository;
   final PronunciationDialogueRepository _dialogueRepository;
   final PermissionRepository _permissionRepository;
@@ -79,6 +88,7 @@ final class PronunciationPracticeBloc
   StreamSubscription<Duration>? _recordingDurationSubscription;
   StreamSubscription<double>? _amplitudeSubscription;
   StreamSubscription<PlaybackState>? _playbackStateSubscription;
+  StreamSubscription<Result<AssessmentResult>>? _attemptAnalysisSubscription;
   CancelToken? _activeUploadCancelToken;
   Completer<void>? _recordingStartCompletion;
   int _operationVersion = 0;
@@ -89,6 +99,11 @@ final class PronunciationPracticeBloc
     PronunciationPracticeEvent event,
     Emitter<PronunciationPracticeState> emit,
   ) async {
+    if (event case AnalysisUpdated(:final assessmentResult)) {
+      _onAnalysisUpdated(assessmentResult, emit);
+      return;
+    }
+
     if (event case CompleteUpload(:final operationVersion, :final result)) {
       await _onCompleteUpload(operationVersion, result, emit);
       return;
@@ -166,6 +181,7 @@ final class PronunciationPracticeBloc
     Emitter<PronunciationPracticeState> emit,
   ) async {
     _cancelActiveUpload();
+    await _cancelAttemptAnalysis();
     final recordedAudio = state.recordedAudio;
     if (recordedAudio != null) {
       await _recordingRepository.deleteRecording(recordedAudio.filePath);
@@ -210,6 +226,7 @@ final class PronunciationPracticeBloc
     Emitter<PronunciationPracticeState> emit,
   ) async {
     _cancelActiveUpload();
+    await _cancelAttemptAnalysis();
     final recordedAudio = state.recordedAudio;
     if (recordedAudio != null) {
       await _recordingRepository.deleteRecording(recordedAudio.filePath);
@@ -865,6 +882,7 @@ final class PronunciationPracticeBloc
     if (target == null) {
       return;
     }
+    unawaited(_cancelAttemptAnalysis());
     final cancelToken = CancelToken();
     final operationVersion = ++_operationVersion;
     _activeUploadCancelToken = cancelToken;
@@ -888,6 +906,61 @@ final class PronunciationPracticeBloc
         operationVersion: operationVersion,
       ),
     );
+  }
+
+  void _watchAttemptAnalysis(AssessmentResult assessmentResult) {
+    unawaited(_cancelAttemptAnalysis());
+    late final StreamSubscription<Result<AssessmentResult>> subscription;
+    subscription = _attemptAnalysisCoordinator
+        .watch(assessmentResult)
+        .listen(
+          (result) {
+            final update = result.dataOrNull;
+            if (update != null && !isClosed) {
+              add(AnalysisUpdated(update));
+            }
+          },
+          onDone: () {
+            if (identical(_attemptAnalysisSubscription, subscription)) {
+              _attemptAnalysisSubscription = null;
+            }
+          },
+        );
+    _attemptAnalysisSubscription = subscription;
+  }
+
+  void _onAnalysisUpdated(
+    AssessmentResult update,
+    Emitter<PronunciationPracticeState> emit,
+  ) {
+    final current = state.assessmentResult;
+    if (current == null || current.attemptId != update.attemptId) {
+      return;
+    }
+    if (_hasRealPhonemeEvidence(current) && !_hasRealPhonemeEvidence(update)) {
+      return;
+    }
+    emit(state.copyWith(assessmentResult: update));
+  }
+
+  bool _needsAttemptAnalysis(AssessmentResult assessmentResult) {
+    if (assessmentResult.scoreStatus ==
+            PronunciationScoreStatus.rejectedContentMismatch ||
+        assessmentResult.contentMatch?.status ==
+            ContentMatchStatus.mismatched ||
+        assessmentResult.detailedFeedback?.phonemeAssessment?.reason
+                ?.trim()
+                .toUpperCase() ==
+            'CONTENT_MISMATCH') {
+      return false;
+    }
+    return !_hasRealPhonemeEvidence(assessmentResult);
+  }
+
+  bool _hasRealPhonemeEvidence(AssessmentResult assessmentResult) {
+    final detailedFeedback = assessmentResult.detailedFeedback;
+    return detailedFeedback?.phonemeAssessment?.available == true &&
+        detailedFeedback!.words.any((word) => word.phonemes.isNotEmpty);
   }
 
   Future<void> _performUpload({
@@ -1001,6 +1074,11 @@ final class PronunciationPracticeBloc
         clearFailureDetails: true,
       ),
     );
+    if (operationVersion != null &&
+        state.practiceTarget?.isDialogueTurn != true &&
+        _needsAttemptAnalysis(assessmentResult)) {
+      _watchAttemptAnalysis(assessmentResult);
+    }
   }
 
   void _emitSubmissionFailure(
@@ -1084,6 +1162,12 @@ final class PronunciationPracticeBloc
     _operationVersion++;
   }
 
+  Future<void> _cancelAttemptAnalysis() async {
+    final subscription = _attemptAnalysisSubscription;
+    _attemptAnalysisSubscription = null;
+    await subscription?.cancel();
+  }
+
   @override
   Future<void> close() async {
     _isClosing = true;
@@ -1092,6 +1176,7 @@ final class PronunciationPracticeBloc
       await _runCleanup(_recordingRepository.cancelRecording);
     }
     _cancelActiveUpload();
+    await _cancelAttemptAnalysis();
     await _cancelRecordingSubscriptions();
     await _playbackStateSubscription?.cancel();
     _playbackStateSubscription = null;

@@ -68,4 +68,8 @@ sealed class PronunciationPracticeEvent with _$PronunciationPracticeEvent {
     int operationVersion,
     Result<AssessmentResult> result,
   ) = CompleteUpload;
+
+  const factory PronunciationPracticeEvent.analysisUpdated(
+    AssessmentResult assessmentResult,
+  ) = AnalysisUpdated;
 }

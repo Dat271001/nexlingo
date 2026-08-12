@@ -173,6 +173,9 @@ PronunciationDetailedFeedback? _detailedFeedbackForRendering(
       feedback.words.any((word) => word.phonemes.isNotEmpty)) {
     return feedback;
   }
+  if (feedback.phonemeAssessment?.reason?.trim().isNotEmpty == true) {
+    return feedback;
+  }
   return null;
 }
 
