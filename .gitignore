@@ -43,3 +43,13 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+/android/key.properties
+*.jks
+*.keystore
+
+# FVM Version Cache
+.fvm/
+.codegraph/
+.superpowers/
+untranslated_messages.txt
+artifacts/ui-review/

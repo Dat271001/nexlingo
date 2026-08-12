@@ -1,0 +1,734 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Vietnamese (`vi`).
+class AppLocalizationsVi extends AppLocalizations {
+  AppLocalizationsVi([String locale = 'vi']) : super(locale);
+
+  @override
+  String get appName => 'Nexlingo';
+
+  @override
+  String get splashTitle => 'Đang chuẩn bị không gian học tập';
+
+  @override
+  String get onboardingSkip => 'Bỏ qua';
+
+  @override
+  String get onboardingNext => 'Tiếp';
+
+  @override
+  String get onboardingGetStarted => 'Bắt đầu';
+
+  @override
+  String get onboardingPage1Title => 'Học tiếng Anh theo cách của bạn';
+
+  @override
+  String get onboardingPage1Description =>
+      'Xây dựng lộ trình học phù hợp với mục tiêu, trình độ và lịch học hằng ngày.';
+
+  @override
+  String get onboardingPage2Title => 'Luyện tập mỗi ngày';
+
+  @override
+  String get onboardingPage2Description =>
+      'Cải thiện nói, phát âm, từ vựng và giao tiếp qua các bài luyện tập thực tế.';
+
+  @override
+  String get onboardingPage3Title => 'Theo dõi tiến độ';
+
+  @override
+  String get onboardingPage3Description =>
+      'Theo dõi tiến độ, duy trì chuỗi học và nhận gợi ý cá nhân hóa.';
+
+  @override
+  String get loginTitle => 'Chào mừng trở lại';
+
+  @override
+  String get loginSubtitle => 'Tiếp tục lộ trình học tiếng Anh của bạn.';
+
+  @override
+  String get loginHeaderTitle => 'Xin chào!';
+
+  @override
+  String get loginHeaderSubtitle =>
+      'Chào mừng bạn quay lại với hành trình học tập.';
+
+  @override
+  String get loginFormDescription => 'Tiếp tục lộ trình học tiếng Anh của bạn.';
+
+  @override
+  String get registerHeaderTitle => 'Bắt đầu học hôm nay';
+
+  @override
+  String get registerHeaderSubtitle =>
+      'Xây dựng kỹ năng tiếng Anh từng bài một.';
+
+  @override
+  String get registerFormDescription =>
+      'Tạo hồ sơ bảo mật và tiếp tục xác minh email.';
+
+  @override
+  String get showPassword => 'Hiện mật khẩu';
+
+  @override
+  String get hidePassword => 'Ẩn mật khẩu';
+
+  @override
+  String get dontHaveAccountPrompt => 'Chưa có tài khoản?';
+
+  @override
+  String get alreadyHaveAccountPrompt => 'Đã có tài khoản?';
+
+  @override
+  String get emailLabel => 'Email';
+
+  @override
+  String get passwordLabel => 'Mật khẩu';
+
+  @override
+  String get fullNameLabel => 'Họ và tên';
+
+  @override
+  String get confirmPasswordLabel => 'Xác nhận mật khẩu';
+
+  @override
+  String get otpLabel => 'Mã xác minh';
+
+  @override
+  String get rememberMeLabel => 'Ghi nhớ đăng nhập';
+
+  @override
+  String get loginButton => 'Đăng nhập';
+
+  @override
+  String get registerButton => 'Tạo tài khoản';
+
+  @override
+  String get verifyOtpButton => 'Xác minh mã';
+
+  @override
+  String get resendOtpButton => 'Gửi lại mã';
+
+  @override
+  String get forgotPassword => 'Quên mật khẩu?';
+
+  @override
+  String get createAccountPrompt => 'Tạo tài khoản';
+
+  @override
+  String get haveAccountPrompt => 'Đã có tài khoản?';
+
+  @override
+  String get termsLabel => 'Tôi đồng ý với điều khoản';
+
+  @override
+  String get invalidEmail => 'Nhập địa chỉ email hợp lệ.';
+
+  @override
+  String get invalidPassword => 'Dùng ít nhất 8 ký tự gồm chữ và số.';
+
+  @override
+  String get requiredField => 'Trường này là bắt buộc.';
+
+  @override
+  String get passwordMismatch => 'Mật khẩu không khớp.';
+
+  @override
+  String get termsRequired => 'Chấp nhận điều khoản để tiếp tục.';
+
+  @override
+  String get loginFailed => 'Không thể đăng nhập với thông tin này.';
+
+  @override
+  String get registerTitle => 'Tạo tài khoản';
+
+  @override
+  String get registerSubtitle =>
+      'Bắt đầu với hồ sơ bảo mật và sẵn sàng kiểm tra đầu vào.';
+
+  @override
+  String get otpTitle => 'Xác minh email';
+
+  @override
+  String get otpSubtitle => 'Nhập mã 6 chữ số đã gửi tới email của bạn.';
+
+  @override
+  String get homeTab => 'Trang chủ';
+
+  @override
+  String get learningTab => 'Học tập';
+
+  @override
+  String get practiceTab => 'Luyện tập';
+
+  @override
+  String get profileTab => 'Hồ sơ';
+
+  @override
+  String get settingsTab => 'Cài đặt';
+
+  @override
+  String get homeTitle => 'Hôm nay';
+
+  @override
+  String get learningTitle => 'Lộ trình học';
+
+  @override
+  String get practiceTitle => 'Luyện tập';
+
+  @override
+  String get profileTitle => 'Hồ sơ';
+
+  @override
+  String get settingsTitle => 'Cài đặt';
+
+  @override
+  String get logoutButton => 'Đăng xuất';
+
+  @override
+  String get themeTitle => 'Giao diện';
+
+  @override
+  String get themeSystem => 'Hệ thống';
+
+  @override
+  String get themeLight => 'Sáng';
+
+  @override
+  String get themeDark => 'Tối';
+
+  @override
+  String get languageTitle => 'Ngôn ngữ';
+
+  @override
+  String get languageSystem => 'Hệ thống';
+
+  @override
+  String get languageEnglish => 'Tiếng Anh';
+
+  @override
+  String get languageVietnamese => 'Tiếng Việt';
+
+  @override
+  String get comingSoon =>
+      'Khung module production cho vòng phát triển tiếp theo.';
+
+  @override
+  String get sessionExpired =>
+      'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
+
+  @override
+  String get notFoundTitle => 'Không tìm thấy trang';
+
+  @override
+  String get notFoundMessage => 'Trang bạn yêu cầu không tồn tại.';
+
+  @override
+  String get pronunciationTitle => 'Phát âm';
+
+  @override
+  String get pronunciationPractice => 'Luyện phát âm';
+
+  @override
+  String get pronunciationExercises => 'Bài tập phát âm';
+
+  @override
+  String get pronunciationExerciseListSubtitle => 'Chọn một câu để luyện tập';
+
+  @override
+  String get pronunciationExerciseIntroTitle => 'Luyện phát âm của bạn';
+
+  @override
+  String get pronunciationExerciseIntroMessage =>
+      'Chọn một câu, ghi âm giọng nói và nhận phản hồi chi tiết.';
+
+  @override
+  String get pronunciationExerciseEmptyTitle => 'Không có bài luyện phát âm';
+
+  @override
+  String get pronunciationExerciseEmptyMessage =>
+      'Các câu luyện mới sẽ sớm được cập nhật.';
+
+  @override
+  String get pronunciationExerciseErrorTitle => 'Không thể tải bài luyện';
+
+  @override
+  String get pronunciationExerciseErrorMessage =>
+      'Vui lòng kiểm tra kết nối và thử lại.';
+
+  @override
+  String get selectExercise => 'Chọn bài tập để luyện';
+
+  @override
+  String get exerciseFilterDifficulty => 'Lọc theo độ khó';
+
+  @override
+  String get exerciseDifficultyAll => 'Tất cả';
+
+  @override
+  String get exerciseDifficultyBeginner => 'Cơ bản';
+
+  @override
+  String get exerciseDifficultyIntermediate => 'Trung bình';
+
+  @override
+  String get exerciseDifficultyAdvanced => 'Nâng cao';
+
+  @override
+  String get targetSentence => 'Câu mục tiêu';
+
+  @override
+  String get translation => 'Bản dịch';
+
+  @override
+  String get listenToReference => 'Nghe mẫu';
+
+  @override
+  String get playReference => 'Phát âm thanh mẫu';
+
+  @override
+  String get stopAudio => 'Dừng âm thanh';
+
+  @override
+  String get startRecording => 'Bắt đầu ghi âm';
+
+  @override
+  String get stopRecording => 'Dừng ghi âm';
+
+  @override
+  String get recording => 'Đang ghi âm';
+
+  @override
+  String get recordingDuration => 'Thời lượng';
+
+  @override
+  String get reRecord => 'Ghi lại';
+
+  @override
+  String get playRecording => 'Nghe bản ghi';
+
+  @override
+  String get discardRecording => 'Xóa bản ghi';
+
+  @override
+  String get submitAssessment => 'Gửi đánh giá';
+
+  @override
+  String get uploading => 'Đang tải lên';
+
+  @override
+  String get uploadProgress => 'Tiến trình tải lên';
+
+  @override
+  String get assessmentResultTitle => 'Kết quả đánh giá';
+
+  @override
+  String get pronunciationScore => 'Điểm phát âm';
+
+  @override
+  String get classificationWrong => 'Cần luyện tập';
+
+  @override
+  String get classificationNearlyCorrect => 'Gần đúng';
+
+  @override
+  String get classificationCorrect => 'Xuất sắc';
+
+  @override
+  String get confidence => 'Độ tin cậy';
+
+  @override
+  String get retryExercise => 'Thử lại';
+
+  @override
+  String get continueToNext => 'Tiếp tục';
+
+  @override
+  String get microphonePermissionRequired => 'Cần quyền truy cập micrô';
+
+  @override
+  String get microphonePermissionExplanation =>
+      'Để luyện phát âm, chúng tôi cần quyền truy cập micrô để ghi âm giọng nói của bạn.';
+
+  @override
+  String get requestPermission => 'Cấp quyền';
+
+  @override
+  String get microphonePermissionDenied => 'Quyền micrô bị từ chối';
+
+  @override
+  String get microphonePermissionDeniedExplanation =>
+      'Bạn đã từ chối quyền micrô. Vui lòng cấp quyền để tiếp tục luyện tập.';
+
+  @override
+  String get tryAgain => 'Thử lại';
+
+  @override
+  String get microphonePermissionPermanentlyDenied => 'Không có quyền micrô';
+
+  @override
+  String get microphonePermissionPermanentlyDeniedExplanation =>
+      'Quyền micrô đã bị từ chối vĩnh viễn. Vui lòng bật trong cài đặt thiết bị.';
+
+  @override
+  String get openSettings => 'Mở cài đặt';
+
+  @override
+  String get modelNotReadyTitle => 'Dịch vụ đang chuẩn bị';
+
+  @override
+  String get modelNotReadyMessage =>
+      'Dịch vụ đánh giá phát âm đang được chuẩn bị. Vui lòng thử lại sau giây lát.';
+
+  @override
+  String get retryUpload => 'Thử tải lại';
+
+  @override
+  String get errorRecordingFailed => 'Ghi âm thất bại. Vui lòng thử lại.';
+
+  @override
+  String get errorPlaybackFailed => 'Phát lại thất bại. Vui lòng thử lại.';
+
+  @override
+  String get errorNetworkConnection =>
+      'Không có kết nối internet. Vui lòng kiểm tra mạng.';
+
+  @override
+  String get errorTimeout => 'Hết thời gian chờ. Vui lòng thử lại.';
+
+  @override
+  String get errorValidation =>
+      'Dữ liệu không hợp lệ. Vui lòng kiểm tra bản ghi.';
+
+  @override
+  String get errorPayloadTooLarge => 'Bản ghi quá dài. Vui lòng ghi ngắn hơn.';
+
+  @override
+  String get errorUnsupportedFormat =>
+      'Định dạng âm thanh không được hỗ trợ. Vui lòng thử lại.';
+
+  @override
+  String get errorServerError => 'Lỗi máy chủ. Vui lòng thử lại sau.';
+
+  @override
+  String get errorUnexpected =>
+      'Đã xảy ra lỗi không mong đợi. Vui lòng thử lại.';
+
+  @override
+  String get noExercisesAvailable => 'Không có bài tập';
+
+  @override
+  String get loadingExercises => 'Đang tải bài tập';
+
+  @override
+  String get loadingExercise => 'Đang tải bài tập';
+
+  @override
+  String get assessmentHistory => 'Lịch sử đánh giá';
+
+  @override
+  String get viewHistory => 'Xem lịch sử';
+
+  @override
+  String get attemptDetail => 'Chi tiết lượt đánh giá';
+
+  @override
+  String get attemptId => 'Mã lượt đánh giá';
+
+  @override
+  String get modelVersion => 'Phiên bản mô hình';
+
+  @override
+  String get modelName => 'Tên mô hình';
+
+  @override
+  String get dataFreezeVersion => 'Phiên bản dữ liệu';
+
+  @override
+  String get scoreMappingVersion => 'Phiên bản quy đổi điểm';
+
+  @override
+  String get probabilityWrong => 'Xác suất sai';
+
+  @override
+  String get probabilityNearlyCorrect => 'Xác suất gần đúng';
+
+  @override
+  String get probabilityCorrect => 'Xác suất đúng';
+
+  @override
+  String get cancelUpload => 'Hủy tải lên';
+
+  @override
+  String get uploadCancelled => 'Đã hủy tải lên';
+
+  @override
+  String get servicePreparing => 'Dịch vụ đang chuẩn bị';
+
+  @override
+  String get requestInProgress => 'Đánh giá đang xử lý';
+
+  @override
+  String get recoverableAssessmentError => 'Bản ghi của bạn đã được giữ lại.';
+
+  @override
+  String get retrySameRecording => 'Thử lại bản ghi này';
+
+  @override
+  String get startNewAssessment => 'Bắt đầu đánh giá mới';
+
+  @override
+  String get assessmentUnavailable => 'Dịch vụ đánh giá không khả dụng';
+
+  @override
+  String get attemptNotFound => 'Không tìm thấy lượt đánh giá.';
+
+  @override
+  String get historyEmptyTitle => 'Chưa có lịch sử đánh giá';
+
+  @override
+  String get historyEmptyMessage =>
+      'Các lượt đánh giá hoàn tất trong môi trường cục bộ này sẽ xuất hiện tại đây.';
+
+  @override
+  String get historyOverviewSubtitle =>
+      'Xem lại các lượt luyện phát âm gần đây và mở chi tiết.';
+
+  @override
+  String get historyTotalAttempts => 'Tổng lượt';
+
+  @override
+  String get historyAverageScore => 'Điểm trung bình';
+
+  @override
+  String get historyLatestAttempt => 'Lần gần nhất';
+
+  @override
+  String get historyLoadMore => 'Tải thêm lịch sử';
+
+  @override
+  String historyPageIndicator(int page, int totalPages) {
+    return 'Trang $page/$totalPages';
+  }
+
+  @override
+  String get statusCompleted => 'Hoàn tất';
+
+  @override
+  String get statusFailed => 'Thất bại';
+
+  @override
+  String get statusProcessing => 'Đang xử lý';
+
+  @override
+  String get statusUnknown => 'Trạng thái không xác định';
+
+  @override
+  String get failureCode => 'Mã lỗi';
+
+  @override
+  String get failureMessage => 'Thông báo lỗi';
+
+  @override
+  String get retryable => 'Có thể thử lại';
+
+  @override
+  String get completedAt => 'Hoàn tất lúc';
+
+  @override
+  String get pronunciationDetailedFeedbackTitle => 'Chi tiết phát âm';
+
+  @override
+  String get pronunciationCorrect => 'Đúng';
+
+  @override
+  String get pronunciationNearlyCorrect => 'Gần đúng';
+
+  @override
+  String get pronunciationWrong => 'Sai';
+
+  @override
+  String get pronunciationUnassessed => 'Chưa đánh giá';
+
+  @override
+  String get pronunciationStatusHelpTitle => 'Chú giải màu';
+
+  @override
+  String get pronunciationStatusHelpTooltip => 'Giải thích màu phát âm';
+
+  @override
+  String get pronunciationStatusHelpMessage =>
+      'Màu sắc được lấy từ kết quả đánh giá do máy chủ trả về.';
+
+  @override
+  String get pronunciationDetailedUnavailable =>
+      'Không thể phân tích chi tiết lần ghi âm này.';
+
+  @override
+  String get pronunciationOverallStillAvailable =>
+      'Điểm tổng thể vẫn được giữ lại.';
+
+  @override
+  String get pronunciationWordScore => 'Điểm từ';
+
+  @override
+  String get pronunciationWordStatus => 'Trạng thái từ';
+
+  @override
+  String get pronunciationAlignmentConfidence => 'Độ tin cậy căn chỉnh';
+
+  @override
+  String get pronunciationTechnicalDetails => 'Chi tiết kỹ thuật';
+
+  @override
+  String get pronunciationDetailedAvailable => 'Có phân tích chi tiết';
+
+  @override
+  String get pronunciationDetailedNotAvailable => 'Chưa có phân tích chi tiết';
+
+  @override
+  String get pronunciationPhonemeDetails => 'Chi tiết âm vị';
+
+  @override
+  String get pronunciationOverallResult => 'Kết quả tổng thể';
+
+  @override
+  String get contentMatched => 'Đã đọc đúng nội dung';
+
+  @override
+  String get contentPartiallyMatched => 'Nội dung chưa đầy đủ';
+
+  @override
+  String get contentMismatched => 'Đọc sai câu mục tiêu';
+
+  @override
+  String get contentUnverifiable => 'Không thể xác minh nội dung';
+
+  @override
+  String get contentPartialWarning =>
+      'Bạn chưa đọc đầy đủ câu mục tiêu. Một số phần đã được chấm, nhưng điểm đã bị giới hạn.';
+
+  @override
+  String get contentMismatchWarning =>
+      'Bạn đã đọc sai câu mục tiêu. Hãy đọc lại đúng câu được hiển thị.';
+
+  @override
+  String get contentUnverifiableWarning =>
+      'Không thể nhận diện rõ nội dung bản ghi. Hãy ghi âm lại trong môi trường yên tĩnh.';
+
+  @override
+  String get recognizedSentence => 'Hệ thống nhận diện';
+
+  @override
+  String get scoreStatusLabel => 'Trạng thái điểm';
+
+  @override
+  String get rawPronunciationScore => 'Điểm phát âm gốc';
+
+  @override
+  String get finalScore => 'Điểm cuối';
+
+  @override
+  String get scoreValid => 'Điểm hợp lệ';
+
+  @override
+  String get contentMatchVersion => 'Phiên bản xác minh nội dung';
+
+  @override
+  String get asrConfidence => 'Độ tin cậy ASR';
+
+  @override
+  String get wordErrorRate => 'Tỷ lệ lỗi từ';
+
+  @override
+  String get targetWordCoverage => 'Độ phủ câu mục tiêu';
+
+  @override
+  String get missingWords => 'Từ bỏ sót';
+
+  @override
+  String get substitutedWords => 'Từ thay thế';
+
+  @override
+  String get extraWords => 'Từ đọc thêm';
+
+  @override
+  String get detailedFeedbackVersion => 'Phiên bản phân tích chi tiết';
+
+  @override
+  String get detailedStatusThresholdVersion => 'Phiên bản ngưỡng chi tiết';
+
+  @override
+  String get alignmentStatus => 'Trạng thái căn chỉnh';
+
+  @override
+  String get alignmentModelName => 'Mô hình căn chỉnh';
+
+  @override
+  String get alignmentModelVersion => 'Phiên bản mô hình căn chỉnh';
+
+  @override
+  String get createdAt => 'Tạo lúc';
+
+  @override
+  String get audioQualityStatusLabel => 'Chất lượng âm thanh';
+
+  @override
+  String get audioQualityVersion => 'Phiên bản kiểm tra âm thanh';
+
+  @override
+  String get audioQualityValidSpeech => 'Giọng nói hợp lệ';
+
+  @override
+  String get audioQualityTooShort => 'Bản ghi quá ngắn';
+
+  @override
+  String get audioQualitySilence => 'Im lặng';
+
+  @override
+  String get audioQualityLowVolume => 'Âm lượng thấp';
+
+  @override
+  String get audioQualityInsufficientSpeech => 'Không đủ giọng nói';
+
+  @override
+  String get audioQualityInvalidAudio => 'Âm thanh không hợp lệ';
+
+  @override
+  String get audioQualityRetryMessage =>
+      'Không phát hiện giọng nói rõ ràng trong bản ghi. Vui lòng ghi âm lại trong môi trường yên tĩnh.';
+
+  @override
+  String get audioQualityTooShortMessage =>
+      'Bản ghi quá ngắn để đánh giá. Vui lòng đọc đầy đủ câu.';
+
+  @override
+  String get audioQualityLowVolumeMessage =>
+      'Âm lượng bản ghi quá thấp. Vui lòng đưa mic gần hơn và thử lại.';
+
+  @override
+  String get audioQualityInvalidAudioMessage =>
+      'Không thể đọc bản ghi. Vui lòng ghi âm lại.';
+
+  @override
+  String get audioDuration => 'Thời lượng âm thanh';
+
+  @override
+  String get audioPeakAmplitude => 'Đỉnh biên độ';
+
+  @override
+  String get audioRmsEnergy => 'Năng lượng RMS';
+
+  @override
+  String get audioNonSilentFrameRatio => 'Khung không im lặng';
+
+  @override
+  String get audioDetectedSpeechRatio => 'Tỷ lệ giọng nói';
+
+  @override
+  String get audioSpeechDetected => 'Phát hiện giọng nói';
+}

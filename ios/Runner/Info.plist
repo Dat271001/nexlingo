@@ -66,5 +66,7 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Nexlingo needs access to your microphone to record your pronunciation for assessment and feedback.</string>
 </dict>
 </plist>

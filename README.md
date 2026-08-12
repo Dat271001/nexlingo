@@ -1,17 +1,157 @@
-# nexlingo
+# Nexlingo
 
-A new Flutter project.
+Production-oriented Flutter foundation for a scalable English-learning app.
 
-## Getting Started
+## Stack
 
-This project is a starting point for a Flutter application.
+- Flutter 3.44.2 through FVM (`.fvm/flutter_sdk/bin/flutter.bat`)
+- `flutter_bloc` and `bloc_concurrency`
+- Feature-first clean architecture
+- `go_router` with protected shell navigation
+- `dio`, `retrofit`, token interceptors, and single-flight refresh primitives
+- `get_it` and `injectable` generated registration
+- `flutter_secure_storage` for tokens
+- `shared_preferences` for locale and theme
+- Flutter `gen_l10n` with English and Vietnamese
 
-A few resources to get you started if this is your first Flutter project:
+## Architecture
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+Code is split by app-level concerns, core primitives, design system, and features:
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```text
+lib/
+  app/                 bootstrap composition, DI, router
+  core/                config, error, auth, network, storage, l10n, theme, responsive
+  design_system/       tokens and reusable UI foundations
+  shared/              cross-feature widgets, extensions, validators, models, constants
+  features/            feature-first presentation/domain/data
+  l10n/                ARB files and generated localizations
+```
+
+Dependency direction inside features:
+
+```text
+Presentation -> Domain <- Data
+```
+
+Domain does not import Flutter widgets, Dio, Retrofit, JSON, or storage packages. Presentation uses BLoCs/use cases; it does not call Dio or secure storage directly. Data maps DTOs to domain entities and converts technical failures into `Result<T>`.
+
+## Run
+
+```powershell
+.\.fvm\flutter_sdk\bin\flutter.bat pub get
+.\.fvm\flutter_sdk\bin\dart.bat run build_runner build
+.\.fvm\flutter_sdk\bin\flutter.bat run --flavor development -t lib/main_development.dart
+```
+
+Other entrypoints:
+
+```powershell
+.\.fvm\flutter_sdk\bin\flutter.bat run --flavor staging -t lib/main_staging.dart
+.\.fvm\flutter_sdk\bin\flutter.bat run --flavor production -t lib/main_production.dart
+```
+
+## Demo Auth
+
+The current app is runnable without a backend. Demo credentials:
+
+- Email: `demo@nexlingo.app`
+- Password: `English1`
+- OTP: `123456`
+
+The data layer still exposes a Retrofit `AuthenticationApi` contract so the demo data source can be replaced by HTTP without changing presentation or domain code.
+
+## Android Flavors
+
+Android flavors are configured in `android/app/build.gradle.kts`:
+
+- `development`: application ID `app.nexlingo.dev`, app name `Nexlingo Dev`
+- `staging`: application ID `app.nexlingo.staging`, app name `Nexlingo Staging`
+- `production`: application ID `app.nexlingo`, app name `Nexlingo`
+
+Release signing reads `android/key.properties`, which is gitignored. Use `android/key.properties.example` as the local/CI template and store actual passwords in secrets.
+
+## Token Refresh
+
+`TokenRefreshCoordinator` guarantees concurrent refresh attempts share one refresh future. `TokenRefreshInterceptor` retries each original 401 request once, marks retries with `RequestExtraKeys.hasBeenRetried`, skips public/refresh requests, clears tokens on refresh failure, and emits session expiration once.
+
+Sensitive values are never logged by the logging interceptor.
+
+## Responsive Layout
+
+Use `LayoutBuilder`, constraints, `SafeArea`, `Flexible`, `Expanded`, `Wrap`, and constrained content widths. Breakpoints:
+
+- Compact: `< 600`
+- Medium: `>= 600 && < 840`
+- Expanded: `>= 840`
+
+The auth UI uses a single-column compact form and a constrained two-column tablet layout. `flutter_screenutil` is not used in this iteration.
+
+## Typography and Colors
+
+Design tokens live under `lib/design_system/foundations/`:
+
+- `AppColors`: primitive brand, neutral, success, warning, info, and error colors.
+- `AppColorScheme`: semantic light/dark colors for background, surface, title, body, muted text, links, and status states.
+- `AppTypography`: complete Material text roles for `display`, `headline`, `title`, `body`, and `label`.
+
+`AppTheme.light()` and `AppTheme.dark()` wire these into `ThemeData.textTheme`, `InputDecorationTheme`, buttons, app bars, navigation bars, and a theme extension. In widgets, prefer:
+
+```dart
+Theme.of(context).textTheme.titleLarge
+Theme.of(context).textTheme.bodyMedium
+context.appColors.muted
+```
+
+over hardcoded text styles or colors.
+
+## Shared Foundation
+
+Cross-feature building blocks live under `lib/shared/`:
+
+- `constants/`: app-level constants that are not infrastructure settings.
+- `constraints/`: shared UI sizing constraints such as readable widths and touch targets.
+- `extensions/`: small Dart/Flutter ergonomics such as string and `BuildContext` helpers.
+- `models/`: generic UI/domain-neutral value objects such as selectable options.
+- `validators/`: reusable primitive validators that return typed `ValidationResult` values.
+- `widgets/`: reusable state widgets such as loading, empty, error, and section header views.
+
+Keep feature-specific business rules in `lib/features/<feature>/domain/validators`. Keep infrastructure primitives in `core/`, and keep visual tokens in `design_system/`.
+
+## Localization and Themes
+
+Localization uses `lib/l10n/arb/app_en.arb` and `lib/l10n/arb/app_vi.arb`. Theme mode and locale are runtime-switchable from Settings and persisted with `shared_preferences`.
+
+## Tests
+
+```powershell
+.\.fvm\flutter_sdk\bin\dart.bat format .
+.\.fvm\flutter_sdk\bin\flutter.bat analyze
+.\.fvm\flutter_sdk\bin\flutter.bat test
+```
+
+Coverage includes result handling, responsive classification, validators, token manager, single-flight refresh, refresh failure, retry-once behavior, demo auth, use cases, SessionBloc, theme/locale persistence, localized login UI, password visibility, and multiple responsive login sizes.
+
+## Generated Files
+
+Generated files are produced by build_runner. Do not edit:
+
+- `*.g.dart`
+- `*.freezed.dart`
+- `lib/app/di/injection.config.dart`
+
+Run:
+
+```powershell
+.\.fvm\flutter_sdk\bin\dart.bat run build_runner build
+```
+
+## More Docs
+
+- `docs/architecture-boundaries.md`
+- `docs/feature-template.md`
+- `docs/mobile_security_checklist.md`
+- `docs/production_readiness_checklist.md`
+- `docs/production_readiness_plan.md`
+- `docs/release_guide.md`
+- `docs/responsive-layout.md`

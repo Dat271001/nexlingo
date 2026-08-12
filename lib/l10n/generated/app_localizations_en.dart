@@ -1,0 +1,737 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appName => 'Nexlingo';
+
+  @override
+  String get splashTitle => 'Preparing your learning space';
+
+  @override
+  String get onboardingSkip => 'SKIP';
+
+  @override
+  String get onboardingNext => 'Next';
+
+  @override
+  String get onboardingGetStarted => 'Get Started';
+
+  @override
+  String get onboardingPage1Title => 'Learn English Your Way';
+
+  @override
+  String get onboardingPage1Description =>
+      'Build a learning journey based on your goals, level, and daily schedule.';
+
+  @override
+  String get onboardingPage2Title => 'Practice Every Day';
+
+  @override
+  String get onboardingPage2Description =>
+      'Improve your speaking, pronunciation, vocabulary, and communication skills through practical exercises.';
+
+  @override
+  String get onboardingPage3Title => 'Track Your Progress';
+
+  @override
+  String get onboardingPage3Description =>
+      'Follow your progress, maintain your learning streak, and receive personalized recommendations.';
+
+  @override
+  String get loginTitle => 'Welcome back';
+
+  @override
+  String get loginSubtitle => 'Continue your English learning path.';
+
+  @override
+  String get loginHeaderTitle => 'Hello!';
+
+  @override
+  String get loginHeaderSubtitle => 'Welcome back to your learning journey.';
+
+  @override
+  String get loginFormDescription => 'Continue your English learning path.';
+
+  @override
+  String get registerHeaderTitle => 'Start learning today';
+
+  @override
+  String get registerHeaderSubtitle =>
+      'Build your English skills one lesson at a time.';
+
+  @override
+  String get registerFormDescription =>
+      'Create your secure profile and continue to email verification.';
+
+  @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get hidePassword => 'Hide password';
+
+  @override
+  String get dontHaveAccountPrompt => 'Don\'t have an account?';
+
+  @override
+  String get alreadyHaveAccountPrompt => 'Already have an account?';
+
+  @override
+  String get emailLabel => 'Email';
+
+  @override
+  String get passwordLabel => 'Password';
+
+  @override
+  String get fullNameLabel => 'Full name';
+
+  @override
+  String get confirmPasswordLabel => 'Confirm password';
+
+  @override
+  String get otpLabel => 'Verification code';
+
+  @override
+  String get rememberMeLabel => 'Remember me';
+
+  @override
+  String get loginButton => 'Log in';
+
+  @override
+  String get registerButton => 'Create account';
+
+  @override
+  String get verifyOtpButton => 'Verify code';
+
+  @override
+  String get resendOtpButton => 'Resend code';
+
+  @override
+  String get forgotPassword => 'Forgot password?';
+
+  @override
+  String get createAccountPrompt => 'Create an account';
+
+  @override
+  String get haveAccountPrompt => 'Already have an account?';
+
+  @override
+  String get termsLabel => 'I agree to the terms';
+
+  @override
+  String get invalidEmail => 'Enter a valid email address.';
+
+  @override
+  String get invalidPassword =>
+      'Use at least 8 characters with letters and numbers.';
+
+  @override
+  String get requiredField => 'This field is required.';
+
+  @override
+  String get passwordMismatch => 'Passwords do not match.';
+
+  @override
+  String get termsRequired => 'Accept the terms to continue.';
+
+  @override
+  String get loginFailed => 'We could not sign you in with those details.';
+
+  @override
+  String get registerTitle => 'Create your account';
+
+  @override
+  String get registerSubtitle =>
+      'Start with a secure profile and placement-ready setup.';
+
+  @override
+  String get otpTitle => 'Verify your email';
+
+  @override
+  String get otpSubtitle => 'Enter the 6-digit code sent to your email.';
+
+  @override
+  String get homeTab => 'Home';
+
+  @override
+  String get learningTab => 'Learning';
+
+  @override
+  String get practiceTab => 'Practice';
+
+  @override
+  String get profileTab => 'Profile';
+
+  @override
+  String get settingsTab => 'Settings';
+
+  @override
+  String get homeTitle => 'Today';
+
+  @override
+  String get learningTitle => 'Learning path';
+
+  @override
+  String get practiceTitle => 'Practice';
+
+  @override
+  String get profileTitle => 'Profile';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get logoutButton => 'Log out';
+
+  @override
+  String get themeTitle => 'Theme';
+
+  @override
+  String get themeSystem => 'System';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get languageTitle => 'Language';
+
+  @override
+  String get languageSystem => 'System';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get languageVietnamese => 'Vietnamese';
+
+  @override
+  String get comingSoon =>
+      'Production module placeholder for the next iteration.';
+
+  @override
+  String get sessionExpired => 'Your session expired. Please log in again.';
+
+  @override
+  String get notFoundTitle => 'Page not found';
+
+  @override
+  String get notFoundMessage => 'The page you requested does not exist.';
+
+  @override
+  String get pronunciationTitle => 'Pronunciation';
+
+  @override
+  String get pronunciationPractice => 'Pronunciation Practice';
+
+  @override
+  String get pronunciationExercises => 'Pronunciation Exercises';
+
+  @override
+  String get pronunciationExerciseListSubtitle =>
+      'Choose a sentence to practice';
+
+  @override
+  String get pronunciationExerciseIntroTitle => 'Practice your pronunciation';
+
+  @override
+  String get pronunciationExerciseIntroMessage =>
+      'Choose a sentence, record your voice and receive detailed feedback.';
+
+  @override
+  String get pronunciationExerciseEmptyTitle => 'No pronunciation exercises';
+
+  @override
+  String get pronunciationExerciseEmptyMessage =>
+      'New practice sentences will be added soon.';
+
+  @override
+  String get pronunciationExerciseErrorTitle => 'Could not load exercises';
+
+  @override
+  String get pronunciationExerciseErrorMessage =>
+      'Please check your connection and try again.';
+
+  @override
+  String get selectExercise => 'Select an exercise to practice';
+
+  @override
+  String get exerciseFilterDifficulty => 'Filter by difficulty';
+
+  @override
+  String get exerciseDifficultyAll => 'All';
+
+  @override
+  String get exerciseDifficultyBeginner => 'Beginner';
+
+  @override
+  String get exerciseDifficultyIntermediate => 'Intermediate';
+
+  @override
+  String get exerciseDifficultyAdvanced => 'Advanced';
+
+  @override
+  String get targetSentence => 'Target sentence';
+
+  @override
+  String get translation => 'Translation';
+
+  @override
+  String get listenToReference => 'Listen to reference';
+
+  @override
+  String get playReference => 'Play reference audio';
+
+  @override
+  String get stopAudio => 'Stop audio';
+
+  @override
+  String get startRecording => 'Start recording';
+
+  @override
+  String get stopRecording => 'Stop recording';
+
+  @override
+  String get recording => 'Recording';
+
+  @override
+  String get recordingDuration => 'Duration';
+
+  @override
+  String get reRecord => 'Record again';
+
+  @override
+  String get playRecording => 'Play my recording';
+
+  @override
+  String get discardRecording => 'Discard recording';
+
+  @override
+  String get submitAssessment => 'Submit for assessment';
+
+  @override
+  String get uploading => 'Uploading';
+
+  @override
+  String get uploadProgress => 'Upload progress';
+
+  @override
+  String get assessmentResultTitle => 'Assessment Result';
+
+  @override
+  String get pronunciationScore => 'Pronunciation Score';
+
+  @override
+  String get classificationWrong => 'Needs Practice';
+
+  @override
+  String get classificationNearlyCorrect => 'Nearly Correct';
+
+  @override
+  String get classificationCorrect => 'Excellent';
+
+  @override
+  String get confidence => 'Confidence';
+
+  @override
+  String get retryExercise => 'Try Again';
+
+  @override
+  String get continueToNext => 'Continue';
+
+  @override
+  String get microphonePermissionRequired => 'Microphone Access Required';
+
+  @override
+  String get microphonePermissionExplanation =>
+      'To practice pronunciation, we need access to your microphone to record your speech.';
+
+  @override
+  String get requestPermission => 'Grant Permission';
+
+  @override
+  String get microphonePermissionDenied => 'Microphone Permission Denied';
+
+  @override
+  String get microphonePermissionDeniedExplanation =>
+      'You denied microphone permission. Please grant permission to continue practicing.';
+
+  @override
+  String get tryAgain => 'Try Again';
+
+  @override
+  String get microphonePermissionPermanentlyDenied =>
+      'Microphone Permission Not Available';
+
+  @override
+  String get microphonePermissionPermanentlyDeniedExplanation =>
+      'Microphone permission was permanently denied. Please enable it in your device settings.';
+
+  @override
+  String get openSettings => 'Open Settings';
+
+  @override
+  String get modelNotReadyTitle => 'Service Preparing';
+
+  @override
+  String get modelNotReadyMessage =>
+      'The pronunciation assessment service is being prepared. Please try again in a moment.';
+
+  @override
+  String get retryUpload => 'Retry Upload';
+
+  @override
+  String get errorRecordingFailed => 'Recording failed. Please try again.';
+
+  @override
+  String get errorPlaybackFailed => 'Playback failed. Please try again.';
+
+  @override
+  String get errorNetworkConnection =>
+      'No internet connection. Please check your network.';
+
+  @override
+  String get errorTimeout => 'Request timed out. Please try again.';
+
+  @override
+  String get errorValidation => 'Invalid input. Please check your recording.';
+
+  @override
+  String get errorPayloadTooLarge =>
+      'Recording is too long. Please record a shorter clip.';
+
+  @override
+  String get errorUnsupportedFormat =>
+      'Audio format not supported. Please try again.';
+
+  @override
+  String get errorServerError =>
+      'Server error occurred. Please try again later.';
+
+  @override
+  String get errorUnexpected =>
+      'An unexpected error occurred. Please try again.';
+
+  @override
+  String get noExercisesAvailable => 'No exercises available';
+
+  @override
+  String get loadingExercises => 'Loading exercises';
+
+  @override
+  String get loadingExercise => 'Loading exercise';
+
+  @override
+  String get assessmentHistory => 'Assessment history';
+
+  @override
+  String get viewHistory => 'View history';
+
+  @override
+  String get attemptDetail => 'Attempt detail';
+
+  @override
+  String get attemptId => 'Attempt ID';
+
+  @override
+  String get modelVersion => 'Model version';
+
+  @override
+  String get modelName => 'Model name';
+
+  @override
+  String get dataFreezeVersion => 'Data freeze';
+
+  @override
+  String get scoreMappingVersion => 'Score mapping';
+
+  @override
+  String get probabilityWrong => 'Wrong probability';
+
+  @override
+  String get probabilityNearlyCorrect => 'Nearly correct probability';
+
+  @override
+  String get probabilityCorrect => 'Correct probability';
+
+  @override
+  String get cancelUpload => 'Cancel upload';
+
+  @override
+  String get uploadCancelled => 'Upload cancelled';
+
+  @override
+  String get servicePreparing => 'Service preparing';
+
+  @override
+  String get requestInProgress => 'Assessment in progress';
+
+  @override
+  String get recoverableAssessmentError => 'Your recording was kept.';
+
+  @override
+  String get retrySameRecording => 'Retry same recording';
+
+  @override
+  String get startNewAssessment => 'Start new assessment';
+
+  @override
+  String get assessmentUnavailable => 'Assessment service unavailable';
+
+  @override
+  String get attemptNotFound => 'Assessment attempt was not found.';
+
+  @override
+  String get historyEmptyTitle => 'No assessment history';
+
+  @override
+  String get historyEmptyMessage =>
+      'Completed assessments from this local environment will appear here.';
+
+  @override
+  String get historyOverviewSubtitle =>
+      'Review recent pronunciation attempts and open details.';
+
+  @override
+  String get historyTotalAttempts => 'Total attempts';
+
+  @override
+  String get historyAverageScore => 'Average score';
+
+  @override
+  String get historyLatestAttempt => 'Latest attempt';
+
+  @override
+  String get historyLoadMore => 'Load more history';
+
+  @override
+  String historyPageIndicator(int page, int totalPages) {
+    return 'Page $page of $totalPages';
+  }
+
+  @override
+  String get statusCompleted => 'Completed';
+
+  @override
+  String get statusFailed => 'Failed';
+
+  @override
+  String get statusProcessing => 'Processing';
+
+  @override
+  String get statusUnknown => 'Unknown status';
+
+  @override
+  String get failureCode => 'Failure code';
+
+  @override
+  String get failureMessage => 'Failure message';
+
+  @override
+  String get retryable => 'Retryable';
+
+  @override
+  String get completedAt => 'Completed at';
+
+  @override
+  String get pronunciationDetailedFeedbackTitle => 'Pronunciation details';
+
+  @override
+  String get pronunciationCorrect => 'Correct';
+
+  @override
+  String get pronunciationNearlyCorrect => 'Nearly correct';
+
+  @override
+  String get pronunciationWrong => 'Wrong';
+
+  @override
+  String get pronunciationUnassessed => 'Not assessed';
+
+  @override
+  String get pronunciationStatusHelpTitle => 'Color guide';
+
+  @override
+  String get pronunciationStatusHelpTooltip => 'Explain pronunciation colors';
+
+  @override
+  String get pronunciationStatusHelpMessage =>
+      'Colors come from the assessment result returned by the server.';
+
+  @override
+  String get pronunciationDetailedUnavailable =>
+      'Detailed pronunciation feedback is unavailable for this recording.';
+
+  @override
+  String get pronunciationOverallStillAvailable =>
+      'Your overall result is still available.';
+
+  @override
+  String get pronunciationWordScore => 'Word score';
+
+  @override
+  String get pronunciationWordStatus => 'Word status';
+
+  @override
+  String get pronunciationAlignmentConfidence => 'Alignment confidence';
+
+  @override
+  String get pronunciationTechnicalDetails => 'Technical details';
+
+  @override
+  String get pronunciationDetailedAvailable => 'Detailed feedback available';
+
+  @override
+  String get pronunciationDetailedNotAvailable =>
+      'Detailed feedback unavailable';
+
+  @override
+  String get pronunciationPhonemeDetails => 'Phoneme details';
+
+  @override
+  String get pronunciationOverallResult => 'Overall result';
+
+  @override
+  String get contentMatched => 'Content matched';
+
+  @override
+  String get contentPartiallyMatched => 'Partially matched';
+
+  @override
+  String get contentMismatched => 'Target sentence mismatch';
+
+  @override
+  String get contentUnverifiable => 'Content could not be verified';
+
+  @override
+  String get contentPartialWarning =>
+      'You did not read the full target sentence. Some parts were assessed, but the score was limited.';
+
+  @override
+  String get contentMismatchWarning =>
+      'You read a different target sentence. Read the displayed sentence and try again.';
+
+  @override
+  String get contentUnverifiableWarning =>
+      'The recording content could not be recognized clearly. Record again in a quiet environment.';
+
+  @override
+  String get recognizedSentence => 'Recognized sentence';
+
+  @override
+  String get scoreStatusLabel => 'Score status';
+
+  @override
+  String get rawPronunciationScore => 'Raw pronunciation score';
+
+  @override
+  String get finalScore => 'Final score';
+
+  @override
+  String get scoreValid => 'Score valid';
+
+  @override
+  String get contentMatchVersion => 'Content match version';
+
+  @override
+  String get asrConfidence => 'ASR confidence';
+
+  @override
+  String get wordErrorRate => 'Word error rate';
+
+  @override
+  String get targetWordCoverage => 'Target coverage';
+
+  @override
+  String get missingWords => 'Missing words';
+
+  @override
+  String get substitutedWords => 'Substituted words';
+
+  @override
+  String get extraWords => 'Extra words';
+
+  @override
+  String get detailedFeedbackVersion => 'Detailed feedback version';
+
+  @override
+  String get detailedStatusThresholdVersion => 'Detailed threshold version';
+
+  @override
+  String get alignmentStatus => 'Alignment status';
+
+  @override
+  String get alignmentModelName => 'Alignment model';
+
+  @override
+  String get alignmentModelVersion => 'Alignment model version';
+
+  @override
+  String get createdAt => 'Created at';
+
+  @override
+  String get audioQualityStatusLabel => 'Audio quality';
+
+  @override
+  String get audioQualityVersion => 'Audio quality version';
+
+  @override
+  String get audioQualityValidSpeech => 'Valid speech';
+
+  @override
+  String get audioQualityTooShort => 'Too short';
+
+  @override
+  String get audioQualitySilence => 'Silence';
+
+  @override
+  String get audioQualityLowVolume => 'Low volume';
+
+  @override
+  String get audioQualityInsufficientSpeech => 'Insufficient speech';
+
+  @override
+  String get audioQualityInvalidAudio => 'Invalid audio';
+
+  @override
+  String get audioQualityRetryMessage =>
+      'No clear speech was detected in the recording. Please record again in a quiet environment.';
+
+  @override
+  String get audioQualityTooShortMessage =>
+      'The recording is too short to assess. Please record the full sentence.';
+
+  @override
+  String get audioQualityLowVolumeMessage =>
+      'The recording volume is too low. Please move closer to the microphone and try again.';
+
+  @override
+  String get audioQualityInvalidAudioMessage =>
+      'The recording could not be read. Please record again.';
+
+  @override
+  String get audioDuration => 'Audio duration';
+
+  @override
+  String get audioPeakAmplitude => 'Peak amplitude';
+
+  @override
+  String get audioRmsEnergy => 'RMS energy';
+
+  @override
+  String get audioNonSilentFrameRatio => 'Non-silent frames';
+
+  @override
+  String get audioDetectedSpeechRatio => 'Detected speech';
+
+  @override
+  String get audioSpeechDetected => 'Speech detected';
+}

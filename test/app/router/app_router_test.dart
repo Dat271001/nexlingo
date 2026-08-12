@@ -1,0 +1,329 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/app/app_dependencies.dart';
+import 'package:nexlingo/app/di/injection.dart';
+import 'package:nexlingo/app/router/app_router.dart';
+import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
+import 'package:nexlingo/core/error/result.dart';
+import 'package:nexlingo/core/localization/locale_cubit.dart';
+import 'package:nexlingo/core/localization/locale_storage.dart';
+import 'package:nexlingo/core/theme/theme_cubit.dart';
+import 'package:nexlingo/core/theme/theme_mode_storage.dart';
+import 'package:nexlingo/design_system/foundations/app_colors.dart';
+import 'package:nexlingo/design_system/theme/app_theme.dart';
+import 'package:nexlingo/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart';
+import 'package:nexlingo/features/authentication/data/repositories/authentication_repository_impl.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/register_use_case.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/resend_otp_use_case.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/verify_otp_use_case.dart';
+import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
+import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/difficulty_level.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_dialogue.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_exercise.dart';
+import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_dialogue_repository.dart';
+import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_exercise_repository.dart';
+import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_dialogue_list_bloc.dart';
+import 'package:nexlingo/l10n/generated/app_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../helpers/fakes/fake_onboarding_repository.dart';
+import '../../helpers/fakes/fake_token_storage.dart';
+
+void main() {
+  testWidgets('AppShell uses localized navigation labels', (tester) async {
+    final dependencies = await _createDependencies(locale: const Locale('vi'));
+    addTearDown(() => _closeDependencies(dependencies));
+    dependencies.sessionBloc.add(
+      const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+    );
+
+    await tester.pumpWidget(_RouterTestApp(dependencies: dependencies));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Trang chủ'), findsWidgets);
+    expect(find.text('Học tập'), findsWidgets);
+    expect(find.text('Home'), findsNothing);
+  });
+
+  testWidgets(
+    'mobile AppShell uses a center circular practice tab without selected pill',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final dependencies = await _createDependencies();
+      addTearDown(() => _closeDependencies(dependencies));
+      dependencies.sessionBloc.add(
+        const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+      );
+      final router = createAppRouter(dependencies);
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp.router(
+          routerConfig: router,
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      );
+      router.go(AppRoutes.home);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byKey(const Key('appShellBottomBar')), findsOneWidget);
+      expect(find.byKey(const Key('appShellCenterNavCircle')), findsOneWidget);
+
+      final inactiveCircle = tester.widget<AnimatedContainer>(
+        find.byKey(const Key('appShellCenterNavCircle')),
+      );
+      final inactiveDecoration = inactiveCircle.decoration as BoxDecoration;
+      expect(inactiveDecoration.shape, BoxShape.circle);
+      expect(inactiveDecoration.color, AppColors.primaryLight);
+
+      router.go(AppRoutes.practice);
+      await tester.pumpAndSettle();
+
+      final activeCircle = tester.widget<AnimatedContainer>(
+        find.byKey(const Key('appShellCenterNavCircle')),
+      );
+      final activeDecoration = activeCircle.decoration as BoxDecoration;
+      expect(activeDecoration.color, inactiveDecoration.color);
+
+      final activePracticeLabel = tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(const Key('appShellNavItem-2')),
+          matching: find.text('Practice'),
+        ),
+      );
+      expect(activePracticeLabel.style?.color, AppColors.primary);
+      expect(activePracticeLabel.style?.fontWeight, FontWeight.w800);
+    },
+  );
+
+  testWidgets('unknown routes render localized not-found page', (tester) async {
+    final dependencies = await _createDependencies();
+    addTearDown(() => _closeDependencies(dependencies));
+    dependencies.sessionBloc.add(
+      const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+    );
+    final router = createAppRouter(dependencies);
+
+    await tester.pumpWidget(
+      MaterialApp.router(
+        routerConfig: router,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+      ),
+    );
+    router.go('/missing-route');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Page not found'), findsWidgets);
+    expect(find.text('The page you requested does not exist.'), findsOneWidget);
+  });
+
+  testWidgets(
+    'dialogue back returns to practice hub instead of pronunciation list',
+    (tester) async {
+      await _registerPronunciationRouteFakes();
+      addTearDown(_unregisterPronunciationRouteFakes);
+      final dependencies = await _createDependencies(
+        locale: const Locale('vi'),
+      );
+      addTearDown(() => _closeDependencies(dependencies));
+      dependencies.sessionBloc.add(
+        const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+      );
+      final router = createAppRouter(dependencies);
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp.router(
+          routerConfig: router,
+          locale: const Locale('vi'),
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      );
+      router.go(AppRoutes.pronunciationDialogues);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Luyện theo hội thoại'), findsWidgets);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Luyện tập'), findsWidgets);
+      expect(find.text('Phát âm'), findsNothing);
+    },
+  );
+}
+
+final class _RouterTestApp extends StatelessWidget {
+  const _RouterTestApp({required this.dependencies});
+
+  final AppDependencies dependencies;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp.router(
+      title: 'Nexlingo',
+      routerConfig: createAppRouter(dependencies),
+      locale: dependencies.localeCubit.state.locale,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+    );
+  }
+}
+
+Future<AppDependencies> _createDependencies({Locale? locale}) async {
+  SharedPreferences.setMockInitialValues(<String, Object>{});
+  final preferences = await SharedPreferences.getInstance();
+  final repository = AuthenticationRepositoryImpl.demo(FakeTokenStorage());
+  final themeCubit = ThemeCubit(ThemeModeStorage(preferences));
+  final localeCubit = LocaleCubit(LocaleStorage(preferences));
+  if (locale != null) {
+    await localeCubit.setLocale(locale);
+  }
+  final sessionBloc = SessionBloc(
+    restoreSession: RestoreSessionUseCase(repository),
+    logout: LogoutUseCase(repository),
+    onboardingRepository: FakeOnboardingRepository(),
+    sessionExpirationNotifier: SessionExpirationNotifier(),
+  );
+  return AppDependencies(
+    sessionBloc: sessionBloc,
+    themeCubit: themeCubit,
+    localeCubit: localeCubit,
+    loginUseCase: LoginUseCase(repository),
+    registerUseCase: RegisterUseCase(repository),
+    verifyOtpUseCase: VerifyOtpUseCase(repository),
+    resendOtpUseCase: ResendOtpUseCase(repository),
+    logoutUseCase: LogoutUseCase(repository),
+    restoreSessionUseCase: RestoreSessionUseCase(repository),
+  );
+}
+
+Future<void> _closeDependencies(AppDependencies dependencies) async {
+  await dependencies.sessionBloc.close();
+  await dependencies.themeCubit.close();
+  await dependencies.localeCubit.close();
+}
+
+Future<void> _registerPronunciationRouteFakes() async {
+  if (getIt.isRegistered<PronunciationExerciseRepository>()) {
+    await getIt.unregister<PronunciationExerciseRepository>();
+  }
+  if (getIt.isRegistered<PronunciationDialogueListBloc>()) {
+    await getIt.unregister<PronunciationDialogueListBloc>();
+  }
+  getIt.registerLazySingleton<PronunciationExerciseRepository>(
+    _FakePronunciationExerciseRepository.new,
+  );
+  getIt.registerFactory<PronunciationDialogueListBloc>(
+    () => PronunciationDialogueListBloc(
+      repository: const _FakePronunciationDialogueRepository(),
+    ),
+  );
+}
+
+Future<void> _unregisterPronunciationRouteFakes() async {
+  if (getIt.isRegistered<PronunciationExerciseRepository>()) {
+    await getIt.unregister<PronunciationExerciseRepository>();
+  }
+  if (getIt.isRegistered<PronunciationDialogueListBloc>()) {
+    await getIt.unregister<PronunciationDialogueListBloc>();
+  }
+}
+
+final class _FakePronunciationExerciseRepository
+    implements PronunciationExerciseRepository {
+  @override
+  Future<Result<List<PronunciationExercise>>> getExercises() async {
+    return const Result<List<PronunciationExercise>>.success(
+      <PronunciationExercise>[
+        PronunciationExercise(
+          id: 'hello',
+          targetText: 'Hello, how are you today?',
+          translation: 'Xin chào, hôm nay bạn thế nào?',
+          difficulty: DifficultyLevel.beginner,
+        ),
+      ],
+    );
+  }
+
+  @override
+  Future<Result<PronunciationExercise>> getExerciseById(String id) async {
+    return const Result<PronunciationExercise>.success(
+      PronunciationExercise(
+        id: 'hello',
+        targetText: 'Hello, how are you today?',
+        translation: 'Xin chào, hôm nay bạn thế nào?',
+        difficulty: DifficultyLevel.beginner,
+      ),
+    );
+  }
+}
+
+final class _FakePronunciationDialogueRepository
+    implements PronunciationDialogueRepository {
+  const _FakePronunciationDialogueRepository();
+
+  @override
+  Future<Result<PronunciationDialoguePage>> getDialogues(
+    DialogueQuery query,
+  ) async {
+    return const Result<PronunciationDialoguePage>.success(
+      PronunciationDialoguePage(
+        items: <PronunciationDialogue>[
+          PronunciationDialogue(
+            id: 'dialogue-1',
+            slug: 'hotel-check-in',
+            title: 'Hotel check-in',
+            description: 'Practice checking in at a hotel.',
+            topic: 'TRAVEL',
+            difficulty: 'BEGINNER',
+            estimatedMinutes: 5,
+            turnCount: 2,
+            completedTurnCount: 0,
+            progressPercent: 0,
+            isCompleted: false,
+          ),
+        ],
+        page: 1,
+        pageSize: 20,
+        total: 1,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<PronunciationDialogueDetail>> getDialogueDetail(
+    String dialogueId,
+  ) async {
+    return const Result<PronunciationDialogueDetail>.success(
+      PronunciationDialogueDetail(
+        id: 'dialogue-1',
+        slug: 'hotel-check-in',
+        title: 'Hotel check-in',
+        description: 'Practice checking in at a hotel.',
+        topic: 'TRAVEL',
+        difficulty: 'BEGINNER',
+        estimatedMinutes: 5,
+        completedTurnCount: 0,
+        totalTurnCount: 0,
+        progressPercent: 0,
+        isCompleted: false,
+        turns: <PronunciationDialogueTurn>[],
+      ),
+    );
+  }
+}

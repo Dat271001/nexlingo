@@ -1,0 +1,110 @@
+import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
+import 'package:nexlingo/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart';
+import 'package:nexlingo/features/authentication/data/repositories/authentication_repository_impl.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
+import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
+import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
+import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
+
+import '../../../../helpers/fakes/fake_onboarding_repository.dart';
+import '../../../../helpers/fakes/fake_token_storage.dart';
+
+void main() {
+  group('SessionBloc', () {
+    blocTest<SessionBloc, SessionState>(
+      'restores to unauthenticated when no token exists',
+      build: () {
+        final repository = AuthenticationRepositoryImpl.demo(
+          FakeTokenStorage(),
+        );
+        return SessionBloc(
+          restoreSession: RestoreSessionUseCase(repository),
+          logout: LogoutUseCase(repository),
+          onboardingRepository: FakeOnboardingRepository(),
+          sessionExpirationNotifier: SessionExpirationNotifier(),
+        );
+      },
+      act: (bloc) => bloc.add(const SessionRestorationRequested()),
+      expect: () => const <SessionState>[
+        SessionState.restoring(),
+        SessionState.unauthenticated(),
+      ],
+    );
+
+    blocTest<SessionBloc, SessionState>(
+      'publishes authenticated session after login succeeds',
+      build: () {
+        final repository = AuthenticationRepositoryImpl.demo(
+          FakeTokenStorage(),
+        );
+        return SessionBloc(
+          restoreSession: RestoreSessionUseCase(repository),
+          logout: LogoutUseCase(repository),
+          onboardingRepository: FakeOnboardingRepository(),
+          sessionExpirationNotifier: SessionExpirationNotifier(),
+        );
+      },
+      act: (bloc) async {
+        final repository = AuthenticationRepositoryImpl.demo(
+          FakeTokenStorage(),
+        );
+        final result = await LoginUseCase(repository)(
+          const LoginCommand(
+            email: DemoAuthenticationRemoteDataSource.demoEmail,
+            password: DemoAuthenticationRemoteDataSource.demoPassword,
+          ),
+        );
+        bloc.add(SessionAuthenticatedDetected(result.dataOrNull!.user));
+      },
+      expect: () => <Matcher>[isA<SessionAuthenticated>()],
+    );
+
+    blocTest<SessionBloc, SessionState>(
+      'logout emits unauthenticated once',
+      build: () {
+        final repository = AuthenticationRepositoryImpl.demo(
+          FakeTokenStorage(),
+        );
+        return SessionBloc(
+          restoreSession: RestoreSessionUseCase(repository),
+          logout: LogoutUseCase(repository),
+          onboardingRepository: FakeOnboardingRepository(),
+          sessionExpirationNotifier: SessionExpirationNotifier(),
+        )..add(
+          const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+        );
+      },
+      skip: 1,
+      act: (bloc) => bloc.add(const SessionLogoutRequested()),
+      expect: () => const <SessionState>[SessionState.unauthenticated()],
+    );
+
+    blocTest<SessionBloc, SessionState>(
+      'session expiration notifier emits expired once',
+      build: () {
+        final notifier = SessionExpirationNotifier();
+        final repository = AuthenticationRepositoryImpl.demo(
+          FakeTokenStorage(),
+        );
+        return SessionBloc(
+          restoreSession: RestoreSessionUseCase(repository),
+          logout: LogoutUseCase(repository),
+          onboardingRepository: FakeOnboardingRepository(),
+          sessionExpirationNotifier: notifier,
+        )..add(
+          const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+        );
+      },
+      skip: 1,
+      act: (bloc) {
+        bloc.sessionExpirationNotifier.notifyExpired();
+        bloc.sessionExpirationNotifier.notifyExpired();
+      },
+      expect: () => const <SessionState>[SessionState.expired()],
+    );
+  });
+}

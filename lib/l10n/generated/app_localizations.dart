@@ -1,0 +1,1514 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+import 'app_localizations_vi.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'generated/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('vi'),
+  ];
+
+  /// No description provided for @appName.
+  ///
+  /// In en, this message translates to:
+  /// **'Nexlingo'**
+  String get appName;
+
+  /// No description provided for @splashTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing your learning space'**
+  String get splashTitle;
+
+  /// No description provided for @onboardingSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'SKIP'**
+  String get onboardingSkip;
+
+  /// No description provided for @onboardingNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get onboardingNext;
+
+  /// No description provided for @onboardingGetStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Get Started'**
+  String get onboardingGetStarted;
+
+  /// No description provided for @onboardingPage1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn English Your Way'**
+  String get onboardingPage1Title;
+
+  /// No description provided for @onboardingPage1Description.
+  ///
+  /// In en, this message translates to:
+  /// **'Build a learning journey based on your goals, level, and daily schedule.'**
+  String get onboardingPage1Description;
+
+  /// No description provided for @onboardingPage2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice Every Day'**
+  String get onboardingPage2Title;
+
+  /// No description provided for @onboardingPage2Description.
+  ///
+  /// In en, this message translates to:
+  /// **'Improve your speaking, pronunciation, vocabulary, and communication skills through practical exercises.'**
+  String get onboardingPage2Description;
+
+  /// No description provided for @onboardingPage3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Track Your Progress'**
+  String get onboardingPage3Title;
+
+  /// No description provided for @onboardingPage3Description.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow your progress, maintain your learning streak, and receive personalized recommendations.'**
+  String get onboardingPage3Description;
+
+  /// No description provided for @loginTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back'**
+  String get loginTitle;
+
+  /// No description provided for @loginSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue your English learning path.'**
+  String get loginSubtitle;
+
+  /// No description provided for @loginHeaderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello!'**
+  String get loginHeaderTitle;
+
+  /// No description provided for @loginHeaderSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back to your learning journey.'**
+  String get loginHeaderSubtitle;
+
+  /// No description provided for @loginFormDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue your English learning path.'**
+  String get loginFormDescription;
+
+  /// No description provided for @registerHeaderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start learning today'**
+  String get registerHeaderTitle;
+
+  /// No description provided for @registerHeaderSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Build your English skills one lesson at a time.'**
+  String get registerHeaderSubtitle;
+
+  /// No description provided for @registerFormDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your secure profile and continue to email verification.'**
+  String get registerFormDescription;
+
+  /// No description provided for @showPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get showPassword;
+
+  /// No description provided for @hidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get hidePassword;
+
+  /// No description provided for @dontHaveAccountPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t have an account?'**
+  String get dontHaveAccountPrompt;
+
+  /// No description provided for @alreadyHaveAccountPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account?'**
+  String get alreadyHaveAccountPrompt;
+
+  /// No description provided for @emailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get emailLabel;
+
+  /// No description provided for @passwordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get passwordLabel;
+
+  /// No description provided for @fullNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name'**
+  String get fullNameLabel;
+
+  /// No description provided for @confirmPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm password'**
+  String get confirmPasswordLabel;
+
+  /// No description provided for @otpLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification code'**
+  String get otpLabel;
+
+  /// No description provided for @rememberMeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Remember me'**
+  String get rememberMeLabel;
+
+  /// No description provided for @loginButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in'**
+  String get loginButton;
+
+  /// No description provided for @registerButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get registerButton;
+
+  /// No description provided for @verifyOtpButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify code'**
+  String get verifyOtpButton;
+
+  /// No description provided for @resendOtpButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code'**
+  String get resendOtpButton;
+
+  /// No description provided for @forgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get forgotPassword;
+
+  /// No description provided for @createAccountPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an account'**
+  String get createAccountPrompt;
+
+  /// No description provided for @haveAccountPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account?'**
+  String get haveAccountPrompt;
+
+  /// No description provided for @termsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree to the terms'**
+  String get termsLabel;
+
+  /// No description provided for @invalidEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address.'**
+  String get invalidEmail;
+
+  /// No description provided for @invalidPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 8 characters with letters and numbers.'**
+  String get invalidPassword;
+
+  /// No description provided for @requiredField.
+  ///
+  /// In en, this message translates to:
+  /// **'This field is required.'**
+  String get requiredField;
+
+  /// No description provided for @passwordMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords do not match.'**
+  String get passwordMismatch;
+
+  /// No description provided for @termsRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept the terms to continue.'**
+  String get termsRequired;
+
+  /// No description provided for @loginFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not sign you in with those details.'**
+  String get loginFailed;
+
+  /// No description provided for @registerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your account'**
+  String get registerTitle;
+
+  /// No description provided for @registerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with a secure profile and placement-ready setup.'**
+  String get registerSubtitle;
+
+  /// No description provided for @otpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your email'**
+  String get otpTitle;
+
+  /// No description provided for @otpSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code sent to your email.'**
+  String get otpSubtitle;
+
+  /// No description provided for @homeTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get homeTab;
+
+  /// No description provided for @learningTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning'**
+  String get learningTab;
+
+  /// No description provided for @practiceTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice'**
+  String get practiceTab;
+
+  /// No description provided for @profileTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profileTab;
+
+  /// No description provided for @settingsTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTab;
+
+  /// No description provided for @homeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get homeTitle;
+
+  /// No description provided for @learningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning path'**
+  String get learningTitle;
+
+  /// No description provided for @practiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice'**
+  String get practiceTitle;
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profileTitle;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// No description provided for @logoutButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out'**
+  String get logoutButton;
+
+  /// No description provided for @themeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get themeTitle;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get themeSystem;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// No description provided for @languageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get languageTitle;
+
+  /// No description provided for @languageSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get languageSystem;
+
+  /// No description provided for @languageEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get languageEnglish;
+
+  /// No description provided for @languageVietnamese.
+  ///
+  /// In en, this message translates to:
+  /// **'Vietnamese'**
+  String get languageVietnamese;
+
+  /// No description provided for @comingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Production module placeholder for the next iteration.'**
+  String get comingSoon;
+
+  /// No description provided for @sessionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session expired. Please log in again.'**
+  String get sessionExpired;
+
+  /// No description provided for @notFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Page not found'**
+  String get notFoundTitle;
+
+  /// No description provided for @notFoundMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The page you requested does not exist.'**
+  String get notFoundMessage;
+
+  /// No description provided for @pronunciationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation'**
+  String get pronunciationTitle;
+
+  /// No description provided for @pronunciationPractice.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation Practice'**
+  String get pronunciationPractice;
+
+  /// No description provided for @pronunciationExercises.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation Exercises'**
+  String get pronunciationExercises;
+
+  /// No description provided for @pronunciationExerciseListSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a sentence to practice'**
+  String get pronunciationExerciseListSubtitle;
+
+  /// No description provided for @pronunciationExerciseIntroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice your pronunciation'**
+  String get pronunciationExerciseIntroTitle;
+
+  /// No description provided for @pronunciationExerciseIntroMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a sentence, record your voice and receive detailed feedback.'**
+  String get pronunciationExerciseIntroMessage;
+
+  /// No description provided for @pronunciationExerciseEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No pronunciation exercises'**
+  String get pronunciationExerciseEmptyTitle;
+
+  /// No description provided for @pronunciationExerciseEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'New practice sentences will be added soon.'**
+  String get pronunciationExerciseEmptyMessage;
+
+  /// No description provided for @pronunciationExerciseErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load exercises'**
+  String get pronunciationExerciseErrorTitle;
+
+  /// No description provided for @pronunciationExerciseErrorMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Please check your connection and try again.'**
+  String get pronunciationExerciseErrorMessage;
+
+  /// No description provided for @selectExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an exercise to practice'**
+  String get selectExercise;
+
+  /// No description provided for @exerciseFilterDifficulty.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by difficulty'**
+  String get exerciseFilterDifficulty;
+
+  /// No description provided for @exerciseDifficultyAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get exerciseDifficultyAll;
+
+  /// No description provided for @exerciseDifficultyBeginner.
+  ///
+  /// In en, this message translates to:
+  /// **'Beginner'**
+  String get exerciseDifficultyBeginner;
+
+  /// No description provided for @exerciseDifficultyIntermediate.
+  ///
+  /// In en, this message translates to:
+  /// **'Intermediate'**
+  String get exerciseDifficultyIntermediate;
+
+  /// No description provided for @exerciseDifficultyAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get exerciseDifficultyAdvanced;
+
+  /// No description provided for @targetSentence.
+  ///
+  /// In en, this message translates to:
+  /// **'Target sentence'**
+  String get targetSentence;
+
+  /// No description provided for @translation.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation'**
+  String get translation;
+
+  /// No description provided for @listenToReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen to reference'**
+  String get listenToReference;
+
+  /// No description provided for @playReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Play reference audio'**
+  String get playReference;
+
+  /// No description provided for @stopAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop audio'**
+  String get stopAudio;
+
+  /// No description provided for @startRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Start recording'**
+  String get startRecording;
+
+  /// No description provided for @stopRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop recording'**
+  String get stopRecording;
+
+  /// No description provided for @recording.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get recording;
+
+  /// No description provided for @recordingDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get recordingDuration;
+
+  /// No description provided for @reRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record again'**
+  String get reRecord;
+
+  /// No description provided for @playRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Play my recording'**
+  String get playRecording;
+
+  /// No description provided for @discardRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard recording'**
+  String get discardRecording;
+
+  /// No description provided for @submitAssessment.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit for assessment'**
+  String get submitAssessment;
+
+  /// No description provided for @uploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading'**
+  String get uploading;
+
+  /// No description provided for @uploadProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload progress'**
+  String get uploadProgress;
+
+  /// No description provided for @assessmentResultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Assessment Result'**
+  String get assessmentResultTitle;
+
+  /// No description provided for @pronunciationScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation Score'**
+  String get pronunciationScore;
+
+  /// No description provided for @classificationWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs Practice'**
+  String get classificationWrong;
+
+  /// No description provided for @classificationNearlyCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearly Correct'**
+  String get classificationNearlyCorrect;
+
+  /// No description provided for @classificationCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Excellent'**
+  String get classificationCorrect;
+
+  /// No description provided for @confidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Confidence'**
+  String get confidence;
+
+  /// No description provided for @retryExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Try Again'**
+  String get retryExercise;
+
+  /// No description provided for @continueToNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get continueToNext;
+
+  /// No description provided for @microphonePermissionRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone Access Required'**
+  String get microphonePermissionRequired;
+
+  /// No description provided for @microphonePermissionExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'To practice pronunciation, we need access to your microphone to record your speech.'**
+  String get microphonePermissionExplanation;
+
+  /// No description provided for @requestPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Grant Permission'**
+  String get requestPermission;
+
+  /// No description provided for @microphonePermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone Permission Denied'**
+  String get microphonePermissionDenied;
+
+  /// No description provided for @microphonePermissionDeniedExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'You denied microphone permission. Please grant permission to continue practicing.'**
+  String get microphonePermissionDeniedExplanation;
+
+  /// No description provided for @tryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try Again'**
+  String get tryAgain;
+
+  /// No description provided for @microphonePermissionPermanentlyDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone Permission Not Available'**
+  String get microphonePermissionPermanentlyDenied;
+
+  /// No description provided for @microphonePermissionPermanentlyDeniedExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone permission was permanently denied. Please enable it in your device settings.'**
+  String get microphonePermissionPermanentlyDeniedExplanation;
+
+  /// No description provided for @openSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get openSettings;
+
+  /// No description provided for @modelNotReadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Service Preparing'**
+  String get modelNotReadyTitle;
+
+  /// No description provided for @modelNotReadyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The pronunciation assessment service is being prepared. Please try again in a moment.'**
+  String get modelNotReadyMessage;
+
+  /// No description provided for @retryUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry Upload'**
+  String get retryUpload;
+
+  /// No description provided for @errorRecordingFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording failed. Please try again.'**
+  String get errorRecordingFailed;
+
+  /// No description provided for @errorPlaybackFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback failed. Please try again.'**
+  String get errorPlaybackFailed;
+
+  /// No description provided for @errorNetworkConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection. Please check your network.'**
+  String get errorNetworkConnection;
+
+  /// No description provided for @errorTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Request timed out. Please try again.'**
+  String get errorTimeout;
+
+  /// No description provided for @errorValidation.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid input. Please check your recording.'**
+  String get errorValidation;
+
+  /// No description provided for @errorPayloadTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording is too long. Please record a shorter clip.'**
+  String get errorPayloadTooLarge;
+
+  /// No description provided for @errorUnsupportedFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio format not supported. Please try again.'**
+  String get errorUnsupportedFormat;
+
+  /// No description provided for @errorServerError.
+  ///
+  /// In en, this message translates to:
+  /// **'Server error occurred. Please try again later.'**
+  String get errorServerError;
+
+  /// No description provided for @errorUnexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'An unexpected error occurred. Please try again.'**
+  String get errorUnexpected;
+
+  /// No description provided for @noExercisesAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No exercises available'**
+  String get noExercisesAvailable;
+
+  /// No description provided for @loadingExercises.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading exercises'**
+  String get loadingExercises;
+
+  /// No description provided for @loadingExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading exercise'**
+  String get loadingExercise;
+
+  /// No description provided for @assessmentHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Assessment history'**
+  String get assessmentHistory;
+
+  /// No description provided for @viewHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'View history'**
+  String get viewHistory;
+
+  /// No description provided for @attemptDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Attempt detail'**
+  String get attemptDetail;
+
+  /// No description provided for @attemptId.
+  ///
+  /// In en, this message translates to:
+  /// **'Attempt ID'**
+  String get attemptId;
+
+  /// No description provided for @modelVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Model version'**
+  String get modelVersion;
+
+  /// No description provided for @modelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Model name'**
+  String get modelName;
+
+  /// No description provided for @dataFreezeVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Data freeze'**
+  String get dataFreezeVersion;
+
+  /// No description provided for @scoreMappingVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Score mapping'**
+  String get scoreMappingVersion;
+
+  /// No description provided for @probabilityWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong probability'**
+  String get probabilityWrong;
+
+  /// No description provided for @probabilityNearlyCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearly correct probability'**
+  String get probabilityNearlyCorrect;
+
+  /// No description provided for @probabilityCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct probability'**
+  String get probabilityCorrect;
+
+  /// No description provided for @cancelUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel upload'**
+  String get cancelUpload;
+
+  /// No description provided for @uploadCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload cancelled'**
+  String get uploadCancelled;
+
+  /// No description provided for @servicePreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Service preparing'**
+  String get servicePreparing;
+
+  /// No description provided for @requestInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Assessment in progress'**
+  String get requestInProgress;
+
+  /// No description provided for @recoverableAssessmentError.
+  ///
+  /// In en, this message translates to:
+  /// **'Your recording was kept.'**
+  String get recoverableAssessmentError;
+
+  /// No description provided for @retrySameRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry same recording'**
+  String get retrySameRecording;
+
+  /// No description provided for @startNewAssessment.
+  ///
+  /// In en, this message translates to:
+  /// **'Start new assessment'**
+  String get startNewAssessment;
+
+  /// No description provided for @assessmentUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Assessment service unavailable'**
+  String get assessmentUnavailable;
+
+  /// No description provided for @attemptNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Assessment attempt was not found.'**
+  String get attemptNotFound;
+
+  /// No description provided for @historyEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No assessment history'**
+  String get historyEmptyTitle;
+
+  /// No description provided for @historyEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed assessments from this local environment will appear here.'**
+  String get historyEmptyMessage;
+
+  /// No description provided for @historyOverviewSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review recent pronunciation attempts and open details.'**
+  String get historyOverviewSubtitle;
+
+  /// No description provided for @historyTotalAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Total attempts'**
+  String get historyTotalAttempts;
+
+  /// No description provided for @historyAverageScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Average score'**
+  String get historyAverageScore;
+
+  /// No description provided for @historyLatestAttempt.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest attempt'**
+  String get historyLatestAttempt;
+
+  /// No description provided for @historyLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more history'**
+  String get historyLoadMore;
+
+  /// No description provided for @historyPageIndicator.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {totalPages}'**
+  String historyPageIndicator(int page, int totalPages);
+
+  /// No description provided for @statusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get statusCompleted;
+
+  /// No description provided for @statusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get statusFailed;
+
+  /// No description provided for @statusProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing'**
+  String get statusProcessing;
+
+  /// No description provided for @statusUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown status'**
+  String get statusUnknown;
+
+  /// No description provided for @failureCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Failure code'**
+  String get failureCode;
+
+  /// No description provided for @failureMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Failure message'**
+  String get failureMessage;
+
+  /// No description provided for @retryable.
+  ///
+  /// In en, this message translates to:
+  /// **'Retryable'**
+  String get retryable;
+
+  /// No description provided for @completedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed at'**
+  String get completedAt;
+
+  /// No description provided for @pronunciationDetailedFeedbackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation details'**
+  String get pronunciationDetailedFeedbackTitle;
+
+  /// No description provided for @pronunciationCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct'**
+  String get pronunciationCorrect;
+
+  /// No description provided for @pronunciationNearlyCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearly correct'**
+  String get pronunciationNearlyCorrect;
+
+  /// No description provided for @pronunciationWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong'**
+  String get pronunciationWrong;
+
+  /// No description provided for @pronunciationUnassessed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not assessed'**
+  String get pronunciationUnassessed;
+
+  /// No description provided for @pronunciationStatusHelpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Color guide'**
+  String get pronunciationStatusHelpTitle;
+
+  /// No description provided for @pronunciationStatusHelpTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Explain pronunciation colors'**
+  String get pronunciationStatusHelpTooltip;
+
+  /// No description provided for @pronunciationStatusHelpMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Colors come from the assessment result returned by the server.'**
+  String get pronunciationStatusHelpMessage;
+
+  /// No description provided for @pronunciationDetailedUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed pronunciation feedback is unavailable for this recording.'**
+  String get pronunciationDetailedUnavailable;
+
+  /// No description provided for @pronunciationOverallStillAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Your overall result is still available.'**
+  String get pronunciationOverallStillAvailable;
+
+  /// No description provided for @pronunciationWordScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Word score'**
+  String get pronunciationWordScore;
+
+  /// No description provided for @pronunciationWordStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Word status'**
+  String get pronunciationWordStatus;
+
+  /// No description provided for @pronunciationAlignmentConfidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Alignment confidence'**
+  String get pronunciationAlignmentConfidence;
+
+  /// No description provided for @pronunciationTechnicalDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Technical details'**
+  String get pronunciationTechnicalDetails;
+
+  /// No description provided for @pronunciationDetailedAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed feedback available'**
+  String get pronunciationDetailedAvailable;
+
+  /// No description provided for @pronunciationDetailedNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed feedback unavailable'**
+  String get pronunciationDetailedNotAvailable;
+
+  /// No description provided for @pronunciationPhonemeDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Phoneme details'**
+  String get pronunciationPhonemeDetails;
+
+  /// No description provided for @pronunciationOverallResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall result'**
+  String get pronunciationOverallResult;
+
+  /// No description provided for @contentMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Content matched'**
+  String get contentMatched;
+
+  /// No description provided for @contentPartiallyMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Partially matched'**
+  String get contentPartiallyMatched;
+
+  /// No description provided for @contentMismatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Target sentence mismatch'**
+  String get contentMismatched;
+
+  /// No description provided for @contentUnverifiable.
+  ///
+  /// In en, this message translates to:
+  /// **'Content could not be verified'**
+  String get contentUnverifiable;
+
+  /// No description provided for @contentPartialWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'You did not read the full target sentence. Some parts were assessed, but the score was limited.'**
+  String get contentPartialWarning;
+
+  /// No description provided for @contentMismatchWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'You read a different target sentence. Read the displayed sentence and try again.'**
+  String get contentMismatchWarning;
+
+  /// No description provided for @contentUnverifiableWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording content could not be recognized clearly. Record again in a quiet environment.'**
+  String get contentUnverifiableWarning;
+
+  /// No description provided for @recognizedSentence.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognized sentence'**
+  String get recognizedSentence;
+
+  /// No description provided for @scoreStatusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Score status'**
+  String get scoreStatusLabel;
+
+  /// No description provided for @rawPronunciationScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Raw pronunciation score'**
+  String get rawPronunciationScore;
+
+  /// No description provided for @finalScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Final score'**
+  String get finalScore;
+
+  /// No description provided for @scoreValid.
+  ///
+  /// In en, this message translates to:
+  /// **'Score valid'**
+  String get scoreValid;
+
+  /// No description provided for @contentMatchVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Content match version'**
+  String get contentMatchVersion;
+
+  /// No description provided for @asrConfidence.
+  ///
+  /// In en, this message translates to:
+  /// **'ASR confidence'**
+  String get asrConfidence;
+
+  /// No description provided for @wordErrorRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Word error rate'**
+  String get wordErrorRate;
+
+  /// No description provided for @targetWordCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Target coverage'**
+  String get targetWordCoverage;
+
+  /// No description provided for @missingWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing words'**
+  String get missingWords;
+
+  /// No description provided for @substitutedWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Substituted words'**
+  String get substitutedWords;
+
+  /// No description provided for @extraWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra words'**
+  String get extraWords;
+
+  /// No description provided for @detailedFeedbackVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed feedback version'**
+  String get detailedFeedbackVersion;
+
+  /// No description provided for @detailedStatusThresholdVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed threshold version'**
+  String get detailedStatusThresholdVersion;
+
+  /// No description provided for @alignmentStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Alignment status'**
+  String get alignmentStatus;
+
+  /// No description provided for @alignmentModelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Alignment model'**
+  String get alignmentModelName;
+
+  /// No description provided for @alignmentModelVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Alignment model version'**
+  String get alignmentModelVersion;
+
+  /// No description provided for @createdAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Created at'**
+  String get createdAt;
+
+  /// No description provided for @audioQualityStatusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio quality'**
+  String get audioQualityStatusLabel;
+
+  /// No description provided for @audioQualityVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio quality version'**
+  String get audioQualityVersion;
+
+  /// No description provided for @audioQualityValidSpeech.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid speech'**
+  String get audioQualityValidSpeech;
+
+  /// No description provided for @audioQualityTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Too short'**
+  String get audioQualityTooShort;
+
+  /// No description provided for @audioQualitySilence.
+  ///
+  /// In en, this message translates to:
+  /// **'Silence'**
+  String get audioQualitySilence;
+
+  /// No description provided for @audioQualityLowVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Low volume'**
+  String get audioQualityLowVolume;
+
+  /// No description provided for @audioQualityInsufficientSpeech.
+  ///
+  /// In en, this message translates to:
+  /// **'Insufficient speech'**
+  String get audioQualityInsufficientSpeech;
+
+  /// No description provided for @audioQualityInvalidAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid audio'**
+  String get audioQualityInvalidAudio;
+
+  /// No description provided for @audioQualityRetryMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'No clear speech was detected in the recording. Please record again in a quiet environment.'**
+  String get audioQualityRetryMessage;
+
+  /// No description provided for @audioQualityTooShortMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording is too short to assess. Please record the full sentence.'**
+  String get audioQualityTooShortMessage;
+
+  /// No description provided for @audioQualityLowVolumeMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording volume is too low. Please move closer to the microphone and try again.'**
+  String get audioQualityLowVolumeMessage;
+
+  /// No description provided for @audioQualityInvalidAudioMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording could not be read. Please record again.'**
+  String get audioQualityInvalidAudioMessage;
+
+  /// No description provided for @audioDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio duration'**
+  String get audioDuration;
+
+  /// No description provided for @audioPeakAmplitude.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak amplitude'**
+  String get audioPeakAmplitude;
+
+  /// No description provided for @audioRmsEnergy.
+  ///
+  /// In en, this message translates to:
+  /// **'RMS energy'**
+  String get audioRmsEnergy;
+
+  /// No description provided for @audioNonSilentFrameRatio.
+  ///
+  /// In en, this message translates to:
+  /// **'Non-silent frames'**
+  String get audioNonSilentFrameRatio;
+
+  /// No description provided for @audioDetectedSpeechRatio.
+  ///
+  /// In en, this message translates to:
+  /// **'Detected speech'**
+  String get audioDetectedSpeechRatio;
+
+  /// No description provided for @audioSpeechDetected.
+  ///
+  /// In en, this message translates to:
+  /// **'Speech detected'**
+  String get audioSpeechDetected;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'vi'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+    case 'vi':
+      return AppLocalizationsVi();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}
