@@ -62,6 +62,8 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciatio
     as _i410;
 import 'package:nexlingo/features/pronunciation/domain/services/dialogue_partner_speech_service.dart'
     as _i560;
+import 'package:nexlingo/features/pronunciation/domain/services/pronunciation_attempt_analysis_coordinator.dart'
+    as _i805;
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_detail_bloc.dart'
     as _i479;
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_dialogue_detail_bloc.dart'
@@ -192,6 +194,11 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i558.PronunciationHistoryBloc>(
       () => _i558.PronunciationHistoryBloc(
+        repository: gh<_i76.PronunciationAttemptRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i805.PronunciationAttemptAnalysisCoordinator>(
+      () => _i805.PronunciationAttemptAnalysisCoordinator(
         repository: gh<_i76.PronunciationAttemptRepository>(),
       ),
     );
