@@ -43,6 +43,19 @@ final class PronunciationAttemptAnalysisCoordinator {
     }
 
     Future<void> poll() async {
+      if (maxAttempts <= 0) {
+        controller.add(
+          const Result<AssessmentResult>.failure(
+            AppFailure(
+              code: AppErrorCode.timeout,
+              message: 'Pronunciation attempt analysis timed out.',
+            ),
+          ),
+        );
+        await controller.close();
+        return;
+      }
+
       for (var attempts = 0; attempts < maxAttempts && isActive; attempts++) {
         final result = await _repository.getAttempt(initial.attemptId);
         if (!isActive) {
@@ -152,8 +165,12 @@ AssessmentResult _preservePhonemeEvidence(
   AssessmentResult initial,
   AssessmentResult update,
 ) {
-  if (!_hasRealPhonemeEvidence(initial.detailedFeedback) ||
-      _hasRealPhonemeEvidence(update.detailedFeedback)) {
+  final preserveInitialPhonemeEvidence =
+      _hasRealPhonemeEvidence(initial.detailedFeedback) &&
+      !_hasRealPhonemeEvidence(update.detailedFeedback);
+  final practiceContext = update.practiceContext ?? initial.practiceContext;
+  if (!preserveInitialPhonemeEvidence &&
+      identical(practiceContext, update.practiceContext)) {
     return update;
   }
 
@@ -166,7 +183,9 @@ AssessmentResult _preservePhonemeEvidence(
     probabilities: update.probabilities,
     model: update.model,
     createdAt: update.createdAt,
-    detailedFeedback: initial.detailedFeedback,
+    detailedFeedback: preserveInitialPhonemeEvidence
+        ? initial.detailedFeedback
+        : update.detailedFeedback,
     contentMatch: update.contentMatch,
     audioQuality: update.audioQuality,
     rawPronunciationScore: update.rawPronunciationScore,
@@ -177,7 +196,7 @@ AssessmentResult _preservePhonemeEvidence(
     finalClassification: update.finalClassification,
     scoreValid: update.scoreValid,
     scoreStatus: update.scoreStatus,
-    practiceContext: update.practiceContext,
+    practiceContext: practiceContext,
   );
 }
 

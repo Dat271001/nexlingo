@@ -10,6 +10,7 @@ import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_at
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_summary.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_detailed_feedback.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_practice_context.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_attempt_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/services/pronunciation_attempt_analysis_coordinator.dart';
 
@@ -75,6 +76,16 @@ void main() {
       expect(results.single.failureOrNull?.code, AppErrorCode.timeout);
     },
   );
+
+  test('emits timeout without polling when max attempts is zero', () async {
+    final results = await buildCoordinator(
+      maxAttempts: 0,
+    ).watch(_initial()).toList().timeout(const Duration(milliseconds: 50));
+
+    expect(repository.requestedAttemptIds, isEmpty);
+    expect(results, hasLength(1));
+    expect(results.single.failureOrNull?.code, AppErrorCode.timeout);
+  });
 
   test('emits a repository failure without another polling request', () async {
     const failure = AppFailure(
@@ -221,14 +232,39 @@ void main() {
       expect(feedback?.words.single.phonemes.single.symbol, 'h');
     },
   );
+
+  test(
+    'preserves the initial practice context on a completed update',
+    () async {
+      const context = PronunciationPracticeContext(
+        mode: 'DIALOGUE_TURN',
+        dialogueId: 'dialogue-1',
+        turnId: 'turn-2',
+      );
+      repository.responses.add(
+        Future<Result<PronunciationAttemptDetail>>.value(
+          Result<PronunciationAttemptDetail>.success(
+            _detail(status: PronunciationAttemptStatus.completed),
+          ),
+        ),
+      );
+
+      final results = await buildCoordinator()
+          .watch(_initial(practiceContext: context))
+          .toList();
+
+      expect(results.single.dataOrNull?.practiceContext, same(context));
+    },
+  );
 }
 
-AssessmentResult _initial() {
+AssessmentResult _initial({PronunciationPracticeContext? practiceContext}) {
   return AssessmentResult(
     attemptId: 'attempt-1',
     targetText: 'Hello',
     model: _model,
     createdAt: _createdAt,
+    practiceContext: practiceContext,
     detailedFeedback: const PronunciationDetailedFeedback(
       available: true,
       phonemeAssessment: PronunciationPhonemeAssessment(available: true),
