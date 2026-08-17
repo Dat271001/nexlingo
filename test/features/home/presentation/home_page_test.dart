@@ -12,6 +12,7 @@ import 'package:nexlingo/features/authentication/domain/use_cases/restore_sessio
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
+import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../helpers/fakes/fake_onboarding_repository.dart';
@@ -91,6 +92,111 @@ void main() {
       expect(find.byIcon(Icons.school_rounded), findsNothing);
       expect(find.text('Learning'), findsNothing);
     });
+
+    testWidgets('does not emit Flutter errors on narrow phone', (tester) async {
+      final errors = <FlutterErrorDetails>[];
+      final previousOnError = FlutterError.onError;
+      FlutterError.onError = errors.add;
+      addTearDown(() => FlutterError.onError = previousOnError);
+
+      await _pumpHome(tester, size: const Size(320, 568));
+
+      expect(
+        find.byKey(const Key('homeSentencePronunciationCta')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('homeContentContainer')), findsOneWidget);
+      expect(errors, isEmpty);
+    });
+
+    testWidgets('remains usable with large text scale', (tester) async {
+      final errors = <FlutterErrorDetails>[];
+      final previousOnError = FlutterError.onError;
+      FlutterError.onError = errors.add;
+      addTearDown(() => FlutterError.onError = previousOnError);
+
+      await _pumpHome(
+        tester,
+        size: const Size(390, 844),
+        textScaler: const TextScaler.linear(1.6),
+      );
+
+      expect(
+        find.byKey(const Key('homeSentencePronunciationCta')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('homeDialoguePracticeAction')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('homePronunciationHistoryAction')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('homeContentContainer')), findsOneWidget);
+      expect(errors, isEmpty);
+    });
+
+    testWidgets('uses centered constrained single column on tablet width', (
+      tester,
+    ) async {
+      await _pumpHome(tester, size: const Size(1024, 768));
+
+      final contentFinder = find.byKey(const Key('homeContentContainer'));
+      expect(contentFinder, findsOneWidget);
+      final contentSize = tester.getSize(contentFinder);
+      final left = tester.getTopLeft(contentFinder).dx;
+      final right = 1024 - tester.getTopRight(contentFinder).dx;
+
+      expect(contentSize.width, lessThanOrEqualTo(560));
+      expect((left - right).abs(), lessThanOrEqualTo(1));
+    });
+
+    testWidgets('exposes clear semantics for Home actions', (tester) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        await _pumpHome(tester);
+        final l10n = AppLocalizations.of(tester.element(find.byType(HomePage)));
+
+        expect(
+          find.bySemanticsLabel(l10n.homeSentencePronunciationSemantics),
+          findsOneWidget,
+        );
+        expect(
+          find.bySemanticsLabel(l10n.homeDialogueSemantics),
+          findsOneWidget,
+        );
+        expect(
+          find.bySemanticsLabel(l10n.homeHistorySemantics),
+          findsOneWidget,
+        );
+      } finally {
+        semantics.dispose();
+      }
+    });
+
+    testWidgets(
+      'keeps Home action order header then sentence then dialogue then history',
+      (tester) async {
+        await _pumpHome(tester);
+
+        expect(find.byKey(const Key('homeContentContainer')), findsOneWidget);
+        final orderedKeys = <Key>[
+          const Key('homeGreetingText'),
+          const Key('homeSentencePronunciationCta'),
+          const Key('homeDialoguePracticeAction'),
+          const Key('homePronunciationHistoryAction'),
+        ];
+
+        for (var index = 1; index < orderedKeys.length; index++) {
+          final previousY = tester
+              .getTopLeft(find.byKey(orderedKeys[index - 1]))
+              .dy;
+          final currentY = tester.getTopLeft(find.byKey(orderedKeys[index])).dy;
+          expect(currentY, greaterThan(previousY));
+        }
+      },
+    );
   });
 }
 
@@ -134,7 +240,7 @@ Future<void> _pumpHome(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  await tester.pump();
 
   addTearDown(sessionBloc.close);
   addTearDown(localeCubit.close);
