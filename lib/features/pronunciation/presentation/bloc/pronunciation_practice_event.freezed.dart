@@ -308,7 +308,7 @@ return analysisFailed(_that.attemptId,_that.failure);case _:
 
 class LoadExercise implements PronunciationPracticeEvent {
   const LoadExercise(this.exerciseId);
-
+  
 
  final  String exerciseId;
 
@@ -1222,7 +1222,7 @@ as Result<AssessmentResult>,
 
 class AnalysisUpdated implements PronunciationPracticeEvent {
   const AnalysisUpdated(this.assessmentResult);
-
+  
 
  final  AssessmentResult assessmentResult;
 
@@ -1288,7 +1288,7 @@ as AssessmentResult,
 
 class AnalysisFailed implements PronunciationPracticeEvent {
   const AnalysisFailed({required this.attemptId, required this.failure});
-
+  
 
  final  String attemptId;
  final  AppFailure failure;
