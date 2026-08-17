@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/app/app_dependencies.dart';
 import 'package:nexlingo/app/di/injection.dart';
@@ -94,8 +95,12 @@ void main() {
       expect(inactiveDecoration.shape, BoxShape.circle);
       expect(inactiveDecoration.color, colorScheme.primary);
 
-      router.go(AppRoutes.practice);
+      await tester.tap(find.byKey(const Key('appShellNavItem-2')));
       await tester.pumpAndSettle();
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        AppRoutes.practice,
+      );
 
       final activeCircle = tester.widget<AnimatedContainer>(
         find.byKey(const Key('appShellCenterNavCircle')),
@@ -111,6 +116,70 @@ void main() {
       );
       expect(activePracticeLabel.style?.color, AppColors.primary);
       expect(activePracticeLabel.style?.fontWeight, FontWeight.w800);
+
+      await tester.tap(find.byKey(const Key('appShellNavItem-0')));
+      await tester.pumpAndSettle();
+      expect(router.routeInformationProvider.value.uri.path, AppRoutes.home);
+    },
+  );
+
+  testWidgets(
+    'mobile AppShell exposes navigation traversal order by shell index',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final dependencies = await _createDependencies();
+        addTearDown(() => _closeDependencies(dependencies));
+        dependencies.sessionBloc.add(
+          const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+        );
+        final router = createAppRouter(dependencies);
+        addTearDown(router.dispose);
+
+        await tester.pumpWidget(
+          MaterialApp.router(
+            routerConfig: router,
+            theme: AppTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        );
+        router.go(AppRoutes.home);
+        await tester.pumpAndSettle();
+
+        final navKeys = List<Key>.generate(
+          5,
+          (index) => Key('appShellNavItem-$index'),
+        );
+
+        final orderedTraversalGroup = find.ancestor(
+          of: find.byKey(navKeys.first),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is FocusTraversalGroup &&
+                widget.policy is OrderedTraversalPolicy,
+            description: 'ordered FocusTraversalGroup',
+          ),
+        );
+        expect(orderedTraversalGroup, findsOneWidget);
+
+        final semanticsSortOrders = navKeys
+            .map((key) => _semanticsSortOrderFor(tester, key))
+            .toList();
+        final focusTraversalOrders = navKeys
+            .map((key) => _focusTraversalOrderFor(tester, key))
+            .toList();
+
+        expect(semanticsSortOrders, <double>[0, 1, 2, 3, 4]);
+        expect(focusTraversalOrders, <double>[0, 1, 2, 3, 4]);
+      } finally {
+        semantics.dispose();
+      }
     },
   );
 
@@ -172,6 +241,32 @@ void main() {
       expect(find.text('Phát âm'), findsNothing);
     },
   );
+}
+
+double _semanticsSortOrderFor(WidgetTester tester, Key key) {
+  final semanticsFinder = find.descendant(
+    of: find.byKey(key),
+    matching: find.byWidgetPredicate(
+      (widget) => widget is Semantics && widget.properties.label != null,
+      description: 'labeled Semantics',
+    ),
+  );
+  expect(semanticsFinder, findsOneWidget);
+  final semantics = tester.widget<Semantics>(semanticsFinder);
+  final sortKey = semantics.properties.sortKey;
+  expect(sortKey, isA<OrdinalSortKey>());
+  return (sortKey! as OrdinalSortKey).order;
+}
+
+double _focusTraversalOrderFor(WidgetTester tester, Key key) {
+  final orderFinder = find.descendant(
+    of: find.byKey(key),
+    matching: find.byType(FocusTraversalOrder),
+  );
+  expect(orderFinder, findsOneWidget);
+  final focusOrder = tester.widget<FocusTraversalOrder>(orderFinder).order;
+  expect(focusOrder, isA<NumericFocusOrder>());
+  return (focusOrder as NumericFocusOrder).order;
 }
 
 final class _RouterTestApp extends StatelessWidget {
