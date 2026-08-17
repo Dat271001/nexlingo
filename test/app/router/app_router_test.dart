@@ -74,11 +74,14 @@ void main() {
       addTearDown(router.dispose);
 
       await tester.pumpWidget(
-        MaterialApp.router(
-          routerConfig: router,
-          theme: AppTheme.light(),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
+        BlocProvider<SessionBloc>.value(
+          value: dependencies.sessionBloc,
+          child: MaterialApp.router(
+            routerConfig: router,
+            theme: AppTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
         ),
       );
       router.go(AppRoutes.home);
@@ -149,11 +152,14 @@ void main() {
         addTearDown(router.dispose);
 
         await tester.pumpWidget(
-          MaterialApp.router(
-            routerConfig: router,
-            theme: AppTheme.light(),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
+          BlocProvider<SessionBloc>.value(
+            value: dependencies.sessionBloc,
+            child: MaterialApp.router(
+              routerConfig: router,
+              theme: AppTheme.light(),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+            ),
           ),
         );
         router.go(AppRoutes.home);
@@ -199,10 +205,13 @@ void main() {
     final router = createAppRouter(dependencies);
 
     await tester.pumpWidget(
-      MaterialApp.router(
-        routerConfig: router,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
+      BlocProvider<SessionBloc>.value(
+        value: dependencies.sessionBloc,
+        child: MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
       ),
     );
     router.go('/missing-route');
@@ -228,12 +237,15 @@ void main() {
       addTearDown(router.dispose);
 
       await tester.pumpWidget(
-        MaterialApp.router(
-          routerConfig: router,
-          locale: const Locale('vi'),
-          theme: AppTheme.light(),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
+        BlocProvider<SessionBloc>.value(
+          value: dependencies.sessionBloc,
+          child: MaterialApp.router(
+            routerConfig: router,
+            locale: const Locale('vi'),
+            theme: AppTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
         ),
       );
       router.go(AppRoutes.pronunciationDialogues);
@@ -346,7 +358,18 @@ void main() {
     router.go(AppRoutes.home);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('homePronunciationHistoryAction')));
+    final historyAction = find.byKey(
+      const Key('homePronunciationHistoryAction'),
+    );
+    final homeScrollable = find.ancestor(
+      of: historyAction,
+      matching: find.byType(Scrollable),
+    );
+    expect(homeScrollable, findsOneWidget);
+    await tester.drag(homeScrollable, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(historyAction).dy, lessThan(600));
+    await tester.tap(historyAction);
     await tester.pumpAndSettle();
 
     expect(
@@ -389,12 +412,15 @@ final class _RouterTestApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'Nexlingo',
-      routerConfig: createAppRouter(dependencies),
-      locale: dependencies.localeCubit.state.locale,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
+    return BlocProvider<SessionBloc>.value(
+      value: dependencies.sessionBloc,
+      child: MaterialApp.router(
+        title: 'Nexlingo',
+        routerConfig: createAppRouter(dependencies),
+        locale: dependencies.localeCubit.state.locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+      ),
     );
   }
 }
