@@ -53,6 +53,30 @@
   "profileTab": "Profile",
   "settingsTab": "Settings",
   "homeTitle": "Today",
+  "homeGreetingWithName": "Hi, {name}",
+  "@homeGreetingWithName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeGenericGreeting": "Hi there",
+  "homePracticePrompt": "What can you practice now?",
+  "homeHeroEyebrow": "Pronunciation",
+  "homeHeroTitle": "Practice a sentence",
+  "homeHeroPromise": "Record a sentence and get feedback",
+  "homeHeroDescription": "Choose a sentence exercise, record it, and review pronunciation feedback.",
+  "homeSentencePronunciationCta": "Start sentence practice",
+  "homeSentencePronunciationSemantics": "Start sentence pronunciation practice",
+  "homeDialogueTitle": "Dialogue practice",
+  "homeDialogueDescription": "Practice speaking turns in dialogue scenarios.",
+  "homeDialogueAction": "Open dialogues",
+  "homeDialogueSemantics": "Open dialogue pronunciation practice",
+  "homeHistoryTitle": "Pronunciation history",
+  "homeHistoryDescription": "Review your previous pronunciation assessments.",
+  "homeHistoryAction": "View pronunciation history",
+  "homeHistorySemantics": "View pronunciation history",
   "learningTitle": "Learning path",
   "practiceTitle": "Practice",
   "profileTitle": "Profile",

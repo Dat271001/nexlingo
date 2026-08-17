@@ -1,84 +1,51 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/router/app_router.dart';
+import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/design_system/foundations/app_color_scheme.dart';
 import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
+import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
+import 'package:nexlingo/l10n/generated/app_localizations.dart';
 
 final class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    const bottomNavigationClearance = 104.0;
     final bottom = MediaQuery.paddingOf(context).bottom;
+    final padding = EdgeInsets.fromLTRB(
+      AppSpacing.screenPadding,
+      AppSpacing.space4,
+      AppSpacing.screenPadding,
+      bottom + bottomNavigationClearance,
+    );
+    final colors = _appColors(Theme.of(context));
+
     return Scaffold(
-      backgroundColor: AppColors.ink50,
+      backgroundColor: colors.background,
       body: SafeArea(
         bottom: false,
         child: ListView(
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.lg,
-            bottom + 104,
-          ),
+          padding: padding,
           children: <Widget>[
             const _HomeHeader(),
-            const SizedBox(height: AppSpacing.lg),
-            _PromoBanner(
-              onStart: () => context.go(AppRoutes.pronunciationDialogues),
+            const SizedBox(height: AppSpacing.space6),
+            _PronunciationHero(
+              onStart: () => context.go(AppRoutes.pronunciationList),
             ),
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              'Thao tác nhanh',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: AppColors.ink900,
-                fontWeight: FontWeight.w900,
-              ),
+            const SizedBox(height: AppSpacing.space4),
+            _DialoguePracticeAction(
+              onTap: () => context.go(AppRoutes.pronunciationDialogues),
             ),
-            const SizedBox(height: AppSpacing.md),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisSpacing: AppSpacing.md,
-              mainAxisSpacing: AppSpacing.md,
-              childAspectRatio: 1.18,
-              children: <Widget>[
-                _QuickActionCard(
-                  icon: Icons.mic_rounded,
-                  title: 'Luyện phát âm',
-                  subtitle: 'Câu đơn & phản hồi âm',
-                  color: AppColors.primary,
-                  onTap: () => context.go(AppRoutes.pronunciationList),
-                ),
-                _QuickActionCard(
-                  icon: Icons.forum_rounded,
-                  title: 'Hội thoại',
-                  subtitle: 'Role-play theo tình huống',
-                  color: const Color(0xFF7C3AED),
-                  onTap: () => context.go(AppRoutes.pronunciationDialogues),
-                ),
-                _QuickActionCard(
-                  icon: Icons.school_rounded,
-                  title: 'Từ vựng',
-                  subtitle: 'Ôn nhanh 10 từ hôm nay',
-                  color: const Color(0xFFF59E0B),
-                  onTap: () => context.go(AppRoutes.learning),
-                ),
-                _QuickActionCard(
-                  icon: Icons.history_rounded,
-                  title: 'Lịch sử',
-                  subtitle: 'Xem bài đã chấm',
-                  color: const Color(0xFF10B981),
-                  onTap: () => context.go(AppRoutes.pronunciationHistory),
-                ),
-              ],
+            const SizedBox(height: AppSpacing.space3),
+            _PronunciationHistoryAction(
+              onTap: () => context.go(AppRoutes.pronunciationHistory),
             ),
-            const SizedBox(height: AppSpacing.xl),
-            const _DailyProgressCard(),
-            const SizedBox(height: AppSpacing.lg),
-            const _FeatureStrip(),
           ],
         ),
       ),
@@ -86,138 +53,116 @@ final class HomePage extends StatelessWidget {
   }
 }
 
+String _homeGreeting(AppLocalizations l10n, SessionState state) {
+  if (state is! SessionAuthenticated) return l10n.homeGenericGreeting;
+  final fullName = state.user.fullName.trim();
+  if (fullName.isNotEmpty) return l10n.homeGreetingWithName(fullName);
+  final email = state.user.email.trim();
+  if (email.isNotEmpty) return l10n.homeGreetingWithName(email);
+  return l10n.homeGenericGreeting;
+}
+
+AppColorScheme _appColors(ThemeData theme) =>
+    theme.extension<AppColorScheme>() ?? AppColorScheme.light();
+
 final class _HomeHeader extends StatelessWidget {
   const _HomeHeader();
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Row(
-      children: <Widget>[
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                'Xin chào 👋',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: AppColors.ink500,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Sẵn sàng nói tiếng Anh chưa?',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  color: AppColors.ink900,
-                  fontWeight: FontWeight.w900,
-                  height: 1.05,
-                ),
-              ),
-            ],
+    final colors = _appColors(theme);
+    final l10n = context.l10n;
+    return BlocBuilder<SessionBloc, SessionState>(
+      builder: (context, state) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            _homeGreeting(l10n, state),
+            key: const Key('homeGreetingText'),
+            style: theme.textTheme.headlineSmall?.copyWith(
+              color: colors.title,
+              fontWeight: FontWeight.w800,
+            ),
           ),
-        ),
-        Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.border),
+          const SizedBox(height: AppSpacing.space1),
+          Text(
+            l10n.homePracticePrompt,
+            style: theme.textTheme.bodyLarge?.copyWith(color: colors.muted),
           ),
-          child: const Icon(
-            Icons.notifications_none_rounded,
-            color: AppColors.primary,
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
 
-final class _PromoBanner extends StatelessWidget {
-  const _PromoBanner({required this.onStart});
+final class _PronunciationHero extends StatelessWidget {
+  const _PronunciationHero({required this.onStart});
 
   final VoidCallback onStart;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      key: const Key('homePronunciationHero'),
+      padding: const EdgeInsets.all(AppSpacing.space5),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: <Color>[Color(0xFF2563EB), Color(0xFF1D4ED8)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(30),
+        color: AppColors.primary,
+        borderRadius: BorderRadius.circular(AppRadius.xLarge),
       ),
-      child: Stack(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Positioned(
-            right: -18,
-            bottom: -24,
-            child: Icon(
-              Icons.graphic_eq_rounded,
-              size: 136,
-              color: Colors.white.withValues(alpha: 0.12),
-            ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Wrap(
+            spacing: AppSpacing.space2,
+            runSpacing: AppSpacing.space2,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                ),
-                child: const Text(
-                  'AI Pronunciation Coach',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
+              const Icon(Icons.mic_rounded, color: AppColors.white),
               Text(
-                'Luyện nói theo tình huống thật',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w900,
-                  height: 1.08,
+                l10n.homeHeroEyebrow,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: AppColors.white,
+                  fontWeight: FontWeight.w700,
                 ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                'Ghi âm, nhận điểm phát âm từng âm và cải thiện câu trả lời của bạn.',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: Colors.white.withValues(alpha: 0.84),
-                  height: 1.35,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: AppColors.primary,
-                  minimumSize: const Size(156, 48),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                  ),
-                ),
-                onPressed: onStart,
-                icon: const Icon(Icons.play_arrow_rounded),
-                label: const Text('Bắt đầu ngay'),
               ),
             ],
+          ),
+          const SizedBox(height: AppSpacing.space4),
+          Text(
+            l10n.homeHeroTitle,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              color: AppColors.white,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.space2),
+          Text(
+            l10n.homeHeroPromise,
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: AppColors.white,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.space2),
+          Text(
+            l10n.homeHeroDescription,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: AppColors.white.withValues(alpha: 0.88),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.space5),
+          FilledButton.icon(
+            key: const Key('homeSentencePronunciationCta'),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.white,
+              foregroundColor: AppColors.primary,
+            ),
+            onPressed: onStart,
+            icon: const Icon(Icons.mic_rounded),
+            label: Text(l10n.homeSentencePronunciationCta),
           ),
         ],
       ),
@@ -225,218 +170,133 @@ final class _PromoBanner extends StatelessWidget {
   }
 }
 
-final class _QuickActionCard extends StatelessWidget {
-  const _QuickActionCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.color,
-    required this.onTap,
-  });
+final class _DialoguePracticeAction extends StatelessWidget {
+  const _DialoguePracticeAction({required this.onTap});
 
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final Color color;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = _appColors(theme);
+    final l10n = context.l10n;
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(24),
+        key: const Key('homeDialoguePracticeAction'),
+        borderRadius: BorderRadius.circular(AppRadius.large),
         onTap: onTap,
         child: Ink(
-          padding: const EdgeInsets.all(AppSpacing.md),
+          padding: const EdgeInsets.all(AppSpacing.space4),
           decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: AppColors.border),
+            color: colors.surfaceRaised,
+            borderRadius: BorderRadius.circular(AppRadius.large),
+            border: Border.all(color: colors.outline),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: <Widget>[
               Container(
-                width: 44,
-                height: 44,
+                padding: const EdgeInsets.all(AppSpacing.space3),
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(16),
+                  color: AppColors.primaryLight,
+                  borderRadius: BorderRadius.circular(AppRadius.medium),
                 ),
-                child: Icon(icon, color: color),
-              ),
-              const Spacer(),
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: AppColors.ink900,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                subtitle,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: AppColors.ink500,
-                  height: 1.25,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-final class _DailyProgressCard extends StatelessWidget {
-  const _DailyProgressCard();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              const Icon(
-                Icons.local_fire_department_rounded,
-                color: Color(0xFFFF7A1A),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  'Mục tiêu hôm nay',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: AppColors.ink900,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ),
-              Text(
-                '4/6',
-                style: theme.textTheme.titleMedium?.copyWith(
+                child: const Icon(
+                  Icons.forum_rounded,
                   color: AppColors.primary,
-                  fontWeight: FontWeight.w900,
                 ),
               ),
+              const SizedBox(width: AppSpacing.space3),
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      l10n.homeDialogueTitle,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: colors.title,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.space1),
+                    Text(
+                      l10n.homeDialogueDescription,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.muted,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.space2),
+                    Text(
+                      l10n.homeDialogueAction,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.space2),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.primary),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.pill),
-            child: const LinearProgressIndicator(
-              minHeight: 10,
-              value: 0.66,
-              backgroundColor: AppColors.primaryLight,
-              color: AppColors.primary,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'Hoàn thành thêm 2 lượt hội thoại để giữ streak 7 ngày.',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: AppColors.ink500,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-final class _FeatureStrip extends StatelessWidget {
-  const _FeatureStrip();
+final class _PronunciationHistoryAction extends StatelessWidget {
+  const _PronunciationHistoryAction({required this.onTap});
 
-  @override
-  Widget build(BuildContext context) {
-    return const Row(
-      children: <Widget>[
-        Expanded(
-          child: _MiniFeatureCard(
-            icon: Icons.bolt_rounded,
-            title: 'Nhanh',
-            value: '2 phút/lượt',
-          ),
-        ),
-        SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: _MiniFeatureCard(
-            icon: Icons.psychology_rounded,
-            title: 'AI',
-            value: 'Chấm từng âm',
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-final class _MiniFeatureCard extends StatelessWidget {
-  const _MiniFeatureCard({
-    required this.icon,
-    required this.title,
-    required this.value,
-  });
-
-  final IconData icon;
-  final String title;
-  final String value;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        children: <Widget>[
-          Icon(icon, color: AppColors.primary),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  title,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: AppColors.ink500,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: AppColors.ink900,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ],
-            ),
+    final colors = _appColors(theme);
+    final l10n = context.l10n;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: const Key('homePronunciationHistoryAction'),
+        borderRadius: BorderRadius.circular(AppRadius.medium),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.space2,
+            vertical: AppSpacing.space3,
           ),
-        ],
+          child: Row(
+            children: <Widget>[
+              const Icon(Icons.history_rounded, color: AppColors.primary),
+              const SizedBox(width: AppSpacing.space3),
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      l10n.homeHistoryAction,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: colors.title,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.space1),
+                    Text(
+                      l10n.homeHistoryDescription,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.space2),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.primary),
+            ],
+          ),
+        ),
       ),
     );
   }
