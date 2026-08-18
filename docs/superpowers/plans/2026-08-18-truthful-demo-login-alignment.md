@@ -122,6 +122,9 @@ testWidgets('empty submit activates validation without authenticating', (
 
   expect(find.text('This field is required.'), findsOneWidget);
   expect(find.text('Password is required.'), findsOneWidget);
+  expect(fixture.loginBloc.state.wasSubmitted, isTrue);
+  expect(fixture.loginBloc.state.status, LoginStatus.initial);
+  expect(fixture.loginBloc.state.failure, isNull);
   expect(fixture.storage.writeCount, 0);
   expect(fixture.sessionBloc.state, isNot(isA<SessionAuthenticated>()));
 });
@@ -147,20 +150,61 @@ testWidgets('valid demo credentials authenticate through LoginBloc', (
   final state = fixture.sessionBloc.state as SessionAuthenticated;
   expect(state.user.email, DemoAuthenticationRemoteDataSource.demoEmail);
 });
+
+testWidgets('password done submits through the same validated path', (
+  tester,
+) async {
+  final fixture = await _pumpLoginPage(tester);
+
+  await tester.enterText(
+    find.byKey(const Key('loginEmailField')),
+    DemoAuthenticationRemoteDataSource.demoEmail,
+  );
+  await tester.enterText(
+    find.byKey(const Key('loginPasswordField')),
+    DemoAuthenticationRemoteDataSource.demoPassword,
+  );
+  await tester.testTextInput.receiveAction(TextInputAction.done);
+  await tester.pumpAndSettle();
+
+  expect(fixture.storage.writeCount, 1);
+  expect(fixture.sessionBloc.state, isA<SessionAuthenticated>());
+  final state = fixture.sessionBloc.state as SessionAuthenticated;
+  expect(state.user.email, DemoAuthenticationRemoteDataSource.demoEmail);
+});
 ```
 
 Change the test helper return type from `Future<SessionBloc>` to `Future<_LoginPageFixture>` and add:
 
 ```dart
 final class _LoginPageFixture {
-  const _LoginPageFixture({required this.sessionBloc, required this.storage});
+  const _LoginPageFixture({
+    required this.sessionBloc,
+    required this.loginBloc,
+    required this.storage,
+  });
 
   final SessionBloc sessionBloc;
+  final LoginBloc loginBloc;
   final FakeTokenStorage storage;
 }
 ```
 
-Return `return _LoginPageFixture(sessionBloc: sessionBloc, storage: storage);`.
+Create the `LoginBloc` in the helper as a local variable:
+
+```dart
+final loginBloc = LoginBloc(login: LoginUseCase(repository));
+```
+
+Pass that `loginBloc` into `LoginPage`, and return:
+
+```dart
+return _LoginPageFixture(
+  sessionBloc: sessionBloc,
+  loginBloc: loginBloc,
+  storage: storage,
+);
+```
 
 Add the missing import used by these tests:
 
@@ -261,6 +305,7 @@ Run:
 ```bash
 fvm flutter test test/features/authentication/presentation/login_page_test.dart --plain-name "empty submit activates validation without authenticating"
 fvm flutter test test/features/authentication/presentation/login_page_test.dart --plain-name "valid demo credentials authenticate through LoginBloc"
+fvm flutter test test/features/authentication/presentation/login_page_test.dart --plain-name "password done submits through the same validated path"
 fvm flutter test test/app/router/app_router_test.dart --plain-name "demo Login submits through auth flow and reaches Home shell"
 ```
 
@@ -268,6 +313,7 @@ Expected behavioral RED:
 
 - The empty-submit test fails because the current `_submit` bypass authenticates a temporary local user and never activates validation.
 - The valid-demo test fails because `FakeTokenStorage.writeCount` stays `0` and the session user is `temporary@nexlingo.local`.
+- The password-done test fails for the same reason as the valid-demo button test: the current bypass authenticates without writing the demo-auth token/session through `LoginBloc`.
 - The router proof fails because the router may reach Home through the bypass, but storage is not written and the authenticated user is not the demo auth user.
 
 - [ ] **Step 4: Add localization required for validation**
@@ -390,14 +436,16 @@ Run:
 fvm dart format lib/features/authentication/presentation/pages/login_page.dart lib/features/authentication/presentation/bloc/login/login_event.dart lib/features/authentication/presentation/bloc/login/login_bloc.dart test/features/authentication/presentation/login_page_test.dart test/app/router/app_router_test.dart
 fvm flutter test test/features/authentication/presentation/login_page_test.dart --plain-name "empty submit activates validation without authenticating"
 fvm flutter test test/features/authentication/presentation/login_page_test.dart --plain-name "valid demo credentials authenticate through LoginBloc"
+fvm flutter test test/features/authentication/presentation/login_page_test.dart --plain-name "password done submits through the same validated path"
 fvm flutter test test/app/router/app_router_test.dart --plain-name "demo Login submits through auth flow and reaches Home shell"
 ```
 
 Expected PASS:
 
 - Empty submit shows `requiredField` and `passwordRequired`.
-- No session authentication or repository call occurs for invalid local input.
+- Invalid submit leaves `LoginBloc` at `LoginStatus.initial` with `wasSubmitted == true`, `failure == null`, no token write, and no authenticated session.
 - Valid demo credentials write tokens and authenticate `demo@nexlingo.app`.
+- Password keyboard done writes tokens and authenticates `demo@nexlingo.app` through the same submit path.
 - Router reaches `AppRoutes.home` through session state, not direct LoginPage navigation.
 
 - [ ] **Step 8: Commit Task 1**
@@ -493,7 +541,7 @@ In `app_en.arb`, add:
 
 ```json
 "loginDemoCredentialsTitle": "Demo test account",
-"loginDemoCredentialsDescription": "This build uses demo authentication. Sign in with demo@nexlingo.app and English1.",
+"loginDemoCredentialsDescription": "This build uses demo authentication. Use the demo account below to sign in.",
 "useDemoCredentials": "Use demo credentials"
 ```
 
@@ -501,7 +549,7 @@ In `app_vi.arb`, add:
 
 ```json
 "loginDemoCredentialsTitle": "Tài khoản thử nghiệm",
-"loginDemoCredentialsDescription": "Bản dựng này dùng xác thực demo. Đăng nhập bằng demo@nexlingo.app và English1.",
+"loginDemoCredentialsDescription": "Bản dựng này dùng xác thực demo. Hãy dùng tài khoản demo bên dưới để đăng nhập.",
 "useDemoCredentials": "Dùng thông tin demo"
 ```
 
@@ -524,10 +572,9 @@ Add `_DemoCredentialHint` in the same file:
 
 ```dart
 final class _DemoCredentialHint extends StatelessWidget {
-  const _DemoCredentialHint({required this.onUseDemoCredentials, required this.enabled});
+  const _DemoCredentialHint({required this.onUseDemoCredentials});
 
   final VoidCallback? onUseDemoCredentials;
-  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -571,7 +618,7 @@ final class _DemoCredentialHint extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: TextButton(
                 key: const Key('useDemoCredentialsButton'),
-                onPressed: enabled ? onUseDemoCredentials : null,
+                onPressed: onUseDemoCredentials,
                 child: Text(context.l10n.useDemoCredentials),
               ),
             ),
@@ -588,7 +635,6 @@ In `_LoginForm`, insert it after `loginFormDescription` and before email:
 ```dart
 const SizedBox(height: AppSpacing.space4),
 _DemoCredentialHint(
-  enabled: state.status != LoginStatus.loading,
   onUseDemoCredentials: () => _useDemoCredentials(),
 ),
 const SizedBox(height: AppSpacing.space6),
@@ -631,7 +677,7 @@ git add lib/features/authentication/presentation/pages/login_page.dart lib/l10n/
 git commit -m "feat: add demo login guidance"
 ```
 
-## Task 3: Add Live Validation And Shared Submit Entry Points
+## Task 3: Add Live Validation Rebuilds
 
 **Files:**
 - Modify: `lib/features/authentication/presentation/pages/login_page.dart`
@@ -640,7 +686,7 @@ git commit -m "feat: add demo login guidance"
 
 **Interfaces:**
 - Consumes: `LoginValidationActivated`, controller-owned credentials, `EmailValidator`, `PasswordValidator`, Task 2 demo hint.
-- Produces: `AuthTextField.onChanged`, stateful `_LoginForm`, live validation after first submit attempt, button and password keyboard done sharing `_submit`.
+- Produces: `AuthTextField.onChanged`, stateful `_LoginForm`, and live validation after first submit attempt.
 
 - [ ] **Step 1: Write RED tests for quiet-before-submit and live validation**
 
@@ -682,26 +728,6 @@ testWidgets('keeps validation quiet until first submit then updates live', (
     findsNothing,
   );
 });
-
-testWidgets('password done submits through the same validated path', (
-  tester,
-) async {
-  final fixture = await _pumpLoginPage(tester);
-
-  await tester.enterText(
-    find.byKey(const Key('loginEmailField')),
-    DemoAuthenticationRemoteDataSource.demoEmail,
-  );
-  await tester.enterText(
-    find.byKey(const Key('loginPasswordField')),
-    DemoAuthenticationRemoteDataSource.demoPassword,
-  );
-  await tester.testTextInput.receiveAction(TextInputAction.done);
-  await tester.pumpAndSettle();
-
-  expect(fixture.storage.writeCount, 1);
-  expect(fixture.sessionBloc.state, isA<SessionAuthenticated>());
-});
 ```
 
 - [ ] **Step 2: Run RED tests**
@@ -710,13 +736,11 @@ Run:
 
 ```bash
 fvm flutter test test/features/authentication/presentation/login_page_test.dart --plain-name "keeps validation quiet until first submit then updates live"
-fvm flutter test test/features/authentication/presentation/login_page_test.dart --plain-name "password done submits through the same validated path"
 ```
 
 Expected behavioral RED:
 
 - Live validation does not update after controller edits because `_LoginForm` is stateless and `AuthTextField` has no edit callback.
-- If password keyboard done is not wired to the same current submit helper after Task 1 edits, the second test fails by not writing storage or not authenticating.
 
 - [ ] **Step 3: Add `onChanged` to `AuthTextField`**
 
@@ -767,14 +791,12 @@ Run:
 ```bash
 fvm dart format lib/features/authentication/presentation/pages/login_page.dart lib/features/authentication/presentation/widgets/auth_text_field.dart test/features/authentication/presentation/login_page_test.dart
 fvm flutter test test/features/authentication/presentation/login_page_test.dart --plain-name "keeps validation quiet until first submit then updates live"
-fvm flutter test test/features/authentication/presentation/login_page_test.dart --plain-name "password done submits through the same validated path"
 ```
 
 Expected PASS:
 
 - Validation remains quiet before first submit.
 - Validation activates on submit and updates live.
-- Password keyboard done authenticates through the same path as the Login button.
 
 - [ ] **Step 6: Commit Task 3**
 
@@ -874,6 +896,22 @@ testWidgets('loading prevents duplicate submit, editing, and demo autofill', (
 });
 ```
 
+Add these exact imports to `login_page_test.dart` for the pending repository
+fixture, unless a previous task already added the same import:
+
+```dart
+import 'dart:async';
+
+import 'package:nexlingo/core/auth/token_pair.dart';
+import 'package:nexlingo/core/error/result.dart';
+import 'package:nexlingo/features/authentication/domain/entities/auth_session.dart';
+import 'package:nexlingo/features/authentication/domain/entities/otp_challenge.dart';
+import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
+```
+
+`DemoAuthenticatedUsers` is available from the
+`demo_authentication_remote_data_source.dart` import added in Task 1.
+
 Add this test-only repository in the same file:
 
 ```dart
@@ -956,6 +994,7 @@ Expected behavioral RED:
 - Editing fields does not clear `LoginState.failure`.
 - `AuthTextField` does not expose `enabled`, so fields remain editable during loading after the compatibility hook is added to the test expectation.
 - `Use demo credentials` remains enabled during loading until production locks it.
+- Duplicate Login button submission may already be prevented by the existing `AuthPrimaryButton` loading behavior; if that assertion passes before implementation, keep it as regression coverage while the editable fields and enabled demo autofill provide the Task 4 loading-lock RED.
 
 - [ ] **Step 3: Add generic failure copy**
 
@@ -1083,6 +1122,24 @@ Pass to email/password fields:
 
 ```dart
 enabled: !isLoading,
+```
+
+Before passing loading state to the demo hint, extend `_DemoCredentialHint`:
+
+```dart
+const _DemoCredentialHint({
+  required this.onUseDemoCredentials,
+  required this.enabled,
+});
+
+final VoidCallback? onUseDemoCredentials;
+final bool enabled;
+```
+
+and update its button:
+
+```dart
+onPressed: enabled ? onUseDemoCredentials : null,
 ```
 
 Pass to demo hint:
@@ -1323,7 +1380,7 @@ addTearDown(tester.view.resetPhysicalSize);
 addTearDown(tester.view.resetDevicePixelRatio);
 ```
 
-- [ ] **Step 2: Run RED rendered-state tests**
+- [ ] **Step 2: Run rendered-state verification tests**
 
 Run:
 
@@ -1335,15 +1392,16 @@ fvm flutter test test/features/authentication/presentation/login_page_test.dart 
 fvm flutter test test/features/authentication/presentation/login_page_test.dart --plain-name "keeps Login card constrained on tablet width"
 ```
 
-Expected behavioral RED:
+Expected result:
 
-- If prior tasks missed any required visual state, the specific missing state test fails.
-- If the form-level failure is not present in semantics, the accessibility test fails.
-- If the demo hint creates layout errors, narrow or large-text tests fail with captured Flutter errors.
+- These verification tests may PASS immediately if Tasks 1-4 already satisfy the rendered-state requirements.
+- If a visual, responsive, or layout assertion fails, inspect the failure and make the smallest scoped correction inside approved Login behavior.
+- If only `find.bySemanticsLabel('Login failed. Check your credentials and try again.')` fails, treat that specific failure as the behavioral RED for the minimal semantics/live-region correction in Step 3.
+- Do not describe passing verification coverage as a behavioral RED.
 
-- [ ] **Step 3: Add focused semantics only if the semantics test fails**
+- [ ] **Step 3: Add focused semantics only if the semantics assertion fails**
 
-If `find.bySemanticsLabel('Login failed. Check your credentials and try again.')` fails, wrap only the form-level failure text in:
+If the rendered-state tests otherwise pass but `find.bySemanticsLabel('Login failed. Check your credentials and try again.')` fails, wrap only the form-level failure text in:
 
 ```dart
 Semantics(
@@ -1598,4 +1656,8 @@ If no verification fix is required, do not create a commit in this task.
 - Placeholder scan: The plan contains concrete file paths, commands, event names, key names, test names, expected RED reasons, implementation snippets, and commit messages.
 - Type/interface consistency: Event names, `LoginState` fields, validator enum names, repository/use-case names, route names, widget keys, ARB key names, and test helper names match inspected repository interfaces or are introduced explicitly by earlier tasks.
 - Task order consistency: Tests that reference missing production events are introduced only after a compiling higher-level RED has driven those events into production code. Lower-level `LoginBloc` regression tests are added after `LoginValidationActivated` and `LoginFailureCleared` exist.
+- Boundary ownership: Task 1 owns shared Login button and password keyboard done submission; Task 3 owns only live validation rebuilds; Task 4 owns loading locks for credential fields and demo autofill.
+- RED validity: Every claimed RED has a concrete behavioral reason. Task 5 is framed as verification coverage, with only a failing form-level failure semantics assertion treated as a targeted behavioral RED.
+- Compile readiness: Test snippets include the imports and interfaces needed for the introduced fixtures, including the pending Login repository helper.
+- Boundary proof: Invalid local submit coverage checks `LoginBloc.state.wasSubmitted == true`, `LoginStatus.initial`, `failure == null`, no token write, and no authenticated session so it proves `LoginSubmitted` was not reached.
 - Scope control: No task adds packages, backend/API contracts, auth/session model fields, Register/OTP changes, password recovery, social login, shared demo-card component extraction, golden infrastructure, or broad product-doc rewrites.
