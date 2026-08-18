@@ -91,7 +91,7 @@ final class _LoginPageState extends State<LoginPage>
   }
 }
 
-final class _LoginForm extends StatelessWidget {
+final class _LoginForm extends StatefulWidget {
   const _LoginForm({
     required this.emailController,
     required this.passwordController,
@@ -102,6 +102,11 @@ final class _LoginForm extends StatelessWidget {
   final TextEditingController passwordController;
   final VoidCallback? onRegisterPressed;
 
+  @override
+  State<_LoginForm> createState() => _LoginFormState();
+}
+
+final class _LoginFormState extends State<_LoginForm> {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<LoginBloc, LoginState>(
@@ -127,23 +132,25 @@ final class _LoginForm extends StatelessWidget {
             const SizedBox(height: AppSpacing.space6),
             AuthTextField(
               fieldKey: const Key('loginEmailField'),
-              controller: emailController,
+              controller: widget.emailController,
               label: l10n.emailLabel,
               prefixIcon: Icons.mail_outline,
               autofillHints: const <String>[AutofillHints.email],
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
               errorText: _emailValidationMessage(context, state),
+              onChanged: (_) => _onCredentialEdited(context),
             ),
             const SizedBox(height: AppSpacing.space4),
             AuthTextField(
               fieldKey: const Key('loginPasswordField'),
-              controller: passwordController,
+              controller: widget.passwordController,
               label: l10n.passwordLabel,
               prefixIcon: Icons.lock_outline,
               obscureText: state.obscurePassword,
               autofillHints: const <String>[AutofillHints.password],
               textInputAction: TextInputAction.done,
+              onChanged: (_) => _onCredentialEdited(context),
               onSubmitted: (_) => _submit(context, state),
               errorText: _passwordValidationMessage(context, state),
               suffixIcon: IconButton(
@@ -180,7 +187,7 @@ final class _LoginForm extends StatelessWidget {
             AuthNavigationPrompt(
               prompt: l10n.dontHaveAccountPrompt,
               actionLabel: l10n.createAccountPrompt,
-              onPressed: onRegisterPressed,
+              onPressed: widget.onRegisterPressed,
             ),
           ],
         );
@@ -192,7 +199,7 @@ final class _LoginForm extends StatelessWidget {
     if (!state.wasSubmitted) {
       return null;
     }
-    return switch (EmailValidator.validate(emailController.text)) {
+    return switch (EmailValidator.validate(widget.emailController.text)) {
       EmailValidationError.empty => context.l10n.requiredField,
       EmailValidationError.invalid => context.l10n.invalidEmail,
       null => null,
@@ -203,7 +210,7 @@ final class _LoginForm extends StatelessWidget {
     if (!state.wasSubmitted) {
       return null;
     }
-    return switch (PasswordValidator.validate(passwordController.text)) {
+    return switch (PasswordValidator.validate(widget.passwordController.text)) {
       PasswordValidationError.empty => context.l10n.passwordRequired,
       PasswordValidationError.tooShort ||
       PasswordValidationError.missingLetter ||
@@ -213,8 +220,14 @@ final class _LoginForm extends StatelessWidget {
   }
 
   void _useDemoCredentials() {
-    emailController.text = _demoEmail;
-    passwordController.text = _demoPassword;
+    widget.emailController.text = _demoEmail;
+    widget.passwordController.text = _demoPassword;
+  }
+
+  void _onCredentialEdited(BuildContext context) {
+    if (context.read<LoginBloc>().state.wasSubmitted) {
+      setState(() {});
+    }
   }
 
   void _submit(BuildContext context, LoginState state) {
@@ -224,16 +237,18 @@ final class _LoginForm extends StatelessWidget {
 
     final loginBloc = context.read<LoginBloc>()
       ..add(const LoginValidationActivated());
-    final emailError = EmailValidator.validate(emailController.text);
-    final passwordError = PasswordValidator.validate(passwordController.text);
+    final emailError = EmailValidator.validate(widget.emailController.text);
+    final passwordError = PasswordValidator.validate(
+      widget.passwordController.text,
+    );
     if (emailError != null || passwordError != null) {
       return;
     }
 
     loginBloc.add(
       LoginSubmitted(
-        email: emailController.text,
-        password: passwordController.text,
+        email: widget.emailController.text,
+        password: widget.passwordController.text,
       ),
     );
   }

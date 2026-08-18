@@ -134,6 +134,52 @@ void main() {
       expect(fixture.sessionBloc.state, isNot(isA<SessionAuthenticated>()));
     });
 
+    testWidgets('keeps validation quiet until first submit then updates live', (
+      tester,
+    ) async {
+      await _pumpLoginPage(tester);
+
+      await tester.enterText(find.byKey(const Key('loginEmailField')), 'bad');
+      await tester.enterText(find.byKey(const Key('loginPasswordField')), '');
+      await tester.pump();
+      expect(find.text('Enter a valid email address.'), findsNothing);
+      expect(find.text('Password is required.'), findsNothing);
+
+      await tester.ensureVisible(find.byKey(const Key('loginSubmitButton')));
+      await tester.tap(find.byKey(const Key('loginSubmitButton')));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a valid email address.'), findsOneWidget);
+      expect(find.text('Password is required.'), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const Key('loginEmailField')),
+        'demo@nexlingo.app',
+      );
+      await tester.pump();
+      expect(find.text('Enter a valid email address.'), findsNothing);
+
+      await tester.enterText(
+        find.byKey(const Key('loginPasswordField')),
+        'short1',
+      );
+      await tester.pump();
+      expect(
+        find.text('Use at least 8 characters with letters and numbers.'),
+        findsOneWidget,
+      );
+
+      await tester.enterText(
+        find.byKey(const Key('loginPasswordField')),
+        'English1',
+      );
+      await tester.pump();
+      expect(find.text('Password is required.'), findsNothing);
+      expect(
+        find.text('Use at least 8 characters with letters and numbers.'),
+        findsNothing,
+      );
+    });
+
     testWidgets('valid demo credentials authenticate through LoginBloc', (
       tester,
     ) async {

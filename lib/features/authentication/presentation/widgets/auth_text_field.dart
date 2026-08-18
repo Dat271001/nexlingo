@@ -12,6 +12,7 @@ final class AuthTextField extends StatelessWidget {
     this.textInputAction,
     this.obscureText = false,
     this.suffixIcon,
+    this.onChanged,
     this.onSubmitted,
     super.key,
   });
@@ -26,6 +27,7 @@ final class AuthTextField extends StatelessWidget {
   final TextInputAction? textInputAction;
   final bool obscureText;
   final Widget? suffixIcon;
+  final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
 
   @override
@@ -39,6 +41,7 @@ final class AuthTextField extends StatelessWidget {
         autofillHints: autofillHints,
         textInputAction: textInputAction,
         obscureText: obscureText,
+        onChanged: onChanged,
         onSubmitted: onSubmitted,
         decoration: InputDecoration(
           labelText: label,
