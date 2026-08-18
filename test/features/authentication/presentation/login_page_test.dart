@@ -3,12 +3,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
+import 'package:nexlingo/core/auth/token_pair.dart';
+import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/core/localization/locale_cubit.dart';
 import 'package:nexlingo/core/localization/locale_storage.dart';
 import 'package:nexlingo/core/theme/theme_cubit.dart';
 import 'package:nexlingo/core/theme/theme_mode_storage.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/repositories/authentication_repository_impl.dart';
+import 'package:nexlingo/features/authentication/domain/entities/auth_session.dart';
+import 'package:nexlingo/features/authentication/domain/entities/otp_challenge.dart';
+import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
@@ -206,6 +211,111 @@ void main() {
       );
     });
 
+    testWidgets(
+      'generic authentication failure clears when credentials change',
+      (tester) async {
+        await _pumpLoginPage(tester);
+
+        await tester.enterText(
+          find.byKey(const Key('loginEmailField')),
+          'demo@nexlingo.app',
+        );
+        await tester.enterText(
+          find.byKey(const Key('loginPasswordField')),
+          'Wrong123',
+        );
+        await tester.tap(find.byKey(const Key('loginSubmitButton')));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Login failed. Check your credentials and try again.'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Invalid credentials'), findsNothing);
+
+        await tester.enterText(
+          find.byKey(const Key('loginPasswordField')),
+          'English1',
+        );
+        await tester.pump();
+
+        expect(
+          find.text('Login failed. Check your credentials and try again.'),
+          findsNothing,
+        );
+      },
+    );
+
+    testWidgets(
+      'loading prevents duplicate submit, editing, and demo autofill',
+      (tester) async {
+        final repository = _PendingLoginRepository();
+        await _pumpLoginPage(tester, repository: repository);
+
+        await tester.enterText(
+          find.byKey(const Key('loginEmailField')),
+          DemoAuthenticationRemoteDataSource.demoEmail,
+        );
+        await tester.enterText(
+          find.byKey(const Key('loginPasswordField')),
+          DemoAuthenticationRemoteDataSource.demoPassword,
+        );
+        await tester.tap(find.byKey(const Key('loginSubmitButton')));
+        await tester.pump();
+
+        expect(repository.loginCount, 1);
+        expect(
+          tester
+              .widget<FilledButton>(find.byKey(const Key('loginSubmitButton')))
+              .onPressed,
+          isNull,
+        );
+        expect(
+          tester
+              .widget<TextField>(find.byKey(const Key('loginEmailField')))
+              .enabled,
+          isFalse,
+        );
+        expect(
+          tester
+              .widget<TextField>(find.byKey(const Key('loginPasswordField')))
+              .enabled,
+          isFalse,
+        );
+        expect(
+          tester
+              .widget<TextButton>(
+                find.byKey(const Key('useDemoCredentialsButton')),
+              )
+              .onPressed,
+          isNull,
+        );
+
+        await tester.tap(
+          find.byKey(const Key('loginSubmitButton')),
+          warnIfMissed: false,
+        );
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.tap(
+          find.byKey(const Key('useDemoCredentialsButton')),
+          warnIfMissed: false,
+        );
+        await tester.pump();
+
+        expect(repository.loginCount, 1);
+        expect(
+          tester
+              .widget<TextField>(find.byKey(const Key('loginEmailField')))
+              .controller
+              ?.text,
+          DemoAuthenticationRemoteDataSource.demoEmail,
+        );
+
+        repository.completeSuccess();
+        await tester.pumpAndSettle();
+      },
+    );
+
     testWidgets('valid demo credentials authenticate through LoginBloc', (
       tester,
     ) async {
@@ -327,14 +437,24 @@ Future<_LoginPageFixture> _pumpLoginPage(
   VoidCallback? onRegisterPressed,
   TextScaler? textScaler,
   EdgeInsets viewInsets = EdgeInsets.zero,
+  AuthenticationRepository? repository,
 }) async {
+  final logicalViewSize =
+      tester.view.physicalSize / tester.view.devicePixelRatio;
+  if (logicalViewSize == const Size(800, 600)) {
+    tester.view.physicalSize = const Size(800, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  }
   SharedPreferences.setMockInitialValues(<String, Object>{});
   final preferences = await SharedPreferences.getInstance();
   final storage = FakeTokenStorage();
-  final repository = AuthenticationRepositoryImpl.demo(storage);
+  final authRepository =
+      repository ?? AuthenticationRepositoryImpl.demo(storage);
   final sessionBloc = SessionBloc(
-    restoreSession: RestoreSessionUseCase(repository),
-    logout: LogoutUseCase(repository),
+    restoreSession: RestoreSessionUseCase(authRepository),
+    logout: LogoutUseCase(authRepository),
     onboardingRepository: FakeOnboardingRepository(),
     sessionExpirationNotifier: SessionExpirationNotifier(),
   );
@@ -343,7 +463,7 @@ Future<_LoginPageFixture> _pumpLoginPage(
     await localeCubit.setLocale(locale);
   }
   final themeCubit = ThemeCubit(ThemeModeStorage(preferences));
-  final loginBloc = LoginBloc(login: LoginUseCase(repository));
+  final loginBloc = LoginBloc(login: LoginUseCase(authRepository));
 
   await tester.pumpWidget(
     WidgetTestApp(
@@ -386,4 +506,65 @@ final class _LoginPageFixture {
   final SessionBloc sessionBloc;
   final LoginBloc loginBloc;
   final FakeTokenStorage storage;
+}
+
+final class _PendingLoginRepository implements AuthenticationRepository {
+  final Completer<Result<AuthSession>> _loginCompleter =
+      Completer<Result<AuthSession>>();
+  int loginCount = 0;
+
+  @override
+  Future<Result<AuthSession>> login({
+    required String email,
+    required String password,
+  }) {
+    loginCount += 1;
+    return _loginCompleter.future;
+  }
+
+  void completeSuccess() {
+    _loginCompleter.complete(
+      const Result<AuthSession>.success(
+        AuthSession(
+          user: DemoAuthenticatedUsers.learner,
+          tokenPair: TokenPair(accessToken: 'access', refreshToken: 'refresh'),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Future<void> logout() async {}
+
+  @override
+  Future<Result<OtpChallenge>> register({
+    required String fullName,
+    required String email,
+    required String password,
+  }) {
+    throw UnimplementedError('register is not used by LoginPage tests.');
+  }
+
+  @override
+  Future<Result<OtpChallenge>> resendOtp({required String challengeId}) {
+    throw UnimplementedError('resendOtp is not used by LoginPage tests.');
+  }
+
+  @override
+  Future<Result<AuthSession?>> restoreSession() {
+    throw UnimplementedError('restoreSession is not used by LoginPage tests.');
+  }
+
+  @override
+  Future<Result<AuthSession>> refreshSession(String refreshToken) {
+    throw UnimplementedError('refreshSession is not used by LoginPage tests.');
+  }
+
+  @override
+  Future<Result<AuthSession>> verifyOtp({
+    required String challengeId,
+    required String otp,
+  }) {
+    throw UnimplementedError('verifyOtp is not used by LoginPage tests.');
+  }
 }

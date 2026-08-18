@@ -154,7 +154,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get termsRequired => 'Accept the terms to continue.';
 
   @override
-  String get loginFailed => 'We could not sign you in with those details.';
+  String get loginFailed =>
+      'Login failed. Check your credentials and try again.';
 
   @override
   String get registerTitle => 'Create your account';

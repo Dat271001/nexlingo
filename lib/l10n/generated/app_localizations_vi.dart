@@ -154,7 +154,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get termsRequired => 'Chấp nhận điều khoản để tiếp tục.';
 
   @override
-  String get loginFailed => 'Không thể đăng nhập với thông tin này.';
+  String get loginFailed =>
+      'Đăng nhập không thành công. Vui lòng kiểm tra thông tin đăng nhập và thử lại.';
 
   @override
   String get registerTitle => 'Tạo tài khoản';

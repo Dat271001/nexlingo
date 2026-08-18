@@ -46,7 +46,7 @@
   "passwordRequired": "Password is required.",
   "passwordMismatch": "Passwords do not match.",
   "termsRequired": "Accept the terms to continue.",
-  "loginFailed": "We could not sign you in with those details.",
+  "loginFailed": "Login failed. Check your credentials and try again.",
   "registerTitle": "Create your account",
   "registerSubtitle": "Start with a secure profile and placement-ready setup.",
   "otpTitle": "Verify your email",

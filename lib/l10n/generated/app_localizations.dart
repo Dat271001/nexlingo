@@ -377,7 +377,7 @@ abstract class AppLocalizations {
   /// No description provided for @loginFailed.
   ///
   /// In en, this message translates to:
-  /// **'We could not sign you in with those details.'**
+  /// **'Login failed. Check your credentials and try again.'**
   String get loginFailed;
 
   /// No description provided for @registerTitle.

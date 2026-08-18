@@ -112,6 +112,7 @@ final class _LoginFormState extends State<_LoginForm> {
     return BlocBuilder<LoginBloc, LoginState>(
       builder: (context, state) {
         final l10n = context.l10n;
+        final isLoading = state.status == LoginStatus.loading;
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -129,6 +130,7 @@ final class _LoginFormState extends State<_LoginForm> {
             ),
             const SizedBox(height: AppSpacing.space4),
             _DemoCredentialHint(
+              enabled: !isLoading,
               onUseDemoCredentials: () => _useDemoCredentials(context),
             ),
             const SizedBox(height: AppSpacing.space6),
@@ -140,6 +142,7 @@ final class _LoginFormState extends State<_LoginForm> {
               autofillHints: const <String>[AutofillHints.email],
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
+              enabled: !isLoading,
               errorText: _emailValidationMessage(context, state),
               onChanged: (_) => _onCredentialEdited(context),
             ),
@@ -152,6 +155,7 @@ final class _LoginFormState extends State<_LoginForm> {
               obscureText: state.obscurePassword,
               autofillHints: const <String>[AutofillHints.password],
               textInputAction: TextInputAction.done,
+              enabled: !isLoading,
               onChanged: (_) => _onCredentialEdited(context),
               onSubmitted: (_) => _submit(context, state),
               errorText: _passwordValidationMessage(context, state),
@@ -222,13 +226,25 @@ final class _LoginFormState extends State<_LoginForm> {
   }
 
   void _useDemoCredentials(BuildContext context) {
+    final loginBloc = context.read<LoginBloc>();
+    final state = loginBloc.state;
+    if (state.status == LoginStatus.failure || state.failure != null) {
+      loginBloc.add(const LoginFailureCleared());
+    }
     widget.emailController.text = _demoEmail;
     widget.passwordController.text = _demoPassword;
-    _onCredentialEdited(context);
+    if (state.wasSubmitted) {
+      setState(() {});
+    }
   }
 
   void _onCredentialEdited(BuildContext context) {
-    if (context.read<LoginBloc>().state.wasSubmitted) {
+    final loginBloc = context.read<LoginBloc>();
+    final state = loginBloc.state;
+    if (state.status == LoginStatus.failure || state.failure != null) {
+      loginBloc.add(const LoginFailureCleared());
+    }
+    if (state.wasSubmitted) {
       setState(() {});
     }
   }
@@ -258,9 +274,13 @@ final class _LoginFormState extends State<_LoginForm> {
 }
 
 final class _DemoCredentialHint extends StatelessWidget {
-  const _DemoCredentialHint({required this.onUseDemoCredentials});
+  const _DemoCredentialHint({
+    required this.onUseDemoCredentials,
+    required this.enabled,
+  });
 
   final VoidCallback? onUseDemoCredentials;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -314,7 +334,7 @@ final class _DemoCredentialHint extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: TextButton(
                 key: const Key('useDemoCredentialsButton'),
-                onPressed: onUseDemoCredentials,
+                onPressed: enabled ? onUseDemoCredentials : null,
                 child: Text(context.l10n.useDemoCredentials),
               ),
             ),

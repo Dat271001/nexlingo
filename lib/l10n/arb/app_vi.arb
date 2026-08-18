@@ -46,7 +46,7 @@
   "passwordRequired": "Vui lòng nhập mật khẩu.",
   "passwordMismatch": "Mật khẩu không khớp.",
   "termsRequired": "Chấp nhận điều khoản để tiếp tục.",
-  "loginFailed": "Không thể đăng nhập với thông tin này.",
+  "loginFailed": "Đăng nhập không thành công. Vui lòng kiểm tra thông tin đăng nhập và thử lại.",
   "registerTitle": "Tạo tài khoản",
   "registerSubtitle": "Bắt đầu với hồ sơ bảo mật và sẵn sàng kiểm tra đầu vào.",
   "otpTitle": "Xác minh email",
