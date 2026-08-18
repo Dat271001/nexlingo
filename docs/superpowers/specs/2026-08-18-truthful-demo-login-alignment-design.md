@@ -289,7 +289,13 @@ It continues to represent the authentication boundary:
 - call `LoginUseCase`;
 - rely on `AuthenticationRepository` and current demo auth implementation;
 - emit success with user on successful auth;
-- emit failure with generic form-level failure data on auth/repository failure.
+- emit `LoginStatus.failure` while retaining the existing repository/use-case
+  failure in `LoginState.failure`;
+- render that failure state in the Login presentation using the approved
+  generic localized form-level Login failure copy regardless of the underlying
+  failure detail;
+- do not replace, reinterpret, or expose the underlying `AppFailure` solely to
+  produce the user-facing Login message.
 
 No authentication event should be dispatched from field edits or from the
 `Use demo credentials` action.
