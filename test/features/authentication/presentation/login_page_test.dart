@@ -29,6 +29,109 @@ import '../../../helpers/widget_test_app.dart';
 
 void main() {
   group('LoginPage', () {
+    testWidgets('renders normal Login state without unsupported affordances', (
+      tester,
+    ) async {
+      await _pumpLoginPage(tester, viewSize: const Size(390, 844));
+
+      expect(find.byKey(const Key('loginDemoCredentialHint')), findsOneWidget);
+      expect(find.byKey(const Key('useDemoCredentialsButton')), findsOneWidget);
+      expect(find.byKey(const Key('loginSubmitButton')), findsOneWidget);
+      expect(find.text('Create an account'), findsOneWidget);
+      expect(find.text('Forgot password?'), findsNothing);
+    });
+
+    testWidgets(
+      'renders validation and authentication failure states accessibly',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        try {
+          await _pumpLoginPage(tester);
+
+          await tester.tap(find.byKey(const Key('loginSubmitButton')));
+          await tester.pumpAndSettle();
+          expect(find.text('This field is required.'), findsOneWidget);
+          expect(find.text('Password is required.'), findsOneWidget);
+
+          await tester.enterText(
+            find.byKey(const Key('loginEmailField')),
+            'demo@nexlingo.app',
+          );
+          await tester.enterText(
+            find.byKey(const Key('loginPasswordField')),
+            'Wrong123',
+          );
+          await tester.tap(find.byKey(const Key('loginSubmitButton')));
+          await tester.pumpAndSettle();
+
+          expect(
+            find.text('Login failed. Check your credentials and try again.'),
+            findsOneWidget,
+          );
+          expect(
+            find.bySemanticsLabel(
+              'Login failed. Check your credentials and try again.',
+            ),
+            findsOneWidget,
+          );
+        } finally {
+          semantics.dispose();
+        }
+      },
+    );
+
+    testWidgets('does not emit Flutter errors on narrow Login states', (
+      tester,
+    ) async {
+      final errors = <FlutterErrorDetails>[];
+      final previousOnError = FlutterError.onError;
+      FlutterError.onError = errors.add;
+      addTearDown(() => FlutterError.onError = previousOnError);
+
+      await _pumpLoginPage(tester, viewSize: const Size(320, 568));
+      await tester.tap(find.byKey(const Key('loginSubmitButton')));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.byKey(const Key('loginSubmitButton')));
+      await tester.ensureVisible(find.text('Create an account'));
+
+      expect(errors, isEmpty);
+    });
+
+    testWidgets('keeps Login usable with large text scale', (tester) async {
+      final errors = <FlutterErrorDetails>[];
+      final previousOnError = FlutterError.onError;
+      FlutterError.onError = errors.add;
+      addTearDown(() => FlutterError.onError = previousOnError);
+
+      await _pumpLoginPage(
+        tester,
+        viewSize: const Size(390, 844),
+        textScaler: const TextScaler.linear(1.6),
+      );
+
+      await tester.ensureVisible(
+        find.byKey(const Key('loginDemoCredentialHint')),
+      );
+      await tester.ensureVisible(
+        find.byKey(const Key('useDemoCredentialsButton')),
+      );
+      await tester.ensureVisible(find.byKey(const Key('loginSubmitButton')));
+      await tester.ensureVisible(find.text('Create an account'));
+
+      expect(errors, isEmpty);
+    });
+
+    testWidgets('keeps Login card constrained on tablet width', (tester) async {
+      await _pumpLoginPage(tester, viewSize: const Size(1024, 768));
+
+      final buttonSize = tester.getSize(
+        find.byKey(const Key('loginSubmitButton')),
+      );
+      expect(buttonSize.width, lessThanOrEqualTo(520));
+      expect(find.byKey(const Key('loginDemoCredentialHint')), findsOneWidget);
+    });
+
     testWidgets('renders redesigned login fields without social login', (
       tester,
     ) async {
@@ -438,7 +541,14 @@ Future<_LoginPageFixture> _pumpLoginPage(
   TextScaler? textScaler,
   EdgeInsets viewInsets = EdgeInsets.zero,
   AuthenticationRepository? repository,
+  Size? viewSize,
 }) async {
+  if (viewSize != null) {
+    tester.view.physicalSize = viewSize;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  }
   final logicalViewSize =
       tester.view.physicalSize / tester.view.devicePixelRatio;
   if (logicalViewSize == const Size(800, 600)) {
