@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/app/app_dependencies.dart';
 import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
+import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/core/localization/locale_cubit.dart';
 import 'package:nexlingo/core/localization/locale_storage.dart';
@@ -23,11 +26,15 @@ import 'package:nexlingo/features/authentication/domain/use_cases/verify_otp_use
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/difficulty_level.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_detail.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_summary.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_dialogue.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_exercise.dart';
+import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_attempt_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_dialogue_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_exercise_repository.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_dialogue_list_bloc.dart';
+import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_history_bloc.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -67,11 +74,14 @@ void main() {
       addTearDown(router.dispose);
 
       await tester.pumpWidget(
-        MaterialApp.router(
-          routerConfig: router,
-          theme: AppTheme.light(),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
+        BlocProvider<SessionBloc>.value(
+          value: dependencies.sessionBloc,
+          child: MaterialApp.router(
+            routerConfig: router,
+            theme: AppTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
         ),
       );
       router.go(AppRoutes.home);
@@ -142,11 +152,14 @@ void main() {
         addTearDown(router.dispose);
 
         await tester.pumpWidget(
-          MaterialApp.router(
-            routerConfig: router,
-            theme: AppTheme.light(),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
+          BlocProvider<SessionBloc>.value(
+            value: dependencies.sessionBloc,
+            child: MaterialApp.router(
+              routerConfig: router,
+              theme: AppTheme.light(),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+            ),
           ),
         );
         router.go(AppRoutes.home);
@@ -192,10 +205,13 @@ void main() {
     final router = createAppRouter(dependencies);
 
     await tester.pumpWidget(
-      MaterialApp.router(
-        routerConfig: router,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
+      BlocProvider<SessionBloc>.value(
+        value: dependencies.sessionBloc,
+        child: MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
       ),
     );
     router.go('/missing-route');
@@ -221,12 +237,15 @@ void main() {
       addTearDown(router.dispose);
 
       await tester.pumpWidget(
-        MaterialApp.router(
-          routerConfig: router,
-          locale: const Locale('vi'),
-          theme: AppTheme.light(),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
+        BlocProvider<SessionBloc>.value(
+          value: dependencies.sessionBloc,
+          child: MaterialApp.router(
+            routerConfig: router,
+            locale: const Locale('vi'),
+            theme: AppTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
         ),
       );
       router.go(AppRoutes.pronunciationDialogues);
@@ -241,6 +260,123 @@ void main() {
       expect(find.text('Phát âm'), findsNothing);
     },
   );
+
+  testWidgets('Home sentence pronunciation CTA opens pronunciation exercises', (
+    tester,
+  ) async {
+    await _registerPronunciationRouteFakes();
+    addTearDown(_unregisterPronunciationRouteFakes);
+    final dependencies = await _createDependencies();
+    addTearDown(() => _closeDependencies(dependencies));
+    dependencies.sessionBloc.add(
+      const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+    );
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      BlocProvider<SessionBloc>.value(
+        value: dependencies.sessionBloc,
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    router.go(AppRoutes.home);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('homeSentencePronunciationCta')));
+    await tester.pumpAndSettle();
+
+    expect(
+      router.routeInformationProvider.value.uri.path,
+      AppRoutes.pronunciationList,
+    );
+  });
+
+  testWidgets('Home dialogue card opens dialogue practice', (tester) async {
+    await _registerPronunciationRouteFakes();
+    addTearDown(_unregisterPronunciationRouteFakes);
+    final dependencies = await _createDependencies();
+    addTearDown(() => _closeDependencies(dependencies));
+    dependencies.sessionBloc.add(
+      const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+    );
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      BlocProvider<SessionBloc>.value(
+        value: dependencies.sessionBloc,
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    router.go(AppRoutes.home);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('homeDialoguePracticeAction')));
+    await tester.pumpAndSettle();
+
+    expect(
+      router.routeInformationProvider.value.uri.path,
+      AppRoutes.pronunciationDialogues,
+    );
+  });
+
+  testWidgets('Home history utility opens pronunciation history', (
+    tester,
+  ) async {
+    await _registerPronunciationRouteFakes();
+    addTearDown(_unregisterPronunciationRouteFakes);
+    final dependencies = await _createDependencies();
+    addTearDown(() => _closeDependencies(dependencies));
+    dependencies.sessionBloc.add(
+      const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+    );
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      BlocProvider<SessionBloc>.value(
+        value: dependencies.sessionBloc,
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    router.go(AppRoutes.home);
+    await tester.pumpAndSettle();
+
+    final historyAction = find.byKey(
+      const Key('homePronunciationHistoryAction'),
+    );
+    final homeScrollable = find.ancestor(
+      of: historyAction,
+      matching: find.byType(Scrollable),
+    );
+    expect(homeScrollable, findsOneWidget);
+    await tester.drag(homeScrollable, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(historyAction).dy, lessThan(600));
+    await tester.tap(historyAction);
+    await tester.pumpAndSettle();
+
+    expect(
+      router.routeInformationProvider.value.uri.path,
+      AppRoutes.pronunciationHistory,
+    );
+  });
 }
 
 double _semanticsSortOrderFor(WidgetTester tester, Key key) {
@@ -276,12 +412,15 @@ final class _RouterTestApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'Nexlingo',
-      routerConfig: createAppRouter(dependencies),
-      locale: dependencies.localeCubit.state.locale,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
+    return BlocProvider<SessionBloc>.value(
+      value: dependencies.sessionBloc,
+      child: MaterialApp.router(
+        title: 'Nexlingo',
+        routerConfig: createAppRouter(dependencies),
+        locale: dependencies.localeCubit.state.locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+      ),
     );
   }
 }
@@ -327,12 +466,20 @@ Future<void> _registerPronunciationRouteFakes() async {
   if (getIt.isRegistered<PronunciationDialogueListBloc>()) {
     await getIt.unregister<PronunciationDialogueListBloc>();
   }
+  if (getIt.isRegistered<PronunciationHistoryBloc>()) {
+    await getIt.unregister<PronunciationHistoryBloc>();
+  }
   getIt.registerLazySingleton<PronunciationExerciseRepository>(
     _FakePronunciationExerciseRepository.new,
   );
   getIt.registerFactory<PronunciationDialogueListBloc>(
     () => PronunciationDialogueListBloc(
       repository: const _FakePronunciationDialogueRepository(),
+    ),
+  );
+  getIt.registerFactory<PronunciationHistoryBloc>(
+    () => PronunciationHistoryBloc(
+      repository: const _FakePronunciationAttemptRepository(),
     ),
   );
 }
@@ -343,6 +490,38 @@ Future<void> _unregisterPronunciationRouteFakes() async {
   }
   if (getIt.isRegistered<PronunciationDialogueListBloc>()) {
     await getIt.unregister<PronunciationDialogueListBloc>();
+  }
+  if (getIt.isRegistered<PronunciationHistoryBloc>()) {
+    await getIt.unregister<PronunciationHistoryBloc>();
+  }
+}
+
+final class _FakePronunciationAttemptRepository
+    implements PronunciationAttemptRepository {
+  const _FakePronunciationAttemptRepository();
+
+  @override
+  Future<Result<PronunciationAttemptDetail>> getAttempt(String attemptId) {
+    return Future<Result<PronunciationAttemptDetail>>.value(
+      const Result<PronunciationAttemptDetail>.failure(
+        AppFailure(code: AppErrorCode.unknown, message: 'Attempt not found.'),
+      ),
+    );
+  }
+
+  @override
+  Future<Result<PronunciationAttemptPage>> listAttempts(
+    PronunciationAttemptQuery query,
+  ) async {
+    return const Result<PronunciationAttemptPage>.success(
+      PronunciationAttemptPage(
+        items: <PronunciationAttemptSummary>[],
+        page: 1,
+        pageSize: 20,
+        totalItems: 0,
+        totalPages: 0,
+      ),
+    );
   }
 }
 

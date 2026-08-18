@@ -175,6 +175,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeTitle => 'Today';
 
   @override
+  String homeGreetingWithName(String name) {
+    return 'Hi, $name';
+  }
+
+  @override
+  String get homeGenericGreeting => 'Hi there';
+
+  @override
+  String get homePracticePrompt => 'What can you practice now?';
+
+  @override
+  String get homeHeroEyebrow => 'Pronunciation';
+
+  @override
+  String get homeHeroTitle => 'Practice a sentence';
+
+  @override
+  String get homeHeroPromise => 'Record a sentence and get feedback';
+
+  @override
+  String get homeHeroDescription =>
+      'Choose a sentence exercise, record it, and review pronunciation feedback.';
+
+  @override
+  String get homeSentencePronunciationCta => 'Start sentence practice';
+
+  @override
+  String get homeSentencePronunciationSemantics =>
+      'Start sentence pronunciation practice';
+
+  @override
+  String get homeDialogueTitle => 'Dialogue practice';
+
+  @override
+  String get homeDialogueDescription =>
+      'Practice speaking turns in dialogue scenarios.';
+
+  @override
+  String get homeDialogueAction => 'Open dialogues';
+
+  @override
+  String get homeDialogueSemantics => 'Open dialogue pronunciation practice';
+
+  @override
+  String get homeHistoryTitle => 'Pronunciation history';
+
+  @override
+  String get homeHistoryDescription =>
+      'Review your previous pronunciation assessments.';
+
+  @override
+  String get homeHistoryAction => 'View pronunciation history';
+
+  @override
+  String get homeHistorySemantics => 'View pronunciation history';
+
+  @override
   String get learningTitle => 'Learning path';
 
   @override

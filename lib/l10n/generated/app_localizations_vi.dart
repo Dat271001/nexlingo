@@ -175,6 +175,63 @@ class AppLocalizationsVi extends AppLocalizations {
   String get homeTitle => 'Hôm nay';
 
   @override
+  String homeGreetingWithName(String name) {
+    return 'Xin chào, $name';
+  }
+
+  @override
+  String get homeGenericGreeting => 'Xin chào';
+
+  @override
+  String get homePracticePrompt => 'Bạn muốn luyện gì bây giờ?';
+
+  @override
+  String get homeHeroEyebrow => 'Phát âm';
+
+  @override
+  String get homeHeroTitle => 'Luyện phát âm theo câu';
+
+  @override
+  String get homeHeroPromise => 'Ghi âm một câu và nhận phản hồi';
+
+  @override
+  String get homeHeroDescription =>
+      'Chọn một bài luyện câu, ghi âm và xem phản hồi phát âm.';
+
+  @override
+  String get homeSentencePronunciationCta => 'Luyện một câu';
+
+  @override
+  String get homeSentencePronunciationSemantics =>
+      'Bắt đầu luyện phát âm theo câu';
+
+  @override
+  String get homeDialogueTitle => 'Luyện hội thoại';
+
+  @override
+  String get homeDialogueDescription =>
+      'Luyện các lượt nói trong tình huống hội thoại.';
+
+  @override
+  String get homeDialogueAction => 'Mở hội thoại';
+
+  @override
+  String get homeDialogueSemantics => 'Mở luyện phát âm theo hội thoại';
+
+  @override
+  String get homeHistoryTitle => 'Lịch sử phát âm';
+
+  @override
+  String get homeHistoryDescription =>
+      'Xem lại các lượt đánh giá phát âm trước đây.';
+
+  @override
+  String get homeHistoryAction => 'Xem lịch sử phát âm';
+
+  @override
+  String get homeHistorySemantics => 'Xem lịch sử phát âm';
+
+  @override
   String get learningTitle => 'Lộ trình học';
 
   @override

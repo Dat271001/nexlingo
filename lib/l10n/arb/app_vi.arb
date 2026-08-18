@@ -53,6 +53,30 @@
   "profileTab": "Hồ sơ",
   "settingsTab": "Cài đặt",
   "homeTitle": "Hôm nay",
+  "homeGreetingWithName": "Xin chào, {name}",
+  "@homeGreetingWithName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeGenericGreeting": "Xin chào",
+  "homePracticePrompt": "Bạn muốn luyện gì bây giờ?",
+  "homeHeroEyebrow": "Phát âm",
+  "homeHeroTitle": "Luyện phát âm theo câu",
+  "homeHeroPromise": "Ghi âm một câu và nhận phản hồi",
+  "homeHeroDescription": "Chọn một bài luyện câu, ghi âm và xem phản hồi phát âm.",
+  "homeSentencePronunciationCta": "Luyện một câu",
+  "homeSentencePronunciationSemantics": "Bắt đầu luyện phát âm theo câu",
+  "homeDialogueTitle": "Luyện hội thoại",
+  "homeDialogueDescription": "Luyện các lượt nói trong tình huống hội thoại.",
+  "homeDialogueAction": "Mở hội thoại",
+  "homeDialogueSemantics": "Mở luyện phát âm theo hội thoại",
+  "homeHistoryTitle": "Lịch sử phát âm",
+  "homeHistoryDescription": "Xem lại các lượt đánh giá phát âm trước đây.",
+  "homeHistoryAction": "Xem lịch sử phát âm",
+  "homeHistorySemantics": "Xem lịch sử phát âm",
   "learningTitle": "Lộ trình học",
   "practiceTitle": "Luyện tập",
   "profileTitle": "Hồ sơ",

@@ -416,6 +416,108 @@ abstract class AppLocalizations {
   /// **'Today'**
   String get homeTitle;
 
+  /// No description provided for @homeGreetingWithName.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi, {name}'**
+  String homeGreetingWithName(String name);
+
+  /// No description provided for @homeGenericGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi there'**
+  String get homeGenericGreeting;
+
+  /// No description provided for @homePracticePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'What can you practice now?'**
+  String get homePracticePrompt;
+
+  /// No description provided for @homeHeroEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation'**
+  String get homeHeroEyebrow;
+
+  /// No description provided for @homeHeroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice a sentence'**
+  String get homeHeroTitle;
+
+  /// No description provided for @homeHeroPromise.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a sentence and get feedback'**
+  String get homeHeroPromise;
+
+  /// No description provided for @homeHeroDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a sentence exercise, record it, and review pronunciation feedback.'**
+  String get homeHeroDescription;
+
+  /// No description provided for @homeSentencePronunciationCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Start sentence practice'**
+  String get homeSentencePronunciationCta;
+
+  /// No description provided for @homeSentencePronunciationSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Start sentence pronunciation practice'**
+  String get homeSentencePronunciationSemantics;
+
+  /// No description provided for @homeDialogueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dialogue practice'**
+  String get homeDialogueTitle;
+
+  /// No description provided for @homeDialogueDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice speaking turns in dialogue scenarios.'**
+  String get homeDialogueDescription;
+
+  /// No description provided for @homeDialogueAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open dialogues'**
+  String get homeDialogueAction;
+
+  /// No description provided for @homeDialogueSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Open dialogue pronunciation practice'**
+  String get homeDialogueSemantics;
+
+  /// No description provided for @homeHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation history'**
+  String get homeHistoryTitle;
+
+  /// No description provided for @homeHistoryDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Review your previous pronunciation assessments.'**
+  String get homeHistoryDescription;
+
+  /// No description provided for @homeHistoryAction.
+  ///
+  /// In en, this message translates to:
+  /// **'View pronunciation history'**
+  String get homeHistoryAction;
+
+  /// No description provided for @homeHistorySemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'View pronunciation history'**
+  String get homeHistorySemantics;
+
   /// No description provided for @learningTitle.
   ///
   /// In en, this message translates to:
