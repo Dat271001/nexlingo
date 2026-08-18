@@ -1000,9 +1000,22 @@ final authRepository =
     repository ?? AuthenticationRepositoryImpl.demo(storage);
 final loginBloc = LoginBloc(login: LoginUseCase(authRepository));
 addTearDown(loginBloc.close);
+final sessionBloc = SessionBloc(
+  restoreSession: RestoreSessionUseCase(authRepository),
+  logout: LogoutUseCase(authRepository),
+  onboardingRepository: FakeOnboardingRepository(),
+  sessionExpirationNotifier: SessionExpirationNotifier(),
+);
 ```
 
 Pass `loginBloc` into `LoginPage`, keep returning it through `_LoginPageFixture`, and keep returning `storage` for default demo-auth assertions.
+
+Dependency invariant:
+
+- Default helper path: `AuthenticationRepositoryImpl.demo(storage)` is used by both `LoginUseCase` and the `SessionBloc` restore/logout dependencies.
+- Injected helper path: the supplied `AuthenticationRepository` is used by both `LoginUseCase` and the `SessionBloc` restore/logout dependencies.
+
+Do not pass nullable `repository` directly into `RestoreSessionUseCase`, `LogoutUseCase`, or `LoginUseCase`; resolve one non-null `authRepository` and use that same instance across the complete auth/session test fixture.
 
 - [ ] **Step 2: Run RED widget tests**
 
@@ -1631,6 +1644,7 @@ Run:
 test -n "$IMPLEMENTATION_BASE"
 git merge-base --is-ancestor "$IMPLEMENTATION_BASE" HEAD
 git diff --name-only "$IMPLEMENTATION_BASE"...HEAD
+git diff --check "$IMPLEMENTATION_BASE"...HEAD
 git diff --check
 git status --short
 ```
@@ -1640,8 +1654,9 @@ Expected PASS:
 - `IMPLEMENTATION_BASE` is set to the SHA recorded before implementation work began.
 - The recorded base is an ancestor of `HEAD`.
 - The changed-file list is limited to the approved Login implementation, Login tests, Login-related localization/generated localization, and the two approved product docs.
+- The committed implementation range since `IMPLEMENTATION_BASE` contains no whitespace errors.
 - No unrelated Register, OTP, backend/API, token/session model, router contract, package, workflow, platform, or pronunciation files appear.
-- No whitespace errors.
+- The current working-tree diff contains no whitespace errors.
 - `git status --short` is clean after all commits.
 
 - [ ] **Step 8: Perform rendered-state review**
