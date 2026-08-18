@@ -135,6 +135,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get requiredField => 'This field is required.';
 
   @override
+  String get passwordRequired => 'Password is required.';
+
+  @override
   String get passwordMismatch => 'Passwords do not match.';
 
   @override

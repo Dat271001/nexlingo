@@ -9,6 +9,10 @@ final class LoginSubmitted extends LoginEvent {
   final String password;
 }
 
+final class LoginValidationActivated extends LoginEvent {
+  const LoginValidationActivated();
+}
+
 final class LoginPasswordVisibilityToggled extends LoginEvent {
   const LoginPasswordVisibilityToggled();
 }

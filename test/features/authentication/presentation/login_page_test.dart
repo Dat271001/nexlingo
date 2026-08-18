@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
@@ -5,6 +7,7 @@ import 'package:nexlingo/core/localization/locale_cubit.dart';
 import 'package:nexlingo/core/localization/locale_storage.dart';
 import 'package:nexlingo/core/theme/theme_cubit.dart';
 import 'package:nexlingo/core/theme/theme_mode_storage.dart';
+import 'package:nexlingo/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/repositories/authentication_repository_impl.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
@@ -42,20 +45,65 @@ void main() {
       expect(registerPressed, isTrue);
     });
 
-    testWidgets('authenticates immediately without field validation', (
+    testWidgets('empty submit activates validation without authenticating', (
       tester,
     ) async {
-      final sessionBloc = await _pumpLoginPage(tester);
+      final fixture = await _pumpLoginPage(tester);
 
       await tester.tap(find.byKey(const Key('loginSubmitButton')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Enter a valid email address.'), findsNothing);
-      expect(
-        find.text('Use at least 8 characters with letters and numbers.'),
-        findsNothing,
+      expect(find.text('This field is required.'), findsOneWidget);
+      expect(find.text('Password is required.'), findsOneWidget);
+      expect(fixture.loginBloc.state.wasSubmitted, isTrue);
+      expect(fixture.loginBloc.state.status, LoginStatus.initial);
+      expect(fixture.loginBloc.state.failure, isNull);
+      expect(fixture.storage.writeCount, 0);
+      expect(fixture.sessionBloc.state, isNot(isA<SessionAuthenticated>()));
+    });
+
+    testWidgets('valid demo credentials authenticate through LoginBloc', (
+      tester,
+    ) async {
+      final fixture = await _pumpLoginPage(tester);
+
+      await tester.enterText(
+        find.byKey(const Key('loginEmailField')),
+        DemoAuthenticationRemoteDataSource.demoEmail,
       );
-      expect(sessionBloc.state, isA<SessionAuthenticated>());
+      await tester.enterText(
+        find.byKey(const Key('loginPasswordField')),
+        DemoAuthenticationRemoteDataSource.demoPassword,
+      );
+      await tester.tap(find.byKey(const Key('loginSubmitButton')));
+      await tester.pumpAndSettle();
+
+      expect(fixture.storage.writeCount, 1);
+      expect(fixture.sessionBloc.state, isA<SessionAuthenticated>());
+      final state = fixture.sessionBloc.state as SessionAuthenticated;
+      expect(state.user.email, DemoAuthenticationRemoteDataSource.demoEmail);
+    });
+
+    testWidgets('password done submits through the same validated path', (
+      tester,
+    ) async {
+      final fixture = await _pumpLoginPage(tester);
+
+      await tester.enterText(
+        find.byKey(const Key('loginEmailField')),
+        DemoAuthenticationRemoteDataSource.demoEmail,
+      );
+      await tester.enterText(
+        find.byKey(const Key('loginPasswordField')),
+        DemoAuthenticationRemoteDataSource.demoPassword,
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      expect(fixture.storage.writeCount, 1);
+      expect(fixture.sessionBloc.state, isA<SessionAuthenticated>());
+      final state = fixture.sessionBloc.state as SessionAuthenticated;
+      expect(state.user.email, DemoAuthenticationRemoteDataSource.demoEmail);
     });
 
     testWidgets('toggles password visibility', (tester) async {
@@ -73,29 +121,6 @@ void main() {
         find.byKey(const Key('loginPasswordField')),
       );
       expect(passwordField.obscureText, isFalse);
-    });
-
-    testWidgets('keeps login button enabled during temporary auth bypass', (
-      tester,
-    ) async {
-      await _pumpLoginPage(tester);
-
-      await tester.enterText(
-        find.byKey(const Key('loginEmailField')),
-        'demo@nexlingo.app',
-      );
-      await tester.enterText(
-        find.byKey(const Key('loginPasswordField')),
-        'English1',
-      );
-      await tester.tap(find.byKey(const Key('loginSubmitButton')));
-      await tester.pump();
-
-      final button = tester.widget<FilledButton>(
-        find.byKey(const Key('loginSubmitButton')),
-      );
-      expect(button.onPressed, isNotNull);
-      await tester.pumpAndSettle();
     });
 
     testWidgets('renders Vietnamese text', (tester) async {
@@ -151,7 +176,7 @@ void main() {
   });
 }
 
-Future<SessionBloc> _pumpLoginPage(
+Future<_LoginPageFixture> _pumpLoginPage(
   WidgetTester tester, {
   Locale? locale,
   VoidCallback? onRegisterPressed,
@@ -173,6 +198,7 @@ Future<SessionBloc> _pumpLoginPage(
     await localeCubit.setLocale(locale);
   }
   final themeCubit = ThemeCubit(ThemeModeStorage(preferences));
+  final loginBloc = LoginBloc(login: LoginUseCase(repository));
 
   await tester.pumpWidget(
     WidgetTestApp(
@@ -185,15 +211,34 @@ Future<SessionBloc> _pumpLoginPage(
           viewInsets: viewInsets,
         ),
         child: LoginPage(
-          loginBloc: LoginBloc(login: LoginUseCase(repository)),
+          loginBloc: loginBloc,
           onRegisterPressed: onRegisterPressed,
         ),
       ),
     ),
   );
   await tester.pumpAndSettle();
+  addTearDown(() {
+    unawaited(loginBloc.close());
+  });
   addTearDown(sessionBloc.close);
   addTearDown(localeCubit.close);
   addTearDown(themeCubit.close);
-  return sessionBloc;
+  return _LoginPageFixture(
+    sessionBloc: sessionBloc,
+    loginBloc: loginBloc,
+    storage: storage,
+  );
+}
+
+final class _LoginPageFixture {
+  const _LoginPageFixture({
+    required this.sessionBloc,
+    required this.loginBloc,
+    required this.storage,
+  });
+
+  final SessionBloc sessionBloc;
+  final LoginBloc loginBloc;
+  final FakeTokenStorage storage;
 }

@@ -338,6 +338,12 @@ abstract class AppLocalizations {
   /// **'This field is required.'**
   String get requiredField;
 
+  /// No description provided for @passwordRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Password is required.'**
+  String get passwordRequired;
+
   /// No description provided for @passwordMismatch.
   ///
   /// In en, this message translates to:

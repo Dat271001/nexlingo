@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
-import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
 import 'package:nexlingo/features/authentication/domain/validators/email_validator.dart';
 import 'package:nexlingo/features/authentication/domain/validators/password_validator.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/login/login_bloc.dart';
@@ -12,12 +11,6 @@ import 'package:nexlingo/features/authentication/presentation/widgets/auth_backg
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_navigation_prompt.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_primary_button.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_text_field.dart';
-
-const AuthenticatedUser _temporaryLoginBypassUser = AuthenticatedUser(
-  id: 'temporary-user',
-  fullName: 'Nexlingo Learner',
-  email: 'temporary@nexlingo.local',
-);
 
 final class LoginPage extends StatefulWidget {
   const LoginPage({required this.loginBloc, this.onRegisterPressed, super.key});
@@ -109,12 +102,6 @@ final class _LoginForm extends StatelessWidget {
     return BlocBuilder<LoginBloc, LoginState>(
       builder: (context, state) {
         final l10n = context.l10n;
-        final emailError = state.wasSubmitted
-            ? EmailValidator.validate(emailController.text)
-            : null;
-        final passwordError = state.wasSubmitted
-            ? PasswordValidator.validate(passwordController.text)
-            : null;
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -139,7 +126,7 @@ final class _LoginForm extends StatelessWidget {
               autofillHints: const <String>[AutofillHints.email],
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
-              errorText: emailError == null ? null : l10n.invalidEmail,
+              errorText: _emailValidationMessage(context, state),
             ),
             const SizedBox(height: AppSpacing.space4),
             AuthTextField(
@@ -150,8 +137,8 @@ final class _LoginForm extends StatelessWidget {
               obscureText: state.obscurePassword,
               autofillHints: const <String>[AutofillHints.password],
               textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _submit(context),
-              errorText: passwordError == null ? null : l10n.invalidPassword,
+              onSubmitted: (_) => _submit(context, state),
+              errorText: _passwordValidationMessage(context, state),
               suffixIcon: IconButton(
                 key: const Key('toggleLoginPasswordVisibility'),
                 tooltip: state.obscurePassword
@@ -187,7 +174,7 @@ final class _LoginForm extends StatelessWidget {
               buttonKey: const Key('loginSubmitButton'),
               label: l10n.loginButton,
               isLoading: state.status == LoginStatus.loading,
-              onPressed: () => _submit(context),
+              onPressed: () => _submit(context, state),
             ),
             const SizedBox(height: AppSpacing.space5),
             AuthNavigationPrompt(
@@ -201,16 +188,48 @@ final class _LoginForm extends StatelessWidget {
     );
   }
 
-  void _submit(BuildContext context) {
-    // TODO: Restore this backend login flow when the API is available again.
-    // context.read<LoginBloc>().add(
-    //   LoginSubmitted(
-    //     email: emailController.text,
-    //     password: passwordController.text,
-    //   ),
-    // );
-    context.read<SessionBloc>().add(
-      const SessionAuthenticatedDetected(_temporaryLoginBypassUser),
+  String? _emailValidationMessage(BuildContext context, LoginState state) {
+    if (!state.wasSubmitted) {
+      return null;
+    }
+    return switch (EmailValidator.validate(emailController.text)) {
+      EmailValidationError.empty => context.l10n.requiredField,
+      EmailValidationError.invalid => context.l10n.invalidEmail,
+      null => null,
+    };
+  }
+
+  String? _passwordValidationMessage(BuildContext context, LoginState state) {
+    if (!state.wasSubmitted) {
+      return null;
+    }
+    return switch (PasswordValidator.validate(passwordController.text)) {
+      PasswordValidationError.empty => context.l10n.passwordRequired,
+      PasswordValidationError.tooShort ||
+      PasswordValidationError.missingLetter ||
+      PasswordValidationError.missingNumber => context.l10n.invalidPassword,
+      null => null,
+    };
+  }
+
+  void _submit(BuildContext context, LoginState state) {
+    if (state.status == LoginStatus.loading) {
+      return;
+    }
+
+    final loginBloc = context.read<LoginBloc>()
+      ..add(const LoginValidationActivated());
+    final emailError = EmailValidator.validate(emailController.text);
+    final passwordError = PasswordValidator.validate(passwordController.text);
+    if (emailError != null || passwordError != null) {
+      return;
+    }
+
+    loginBloc.add(
+      LoginSubmitted(
+        email: emailController.text,
+        password: passwordController.text,
+      ),
     );
   }
 }

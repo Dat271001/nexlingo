@@ -135,6 +135,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get requiredField => 'Trường này là bắt buộc.';
 
   @override
+  String get passwordRequired => 'Vui lòng nhập mật khẩu.';
+
+  @override
   String get passwordMismatch => 'Mật khẩu không khớp.';
 
   @override
