@@ -128,7 +128,9 @@ final class _LoginFormState extends State<_LoginForm> {
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: AppSpacing.space4),
-            _DemoCredentialHint(onUseDemoCredentials: _useDemoCredentials),
+            _DemoCredentialHint(
+              onUseDemoCredentials: () => _useDemoCredentials(context),
+            ),
             const SizedBox(height: AppSpacing.space6),
             AuthTextField(
               fieldKey: const Key('loginEmailField'),
@@ -219,9 +221,10 @@ final class _LoginFormState extends State<_LoginForm> {
     };
   }
 
-  void _useDemoCredentials() {
+  void _useDemoCredentials(BuildContext context) {
     widget.emailController.text = _demoEmail;
     widget.passwordController.text = _demoPassword;
+    _onCredentialEdited(context);
   }
 
   void _onCredentialEdited(BuildContext context) {

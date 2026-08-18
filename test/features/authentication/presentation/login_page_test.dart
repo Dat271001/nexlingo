@@ -134,6 +134,32 @@ void main() {
       expect(fixture.sessionBloc.state, isNot(isA<SessionAuthenticated>()));
     });
 
+    testWidgets(
+      'Use demo credentials clears active validation without authenticating',
+      (tester) async {
+        final fixture = await _pumpLoginPage(tester);
+
+        await tester.enterText(find.byKey(const Key('loginEmailField')), 'bad');
+        await tester.enterText(find.byKey(const Key('loginPasswordField')), '');
+        await tester.ensureVisible(find.byKey(const Key('loginSubmitButton')));
+        await tester.tap(find.byKey(const Key('loginSubmitButton')));
+        await tester.pumpAndSettle();
+        expect(find.text('Enter a valid email address.'), findsOneWidget);
+        expect(find.text('Password is required.'), findsOneWidget);
+
+        await tester.ensureVisible(
+          find.byKey(const Key('useDemoCredentialsButton')),
+        );
+        await tester.tap(find.byKey(const Key('useDemoCredentialsButton')));
+        await tester.pump();
+
+        expect(find.text('Enter a valid email address.'), findsNothing);
+        expect(find.text('Password is required.'), findsNothing);
+        expect(fixture.storage.writeCount, 0);
+        expect(fixture.sessionBloc.state, isNot(isA<SessionAuthenticated>()));
+      },
+    );
+
     testWidgets('keeps validation quiet until first submit then updates live', (
       tester,
     ) async {
