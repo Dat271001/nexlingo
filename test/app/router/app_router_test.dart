@@ -115,6 +115,7 @@ void main() {
       find.byKey(const Key('loginPasswordField')),
       DemoAuthenticationRemoteDataSource.demoPassword,
     );
+    await tester.ensureVisible(find.byKey(const Key('loginSubmitButton')));
     await tester.tap(find.byKey(const Key('loginSubmitButton')));
     await tester.pumpAndSettle();
 
