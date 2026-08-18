@@ -89,10 +89,14 @@ void main() {
       addTearDown(() => FlutterError.onError = previousOnError);
 
       await _pumpLoginPage(tester, viewSize: const Size(320, 568));
+      await tester.ensureVisible(find.byKey(const Key('loginSubmitButton')));
       await tester.tap(find.byKey(const Key('loginSubmitButton')));
       await tester.pumpAndSettle();
 
-      await tester.ensureVisible(find.byKey(const Key('loginSubmitButton')));
+      await tester.ensureVisible(find.text('This field is required.'));
+      await tester.ensureVisible(find.text('Password is required.'));
+      expect(find.text('This field is required.'), findsOneWidget);
+      expect(find.text('Password is required.'), findsOneWidget);
       await tester.ensureVisible(find.text('Create an account'));
 
       expect(errors, isEmpty);
@@ -363,10 +367,18 @@ void main() {
           find.byKey(const Key('loginPasswordField')),
           DemoAuthenticationRemoteDataSource.demoPassword,
         );
+        final idleButtonSize = tester.getSize(
+          find.byKey(const Key('loginSubmitButton')),
+        );
         await tester.tap(find.byKey(const Key('loginSubmitButton')));
         await tester.pump();
 
         expect(repository.loginCount, 1);
+        expect(find.byKey(const ValueKey<String>('loading')), findsOneWidget);
+        expect(
+          tester.getSize(find.byKey(const Key('loginSubmitButton'))),
+          idleButtonSize,
+        );
         expect(
           tester
               .widget<FilledButton>(find.byKey(const Key('loginSubmitButton')))
