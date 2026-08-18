@@ -55,7 +55,7 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
 - Offline cache or persistence semantics.
 - Additional roles or permissions.
 - New AI behavior beyond current pronunciation assessment flows.
-- Authentication currently has two implementation layers: a deterministic demo authentication backend/data source exists, while `LoginPage` currently comments out backend submission and authenticates a hard-coded temporary local user. Both are implementation state, not permanent production authentication policy.
+- Authentication currently uses a deterministic demo authentication implementation. `LoginPage` submits through the existing `LoginBloc` / `LoginUseCase` / repository flow, successful Login establishes the existing authenticated session, and the documented demo credentials are implementation/demo behavior rather than permanent production authentication policy.
 
 ## Follow-Up Backlog
 
