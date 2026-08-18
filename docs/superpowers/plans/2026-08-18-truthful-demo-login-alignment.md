@@ -30,6 +30,20 @@
 
 ---
 
+## Execution Setup Requirement
+
+Before creating or starting the implementation worktree, record the immutable
+implementation base SHA from the expected `main` base:
+
+```bash
+IMPLEMENTATION_BASE="$(git rev-parse main)"
+printf 'Implementation base: %s\n' "$IMPLEMENTATION_BASE"
+```
+
+Keep that value available through execution. Final diff hygiene in Task 7 must
+compare the completed branch against this recorded base instead of relying on a
+moving branch name alone.
+
 ## Current Implementation Map
 
 ### Production Files Expected To Change
@@ -194,6 +208,7 @@ Create the `LoginBloc` in the helper as a local variable:
 
 ```dart
 final loginBloc = LoginBloc(login: LoginUseCase(repository));
+addTearDown(loginBloc.close);
 ```
 
 Pass that `loginBloc` into `LoginPage`, and return:
@@ -977,7 +992,17 @@ final class _PendingLoginRepository implements AuthenticationRepository {
 }
 ```
 
-Update `_pumpLoginPage` to accept `AuthenticationRepository? repository` and create `LoginUseCase(repository)` from that value.
+Update `_pumpLoginPage` to accept `AuthenticationRepository? repository` and use this exact effective-repository pattern:
+
+```dart
+final storage = FakeTokenStorage();
+final authRepository =
+    repository ?? AuthenticationRepositoryImpl.demo(storage);
+final loginBloc = LoginBloc(login: LoginUseCase(authRepository));
+addTearDown(loginBloc.close);
+```
+
+Pass `loginBloc` into `LoginPage`, keep returning it through `_LoginPageFixture`, and keep returning `storage` for default demo-auth assertions.
 
 - [ ] **Step 2: Run RED widget tests**
 
@@ -1501,13 +1526,20 @@ Do not add demo credentials as permanent business requirements.
 Run:
 
 ```bash
-rg -n "comments out backend submission|hard-coded temporary local user|temporary login bypass" docs/product/PRODUCT.md docs/product/USER_FLOWS.md
+if rg -n "comments out backend submission|hard-coded temporary local user|temporary login bypass" docs/product/PRODUCT.md docs/product/USER_FLOWS.md; then
+  echo "Stale Login bypass wording is still present." >&2
+  exit 1
+else
+  status=$?
+  [ "$status" -eq 1 ] || exit "$status"
+fi
+
 rg -n "LoginBloc/LoginUseCase|Login local validation|authentication failure" docs/product/PRODUCT.md docs/product/USER_FLOWS.md
 ```
 
 Expected PASS:
 
-- First command has no matches.
+- The absence check exits 0 only when stale Login bypass wording has no matches.
 - Second command finds the updated Login flow/product wording.
 
 - [ ] **Step 5: Commit Task 6**
@@ -1596,11 +1628,21 @@ Expected PASS: full Flutter test suite passes.
 Run:
 
 ```bash
+test -n "$IMPLEMENTATION_BASE"
+git merge-base --is-ancestor "$IMPLEMENTATION_BASE" HEAD
+git diff --name-only "$IMPLEMENTATION_BASE"...HEAD
 git diff --check
 git status --short
 ```
 
-Expected PASS: no whitespace errors. `git status --short` is clean after all commits.
+Expected PASS:
+
+- `IMPLEMENTATION_BASE` is set to the SHA recorded before implementation work began.
+- The recorded base is an ancestor of `HEAD`.
+- The changed-file list is limited to the approved Login implementation, Login tests, Login-related localization/generated localization, and the two approved product docs.
+- No unrelated Register, OTP, backend/API, token/session model, router contract, package, workflow, platform, or pronunciation files appear.
+- No whitespace errors.
+- `git status --short` is clean after all commits.
 
 - [ ] **Step 8: Perform rendered-state review**
 
@@ -1632,23 +1674,26 @@ Review the final diff against the approved spec:
 - Register, OTP, repository interfaces, DTO/API contracts, token/session models, and router contracts are unchanged.
 - Product docs changed only in approved Auth/Login areas.
 
-- [ ] **Step 10: Commit verification fixes only if required**
+- [ ] **Step 10: Handle verification defects without placeholder fixes**
 
-If a verification command fails because of a scoped defect, make the smallest fix, rerun the failing command and all impacted focused tests, then commit with one of:
+If final verification discovers a scoped defect, stop normal completion and
+invoke `superpowers:systematic-debugging`.
 
-```bash
-git add <scoped files>
-git commit -m "fix: align login verification state"
-```
+Use systematic debugging to identify:
 
-or:
+- the root cause;
+- the exact affected files;
+- the owning implementation task or the precise corrective action;
+- the exact failed verification command;
+- the exact impacted focused tests.
 
-```bash
-git add <scoped files>
-git commit -m "test: stabilize login verification coverage"
-```
+Then return to the owning implementation task, or define a concrete corrective
+step using exact file paths and exact impacted tests. Re-run the failed
+verification and all impacted focused tests.
 
-If no verification fix is required, do not create a commit in this task.
+Only after the correction is verified may a concrete commit be created using
+the actual affected file paths. If final verification finds no defect, Task 7
+creates no commit.
 
 ## Plan Self-Review Checklist
 
@@ -1660,4 +1705,5 @@ If no verification fix is required, do not create a commit in this task.
 - RED validity: Every claimed RED has a concrete behavioral reason. Task 5 is framed as verification coverage, with only a failing form-level failure semantics assertion treated as a targeted behavioral RED.
 - Compile readiness: Test snippets include the imports and interfaces needed for the introduced fixtures, including the pending Login repository helper.
 - Boundary proof: Invalid local submit coverage checks `LoginBloc.state.wasSubmitted == true`, `LoginStatus.initial`, `failure == null`, no token write, and no authenticated session so it proves `LoginSubmitted` was not reached.
+- Diff hygiene: The plan records `IMPLEMENTATION_BASE="$(git rev-parse main)"` before implementation and verifies final changes against that immutable base.
 - Scope control: No task adds packages, backend/API contracts, auth/session model fields, Register/OTP changes, password recovery, social login, shared demo-card component extraction, golden infrastructure, or broad product-doc rewrites.
