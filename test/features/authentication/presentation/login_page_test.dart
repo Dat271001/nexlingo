@@ -45,11 +45,83 @@ void main() {
       expect(registerPressed, isTrue);
     });
 
+    testWidgets('shows empty fields and localized demo credential guidance', (
+      tester,
+    ) async {
+      await _pumpLoginPage(tester);
+
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('loginEmailField')))
+            .controller
+            ?.text,
+        isEmpty,
+      );
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('loginPasswordField')))
+            .controller
+            ?.text,
+        isEmpty,
+      );
+      expect(find.byKey(const Key('loginDemoCredentialHint')), findsOneWidget);
+      expect(find.text('Demo test account'), findsOneWidget);
+      expect(
+        find.textContaining(DemoAuthenticationRemoteDataSource.demoEmail),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining(DemoAuthenticationRemoteDataSource.demoPassword),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('useDemoCredentialsButton')), findsOneWidget);
+      expect(find.text('Forgot password?'), findsNothing);
+    });
+
+    testWidgets(
+      'Use demo credentials overwrites fields without authenticating',
+      (tester) async {
+        final fixture = await _pumpLoginPage(tester);
+
+        await tester.enterText(
+          find.byKey(const Key('loginEmailField')),
+          'edited@example.com',
+        );
+        await tester.enterText(
+          find.byKey(const Key('loginPasswordField')),
+          'Edited123',
+        );
+        await tester.ensureVisible(
+          find.byKey(const Key('useDemoCredentialsButton')),
+        );
+        await tester.tap(find.byKey(const Key('useDemoCredentialsButton')));
+        await tester.pump();
+
+        expect(
+          tester
+              .widget<TextField>(find.byKey(const Key('loginEmailField')))
+              .controller
+              ?.text,
+          DemoAuthenticationRemoteDataSource.demoEmail,
+        );
+        expect(
+          tester
+              .widget<TextField>(find.byKey(const Key('loginPasswordField')))
+              .controller
+              ?.text,
+          DemoAuthenticationRemoteDataSource.demoPassword,
+        );
+        expect(fixture.storage.writeCount, 0);
+        expect(fixture.sessionBloc.state, isNot(isA<SessionAuthenticated>()));
+      },
+    );
+
     testWidgets('empty submit activates validation without authenticating', (
       tester,
     ) async {
       final fixture = await _pumpLoginPage(tester);
 
+      await tester.ensureVisible(find.byKey(const Key('loginSubmitButton')));
       await tester.tap(find.byKey(const Key('loginSubmitButton')));
       await tester.pumpAndSettle();
 
@@ -75,6 +147,7 @@ void main() {
         find.byKey(const Key('loginPasswordField')),
         DemoAuthenticationRemoteDataSource.demoPassword,
       );
+      await tester.ensureVisible(find.byKey(const Key('loginSubmitButton')));
       await tester.tap(find.byKey(const Key('loginSubmitButton')));
       await tester.pumpAndSettle();
 

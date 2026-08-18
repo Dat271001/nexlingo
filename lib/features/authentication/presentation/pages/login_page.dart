@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/design_system/foundations/app_colors.dart';
+import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/authentication/domain/validators/email_validator.dart';
 import 'package:nexlingo/features/authentication/domain/validators/password_validator.dart';
@@ -11,6 +13,9 @@ import 'package:nexlingo/features/authentication/presentation/widgets/auth_backg
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_navigation_prompt.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_primary_button.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_text_field.dart';
+
+const String _demoEmail = 'demo@nexlingo.app';
+const String _demoPassword = 'English1';
 
 final class LoginPage extends StatefulWidget {
   const LoginPage({required this.loginBloc, this.onRegisterPressed, super.key});
@@ -117,6 +122,8 @@ final class _LoginForm extends StatelessWidget {
               l10n.loginFormDescription,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
+            const SizedBox(height: AppSpacing.space4),
+            _DemoCredentialHint(onUseDemoCredentials: _useDemoCredentials),
             const SizedBox(height: AppSpacing.space6),
             AuthTextField(
               fieldKey: const Key('loginEmailField'),
@@ -152,13 +159,6 @@ final class _LoginForm extends StatelessWidget {
                       ? Icons.visibility_outlined
                       : Icons.visibility_off_outlined,
                 ),
-              ),
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: () {},
-                child: Text(l10n.forgotPassword),
               ),
             ),
             if (state.status == LoginStatus.failure)
@@ -212,6 +212,11 @@ final class _LoginForm extends StatelessWidget {
     };
   }
 
+  void _useDemoCredentials() {
+    emailController.text = _demoEmail;
+    passwordController.text = _demoPassword;
+  }
+
   void _submit(BuildContext context, LoginState state) {
     if (state.status == LoginStatus.loading) {
       return;
@@ -229,6 +234,74 @@ final class _LoginForm extends StatelessWidget {
       LoginSubmitted(
         email: emailController.text,
         password: passwordController.text,
+      ),
+    );
+  }
+}
+
+final class _DemoCredentialHint extends StatelessWidget {
+  const _DemoCredentialHint({required this.onUseDemoCredentials});
+
+  final VoidCallback? onUseDemoCredentials;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    return DecoratedBox(
+      key: const Key('loginDemoCredentialHint'),
+      decoration: BoxDecoration(
+        color: AppColors.informationBackground,
+        borderRadius: BorderRadius.circular(AppRadius.large),
+        border: Border.all(
+          color: AppColors.information.withValues(alpha: 0.28),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.space4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Icon(Icons.info_outline, color: colorScheme.primary),
+                const SizedBox(width: AppSpacing.space2),
+                Expanded(
+                  child: Text(
+                    context.l10n.loginDemoCredentialsTitle,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.space2),
+            Text(
+              context.l10n.loginDemoCredentialsDescription,
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: AppSpacing.space2),
+            Text(
+              '${context.l10n.emailLabel}: $_demoEmail',
+              style: theme.textTheme.bodySmall,
+            ),
+            Text(
+              '${context.l10n.passwordLabel}: $_demoPassword',
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: AppSpacing.space2),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                key: const Key('useDemoCredentialsButton'),
+                onPressed: onUseDemoCredentials,
+                child: Text(context.l10n.useDemoCredentials),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

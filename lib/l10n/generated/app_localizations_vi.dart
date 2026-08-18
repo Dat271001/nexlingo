@@ -61,6 +61,16 @@ class AppLocalizationsVi extends AppLocalizations {
   String get loginFormDescription => 'Tiếp tục lộ trình học tiếng Anh của bạn.';
 
   @override
+  String get loginDemoCredentialsTitle => 'Tài khoản thử nghiệm';
+
+  @override
+  String get loginDemoCredentialsDescription =>
+      'Bản dựng này dùng xác thực demo. Hãy dùng tài khoản demo bên dưới để đăng nhập.';
+
+  @override
+  String get useDemoCredentials => 'Dùng thông tin demo';
+
+  @override
   String get registerHeaderTitle => 'Bắt đầu học hôm nay';
 
   @override

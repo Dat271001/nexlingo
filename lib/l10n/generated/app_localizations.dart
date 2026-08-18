@@ -194,6 +194,24 @@ abstract class AppLocalizations {
   /// **'Continue your English learning path.'**
   String get loginFormDescription;
 
+  /// No description provided for @loginDemoCredentialsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo test account'**
+  String get loginDemoCredentialsTitle;
+
+  /// No description provided for @loginDemoCredentialsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'This build uses demo authentication. Use the demo account below to sign in.'**
+  String get loginDemoCredentialsDescription;
+
+  /// No description provided for @useDemoCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Use demo credentials'**
+  String get useDemoCredentials;
+
   /// No description provided for @registerHeaderTitle.
   ///
   /// In en, this message translates to:
