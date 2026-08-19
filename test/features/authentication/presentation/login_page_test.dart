@@ -301,9 +301,10 @@ void main() {
         'short1',
       );
       await tester.pump();
+      expect(find.text('Password is required.'), findsNothing);
       expect(
         find.text('Use at least 8 characters with letters and numbers.'),
-        findsOneWidget,
+        findsNothing,
       );
 
       await tester.enterText(
@@ -656,7 +657,7 @@ final class _PendingLoginRepository implements AuthenticationRepository {
   }
 
   @override
-  Future<void> logout() async {}
+  Future<Result<void>> logout() async => const Result<void>.success(null);
 
   @override
   Future<Result<OtpChallenge>> register({
@@ -665,6 +666,15 @@ final class _PendingLoginRepository implements AuthenticationRepository {
     required String password,
   }) {
     throw UnimplementedError('register is not used by LoginPage tests.');
+  }
+
+  @override
+  Future<Result<void>> registerBackend({
+    required String fullName,
+    required String email,
+    required String password,
+  }) {
+    throw UnimplementedError('registerBackend is not used by LoginPage tests.');
   }
 
   @override
@@ -678,8 +688,12 @@ final class _PendingLoginRepository implements AuthenticationRepository {
   }
 
   @override
-  Future<Result<AuthSession>> refreshSession(String refreshToken) {
-    throw UnimplementedError('refreshSession is not used by LoginPage tests.');
+  Future<Result<void>> changePassword({
+    required String oldPassword,
+    required String newPassword,
+    required String confirmPassword,
+  }) {
+    throw UnimplementedError('changePassword is not used by LoginPage tests.');
   }
 
   @override

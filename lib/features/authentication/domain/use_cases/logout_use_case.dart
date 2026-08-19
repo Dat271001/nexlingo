@@ -1,3 +1,4 @@
+import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
 
 final class LogoutUseCase {
@@ -5,7 +6,7 @@ final class LogoutUseCase {
 
   final AuthenticationRepository _repository;
 
-  Future<void> call() {
+  Future<Result<void>> call() {
     return _repository.logout();
   }
 }

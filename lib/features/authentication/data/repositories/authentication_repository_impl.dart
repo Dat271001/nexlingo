@@ -44,8 +44,8 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
   }
 
   @override
-  Future<void> logout() {
-    return _tokenManager.clear();
+  Future<Result<void>> logout() {
+    return _mapAuthCall(_tokenManager.clear);
   }
 
   @override
@@ -67,22 +67,45 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
   }
 
   @override
+  Future<Result<void>> registerBackend({
+    required String fullName,
+    required String email,
+    required String password,
+  }) async {
+    final result = await register(
+      fullName: fullName,
+      email: email,
+      password: password,
+    );
+    return result.fold(
+      onSuccess: (_) => const Result<void>.success(null),
+      onFailure: Result<void>.failure,
+    );
+  }
+
+  @override
+  Future<Result<void>> changePassword({
+    required String oldPassword,
+    required String newPassword,
+    required String confirmPassword,
+  }) {
+    return Future<Result<void>>.value(
+      const Result<void>.failure(
+        AppFailure(
+          code: AppErrorCode.unknown,
+          message: 'Change password is not available in the demo repository',
+        ),
+      ),
+    );
+  }
+
+  @override
   Future<Result<OtpChallenge>> resendOtp({required String challengeId}) {
     return _mapAuthCall(() async {
       final response = await _remoteDataSource.resendOtp(
         ResendOtpRequestDto(challengeId: challengeId),
       );
       return response.toDomain();
-    });
-  }
-
-  @override
-  Future<Result<AuthSession>> refreshSession(String refreshToken) {
-    return _mapAuthCall(() async {
-      final response = await _remoteDataSource.refreshSession(refreshToken);
-      final session = response.toDomain();
-      await _tokenManager.writeTokenPair(session.tokenPair);
-      return session;
     });
   }
 

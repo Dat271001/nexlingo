@@ -216,7 +216,9 @@ final class _LoginFormState extends State<_LoginForm> {
     if (!state.wasSubmitted) {
       return null;
     }
-    return switch (PasswordValidator.validate(widget.passwordController.text)) {
+    return switch (PasswordValidator.validateLoginCredential(
+      widget.passwordController.text,
+    )) {
       PasswordValidationError.empty => context.l10n.passwordRequired,
       PasswordValidationError.tooShort ||
       PasswordValidationError.missingLetter ||
@@ -257,7 +259,7 @@ final class _LoginFormState extends State<_LoginForm> {
     final loginBloc = context.read<LoginBloc>()
       ..add(const LoginValidationActivated());
     final emailError = EmailValidator.validate(widget.emailController.text);
-    final passwordError = PasswordValidator.validate(
+    final passwordError = PasswordValidator.validateLoginCredential(
       widget.passwordController.text,
     );
     if (emailError != null || passwordError != null) {
