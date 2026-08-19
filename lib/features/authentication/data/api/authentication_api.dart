@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:nexlingo/features/authentication/data/api/authentication_api_envelopes.dart';
 import 'package:nexlingo/features/authentication/data/dto/authentication_dtos.dart';
 import 'package:retrofit/retrofit.dart';
 
@@ -8,18 +9,35 @@ part 'authentication_api.g.dart';
 abstract class AuthenticationApi {
   factory AuthenticationApi(Dio dio, {String baseUrl}) = _AuthenticationApi;
 
-  @POST('/auth/login')
-  Future<AuthSessionDto> login(@Body() LoginRequestDto request);
+  @POST('/api/v1/auth/login')
+  Future<ApiResponseAuthResponseDto> login(
+    @Body() LoginRequestDto request,
+    @Extras() Map<String, dynamic> extras,
+  );
 
-  @POST('/auth/register')
-  Future<OtpChallengeDto> register(@Body() RegisterRequestDto request);
+  @POST('/api/v1/auth/register')
+  Future<ApiResponseUserResponseDto> register(
+    @Body() RegisterRequestDto request,
+    @Extras() Map<String, dynamic> extras,
+  );
 
-  @POST('/auth/verify-otp')
-  Future<AuthSessionDto> verifyOtp(@Body() VerifyOtpRequestDto request);
+  @POST('/api/v1/auth/refresh-token')
+  Future<ApiResponseAuthResponseDto> refreshToken(
+    @Query('refreshToken') String refreshToken,
+    @Extras() Map<String, dynamic> extras,
+  );
 
-  @POST('/auth/resend-otp')
-  Future<OtpChallengeDto> resendOtp(@Body() ResendOtpRequestDto request);
+  @POST('/api/v1/auth/logout')
+  Future<ApiResponseVoidDto> logout(
+    @Query('refreshToken') String refreshToken,
+    @Extras() Map<String, dynamic> extras,
+  );
 
-  @POST('/auth/refresh')
-  Future<AuthSessionDto> refresh(@Body() Map<String, Object?> request);
+  @GET('/api/v1/auth/me')
+  Future<ApiResponseUserResponseDto> me();
+
+  @POST('/api/v1/auth/change-password')
+  Future<ApiResponseVoidDto> changePassword(
+    @Body() ChangePasswordRequestDto request,
+  );
 }
