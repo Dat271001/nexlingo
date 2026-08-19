@@ -19,7 +19,13 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
     DemoAuthenticationRemoteDataSource? demoDataSource,
   }) : _remoteDataSource = remoteDataSource,
        _tokenManager = tokenManager,
-       _demoDataSource = demoDataSource;
+       // TRANSITIONAL ONLY: supports the direct demo construction in bootstrap
+       // until Task 7 replaces the runtime graph.
+       _demoDataSource =
+           demoDataSource ??
+           (remoteDataSource is DemoAuthenticationRemoteDataSource
+               ? remoteDataSource
+               : null);
 
   // TRANSITIONAL ONLY: Task 7 switches bootstrap to the backend graph.
   factory AuthenticationRepositoryImpl.demo(TokenStorage tokenStorage) {
