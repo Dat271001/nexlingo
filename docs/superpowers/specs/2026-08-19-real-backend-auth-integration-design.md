@@ -113,8 +113,11 @@ approved client interpretation is explicit:
 - Public auth calls skip normal auth headers and skip recursive refresh:
   `login`, `register`, and `refresh-token`.
 - Authenticated calls use normal auth headers: `/me` and `change-password`.
-- Logout follows the verified backend request contract, but local token/session
-  cleanup is mandatory regardless of the remote logout outcome.
+- Logout uses `AuthenticatedBackendDio`, attaches the current access token when
+  available, sends the verified `refreshToken` query parameter, skips token
+  refresh handling, never auto-refreshes merely to make remote logout succeed,
+  never retries the logout `POST`, and always performs local token/session
+  revocation regardless of the remote logout outcome.
 
 Current-cycle endpoints:
 
@@ -154,9 +157,9 @@ Deferred endpoints are known but out of scope for this increment:
 - required `newPassword`: string, same pattern as Register password
 - required `confirmPassword`: string
 
-When `phone` is absent from Register, omit it from the request unless exact
-OpenAPI nullability is later verified to require or allow `null`. Never send an
-empty string merely for convenience.
+This increment has no Register phone field. When the app has no phone value,
+omit `phone` from Register JSON. Do not send an empty string or synthetic
+`null`.
 
 ### Response Schemas
 
@@ -293,8 +296,8 @@ Back does not return to a completed registration form.
 Register has no production OTP transition in this increment. Register success
 never navigates to `/verify-otp`.
 
-Do not add a phone field. The backend field is optional, and absent phone should
-be omitted unless verified nullability requires another representation.
+Do not add a phone field. The backend field is optional, and absent phone must
+be omitted from Register JSON.
 
 If the existing Register screen has a terms/acceptance checkbox, preserve it as
 local product validation only. Do not serialize terms/acceptance to the backend
@@ -386,10 +389,27 @@ Token storage writes must preserve this invariant for successful writes:
 in-memory token state == durable secure-storage token state
 ```
 
-A failed secure-storage write must not leave a silently active in-memory Login
-token. The implementation should choose the smallest safe mechanism, such as
-persisting first and then committing memory, or reliably rolling back memory on
-storage failure.
+A normal non-refresh token write must follow this observable behavior:
+
+```text
+secure storage write succeeds
+-> commit TokenPair to active in-memory state
+-> report success
+```
+
+If secure storage write fails:
+
+```text
+do not commit the new TokenPair to active memory
+-> propagate/map the storage failure
+```
+
+Refresh writes are revision-guarded. The implementation must preserve
+stale-session protection across asynchronous durable writes by re-checking or
+guarding the session revision so a logout/session change during storage I/O
+cannot commit stale refreshed credentials afterward. Write and clear operations
+must be synchronized or guarded so neither stale memory tokens nor stale durable
+refresh tokens can resurrect a cleared session.
 
 For `clear()`, distinguish immediate in-memory revocation from durable storage
 deletion. Local durable-storage clear failure is a security/local-storage
@@ -419,9 +439,22 @@ refresh HTTP operation
 persist in the repository refresh operation and then persist again in the
 coordinator.
 
-If an existing repository method remains named `refreshSession`, define and
-implement its semantics so it cannot persist before stale-revision validation.
-Prefer a focused internal refresh operation that returns `TokenPair`.
+The operation used by `TokenRefreshCoordinator` to call the backend refresh
+endpoint returns a validated `TokenPair` and does not persist it. Conceptually:
+
+```text
+Future<TokenPair> fetchRefreshedTokenPair(String refreshToken)
+```
+
+or an equivalent `Result`-based boundary. The exact method name is an
+implementation-plan decision, but the semantics are not optional:
+
+```text
+refresh backend operation
+-> map/validate TokenPair
+-> return it
+-> no TokenManager.write* call
+```
 
 Refresh must preserve:
 
@@ -514,10 +547,9 @@ Approved topology:
 
 - `/me`.
 - Change Password.
+- Logout, using the verified `refreshToken` query parameter with auth attached
+  when available, token refresh skipped, and no retry.
 - Normal protected app APIs.
-
-Logout client selection must follow the verified backend request requirement,
-but local logout semantics are mandatory regardless of remote result.
 
 Both Dio instances share:
 
@@ -585,6 +617,11 @@ Do not rely only on path-name checks in interceptors.
 Public auth calls must skip normal auth headers and recursive refresh handling.
 Refresh requests must not trigger refresh if they fail.
 
+Logout uses `AuthenticatedBackendDio` but must be marked to skip token-refresh
+handling. It must not auto-refresh the access token, must not recursively
+refresh, and must not retry the logout `POST`. Logout remains best-effort
+remotely and mandatory locally.
+
 Automatic retry rules:
 
 - Idempotent methods may use the existing approved retry behavior.
@@ -601,11 +638,20 @@ Normal logout flow:
 
 ```text
 capture current refresh token
--> best-effort remote logout
--> local TokenManager revoke/clear
+-> POST /api/v1/auth/logout?refreshToken=...
+   through AuthenticatedBackendDio
+-> attach current access token when available
+-> mark request to skip token-refresh handling
+-> do not auto-refresh
+-> do not retry the logout POST
+-> regardless of remote result, local TokenManager revokes/clears
 -> SessionBloc unauthenticated
 -> Login
 ```
+
+Logout deliberately uses `AuthenticatedBackendDio` to respect the OpenAPI
+global bearer-security ambiguity, but it does not use automatic token refresh
+merely to make remote logout succeed.
 
 Remote failures must not keep the protected local session active:
 
@@ -616,18 +662,32 @@ Remote failures must not keep the protected local session active:
 - other 4xx;
 - 5xx.
 
-Local durable-storage clear failure is different from remote logout failure. At
-minimum, local logout behavior must:
+TokenManager local logout/revocation begins by:
 
-- revoke active in-memory session;
-- preserve or increment stale-session revision protection;
-- prevent concurrent refresh from restoring credentials;
-- avoid keeping protected UI exposed;
+- incrementing or changing the session revision;
+- clearing active in-memory `TokenPair` immediately.
+
+Then it attempts durable secure-storage deletion.
+
+If durable deletion succeeds, logout completes normally.
+
+If durable deletion fails:
+
+- in-memory session remains revoked;
+- stale refresh/restore cannot re-establish that session;
+- protected UI must still become unauthenticated;
+- `SessionBloc` must not remain authenticated merely because durable cleanup
+  threw;
 - surface/map serious local persistence failure through the narrow existing
-  architecture.
+  architecture;
+- record or expose the durable local-storage failure separately for diagnostics
+  or existing error handling;
+- do not claim durable credentials were successfully deleted.
 
-Do not silently treat durable credential deletion failure as equivalent to a
-successful remote logout.
+Remote logout failure and durable local-clear failure have different diagnostic
+semantics, but neither may leave the current process exposing the authenticated
+shell. The implementation must not preserve a pattern where `await logout`
+throws before `SessionBloc` can emit unauthenticated.
 
 ## Change Password
 
@@ -844,7 +904,7 @@ Cover:
 - `ApiResponse` envelope application failure;
 - malformed success contract;
 - missing required token/user data;
-- optional Register phone omitted when absent;
+- Register phone omitted when absent;
 - no terms field serialized to backend.
 
 ### Repository And Data Source Tests
@@ -868,6 +928,10 @@ Cover:
 
 - token write consistency between memory and secure storage;
 - secure-storage write failure cannot leave silently active memory token;
+- normal token write commits memory only after durable storage succeeds;
+- refresh write re-checks or guards session revision across storage I/O;
+- logout/session clear during token write cannot leave stale memory or durable
+  refresh tokens that resurrect the session;
 - refresh HTTP operation does not persist tokens;
 - coordinator persists refresh result exactly once;
 - concurrent 401s share one refresh;
@@ -888,6 +952,8 @@ Cover:
   interceptors.
 - `AuthenticatedBackendDio` has request ID, safe logging, auth interceptor, and
   token refresh interceptor exactly once.
+- Logout uses `AuthenticatedBackendDio`, sends the verified refresh-token query,
+  attaches auth when available, skips refresh handling, and is not retried.
 - request metadata is honored.
 - auth header is attached only to authenticated calls.
 - refresh failures notify session expiration through the approved path.
@@ -925,6 +991,12 @@ Cover:
 - Password values never appear in navigation/logging/user-visible failure copy.
 - 401 on Change Password does not claim old password is wrong and does not
   auto-replay the unsafe POST.
+- remote logout failure still makes the current process unauthenticated.
+- durable secure-storage clear failure still makes the current process
+  unauthenticated.
+- durable clear failure removes the active in-memory token, changes session
+  revision, prevents late refresh/restore resurrection, and remains separately
+  observable or recorded.
 - Responsive and large-text Login/Register/Change Password states have no
   Flutter layout errors.
 
@@ -1004,7 +1076,7 @@ or historical fixtures that are intentionally retained.
 - Register calls backend, returns `Result<void>`, shows localized success, and
   replaces/goes to Login without authentication or OTP.
 - OTP is removed from production router/runtime/dependency/auth contracts.
-- Register does not add phone UI and does not send empty phone values.
+- Register does not add phone UI and omits `phone` when absent.
 - Terms acceptance, if present, remains local validation only.
 - `/me` session restore uses current token pair after any refresh.
 - Stale restore/refresh results cannot reauthenticate after logout/session
@@ -1016,6 +1088,10 @@ or historical fixtures that are intentionally retained.
   no construction cycle.
 - Public auth calls skip auth headers and recursive refresh.
 - Protected calls attach auth headers and use refresh handling where allowed.
+- Logout uses `AuthenticatedBackendDio`, skips refresh handling, is not retried,
+  and always revokes local authenticated state in the current process.
+- Durable secure-storage clear failure cannot keep `SessionBloc` authenticated
+  or leave protected UI exposed.
 - Change Password is available from Settings, uses real backend auth, returns
   success to Settings, preserves session, and is not auto-replayed after 401.
 - Logout always revokes local authenticated state even if remote logout fails.
