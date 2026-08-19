@@ -131,7 +131,7 @@ void main() {
         isTrue,
       );
       expect(_redactionCount(logger.messages), greaterThanOrEqualTo(2));
-      expect(requestData['password'], requestPasswordSecret);
+      expect(requestData['password'] == requestPasswordSecret, isTrue);
     },
   );
 
