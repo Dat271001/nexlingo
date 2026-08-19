@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:nexlingo/core/auth/token_pair.dart';
 import 'package:nexlingo/core/storage/token_storage.dart';
 
@@ -8,6 +10,8 @@ final class TokenManager {
 
   TokenPair? _tokenPair;
   int _sessionRevision = 0;
+  Future<void> _mutationTail = Future<void>.value();
+  bool _canRestoreFromStorage = true;
 
   TokenPair? get currentTokenPair => _tokenPair;
 
@@ -17,31 +21,83 @@ final class TokenManager {
 
   int get sessionRevision => _sessionRevision;
 
-  Future<TokenPair?> restore() async {
-    final tokenPair = await _storage.readTokenPair();
-    _tokenPair = tokenPair;
-    return tokenPair;
+  Future<TokenPair?> restore() {
+    final expectedRevision = _sessionRevision;
+    return _serializeMutation(() async {
+      if (expectedRevision != _sessionRevision || !_canRestoreFromStorage) {
+        return null;
+      }
+
+      final tokenPair = await _storage.readTokenPair();
+      if (expectedRevision != _sessionRevision || !_canRestoreFromStorage) {
+        return null;
+      }
+
+      _tokenPair = tokenPair;
+      return tokenPair;
+    });
   }
 
-  Future<void> writeTokenPair(TokenPair tokenPair) async {
-    _tokenPair = tokenPair;
-    await _storage.writeTokenPair(tokenPair);
+  Future<void> writeTokenPair(TokenPair tokenPair) {
+    final expectedRevision = _sessionRevision;
+    return _serializeMutation(() async {
+      if (expectedRevision != _sessionRevision) {
+        return;
+      }
+
+      await _storage.writeTokenPair(tokenPair);
+      if (expectedRevision != _sessionRevision) {
+        return;
+      }
+
+      _canRestoreFromStorage = true;
+      _tokenPair = tokenPair;
+    });
   }
 
   Future<bool> writeTokenPairFromRefresh(
     TokenPair tokenPair, {
     required int expectedRevision,
-  }) async {
-    if (expectedRevision != _sessionRevision) {
-      return false;
-    }
-    await writeTokenPair(tokenPair);
-    return true;
+  }) {
+    return _serializeMutation(() async {
+      if (expectedRevision != _sessionRevision) {
+        return false;
+      }
+
+      await _storage.writeTokenPair(tokenPair);
+      if (expectedRevision != _sessionRevision) {
+        return false;
+      }
+
+      _canRestoreFromStorage = true;
+      _tokenPair = tokenPair;
+      return true;
+    });
   }
 
-  Future<void> clear() async {
+  Future<void> clear() {
     _sessionRevision += 1;
     _tokenPair = null;
-    await _storage.clear();
+    _canRestoreFromStorage = false;
+    final clearRevision = _sessionRevision;
+
+    return _serializeMutation(() async {
+      await _storage.clear();
+      if (clearRevision == _sessionRevision) {
+        _canRestoreFromStorage = true;
+      }
+    });
+  }
+
+  Future<T> _serializeMutation<T>(Future<T> Function() mutation) {
+    final result = Completer<T>();
+    _mutationTail = _mutationTail.then((_) async {
+      try {
+        result.complete(await mutation());
+      } catch (error, stackTrace) {
+        result.completeError(error, stackTrace);
+      }
+    });
+    return result.future;
   }
 }
