@@ -169,6 +169,49 @@ void main() {
       expect(refreshCount, 0);
     });
 
+    test('requests marked skipAuthentication are not refreshed', () async {
+      final storage = FakeTokenStorage();
+      final manager = TokenManager(storage);
+      await manager.writeTokenPair(
+        const TokenPair(accessToken: 'old-access', refreshToken: 'old-refresh'),
+      );
+      var refreshCount = 0;
+      late Dio dio;
+      dio = Dio(BaseOptions(baseUrl: 'https://example.test'));
+      dio.httpClientAdapter = _SequenceAdapter(
+        (_) => ResponseBody.fromString('unauthorized', 401),
+      );
+      final coordinator = TokenRefreshCoordinator(
+        tokenManager: manager,
+        sessionExpirationNotifier: SessionExpirationNotifier(),
+        refresh: (_) async {
+          refreshCount += 1;
+          return const TokenPair(
+            accessToken: 'new-access',
+            refreshToken: 'new-refresh',
+          );
+        },
+      );
+      dio.interceptors.addAll([
+        AuthInterceptor(manager),
+        TokenRefreshInterceptor(
+          dio: dio,
+          tokenManager: manager,
+          refreshCoordinator: coordinator,
+        ),
+      ]);
+
+      await expectLater(
+        dio.get<void>(
+          '/public',
+          options: Options(extra: {RequestExtraKeys.skipAuthentication: true}),
+        ),
+        throwsA(isA<DioException>()),
+      );
+
+      expect(refreshCount, 0);
+    });
+
     test('unsafe POST requests are not refreshed by default', () async {
       final storage = FakeTokenStorage();
       final manager = TokenManager(storage);
@@ -260,6 +303,165 @@ void main() {
       expect(response.statusCode, 200);
       expect(refreshCount, 1);
       expect(adapter.requests.where((request) => request.wasRetried).length, 1);
+    });
+
+    test(
+      'unsafe POST opt-in without an idempotency key is not refreshed',
+      () async {
+        final storage = FakeTokenStorage();
+        final manager = TokenManager(storage);
+        await manager.writeTokenPair(
+          const TokenPair(
+            accessToken: 'old-access',
+            refreshToken: 'old-refresh',
+          ),
+        );
+        var refreshCount = 0;
+        late Dio dio;
+        final adapter = _SequenceAdapter(
+          (_) => ResponseBody.fromString('unauthorized', 401),
+        );
+        dio = Dio(BaseOptions(baseUrl: 'https://example.test'));
+        dio.httpClientAdapter = adapter;
+        final coordinator = TokenRefreshCoordinator(
+          tokenManager: manager,
+          sessionExpirationNotifier: SessionExpirationNotifier(),
+          refresh: (_) async {
+            refreshCount += 1;
+            return const TokenPair(
+              accessToken: 'new-access',
+              refreshToken: 'new-refresh',
+            );
+          },
+        );
+        dio.interceptors.addAll([
+          AuthInterceptor(manager),
+          TokenRefreshInterceptor(
+            dio: dio,
+            tokenManager: manager,
+            refreshCoordinator: coordinator,
+          ),
+        ]);
+
+        await expectLater(
+          dio.post<void>(
+            '/orders',
+            options: Options(
+              extra: {RequestExtraKeys.allowTokenRefreshRetry: true},
+            ),
+          ),
+          throwsA(isA<DioException>()),
+        );
+
+        expect(refreshCount, 0);
+        expect(
+          adapter.requests.where((request) => request.wasRetried),
+          isEmpty,
+        );
+      },
+    );
+
+    test(
+      'unsafe POST idempotency key without opt-in is not refreshed',
+      () async {
+        final storage = FakeTokenStorage();
+        final manager = TokenManager(storage);
+        await manager.writeTokenPair(
+          const TokenPair(
+            accessToken: 'old-access',
+            refreshToken: 'old-refresh',
+          ),
+        );
+        var refreshCount = 0;
+        late Dio dio;
+        final adapter = _SequenceAdapter(
+          (_) => ResponseBody.fromString('unauthorized', 401),
+        );
+        dio = Dio(BaseOptions(baseUrl: 'https://example.test'));
+        dio.httpClientAdapter = adapter;
+        final coordinator = TokenRefreshCoordinator(
+          tokenManager: manager,
+          sessionExpirationNotifier: SessionExpirationNotifier(),
+          refresh: (_) async {
+            refreshCount += 1;
+            return const TokenPair(
+              accessToken: 'new-access',
+              refreshToken: 'new-refresh',
+            );
+          },
+        );
+        dio.interceptors.addAll([
+          AuthInterceptor(manager),
+          TokenRefreshInterceptor(
+            dio: dio,
+            tokenManager: manager,
+            refreshCoordinator: coordinator,
+          ),
+        ]);
+
+        await expectLater(
+          dio.post<void>(
+            '/orders',
+            options: Options(headers: {'Idempotency-Key': 'order-request-1'}),
+          ),
+          throwsA(isA<DioException>()),
+        );
+
+        expect(refreshCount, 0);
+        expect(
+          adapter.requests.where((request) => request.wasRetried),
+          isEmpty,
+        );
+      },
+    );
+
+    test('Change Password is not automatically refreshed or retried', () async {
+      final storage = FakeTokenStorage();
+      final manager = TokenManager(storage);
+      await manager.writeTokenPair(
+        const TokenPair(accessToken: 'old-access', refreshToken: 'old-refresh'),
+      );
+      var refreshCount = 0;
+      late Dio dio;
+      final adapter = _SequenceAdapter(
+        (_) => ResponseBody.fromString('unauthorized', 401),
+      );
+      dio = Dio(BaseOptions(baseUrl: 'https://example.test'));
+      dio.httpClientAdapter = adapter;
+      final coordinator = TokenRefreshCoordinator(
+        tokenManager: manager,
+        sessionExpirationNotifier: SessionExpirationNotifier(),
+        refresh: (_) async {
+          refreshCount += 1;
+          return const TokenPair(
+            accessToken: 'new-access',
+            refreshToken: 'new-refresh',
+          );
+        },
+      );
+      dio.interceptors.addAll([
+        AuthInterceptor(manager),
+        TokenRefreshInterceptor(
+          dio: dio,
+          tokenManager: manager,
+          refreshCoordinator: coordinator,
+        ),
+      ]);
+
+      await expectLater(
+        dio.post<void>(
+          '/api/v1/auth/change-password',
+          data: {
+            'oldPassword': 'ExistingPassword',
+            'newPassword': 'Password2!',
+            'confirmPassword': 'Password2!',
+          },
+        ),
+        throwsA(isA<DioException>()),
+      );
+
+      expect(refreshCount, 0);
+      expect(adapter.requests.where((request) => request.wasRetried), isEmpty);
     });
   });
 }
