@@ -4,6 +4,7 @@ import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/exception_mapper.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/core/storage/token_storage.dart';
+import 'package:nexlingo/features/authentication/data/api/authentication_api_envelopes.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/dto/authentication_dtos.dart';
@@ -15,18 +16,24 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
   AuthenticationRepositoryImpl({
     required AuthenticationRemoteDataSource remoteDataSource,
     required TokenManager tokenManager,
+    DemoAuthenticationRemoteDataSource? demoDataSource,
   }) : _remoteDataSource = remoteDataSource,
-       _tokenManager = tokenManager;
+       _tokenManager = tokenManager,
+       _demoDataSource = demoDataSource;
 
+  // TRANSITIONAL ONLY: Task 7 switches bootstrap to the backend graph.
   factory AuthenticationRepositoryImpl.demo(TokenStorage tokenStorage) {
+    final demoDataSource = DemoAuthenticationRemoteDataSource();
     return AuthenticationRepositoryImpl(
-      remoteDataSource: DemoAuthenticationRemoteDataSource(),
+      remoteDataSource: demoDataSource,
       tokenManager: TokenManager(tokenStorage),
+      demoDataSource: demoDataSource,
     );
   }
 
   final AuthenticationRemoteDataSource _remoteDataSource;
   final TokenManager _tokenManager;
+  final DemoAuthenticationRemoteDataSource? _demoDataSource;
 
   @override
   Future<Result<AuthSession>> login({
@@ -45,6 +52,7 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
 
   @override
   Future<Result<void>> logout() {
+    // Final remote logout/session behavior is owned by Task 9.
     return _mapAuthCall(_tokenManager.clear);
   }
 
@@ -54,8 +62,12 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
     required String email,
     required String password,
   }) {
+    final demoDataSource = _demoDataSource;
+    if (demoDataSource == null) {
+      return _unsupportedLegacyOperation<OtpChallenge>();
+    }
     return _mapAuthCall(() async {
-      final response = await _remoteDataSource.register(
+      final response = await demoDataSource.register(
         RegisterRequestDto(
           fullName: fullName,
           email: email,
@@ -71,16 +83,16 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
     required String fullName,
     required String email,
     required String password,
-  }) async {
-    final result = await register(
-      fullName: fullName,
-      email: email,
-      password: password,
-    );
-    return result.fold(
-      onSuccess: (_) => const Result<void>.success(null),
-      onFailure: Result<void>.failure,
-    );
+  }) {
+    return _mapAuthCall(() {
+      return _remoteDataSource.register(
+        RegisterRequestDto(
+          fullName: fullName,
+          email: email,
+          password: password,
+        ),
+      );
+    });
   }
 
   @override
@@ -89,20 +101,25 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
     required String newPassword,
     required String confirmPassword,
   }) {
-    return Future<Result<void>>.value(
-      const Result<void>.failure(
-        AppFailure(
-          code: AppErrorCode.unknown,
-          message: 'Change password is not available in the demo repository',
+    return _mapAuthCall(() {
+      return _remoteDataSource.changePassword(
+        ChangePasswordRequestDto(
+          oldPassword: oldPassword,
+          newPassword: newPassword,
+          confirmPassword: confirmPassword,
         ),
-      ),
-    );
+      );
+    });
   }
 
   @override
   Future<Result<OtpChallenge>> resendOtp({required String challengeId}) {
+    final demoDataSource = _demoDataSource;
+    if (demoDataSource == null) {
+      return _unsupportedLegacyOperation<OtpChallenge>();
+    }
     return _mapAuthCall(() async {
-      final response = await _remoteDataSource.resendOtp(
+      final response = await demoDataSource.resendOtp(
         ResendOtpRequestDto(challengeId: challengeId),
       );
       return response.toDomain();
@@ -115,10 +132,14 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
     if (tokenPair == null) {
       return const Result<AuthSession?>.success(null);
     }
-    return _mapAuthCall(() async {
-      final response = await _remoteDataSource.restoreSession();
-      return response.toDomain();
-    });
+    final demoDataSource = _demoDataSource;
+    if (demoDataSource == null) {
+      // Final backend /me restoration behavior is owned by Task 8.
+      return const Result<AuthSession?>.success(null);
+    }
+    return _mapAuthCall(
+      () async => (await demoDataSource.restoreSession()).toDomain(),
+    );
   }
 
   @override
@@ -126,14 +147,24 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
     required String challengeId,
     required String otp,
   }) {
+    final demoDataSource = _demoDataSource;
+    if (demoDataSource == null) {
+      return _unsupportedLegacyOperation<AuthSession>();
+    }
     return _mapAuthCall(() async {
-      final response = await _remoteDataSource.verifyOtp(
+      final response = await demoDataSource.verifyOtp(
         VerifyOtpRequestDto(challengeId: challengeId, otp: otp),
       );
       final session = response.toDomain();
       await _tokenManager.writeTokenPair(session.tokenPair);
       return session;
     });
+  }
+
+  Future<Result<T>> _unsupportedLegacyOperation<T>() {
+    return _mapAuthCall<T>(
+      () => throw UnsupportedError('Legacy OTP operation'),
+    );
   }
 
   Future<Result<T>> _mapAuthCall<T>(Future<T> Function() action) async {
@@ -144,6 +175,14 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
         AppFailure(
           code: AppErrorCode.unauthorized,
           message: error.message,
+          cause: error,
+        ),
+      );
+    } on ApiResponseContractException catch (error) {
+      return Result<T>.failure(
+        AppFailure(
+          code: AppErrorCode.parsing,
+          message: 'Response data could not be parsed',
           cause: error,
         ),
       );

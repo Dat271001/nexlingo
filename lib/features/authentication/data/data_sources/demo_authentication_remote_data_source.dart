@@ -19,6 +19,7 @@ final class DemoAuthenticationException implements Exception {
   String toString() => 'DemoAuthenticationException: $message';
 }
 
+// TRANSITIONAL ONLY: supports legacy/bootstrap references until Task 7.
 final class DemoAuthenticationRemoteDataSource
     implements AuthenticationRemoteDataSource {
   DemoAuthenticationRemoteDataSource();
@@ -63,7 +64,6 @@ final class DemoAuthenticationRemoteDataSource
     );
   }
 
-  @override
   Future<OtpChallengeDto> resendOtp(ResendOtpRequestDto request) async {
     await _smallDelay();
     final registration = _registrations[request.challengeId];
@@ -77,7 +77,6 @@ final class DemoAuthenticationRemoteDataSource
     );
   }
 
-  @override
   Future<AuthSessionDto> restoreSession() async {
     await _smallDelay();
     return _sessionFor(
@@ -89,7 +88,6 @@ final class DemoAuthenticationRemoteDataSource
     );
   }
 
-  @override
   Future<AuthSessionDto> refreshSession(String refreshToken) async {
     await _smallDelay();
     if (!refreshToken.startsWith('demo-refresh-')) {
@@ -104,7 +102,6 @@ final class DemoAuthenticationRemoteDataSource
     );
   }
 
-  @override
   Future<AuthSessionDto> verifyOtp(VerifyOtpRequestDto request) async {
     await _smallDelay();
     final registration = _registrations[request.challengeId];
@@ -120,6 +117,32 @@ final class DemoAuthenticationRemoteDataSource
         fullName: registration.fullName,
         email: registration.email,
       ),
+    );
+  }
+
+  @override
+  Future<UserResponseDto> me() {
+    return Future<UserResponseDto>.value(
+      UserResponseDto(
+        id: 1,
+        email: demoEmail,
+        fullName: 'Demo Learner',
+        role: 'LEARNER',
+        provider: 'LOCAL',
+        isActive: true,
+        createdAt: DateTime.utc(2026, 8, 19),
+        updatedAt: DateTime.utc(2026, 8, 19),
+      ),
+    );
+  }
+
+  @override
+  Future<void> logout(String refreshToken) async {}
+
+  @override
+  Future<void> changePassword(ChangePasswordRequestDto request) async {
+    throw UnsupportedError(
+      'Change password is unavailable in the demo fixture',
     );
   }
 
