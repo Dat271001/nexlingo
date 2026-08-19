@@ -25,6 +25,7 @@ import 'package:nexlingo/features/authentication/domain/use_cases/restore_sessio
 import 'package:nexlingo/features/authentication/domain/use_cases/verify_otp_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
+import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/difficulty_level.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_detail.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_summary.dart';
@@ -42,6 +43,89 @@ import '../../helpers/fakes/fake_onboarding_repository.dart';
 import '../../helpers/fakes/fake_token_storage.dart';
 
 void main() {
+  testWidgets('demo Login submits through auth flow and reaches Home shell', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final preferences = await SharedPreferences.getInstance();
+    final storage = FakeTokenStorage();
+    final repository = AuthenticationRepositoryImpl.demo(storage);
+    final themeCubit = ThemeCubit(ThemeModeStorage(preferences));
+    final localeCubit = LocaleCubit(LocaleStorage(preferences));
+    final sessionBloc = SessionBloc(
+      restoreSession: RestoreSessionUseCase(repository),
+      logout: LogoutUseCase(repository),
+      onboardingRepository: FakeOnboardingRepository(),
+      sessionExpirationNotifier: SessionExpirationNotifier(),
+    );
+    addTearDown(sessionBloc.close);
+    addTearDown(themeCubit.close);
+    addTearDown(localeCubit.close);
+    final dependencies = AppDependencies(
+      sessionBloc: sessionBloc,
+      themeCubit: themeCubit,
+      localeCubit: localeCubit,
+      loginUseCase: LoginUseCase(repository),
+      registerUseCase: RegisterUseCase(repository),
+      verifyOtpUseCase: VerifyOtpUseCase(repository),
+      resendOtpUseCase: ResendOtpUseCase(repository),
+      logoutUseCase: LogoutUseCase(repository),
+      restoreSessionUseCase: RestoreSessionUseCase(repository),
+    );
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      BlocProvider<SessionBloc>.value(
+        value: sessionBloc,
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    sessionBloc.add(const SessionRestorationRequested());
+    await tester.pumpAndSettle();
+
+    expect(router.routeInformationProvider.value.uri.path, AppRoutes.login);
+    expect(find.byKey(const Key('loginEmailField')), findsOneWidget);
+    expect(find.byKey(const Key('loginPasswordField')), findsOneWidget);
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('loginEmailField')))
+          .controller
+          ?.text,
+      isEmpty,
+    );
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('loginPasswordField')))
+          .controller
+          ?.text,
+      isEmpty,
+    );
+
+    await tester.enterText(
+      find.byKey(const Key('loginEmailField')),
+      DemoAuthenticationRemoteDataSource.demoEmail,
+    );
+    await tester.enterText(
+      find.byKey(const Key('loginPasswordField')),
+      DemoAuthenticationRemoteDataSource.demoPassword,
+    );
+    await tester.ensureVisible(find.byKey(const Key('loginSubmitButton')));
+    await tester.tap(find.byKey(const Key('loginSubmitButton')));
+    await tester.pumpAndSettle();
+
+    expect(storage.writeCount, 1);
+    expect(sessionBloc.state, isA<SessionAuthenticated>());
+    final state = sessionBloc.state as SessionAuthenticated;
+    expect(state.user.email, DemoAuthenticationRemoteDataSource.demoEmail);
+    expect(router.routeInformationProvider.value.uri.path, AppRoutes.home);
+  });
+
   testWidgets('AppShell uses localized navigation labels', (tester) async {
     final dependencies = await _createDependencies(locale: const Locale('vi'));
     addTearDown(() => _closeDependencies(dependencies));

@@ -11,11 +11,30 @@ final class LoginBloc extends Bloc<LoginEvent, LoginState> {
   LoginBloc({required LoginUseCase login})
     : _login = login,
       super(const LoginState.initial()) {
+    on<LoginValidationActivated>(_onValidationActivated);
+    on<LoginFailureCleared>(_onFailureCleared);
     on<LoginPasswordVisibilityToggled>(_onPasswordVisibilityToggled);
     on<LoginSubmitted>(_onSubmitted, transformer: droppable());
   }
 
   final LoginUseCase _login;
+
+  void _onValidationActivated(
+    LoginValidationActivated event,
+    Emitter<LoginState> emit,
+  ) {
+    if (state.wasSubmitted) {
+      return;
+    }
+    emit(state.copyWith(wasSubmitted: true));
+  }
+
+  void _onFailureCleared(LoginFailureCleared event, Emitter<LoginState> emit) {
+    if (state.status != LoginStatus.failure && state.failure == null) {
+      return;
+    }
+    emit(state.copyWith(status: LoginStatus.initial, clearFailure: true));
+  }
 
   void _onPasswordVisibilityToggled(
     LoginPasswordVisibilityToggled event,

@@ -23,9 +23,9 @@ Business decisions future agents must not invent. Unknown behavior must be recor
 Evidence: `lib/app/router/app_router.dart`, `lib/features/authentication/`, `lib/features/onboarding/`, `README.md`, `test/app/router/app_router_test.dart`, session/auth tests.
 
 Flow:
-App launch -> splash/session restoration -> onboarding when required -> auth route when unauthenticated -> authenticated shell -> logout returns to auth flow.
+App launch -> splash/session restoration -> onboarding when required -> auth route when unauthenticated -> Login local validation -> LoginBloc/LoginUseCase submission -> authentication success -> authenticated session -> router/session redirect to authenticated shell -> logout returns to auth flow.
 
-Applicable alternatives: session restoring, onboarding completion in progress, session expired, unknown route.
+Applicable alternatives: session restoring, onboarding completion in progress, session expired, unknown route, local Login validation failure, Login loading/submission, Login authentication failure, stale Login authentication failure cleared by credential edit.
 
 ### Shell / Main Navigation
 

@@ -60,6 +60,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginFormDescription => 'Continue your English learning path.';
 
   @override
+  String get loginDemoCredentialsTitle => 'Demo test account';
+
+  @override
+  String get loginDemoCredentialsDescription =>
+      'This build uses demo authentication. Use the demo account below to sign in.';
+
+  @override
+  String get useDemoCredentials => 'Use demo credentials';
+
+  @override
   String get registerHeaderTitle => 'Start learning today';
 
   @override
@@ -135,13 +145,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get requiredField => 'This field is required.';
 
   @override
+  String get passwordRequired => 'Password is required.';
+
+  @override
   String get passwordMismatch => 'Passwords do not match.';
 
   @override
   String get termsRequired => 'Accept the terms to continue.';
 
   @override
-  String get loginFailed => 'We could not sign you in with those details.';
+  String get loginFailed =>
+      'Login failed. Check your credentials and try again.';
 
   @override
   String get registerTitle => 'Create your account';

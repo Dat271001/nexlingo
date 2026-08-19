@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/design_system/foundations/app_colors.dart';
+import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
-import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
 import 'package:nexlingo/features/authentication/domain/validators/email_validator.dart';
 import 'package:nexlingo/features/authentication/domain/validators/password_validator.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/login/login_bloc.dart';
@@ -13,11 +14,8 @@ import 'package:nexlingo/features/authentication/presentation/widgets/auth_navig
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_primary_button.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_text_field.dart';
 
-const AuthenticatedUser _temporaryLoginBypassUser = AuthenticatedUser(
-  id: 'temporary-user',
-  fullName: 'Nexlingo Learner',
-  email: 'temporary@nexlingo.local',
-);
+const String _demoEmail = 'demo@nexlingo.app';
+const String _demoPassword = 'English1';
 
 final class LoginPage extends StatefulWidget {
   const LoginPage({required this.loginBloc, this.onRegisterPressed, super.key});
@@ -93,7 +91,7 @@ final class _LoginPageState extends State<LoginPage>
   }
 }
 
-final class _LoginForm extends StatelessWidget {
+final class _LoginForm extends StatefulWidget {
   const _LoginForm({
     required this.emailController,
     required this.passwordController,
@@ -105,16 +103,16 @@ final class _LoginForm extends StatelessWidget {
   final VoidCallback? onRegisterPressed;
 
   @override
+  State<_LoginForm> createState() => _LoginFormState();
+}
+
+final class _LoginFormState extends State<_LoginForm> {
+  @override
   Widget build(BuildContext context) {
     return BlocBuilder<LoginBloc, LoginState>(
       builder: (context, state) {
         final l10n = context.l10n;
-        final emailError = state.wasSubmitted
-            ? EmailValidator.validate(emailController.text)
-            : null;
-        final passwordError = state.wasSubmitted
-            ? PasswordValidator.validate(passwordController.text)
-            : null;
+        final isLoading = state.status == LoginStatus.loading;
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -130,28 +128,37 @@ final class _LoginForm extends StatelessWidget {
               l10n.loginFormDescription,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
+            const SizedBox(height: AppSpacing.space4),
+            _DemoCredentialHint(
+              enabled: !isLoading,
+              onUseDemoCredentials: () => _useDemoCredentials(context),
+            ),
             const SizedBox(height: AppSpacing.space6),
             AuthTextField(
               fieldKey: const Key('loginEmailField'),
-              controller: emailController,
+              controller: widget.emailController,
               label: l10n.emailLabel,
               prefixIcon: Icons.mail_outline,
               autofillHints: const <String>[AutofillHints.email],
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
-              errorText: emailError == null ? null : l10n.invalidEmail,
+              enabled: !isLoading,
+              errorText: _emailValidationMessage(context, state),
+              onChanged: (_) => _onCredentialEdited(context),
             ),
             const SizedBox(height: AppSpacing.space4),
             AuthTextField(
               fieldKey: const Key('loginPasswordField'),
-              controller: passwordController,
+              controller: widget.passwordController,
               label: l10n.passwordLabel,
               prefixIcon: Icons.lock_outline,
               obscureText: state.obscurePassword,
               autofillHints: const <String>[AutofillHints.password],
               textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _submit(context),
-              errorText: passwordError == null ? null : l10n.invalidPassword,
+              enabled: !isLoading,
+              onChanged: (_) => _onCredentialEdited(context),
+              onSubmitted: (_) => _submit(context, state),
+              errorText: _passwordValidationMessage(context, state),
               suffixIcon: IconButton(
                 key: const Key('toggleLoginPasswordVisibility'),
                 tooltip: state.obscurePassword
@@ -167,13 +174,6 @@ final class _LoginForm extends StatelessWidget {
                 ),
               ),
             ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: () {},
-                child: Text(l10n.forgotPassword),
-              ),
-            ),
             if (state.status == LoginStatus.failure)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.space3),
@@ -187,13 +187,13 @@ final class _LoginForm extends StatelessWidget {
               buttonKey: const Key('loginSubmitButton'),
               label: l10n.loginButton,
               isLoading: state.status == LoginStatus.loading,
-              onPressed: () => _submit(context),
+              onPressed: () => _submit(context, state),
             ),
             const SizedBox(height: AppSpacing.space5),
             AuthNavigationPrompt(
               prompt: l10n.dontHaveAccountPrompt,
               actionLabel: l10n.createAccountPrompt,
-              onPressed: onRegisterPressed,
+              onPressed: widget.onRegisterPressed,
             ),
           ],
         );
@@ -201,16 +201,146 @@ final class _LoginForm extends StatelessWidget {
     );
   }
 
-  void _submit(BuildContext context) {
-    // TODO: Restore this backend login flow when the API is available again.
-    // context.read<LoginBloc>().add(
-    //   LoginSubmitted(
-    //     email: emailController.text,
-    //     password: passwordController.text,
-    //   ),
-    // );
-    context.read<SessionBloc>().add(
-      const SessionAuthenticatedDetected(_temporaryLoginBypassUser),
+  String? _emailValidationMessage(BuildContext context, LoginState state) {
+    if (!state.wasSubmitted) {
+      return null;
+    }
+    return switch (EmailValidator.validate(widget.emailController.text)) {
+      EmailValidationError.empty => context.l10n.requiredField,
+      EmailValidationError.invalid => context.l10n.invalidEmail,
+      null => null,
+    };
+  }
+
+  String? _passwordValidationMessage(BuildContext context, LoginState state) {
+    if (!state.wasSubmitted) {
+      return null;
+    }
+    return switch (PasswordValidator.validate(widget.passwordController.text)) {
+      PasswordValidationError.empty => context.l10n.passwordRequired,
+      PasswordValidationError.tooShort ||
+      PasswordValidationError.missingLetter ||
+      PasswordValidationError.missingNumber => context.l10n.invalidPassword,
+      null => null,
+    };
+  }
+
+  void _useDemoCredentials(BuildContext context) {
+    final loginBloc = context.read<LoginBloc>();
+    final state = loginBloc.state;
+    if (state.status == LoginStatus.failure || state.failure != null) {
+      loginBloc.add(const LoginFailureCleared());
+    }
+    widget.emailController.text = _demoEmail;
+    widget.passwordController.text = _demoPassword;
+    if (state.wasSubmitted) {
+      setState(() {});
+    }
+  }
+
+  void _onCredentialEdited(BuildContext context) {
+    final loginBloc = context.read<LoginBloc>();
+    final state = loginBloc.state;
+    if (state.status == LoginStatus.failure || state.failure != null) {
+      loginBloc.add(const LoginFailureCleared());
+    }
+    if (state.wasSubmitted) {
+      setState(() {});
+    }
+  }
+
+  void _submit(BuildContext context, LoginState state) {
+    if (state.status == LoginStatus.loading) {
+      return;
+    }
+
+    final loginBloc = context.read<LoginBloc>()
+      ..add(const LoginValidationActivated());
+    final emailError = EmailValidator.validate(widget.emailController.text);
+    final passwordError = PasswordValidator.validate(
+      widget.passwordController.text,
+    );
+    if (emailError != null || passwordError != null) {
+      return;
+    }
+
+    loginBloc.add(
+      LoginSubmitted(
+        email: widget.emailController.text,
+        password: widget.passwordController.text,
+      ),
+    );
+  }
+}
+
+final class _DemoCredentialHint extends StatelessWidget {
+  const _DemoCredentialHint({
+    required this.onUseDemoCredentials,
+    required this.enabled,
+  });
+
+  final VoidCallback? onUseDemoCredentials;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    return DecoratedBox(
+      key: const Key('loginDemoCredentialHint'),
+      decoration: BoxDecoration(
+        color: AppColors.informationBackground,
+        borderRadius: BorderRadius.circular(AppRadius.large),
+        border: Border.all(
+          color: AppColors.information.withValues(alpha: 0.28),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.space4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Icon(Icons.info_outline, color: colorScheme.primary),
+                const SizedBox(width: AppSpacing.space2),
+                Expanded(
+                  child: Text(
+                    context.l10n.loginDemoCredentialsTitle,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.space2),
+            Text(
+              context.l10n.loginDemoCredentialsDescription,
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: AppSpacing.space2),
+            Text(
+              '${context.l10n.emailLabel}: $_demoEmail',
+              style: theme.textTheme.bodySmall,
+            ),
+            Text(
+              '${context.l10n.passwordLabel}: $_demoPassword',
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: AppSpacing.space2),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                key: const Key('useDemoCredentialsButton'),
+                onPressed: enabled ? onUseDemoCredentials : null,
+                child: Text(context.l10n.useDemoCredentials),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
