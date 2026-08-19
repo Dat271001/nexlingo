@@ -2,43 +2,52 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Replace the temporary/demo authentication runtime with the verified backend authentication contract while preserving the existing shell/session architecture, tightening token refresh/session restoration, retiring production OTP reachability, and keeping Login/Register/Change Password UX truthful.
+**Goal:** Replace demo authentication runtime with the verified backend authentication contract while preserving the existing shell/session architecture, token/session boundaries, and truthful Login/Register/Change Password UX.
 
-**Architecture:** Introduce a real backend authentication API and DTO layer, a production `ApiAuthenticationRemoteDataSource`, a repository that owns token persistence through `TokenManager`, a two-Dio network topology for public/authenticated calls, refresh/session-expiration coordination, Register success-to-Login behavior, Login without demo credential UI, and a small Change Password surface reachable from the current authenticated Settings screen.
+**Architecture:** Use one public backend Dio for Login/Register/Refresh and one authenticated backend Dio for `/me`, Change Password, Logout, and protected calls. Instantiate two qualified `AuthenticationApi` clients from those Dio instances, feed both into `ApiAuthenticationRemoteDataSource`, and keep refresh persistence owned only by `TokenRefreshCoordinator` plus `TokenManager`.
 
-**Tech Stack:** Flutter, Dart, BLoC, go_router, Dio, Retrofit, Injectable/GetIt, Freezed/JSON Serializable, Flutter Secure Storage, Flutter l10n ARB generation, widget tests, Bloc tests, repository/API unit tests.
+**Tech Stack:** Flutter, Dart, BLoC, go_router, Dio, Retrofit, Injectable/GetIt, Freezed/JSON Serializable, Flutter Secure Storage, Flutter gen-l10n ARB, widget tests, Bloc tests, repository/API unit tests.
 
 **Spec:** `docs/superpowers/specs/2026-08-19-real-backend-auth-integration-design.md`
 
 ## Global Constraints
 
-- Stay within the approved Real Backend Auth Integration design spec.
+- Stay within `docs/superpowers/specs/2026-08-19-real-backend-auth-integration-design.md`.
 - Do not change backend contracts or invent endpoints.
 - Do not implement password reset, forgot-password, social auth, email verification, OTP production flow, profile editing, or account-management redesign.
-- Do not add phone UI or phone validation.
-- Do not send `phone` as an empty string. Omit it when absent unless the verified backend schema explicitly accepts `null`.
-- Do not add backend terms/privacy fields. Preserve the existing Register terms checkbox as local product validation only.
+- There is no Register phone UI in this increment.
+- When no phone value exists, omit `phone` from Register JSON.
+- Do not send `phone` as an empty string.
+- Do not send synthetic `null` for `phone`.
+- Future phone/nullability behavior is outside this increment.
+- Preserve the Register terms checkbox only as existing local product validation. Do not serialize it to backend JSON.
 - Do not expose refresh tokens, access tokens, or passwords in logs, diagnostics, UI, route locations, or test failure messages.
-- Keep Login success responsible for establishing authenticated session state only. The router/session redirect moves the user into the authenticated Home shell.
-- Register success produces localized success feedback and replaces/goes to Login. It must not authenticate and must not navigate to OTP.
-- Logout must locally clear active token/session state regardless of remote logout success.
-- Use existing design tokens, auth component family, responsive helpers, and localization system.
+- Login success establishes authenticated session state; the existing router/session redirect moves the user into the authenticated Home shell.
+- Register success shows localized feedback and replaces/goes to Login. It must not authenticate and must not navigate to OTP.
+- Logout locally revokes active token/session state regardless of remote logout outcome.
+- Use existing design tokens, auth components, responsive helpers, localization patterns, and architecture boundaries.
 - Use contract-shaped backend tests with fakes/mocks only. Do not run tests that mutate the live production backend.
-- Keep generated-file changes restricted to files produced by `build_runner` or `flutter gen-l10n` for the changed inputs.
-- Each task must verify its focused scope before committing.
+- Keep generated-file changes restricted to outputs from changed Retrofit/JSON/l10n inputs.
+- Each task must verify focused scope before committing.
 
-## Implementation Base
+---
 
-Before creating/starting the implementation worktree, record the immutable base from the main checkout:
+## Execution Controller Preconditions
 
-```bash
-IMPLEMENTATION_BASE="$(git rev-parse main)"
-git branch --show-current
-git status --short
-git rev-parse HEAD
-```
+- Start from the main checkout.
+- Allow exactly one pre-existing untracked workspace entry: `?? .vscode/`.
+- Do not modify, delete, stage, or commit `.vscode/`.
+- Stop before creating the implementation worktree if `git status --short` contains anything other than no output or exactly `?? .vscode/`.
+- Record the exact implementation base SHA immediately before creating the implementation branch/worktree:
 
-Expected branch is `main`. Expected status is clean except known ignored tooling output. If tracked or untracked user work is present, stop before creating a worktree.
+  ```bash
+  git rev-parse main
+  ```
+
+- The execution controller must pass the concrete 40-character base SHA in every task/subagent prompt and review prompt.
+- Task 16 consumes that recorded base SHA explicitly for whole-branch diff review.
+- Do not depend on a shell variable from an earlier agent/task.
+- The implementation branch name for execution should be chosen during the execution workflow, not during this plan-only phase.
 
 ## Mapped File Structure
 
@@ -52,9 +61,6 @@ Production files expected to change:
 - `lib/core/auth/token_manager.dart`
 - `lib/core/auth/token_refresh_coordinator.dart`
 - `lib/core/error/exception_mapper.dart`
-- `lib/l10n/generated/app_localizations.dart`
-- `lib/l10n/generated/app_localizations_en.dart`
-- `lib/l10n/generated/app_localizations_vi.dart`
 - `lib/core/network/interceptors/auth_interceptor.dart`
 - `lib/core/network/interceptors/safe_logging_interceptor.dart`
 - `lib/core/network/interceptors/token_refresh_interceptor.dart`
@@ -76,21 +82,24 @@ Production files expected to change:
 - `lib/features/authentication/presentation/bloc/login/login_event.dart`
 - `lib/features/authentication/presentation/bloc/login/login_state.dart`
 - `lib/features/authentication/presentation/bloc/register/register_bloc.dart`
-- `lib/features/authentication/presentation/bloc/register/register_event.dart`
-- `lib/features/authentication/presentation/bloc/register/register_state.dart`
+- `lib/features/authentication/presentation/bloc/session/session_bloc.dart`
 - `lib/features/authentication/presentation/pages/login_page.dart`
 - `lib/features/authentication/presentation/pages/register_page.dart`
 - `lib/features/settings/presentation/settings_page.dart`
 - `lib/l10n/arb/app_en.arb`
 - `lib/l10n/arb/app_vi.arb`
+- `lib/l10n/generated/app_localizations.dart`
+- `lib/l10n/generated/app_localizations_en.dart`
+- `lib/l10n/generated/app_localizations_vi.dart`
 - `docs/product/PRODUCT.md`
 - `docs/product/USER_FLOWS.md`
 
 Production files expected to be created:
 
 - `lib/core/network/backend_dio_qualifiers.dart`
-- `lib/features/authentication/data/data_sources/api_authentication_remote_data_source.dart`
 - `lib/features/authentication/data/api/authentication_api_envelopes.dart`
+- `lib/features/authentication/data/data_sources/api_authentication_remote_data_source.dart`
+- `lib/features/authentication/data/data_sources/backend_refresh_token_operation.dart`
 - `lib/features/authentication/domain/use_cases/change_password_use_case.dart`
 - `lib/features/authentication/presentation/bloc/change_password/change_password_bloc.dart`
 - `lib/features/authentication/presentation/bloc/change_password/change_password_event.dart`
@@ -99,10 +108,10 @@ Production files expected to be created:
 
 Production files that may be deleted only after reference analysis proves no production/test references remain:
 
-- `lib/features/authentication/domain/use_cases/verify_otp_use_case.dart`
-- `lib/features/authentication/domain/use_cases/resend_otp_use_case.dart`
 - `lib/features/authentication/domain/entities/otp_challenge.dart`
 - `lib/features/authentication/domain/use_cases/refresh_session_use_case.dart`
+- `lib/features/authentication/domain/use_cases/resend_otp_use_case.dart`
+- `lib/features/authentication/domain/use_cases/verify_otp_use_case.dart`
 - `lib/features/authentication/presentation/bloc/otp_verification/otp_verification_bloc.dart`
 - `lib/features/authentication/presentation/pages/otp_verification_page.dart`
 
@@ -112,24 +121,26 @@ Test files expected to change or be created:
 - `test/bootstrap_test.dart`
 - `test/core/auth/token_manager_test.dart`
 - `test/core/auth/token_refresh_coordinator_test.dart`
+- `test/core/error/exception_mapper_test.dart`
 - `test/core/network/auth_interceptor_test.dart`
 - `test/core/network/safe_logging_interceptor_test.dart`
 - `test/core/network/token_refresh_interceptor_test.dart`
 - `test/features/authentication/data/api/authentication_api_test.dart`
 - `test/features/authentication/data/data_sources/api_authentication_remote_data_source_test.dart`
-- `test/features/authentication/data/dto/authentication_dtos_test.dart`
 - `test/features/authentication/data/demo_authentication_remote_data_source_test.dart`
+- `test/features/authentication/data/dto/authentication_dtos_test.dart`
 - `test/features/authentication/data/repositories/authentication_repository_impl_test.dart`
-- `test/features/authentication/domain/validators/auth_validators_test.dart`
+- `test/features/authentication/domain/use_cases/change_password_use_case_test.dart`
 - `test/features/authentication/domain/use_cases/login_use_case_test.dart`
 - `test/features/authentication/domain/use_cases/register_use_case_test.dart`
-- `test/features/authentication/domain/use_cases/change_password_use_case_test.dart`
+- `test/features/authentication/domain/validators/auth_validators_test.dart`
+- `test/features/authentication/presentation/bloc/change_password_bloc_test.dart`
 - `test/features/authentication/presentation/bloc/login_bloc_test.dart`
 - `test/features/authentication/presentation/bloc/register_bloc_test.dart`
-- `test/features/authentication/presentation/bloc/change_password_bloc_test.dart`
+- `test/features/authentication/presentation/bloc/session_bloc_test.dart`
+- `test/features/authentication/presentation/change_password_page_test.dart`
 - `test/features/authentication/presentation/login_page_test.dart`
 - `test/features/authentication/presentation/register_page_test.dart`
-- `test/features/authentication/presentation/change_password_page_test.dart`
 - `test/features/settings/presentation/settings_page_test.dart`
 - `test/helpers/fakes/fake_authentication_repository.dart`
 - `test/helpers/fakes/fake_token_storage.dart`
@@ -141,133 +152,38 @@ Generated files expected from commands:
 - `lib/l10n/generated/app_localizations*.dart`
 - `*.g.dart` files paired with changed Retrofit/JSON DTO files.
 
-## Task 1: Backend Authentication API And DTO Contract
+## Cross-Task Interfaces
 
-**Purpose:** Replace old `/auth/*` and OTP DTO assumptions with verified `/api/v1/auth/*` request/response contracts and envelope handling.
+These signatures are the shared contract for the plan. Each task repeats the slice it consumes and produces.
 
-**Files:**
+```dart
+abstract final class BackendDioQualifiers {
+  static const publicBackendDio = 'PublicBackendDio';
+  static const authenticatedBackendDio = 'AuthenticatedBackendDio';
+  static const publicAuthenticationApi = 'PublicAuthenticationApi';
+  static const authenticatedAuthenticationApi = 'AuthenticatedAuthenticationApi';
+}
 
-- Modify `lib/features/authentication/data/api/authentication_api.dart`
-- Modify `lib/features/authentication/data/api/authentication_api.g.dart`
-- Create `lib/features/authentication/data/api/authentication_api_envelopes.dart`
-- Modify `lib/features/authentication/data/dto/authentication_dtos.dart`
-- Modify `lib/features/authentication/data/dto/authentication_dtos.g.dart`
-- Modify `test/features/authentication/data/api/authentication_api_test.dart`
-- Modify `test/features/authentication/data/dto/authentication_dtos_test.dart`
-- Create `test/helpers/network/fake_dio_adapter.dart`
+abstract final class AuthenticationRequestExtras {
+  static const publicAuth = <String, dynamic>{
+    RequestExtraKeys.skipAuthentication: true,
+    RequestExtraKeys.skipTokenRefresh: true,
+  };
 
-**Steps:**
+  static const logout = <String, dynamic>{
+    RequestExtraKeys.skipTokenRefresh: true,
+  };
+}
 
-- [ ] Inspect the approved OpenAPI paths and current generated Retrofit signatures:
+abstract interface class AuthenticationRemoteDataSource {
+  Future<AuthSessionDto> login(LoginRequestDto request);
+  Future<void> register(RegisterRequestDto request);
+  Future<UserResponseDto> me();
+  Future<void> logout(String refreshToken);
+  Future<void> changePassword(ChangePasswordRequestDto request);
+}
 
-  ```bash
-  rg -n "auth/login|auth/register|verify-otp|resend-otp|refresh|change-password|/me" lib/features/authentication/data
-  rg -n "ApiResponse|AuthResponse|UserResponse|ChangePassword" docs/superpowers/specs/2026-08-19-real-backend-auth-integration-design.md
-  ```
-
-- [ ] Add or update tests that compile against current public API symbols and fail behaviorally because the old API paths/serialization are present:
-
-  - `AuthenticationApi.login` must POST `/api/v1/auth/login` with email/password JSON.
-  - `AuthenticationApi.register` must POST `/api/v1/auth/register`.
-  - `AuthenticationApi.refreshToken` must POST `/api/v1/auth/refresh-token` with query `refreshToken`.
-  - `AuthenticationApi.logout` must POST `/api/v1/auth/logout` with query `refreshToken`.
-  - `AuthenticationApi.changePassword` must POST `/api/v1/auth/change-password`.
-  - `AuthenticationApi.me` must GET `/api/v1/auth/me`.
-  - `RegisterRequestDto.toJson()` omits `phone` when no phone value exists.
-
-- [ ] Run the focused RED check:
-
-  ```bash
-  fvm flutter test test/features/authentication/data/api/authentication_api_test.dart test/features/authentication/data/dto/authentication_dtos_test.dart
-  ```
-
-  Expected: tests fail because the current Retrofit paths, response shapes, register DTO, refresh path, logout path, change-password method, and `/me` method do not match the approved backend contract.
-
-- [ ] Implement DTO/envelope support:
-
-  - `ApiResponseAuthResponseDto`
-  - `ApiResponseUserResponseDto`
-  - `ApiResponseVoidDto`
-  - `AuthResponseDto`
-  - `UserResponseDto`
-  - `ChangePasswordRequestDto`
-  - `LoginRequestDto`
-  - `RegisterRequestDto` with optional `phone` omitted from JSON when absent
-  - `TokenPairDto`
-
-- [ ] Map backend user ids to existing local model ids using `toString()` at the data/domain boundary.
-
-- [ ] Generate Retrofit/JSON output:
-
-  ```bash
-  fvm dart run build_runner build --delete-conflicting-outputs
-  ```
-
-- [ ] Run the focused GREEN check:
-
-  ```bash
-  fvm flutter test test/features/authentication/data/api/authentication_api_test.dart test/features/authentication/data/dto/authentication_dtos_test.dart
-  git diff --check
-  ```
-
-- [ ] Review generated diffs. Keep only generated files paired with the changed API/DTO inputs.
-
-- [ ] Commit:
-
-  ```bash
-  git add lib/features/authentication/data/api/authentication_api.dart lib/features/authentication/data/api/authentication_api.g.dart lib/features/authentication/data/api/authentication_api_envelopes.dart lib/features/authentication/data/dto/authentication_dtos.dart lib/features/authentication/data/dto/authentication_dtos.g.dart test/features/authentication/data/api/authentication_api_test.dart test/features/authentication/data/dto/authentication_dtos_test.dart test/helpers/network/fake_dio_adapter.dart
-  git commit -m "feat: model backend authentication API contract"
-  ```
-
-## Task 2: Authentication Domain Contracts And Password Policy Split
-
-**Purpose:** Align repository/use-case interfaces with real backend auth while separating Login credential validation from Register/Change Password creation policy.
-
-**Files:**
-
-- Modify `lib/features/authentication/domain/repositories/authentication_repository.dart`
-- Modify `lib/features/authentication/domain/use_cases/login_use_case.dart`
-- Modify `lib/features/authentication/domain/use_cases/register_use_case.dart`
-- Modify `lib/features/authentication/domain/use_cases/logout_use_case.dart`
-- Modify `lib/features/authentication/domain/use_cases/restore_session_use_case.dart`
-- Delete `lib/features/authentication/domain/use_cases/refresh_session_use_case.dart` if reference analysis confirms no runtime/test owner remains.
-- Create `lib/features/authentication/domain/use_cases/change_password_use_case.dart`
-- Modify `lib/features/authentication/domain/validators/password_validator.dart`
-- Modify `test/features/authentication/domain/use_cases/login_use_case_test.dart`
-- Modify `test/features/authentication/domain/use_cases/register_use_case_test.dart`
-- Create `test/features/authentication/domain/use_cases/change_password_use_case_test.dart`
-- Modify `test/features/authentication/domain/validators/auth_validators_test.dart`
-- Create `test/helpers/fakes/fake_authentication_repository.dart`
-
-**Steps:**
-
-- [ ] Inspect current validators and auth use-case tests:
-
-  ```bash
-  rg -n "PasswordValidator|RegisterUseCase|LoginUseCase|LogoutUseCase|RestoreSessionUseCase|verifyOtp|resendOtp" lib/features/authentication test/features/authentication
-  ```
-
-- [ ] Add/update use-case tests that fail behaviorally against current behavior:
-
-  - Login password validation requires only non-empty input before repository login.
-  - Login email validation remains required plus email-format.
-  - Register password validation uses the verified backend creation regex.
-  - Register returns `Result<void>` and does not produce an OTP challenge.
-  - Register omits phone by using no phone parameter.
-  - Change Password validates current password required, new password creation regex, confirm password exact match.
-  - Logout use case delegates to repository and preserves the repository result shape chosen in this task.
-
-- [ ] Run focused RED:
-
-  ```bash
-  fvm flutter test test/features/authentication/domain/use_cases/login_use_case_test.dart test/features/authentication/domain/use_cases/register_use_case_test.dart test/features/authentication/domain/use_cases/change_password_use_case_test.dart test/features/authentication/domain/validators/auth_validators_test.dart
-  ```
-
-  Expected: tests fail because current Register returns `OtpChallenge`, Login uses the creation-style password validator, and Change Password does not exist.
-
-- [ ] Update `AuthenticationRepository` to contain only production auth methods:
-
-  ```dart
+abstract interface class AuthenticationRepository {
   Future<Result<AuthSession>> login({
     required String email,
     required String password,
@@ -281,8 +197,6 @@ Generated files expected from commands:
 
   Future<Result<AuthSession?>> restoreSession();
 
-  Future<Result<TokenPair>> fetchRefreshedTokenPair(String refreshToken);
-
   Future<Result<void>> logout();
 
   Future<Result<void>> changePassword({
@@ -290,21 +204,226 @@ Generated files expected from commands:
     required String newPassword,
     required String confirmPassword,
   });
+}
+
+typedef RefreshTokenOperation = Future<TokenPair> Function(String refreshToken);
+
+final class BackendRefreshTokenOperation {
+  BackendRefreshTokenOperation(this._publicAuthenticationApi);
+  final AuthenticationApi _publicAuthenticationApi;
+
+  Future<TokenPair> call(String refreshToken);
+}
+
+final class ChangePasswordUseCase {
+  const ChangePasswordUseCase(this._repository);
+  final AuthenticationRepository _repository;
+
+  Future<Result<void>> call({
+    required String oldPassword,
+    required String newPassword,
+    required String confirmPassword,
+  });
+}
+
+abstract final class AppRoutes {
+  static const changePassword = '/settings/change-password';
+}
+
+Future<bool?> changePasswordRouteResult = context.push<bool>(
+  AppRoutes.changePassword,
+);
+```
+
+## Task 1: Backend Auth API, DTO, And Request Extras Contract
+
+**Purpose:** Create compile-safe Retrofit/DTO/envelope/request-extra contracts, then verify real backend paths, JSON, envelope parsing, and request metadata behavior.
+
+**Files:**
+
+- Modify `lib/features/authentication/data/api/authentication_api.dart`
+- Modify `lib/features/authentication/data/api/authentication_api.g.dart`
+- Create `lib/features/authentication/data/api/authentication_api_envelopes.dart`
+- Modify `lib/features/authentication/data/dto/authentication_dtos.dart`
+- Modify `lib/features/authentication/data/dto/authentication_dtos.g.dart`
+- Modify `lib/core/network/request_options_extension.dart`
+- Modify `test/features/authentication/data/api/authentication_api_test.dart`
+- Create `test/features/authentication/data/dto/authentication_dtos_test.dart`
+- Create `test/helpers/network/fake_dio_adapter.dart`
+
+**Interfaces:**
+
+- Consumes: existing `Dio`, Retrofit annotations, `TokenPair`, current `RequestExtraKeys.skipAuthentication`, `RequestExtraKeys.skipTokenRefresh`, `RequestExtraKeys.hasBeenRetried`, `RequestExtraKeys.allowTokenRefreshRetry`.
+- Produces: `AuthenticationApi.login(LoginRequestDto, Map<String, dynamic>) -> Future<ApiResponseAuthResponseDto>`, `register(RegisterRequestDto, Map<String, dynamic>) -> Future<ApiResponseUserResponseDto>`, `refreshToken(String, Map<String, dynamic>) -> Future<ApiResponseAuthResponseDto>`, `me() -> Future<ApiResponseUserResponseDto>`, `changePassword(ChangePasswordRequestDto) -> Future<ApiResponseVoidDto>`, `logout(String, Map<String, dynamic>) -> Future<ApiResponseVoidDto>`, DTO/envelope classes listed in this task, and `AuthenticationRequestExtras.publicAuth/logout`.
+
+**Steps:**
+
+- [ ] Inspect current generated API/DTO files:
+
+  ```bash
+  rg -n "auth/login|auth/register|verify-otp|resend-otp|refresh|change-password|/me|RequestExtraKeys" lib/features/authentication/data lib/core/network
   ```
 
-- [ ] Remove `verifyOtp` and `resendOtp` from the production repository interface.
+- [ ] Create compile-safe DTO/API/envelope/request-extra declarations for every produced interface above.
 
-- [ ] Implement a Login credential password validator that does not enforce the creation regex.
+- [ ] Add `@Extras() Map<String, dynamic> extras` parameters to public auth methods and logout:
 
-- [ ] Implement a backend password creation validator for Register and Change Password using:
+  ```dart
+  @POST('/api/v1/auth/login')
+  Future<ApiResponseAuthResponseDto> login(
+    @Body() LoginRequestDto request,
+    @Extras() Map<String, dynamic> extras,
+  );
 
-  ```text
-  ^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=!])(?=\S+$).{8,72}$
+  @POST('/api/v1/auth/register')
+  Future<ApiResponseUserResponseDto> register(
+    @Body() RegisterRequestDto request,
+    @Extras() Map<String, dynamic> extras,
+  );
+
+  @POST('/api/v1/auth/refresh-token')
+  Future<ApiResponseAuthResponseDto> refreshToken(
+    @Query('refreshToken') String refreshToken,
+    @Extras() Map<String, dynamic> extras,
+  );
+
+  @POST('/api/v1/auth/logout')
+  Future<ApiResponseVoidDto> logout(
+    @Query('refreshToken') String refreshToken,
+    @Extras() Map<String, dynamic> extras,
+  );
   ```
 
-- [ ] Update use cases to return the approved `Result` shapes and to stop before repository calls when local validation fails.
+- [ ] Run generation for compile-safe scaffold:
 
-- [ ] Remove `RefreshSessionUseCase` if no caller remains after the repository refresh contract is replaced by `fetchRefreshedTokenPair`.
+  ```bash
+  fvm dart run build_runner build --delete-conflicting-outputs
+  fvm flutter analyze
+  ```
+
+- [ ] Add behavioral tests that compile and verify:
+
+  - Login/Register/Refresh hit `/api/v1/auth/*` paths.
+  - Login/Register/Refresh carry `AuthenticationRequestExtras.publicAuth`.
+  - Logout hits `/api/v1/auth/logout`, sends query `refreshToken`, and carries `AuthenticationRequestExtras.logout`.
+  - `/me` and Change Password do not carry public-auth extras.
+  - `RegisterRequestDto.toJson()` omits `phone` when no phone value exists.
+  - `RegisterRequestDto.toJson()` never serializes empty string or synthetic null for absent phone.
+  - Success envelopes map only when `success == true` and required data is present.
+  - `success == false` envelopes produce contract failure mapping input for Task 5.
+
+- [ ] Run focused RED:
+
+  ```bash
+  fvm flutter test test/features/authentication/data/api/authentication_api_test.dart test/features/authentication/data/dto/authentication_dtos_test.dart
+  ```
+
+  Expected FAIL because current backend auth serialization still uses old paths, old OTP/session DTO assumptions, missing request extras on auth methods, or missing envelope validation.
+
+- [ ] Implement final DTOs and API methods:
+
+  - `ApiResponseAuthResponseDto`
+  - `ApiResponseUserResponseDto`
+  - `ApiResponseVoidDto`
+  - `AuthResponseDto`
+  - `UserResponseDto`
+  - `ChangePasswordRequestDto`
+  - `LoginRequestDto`
+  - `RegisterRequestDto`
+  - `TokenPairDto`
+
+- [ ] Map backend numeric user id values to existing local string ids at the data/domain boundary.
+
+- [ ] Generate final Retrofit/JSON output:
+
+  ```bash
+  fvm dart run build_runner build --delete-conflicting-outputs
+  ```
+
+- [ ] Run focused GREEN:
+
+  ```bash
+  fvm flutter test test/features/authentication/data/api/authentication_api_test.dart test/features/authentication/data/dto/authentication_dtos_test.dart
+  git diff --check
+  ```
+
+- [ ] Review generated diffs and retain only outputs paired with changed API/DTO inputs.
+
+- [ ] Commit:
+
+  ```bash
+  git add lib/features/authentication/data/api/authentication_api.dart lib/features/authentication/data/api/authentication_api.g.dart lib/features/authentication/data/api/authentication_api_envelopes.dart lib/features/authentication/data/dto/authentication_dtos.dart lib/features/authentication/data/dto/authentication_dtos.g.dart lib/core/network/request_options_extension.dart test/features/authentication/data/api/authentication_api_test.dart test/features/authentication/data/dto/authentication_dtos_test.dart test/helpers/network/fake_dio_adapter.dart
+  git commit -m "feat: model backend authentication contract"
+  ```
+
+## Task 2: Authentication Domain Contracts And Password Policy Split
+
+**Purpose:** Align domain auth interfaces with real backend semantics and split Login credential validation from Register/Change Password creation validation.
+
+**Files:**
+
+- Modify `lib/features/authentication/domain/repositories/authentication_repository.dart`
+- Modify `lib/features/authentication/domain/use_cases/login_use_case.dart`
+- Modify `lib/features/authentication/domain/use_cases/logout_use_case.dart`
+- Modify `lib/features/authentication/domain/use_cases/register_use_case.dart`
+- Modify `lib/features/authentication/domain/use_cases/restore_session_use_case.dart`
+- Delete `lib/features/authentication/domain/use_cases/refresh_session_use_case.dart` after reference analysis shows no caller remains.
+- Create `lib/features/authentication/domain/use_cases/change_password_use_case.dart`
+- Modify `lib/features/authentication/domain/validators/password_validator.dart`
+- Modify `test/features/authentication/domain/use_cases/change_password_use_case_test.dart`
+- Modify `test/features/authentication/domain/use_cases/login_use_case_test.dart`
+- Create `test/features/authentication/domain/use_cases/register_use_case_test.dart`
+- Modify `test/features/authentication/domain/validators/auth_validators_test.dart`
+- Create `test/helpers/fakes/fake_authentication_repository.dart`
+
+**Interfaces:**
+
+- Consumes: `Result<T>`, `AuthSession`, `AuthenticationRepository` concept from current repo, `EmailValidator`, existing `PasswordValidator` file.
+- Produces: exact `AuthenticationRepository` interface from Cross-Task Interfaces, `ChangePasswordUseCase.call({required String oldPassword, required String newPassword, required String confirmPassword}) -> Future<Result<void>>`, `RegisterUseCase.call(RegisterCommand) -> Future<Result<void>>`, Login password credential validation requiring non-empty only, backend password creation regex `^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=!])(?=\S+$).{8,72}$`.
+
+**Steps:**
+
+- [ ] Inspect validators and auth use-case callers:
+
+  ```bash
+  rg -n "PasswordValidator|LoginUseCase|RegisterUseCase|RefreshSessionUseCase|LogoutUseCase|RestoreSessionUseCase|verifyOtp|resendOtp" lib/features/authentication test/features/authentication
+  ```
+
+- [ ] Create compile-safe domain signatures from this task's produced interfaces, including `ChangePasswordUseCase`.
+
+- [ ] Update fake repository helper so tests compile against the exact new `AuthenticationRepository` signature.
+
+- [ ] Run compile verification:
+
+  ```bash
+  fvm flutter analyze
+  ```
+
+- [ ] Add behavioral tests:
+
+  - Login accepts a non-empty existing credential that does not satisfy the new-password creation regex.
+  - Empty Login password still returns validation failure before repository call.
+  - Register returns `Result<void>` and never returns an OTP challenge.
+  - Register valid input calls repository with full name, email, password, and no phone argument.
+  - Register invalid local input does not call repository.
+  - Change Password rejects empty old password before repository call.
+  - Change Password rejects new password values that violate backend creation regex.
+  - Change Password rejects confirm password mismatch.
+  - Change Password valid input calls repository once.
+
+- [ ] Run focused RED:
+
+  ```bash
+  fvm flutter test test/features/authentication/domain/use_cases/login_use_case_test.dart test/features/authentication/domain/use_cases/register_use_case_test.dart test/features/authentication/domain/use_cases/change_password_use_case_test.dart test/features/authentication/domain/validators/auth_validators_test.dart
+  ```
+
+  Expected FAIL because current Login applies creation-style password validation and Register remains OTP-oriented.
+
+- [ ] Implement domain contracts and validators.
+
+- [ ] Remove `verifyOtp`, `resendOtp`, and refresh-fetch behavior from the production domain repository.
+
+- [ ] Delete `RefreshSessionUseCase` only if `rg -n "RefreshSessionUseCase|refreshSession\\(" lib test` shows no required caller after this task's updates.
 
 - [ ] Run focused GREEN:
 
@@ -316,105 +435,13 @@ Generated files expected from commands:
 - [ ] Commit:
 
   ```bash
-  git add lib/features/authentication/domain/repositories/authentication_repository.dart lib/features/authentication/domain/use_cases/login_use_case.dart lib/features/authentication/domain/use_cases/register_use_case.dart lib/features/authentication/domain/use_cases/logout_use_case.dart lib/features/authentication/domain/use_cases/restore_session_use_case.dart lib/features/authentication/domain/use_cases/refresh_session_use_case.dart lib/features/authentication/domain/use_cases/change_password_use_case.dart lib/features/authentication/domain/validators/password_validator.dart test/features/authentication/domain/use_cases/login_use_case_test.dart test/features/authentication/domain/use_cases/register_use_case_test.dart test/features/authentication/domain/use_cases/change_password_use_case_test.dart test/features/authentication/domain/validators/auth_validators_test.dart test/helpers/fakes/fake_authentication_repository.dart
+  git add lib/features/authentication/domain/repositories/authentication_repository.dart lib/features/authentication/domain/use_cases/login_use_case.dart lib/features/authentication/domain/use_cases/logout_use_case.dart lib/features/authentication/domain/use_cases/register_use_case.dart lib/features/authentication/domain/use_cases/restore_session_use_case.dart lib/features/authentication/domain/use_cases/refresh_session_use_case.dart lib/features/authentication/domain/use_cases/change_password_use_case.dart lib/features/authentication/domain/validators/password_validator.dart test/features/authentication/domain/use_cases/change_password_use_case_test.dart test/features/authentication/domain/use_cases/login_use_case_test.dart test/features/authentication/domain/use_cases/register_use_case_test.dart test/features/authentication/domain/validators/auth_validators_test.dart test/helpers/fakes/fake_authentication_repository.dart
   git commit -m "feat: align authentication domain contracts"
   ```
 
-## Task 3: Real Remote Data Source And Repository Implementation
+## Task 3: TokenManager Serialized Mutation Semantics
 
-**Purpose:** Implement the real API-backed authentication data path, envelope validation, token persistence boundaries, `/me` restore mapping, and demo isolation.
-
-**Files:**
-
-- Modify `lib/features/authentication/data/data_sources/authentication_remote_data_source.dart`
-- Create `lib/features/authentication/data/data_sources/api_authentication_remote_data_source.dart`
-- Modify `lib/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart`
-- Modify `lib/features/authentication/data/repositories/authentication_repository_impl.dart`
-- Create `test/features/authentication/data/data_sources/api_authentication_remote_data_source_test.dart`
-- Modify `test/features/authentication/data/demo_authentication_remote_data_source_test.dart`
-- Modify `test/features/authentication/data/repositories/authentication_repository_impl_test.dart`
-
-**Steps:**
-
-- [ ] Inspect current remote/repository behavior:
-
-  ```bash
-  rg -n "AuthenticationRemoteDataSource|ApiAuthenticationRemoteDataSource|AuthenticationRepositoryImpl|DemoAuthenticationRemoteDataSource|restoreSession|refreshSession|verifyOtp|resendOtp" lib/features/authentication test/features/authentication
-  ```
-
-- [ ] Add/update remote-data-source tests:
-
-  - `success == false` envelope maps to an exception/failure path instead of treating 2xx as success.
-  - Missing required auth data in a success envelope is parsing/contract failure.
-  - Login maps `AuthResponseDto` to a local `AuthSessionDto`.
-  - Register success returns void.
-  - Refresh returns only the refreshed token pair DTO and does not persist it.
-  - `/me` returns user DTO.
-  - Logout and Change Password return void on successful backend envelope.
-
-- [ ] Add/update repository tests:
-
-  - Login persists tokens through `TokenManager.writeTokenPair`.
-  - Login storage-write failure returns failure and does not authenticate.
-  - Register success returns `Result<void>`.
-  - Refresh fetch returns token pair without writing.
-  - Restore reads the current token, calls `/me`, and builds an `AuthSession` using the current token after any refresh completed during `/me`.
-  - Restore returns unauthenticated when no token exists.
-  - Change Password delegates to remote and maps failures.
-  - Demo remote remains isolated from production runtime wiring.
-
-- [ ] Run focused RED:
-
-  ```bash
-  fvm flutter test test/features/authentication/data/data_sources/api_authentication_remote_data_source_test.dart test/features/authentication/data/demo_authentication_remote_data_source_test.dart test/features/authentication/data/repositories/authentication_repository_impl_test.dart
-  ```
-
-  Expected: tests fail because current remote/repository still use demo/OTP/session DTO contracts and old refresh persistence behavior.
-
-- [ ] Update `AuthenticationRemoteDataSource` to include:
-
-  ```dart
-  Future<AuthSessionDto> login(LoginRequestDto request);
-  Future<void> register(RegisterRequestDto request);
-  Future<TokenPairDto> fetchRefreshedTokenPair(String refreshToken);
-  Future<UserResponseDto> me();
-  Future<void> logout(String refreshToken);
-  Future<void> changePassword(ChangePasswordRequestDto request);
-  ```
-
-- [ ] Remove OTP methods from the production remote-data-source interface.
-
-- [ ] Implement `ApiAuthenticationRemoteDataSource` using `AuthenticationApi` and envelope checks.
-
-- [ ] Update `AuthenticationRepositoryImpl` to:
-
-  - map Login through remote -> token manager durable write -> session result;
-  - map Register to `Result<void>`;
-  - map refresh to `Result<TokenPair>`;
-  - map Restore through token manager restore/read plus `/me`;
-  - map Logout through remote logout attempt plus mandatory local clear;
-  - map Change Password through remote call;
-  - stop exposing `AuthenticationRepositoryImpl.demo` as production bootstrap path.
-
-- [ ] If `DemoAuthenticationRemoteDataSource` remains, remove `implements AuthenticationRemoteDataSource` and keep it as a test/development fixture with no production bootstrap dependency.
-
-- [ ] Run focused GREEN:
-
-  ```bash
-  fvm flutter test test/features/authentication/data/data_sources/api_authentication_remote_data_source_test.dart test/features/authentication/data/demo_authentication_remote_data_source_test.dart test/features/authentication/data/repositories/authentication_repository_impl_test.dart
-  git diff --check
-  ```
-
-- [ ] Commit:
-
-  ```bash
-  git add lib/features/authentication/data/data_sources/authentication_remote_data_source.dart lib/features/authentication/data/data_sources/api_authentication_remote_data_source.dart lib/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart lib/features/authentication/data/repositories/authentication_repository_impl.dart test/features/authentication/data/data_sources/api_authentication_remote_data_source_test.dart test/features/authentication/data/demo_authentication_remote_data_source_test.dart test/features/authentication/data/repositories/authentication_repository_impl_test.dart
-  git commit -m "feat: connect authentication repository to backend contract"
-  ```
-
-## Task 4: TokenManager Persistence And Race Semantics
-
-**Purpose:** Make token memory/durable storage updates atomic enough for Login, refresh rotation, logout, restore, and stale-session race protection.
+**Purpose:** Make token memory and durable storage deterministic across restore, normal writes, refresh writes, and clear/logout races.
 
 **Files:**
 
@@ -422,23 +449,30 @@ Generated files expected from commands:
 - Modify `test/core/auth/token_manager_test.dart`
 - Create or modify `test/helpers/fakes/fake_token_storage.dart`
 
+**Interfaces:**
+
+- Consumes: `TokenPair`, `TokenStorage.readTokenPair()`, `TokenStorage.writeTokenPair(TokenPair)`, `TokenStorage.clear()`.
+- Produces: `TokenManager.currentTokenPair`, `TokenManager.sessionRevision`, `restore() -> Future<TokenPair?>`, `writeTokenPair(TokenPair) -> Future<void>`, `writeTokenPairFromRefresh(TokenPair, {required int expectedRevision}) -> Future<bool>`, `clear() -> Future<void>`, and a private TokenManager-local serialized mutation gate used by restore/write/refresh-write/clear.
+
 **Steps:**
 
-- [ ] Inspect existing token manager and token-storage tests:
+- [ ] Inspect token state:
 
   ```bash
-  rg -n "class TokenManager|writeTokenPair|writeTokenPairFromRefresh|clear|sessionRevision|TokenStorage" lib test
+  rg -n "class TokenManager|currentTokenPair|sessionRevision|writeTokenPair|writeTokenPairFromRefresh|clear|TokenStorage" lib test
   ```
 
-- [ ] Add token-manager tests:
+- [ ] Add fake storage controls for delayed read/write/clear, stored token inspection, write count, clear count, and injected failures.
 
-  - Normal `writeTokenPair` writes durable storage first, then commits active memory.
-  - Normal write failure leaves active memory unchanged and reports the failure.
-  - Refresh write with matching revision writes durable storage and active memory exactly once.
-  - Refresh write with stale revision returns false and does not write durable storage or active memory.
-  - Refresh write re-checks revision after an async durable write delay and does not install stale tokens if logout/clear occurred while the write was in flight.
-  - `clear` increments revision and clears active memory before durable clear.
-  - Durable clear failure leaves active memory null and revision advanced.
+- [ ] Add behavioral tests:
+
+  - Normal write: durable success then active memory commit.
+  - Normal write durable failure: new token is not active in memory and durable contents are unchanged.
+  - Refresh write stale before mutation: no durable write and no memory write.
+  - Refresh write success: durable and memory contain the rotated token pair exactly once.
+  - Clear during delayed refresh write: final memory is null, final durable storage does not contain stale refreshed credentials, revision reflects clear, and late refresh returns false.
+  - Clear during delayed normal write: serialized final memory and durable storage agree with the deterministic operation order.
+  - Durable clear failure: memory is null, revision advanced, storage failure remains observable.
 
 - [ ] Run focused RED:
 
@@ -446,15 +480,19 @@ Generated files expected from commands:
   fvm flutter test test/core/auth/token_manager_test.dart
   ```
 
-  Expected: tests fail because current normal write commits memory before durable write and refresh write delegates to normal write without the required race guard.
+  Expected FAIL because current mutation behavior permits memory-before-durable writes or stale durable state during clear/write races.
 
-- [ ] Update `TokenManager`:
+- [ ] Implement a private TokenManager mutation queue/gate with no new dependency.
 
-  - expose current revision/current token only through existing accessors;
-  - durable-write success must precede memory commit for normal writes;
-  - refresh write must check revision before and after durable storage write;
-  - clear must increment revision and null memory before storage clear;
-  - clear storage failure must be thrown/returned while memory remains null.
+- [ ] Route `restore`, `writeTokenPair`, `writeTokenPairFromRefresh`, and `clear` through the same serialized mutation gate.
+
+- [ ] Implement required invariants:
+
+  - normal durable write success precedes memory commit;
+  - durable write failure leaves new token out of memory;
+  - refresh stale revision before mutation skips durable write;
+  - clear invalidates revision and memory inside the serialized mutation;
+  - clear/write interleavings end with durable and memory state matching the serialized order.
 
 - [ ] Run focused GREEN:
 
@@ -467,34 +505,41 @@ Generated files expected from commands:
 
   ```bash
   git add lib/core/auth/token_manager.dart test/core/auth/token_manager_test.dart test/helpers/fakes/fake_token_storage.dart
-  git commit -m "fix: harden token persistence race semantics"
+  git commit -m "fix: serialize token state mutations"
   ```
 
-## Task 5: Safe Auth Logging Redaction
+## Task 4: Safe Auth Logging Redaction
 
-**Purpose:** Prevent auth secrets from appearing in request/response/error logs, including nested maps, lists, FormData, headers, and query values.
+**Purpose:** Ensure auth secrets are redacted from request/response/error logs, including nested maps, lists, FormData, headers, and query values.
 
 **Files:**
 
 - Modify `lib/core/network/interceptors/safe_logging_interceptor.dart`
 - Create `test/core/network/safe_logging_interceptor_test.dart`
 
+**Interfaces:**
+
+- Consumes: existing `SafeLoggingInterceptor`, `AppLogger`, Dio request/response/error objects.
+- Produces: recursive redaction for keys `authorization`, `accessToken`, `refreshToken`, `password`, `oldPassword`, `newPassword`, `confirmPassword`, `token`, using case-insensitive matching and marker `[REDACTED]`.
+
 **Steps:**
 
-- [ ] Inspect current logging:
+- [ ] Inspect logging code:
 
   ```bash
-  rg -n "SafeLoggingInterceptor|refreshToken|password|authorization|FormData|queryParameters" lib/core/network test/core/network
+  rg -n "SafeLoggingInterceptor|authorization|refreshToken|password|FormData|queryParameters" lib/core/network test/core/network
   ```
 
-- [ ] Add tests that fail because current logging exposes nested or form-data secrets:
+- [ ] Add behavioral tests:
 
-  - redacts request headers `authorization`;
-  - redacts query `refreshToken`;
-  - redacts nested body keys `accessToken`, `refreshToken`, `password`, `oldPassword`, `newPassword`, `confirmPassword`, `token`;
-  - redacts those keys case-insensitively;
-  - redacts `FormData` field values with secret names;
-  - redacts response/error payloads containing secret keys.
+  - request headers redact `authorization`;
+  - query values redact `refreshToken`;
+  - nested request bodies redact all sensitive keys;
+  - list entries redact sensitive keys;
+  - FormData fields redact sensitive keys;
+  - response bodies redact sensitive keys;
+  - error payloads redact sensitive keys;
+  - original request objects are not mutated by logging.
 
 - [ ] Run focused RED:
 
@@ -502,17 +547,9 @@ Generated files expected from commands:
   fvm flutter test test/core/network/safe_logging_interceptor_test.dart
   ```
 
-  Expected: tests fail because current logging strips query from URI but does not recursively redact all secret keys and form-data fields.
+  Expected FAIL because current logging does not recursively redact every approved auth secret surface.
 
-- [ ] Implement recursive redaction using a single redacted marker:
-
-  ```dart
-  const redactedValue = '<redacted>';
-  ```
-
-- [ ] Keep query logging safe by removing or redacting query values before logging.
-
-- [ ] Ensure logging code never mutates the original request data object.
+- [ ] Implement recursive redaction with `[REDACTED]`.
 
 - [ ] Run focused GREEN:
 
@@ -525,12 +562,165 @@ Generated files expected from commands:
 
   ```bash
   git add lib/core/network/interceptors/safe_logging_interceptor.dart test/core/network/safe_logging_interceptor_test.dart
-  git commit -m "fix: redact authentication secrets from network logs"
+  git commit -m "fix: redact authentication secrets from logs"
   ```
 
-## Task 6: Public And Authenticated Dio Topology
+## Task 5: Remote Data Source, Repository Basics, And Public Refresh Operation
 
-**Purpose:** Build an explicit two-Dio backend topology so public auth calls skip normal auth/refresh behavior and authenticated calls use auth plus bounded refresh handling.
+**Purpose:** Implement real API-backed data mapping for Login/Register/Change Password and create a public-only refresh operation without taking ownership of final restore/logout semantics.
+
+**Files:**
+
+- Modify `lib/features/authentication/data/data_sources/authentication_remote_data_source.dart`
+- Create `lib/features/authentication/data/data_sources/api_authentication_remote_data_source.dart`
+- Create `lib/features/authentication/data/data_sources/backend_refresh_token_operation.dart`
+- Modify `lib/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart`
+- Modify `lib/features/authentication/data/repositories/authentication_repository_impl.dart`
+- Create `test/features/authentication/data/data_sources/api_authentication_remote_data_source_test.dart`
+- Modify `test/features/authentication/data/demo_authentication_remote_data_source_test.dart`
+- Create `test/features/authentication/data/repositories/authentication_repository_impl_test.dart`
+
+**Interfaces:**
+
+- Consumes: Task 1 `AuthenticationApi` clients and DTOs, Task 2 `AuthenticationRepository`, Task 3 `TokenManager.writeTokenPair`, Task 4 safe logging policy.
+- Produces: `ApiAuthenticationRemoteDataSource({required AuthenticationApi publicApi, required AuthenticationApi authenticatedApi})`, `AuthenticationRemoteDataSource` exact interface from Cross-Task Interfaces, `BackendRefreshTokenOperation.call(String) -> Future<TokenPair>`, `AuthenticationRepositoryImpl.login/register/changePassword` basics.
+
+**Steps:**
+
+- [ ] Inspect current remote/repository behavior:
+
+  ```bash
+  rg -n "AuthenticationRemoteDataSource|AuthenticationRepositoryImpl|DemoAuthenticationRemoteDataSource|restoreSession|refreshSession|verifyOtp|resendOtp" lib/features/authentication test/features/authentication
+  ```
+
+- [ ] Add behavioral remote-data-source tests:
+
+  - Login uses public API and passes `AuthenticationRequestExtras.publicAuth`.
+  - Register uses public API, passes `AuthenticationRequestExtras.publicAuth`, and omits absent phone.
+  - `/me`, Change Password, and Logout use authenticated API.
+  - Logout passes `AuthenticationRequestExtras.logout`.
+  - `success == false` envelopes map to failure input.
+  - missing domain-critical auth data maps to parsing/contract failure input.
+  - Change Password maps successful void envelope to success.
+
+- [ ] Add behavioral repository tests owned by this task:
+
+  - Login persists tokens through `TokenManager.writeTokenPair`.
+  - Login storage-write failure returns failure and does not authenticate.
+  - Register returns `Result<void>`.
+  - Change Password delegates to remote and maps success/failure.
+  - `BackendRefreshTokenOperation` maps a public refresh response to `TokenPair` and never calls `TokenManager.write*`.
+  - Demo remote no longer implements the production remote-data-source interface and is not usable by bootstrap as production runtime auth.
+
+- [ ] Run focused RED:
+
+  ```bash
+  fvm flutter test test/features/authentication/data/data_sources/api_authentication_remote_data_source_test.dart test/features/authentication/data/demo_authentication_remote_data_source_test.dart test/features/authentication/data/repositories/authentication_repository_impl_test.dart
+  ```
+
+  Expected FAIL because current data/repository behavior still uses demo/OTP/session DTO assumptions, old refresh persistence, or production demo coupling.
+
+- [ ] Implement the real remote data source with both qualified API instances:
+
+  ```dart
+  final class ApiAuthenticationRemoteDataSource
+      implements AuthenticationRemoteDataSource {
+    ApiAuthenticationRemoteDataSource({
+      required AuthenticationApi publicApi,
+      required AuthenticationApi authenticatedApi,
+    });
+  }
+  ```
+
+- [ ] Keep final `/me` restore behavior for Task 8 and final logout/session behavior for Task 9. Task 5 repository tests must not depend on those final behaviors.
+
+- [ ] Implement `BackendRefreshTokenOperation` against `PublicAuthenticationApi` only.
+
+- [ ] Remove `AuthenticationRepositoryImpl.demo` as a production bootstrap path. Keep demo code only as isolated test/development fixture if tests still need it.
+
+- [ ] Run focused GREEN:
+
+  ```bash
+  fvm flutter test test/features/authentication/data/data_sources/api_authentication_remote_data_source_test.dart test/features/authentication/data/demo_authentication_remote_data_source_test.dart test/features/authentication/data/repositories/authentication_repository_impl_test.dart
+  git diff --check
+  ```
+
+- [ ] Commit:
+
+  ```bash
+  git add lib/features/authentication/data/data_sources/authentication_remote_data_source.dart lib/features/authentication/data/data_sources/api_authentication_remote_data_source.dart lib/features/authentication/data/data_sources/backend_refresh_token_operation.dart lib/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart lib/features/authentication/data/repositories/authentication_repository_impl.dart test/features/authentication/data/data_sources/api_authentication_remote_data_source_test.dart test/features/authentication/data/demo_authentication_remote_data_source_test.dart test/features/authentication/data/repositories/authentication_repository_impl_test.dart
+  git commit -m "feat: connect authentication repository to backend basics"
+  ```
+
+## Task 6: Refresh Coordinator And Retry Rules
+
+**Purpose:** Wire single-flight refresh through a public-only dependency and keep `TokenRefreshCoordinator` as the only refresh persistence owner.
+
+**Files:**
+
+- Modify `lib/core/auth/token_refresh_coordinator.dart`
+- Modify `lib/core/network/interceptors/token_refresh_interceptor.dart`
+- Modify `test/core/auth/token_refresh_coordinator_test.dart`
+- Modify `test/core/network/token_refresh_interceptor_test.dart`
+
+**Interfaces:**
+
+- Consumes: Task 3 `TokenManager.writeTokenPairFromRefresh`, Task 5 `BackendRefreshTokenOperation.call(String) -> Future<TokenPair>`, `RefreshTokenOperation = Future<TokenPair> Function(String refreshToken)`, `RequestExtraKeys.skipTokenRefresh`, `RequestExtraKeys.hasBeenRetried`, `RequestExtraKeys.allowTokenRefreshRetry`.
+- Produces: `TokenRefreshCoordinator(refresh: RefreshTokenOperation, tokenManager: TokenManager, sessionExpirationNotifier: SessionExpirationNotifier)`, single-flight `refreshOnce() -> Future<TokenPair?>` behavior, and interceptor retry rules.
+
+**Steps:**
+
+- [ ] Inspect refresh flow:
+
+  ```bash
+  rg -n "TokenRefreshCoordinator|TokenRefreshInterceptor|allowTokenRefreshRetry|hasBeenRetried|skipTokenRefresh|sessionExpired" lib/core test/core
+  ```
+
+- [ ] Add behavioral tests:
+
+  - concurrent 401 responses trigger one refresh operation;
+  - coordinator calls a `RefreshTokenOperation` backed by public-only refresh behavior;
+  - refresh operation result is persisted exactly once by `TokenManager.writeTokenPairFromRefresh`;
+  - rotated refresh token replaces previous refresh token;
+  - failed refresh clears active session state and notifies session expiration once;
+  - refresh request itself never recursively refreshes;
+  - unsafe POST requests are not retried unless `allowTokenRefreshRetry` and an idempotency key are present;
+  - Change Password request is not auto-retried;
+  - requests marked `skipTokenRefresh` are not refreshed.
+
+- [ ] Run focused RED:
+
+  ```bash
+  fvm flutter test test/core/auth/token_refresh_coordinator_test.dart test/core/network/token_refresh_interceptor_test.dart
+  ```
+
+  Expected FAIL because current refresh wiring uses old repository/session refresh semantics or does not enforce all approved retry classifications.
+
+- [ ] Wire `TokenRefreshCoordinator` only to `RefreshTokenOperation`.
+
+- [ ] Ensure `BackendRefreshTokenOperation` never calls `TokenManager.write*`.
+
+- [ ] Ensure retry request metadata sets `hasBeenRetried` before retry.
+
+- [ ] Ensure `skipAuthentication` and `skipTokenRefresh` requests never enter refresh logic.
+
+- [ ] Run focused GREEN:
+
+  ```bash
+  fvm flutter test test/core/auth/token_refresh_coordinator_test.dart test/core/network/token_refresh_interceptor_test.dart
+  git diff --check
+  ```
+
+- [ ] Commit:
+
+  ```bash
+  git add lib/core/auth/token_refresh_coordinator.dart lib/core/network/interceptors/token_refresh_interceptor.dart test/core/auth/token_refresh_coordinator_test.dart test/core/network/token_refresh_interceptor_test.dart
+  git commit -m "feat: wire public-only token refresh"
+  ```
+
+## Task 7: Public/Authenticated Dio And API Runtime Wiring
+
+**Purpose:** Instantiate the exact two-Dio/two-AuthenticationApi topology and wire production runtime auth without demo or OTP dependencies.
 
 **Files:**
 
@@ -538,26 +728,35 @@ Generated files expected from commands:
 - Modify `lib/app/di/modules/network_module.dart`
 - Modify `lib/app/di/injection.config.dart`
 - Modify `lib/bootstrap.dart`
-- Modify `lib/core/network/request_options_extension.dart`
 - Modify `lib/core/network/interceptors/auth_interceptor.dart`
 - Modify `test/core/network/auth_interceptor_test.dart`
 - Modify `test/bootstrap_test.dart`
 
+**Interfaces:**
+
+- Consumes: Task 1 `BackendDioQualifiers`, `AuthenticationApi`, `AuthenticationRequestExtras`; Task 3 `TokenManager`; Task 4 `SafeLoggingInterceptor`; Task 5 `ApiAuthenticationRemoteDataSource`, `BackendRefreshTokenOperation`; Task 6 `TokenRefreshCoordinator`.
+- Produces: qualified `PublicBackendDio`, qualified `AuthenticatedBackendDio`, qualified `PublicAuthenticationApi`, qualified `AuthenticatedAuthenticationApi`, bootstrap runtime auth graph using real backend auth and no production OTP use cases.
+
 **Steps:**
 
-- [ ] Inspect current network construction and generated DI registrations:
+- [ ] Inspect runtime construction:
 
   ```bash
-  rg -n "DioFactory|NetworkModule|Dio\\(|AuthInterceptor|TokenRefreshInterceptor|RequestExtraKeys|configureGeneratedDependencies|AuthenticationApi" lib test
+  rg -n "DioFactory|NetworkModule|AuthenticationApi|DemoAuthenticationRemoteDataSource|VerifyOtpUseCase|ResendOtpUseCase|configureGeneratedDependencies" lib test
   ```
 
-- [ ] Add/update tests:
+- [ ] Add behavioral tests:
 
-  - public Login/Register/Refresh requests carry `skipAuthentication` and `skipTokenRefresh` metadata;
-  - authenticated `/me`, Change Password, and protected APIs attach the access token when available;
-  - Logout attaches the access token when available, skips refresh, and does not retry after 401;
-  - bootstrap/runtime wiring does not use `DemoAuthenticationRemoteDataSource`;
-  - generated dependencies no longer require OTP use cases.
+  - `PublicBackendDio` has request ID and safe logging but no auth interceptor and no refresh interceptor.
+  - `AuthenticatedBackendDio` has request ID, safe logging, auth interceptor, and refresh interceptor exactly once.
+  - `PublicAuthenticationApi` is constructed with `PublicBackendDio`.
+  - `AuthenticatedAuthenticationApi` is constructed with `AuthenticatedBackendDio`.
+  - `ApiAuthenticationRemoteDataSource` receives both qualified API instances.
+  - bootstrap does not instantiate `DemoAuthenticationRemoteDataSource`.
+  - bootstrap/AppDependencies do not require VerifyOtpUseCase or ResendOtpUseCase.
+  - authenticated requests attach bearer token when available.
+  - public auth calls carry public request extras even though public Dio has no auth/refresh interceptors.
+  - logout uses authenticated Dio, sends refresh-token query, carries `skipTokenRefresh`, and is not retried.
 
 - [ ] Run focused RED:
 
@@ -565,31 +764,43 @@ Generated files expected from commands:
   fvm flutter test test/core/network/auth_interceptor_test.dart test/bootstrap_test.dart
   ```
 
-  Expected: tests fail because current bootstrap uses demo auth and the project does not expose public/authenticated Dio wiring.
+  Expected FAIL because current runtime graph uses demo auth or lacks qualified public/authenticated API ownership.
 
-- [ ] Add explicit qualifiers:
+- [ ] Implement `BackendDioQualifiers`.
+
+- [ ] Wire qualified Dio/API providers:
 
   ```dart
-  abstract final class BackendDioQualifiers {
-    static const publicBackend = 'publicBackendDio';
-    static const authenticatedBackend = 'authenticatedBackendDio';
-  }
+  @Named(BackendDioQualifiers.publicBackendDio)
+  Dio publicBackendDio(
+    NetworkConfig config,
+    RequestIdInterceptor requestIdInterceptor,
+    SafeLoggingInterceptor safeLoggingInterceptor,
+  );
+
+  @Named(BackendDioQualifiers.authenticatedBackendDio)
+  Dio authenticatedBackendDio(
+    NetworkConfig config,
+    RequestIdInterceptor requestIdInterceptor,
+    SafeLoggingInterceptor safeLoggingInterceptor,
+    AuthInterceptor authInterceptor,
+    TokenRefreshInterceptor tokenRefreshInterceptor,
+  );
+
+  @Named(BackendDioQualifiers.publicAuthenticationApi)
+  AuthenticationApi publicAuthenticationApi(
+    @Named(BackendDioQualifiers.publicBackendDio) Dio dio,
+  );
+
+  @Named(BackendDioQualifiers.authenticatedAuthenticationApi)
+  AuthenticationApi authenticatedAuthenticationApi(
+    @Named(BackendDioQualifiers.authenticatedBackendDio) Dio dio,
+  );
   ```
 
-- [ ] Update request metadata helpers to keep these keys:
+- [ ] Use staged bootstrap construction so authenticated Dio retry wiring does not create a generated-DI cycle.
 
-  - `skipAuthentication`
-  - `skipTokenRefresh`
-  - `hasBeenRetried`
-  - `allowTokenRefreshRetry`
-
-- [ ] Build public Dio with request id, safe logging, timeout/base-url configuration, and no auth/refresh interceptors.
-
-- [ ] Build authenticated Dio with request id, safe logging, auth interceptor, and token refresh interceptor.
-
-- [ ] Use staged construction in `bootstrap.dart` so `TokenManager`, refresh operation, and authenticated Dio do not form a construction cycle.
-
-- [ ] Regenerate Injectable configuration:
+- [ ] Regenerate Injectable:
 
   ```bash
   fvm dart run build_runner build --delete-conflicting-outputs
@@ -605,91 +816,36 @@ Generated files expected from commands:
 - [ ] Commit:
 
   ```bash
-  git add lib/core/network/backend_dio_qualifiers.dart lib/app/di/modules/network_module.dart lib/app/di/injection.config.dart lib/bootstrap.dart lib/core/network/request_options_extension.dart lib/core/network/interceptors/auth_interceptor.dart test/core/network/auth_interceptor_test.dart test/bootstrap_test.dart
-  git commit -m "feat: split public and authenticated backend clients"
-  ```
-
-## Task 7: Refresh Coordinator And Authenticated Retry Rules
-
-**Purpose:** Wire backend refresh through the existing coordinator, preserve single-flight refresh, support token rotation, prevent recursive refresh calls, and avoid unsafe POST retries.
-
-**Files:**
-
-- Modify `lib/core/auth/token_refresh_coordinator.dart`
-- Modify `lib/core/network/interceptors/token_refresh_interceptor.dart`
-- Modify `test/core/auth/token_refresh_coordinator_test.dart`
-- Modify `test/core/network/token_refresh_interceptor_test.dart`
-
-**Steps:**
-
-- [ ] Inspect refresh coordinator and interceptor tests:
-
-  ```bash
-  rg -n "TokenRefreshCoordinator|TokenRefreshInterceptor|allowTokenRefreshRetry|hasBeenRetried|skipTokenRefresh|sessionExpired" lib/core test/core
-  ```
-
-- [ ] Add/update tests:
-
-  - concurrent 401 responses trigger one refresh operation.
-  - refresh uses the public refresh operation and never recursively refreshes the refresh request.
-  - refreshed token pair is persisted exactly once through `TokenManager.writeTokenPairFromRefresh`.
-  - refresh token rotation updates both access and refresh tokens.
-  - failed refresh clears active session state and notifies session expiration once.
-  - unsafe POST requests are not retried unless `allowTokenRefreshRetry` and an idempotency key are present.
-  - Change Password requests are not auto-retried.
-  - requests marked `skipTokenRefresh` are not refreshed.
-
-- [ ] Run focused RED:
-
-  ```bash
-  fvm flutter test test/core/auth/token_refresh_coordinator_test.dart test/core/network/token_refresh_interceptor_test.dart
-  ```
-
-  Expected: tests fail where current refresh path persists through old repository semantics and where new request classifications are not wired.
-
-- [ ] Update coordinator refresh operation to call `AuthenticationRepository.fetchRefreshedTokenPair(refreshToken)` or the equivalent public remote refresh operation exposed by the auth runtime graph.
-
-- [ ] Ensure refresh failures are mapped to session expiration only once per failed refresh wave.
-
-- [ ] Ensure retry request metadata sets `hasBeenRetried` before retrying.
-
-- [ ] Ensure no request marked `skipAuthentication` or `skipTokenRefresh` enters the refresh path.
-
-- [ ] Run focused GREEN:
-
-  ```bash
-  fvm flutter test test/core/auth/token_refresh_coordinator_test.dart test/core/network/token_refresh_interceptor_test.dart
-  git diff --check
-  ```
-
-- [ ] Commit:
-
-  ```bash
-  git add lib/core/auth/token_refresh_coordinator.dart lib/core/network/interceptors/token_refresh_interceptor.dart test/core/auth/token_refresh_coordinator_test.dart test/core/network/token_refresh_interceptor_test.dart
-  git commit -m "feat: wire bounded backend token refresh"
+  git add lib/core/network/backend_dio_qualifiers.dart lib/app/di/modules/network_module.dart lib/app/di/injection.config.dart lib/bootstrap.dart lib/core/network/interceptors/auth_interceptor.dart test/core/network/auth_interceptor_test.dart test/bootstrap_test.dart
+  git commit -m "feat: wire public and authenticated auth clients"
   ```
 
 ## Task 8: Session Restore Through `/me`
 
-**Purpose:** Restore existing sessions by validating the current token with `/me`, keeping token-pair/current-user mapping honest after refresh, and blocking stale reauthentication after logout.
+**Purpose:** Restore sessions by validating current secure token state with `/me`, using current token pair after refresh, and rejecting stale restore completions after clear/logout.
 
 **Files:**
 
 - Modify `lib/features/authentication/data/repositories/authentication_repository_impl.dart`
 - Modify `lib/features/authentication/domain/use_cases/restore_session_use_case.dart`
 - Modify `test/features/authentication/data/repositories/authentication_repository_impl_test.dart`
-- Modify `test/features/authentication/domain/use_cases/restore_session_use_case_test.dart`
+- Create `test/features/authentication/domain/use_cases/restore_session_use_case_test.dart`
+
+**Interfaces:**
+
+- Consumes: Task 3 `TokenManager.restore/currentTokenPair/sessionRevision`, Task 5 `AuthenticationRemoteDataSource.me() -> Future<UserResponseDto>`, Task 2 `AuthenticationRepository.restoreSession() -> Future<Result<AuthSession?>>`.
+- Produces: final repository restore semantics and `RestoreSessionUseCase.call() -> Future<Result<AuthSession?>>`.
 
 **Steps:**
 
-- [ ] Add/update tests:
+- [ ] Add behavioral restore tests:
 
-  - no stored token returns `Result.success(null)`.
-  - stored token triggers authenticated `/me`.
-  - if `/me` succeeds without refresh, restored session uses stored token pair and `/me` user.
-  - if `/me` succeeds after interceptor refresh, restored session uses the current token pair from `TokenManager`, not the pre-refresh pair.
-  - if logout/clear advances revision while `/me` is in flight, `/me` success cannot reauthenticate.
-  - unauthorized/session-expired restore returns unauthenticated session state through the existing session flow.
+  - no stored token returns `Result.success(null)`;
+  - stored token calls authenticated `/me`;
+  - `/me` success without refresh maps `/me` user plus stored token pair;
+  - `/me` success after interceptor refresh maps `/me` user plus current token pair from `TokenManager`;
+  - logout/clear during in-flight `/me` makes late `/me` success return unauthenticated;
+  - unauthorized/session-expired restore returns unauthenticated session result through the existing session flow.
 
 - [ ] Run focused RED:
 
@@ -697,17 +853,17 @@ Generated files expected from commands:
   fvm flutter test test/features/authentication/data/repositories/authentication_repository_impl_test.dart test/features/authentication/domain/use_cases/restore_session_use_case_test.dart
   ```
 
-  Expected: tests fail because current restore delegates to remote `restoreSession()` DTO behavior instead of stored-token plus `/me` mapping.
+  Expected FAIL because current restore does not yet implement stored-token plus `/me` mapping with stale completion protection.
 
-- [ ] Implement restore as:
+- [ ] Implement restore order:
 
-  1. token manager restores or returns current token;
-  2. no token -> success null;
-  3. capture revision;
+  1. restore/read token pair;
+  2. no token returns success null;
+  3. capture session revision;
   4. call authenticated `/me`;
-  5. read current token after `/me`;
-  6. if revision is stale or token is absent -> success null;
-  7. map `/me` user plus current token to `AuthSession`.
+  5. read current token pair after `/me`;
+  6. stale revision or missing token returns success null;
+  7. map `/me` user plus current token pair to `AuthSession`.
 
 - [ ] Run focused GREEN:
 
@@ -720,12 +876,12 @@ Generated files expected from commands:
 
   ```bash
   git add lib/features/authentication/data/repositories/authentication_repository_impl.dart lib/features/authentication/domain/use_cases/restore_session_use_case.dart test/features/authentication/data/repositories/authentication_repository_impl_test.dart test/features/authentication/domain/use_cases/restore_session_use_case_test.dart
-  git commit -m "feat: restore sessions through backend user profile"
+  git commit -m "feat: restore sessions through backend profile"
   ```
 
-## Task 9: Logout Semantics And Session Expiration
+## Task 9: Logout Repository And SessionBloc Semantics
 
-**Purpose:** Make logout and refresh-expiration behavior clear: remote logout is attempted, local cleanup is mandatory, and session state changes do not depend on remote success.
+**Purpose:** Make logout exact: remote logout is best-effort, local revocation is mandatory, and SessionBloc always leaves protected UI after logout attempt.
 
 **Files:**
 
@@ -735,23 +891,30 @@ Generated files expected from commands:
 - Modify `test/features/authentication/data/repositories/authentication_repository_impl_test.dart`
 - Modify `test/features/authentication/presentation/bloc/session_bloc_test.dart`
 
+**Interfaces:**
+
+- Consumes: Task 2 `AuthenticationRepository.logout() -> Future<Result<void>>`, `LogoutUseCase.call() -> Future<Result<void>>`; Task 3 `TokenManager.clear() -> Future<void>`; Task 5 `AuthenticationRemoteDataSource.logout(String)`; Task 7 logout request extras.
+- Produces: exact logout contract: remote logout failure plus local clear success returns `Result.success(null)`, durable local clear failure returns `Result.failure(mappedStorageFailure)`, `SessionBloc` always emits unauthenticated current-process state after logout attempt.
+
 **Steps:**
 
-- [ ] Inspect session/logout handling:
+- [ ] Inspect logout/session tests:
 
   ```bash
-  rg -n "LogoutUseCase|SessionLogoutRequested|SessionUnauthenticated|sessionExpired|logout\\(" lib/features/authentication test/features/authentication
+  rg -n "LogoutUseCase|SessionLogoutRequested|SessionUnauthenticated|logout\\(" lib/features/authentication test/features/authentication
   ```
 
-- [ ] Add/update tests:
+- [ ] Add behavioral tests:
 
-  - logout captures current refresh token before clearing;
-  - logout calls backend `/logout` with refreshToken query when a refresh token exists;
-  - logout request skips token refresh and does not retry;
-  - backend logout failure still clears local token/session state;
-  - durable clear failure leaves current process unauthenticated and exposes a failure result;
-  - session bloc ends unauthenticated after logout even if remote logout fails;
-  - refresh-expiration notification drives unauthenticated state once.
+  - logout captures refresh token before local clear;
+  - logout calls backend logout with refresh-token query when refresh token exists;
+  - backend logout failure still performs local clear;
+  - backend logout failure plus local clear success returns success;
+  - durable clear failure returns failure while memory/session revision are already revoked;
+  - SessionBloc transitions to unauthenticated after logout success;
+  - SessionBloc transitions to unauthenticated after logout failure;
+  - SessionBloc never leaves protected UI active because logout result is failure;
+  - refresh-expiration notification transitions to unauthenticated once.
 
 - [ ] Run focused RED:
 
@@ -759,17 +922,20 @@ Generated files expected from commands:
   fvm flutter test test/features/authentication/data/repositories/authentication_repository_impl_test.dart test/features/authentication/presentation/bloc/session_bloc_test.dart
   ```
 
-  Expected: tests fail because current logout only clears tokens locally and does not express remote/logout-clear failure semantics.
+  Expected FAIL because current logout does not implement remote best-effort plus mandatory local revocation and exact SessionBloc unauthenticated transition.
 
-- [ ] Implement repository logout order:
+- [ ] Implement repository logout:
 
-  1. capture refresh token and access token availability;
-  2. attempt remote logout through authenticated Dio if refresh token exists;
-  3. skip refresh handling for logout request;
-  4. clear local token manager in all cases;
-  5. return failure only as an observable logout/clear result while keeping local unauthenticated state.
+  1. capture current refresh token;
+  2. attempt remote logout only when refresh token exists;
+  3. ignore remote failure for user-outcome result if local clear succeeds;
+  4. call `TokenManager.clear()` in every path;
+  5. return storage/local clear failure when clear fails;
+  6. never leak tokens/passwords in logging.
 
-- [ ] Update SessionBloc to prioritize unauthenticated local state after logout while retaining visible failure handling already supported by the app.
+- [ ] Implement `LogoutUseCase.call() -> Future<Result<void>>`.
+
+- [ ] Update `SessionBloc` so logout attempt always transitions current process to unauthenticated and never reauthenticates from a logout failure result.
 
 - [ ] Run focused GREEN:
 
@@ -782,12 +948,12 @@ Generated files expected from commands:
 
   ```bash
   git add lib/features/authentication/data/repositories/authentication_repository_impl.dart lib/features/authentication/domain/use_cases/logout_use_case.dart lib/features/authentication/presentation/bloc/session/session_bloc.dart test/features/authentication/data/repositories/authentication_repository_impl_test.dart test/features/authentication/presentation/bloc/session_bloc_test.dart
-  git commit -m "feat: enforce local logout cleanup"
+  git commit -m "feat: enforce logout local revocation"
   ```
 
 ## Task 10: Login Production Surface Alignment
 
-**Purpose:** Remove demo credential UI from production Login while preserving the truthful LoginBloc/LoginUseCase/session flow, local validation, loading locks, and generic failure presentation.
+**Purpose:** Remove production demo Login UI and keep Login flowing through LoginBloc/LoginUseCase/repository/session with truthful validation/loading/failure behavior.
 
 **Files:**
 
@@ -804,27 +970,32 @@ Generated files expected from commands:
 - Modify `test/features/authentication/presentation/bloc/login_bloc_test.dart`
 - Modify `test/app/router/app_router_test.dart`
 
+**Interfaces:**
+
+- Consumes: Task 2 `LoginUseCase`, Task 9 `SessionBloc`, existing `LoginValidationActivated`, `LoginFailureCleared`, `LoginSubmitted`, existing auth widgets, l10n accessors.
+- Produces: production Login without demo card/action, validated submit handler shared by button and keyboard done, loading edit lock, generic localized auth failure presentation, router-level proof that Login success reaches Home through session redirect.
+
 **Steps:**
 
-- [ ] Inspect current Login tests and UI:
+- [ ] Inspect Login:
 
   ```bash
-  rg -n "demo@nexlingo.app|Use demo credentials|LoginValidationActivated|LoginFailureCleared|forgot|LoginBloc|LoginPage" lib/features/authentication test/features/authentication test/app/router
+  rg -n "demo@nexlingo.app|Use demo credentials|LoginValidationActivated|LoginFailureCleared|forgot|LoginPage|LoginBloc" lib/features/authentication test/features/authentication test/app/router
   ```
 
-- [ ] Add/update tests:
+- [ ] Add behavioral tests:
 
-  - Login contains no visible demo credential hint.
+  - Login contains no demo credential hint.
   - Login contains no "Use demo credentials" action.
-  - Email and password fields remain empty by default.
-  - Forgot-password affordance remains absent.
-  - Button tap and keyboard done use the same validated submit handler.
-  - Invalid local input activates validation and does not dispatch `LoginSubmitted`.
-  - After validation activation, field errors update live on edits.
-  - `LoginFailureCleared` clears form-level failure and preserves `wasSubmitted` and password visibility state.
-  - Loading disables email editing, password editing, and duplicate submission.
-  - Generic auth failure copy is localized and does not expose backend details.
-  - Router-level Login test enters credentials, taps actual Login button, authenticates through LoginBloc/LoginUseCase/repository/session, and reaches the authenticated Home shell by router redirect.
+  - fields are empty on initial render.
+  - forgot-password affordance is absent.
+  - invalid local input activates validation and does not dispatch `LoginSubmitted`.
+  - after validation activation, field errors update live on edits.
+  - button tap and password keyboard done share the same validated submit behavior.
+  - loading disables email/password editing and duplicate submit.
+  - generic auth failure copy is localized and does not expose backend detail.
+  - editing credentials clears stale form-level auth failure.
+  - router-level test enters valid credentials, taps actual Login button, authenticates through LoginBloc/LoginUseCase/repository/session, and reaches Home by router redirect.
 
 - [ ] Run focused RED:
 
@@ -832,19 +1003,15 @@ Generated files expected from commands:
   fvm flutter test test/features/authentication/presentation/login_page_test.dart test/features/authentication/presentation/bloc/login_bloc_test.dart test/app/router/app_router_test.dart
   ```
 
-  Expected: tests fail because current Login includes demo UI from the previous cycle and current wiring does not yet use the real backend repository path in runtime.
+  Expected FAIL because current Login still exposes demo credential affordance or still lacks the final real-auth runtime/session proof.
 
-- [ ] Remove production demo credential card/action and related localized production copy from Login.
+- [ ] Remove production demo credential UI and production demo-copy localization.
 
-- [ ] Keep field values controller-owned. Do not add credential fields to LoginBloc.
+- [ ] Keep credential values controller-owned; do not move email/password into LoginBloc.
 
-- [ ] Keep `LoginValidationActivated` and `LoginFailureCleared` as presentation-state events.
+- [ ] Keep LoginPage out of direct Home navigation after success.
 
-- [ ] Ensure local invalid input never dispatches `LoginSubmitted`.
-
-- [ ] Ensure valid input dispatches `LoginSubmitted`, LoginBloc calls LoginUseCase, repository persists tokens, SessionBloc receives authenticated session, and router redirects.
-
-- [ ] Generate localization:
+- [ ] Generate l10n:
 
   ```bash
   fvm flutter gen-l10n
@@ -861,19 +1028,17 @@ Generated files expected from commands:
 
   ```bash
   git add lib/features/authentication/presentation/pages/login_page.dart lib/features/authentication/presentation/bloc/login/login_bloc.dart lib/features/authentication/presentation/bloc/login/login_event.dart lib/features/authentication/presentation/bloc/login/login_state.dart lib/l10n/arb/app_en.arb lib/l10n/arb/app_vi.arb lib/l10n/generated/app_localizations.dart lib/l10n/generated/app_localizations_en.dart lib/l10n/generated/app_localizations_vi.dart test/features/authentication/presentation/login_page_test.dart test/features/authentication/presentation/bloc/login_bloc_test.dart test/app/router/app_router_test.dart
-  git commit -m "feat: align login with backend authentication flow"
+  git commit -m "feat: align login with real authentication"
   ```
 
 ## Task 11: Register Flow And OTP Production Retirement
 
-**Purpose:** Change Register to backend registration success -> localized feedback -> Login, and remove production OTP reachability/dependencies.
+**Purpose:** Change Register to backend registration success -> localized feedback -> Login and remove production OTP route/dependency reachability.
 
 **Files:**
 
 - Modify `lib/features/authentication/presentation/pages/register_page.dart`
 - Modify `lib/features/authentication/presentation/bloc/register/register_bloc.dart`
-- Modify `lib/features/authentication/presentation/bloc/register/register_event.dart`
-- Modify `lib/features/authentication/presentation/bloc/register/register_state.dart`
 - Modify `lib/app/router/app_router.dart`
 - Modify `lib/app/app_dependencies.dart`
 - Modify `lib/bootstrap.dart`
@@ -883,29 +1048,35 @@ Generated files expected from commands:
 - Modify `lib/l10n/generated/app_localizations_en.dart`
 - Modify `lib/l10n/generated/app_localizations_vi.dart`
 - Modify `test/features/authentication/presentation/register_page_test.dart`
-- Modify `test/features/authentication/presentation/bloc/register_bloc_test.dart`
+- Create `test/features/authentication/presentation/bloc/register_bloc_test.dart`
 - Modify `test/app/router/app_router_test.dart`
 - Modify `test/bootstrap_test.dart`
 
+**Interfaces:**
+
+- Consumes: Task 2 `RegisterUseCase.call(RegisterCommand) -> Future<Result<void>>`, Task 7 `AppDependencies` without OTP use cases, existing Login route.
+- Produces: Register success feedback and `context.go(AppRoutes.login)` stack behavior, no production `AppRoutes.verifyOtp`, no production OTP dependency wiring.
+
 **Steps:**
 
-- [ ] Inspect production OTP references:
+- [ ] Inspect OTP references:
 
   ```bash
   rg -n "verify-otp|VerifyOtp|ResendOtp|OtpChallenge|OtpVerification|onChallengeCreated|challengeId" lib test
   ```
 
-- [ ] Add/update tests:
+- [ ] Add behavioral tests:
 
-  - Register local invalid input does not call repository.
-  - Terms checkbox remains local validation and is not serialized to backend request.
-  - Register request does not include phone when no phone field exists.
-  - Register success shows localized success feedback and replaces/goes to Login.
+  - Register invalid local input does not call repository.
+  - terms checkbox remains local-only validation.
+  - Register request has no phone field because no Register phone UI exists.
+  - Register success shows localized success feedback.
+  - Register success uses Login route replacement/go semantics.
   - Register success does not authenticate SessionBloc.
-  - Register success does not navigate to OTP.
-  - `/verify-otp` is not reachable as a production auth route.
+  - Register success never navigates to OTP.
+  - `/verify-otp` is not reachable as a production route.
   - `AppDependencies` and bootstrap do not require VerifyOtpUseCase or ResendOtpUseCase.
-  - Existing Create Account link from Login remains functional.
+  - Login Create Account link remains functional.
 
 - [ ] Run focused RED:
 
@@ -913,19 +1084,19 @@ Generated files expected from commands:
   fvm flutter test test/features/authentication/presentation/register_page_test.dart test/features/authentication/presentation/bloc/register_bloc_test.dart test/app/router/app_router_test.dart test/bootstrap_test.dart
   ```
 
-  Expected: tests fail because current Register emits an OTP challenge and router exposes `/verify-otp`.
+  Expected FAIL because current Register success is OTP-oriented and router/runtime still expose production OTP references.
 
-- [ ] Update RegisterBloc/RegisterState to model `Result<void>` success instead of OTP challenge.
+- [ ] Update RegisterBloc/RegisterState to model `Result<void>` success.
 
-- [ ] Update RegisterPage success listener to show localized success feedback and replace/go to `AppRoutes.login`.
+- [ ] Update RegisterPage success listener to show localized feedback and `context.go(AppRoutes.login)`.
 
-- [ ] Remove `AppRoutes.verifyOtp` and its production route from `app_router.dart`.
+- [ ] Remove `AppRoutes.verifyOtp` and its route from production router.
 
-- [ ] Remove OTP use cases from `AppDependencies` and `bootstrap.dart`.
+- [ ] Remove OTP use cases from `AppDependencies` and bootstrap.
 
-- [ ] Keep OTP files only if reference analysis shows isolated test/demo/historical references. Delete fully dead OTP source/test files only when `rg` proves no production references remain and the deletion reduces active runtime complexity.
+- [ ] Delete OTP source/test files only if reference analysis shows they are fully dead and deletion reduces active runtime complexity.
 
-- [ ] Generate localization:
+- [ ] Generate l10n:
 
   ```bash
   fvm flutter gen-l10n
@@ -941,13 +1112,13 @@ Generated files expected from commands:
 - [ ] Commit:
 
   ```bash
-  git add lib/features/authentication/presentation/pages/register_page.dart lib/features/authentication/presentation/bloc/register/register_bloc.dart lib/features/authentication/presentation/bloc/register/register_event.dart lib/features/authentication/presentation/bloc/register/register_state.dart lib/app/router/app_router.dart lib/app/app_dependencies.dart lib/bootstrap.dart lib/l10n/arb/app_en.arb lib/l10n/arb/app_vi.arb lib/l10n/generated/app_localizations.dart lib/l10n/generated/app_localizations_en.dart lib/l10n/generated/app_localizations_vi.dart test/features/authentication/presentation/register_page_test.dart test/features/authentication/presentation/bloc/register_bloc_test.dart test/app/router/app_router_test.dart test/bootstrap_test.dart
-  git commit -m "feat: register through backend without OTP route"
+  git add lib/features/authentication/presentation/pages/register_page.dart lib/features/authentication/presentation/bloc/register/register_bloc.dart lib/app/router/app_router.dart lib/app/app_dependencies.dart lib/bootstrap.dart lib/l10n/arb/app_en.arb lib/l10n/arb/app_vi.arb lib/l10n/generated/app_localizations.dart lib/l10n/generated/app_localizations_en.dart lib/l10n/generated/app_localizations_vi.dart test/features/authentication/presentation/register_page_test.dart test/features/authentication/presentation/bloc/register_bloc_test.dart test/app/router/app_router_test.dart test/bootstrap_test.dart
+  git commit -m "feat: register through backend without OTP"
   ```
 
 ## Task 12: Change Password From Settings
 
-**Purpose:** Add the smallest authenticated Change Password surface from the current Settings screen without redesigning Settings/Profile.
+**Purpose:** Add a small authenticated Change Password flow from Settings without redesigning Settings/Profile.
 
 **Files:**
 
@@ -969,27 +1140,35 @@ Generated files expected from commands:
 - Create `test/features/settings/presentation/settings_page_test.dart`
 - Modify `test/app/router/app_router_test.dart`
 
+**Interfaces:**
+
+- Consumes: Task 2 `ChangePasswordUseCase.call({required String oldPassword, required String newPassword, required String confirmPassword}) -> Future<Result<void>>`, Task 7 `AppDependencies`, Task 13 owns final generic failure copy while Task 12 retains underlying `AppFailure`, existing Settings route.
+- Produces: `ChangePasswordBloc`, `ChangePasswordPage`, `AppRoutes.changePassword = '/settings/change-password'`, Settings action, route result `bool?` with `true` on success.
+
 **Steps:**
 
-- [ ] Inspect Settings and route conventions:
+- [ ] Create compile-safe Change Password BLoC/page/route skeleton and Settings action wiring so tests can compile.
+
+- [ ] Run compile verification:
 
   ```bash
-  rg -n "SettingsPage|AppRoutes.settings|GoRoute|logoutUseCase|ListTile|AppRoutes" lib/features/settings lib/app/router test
+  fvm flutter analyze
   ```
 
-- [ ] Add tests:
+- [ ] Add behavioral tests:
 
-  - Settings displays a localized Change Password action for authenticated users.
-  - Tapping the actual Settings action navigates to Change Password.
-  - Change Password validates old password required.
-  - Change Password validates new password using backend creation regex.
-  - Change Password validates confirmation exact match.
-  - Invalid local input does not call repository/use case.
-  - Valid submit calls ChangePasswordUseCase once.
-  - Loading prevents duplicate submit and editing of password fields.
-  - 401/unauthorized failure renders generic localized form-level failure and does not assume old password is wrong.
-  - Success pops back to Settings and shows localized success feedback.
-  - Session/token remain active after Change Password success.
+  - Settings displays exactly one localized Change Password action.
+  - tapping the actual Settings action navigates to Change Password.
+  - unauthenticated access to Change Password redirects to Login.
+  - empty old password blocks repository call.
+  - weak new password blocks repository call.
+  - confirmation mismatch blocks repository call.
+  - valid submit calls ChangePasswordUseCase once.
+  - loading prevents duplicate submit and password-field editing.
+  - 401/unauthorized failure renders generic form-level failure and does not say old password is wrong.
+  - success pops to Settings with route result `true`.
+  - Settings shows localized success feedback when route result is `true`.
+  - session/token remain active after success.
 
 - [ ] Run focused RED:
 
@@ -997,19 +1176,17 @@ Generated files expected from commands:
   fvm flutter test test/features/authentication/presentation/bloc/change_password_bloc_test.dart test/features/authentication/presentation/change_password_page_test.dart test/features/settings/presentation/settings_page_test.dart test/app/router/app_router_test.dart
   ```
 
-  Expected: tests fail because Change Password route/page/BLoC do not exist.
+  Expected FAIL because the compile-safe skeleton lacks final validation, Settings success feedback, or submit/loading semantics.
 
-- [ ] Implement ChangePasswordBloc with validation before use-case submission.
+- [ ] Implement ChangePasswordBloc validation and use-case submission.
 
 - [ ] Implement `ChangePasswordPage` as a constrained single-column authenticated form using existing tokens/components.
 
-- [ ] Add Settings action as one existing-surface entry point.
+- [ ] Wire Settings action and route result handling.
 
-- [ ] Add route to the authenticated router shell without creating a broad Settings redesign.
+- [ ] Wire `ChangePasswordUseCase` through dependencies/bootstrap.
 
-- [ ] Wire `ChangePasswordUseCase` through `AppDependencies` and `bootstrap.dart`.
-
-- [ ] Generate localization:
+- [ ] Generate l10n:
 
   ```bash
   fvm flutter gen-l10n
@@ -1026,12 +1203,12 @@ Generated files expected from commands:
 
   ```bash
   git add lib/features/authentication/presentation/bloc/change_password/change_password_bloc.dart lib/features/authentication/presentation/bloc/change_password/change_password_event.dart lib/features/authentication/presentation/bloc/change_password/change_password_state.dart lib/features/authentication/presentation/pages/change_password_page.dart lib/features/settings/presentation/settings_page.dart lib/app/router/app_router.dart lib/app/app_dependencies.dart lib/bootstrap.dart lib/l10n/arb/app_en.arb lib/l10n/arb/app_vi.arb lib/l10n/generated/app_localizations.dart lib/l10n/generated/app_localizations_en.dart lib/l10n/generated/app_localizations_vi.dart test/features/authentication/presentation/bloc/change_password_bloc_test.dart test/features/authentication/presentation/change_password_page_test.dart test/features/settings/presentation/settings_page_test.dart test/app/router/app_router_test.dart
-  git commit -m "feat: add authenticated change password flow"
+  git commit -m "feat: add authenticated change password"
   ```
 
-## Task 13: Exception Mapping And Auth Error Presentation
+## Task 13: Exception Mapping And Auth Failure Presentation
 
-**Purpose:** Map backend/network failures to existing `AppErrorCode` values and keep user-facing Login/Register/Change Password errors generic and localized where required.
+**Purpose:** Map backend/network failures to existing `AppErrorCode` values and render Login/Register/Change Password failures with approved localized boundaries.
 
 **Files:**
 
@@ -1049,23 +1226,28 @@ Generated files expected from commands:
 - Modify `test/features/authentication/presentation/register_page_test.dart`
 - Modify `test/features/authentication/presentation/change_password_page_test.dart`
 
+**Interfaces:**
+
+- Consumes: existing `AppFailure`, existing `AppErrorCode` values `unknown`, `validation`, `networkUnavailable`, `unauthorized`, `sessionExpired`, `server`, `timeout`, `parsing`, and BLoC states retaining underlying failure objects.
+- Produces: HTTP/status/network mapping to existing error codes and localized generic failure presentation without replacing or exposing underlying `AppFailure`.
+
 **Steps:**
 
-- [ ] Inspect current error mapping:
+- [ ] Inspect error mapping and UI copy:
 
   ```bash
-  rg -n "AppErrorCode|ExceptionMapper|DioExceptionType|unauthorized|validation|sessionExpired|loginFailure|register" lib test
+  rg -n "AppErrorCode|ExceptionMapper|DioExceptionType|unauthorized|validation|sessionExpired|loginFailure|registerFailure|changePassword" lib test
   ```
 
-- [ ] Add/update tests:
+- [ ] Add behavioral tests:
 
-  - HTTP 400, 409, and 422 map to `AppErrorCode.validation`.
-  - HTTP 401 and 403 map to `AppErrorCode.unauthorized` unless refresh/session-expiration path upgrades it to `sessionExpired`.
-  - HTTP 429 maps to `AppErrorCode.server`.
-  - HTTP 5xx maps to `AppErrorCode.server`.
+  - HTTP 400, 409, and 422 map to validation.
+  - HTTP 401 and 403 map to unauthorized unless refresh/session-expiration path produces sessionExpired.
+  - HTTP 429 maps to server.
+  - HTTP 5xx maps to server.
   - timeout/network/parsing failures map to existing codes.
-  - Login auth failure renders the approved generic localized form-level copy.
-  - Register backend failure stays on Register and uses existing failure presentation architecture.
+  - Login auth failure renders approved generic localized copy.
+  - Register backend failure stays on Register and uses existing failure architecture.
   - Change Password backend failure stays on Change Password and uses generic form-level copy.
 
 - [ ] Run focused RED:
@@ -1074,13 +1256,13 @@ Generated files expected from commands:
   fvm flutter test test/core/error/exception_mapper_test.dart test/features/authentication/presentation/login_page_test.dart test/features/authentication/presentation/register_page_test.dart test/features/authentication/presentation/change_password_page_test.dart
   ```
 
-  Expected: tests fail where current mappings/copy do not match the approved auth behavior.
+  Expected FAIL because current mappings or localized failure surfaces do not fully match the approved auth behavior.
 
-- [ ] Update `ExceptionMapper` with the approved status mappings and keep the existing `AppErrorCode` enum unchanged.
+- [ ] Update `ExceptionMapper` without adding new `AppErrorCode` values.
 
-- [ ] Keep underlying `AppFailure` in BLoC state. Presentation renders approved localized copy without replacing or exposing underlying failure details.
+- [ ] Keep the underlying `AppFailure` in BLoC state and render approved user-facing copy in presentation.
 
-- [ ] Generate localization:
+- [ ] Generate l10n:
 
   ```bash
   fvm flutter gen-l10n
@@ -1102,32 +1284,37 @@ Generated files expected from commands:
 
 ## Task 14: Product Documentation Source Of Truth
 
-**Purpose:** Update concise product docs to reflect the verified real backend auth runtime without broad rewriting.
+**Purpose:** Update concise product docs to reflect verified real backend auth runtime without broad rewriting.
 
 **Files:**
 
 - Modify `docs/product/PRODUCT.md`
 - Modify `docs/product/USER_FLOWS.md`
 
+**Interfaces:**
+
+- Consumes: verified behavior from Tasks 1-13, approved product source-of-truth boundaries.
+- Produces: concise docs stating real backend auth runtime, Register without OTP, Login through token/session pipeline, refresh/session restore, logout local revocation, Change Password from Settings, and unsupported password-reset/social/OTP scope.
+
 **Steps:**
 
-- [ ] Inspect current auth documentation:
+- [ ] Inspect current auth docs:
 
   ```bash
   rg -n "demo|temporary|OTP|verify-otp|backend submission|LoginBloc|Register|authentication failure|password reset" docs/product/PRODUCT.md docs/product/USER_FLOWS.md
   ```
 
-- [ ] Update only the Auth/Login/Register sections:
+- [ ] Update only Auth/Login/Register/session sections:
 
   - production runtime uses real backend auth endpoints;
   - Login submits through LoginBloc -> LoginUseCase -> repository -> token/session pipeline;
   - Register success gives localized feedback and goes to Login;
-  - production Register does not go to OTP;
+  - production Register has no OTP transition;
   - demo auth remains test/development fixture only;
   - production authentication policy beyond verified backend behavior remains unresolved;
   - password recovery, social login, OTP/email verification remain unsupported.
 
-- [ ] Verify stale wording is absent with a command that preserves real `rg` errors:
+- [ ] Verify stale wording is absent:
 
   ```bash
   if rg -n "comments out backend submission|hard-coded temporary local user|temporary login bypass|Use demo credentials|verify-otp production route" docs/product/PRODUCT.md docs/product/USER_FLOWS.md; then
@@ -1141,7 +1328,7 @@ Generated files expected from commands:
   rg -n "LoginBloc|LoginUseCase|real backend auth|Register success|localized feedback|authentication failure" docs/product/PRODUCT.md docs/product/USER_FLOWS.md
   ```
 
-- [ ] Run docs diff hygiene:
+- [ ] Run docs hygiene:
 
   ```bash
   git diff --check -- docs/product/PRODUCT.md docs/product/USER_FLOWS.md
@@ -1154,9 +1341,9 @@ Generated files expected from commands:
   git commit -m "docs: record real backend auth product flow"
   ```
 
-## Task 15: Rendered Auth State Review
+## Task 15: Rendered Auth State Review Coverage
 
-**Purpose:** Verify the implemented Login/Register/Change Password UI states under mobile, narrow, large-text, and tablet constraints without introducing golden-test or Widgetbook infrastructure.
+**Purpose:** Verify Login/Register/Change Password rendered states under mobile, narrow, large-text, and tablet constraints using existing widget-test infrastructure.
 
 **Files:**
 
@@ -1165,66 +1352,74 @@ Generated files expected from commands:
 - Modify `test/features/authentication/presentation/change_password_page_test.dart`
 - Modify `test/features/settings/presentation/settings_page_test.dart`
 
+**Interfaces:**
+
+- Consumes: UI behavior from Tasks 10-13 and existing Flutter widget test harness.
+- Produces: rendered-state verification evidence and no new production interface.
+
 **Steps:**
 
-- [ ] Add rendered-state widget tests that capture Flutter framework/layout errors and require an empty captured error list.
+- [ ] Add widget tests that capture Flutter framework/layout errors and assert the captured list is empty.
 
-- [ ] Cover Login states:
+- [ ] Cover Login:
 
   - normal empty fields;
   - no demo credential hint/action;
   - validation errors;
   - generic auth failure;
-  - loading with edit lock and duplicate-submit prevention;
-  - narrow phone at 320x568;
-  - large text with `TextScaler.linear(1.6)`;
-  - tablet width at 1024x768.
+  - loading edit lock and duplicate-submit prevention;
+  - 320x568 narrow phone;
+  - `TextScaler.linear(1.6)`;
+  - 1024x768 tablet width.
 
-- [ ] Cover Register states:
+- [ ] Cover Register:
 
   - normal form;
   - terms checkbox local validation;
   - backend validation failure;
-  - success feedback flow to Login;
-  - narrow phone;
+  - success feedback to Login;
+  - 320x568 narrow phone;
   - large text.
 
-- [ ] Cover Change Password states:
+- [ ] Cover Change Password:
 
   - normal form from Settings;
   - validation errors;
   - generic backend failure;
   - loading;
   - success pop/feedback;
-  - narrow phone;
+  - 320x568 narrow phone;
   - large text;
-  - tablet width.
+  - 1024x768 tablet width.
 
-- [ ] Run focused RED if added assertions target currently missing visual/state behavior. If all implementation tasks already satisfy these assertions, record that no new RED is expected because this task is verification-hardening after previous behavior changes.
-
-- [ ] Run focused GREEN:
+- [ ] Run focused verification:
 
   ```bash
   fvm flutter test test/features/authentication/presentation/login_page_test.dart test/features/authentication/presentation/register_page_test.dart test/features/authentication/presentation/change_password_page_test.dart test/features/settings/presentation/settings_page_test.dart
   git diff --check
   ```
 
-- [ ] If live device/emulator inspection is available, inspect these rendered states manually and record the device/viewport in the task review notes. If unavailable, record that limitation and cite widget-rendered evidence.
+- [ ] If live device/emulator inspection is available, inspect rendered states and record device/viewport in task notes. If no live target is available, record that limitation and cite widget-rendered evidence.
 
 - [ ] Commit:
 
   ```bash
   git add test/features/authentication/presentation/login_page_test.dart test/features/authentication/presentation/register_page_test.dart test/features/authentication/presentation/change_password_page_test.dart test/features/settings/presentation/settings_page_test.dart
-  git commit -m "test: cover rendered authentication states"
+  git commit -m "test: cover rendered auth states"
   ```
 
-## Task 16: Full Verification And Whole-Branch Review
+## Task 16: Full Verification, Whole-Branch Review, And Finishing Handoff
 
-**Purpose:** Verify the complete branch against the approved spec, generated-file freshness, formatting, analyzer, tests, and diff scope.
+**Purpose:** Verify the complete branch against the approved spec and hand off to the finishing workflow without auto-merging or auto-pushing.
 
 **Files:**
 
 - No planned file changes.
+
+**Interfaces:**
+
+- Consumes: complete feature branch, concrete implementation base SHA passed by execution controller, all produced interfaces from Tasks 1-15.
+- Produces: verification evidence, whole-branch review result, and human-facing `superpowers:finishing-a-development-branch` choices. No production interface.
 
 **Steps:**
 
@@ -1241,9 +1436,9 @@ Generated files expected from commands:
   git diff --exit-code
   ```
 
-  If this command reports differences, inspect the exact generated diff and return to the task that owns the changed input file.
+  If this reports differences, inspect the exact generated diff and return to the task that owns the changed input file.
 
-- [ ] Run formatter check:
+- [ ] Run formatter:
 
   ```bash
   fvm dart format --output=none --set-exit-if-changed lib test android ios linux macos web windows
@@ -1255,19 +1450,19 @@ Generated files expected from commands:
   fvm flutter analyze
   ```
 
-- [ ] Run focused auth/router suites:
+- [ ] Run focused suites:
 
   ```bash
   fvm flutter test test/features/authentication test/features/settings test/app/router/app_router_test.dart test/core/auth test/core/network test/core/error
   ```
 
-- [ ] Run full Flutter tests:
+- [ ] Run full tests:
 
   ```bash
   fvm flutter test
   ```
 
-- [ ] Run whitespace diff check:
+- [ ] Run whitespace check:
 
   ```bash
   git diff --check
@@ -1279,34 +1474,69 @@ Generated files expected from commands:
   fvm flutter build apk --profile
   ```
 
-  If disk/tooling constraints make this unreliable, record the concrete command output and do not claim build success.
+  If disk/tooling constraints make this unreliable, record exact command output and do not claim build success.
 
-- [ ] Review complete branch diff:
+- [ ] Review branch diff using the concrete base SHA from execution context:
 
   ```bash
-  git diff --stat "$IMPLEMENTATION_BASE"..HEAD
-  git diff --name-only "$IMPLEMENTATION_BASE"..HEAD
+  git diff --stat BASE_SHA_FROM_EXECUTION_CONTEXT..HEAD
+  git diff --name-only BASE_SHA_FROM_EXECUTION_CONTEXT..HEAD
   rg -n "DemoAuthenticationRemoteDataSource|Use demo credentials|verify-otp|VerifyOtp|ResendOtp|OtpVerification|forgot password|reset password|app_links|uni_links|phone" lib test docs/product
   ```
 
-  Confirm every remaining match is test/development fixture, documentation of unsupported behavior, or a verified non-production reference.
+  The execution controller must replace `BASE_SHA_FROM_EXECUTION_CONTEXT` with the recorded concrete SHA before dispatching Task 16.
+
+- [ ] Confirm remaining matches are test/development fixture references, documentation of unsupported behavior, or verified non-production references.
 
 - [ ] Perform whole-branch review using `superpowers:requesting-code-review`.
 
-- [ ] If final verification discovers a scoped defect, stop normal completion. Invoke `superpowers:systematic-debugging`, identify the root cause and exact affected files, return to the owning implementation task or define a concrete corrective step using exact file paths and exact impacted tests, rerun the failed verification plus impacted focused tests, then create a concrete commit using actual file paths.
+- [ ] If final verification discovers a scoped defect, stop normal completion. Invoke `superpowers:systematic-debugging`, identify the root cause and exact affected files, return to the owning task or define a concrete corrective step using exact file paths and impacted tests, rerun the failed verification plus impacted focused tests, then create a concrete commit using actual file paths.
 
 - [ ] If final verification finds no defect, Task 16 creates no commit.
 
+- [ ] After verification evidence and whole-branch review have no unresolved defects, transition to `superpowers:finishing-a-development-branch`.
+
+- [ ] Present the human with these choices and stop:
+
+  1. Merge back to base locally
+  2. Push and create Pull Request
+  3. Keep branch as-is
+
+- [ ] Do not merge, push, create a PR, delete branches, or remove worktrees until the human chooses.
+
+## Intended Behavioral RED Summary
+
+- Task 1: auth API requests use wrong paths, request metadata, absent-phone JSON, or envelope validation.
+- Task 2: Login rejects non-empty existing credentials under creation policy, or Register remains OTP-oriented.
+- Task 3: token storage/memory can diverge during write/clear/refresh races.
+- Task 4: safe logging exposes nested auth secret values.
+- Task 5: data/repository mapping still uses demo/OTP/session DTO assumptions or refresh persists outside coordinator.
+- Task 6: refresh retry behavior persists outside coordinator or violates retry/skip classifications.
+- Task 7: runtime graph uses demo auth or lacks qualified public/authenticated API ownership.
+- Task 8: restore does not use stored token plus `/me` with stale completion protection.
+- Task 9: logout does not implement remote best-effort plus mandatory local revocation and exact SessionBloc unauthenticated transition.
+- Task 10: Login still exposes demo UI or lacks real auth/session proof.
+- Task 11: Register success is OTP-oriented or production OTP remains reachable.
+- Task 12: Change Password skeleton lacks final validation, Settings feedback, submit, or loading behavior.
+- Task 13: backend failure mapping or localized presentation does not match approved boundaries.
+- Task 14: product docs contain stale demo/OTP auth runtime wording.
+- Task 15: rendered state coverage exposes layout/framework errors or missing state coverage.
+- Task 16: final verification, generated freshness, branch review, or finishing handoff evidence is incomplete.
+
 ## Plan Self-Review Checklist
 
-- The plan follows the approved spec and does not change backend contracts.
-- The plan removes production demo Login UI and production OTP reachability.
-- Register success goes to Login and does not authenticate.
-- Login success establishes session state; router redirects.
-- Token persistence, refresh, restore, logout, and stale-session races are covered.
-- Public/authenticated Dio topology is explicit.
-- Safe logging redacts auth secrets recursively.
-- Change Password is hosted by current Settings, not a broad Settings/Profile redesign.
-- Product docs are updated narrowly.
-- Tests cover Login, Register, Change Password, router/session, token manager, refresh, logging, DTO/API, repository, docs, and rendered states.
-- Final verification includes build_runner, gen-l10n, formatter, analyzer, focused tests, full tests, `git diff --check`, generated-file freshness, and Android profile build where practical.
+- Every Task 1-16 has an `**Interfaces:**` block.
+- Every intended RED is behavioral; scaffold-only or analyzer-only breakage is not accepted as RED evidence.
+- Public/authenticated Dio and public/authenticated `AuthenticationApi` ownership is exact.
+- Retrofit request-extra ownership belongs to Task 1.
+- Refresh coordinator depends only on `RefreshTokenOperation`.
+- `BackendRefreshTokenOperation` depends on `PublicAuthenticationApi` and never writes tokens.
+- `AuthenticationRepository` has no refresh-infrastructure method.
+- Phone is always omitted when absent in this increment.
+- Task 5 does not own final restore/logout semantics.
+- Task 8 owns final `/me` restore semantics.
+- Task 9 owns final logout/SessionBloc semantics.
+- TokenManager uses a local serialized mutation gate across restore/write/refresh-write/clear.
+- `.vscode/` is explicitly preserved as pre-existing untracked workspace state.
+- Task 16 consumes a concrete base SHA from execution context, not an inherited shell variable.
+- Task 16 hands off to `superpowers:finishing-a-development-branch` and does not auto-integrate.
