@@ -14,7 +14,7 @@ void main() {
       final json = request.toJson();
 
       expect(json.containsKey('phone'), isFalse);
-      expect(json.values, isNot(contains('')));
+      expect(json.values.contains(''), isFalse);
     });
 
     test('omits a blank phone value from backend JSON', () {
@@ -28,7 +28,7 @@ void main() {
       final json = request.toJson();
 
       expect(json.containsKey('phone'), isFalse);
-      expect(json.values, isNot(contains('')));
+      expect(json.values.contains(''), isFalse);
     });
   });
 

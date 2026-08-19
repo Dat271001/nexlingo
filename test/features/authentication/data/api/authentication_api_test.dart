@@ -66,9 +66,12 @@ void main() {
           fixture.singleRequest.extra,
           AuthenticationRequestExtras.publicAuth,
         );
-        expect(fixture.singleRequest.queryParameters, <String, dynamic>{
-          'refreshToken': 'refresh-token-for-test',
-        });
+        expect(
+          fixture.singleRequest.queryParameters.length == 1 &&
+              fixture.singleRequest.queryParameters['refreshToken'] ==
+                  'refresh-token-for-test',
+          isTrue,
+        );
       },
     );
 
@@ -82,9 +85,12 @@ void main() {
 
       expect(fixture.singleRequest.path, '/api/v1/auth/logout');
       expect(fixture.singleRequest.extra, AuthenticationRequestExtras.logout);
-      expect(fixture.singleRequest.queryParameters, <String, dynamic>{
-        'refreshToken': 'refresh-token-for-test',
-      });
+      expect(
+        fixture.singleRequest.queryParameters.length == 1 &&
+            fixture.singleRequest.queryParameters['refreshToken'] ==
+                'refresh-token-for-test',
+        isTrue,
+      );
     });
 
     test(
