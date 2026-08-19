@@ -29,6 +29,8 @@
 - Use contract-shaped backend tests with fakes/mocks only. Do not run tests that mutate the live production backend.
 - Keep generated-file changes restricted to outputs from changed Retrofit/JSON/l10n inputs.
 - Each task must verify focused scope before committing.
+- Every implementation task commit must leave the project dependency graph compile-safe. A subsequent task may replace transitional behavior, but an earlier task must not change an interface in a way that leaves existing tracked callers uncompilable until another task.
+- After interface-heavy tasks, run `fvm flutter analyze` or the narrowest repo-approved compile verification that proves there are no stale callers. Analyzer success is a compile invariant, not behavioral GREEN.
 
 ---
 
@@ -158,6 +160,7 @@ These signatures are the shared contract for the plan. Each task repeats the sli
 
 ```dart
 abstract final class BackendDioQualifiers {
+  // Produced by Task 7.
   static const publicBackendDio = 'PublicBackendDio';
   static const authenticatedBackendDio = 'AuthenticatedBackendDio';
   static const publicAuthenticationApi = 'PublicAuthenticationApi';
@@ -183,7 +186,49 @@ abstract interface class AuthenticationRemoteDataSource {
   Future<void> changePassword(ChangePasswordRequestDto request);
 }
 
+// Transitional shape from Task 2 through Task 10.
+// TRANSITIONAL ONLY: legacy Register/OTP members are removed in Task 11.
 abstract interface class AuthenticationRepository {
+  Future<Result<AuthSession>> login({
+    required String email,
+    required String password,
+  });
+
+  Future<Result<OtpChallenge>> register({
+    required String fullName,
+    required String email,
+    required String password,
+  });
+
+  Future<Result<void>> registerBackend({
+    required String fullName,
+    required String email,
+    required String password,
+  });
+
+  Future<Result<AuthSession?>> restoreSession();
+
+  Future<Result<void>> logout();
+
+  Future<Result<void>> changePassword({
+    required String oldPassword,
+    required String newPassword,
+    required String confirmPassword,
+  });
+
+  Future<Result<AuthSession>> verifyOtp({
+    required String challengeId,
+    required String otp,
+  });
+
+  Future<Result<OtpChallenge>> resendOtp({
+    required String challengeId,
+  });
+}
+
+// Final shape after Task 11.
+// Task 11 renames/migrates registerBackend into register and removes OTP.
+abstract interface class AuthenticationRepositoryAfterOtpRetirement {
   Future<Result<AuthSession>> login({
     required String email,
     required String password,
@@ -264,9 +309,83 @@ Future<bool?> changePasswordRouteResult = context.push<bool>(
   rg -n "auth/login|auth/register|verify-otp|resend-otp|refresh|change-password|/me|RequestExtraKeys" lib/features/authentication/data lib/core/network
   ```
 
-- [ ] Create compile-safe DTO/API/envelope/request-extra declarations for every produced interface above.
+- [ ] Create compile-safe DTO/API/envelope/request-extra declarations for every produced interface above, but keep the generated request behavior intentionally legacy/incomplete so behavioral tests can fail. The scaffold must use these temporary annotations:
 
-- [ ] Add `@Extras() Map<String, dynamic> extras` parameters to public auth methods and logout:
+  ```dart
+  @POST('/auth/login')
+  Future<ApiResponseAuthResponseDto> login(
+    @Body() LoginRequestDto request,
+    @Extras() Map<String, dynamic> extras,
+  );
+
+  @POST('/auth/register')
+  Future<ApiResponseUserResponseDto> register(
+    @Body() RegisterRequestDto request,
+    @Extras() Map<String, dynamic> extras,
+  );
+
+  @POST('/auth/refresh')
+  Future<ApiResponseAuthResponseDto> refreshToken(
+    @Query('refreshToken') String refreshToken,
+    @Extras() Map<String, dynamic> extras,
+  );
+
+  @POST('/auth/logout')
+  Future<ApiResponseVoidDto> logout(
+    @Query('refreshToken') String refreshToken,
+    @Extras() Map<String, dynamic> extras,
+  );
+
+  @GET('/auth/me')
+  Future<ApiResponseUserResponseDto> me();
+
+  @POST('/auth/change-password')
+  Future<ApiResponseVoidDto> changePassword(
+    @Body() ChangePasswordRequestDto request,
+  );
+  ```
+
+- [ ] Keep scaffold request-extra constants compile-safe but intentionally wrong:
+
+  ```dart
+  abstract final class AuthenticationRequestExtras {
+    static const publicAuth = <String, dynamic>{};
+    static const logout = <String, dynamic>{};
+  }
+  ```
+
+- [ ] Keep `RegisterRequestDto.toJson()` scaffold simple enough to compile but not yet proven to omit absent phone. Keep envelope classes compile-safe but do not implement final `success == false` or missing-data contract checks before RED.
+
+- [ ] Run generation for compile-safe scaffold:
+
+  ```bash
+  fvm dart run build_runner build --delete-conflicting-outputs
+  fvm flutter analyze
+  ```
+
+  Expected: analyzer passes. This is compile verification only, not behavioral RED.
+
+- [ ] Add behavioral tests that compile and verify:
+
+  - Login/Register/Refresh hit `/api/v1/auth/*` paths.
+  - Login/Register/Refresh carry `AuthenticationRequestExtras.publicAuth`.
+  - Logout hits `/api/v1/auth/logout`, sends query `refreshToken`, and carries `AuthenticationRequestExtras.logout`.
+  - `/me` and Change Password use `/api/v1/auth/me` and `/api/v1/auth/change-password`.
+  - `/me` and Change Password do not carry public-auth extras.
+  - `RegisterRequestDto.toJson()` omits `phone` when no phone value exists.
+  - `RegisterRequestDto.toJson()` never serializes empty string or synthetic null for absent phone.
+  - Success envelopes map only when `success == true` and required data is present.
+  - `success == false` envelopes produce contract failure mapping input for Task 5.
+
+- [ ] Run focused RED:
+
+  ```bash
+  fvm flutter test test/features/authentication/data/api/authentication_api_test.dart test/features/authentication/data/dto/authentication_dtos_test.dart
+  ```
+
+  Expected FAIL because the compile-safe scaffold still uses legacy `/auth/*` paths, incomplete absent-phone JSON behavior, or incomplete envelope validation.
+
+- [ ] Implement final `/api/v1/auth/*` DTO/API behavior, request metadata support, absent-phone omission, and envelope validation:
 
   ```dart
   @POST('/api/v1/auth/login')
@@ -292,33 +411,30 @@ Future<bool?> changePasswordRouteResult = context.push<bool>(
     @Query('refreshToken') String refreshToken,
     @Extras() Map<String, dynamic> extras,
   );
+
+  @GET('/api/v1/auth/me')
+  Future<ApiResponseUserResponseDto> me();
+
+  @POST('/api/v1/auth/change-password')
+  Future<ApiResponseVoidDto> changePassword(
+    @Body() ChangePasswordRequestDto request,
+  );
   ```
 
-- [ ] Run generation for compile-safe scaffold:
+- [ ] Replace scaffold request-extra constants with the approved values:
 
-  ```bash
-  fvm dart run build_runner build --delete-conflicting-outputs
-  fvm flutter analyze
+  ```dart
+  abstract final class AuthenticationRequestExtras {
+    static const publicAuth = <String, dynamic>{
+      RequestExtraKeys.skipAuthentication: true,
+      RequestExtraKeys.skipTokenRefresh: true,
+    };
+
+    static const logout = <String, dynamic>{
+      RequestExtraKeys.skipTokenRefresh: true,
+    };
+  }
   ```
-
-- [ ] Add behavioral tests that compile and verify:
-
-  - Login/Register/Refresh hit `/api/v1/auth/*` paths.
-  - Login/Register/Refresh carry `AuthenticationRequestExtras.publicAuth`.
-  - Logout hits `/api/v1/auth/logout`, sends query `refreshToken`, and carries `AuthenticationRequestExtras.logout`.
-  - `/me` and Change Password do not carry public-auth extras.
-  - `RegisterRequestDto.toJson()` omits `phone` when no phone value exists.
-  - `RegisterRequestDto.toJson()` never serializes empty string or synthetic null for absent phone.
-  - Success envelopes map only when `success == true` and required data is present.
-  - `success == false` envelopes produce contract failure mapping input for Task 5.
-
-- [ ] Run focused RED:
-
-  ```bash
-  fvm flutter test test/features/authentication/data/api/authentication_api_test.dart test/features/authentication/data/dto/authentication_dtos_test.dart
-  ```
-
-  Expected FAIL because current backend auth serialization still uses old paths, old OTP/session DTO assumptions, missing request extras on auth methods, or missing envelope validation.
 
 - [ ] Implement final DTOs and API methods:
 
@@ -358,7 +474,7 @@ Future<bool?> changePasswordRouteResult = context.push<bool>(
 
 ## Task 2: Authentication Domain Contracts And Password Policy Split
 
-**Purpose:** Align domain auth interfaces with real backend semantics and split Login credential validation from Register/Change Password creation validation.
+**Purpose:** Split Login credential validation from backend creation-password validation and add compile-safe real-auth domain additions without breaking existing Register/OTP callers.
 
 **Files:**
 
@@ -379,7 +495,7 @@ Future<bool?> changePasswordRouteResult = context.push<bool>(
 **Interfaces:**
 
 - Consumes: `Result<T>`, `AuthSession`, `AuthenticationRepository` concept from current repo, `EmailValidator`, existing `PasswordValidator` file.
-- Produces: exact `AuthenticationRepository` interface from Cross-Task Interfaces, `ChangePasswordUseCase.call({required String oldPassword, required String newPassword, required String confirmPassword}) -> Future<Result<void>>`, `RegisterUseCase.call(RegisterCommand) -> Future<Result<void>>`, Login password credential validation requiring non-empty only, backend password creation regex `^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=!])(?=\S+$).{8,72}$`.
+- Produces: transitional `AuthenticationRepository` interface from Cross-Task Interfaces, `ChangePasswordUseCase.call({required String oldPassword, required String newPassword, required String confirmPassword}) -> Future<Result<void>>`, `RegisterUseCase.call(RegisterCommand) -> Future<Result<OtpChallenge>>` retained as TRANSITIONAL ONLY, `AuthenticationRepository.registerBackend({required String fullName, required String email, required String password}) -> Future<Result<void>>`, Login password credential validation requiring non-empty only, backend password creation regex `^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=!])(?=\S+$).{8,72}$`.
 
 **Steps:**
 
@@ -389,7 +505,26 @@ Future<bool?> changePasswordRouteResult = context.push<bool>(
   rg -n "PasswordValidator|LoginUseCase|RegisterUseCase|RefreshSessionUseCase|LogoutUseCase|RestoreSessionUseCase|verifyOtp|resendOtp" lib/features/authentication test/features/authentication
   ```
 
-- [ ] Create compile-safe domain signatures from this task's produced interfaces, including `ChangePasswordUseCase`.
+- [ ] Create compile-safe domain signatures from this task's produced interfaces, including `ChangePasswordUseCase` and `AuthenticationRepository.registerBackend`.
+
+- [ ] Retain these existing repository members as TRANSITIONAL ONLY until Task 11:
+
+  ```dart
+  Future<Result<OtpChallenge>> register({
+    required String fullName,
+    required String email,
+    required String password,
+  });
+
+  Future<Result<AuthSession>> verifyOtp({
+    required String challengeId,
+    required String otp,
+  });
+
+  Future<Result<OtpChallenge>> resendOtp({
+    required String challengeId,
+  });
+  ```
 
 - [ ] Update fake repository helper so tests compile against the exact new `AuthenticationRepository` signature.
 
@@ -403,8 +538,9 @@ Future<bool?> changePasswordRouteResult = context.push<bool>(
 
   - Login accepts a non-empty existing credential that does not satisfy the new-password creation regex.
   - Empty Login password still returns validation failure before repository call.
-  - Register returns `Result<void>` and never returns an OTP challenge.
-  - Register valid input calls repository with full name, email, password, and no phone argument.
+  - Legacy RegisterUseCase remains `Future<Result<OtpChallenge>>` so RegisterBloc and OTP callers compile before Task 11.
+  - Legacy RegisterUseCase uses backend creation-password validation for password creation.
+  - `AuthenticationRepository.registerBackend` exposes the future real Register `Result<void>` backend boundary without changing RegisterBloc yet.
   - Register invalid local input does not call repository.
   - Change Password rejects empty old password before repository call.
   - Change Password rejects new password values that violate backend creation regex.
@@ -417,11 +553,11 @@ Future<bool?> changePasswordRouteResult = context.push<bool>(
   fvm flutter test test/features/authentication/domain/use_cases/login_use_case_test.dart test/features/authentication/domain/use_cases/register_use_case_test.dart test/features/authentication/domain/use_cases/change_password_use_case_test.dart test/features/authentication/domain/validators/auth_validators_test.dart
   ```
 
-  Expected FAIL because current Login applies creation-style password validation and Register remains OTP-oriented.
+  Expected FAIL because current Login applies creation-style password validation and Register does not yet use the backend creation-password regex consistently.
 
-- [ ] Implement domain contracts and validators.
+- [ ] Implement compile-safe transitional domain contracts and validators.
 
-- [ ] Remove `verifyOtp`, `resendOtp`, and refresh-fetch behavior from the production domain repository.
+- [ ] Keep `register`, `verifyOtp`, and `resendOtp` repository members as TRANSITIONAL ONLY. Do not remove OTP-facing members in Task 2.
 
 - [ ] Delete `RefreshSessionUseCase` only if `rg -n "RefreshSessionUseCase|refreshSession\\(" lib test` shows no required caller after this task's updates.
 
@@ -567,7 +703,7 @@ Future<bool?> changePasswordRouteResult = context.push<bool>(
 
 ## Task 5: Remote Data Source, Repository Basics, And Public Refresh Operation
 
-**Purpose:** Implement real API-backed data mapping for Login/Register/Change Password and create a public-only refresh operation without taking ownership of final restore/logout semantics.
+**Purpose:** Implement real API-backed data mapping for Login/RegisterBackend/Change Password and create a public-only refresh operation while preserving compile-safe demo/bootstrap compatibility until Task 7.
 
 **Files:**
 
@@ -583,7 +719,7 @@ Future<bool?> changePasswordRouteResult = context.push<bool>(
 **Interfaces:**
 
 - Consumes: Task 1 `AuthenticationApi` clients and DTOs, Task 2 `AuthenticationRepository`, Task 3 `TokenManager.writeTokenPair`, Task 4 safe logging policy.
-- Produces: `ApiAuthenticationRemoteDataSource({required AuthenticationApi publicApi, required AuthenticationApi authenticatedApi})`, `AuthenticationRemoteDataSource` exact interface from Cross-Task Interfaces, `BackendRefreshTokenOperation.call(String) -> Future<TokenPair>`, `AuthenticationRepositoryImpl.login/register/changePassword` basics.
+- Produces: `ApiAuthenticationRemoteDataSource({required AuthenticationApi publicApi, required AuthenticationApi authenticatedApi})`, `AuthenticationRemoteDataSource` exact interface from Cross-Task Interfaces, `BackendRefreshTokenOperation.call(String) -> Future<TokenPair>`, `AuthenticationRepositoryImpl.login/registerBackend/changePassword` basics, and TRANSITIONAL ONLY demo compatibility for still-compiled legacy/bootstrap references.
 
 **Steps:**
 
@@ -596,7 +732,7 @@ Future<bool?> changePasswordRouteResult = context.push<bool>(
 - [ ] Add behavioral remote-data-source tests:
 
   - Login uses public API and passes `AuthenticationRequestExtras.publicAuth`.
-  - Register uses public API, passes `AuthenticationRequestExtras.publicAuth`, and omits absent phone.
+  - RegisterBackend uses public API, passes `AuthenticationRequestExtras.publicAuth`, and omits absent phone.
   - `/me`, Change Password, and Logout use authenticated API.
   - Logout passes `AuthenticationRequestExtras.logout`.
   - `success == false` envelopes map to failure input.
@@ -607,10 +743,11 @@ Future<bool?> changePasswordRouteResult = context.push<bool>(
 
   - Login persists tokens through `TokenManager.writeTokenPair`.
   - Login storage-write failure returns failure and does not authenticate.
-  - Register returns `Result<void>`.
+  - `AuthenticationRepositoryImpl.registerBackend` returns `Result<void>`.
   - Change Password delegates to remote and maps success/failure.
   - `BackendRefreshTokenOperation` maps a public refresh response to `TokenPair` and never calls `TokenManager.write*`.
-  - Demo remote no longer implements the production remote-data-source interface and is not usable by bootstrap as production runtime auth.
+  - `DemoAuthenticationRemoteDataSource` remains adapted only enough to satisfy still-compiled legacy/bootstrap references.
+  - Demo compatibility is marked TRANSITIONAL ONLY and does not define the final production remote-data-source interface.
 
 - [ ] Run focused RED:
 
@@ -618,7 +755,7 @@ Future<bool?> changePasswordRouteResult = context.push<bool>(
   fvm flutter test test/features/authentication/data/data_sources/api_authentication_remote_data_source_test.dart test/features/authentication/data/demo_authentication_remote_data_source_test.dart test/features/authentication/data/repositories/authentication_repository_impl_test.dart
   ```
 
-  Expected FAIL because current data/repository behavior still uses demo/OTP/session DTO assumptions, old refresh persistence, or production demo coupling.
+  Expected FAIL because current data/repository behavior still uses demo/OTP/session DTO assumptions, old refresh persistence, or lacks the new real backend mapping path.
 
 - [ ] Implement the real remote data source with both qualified API instances:
 
@@ -636,7 +773,7 @@ Future<bool?> changePasswordRouteResult = context.push<bool>(
 
 - [ ] Implement `BackendRefreshTokenOperation` against `PublicAuthenticationApi` only.
 
-- [ ] Remove `AuthenticationRepositoryImpl.demo` as a production bootstrap path. Keep demo code only as isolated test/development fixture if tests still need it.
+- [ ] Keep `AuthenticationRepositoryImpl.demo` and `DemoAuthenticationRemoteDataSource` compile-safe only for still-compiled legacy/bootstrap references. Mark both TRANSITIONAL ONLY in code comments or test fixture names. Do not claim demo is isolated from runtime until Task 7 switches bootstrap to the real API-backed graph.
 
 - [ ] Run focused GREEN:
 
@@ -666,7 +803,7 @@ Future<bool?> changePasswordRouteResult = context.push<bool>(
 **Interfaces:**
 
 - Consumes: Task 3 `TokenManager.writeTokenPairFromRefresh`, Task 5 `BackendRefreshTokenOperation.call(String) -> Future<TokenPair>`, `RefreshTokenOperation = Future<TokenPair> Function(String refreshToken)`, `RequestExtraKeys.skipTokenRefresh`, `RequestExtraKeys.hasBeenRetried`, `RequestExtraKeys.allowTokenRefreshRetry`.
-- Produces: `TokenRefreshCoordinator(refresh: RefreshTokenOperation, tokenManager: TokenManager, sessionExpirationNotifier: SessionExpirationNotifier)`, single-flight `refreshOnce() -> Future<TokenPair?>` behavior, and interceptor retry rules.
+- Produces: `TokenRefreshCoordinator(refresh: RefreshTokenOperation, tokenManager: TokenManager, sessionExpirationNotifier: SessionExpirationNotifier)`, single-flight `refreshOnce() -> Future<TokenPair>` behavior, and interceptor retry rules. Successful refresh returns `TokenPair`; failed refresh performs approved expiration/clear semantics and throws or maps the failure without returning null.
 
 **Steps:**
 
@@ -683,6 +820,7 @@ Future<bool?> changePasswordRouteResult = context.push<bool>(
   - refresh operation result is persisted exactly once by `TokenManager.writeTokenPairFromRefresh`;
   - rotated refresh token replaces previous refresh token;
   - failed refresh clears active session state and notifies session expiration once;
+  - failed refresh does not return null;
   - refresh request itself never recursively refreshes;
   - unsafe POST requests are not retried unless `allowTokenRefreshRetry` and an idempotency key are present;
   - Change Password request is not auto-retried;
@@ -720,7 +858,7 @@ Future<bool?> changePasswordRouteResult = context.push<bool>(
 
 ## Task 7: Public/Authenticated Dio And API Runtime Wiring
 
-**Purpose:** Instantiate the exact two-Dio/two-AuthenticationApi topology and wire production runtime auth without demo or OTP dependencies.
+**Purpose:** Instantiate the exact two-Dio/two-AuthenticationApi topology and wire production runtime auth off the demo backend while leaving OTP production retirement to Task 11.
 
 **Files:**
 
@@ -734,8 +872,8 @@ Future<bool?> changePasswordRouteResult = context.push<bool>(
 
 **Interfaces:**
 
-- Consumes: Task 1 `BackendDioQualifiers`, `AuthenticationApi`, `AuthenticationRequestExtras`; Task 3 `TokenManager`; Task 4 `SafeLoggingInterceptor`; Task 5 `ApiAuthenticationRemoteDataSource`, `BackendRefreshTokenOperation`; Task 6 `TokenRefreshCoordinator`.
-- Produces: qualified `PublicBackendDio`, qualified `AuthenticatedBackendDio`, qualified `PublicAuthenticationApi`, qualified `AuthenticatedAuthenticationApi`, bootstrap runtime auth graph using real backend auth and no production OTP use cases.
+- Consumes: Task 1 `AuthenticationApi`, `AuthenticationRequestExtras`, and `RequestExtraKeys` behavior; Task 3 `TokenManager`; Task 4 `SafeLoggingInterceptor`; Task 5 `ApiAuthenticationRemoteDataSource`, transitional demo compatibility, and `BackendRefreshTokenOperation`; Task 6 `TokenRefreshCoordinator`.
+- Produces: `BackendDioQualifiers.publicBackendDio`, `BackendDioQualifiers.authenticatedBackendDio`, `BackendDioQualifiers.publicAuthenticationApi`, `BackendDioQualifiers.authenticatedAuthenticationApi`, qualified `PublicBackendDio`, qualified `AuthenticatedBackendDio`, qualified `PublicAuthenticationApi`, qualified `AuthenticatedAuthenticationApi`, and bootstrap runtime auth graph using real `ApiAuthenticationRemoteDataSource` instead of `DemoAuthenticationRemoteDataSource`.
 
 **Steps:**
 
@@ -753,10 +891,10 @@ Future<bool?> changePasswordRouteResult = context.push<bool>(
   - `AuthenticatedAuthenticationApi` is constructed with `AuthenticatedBackendDio`.
   - `ApiAuthenticationRemoteDataSource` receives both qualified API instances.
   - bootstrap does not instantiate `DemoAuthenticationRemoteDataSource`.
-  - bootstrap/AppDependencies do not require VerifyOtpUseCase or ResendOtpUseCase.
   - authenticated requests attach bearer token when available.
   - public auth calls carry public request extras even though public Dio has no auth/refresh interceptors.
   - logout uses authenticated Dio, sends refresh-token query, carries `skipTokenRefresh`, and is not retried.
+  - transitional OTP/Register dependencies, if still required by tracked callers, remain compile-safe and are not removed in Task 7.
 
 - [ ] Run focused RED:
 
@@ -799,6 +937,12 @@ Future<bool?> changePasswordRouteResult = context.push<bool>(
   ```
 
 - [ ] Use staged bootstrap construction so authenticated Dio retry wiring does not create a generated-DI cycle.
+
+- [ ] Switch bootstrap runtime auth data source from `DemoAuthenticationRemoteDataSource` to `ApiAuthenticationRemoteDataSource`.
+
+- [ ] After bootstrap switches to the real API-backed graph, remove Task 5 transitional production-runtime compatibility from `DemoAuthenticationRemoteDataSource`. Keep demo only as test/development fixture if tests still need it.
+
+- [ ] Do not remove VerifyOtpUseCase, ResendOtpUseCase, OTP route, Register OTP state, or OTP repository members in Task 7. Task 11 owns those removals.
 
 - [ ] Regenerate Injectable:
 
@@ -1039,6 +1183,9 @@ Future<bool?> changePasswordRouteResult = context.push<bool>(
 
 - Modify `lib/features/authentication/presentation/pages/register_page.dart`
 - Modify `lib/features/authentication/presentation/bloc/register/register_bloc.dart`
+- Modify `lib/features/authentication/domain/repositories/authentication_repository.dart`
+- Modify `lib/features/authentication/domain/use_cases/register_use_case.dart`
+- Modify `lib/features/authentication/data/repositories/authentication_repository_impl.dart`
 - Modify `lib/app/router/app_router.dart`
 - Modify `lib/app/app_dependencies.dart`
 - Modify `lib/bootstrap.dart`
@@ -1049,13 +1196,15 @@ Future<bool?> changePasswordRouteResult = context.push<bool>(
 - Modify `lib/l10n/generated/app_localizations_vi.dart`
 - Modify `test/features/authentication/presentation/register_page_test.dart`
 - Create `test/features/authentication/presentation/bloc/register_bloc_test.dart`
+- Modify `test/features/authentication/domain/use_cases/register_use_case_test.dart`
+- Modify `test/features/authentication/data/repositories/authentication_repository_impl_test.dart`
 - Modify `test/app/router/app_router_test.dart`
 - Modify `test/bootstrap_test.dart`
 
 **Interfaces:**
 
-- Consumes: Task 2 `RegisterUseCase.call(RegisterCommand) -> Future<Result<void>>`, Task 7 `AppDependencies` without OTP use cases, existing Login route.
-- Produces: Register success feedback and `context.go(AppRoutes.login)` stack behavior, no production `AppRoutes.verifyOtp`, no production OTP dependency wiring.
+- Consumes: Task 2 transitional `RegisterUseCase.call(RegisterCommand) -> Future<Result<OtpChallenge>>`, Task 2 transitional `AuthenticationRepository.registerBackend({required String fullName, required String email, required String password}) -> Future<Result<void>>`, Task 7 real backend runtime graph with transitional OTP compatibility, existing Login route.
+- Produces: final `AuthenticationRepository.register({required String fullName, required String email, required String password}) -> Future<Result<void>>`, final `RegisterUseCase.call(RegisterCommand) -> Future<Result<void>>`, removed repository `verifyOtp/resendOtp/registerBackend` members, Register success feedback and `context.go(AppRoutes.login)` stack behavior, no production `AppRoutes.verifyOtp`, no production OTP dependency wiring.
 
 **Steps:**
 
@@ -1076,17 +1225,26 @@ Future<bool?> changePasswordRouteResult = context.push<bool>(
   - Register success never navigates to OTP.
   - `/verify-otp` is not reachable as a production route.
   - `AppDependencies` and bootstrap do not require VerifyOtpUseCase or ResendOtpUseCase.
+  - `AuthenticationRepository` no longer exposes `verifyOtp`, `resendOtp`, or `registerBackend`.
+  - `AuthenticationRepository.register` returns `Result<void>`.
+  - `RegisterUseCase.call(RegisterCommand)` returns `Result<void>`.
   - Login Create Account link remains functional.
 
 - [ ] Run focused RED:
 
   ```bash
-  fvm flutter test test/features/authentication/presentation/register_page_test.dart test/features/authentication/presentation/bloc/register_bloc_test.dart test/app/router/app_router_test.dart test/bootstrap_test.dart
+  fvm flutter test test/features/authentication/presentation/register_page_test.dart test/features/authentication/presentation/bloc/register_bloc_test.dart test/features/authentication/domain/use_cases/register_use_case_test.dart test/features/authentication/data/repositories/authentication_repository_impl_test.dart test/app/router/app_router_test.dart test/bootstrap_test.dart
   ```
 
   Expected FAIL because current Register success is OTP-oriented and router/runtime still expose production OTP references.
 
 - [ ] Update RegisterBloc/RegisterState to model `Result<void>` success.
+
+- [ ] Replace transitional `registerBackend` with final `AuthenticationRepository.register`.
+
+- [ ] Remove repository `verifyOtp` and `resendOtp` members.
+
+- [ ] Remove VerifyOtpUseCase and ResendOtpUseCase production dependencies.
 
 - [ ] Update RegisterPage success listener to show localized feedback and `context.go(AppRoutes.login)`.
 
@@ -1105,14 +1263,14 @@ Future<bool?> changePasswordRouteResult = context.push<bool>(
 - [ ] Run focused GREEN:
 
   ```bash
-  fvm flutter test test/features/authentication/presentation/register_page_test.dart test/features/authentication/presentation/bloc/register_bloc_test.dart test/app/router/app_router_test.dart test/bootstrap_test.dart
+  fvm flutter test test/features/authentication/presentation/register_page_test.dart test/features/authentication/presentation/bloc/register_bloc_test.dart test/features/authentication/domain/use_cases/register_use_case_test.dart test/features/authentication/data/repositories/authentication_repository_impl_test.dart test/app/router/app_router_test.dart test/bootstrap_test.dart
   git diff --check
   ```
 
 - [ ] Commit:
 
   ```bash
-  git add lib/features/authentication/presentation/pages/register_page.dart lib/features/authentication/presentation/bloc/register/register_bloc.dart lib/app/router/app_router.dart lib/app/app_dependencies.dart lib/bootstrap.dart lib/l10n/arb/app_en.arb lib/l10n/arb/app_vi.arb lib/l10n/generated/app_localizations.dart lib/l10n/generated/app_localizations_en.dart lib/l10n/generated/app_localizations_vi.dart test/features/authentication/presentation/register_page_test.dart test/features/authentication/presentation/bloc/register_bloc_test.dart test/app/router/app_router_test.dart test/bootstrap_test.dart
+  git add lib/features/authentication/presentation/pages/register_page.dart lib/features/authentication/presentation/bloc/register/register_bloc.dart lib/features/authentication/domain/repositories/authentication_repository.dart lib/features/authentication/domain/use_cases/register_use_case.dart lib/features/authentication/data/repositories/authentication_repository_impl.dart lib/app/router/app_router.dart lib/app/app_dependencies.dart lib/bootstrap.dart lib/l10n/arb/app_en.arb lib/l10n/arb/app_vi.arb lib/l10n/generated/app_localizations.dart lib/l10n/generated/app_localizations_en.dart lib/l10n/generated/app_localizations_vi.dart test/features/authentication/presentation/register_page_test.dart test/features/authentication/presentation/bloc/register_bloc_test.dart test/features/authentication/domain/use_cases/register_use_case_test.dart test/features/authentication/data/repositories/authentication_repository_impl_test.dart test/app/router/app_router_test.dart test/bootstrap_test.dart
   git commit -m "feat: register through backend without OTP"
   ```
 
@@ -1507,7 +1665,7 @@ Future<bool?> changePasswordRouteResult = context.push<bool>(
 ## Intended Behavioral RED Summary
 
 - Task 1: auth API requests use wrong paths, request metadata, absent-phone JSON, or envelope validation.
-- Task 2: Login rejects non-empty existing credentials under creation policy, or Register remains OTP-oriented.
+- Task 2: Login rejects non-empty existing credentials under creation policy, or Register password creation validation still accepts/rejects values outside the backend creation regex.
 - Task 3: token storage/memory can diverge during write/clear/refresh races.
 - Task 4: safe logging exposes nested auth secret values.
 - Task 5: data/repository mapping still uses demo/OTP/session DTO assumptions or refresh persists outside coordinator.
@@ -1527,6 +1685,14 @@ Future<bool?> changePasswordRouteResult = context.push<bool>(
 
 - Every Task 1-16 has an `**Interfaces:**` block.
 - Every intended RED is behavioral; scaffold-only or analyzer-only breakage is not accepted as RED evidence.
+- Task 1 does not implement final endpoint paths, final request extras, phone omission, or final envelope validation before behavioral RED.
+- Task 2 keeps existing Register/OTP callers compile-safe through TRANSITIONAL ONLY repository/use-case members.
+- Task 11 is the single owner of final OTP repository/use-case/router/dependency removal.
+- Task 5 keeps demo compatibility transitional until bootstrap migrates.
+- Task 7 produces `BackendDioQualifiers`; it does not consume them from Task 1.
+- Task 7 GREEN does not depend on OTP retirement.
+- `TokenRefreshCoordinator.refreshOnce() -> Future<TokenPair>`, not nullable.
+- Every task commit leaves the project dependency graph compile-safe.
 - Public/authenticated Dio and public/authenticated `AuthenticationApi` ownership is exact.
 - Retrofit request-extra ownership belongs to Task 1.
 - Refresh coordinator depends only on `RefreshTokenOperation`.
