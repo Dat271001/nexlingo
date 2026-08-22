@@ -51,6 +51,9 @@ void main() {
     testWidgets(
       'renders validation and authentication failure states accessibly',
       (tester) async {
+        final errors = <FlutterErrorDetails>[];
+        final previousOnError = FlutterError.onError;
+        FlutterError.onError = errors.add;
         final semantics = tester.ensureSemantics();
         try {
           await _pumpLoginPage(tester);
@@ -82,7 +85,9 @@ void main() {
             findsOneWidget,
           );
           expect(find.textContaining('Invalid credentials'), findsNothing);
+          expect(errors, isEmpty);
         } finally {
+          FlutterError.onError = previousOnError;
           semantics.dispose();
         }
       },

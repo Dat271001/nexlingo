@@ -334,6 +334,25 @@ void main() {
       }
       expect(errors, isEmpty);
     });
+
+    testWidgets('does not overflow on tablet-width rendered state', (
+      tester,
+    ) async {
+      final errors = <FlutterErrorDetails>[];
+      final previousOnError = FlutterError.onError;
+      FlutterError.onError = errors.add;
+      try {
+        await _pumpChangePasswordPage(tester, viewSize: const Size(1024, 768));
+
+        await tester.ensureVisible(
+          find.byKey(const Key('changePasswordSubmitButton')),
+        );
+      } finally {
+        FlutterError.onError = previousOnError;
+      }
+
+      expect(errors, isEmpty);
+    });
   });
 }
 

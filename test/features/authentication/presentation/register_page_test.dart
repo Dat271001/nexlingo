@@ -108,36 +108,52 @@ void main() {
     testWidgets(
       'backend registration failure stays on Register with generic copy',
       (tester) async {
+        final errors = <FlutterErrorDetails>[];
+        final previousOnError = FlutterError.onError;
+        FlutterError.onError = errors.add;
+        final semantics = tester.ensureSemantics();
         var registrationSucceeded = false;
-        final fixture = await _pumpRegisterPage(
-          tester,
-          repository: FakeAuthenticationRepository(
-            registerResult: const Result<void>.failure(
-              AppFailure(
-                code: AppErrorCode.validation,
-                message: 'Email already exists',
+        try {
+          final fixture = await _pumpRegisterPage(
+            tester,
+            repository: FakeAuthenticationRepository(
+              registerResult: const Result<void>.failure(
+                AppFailure(
+                  code: AppErrorCode.validation,
+                  message: 'Email already exists',
+                ),
               ),
             ),
-          ),
-          onRegistrationSucceeded: () => registrationSucceeded = true,
-        );
+            onRegistrationSucceeded: () => registrationSucceeded = true,
+          );
 
-        await _enterValidRegisterFields(tester);
-        await tester.ensureVisible(find.byType(CheckboxListTile));
-        await tester.tap(find.byType(CheckboxListTile));
-        await tester.ensureVisible(find.text('Create account'));
-        await tester.tap(find.text('Create account'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
+          await _enterValidRegisterFields(tester);
+          await tester.ensureVisible(find.byType(CheckboxListTile));
+          await tester.tap(find.byType(CheckboxListTile));
+          await tester.ensureVisible(find.text('Create account'));
+          await tester.tap(find.text('Create account'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 100));
 
-        expect(fixture.repository.registerCallCount, 1);
-        expect(
-          find.text('Registration failed. Check your details and try again.'),
-          findsOneWidget,
-        );
-        expect(find.textContaining('Email already exists'), findsNothing);
-        expect(registrationSucceeded, isFalse);
-        expect(fixture.sessionBloc.state, isNot(isA<SessionAuthenticated>()));
+          expect(fixture.repository.registerCallCount, 1);
+          expect(
+            find.text('Registration failed. Check your details and try again.'),
+            findsOneWidget,
+          );
+          expect(
+            find.bySemanticsLabel(
+              'Registration failed. Check your details and try again.',
+            ),
+            findsOneWidget,
+          );
+          expect(find.textContaining('Email already exists'), findsNothing);
+          expect(registrationSucceeded, isFalse);
+          expect(fixture.sessionBloc.state, isNot(isA<SessionAuthenticated>()));
+          expect(errors, isEmpty);
+        } finally {
+          FlutterError.onError = previousOnError;
+          semantics.dispose();
+        }
       },
     );
 
@@ -159,6 +175,57 @@ void main() {
       );
       expect(passwordField.obscureText, isFalse);
     });
+
+    testWidgets(
+      'does not emit Flutter errors on narrow and large-text Register states',
+      (tester) async {
+        final errors = <FlutterErrorDetails>[];
+        final previousOnError = FlutterError.onError;
+        FlutterError.onError = errors.add;
+        try {
+          await _pumpRegisterPage(tester, viewSize: const Size(320, 568));
+
+          await tester.ensureVisible(find.text('Create account'));
+          await tester.tap(find.text('Create account'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 100));
+
+          await tester.ensureVisible(find.text('This field is required.'));
+          await tester.ensureVisible(find.text('Enter a valid email address.'));
+          await tester.ensureVisible(
+            find.text('Use at least 8 characters with letters and numbers.'),
+          );
+          await tester.ensureVisible(
+            find.text('Accept the terms to continue.'),
+          );
+
+          await _pumpRegisterPage(
+            tester,
+            viewSize: const Size(390, 844),
+            textScaler: const TextScaler.linear(1.6),
+          );
+
+          await tester.ensureVisible(
+            find.byKey(const Key('registerFullNameField')),
+          );
+          await tester.ensureVisible(
+            find.byKey(const Key('registerEmailField')),
+          );
+          await tester.ensureVisible(
+            find.byKey(const Key('registerPasswordField')),
+          );
+          await tester.ensureVisible(
+            find.byKey(const Key('registerConfirmPasswordField')),
+          );
+          await tester.ensureVisible(find.byType(CheckboxListTile));
+          await tester.ensureVisible(find.text('Create account'));
+        } finally {
+          FlutterError.onError = previousOnError;
+        }
+
+        expect(errors, isEmpty);
+      },
+    );
   });
 }
 
@@ -186,7 +253,15 @@ Future<_RegisterPageFixture> _pumpRegisterPage(
   VoidCallback? onLoginPressed,
   VoidCallback? onRegistrationSucceeded,
   FakeAuthenticationRepository? repository,
+  Size? viewSize,
+  TextScaler? textScaler,
 }) async {
+  if (viewSize != null) {
+    tester.view.physicalSize = viewSize;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  }
   SharedPreferences.setMockInitialValues(<String, Object>{});
   final preferences = await SharedPreferences.getInstance();
   final authRepository = repository ?? FakeAuthenticationRepository();
@@ -205,10 +280,13 @@ Future<_RegisterPageFixture> _pumpRegisterPage(
       sessionBloc: sessionBloc,
       themeCubit: themeCubit,
       localeCubit: localeCubit,
-      child: RegisterPage(
-        registerBloc: registerBloc,
-        onRegistrationSucceeded: onRegistrationSucceeded ?? () {},
-        onLoginPressed: onLoginPressed,
+      child: MediaQuery(
+        data: MediaQueryData(textScaler: textScaler ?? TextScaler.noScaling),
+        child: RegisterPage(
+          registerBloc: registerBloc,
+          onRegistrationSucceeded: onRegistrationSucceeded ?? () {},
+          onLoginPressed: onLoginPressed,
+        ),
       ),
     ),
   );

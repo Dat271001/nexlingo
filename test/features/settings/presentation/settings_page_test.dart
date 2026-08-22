@@ -46,13 +46,40 @@ void main() {
         expect(find.text('Password updated.'), findsOneWidget);
       },
     );
+
+    testWidgets('renders change-password entry cleanly on tablet width', (
+      tester,
+    ) async {
+      final errors = <FlutterErrorDetails>[];
+      final previousOnError = FlutterError.onError;
+      FlutterError.onError = errors.add;
+      try {
+        await _pumpSettingsPage(tester, viewSize: const Size(1024, 768));
+
+        await tester.ensureVisible(
+          find.byKey(const Key('settingsChangePasswordAction')),
+        );
+      } finally {
+        FlutterError.onError = previousOnError;
+      }
+
+      expect(errors, isEmpty);
+    });
   });
 }
 
 Future<void> _pumpSettingsPage(
   WidgetTester tester, {
   Future<bool?> Function()? onChangePasswordPressed,
+  Size? viewSize,
+  TextScaler? textScaler,
 }) async {
+  if (viewSize != null) {
+    tester.view.physicalSize = viewSize;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  }
   SharedPreferences.setMockInitialValues(<String, Object>{});
   final preferences = await SharedPreferences.getInstance();
   final repository = FakeAuthenticationRepository();
@@ -70,9 +97,12 @@ Future<void> _pumpSettingsPage(
       sessionBloc: sessionBloc,
       themeCubit: themeCubit,
       localeCubit: localeCubit,
-      child: SettingsPage(
-        logoutUseCase: LogoutUseCase(repository),
-        onChangePasswordPressed: onChangePasswordPressed,
+      child: MediaQuery(
+        data: MediaQueryData(textScaler: textScaler ?? TextScaler.noScaling),
+        child: SettingsPage(
+          logoutUseCase: LogoutUseCase(repository),
+          onChangePasswordPressed: onChangePasswordPressed,
+        ),
       ),
     ),
   );
