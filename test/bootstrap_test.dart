@@ -76,4 +76,16 @@ void main() {
     expect(source, contains('getIt<AuthenticationRepository>()'));
     expect(source, isNot(contains('DemoAuthenticationRemoteDataSource')));
   });
+
+  test('runtime dependencies do not require production OTP use cases', () {
+    final dependenciesSource = File(
+      'lib/app/app_dependencies.dart',
+    ).readAsStringSync();
+    final bootstrapSource = File('lib/bootstrap.dart').readAsStringSync();
+
+    expect(dependenciesSource, isNot(contains('VerifyOtpUseCase')));
+    expect(dependenciesSource, isNot(contains('ResendOtpUseCase')));
+    expect(bootstrapSource, isNot(contains('VerifyOtpUseCase')));
+    expect(bootstrapSource, isNot(contains('ResendOtpUseCase')));
+  });
 }

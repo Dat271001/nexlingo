@@ -1,21 +1,24 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
+import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/core/localization/locale_cubit.dart';
 import 'package:nexlingo/core/localization/locale_storage.dart';
 import 'package:nexlingo/core/theme/theme_cubit.dart';
 import 'package:nexlingo/core/theme/theme_mode_storage.dart';
-import 'package:nexlingo/features/authentication/data/repositories/authentication_repository_impl.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/register_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/register/register_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
+import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
 import 'package:nexlingo/features/authentication/presentation/pages/register_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../helpers/fakes/fake_authentication_repository.dart';
 import '../../../helpers/fakes/fake_onboarding_repository.dart';
-import '../../../helpers/fakes/fake_token_storage.dart';
 import '../../../helpers/widget_test_app.dart';
 
 void main() {
@@ -23,11 +26,7 @@ void main() {
     testWidgets('renders redesigned register fields supported by API only', (
       tester,
     ) async {
-      var loginPressed = false;
-      await _pumpRegisterPage(
-        tester,
-        onLoginPressed: () => loginPressed = true,
-      );
+      await _pumpRegisterPage(tester);
 
       expect(find.text('Start learning today'), findsOneWidget);
       expect(find.text('Create your account'), findsOneWidget);
@@ -36,28 +35,20 @@ void main() {
       expect(find.text('Password'), findsOneWidget);
       expect(find.text('Confirm password'), findsOneWidget);
       expect(find.text('I agree to the terms'), findsOneWidget);
+      expect(find.textContaining('Phone'), findsNothing);
       expect(find.text('Or sign up with'), findsNothing);
-
-      await tester.ensureVisible(find.text('Log in'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Log in'));
-      expect(loginPressed, isTrue);
     });
 
-    testWidgets('shows validation errors for empty submit', (tester) async {
-      final registerBloc = await _pumpRegisterPage(tester);
-      final failureState = registerBloc.stream.firstWhere(
-        (state) => state.status == RegisterStatus.failure,
-      );
+    testWidgets('shows validation errors without calling registration', (
+      tester,
+    ) async {
+      final fixture = await _pumpRegisterPage(tester);
 
       await tester.ensureVisible(find.text('Create account'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 600));
       await tester.tap(find.text('Create account'));
       await tester.pump();
-      await tester.runAsync(
-        () => failureState.timeout(const Duration(seconds: 1)),
-      );
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
 
       expect(find.text('This field is required.'), findsOneWidget);
       expect(find.text('Enter a valid email address.'), findsOneWidget);
@@ -65,7 +56,52 @@ void main() {
         find.text('Use at least 8 characters with letters and numbers.'),
         findsOneWidget,
       );
+      expect(fixture.repository.registerCallCount, 0);
+      expect(fixture.sessionBloc.state, isNot(isA<SessionAuthenticated>()));
     });
+
+    testWidgets('terms checkbox remains local-only validation', (tester) async {
+      final fixture = await _pumpRegisterPage(tester);
+
+      await _enterValidRegisterFields(tester);
+      await tester.ensureVisible(find.text('Create account'));
+      await tester.tap(find.text('Create account'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text('Accept the terms to continue.'), findsOneWidget);
+      expect(fixture.repository.registerCallCount, 0);
+    });
+
+    testWidgets(
+      'successful registration shows feedback without authenticating',
+      (tester) async {
+        var registrationSucceeded = false;
+        final fixture = await _pumpRegisterPage(
+          tester,
+          repository: FakeAuthenticationRepository(
+            registerResult: const Result<void>.success(null),
+          ),
+          onRegistrationSucceeded: () => registrationSucceeded = true,
+        );
+
+        await _enterValidRegisterFields(tester);
+        await tester.ensureVisible(find.byType(CheckboxListTile));
+        await tester.tap(find.byType(CheckboxListTile));
+        await tester.ensureVisible(find.text('Create account'));
+        await tester.tap(find.text('Create account'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(fixture.repository.registerCallCount, 1);
+        expect(
+          find.text('Account created. Log in to continue.'),
+          findsOneWidget,
+        );
+        expect(registrationSucceeded, isTrue);
+        expect(fixture.sessionBloc.state, isNot(isA<SessionAuthenticated>()));
+      },
+    );
 
     testWidgets('toggles register password visibility', (tester) async {
       await _pumpRegisterPage(tester);
@@ -88,23 +124,43 @@ void main() {
   });
 }
 
-Future<RegisterBloc> _pumpRegisterPage(
+Future<void> _enterValidRegisterFields(WidgetTester tester) async {
+  await tester.enterText(
+    find.byKey(const Key('registerFullNameField')),
+    'Test Learner',
+  );
+  await tester.enterText(
+    find.byKey(const Key('registerEmailField')),
+    'learner@example.test',
+  );
+  await tester.enterText(
+    find.byKey(const Key('registerPasswordField')),
+    'Password1!',
+  );
+  await tester.enterText(
+    find.byKey(const Key('registerConfirmPasswordField')),
+    'Password1!',
+  );
+}
+
+Future<_RegisterPageFixture> _pumpRegisterPage(
   WidgetTester tester, {
   VoidCallback? onLoginPressed,
+  VoidCallback? onRegistrationSucceeded,
+  FakeAuthenticationRepository? repository,
 }) async {
   SharedPreferences.setMockInitialValues(<String, Object>{});
   final preferences = await SharedPreferences.getInstance();
-  final storage = FakeTokenStorage();
-  final repository = AuthenticationRepositoryImpl.demo(storage);
+  final authRepository = repository ?? FakeAuthenticationRepository();
   final sessionBloc = SessionBloc(
-    restoreSession: RestoreSessionUseCase(repository),
-    logout: LogoutUseCase(repository),
+    restoreSession: RestoreSessionUseCase(authRepository),
+    logout: LogoutUseCase(authRepository),
     onboardingRepository: FakeOnboardingRepository(),
     sessionExpirationNotifier: SessionExpirationNotifier(),
   );
   final localeCubit = LocaleCubit(LocaleStorage(preferences));
   final themeCubit = ThemeCubit(ThemeModeStorage(preferences));
-  final registerBloc = RegisterBloc(register: RegisterUseCase(repository));
+  final registerBloc = RegisterBloc(register: RegisterUseCase(authRepository));
 
   await tester.pumpWidget(
     WidgetTestApp(
@@ -113,14 +169,31 @@ Future<RegisterBloc> _pumpRegisterPage(
       localeCubit: localeCubit,
       child: RegisterPage(
         registerBloc: registerBloc,
-        onChallengeCreated: (_) {},
+        onRegistrationSucceeded: onRegistrationSucceeded ?? () {},
         onLoginPressed: onLoginPressed,
       ),
     ),
   );
   await tester.pump();
+  await tester.pump(const Duration(milliseconds: 600));
+  addTearDown(() {
+    unawaited(registerBloc.close());
+  });
   addTearDown(sessionBloc.close);
   addTearDown(localeCubit.close);
   addTearDown(themeCubit.close);
-  return registerBloc;
+  return _RegisterPageFixture(
+    repository: authRepository,
+    sessionBloc: sessionBloc,
+  );
+}
+
+final class _RegisterPageFixture {
+  const _RegisterPageFixture({
+    required this.repository,
+    required this.sessionBloc,
+  });
+
+  final FakeAuthenticationRepository repository;
+  final SessionBloc sessionBloc;
 }

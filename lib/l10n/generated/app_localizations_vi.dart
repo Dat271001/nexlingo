@@ -72,6 +72,10 @@ class AppLocalizationsVi extends AppLocalizations {
       'Tạo hồ sơ bảo mật và tiếp tục xác minh email.';
 
   @override
+  String get registerSuccessMessage =>
+      'Tài khoản đã được tạo. Hãy đăng nhập để tiếp tục.';
+
+  @override
   String get showPassword => 'Hiện mật khẩu';
 
   @override
@@ -106,12 +110,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get registerButton => 'Tạo tài khoản';
-
-  @override
-  String get verifyOtpButton => 'Xác minh mã';
-
-  @override
-  String get resendOtpButton => 'Gửi lại mã';
 
   @override
   String get createAccountPrompt => 'Tạo tài khoản';

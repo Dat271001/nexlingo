@@ -6,7 +6,6 @@ import 'package:nexlingo/core/auth/token_pair.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/features/authentication/data/api/authentication_api_envelopes.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/authentication_remote_data_source.dart';
-import 'package:nexlingo/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/dto/authentication_dtos.dart';
 import 'package:nexlingo/features/authentication/data/repositories/authentication_repository_impl.dart';
 
@@ -70,7 +69,7 @@ void main() {
         tokenManager: TokenManager(FakeTokenStorage()),
       );
 
-      final result = await repository.registerBackend(
+      final result = await repository.register(
         fullName: 'Test Learner',
         email: 'learner@example.test',
         password: 'Password1!',
@@ -117,39 +116,6 @@ void main() {
 
         expect(result.isFailure, isTrue);
         expect(result.failureOrNull?.code, AppErrorCode.parsing);
-      },
-    );
-
-    test(
-      'keeps legacy demo registration, OTP, and restore working for bootstrap construction',
-      () async {
-        final storage = FakeTokenStorage();
-        final repository = AuthenticationRepositoryImpl(
-          remoteDataSource: DemoAuthenticationRemoteDataSource(),
-          tokenManager: TokenManager(storage),
-        );
-
-        final registration = await repository.register(
-          fullName: 'New Learner',
-          email: 'new@example.com',
-          password: 'English1',
-        );
-        expect(registration.isSuccess, isTrue);
-        final challengeId = registration.dataOrNull?.challengeId ?? '';
-        final resend = await repository.resendOtp(challengeId: challengeId);
-        final verification = await repository.verifyOtp(
-          challengeId: challengeId,
-          otp: DemoAuthenticationRemoteDataSource.demoOtp,
-        );
-        final restored = await repository.restoreSession();
-
-        expect(resend.isSuccess, isTrue);
-        expect(verification.isSuccess, isTrue);
-        expect(storage.tokenPair, isNotNull);
-        expect(
-          restored.dataOrNull?.user.email,
-          DemoAuthenticationRemoteDataSource.demoEmail,
-        );
       },
     );
 

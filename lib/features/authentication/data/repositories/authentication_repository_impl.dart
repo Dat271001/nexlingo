@@ -9,23 +9,14 @@ import 'package:nexlingo/features/authentication/data/data_sources/authenticatio
 import 'package:nexlingo/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/dto/authentication_dtos.dart';
 import 'package:nexlingo/features/authentication/domain/entities/auth_session.dart';
-import 'package:nexlingo/features/authentication/domain/entities/otp_challenge.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
 
 final class AuthenticationRepositoryImpl implements AuthenticationRepository {
   AuthenticationRepositoryImpl({
     required AuthenticationRemoteDataSource remoteDataSource,
     required TokenManager tokenManager,
-    DemoAuthenticationRemoteDataSource? demoDataSource,
   }) : _remoteDataSource = remoteDataSource,
-       _tokenManager = tokenManager,
-       // TRANSITIONAL ONLY: supports the direct demo construction in bootstrap
-       // until Task 7 replaces the runtime graph.
-       _demoDataSource =
-           demoDataSource ??
-           (remoteDataSource is DemoAuthenticationRemoteDataSource
-               ? remoteDataSource
-               : null);
+       _tokenManager = tokenManager;
 
   // TRANSITIONAL ONLY: Task 7 switches bootstrap to the backend graph.
   factory AuthenticationRepositoryImpl.demo(TokenStorage tokenStorage) {
@@ -33,13 +24,11 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
     return AuthenticationRepositoryImpl(
       remoteDataSource: demoDataSource,
       tokenManager: TokenManager(tokenStorage),
-      demoDataSource: demoDataSource,
     );
   }
 
   final AuthenticationRemoteDataSource _remoteDataSource;
   final TokenManager _tokenManager;
-  final DemoAuthenticationRemoteDataSource? _demoDataSource;
 
   @override
   Future<Result<AuthSession>> login({
@@ -72,35 +61,13 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
   }
 
   @override
-  Future<Result<OtpChallenge>> register({
+  Future<Result<void>> register({
     required String fullName,
     required String email,
     required String password,
   }) {
-    final demoDataSource = _demoDataSource;
-    if (demoDataSource == null) {
-      return _unsupportedLegacyOperation<OtpChallenge>();
-    }
-    return _mapAuthCall(() async {
-      final response = await demoDataSource.register(
-        RegisterRequestDto(
-          fullName: fullName,
-          email: email,
-          password: password,
-        ),
-      );
-      return response.toDomain();
-    });
-  }
-
-  @override
-  Future<Result<void>> registerBackend({
-    required String fullName,
-    required String email,
-    required String password,
-  }) {
-    return _mapAuthCall(() {
-      return _remoteDataSource.register(
+    return _mapAuthCall<void>(() async {
+      await _remoteDataSource.register(
         RegisterRequestDto(
           fullName: fullName,
           email: email,
@@ -128,20 +95,6 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
   }
 
   @override
-  Future<Result<OtpChallenge>> resendOtp({required String challengeId}) {
-    final demoDataSource = _demoDataSource;
-    if (demoDataSource == null) {
-      return _unsupportedLegacyOperation<OtpChallenge>();
-    }
-    return _mapAuthCall(() async {
-      final response = await demoDataSource.resendOtp(
-        ResendOtpRequestDto(challengeId: challengeId),
-      );
-      return response.toDomain();
-    });
-  }
-
-  @override
   Future<Result<AuthSession?>> restoreSession() async {
     final tokenPair = await _tokenManager.restore();
     if (tokenPair == null) {
@@ -157,31 +110,6 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
       }
       return AuthSession(user: user.toDomain(), tokenPair: currentTokenPair);
     });
-  }
-
-  @override
-  Future<Result<AuthSession>> verifyOtp({
-    required String challengeId,
-    required String otp,
-  }) {
-    final demoDataSource = _demoDataSource;
-    if (demoDataSource == null) {
-      return _unsupportedLegacyOperation<AuthSession>();
-    }
-    return _mapAuthCall(() async {
-      final response = await demoDataSource.verifyOtp(
-        VerifyOtpRequestDto(challengeId: challengeId, otp: otp),
-      );
-      final session = response.toDomain();
-      await _tokenManager.writeTokenPair(session.tokenPair);
-      return session;
-    });
-  }
-
-  Future<Result<T>> _unsupportedLegacyOperation<T>() {
-    return _mapAuthCall<T>(
-      () => throw UnsupportedError('Legacy OTP operation'),
-    );
   }
 
   Future<Result<T>> _mapAuthCall<T>(Future<T> Function() action) async {

@@ -19,9 +19,7 @@ import 'package:nexlingo/features/authentication/domain/repositories/authenticat
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/register_use_case.dart';
-import 'package:nexlingo/features/authentication/domain/use_cases/resend_otp_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
-import 'package:nexlingo/features/authentication/domain/use_cases/verify_otp_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 import 'package:nexlingo/features/onboarding/data/onboarding_local_data_source.dart';
@@ -76,8 +74,6 @@ Future<void> bootstrap(AppConfig config) async {
         localeCubit: localeCubit,
         loginUseCase: LoginUseCase(repository),
         registerUseCase: RegisterUseCase(repository),
-        verifyOtpUseCase: VerifyOtpUseCase(repository),
-        resendOtpUseCase: ResendOtpUseCase(repository),
         logoutUseCase: logout,
         restoreSessionUseCase: restoreSession,
       );

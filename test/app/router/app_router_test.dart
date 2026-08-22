@@ -23,9 +23,7 @@ import 'package:nexlingo/features/authentication/data/repositories/authenticatio
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/register_use_case.dart';
-import 'package:nexlingo/features/authentication/domain/use_cases/resend_otp_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
-import 'package:nexlingo/features/authentication/domain/use_cases/verify_otp_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
@@ -77,8 +75,6 @@ void main() {
       localeCubit: localeCubit,
       loginUseCase: LoginUseCase(repository),
       registerUseCase: RegisterUseCase(repository),
-      verifyOtpUseCase: VerifyOtpUseCase(repository),
-      resendOtpUseCase: ResendOtpUseCase(repository),
       logoutUseCase: LogoutUseCase(repository),
       restoreSessionUseCase: RestoreSessionUseCase(repository),
     );
@@ -152,6 +148,87 @@ void main() {
     expect(find.text('Trang chủ'), findsWidgets);
     expect(find.text('Học tập'), findsWidgets);
     expect(find.text('Home'), findsNothing);
+  });
+
+  testWidgets(
+    'Register success shows feedback and returns to Login without OTP or session auth',
+    (tester) async {
+      final dependencies = await _createDependencies();
+      addTearDown(() => _closeDependencies(dependencies));
+      final router = createAppRouter(dependencies);
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        BlocProvider<SessionBloc>.value(
+          value: dependencies.sessionBloc,
+          child: MaterialApp.router(
+            routerConfig: router,
+            theme: AppTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        ),
+      );
+      dependencies.sessionBloc.add(const SessionRestorationRequested());
+      await tester.pumpAndSettle();
+      router.go(AppRoutes.register);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const Key('registerFullNameField')),
+        'Test Learner',
+      );
+      await tester.enterText(
+        find.byKey(const Key('registerEmailField')),
+        'new-learner@example.test',
+      );
+      await tester.enterText(
+        find.byKey(const Key('registerPasswordField')),
+        'Password1!',
+      );
+      await tester.enterText(
+        find.byKey(const Key('registerConfirmPasswordField')),
+        'Password1!',
+      );
+      await tester.ensureVisible(find.byType(CheckboxListTile));
+      await tester.tap(find.byType(CheckboxListTile));
+      await tester.ensureVisible(find.text('Create account'));
+      await tester.tap(find.text('Create account'));
+      await tester.pumpAndSettle();
+
+      expect(router.routeInformationProvider.value.uri.path, AppRoutes.login);
+      expect(find.text('Account created. Log in to continue.'), findsOneWidget);
+      expect(dependencies.sessionBloc.state, isA<SessionUnauthenticated>());
+    },
+  );
+
+  testWidgets('/verify-otp is not reachable as a production auth route', (
+    tester,
+  ) async {
+    final dependencies = await _createDependencies();
+    addTearDown(() => _closeDependencies(dependencies));
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      BlocProvider<SessionBloc>.value(
+        value: dependencies.sessionBloc,
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    dependencies.sessionBloc.add(const SessionRestorationRequested());
+    await tester.pumpAndSettle();
+
+    router.go('/verify-otp?challengeId=challenge-1');
+    await tester.pumpAndSettle();
+
+    expect(router.routeInformationProvider.value.uri.path, AppRoutes.login);
+    expect(find.text('Verify your email'), findsNothing);
   });
 
   testWidgets(
@@ -543,8 +620,6 @@ Future<AppDependencies> _createDependencies({Locale? locale}) async {
     localeCubit: localeCubit,
     loginUseCase: LoginUseCase(repository),
     registerUseCase: RegisterUseCase(repository),
-    verifyOtpUseCase: VerifyOtpUseCase(repository),
-    resendOtpUseCase: ResendOtpUseCase(repository),
     logoutUseCase: LogoutUseCase(repository),
     restoreSessionUseCase: RestoreSessionUseCase(repository),
   );

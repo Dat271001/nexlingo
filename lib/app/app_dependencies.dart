@@ -3,9 +3,7 @@ import 'package:nexlingo/core/theme/theme_cubit.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/register_use_case.dart';
-import 'package:nexlingo/features/authentication/domain/use_cases/resend_otp_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
-import 'package:nexlingo/features/authentication/domain/use_cases/verify_otp_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 
 final class AppDependencies {
@@ -15,8 +13,6 @@ final class AppDependencies {
     required this.localeCubit,
     required this.loginUseCase,
     required this.registerUseCase,
-    required this.verifyOtpUseCase,
-    required this.resendOtpUseCase,
     required this.logoutUseCase,
     required this.restoreSessionUseCase,
   });
@@ -26,8 +22,6 @@ final class AppDependencies {
   final LocaleCubit localeCubit;
   final LoginUseCase loginUseCase;
   final RegisterUseCase registerUseCase;
-  final VerifyOtpUseCase verifyOtpUseCase;
-  final ResendOtpUseCase resendOtpUseCase;
   final LogoutUseCase logoutUseCase;
   final RestoreSessionUseCase restoreSessionUseCase;
 }

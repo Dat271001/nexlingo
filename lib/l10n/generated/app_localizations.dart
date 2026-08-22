@@ -212,6 +212,12 @@ abstract class AppLocalizations {
   /// **'Create your secure profile and continue to email verification.'**
   String get registerFormDescription;
 
+  /// No description provided for @registerSuccessMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Account created. Log in to continue.'**
+  String get registerSuccessMessage;
+
   /// No description provided for @showPassword.
   ///
   /// In en, this message translates to:
@@ -283,18 +289,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create account'**
   String get registerButton;
-
-  /// No description provided for @verifyOtpButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Verify code'**
-  String get verifyOtpButton;
-
-  /// No description provided for @resendOtpButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Resend code'**
-  String get resendOtpButton;
 
   /// No description provided for @createAccountPrompt.
   ///

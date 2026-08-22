@@ -15,7 +15,6 @@ import 'package:nexlingo/features/authentication/data/dto/authentication_dtos.da
 import 'package:nexlingo/features/authentication/data/repositories/authentication_repository_impl.dart';
 import 'package:nexlingo/features/authentication/domain/entities/auth_session.dart';
 import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
-import 'package:nexlingo/features/authentication/domain/entities/otp_challenge.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
@@ -632,26 +631,12 @@ final class _PendingLoginRepository implements AuthenticationRepository {
   Future<Result<void>> logout() async => const Result<void>.success(null);
 
   @override
-  Future<Result<OtpChallenge>> register({
+  Future<Result<void>> register({
     required String fullName,
     required String email,
     required String password,
   }) {
     throw UnimplementedError('register is not used by LoginPage tests.');
-  }
-
-  @override
-  Future<Result<void>> registerBackend({
-    required String fullName,
-    required String email,
-    required String password,
-  }) {
-    throw UnimplementedError('registerBackend is not used by LoginPage tests.');
-  }
-
-  @override
-  Future<Result<OtpChallenge>> resendOtp({required String challengeId}) {
-    throw UnimplementedError('resendOtp is not used by LoginPage tests.');
   }
 
   @override
@@ -666,13 +651,5 @@ final class _PendingLoginRepository implements AuthenticationRepository {
     required String confirmPassword,
   }) {
     throw UnimplementedError('changePassword is not used by LoginPage tests.');
-  }
-
-  @override
-  Future<Result<AuthSession>> verifyOtp({
-    required String challengeId,
-    required String otp,
-  }) {
-    throw UnimplementedError('verifyOtp is not used by LoginPage tests.');
   }
 }

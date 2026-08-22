@@ -71,6 +71,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Create your secure profile and continue to email verification.';
 
   @override
+  String get registerSuccessMessage => 'Account created. Log in to continue.';
+
+  @override
   String get showPassword => 'Show password';
 
   @override
@@ -105,12 +108,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get registerButton => 'Create account';
-
-  @override
-  String get verifyOtpButton => 'Verify code';
-
-  @override
-  String get resendOtpButton => 'Resend code';
 
   @override
   String get createAccountPrompt => 'Create an account';

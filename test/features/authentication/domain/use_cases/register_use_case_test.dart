@@ -1,38 +1,38 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/result.dart';
-import 'package:nexlingo/features/authentication/domain/entities/otp_challenge.dart';
-import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/register_use_case.dart';
 
 import '../../../../helpers/fakes/fake_authentication_repository.dart';
 
 void main() {
   group('RegisterUseCase', () {
-    test('retains the transitional OTP challenge result contract', () async {
-      final repository = FakeAuthenticationRepository(
-        registerResult: const Result<OtpChallenge>.success(
-          OtpChallenge(
-            challengeId: 'challenge-1',
-            email: 'person@example.com',
-            cooldownSeconds: 30,
+    test(
+      'returns void success through the final backend register boundary',
+      () async {
+        final repository = FakeAuthenticationRepository(
+          registerResult: const Result<void>.success(null),
+        );
+        final useCase = RegisterUseCase(repository);
+
+        final Future<Result<void>> result = useCase(
+          const RegisterCommand(
+            fullName: ' Person Example ',
+            email: 'PERSON@EXAMPLE.COM ',
+            password: 'Password1!',
+            acceptedTerms: true,
           ),
-        ),
-      );
-      final useCase = RegisterUseCase(repository);
+        );
 
-      final Future<Result<OtpChallenge>> result = useCase(
-        const RegisterCommand(
-          fullName: 'Person Example',
-          email: 'person@example.com',
-          password: 'Password1!',
-          acceptedTerms: true,
-        ),
-      );
-
-      expect((await result).isSuccess, isTrue);
-      expect(repository.registerCallCount, 1);
-    });
+        expect((await result).isSuccess, isTrue);
+        expect(repository.registerCallCount, 1);
+        expect(repository.lastRegisterFullName, 'Person Example');
+        expect(repository.lastRegisterEmail, 'person@example.com');
+        expect(repository.lastRegisterPassword, 'Password1!');
+      },
+    );
 
     test('uses the backend creation-password policy', () async {
       final repository = FakeAuthenticationRepository();
@@ -70,20 +70,19 @@ void main() {
       },
     );
 
-    test('exposes the future backend Register result boundary', () async {
-      final repository = FakeAuthenticationRepository(
-        registerBackendResult: const Result<void>.success(null),
-      );
-      final AuthenticationRepository boundary = repository;
-
-      final result = await boundary.registerBackend(
-        fullName: 'Person Example',
-        email: 'person@example.com',
-        password: 'Password1!',
+    test('does not expose transitional OTP registration members', () {
+      final source = Uri.file(
+        'lib/features/authentication/domain/repositories/'
+        'authentication_repository.dart',
+      ).toFilePath();
+      final repositoryInterface = String.fromCharCodes(
+        File(source).readAsBytesSync(),
       );
 
-      expect(result.isSuccess, isTrue);
-      expect(repository.registerBackendCallCount, 1);
+      expect(repositoryInterface, isNot(contains('registerBackend')));
+      expect(repositoryInterface, isNot(contains('verifyOtp')));
+      expect(repositoryInterface, isNot(contains('resendOtp')));
+      expect(repositoryInterface, contains('Future<Result<void>> register'));
     });
   });
 }

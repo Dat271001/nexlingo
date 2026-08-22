@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
-import 'package:nexlingo/features/authentication/domain/entities/otp_challenge.dart';
 import 'package:nexlingo/features/authentication/domain/validators/email_validator.dart';
 import 'package:nexlingo/features/authentication/domain/validators/password_validator.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/register/register_bloc.dart';
@@ -14,13 +13,13 @@ import 'package:nexlingo/features/authentication/presentation/widgets/auth_text_
 final class RegisterPage extends StatefulWidget {
   const RegisterPage({
     required this.registerBloc,
-    required this.onChallengeCreated,
+    required this.onRegistrationSucceeded,
     this.onLoginPressed,
     super.key,
   });
 
   final RegisterBloc registerBloc;
-  final ValueChanged<OtpChallenge> onChallengeCreated;
+  final VoidCallback onRegistrationSucceeded;
   final VoidCallback? onLoginPressed;
 
   @override
@@ -74,12 +73,13 @@ final class _RegisterPageState extends State<RegisterPage>
     return BlocProvider<RegisterBloc>.value(
       value: widget.registerBloc,
       child: BlocListener<RegisterBloc, RegisterState>(
-        listenWhen: (previous, current) =>
-            previous.challenge != current.challenge,
+        listenWhen: (previous, current) => previous.status != current.status,
         listener: (context, state) {
-          final challenge = state.challenge;
-          if (challenge != null) {
-            widget.onChallengeCreated(challenge);
+          if (state.status == RegisterStatus.success) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(l10n.registerSuccessMessage)),
+            );
+            widget.onRegistrationSucceeded();
           }
         },
         child: AuthBackground(
@@ -117,6 +117,9 @@ final class _RegisterPageState extends State<RegisterPage>
             state.wasSubmitted &&
                 _confirmController.text != _passwordController.text
             ? l10n.passwordMismatch
+            : null;
+        final termsError = state.wasSubmitted && !_acceptedTerms
+            ? l10n.termsRequired
             : null;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -218,6 +221,14 @@ final class _RegisterPageState extends State<RegisterPage>
                 controlAffinity: ListTileControlAffinity.leading,
               ),
             ),
+            if (termsError != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.space2),
+                child: Text(
+                  termsError,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
             const SizedBox(height: AppSpacing.space1),
             AuthPrimaryButton(
               label: l10n.registerButton,
