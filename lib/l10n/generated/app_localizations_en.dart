@@ -60,16 +60,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginFormDescription => 'Continue your English learning path.';
 
   @override
-  String get loginDemoCredentialsTitle => 'Demo test account';
-
-  @override
-  String get loginDemoCredentialsDescription =>
-      'This build uses demo authentication. Use the demo account below to sign in.';
-
-  @override
-  String get useDemoCredentials => 'Use demo credentials';
-
-  @override
   String get registerHeaderTitle => 'Start learning today';
 
   @override
@@ -121,9 +111,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resendOtpButton => 'Resend code';
-
-  @override
-  String get forgotPassword => 'Forgot password?';
 
   @override
   String get createAccountPrompt => 'Create an account';

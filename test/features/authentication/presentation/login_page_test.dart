@@ -3,15 +3,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
+import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/auth/token_pair.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/core/localization/locale_cubit.dart';
 import 'package:nexlingo/core/localization/locale_storage.dart';
 import 'package:nexlingo/core/theme/theme_cubit.dart';
 import 'package:nexlingo/core/theme/theme_mode_storage.dart';
-import 'package:nexlingo/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart';
+import 'package:nexlingo/features/authentication/data/data_sources/authentication_remote_data_source.dart';
+import 'package:nexlingo/features/authentication/data/dto/authentication_dtos.dart';
 import 'package:nexlingo/features/authentication/data/repositories/authentication_repository_impl.dart';
 import 'package:nexlingo/features/authentication/domain/entities/auth_session.dart';
+import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
 import 'package:nexlingo/features/authentication/domain/entities/otp_challenge.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
@@ -27,6 +30,9 @@ import '../../../helpers/fakes/fake_onboarding_repository.dart';
 import '../../../helpers/fakes/fake_token_storage.dart';
 import '../../../helpers/widget_test_app.dart';
 
+const String _validEmail = 'learner@example.test';
+const String _validPassword = 'English1';
+
 void main() {
   group('LoginPage', () {
     testWidgets('renders normal Login state without unsupported affordances', (
@@ -34,8 +40,10 @@ void main() {
     ) async {
       await _pumpLoginPage(tester, viewSize: const Size(390, 844));
 
-      expect(find.byKey(const Key('loginDemoCredentialHint')), findsOneWidget);
-      expect(find.byKey(const Key('useDemoCredentialsButton')), findsOneWidget);
+      expect(find.byKey(const Key('loginDemoCredentialHint')), findsNothing);
+      expect(find.byKey(const Key('useDemoCredentialsButton')), findsNothing);
+      expect(find.textContaining('demo@nexlingo.app'), findsNothing);
+      expect(find.textContaining('English1'), findsNothing);
       expect(find.byKey(const Key('loginSubmitButton')), findsOneWidget);
       expect(find.text('Create an account'), findsOneWidget);
       expect(find.text('Forgot password?'), findsNothing);
@@ -55,7 +63,7 @@ void main() {
 
           await tester.enterText(
             find.byKey(const Key('loginEmailField')),
-            'demo@nexlingo.app',
+            _validEmail,
           );
           await tester.enterText(
             find.byKey(const Key('loginPasswordField')),
@@ -74,6 +82,7 @@ void main() {
             ),
             findsOneWidget,
           );
+          expect(find.textContaining('Invalid credentials'), findsNothing);
         } finally {
           semantics.dispose();
         }
@@ -114,12 +123,8 @@ void main() {
         textScaler: const TextScaler.linear(1.6),
       );
 
-      await tester.ensureVisible(
-        find.byKey(const Key('loginDemoCredentialHint')),
-      );
-      await tester.ensureVisible(
-        find.byKey(const Key('useDemoCredentialsButton')),
-      );
+      await tester.ensureVisible(find.byKey(const Key('loginEmailField')));
+      await tester.ensureVisible(find.byKey(const Key('loginPasswordField')));
       await tester.ensureVisible(find.byKey(const Key('loginSubmitButton')));
       await tester.ensureVisible(find.text('Create an account'));
 
@@ -133,7 +138,7 @@ void main() {
         find.byKey(const Key('loginSubmitButton')),
       );
       expect(buttonSize.width, lessThanOrEqualTo(520));
-      expect(find.byKey(const Key('loginDemoCredentialHint')), findsOneWidget);
+      expect(find.byKey(const Key('loginDemoCredentialHint')), findsNothing);
     });
 
     testWidgets('renders redesigned login fields without social login', (
@@ -157,7 +162,7 @@ void main() {
       expect(registerPressed, isTrue);
     });
 
-    testWidgets('shows empty fields and localized demo credential guidance', (
+    testWidgets('shows empty fields without demo credential guidance', (
       tester,
     ) async {
       await _pumpLoginPage(tester);
@@ -176,57 +181,10 @@ void main() {
             ?.text,
         isEmpty,
       );
-      expect(find.byKey(const Key('loginDemoCredentialHint')), findsOneWidget);
-      expect(find.text('Demo test account'), findsOneWidget);
-      expect(
-        find.textContaining(DemoAuthenticationRemoteDataSource.demoEmail),
-        findsOneWidget,
-      );
-      expect(
-        find.textContaining(DemoAuthenticationRemoteDataSource.demoPassword),
-        findsOneWidget,
-      );
-      expect(find.byKey(const Key('useDemoCredentialsButton')), findsOneWidget);
+      expect(find.byKey(const Key('loginDemoCredentialHint')), findsNothing);
+      expect(find.byKey(const Key('useDemoCredentialsButton')), findsNothing);
       expect(find.text('Forgot password?'), findsNothing);
     });
-
-    testWidgets(
-      'Use demo credentials overwrites fields without authenticating',
-      (tester) async {
-        final fixture = await _pumpLoginPage(tester);
-
-        await tester.enterText(
-          find.byKey(const Key('loginEmailField')),
-          'edited@example.com',
-        );
-        await tester.enterText(
-          find.byKey(const Key('loginPasswordField')),
-          'Edited123',
-        );
-        await tester.ensureVisible(
-          find.byKey(const Key('useDemoCredentialsButton')),
-        );
-        await tester.tap(find.byKey(const Key('useDemoCredentialsButton')));
-        await tester.pump();
-
-        expect(
-          tester
-              .widget<TextField>(find.byKey(const Key('loginEmailField')))
-              .controller
-              ?.text,
-          DemoAuthenticationRemoteDataSource.demoEmail,
-        );
-        expect(
-          tester
-              .widget<TextField>(find.byKey(const Key('loginPasswordField')))
-              .controller
-              ?.text,
-          DemoAuthenticationRemoteDataSource.demoPassword,
-        );
-        expect(fixture.storage.writeCount, 0);
-        expect(fixture.sessionBloc.state, isNot(isA<SessionAuthenticated>()));
-      },
-    );
 
     testWidgets('empty submit activates validation without authenticating', (
       tester,
@@ -242,35 +200,10 @@ void main() {
       expect(fixture.loginBloc.state.wasSubmitted, isTrue);
       expect(fixture.loginBloc.state.status, LoginStatus.initial);
       expect(fixture.loginBloc.state.failure, isNull);
+      expect(fixture.remoteDataSource.loginCount, 0);
       expect(fixture.storage.writeCount, 0);
       expect(fixture.sessionBloc.state, isNot(isA<SessionAuthenticated>()));
     });
-
-    testWidgets(
-      'Use demo credentials clears active validation without authenticating',
-      (tester) async {
-        final fixture = await _pumpLoginPage(tester);
-
-        await tester.enterText(find.byKey(const Key('loginEmailField')), 'bad');
-        await tester.enterText(find.byKey(const Key('loginPasswordField')), '');
-        await tester.ensureVisible(find.byKey(const Key('loginSubmitButton')));
-        await tester.tap(find.byKey(const Key('loginSubmitButton')));
-        await tester.pumpAndSettle();
-        expect(find.text('Enter a valid email address.'), findsOneWidget);
-        expect(find.text('Password is required.'), findsOneWidget);
-
-        await tester.ensureVisible(
-          find.byKey(const Key('useDemoCredentialsButton')),
-        );
-        await tester.tap(find.byKey(const Key('useDemoCredentialsButton')));
-        await tester.pump();
-
-        expect(find.text('Enter a valid email address.'), findsNothing);
-        expect(find.text('Password is required.'), findsNothing);
-        expect(fixture.storage.writeCount, 0);
-        expect(fixture.sessionBloc.state, isNot(isA<SessionAuthenticated>()));
-      },
-    );
 
     testWidgets('keeps validation quiet until first submit then updates live', (
       tester,
@@ -291,7 +224,7 @@ void main() {
 
       await tester.enterText(
         find.byKey(const Key('loginEmailField')),
-        'demo@nexlingo.app',
+        _validEmail,
       );
       await tester.pump();
       expect(find.text('Enter a valid email address.'), findsNothing);
@@ -309,7 +242,7 @@ void main() {
 
       await tester.enterText(
         find.byKey(const Key('loginPasswordField')),
-        'English1',
+        _validPassword,
       );
       await tester.pump();
       expect(find.text('Password is required.'), findsNothing);
@@ -326,7 +259,7 @@ void main() {
 
         await tester.enterText(
           find.byKey(const Key('loginEmailField')),
-          'demo@nexlingo.app',
+          _validEmail,
         );
         await tester.enterText(
           find.byKey(const Key('loginPasswordField')),
@@ -343,7 +276,7 @@ void main() {
 
         await tester.enterText(
           find.byKey(const Key('loginPasswordField')),
-          'English1',
+          _validPassword,
         );
         await tester.pump();
 
@@ -354,105 +287,93 @@ void main() {
       },
     );
 
-    testWidgets(
-      'loading prevents duplicate submit, editing, and demo autofill',
-      (tester) async {
-        final repository = _PendingLoginRepository();
-        await _pumpLoginPage(tester, repository: repository);
+    testWidgets('loading prevents duplicate submit and credential editing', (
+      tester,
+    ) async {
+      final repository = _PendingLoginRepository();
+      await _pumpLoginPage(tester, repository: repository);
 
-        await tester.enterText(
-          find.byKey(const Key('loginEmailField')),
-          DemoAuthenticationRemoteDataSource.demoEmail,
-        );
-        await tester.enterText(
-          find.byKey(const Key('loginPasswordField')),
-          DemoAuthenticationRemoteDataSource.demoPassword,
-        );
-        final idleButtonSize = tester.getSize(
-          find.byKey(const Key('loginSubmitButton')),
-        );
-        await tester.tap(find.byKey(const Key('loginSubmitButton')));
-        await tester.pump();
+      await tester.enterText(
+        find.byKey(const Key('loginEmailField')),
+        _validEmail,
+      );
+      await tester.enterText(
+        find.byKey(const Key('loginPasswordField')),
+        _validPassword,
+      );
+      final idleButtonSize = tester.getSize(
+        find.byKey(const Key('loginSubmitButton')),
+      );
+      await tester.tap(find.byKey(const Key('loginSubmitButton')));
+      await tester.pump();
 
-        expect(repository.loginCount, 1);
-        expect(find.byKey(const ValueKey<String>('loading')), findsOneWidget);
-        expect(
-          tester.getSize(find.byKey(const Key('loginSubmitButton'))),
-          idleButtonSize,
-        );
-        expect(
-          tester
-              .widget<FilledButton>(find.byKey(const Key('loginSubmitButton')))
-              .onPressed,
-          isNull,
-        );
-        expect(
-          tester
-              .widget<TextField>(find.byKey(const Key('loginEmailField')))
-              .enabled,
-          isFalse,
-        );
-        expect(
-          tester
-              .widget<TextField>(find.byKey(const Key('loginPasswordField')))
-              .enabled,
-          isFalse,
-        );
-        expect(
-          tester
-              .widget<TextButton>(
-                find.byKey(const Key('useDemoCredentialsButton')),
-              )
-              .onPressed,
-          isNull,
-        );
+      expect(repository.loginCount, 1);
+      expect(find.byKey(const ValueKey<String>('loading')), findsOneWidget);
+      expect(
+        tester.getSize(find.byKey(const Key('loginSubmitButton'))),
+        idleButtonSize,
+      );
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const Key('loginSubmitButton')))
+            .onPressed,
+        isNull,
+      );
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('loginEmailField')))
+            .enabled,
+        isFalse,
+      );
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('loginPasswordField')))
+            .enabled,
+        isFalse,
+      );
 
-        await tester.tap(
-          find.byKey(const Key('loginSubmitButton')),
-          warnIfMissed: false,
-        );
-        await tester.testTextInput.receiveAction(TextInputAction.done);
-        await tester.tap(
-          find.byKey(const Key('useDemoCredentialsButton')),
-          warnIfMissed: false,
-        );
-        await tester.pump();
+      await tester.tap(
+        find.byKey(const Key('loginSubmitButton')),
+        warnIfMissed: false,
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
 
-        expect(repository.loginCount, 1);
-        expect(
-          tester
-              .widget<TextField>(find.byKey(const Key('loginEmailField')))
-              .controller
-              ?.text,
-          DemoAuthenticationRemoteDataSource.demoEmail,
-        );
+      expect(repository.loginCount, 1);
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('loginEmailField')))
+            .controller
+            ?.text,
+        _validEmail,
+      );
 
-        repository.completeSuccess();
-        await tester.pumpAndSettle();
-      },
-    );
+      repository.completeSuccess();
+      await tester.pumpAndSettle();
+    });
 
-    testWidgets('valid demo credentials authenticate through LoginBloc', (
+    testWidgets('valid credentials authenticate through LoginBloc', (
       tester,
     ) async {
       final fixture = await _pumpLoginPage(tester);
 
       await tester.enterText(
         find.byKey(const Key('loginEmailField')),
-        DemoAuthenticationRemoteDataSource.demoEmail,
+        _validEmail,
       );
       await tester.enterText(
         find.byKey(const Key('loginPasswordField')),
-        DemoAuthenticationRemoteDataSource.demoPassword,
+        _validPassword,
       );
       await tester.ensureVisible(find.byKey(const Key('loginSubmitButton')));
       await tester.tap(find.byKey(const Key('loginSubmitButton')));
       await tester.pumpAndSettle();
 
+      expect(fixture.remoteDataSource.loginCount, 1);
       expect(fixture.storage.writeCount, 1);
       expect(fixture.sessionBloc.state, isA<SessionAuthenticated>());
       final state = fixture.sessionBloc.state as SessionAuthenticated;
-      expect(state.user.email, DemoAuthenticationRemoteDataSource.demoEmail);
+      expect(state.user.email, _validEmail);
     });
 
     testWidgets('password done submits through the same validated path', (
@@ -462,19 +383,20 @@ void main() {
 
       await tester.enterText(
         find.byKey(const Key('loginEmailField')),
-        DemoAuthenticationRemoteDataSource.demoEmail,
+        _validEmail,
       );
       await tester.enterText(
         find.byKey(const Key('loginPasswordField')),
-        DemoAuthenticationRemoteDataSource.demoPassword,
+        _validPassword,
       );
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
 
+      expect(fixture.remoteDataSource.loginCount, 1);
       expect(fixture.storage.writeCount, 1);
       expect(fixture.sessionBloc.state, isA<SessionAuthenticated>());
       final state = fixture.sessionBloc.state as SessionAuthenticated;
-      expect(state.user.email, DemoAuthenticationRemoteDataSource.demoEmail);
+      expect(state.user.email, _validEmail);
     });
 
     testWidgets('toggles password visibility', (tester) async {
@@ -573,8 +495,13 @@ Future<_LoginPageFixture> _pumpLoginPage(
   SharedPreferences.setMockInitialValues(<String, Object>{});
   final preferences = await SharedPreferences.getInstance();
   final storage = FakeTokenStorage();
+  final remoteDataSource = _LoginRemoteDataSource();
   final authRepository =
-      repository ?? AuthenticationRepositoryImpl.demo(storage);
+      repository ??
+      AuthenticationRepositoryImpl(
+        remoteDataSource: remoteDataSource,
+        tokenManager: TokenManager(storage),
+      );
   final sessionBloc = SessionBloc(
     restoreSession: RestoreSessionUseCase(authRepository),
     logout: LogoutUseCase(authRepository),
@@ -616,6 +543,7 @@ Future<_LoginPageFixture> _pumpLoginPage(
     sessionBloc: sessionBloc,
     loginBloc: loginBloc,
     storage: storage,
+    remoteDataSource: remoteDataSource,
   );
 }
 
@@ -624,11 +552,51 @@ final class _LoginPageFixture {
     required this.sessionBloc,
     required this.loginBloc,
     required this.storage,
+    required this.remoteDataSource,
   });
 
   final SessionBloc sessionBloc;
   final LoginBloc loginBloc;
   final FakeTokenStorage storage;
+  final _LoginRemoteDataSource remoteDataSource;
+}
+
+final class _LoginRemoteDataSource implements AuthenticationRemoteDataSource {
+  int loginCount = 0;
+
+  @override
+  Future<AuthSessionDto> login(LoginRequestDto request) async {
+    loginCount += 1;
+    if (request.email.trim().toLowerCase() != _validEmail ||
+        request.password != _validPassword) {
+      throw StateError('Invalid credentials');
+    }
+    return const AuthSessionDto(
+      user: UserDto(id: '42', fullName: 'Test Learner', email: _validEmail),
+      tokenPair: TokenPairDto(
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+      ),
+    );
+  }
+
+  @override
+  Future<void> register(RegisterRequestDto request) {
+    throw UnimplementedError('register is not used by LoginPage tests.');
+  }
+
+  @override
+  Future<UserResponseDto> me() {
+    throw UnimplementedError('me is not used by LoginPage tests.');
+  }
+
+  @override
+  Future<void> logout(String refreshToken) async {}
+
+  @override
+  Future<void> changePassword(ChangePasswordRequestDto request) {
+    throw UnimplementedError('changePassword is not used by LoginPage tests.');
+  }
 }
 
 final class _PendingLoginRepository implements AuthenticationRepository {
@@ -649,7 +617,11 @@ final class _PendingLoginRepository implements AuthenticationRepository {
     _loginCompleter.complete(
       const Result<AuthSession>.success(
         AuthSession(
-          user: DemoAuthenticatedUsers.learner,
+          user: AuthenticatedUser(
+            id: '42',
+            fullName: 'Test Learner',
+            email: _validEmail,
+          ),
           tokenPair: TokenPair(accessToken: 'access', refreshToken: 'refresh'),
         ),
       ),

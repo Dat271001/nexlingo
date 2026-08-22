@@ -6,6 +6,7 @@ import 'package:nexlingo/app/app_dependencies.dart';
 import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
+import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
@@ -15,7 +16,9 @@ import 'package:nexlingo/core/theme/theme_cubit.dart';
 import 'package:nexlingo/core/theme/theme_mode_storage.dart';
 import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
+import 'package:nexlingo/features/authentication/data/data_sources/authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart';
+import 'package:nexlingo/features/authentication/data/dto/authentication_dtos.dart';
 import 'package:nexlingo/features/authentication/data/repositories/authentication_repository_impl.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
@@ -42,14 +45,21 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../helpers/fakes/fake_onboarding_repository.dart';
 import '../../helpers/fakes/fake_token_storage.dart';
 
+const String _routerLoginEmail = 'learner@example.test';
+const String _routerLoginPassword = 'English1';
+
 void main() {
-  testWidgets('demo Login submits through auth flow and reaches Home shell', (
+  testWidgets('Login submits through real auth flow and reaches Home shell', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final preferences = await SharedPreferences.getInstance();
     final storage = FakeTokenStorage();
-    final repository = AuthenticationRepositoryImpl.demo(storage);
+    final remoteDataSource = _RouterAuthenticationRemoteDataSource();
+    final repository = AuthenticationRepositoryImpl(
+      remoteDataSource: remoteDataSource,
+      tokenManager: TokenManager(storage),
+    );
     final themeCubit = ThemeCubit(ThemeModeStorage(preferences));
     final localeCubit = LocaleCubit(LocaleStorage(preferences));
     final sessionBloc = SessionBloc(
@@ -92,6 +102,8 @@ void main() {
     expect(router.routeInformationProvider.value.uri.path, AppRoutes.login);
     expect(find.byKey(const Key('loginEmailField')), findsOneWidget);
     expect(find.byKey(const Key('loginPasswordField')), findsOneWidget);
+    expect(find.byKey(const Key('loginDemoCredentialHint')), findsNothing);
+    expect(find.byKey(const Key('useDemoCredentialsButton')), findsNothing);
     expect(
       tester
           .widget<TextField>(find.byKey(const Key('loginEmailField')))
@@ -109,20 +121,21 @@ void main() {
 
     await tester.enterText(
       find.byKey(const Key('loginEmailField')),
-      DemoAuthenticationRemoteDataSource.demoEmail,
+      _routerLoginEmail,
     );
     await tester.enterText(
       find.byKey(const Key('loginPasswordField')),
-      DemoAuthenticationRemoteDataSource.demoPassword,
+      _routerLoginPassword,
     );
     await tester.ensureVisible(find.byKey(const Key('loginSubmitButton')));
     await tester.tap(find.byKey(const Key('loginSubmitButton')));
     await tester.pumpAndSettle();
 
+    expect(remoteDataSource.loginCount, 1);
     expect(storage.writeCount, 1);
     expect(sessionBloc.state, isA<SessionAuthenticated>());
     final state = sessionBloc.state as SessionAuthenticated;
-    expect(state.user.email, DemoAuthenticationRemoteDataSource.demoEmail);
+    expect(state.user.email, _routerLoginEmail);
     expect(router.routeInformationProvider.value.uri.path, AppRoutes.home);
   });
 
@@ -541,6 +554,58 @@ Future<void> _closeDependencies(AppDependencies dependencies) async {
   await dependencies.sessionBloc.close();
   await dependencies.themeCubit.close();
   await dependencies.localeCubit.close();
+}
+
+final class _RouterAuthenticationRemoteDataSource
+    implements AuthenticationRemoteDataSource {
+  int loginCount = 0;
+
+  @override
+  Future<AuthSessionDto> login(LoginRequestDto request) async {
+    loginCount += 1;
+    if (request.email.trim().toLowerCase() != _routerLoginEmail ||
+        request.password != _routerLoginPassword) {
+      throw StateError('Invalid credentials');
+    }
+    return const AuthSessionDto(
+      user: UserDto(
+        id: '42',
+        fullName: 'Test Learner',
+        email: _routerLoginEmail,
+      ),
+      tokenPair: TokenPairDto(
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+      ),
+    );
+  }
+
+  @override
+  Future<void> register(RegisterRequestDto request) {
+    throw UnimplementedError('register is not used by router tests.');
+  }
+
+  @override
+  Future<UserResponseDto> me() async {
+    return UserResponseDto(
+      id: 42,
+      email: _routerLoginEmail,
+      fullName: 'Test Learner',
+      role: 'LEARNER',
+      provider: 'LOCAL',
+      isActive: true,
+      createdAt: DateTime.utc(2026, 8, 19),
+      updatedAt: DateTime.utc(2026, 8, 19),
+    );
+  }
+
+  @override
+  Future<void> logout(String refreshToken) async {}
+
+  @override
+  Future<void> changePassword(ChangePasswordRequestDto request) {
+    throw UnimplementedError('changePassword is not used by router tests.');
+  }
 }
 
 Future<void> _registerPronunciationRouteFakes() async {
