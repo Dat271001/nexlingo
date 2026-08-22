@@ -54,6 +54,13 @@ abstract final class ExceptionMapper {
         cause: error,
       );
     }
+    if (statusCode == 400 || statusCode == 409 || statusCode == 422) {
+      return AppFailure(
+        code: AppErrorCode.validation,
+        message: 'The request could not be validated',
+        cause: error,
+      );
+    }
     if (statusCode == 401) {
       return AppFailure(
         code: AppErrorCode.unauthorized,
@@ -65,6 +72,13 @@ abstract final class ExceptionMapper {
       return AppFailure(
         code: AppErrorCode.unauthorized,
         message: 'You are not allowed to perform this action',
+        cause: error,
+      );
+    }
+    if (statusCode == 429) {
+      return AppFailure(
+        code: AppErrorCode.server,
+        message: 'The server could not complete the request',
         cause: error,
       );
     }

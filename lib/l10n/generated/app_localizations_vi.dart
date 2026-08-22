@@ -76,6 +76,10 @@ class AppLocalizationsVi extends AppLocalizations {
       'Tài khoản đã được tạo. Hãy đăng nhập để tiếp tục.';
 
   @override
+  String get registerFailed =>
+      'Đăng ký không thành công. Vui lòng kiểm tra thông tin và thử lại.';
+
+  @override
   String get showPassword => 'Hiện mật khẩu';
 
   @override

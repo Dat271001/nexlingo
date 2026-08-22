@@ -74,6 +74,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get registerSuccessMessage => 'Account created. Log in to continue.';
 
   @override
+  String get registerFailed =>
+      'Registration failed. Check your details and try again.';
+
+  @override
   String get showPassword => 'Show password';
 
   @override

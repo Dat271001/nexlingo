@@ -218,6 +218,12 @@ abstract class AppLocalizations {
   /// **'Account created. Log in to continue.'**
   String get registerSuccessMessage;
 
+  /// No description provided for @registerFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Registration failed. Check your details and try again.'**
+  String get registerFailed;
+
   /// No description provided for @showPassword.
   ///
   /// In en, this message translates to:

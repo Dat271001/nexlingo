@@ -20,6 +20,7 @@
   "registerHeaderSubtitle": "Xây dựng kỹ năng tiếng Anh từng bài một.",
   "registerFormDescription": "Tạo hồ sơ bảo mật và tiếp tục xác minh email.",
   "registerSuccessMessage": "Tài khoản đã được tạo. Hãy đăng nhập để tiếp tục.",
+  "registerFailed": "Đăng ký không thành công. Vui lòng kiểm tra thông tin và thử lại.",
   "showPassword": "Hiện mật khẩu",
   "hidePassword": "Ẩn mật khẩu",
   "dontHaveAccountPrompt": "Chưa có tài khoản?",

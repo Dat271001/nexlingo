@@ -167,9 +167,14 @@ final class _LoginFormState extends State<_LoginForm> {
             if (state.status == LoginStatus.failure)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.space3),
-                child: Text(
-                  l10n.loginFailed,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    l10n.loginFailed,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
                 ),
               ),
             const SizedBox(height: AppSpacing.space2),

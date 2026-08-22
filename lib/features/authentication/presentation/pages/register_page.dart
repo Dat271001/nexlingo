@@ -121,6 +121,16 @@ final class _RegisterPageState extends State<RegisterPage>
         final termsError = state.wasSubmitted && !_acceptedTerms
             ? l10n.termsRequired
             : null;
+        final hasLocalValidationErrors =
+            nameError != null ||
+            emailError != null ||
+            passwordError != null ||
+            confirmError != null ||
+            termsError != null;
+        final showRegisterFailure =
+            state.status == RegisterStatus.failure &&
+            state.failure != null &&
+            !hasLocalValidationErrors;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -227,6 +237,19 @@ final class _RegisterPageState extends State<RegisterPage>
                 child: Text(
                   termsError,
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+            if (showRegisterFailure)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.space2),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    l10n.registerFailed,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
                 ),
               ),
             const SizedBox(height: AppSpacing.space1),

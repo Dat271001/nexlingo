@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
+import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/core/localization/locale_cubit.dart';
 import 'package:nexlingo/core/localization/locale_storage.dart';
@@ -99,6 +101,42 @@ void main() {
           findsOneWidget,
         );
         expect(registrationSucceeded, isTrue);
+        expect(fixture.sessionBloc.state, isNot(isA<SessionAuthenticated>()));
+      },
+    );
+
+    testWidgets(
+      'backend registration failure stays on Register with generic copy',
+      (tester) async {
+        var registrationSucceeded = false;
+        final fixture = await _pumpRegisterPage(
+          tester,
+          repository: FakeAuthenticationRepository(
+            registerResult: const Result<void>.failure(
+              AppFailure(
+                code: AppErrorCode.validation,
+                message: 'Email already exists',
+              ),
+            ),
+          ),
+          onRegistrationSucceeded: () => registrationSucceeded = true,
+        );
+
+        await _enterValidRegisterFields(tester);
+        await tester.ensureVisible(find.byType(CheckboxListTile));
+        await tester.tap(find.byType(CheckboxListTile));
+        await tester.ensureVisible(find.text('Create account'));
+        await tester.tap(find.text('Create account'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(fixture.repository.registerCallCount, 1);
+        expect(
+          find.text('Registration failed. Check your details and try again.'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Email already exists'), findsNothing);
+        expect(registrationSucceeded, isFalse);
         expect(fixture.sessionBloc.state, isNot(isA<SessionAuthenticated>()));
       },
     );
