@@ -58,8 +58,17 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
 
   @override
   Future<Result<void>> logout() {
-    // Final remote logout/session behavior is owned by Task 9.
-    return _mapAuthCall(_tokenManager.clear);
+    return _mapAuthCall(() async {
+      final refreshToken = _tokenManager.refreshToken;
+      if (refreshToken != null && refreshToken.isNotEmpty) {
+        try {
+          await _remoteDataSource.logout(refreshToken);
+        } catch (_) {
+          // Remote logout is best-effort; local revocation owns the user outcome.
+        }
+      }
+      await _tokenManager.clear();
+    });
   }
 
   @override

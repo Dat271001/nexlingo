@@ -261,6 +261,97 @@ void main() {
       expect(result.dataOrNull, isNull);
       expect(tokenManager.currentTokenPair, isNull);
     });
+
+    test(
+      'logout sends current refresh token before clearing local tokens',
+      () async {
+        final storage = FakeTokenStorage();
+        final tokenManager = TokenManager(storage);
+        await tokenManager.writeTokenPair(
+          const TokenPair(
+            accessToken: 'access-token',
+            refreshToken: 'refresh-token',
+          ),
+        );
+        final remoteDataSource = _FakeAuthenticationRemoteDataSource();
+        final repository = AuthenticationRepositoryImpl(
+          remoteDataSource: remoteDataSource,
+          tokenManager: tokenManager,
+        );
+
+        final result = await repository.logout();
+
+        expect(result.isSuccess, isTrue);
+        expect(remoteDataSource.logoutCallCount, 1);
+        expect(remoteDataSource.logoutRefreshToken, 'refresh-token');
+        expect(storage.clearCount, 1);
+        expect(tokenManager.currentTokenPair, isNull);
+        expect(storage.tokenPair, isNull);
+      },
+    );
+
+    test('logout skips remote logout when no refresh token exists', () async {
+      final storage = FakeTokenStorage();
+      final remoteDataSource = _FakeAuthenticationRemoteDataSource();
+      final repository = AuthenticationRepositoryImpl(
+        remoteDataSource: remoteDataSource,
+        tokenManager: TokenManager(storage),
+      );
+
+      final result = await repository.logout();
+
+      expect(result.isSuccess, isTrue);
+      expect(remoteDataSource.logoutCallCount, 0);
+      expect(storage.clearCount, 1);
+    });
+
+    test('logout ignores remote failure when local clear succeeds', () async {
+      final storage = FakeTokenStorage();
+      final tokenManager = TokenManager(storage);
+      await tokenManager.writeTokenPair(
+        const TokenPair(
+          accessToken: 'access-token',
+          refreshToken: 'refresh-token',
+        ),
+      );
+      final remoteDataSource = _FakeAuthenticationRemoteDataSource()
+        ..logoutError = StateError('backend unavailable');
+      final repository = AuthenticationRepositoryImpl(
+        remoteDataSource: remoteDataSource,
+        tokenManager: tokenManager,
+      );
+
+      final result = await repository.logout();
+
+      expect(result.isSuccess, isTrue);
+      expect(remoteDataSource.logoutCallCount, 1);
+      expect(storage.clearCount, 1);
+      expect(tokenManager.currentTokenPair, isNull);
+    });
+
+    test('logout reports local clear failure after revoking memory', () async {
+      final storage = FakeTokenStorage();
+      final tokenManager = TokenManager(storage);
+      await tokenManager.writeTokenPair(
+        const TokenPair(
+          accessToken: 'access-token',
+          refreshToken: 'refresh-token',
+        ),
+      );
+      storage.clearFailure = StateError('secure storage failed');
+      final remoteDataSource = _FakeAuthenticationRemoteDataSource();
+      final repository = AuthenticationRepositoryImpl(
+        remoteDataSource: remoteDataSource,
+        tokenManager: tokenManager,
+      );
+
+      final result = await repository.logout();
+
+      expect(result.isFailure, isTrue);
+      expect(remoteDataSource.logoutCallCount, 1);
+      expect(storage.clearCount, 1);
+      expect(tokenManager.currentTokenPair, isNull);
+    });
   });
 }
 
@@ -272,6 +363,9 @@ final class _FakeAuthenticationRemoteDataSource
   Completer<UserResponseDto>? meCompleter;
   Future<void> Function()? beforeMeReturns;
   int meCallCount = 0;
+  int logoutCallCount = 0;
+  String? logoutRefreshToken;
+  Object? logoutError;
 
   @override
   Future<void> changePassword(ChangePasswordRequestDto request) async {
@@ -312,7 +406,14 @@ final class _FakeAuthenticationRemoteDataSource
   }
 
   @override
-  Future<void> logout(String refreshToken) async {}
+  Future<void> logout(String refreshToken) async {
+    logoutCallCount += 1;
+    logoutRefreshToken = refreshToken;
+    final error = logoutError;
+    if (error != null) {
+      throw error;
+    }
+  }
 
   @override
   Future<void> register(RegisterRequestDto request) async {
