@@ -242,6 +242,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsTitle => 'Settings';
 
   @override
+  String get changePasswordAction => 'Change password';
+
+  @override
+  String get changePasswordTitle => 'Change password';
+
+  @override
+  String get changePasswordDescription =>
+      'Update your password for this account.';
+
+  @override
+  String get currentPasswordLabel => 'Current password';
+
+  @override
+  String get newPasswordLabel => 'New password';
+
+  @override
+  String get confirmNewPasswordLabel => 'Confirm new password';
+
+  @override
+  String get changePasswordButton => 'Update password';
+
+  @override
+  String get changePasswordSuccessMessage => 'Password updated.';
+
+  @override
+  String get changePasswordFailed =>
+      'Could not update your password. Check your details and try again.';
+
+  @override
   String get logoutButton => 'Log out';
 
   @override

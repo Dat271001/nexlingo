@@ -1,5 +1,6 @@
 import 'package:nexlingo/core/localization/locale_cubit.dart';
 import 'package:nexlingo/core/theme/theme_cubit.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/change_password_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/register_use_case.dart';
@@ -13,6 +14,7 @@ final class AppDependencies {
     required this.localeCubit,
     required this.loginUseCase,
     required this.registerUseCase,
+    required this.changePasswordUseCase,
     required this.logoutUseCase,
     required this.restoreSessionUseCase,
   });
@@ -22,6 +24,7 @@ final class AppDependencies {
   final LocaleCubit localeCubit;
   final LoginUseCase loginUseCase;
   final RegisterUseCase registerUseCase;
+  final ChangePasswordUseCase changePasswordUseCase;
   final LogoutUseCase logoutUseCase;
   final RestoreSessionUseCase restoreSessionUseCase;
 }

@@ -7,9 +7,11 @@ import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/features/authentication/presentation/bloc/change_password/change_password_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/login/login_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/register/register_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
+import 'package:nexlingo/features/authentication/presentation/pages/change_password_page.dart';
 import 'package:nexlingo/features/authentication/presentation/pages/login_page.dart';
 import 'package:nexlingo/features/authentication/presentation/pages/register_page.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
@@ -51,6 +53,7 @@ abstract final class AppRoutes {
       '/practice/pronunciation/$exerciseId';
   static const String profile = '/profile';
   static const String settings = '/settings';
+  static const String changePassword = '/settings/change-password';
 }
 
 GoRouter createAppRouter(AppDependencies dependencies) {
@@ -188,8 +191,21 @@ GoRouter createAppRouter(AppDependencies dependencies) {
             routes: <RouteBase>[
               GoRoute(
                 path: AppRoutes.settings,
-                builder: (context, state) =>
-                    SettingsPage(logoutUseCase: dependencies.logoutUseCase),
+                builder: (context, state) => SettingsPage(
+                  logoutUseCase: dependencies.logoutUseCase,
+                  onChangePasswordPressed: () =>
+                      context.push<bool>(AppRoutes.changePassword),
+                ),
+                routes: <RouteBase>[
+                  GoRoute(
+                    path: 'change-password',
+                    builder: (context, state) => ChangePasswordPage(
+                      changePasswordBloc: ChangePasswordBloc(
+                        changePassword: dependencies.changePasswordUseCase,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

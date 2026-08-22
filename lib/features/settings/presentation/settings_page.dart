@@ -11,9 +11,14 @@ import 'package:nexlingo/features/authentication/presentation/bloc/session/sessi
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 
 final class SettingsPage extends StatelessWidget {
-  const SettingsPage({required this.logoutUseCase, super.key});
+  const SettingsPage({
+    required this.logoutUseCase,
+    this.onChangePasswordPressed,
+    super.key,
+  });
 
   final LogoutUseCase logoutUseCase;
+  final Future<bool?> Function()? onChangePasswordPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -76,6 +81,22 @@ final class SettingsPage extends StatelessWidget {
                   context.read<LocaleCubit>().setLocale(Locale(value));
                 },
               );
+            },
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          ListTile(
+            key: const Key('settingsChangePasswordAction'),
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.password_outlined),
+            title: Text(l10n.changePasswordAction),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () async {
+              final changed = await onChangePasswordPressed?.call();
+              if (changed == true && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(l10n.changePasswordSuccessMessage)),
+                );
+              }
             },
           ),
           const SizedBox(height: AppSpacing.xl),

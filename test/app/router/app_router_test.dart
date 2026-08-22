@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/app_dependencies.dart';
 import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/app/router/app_router.dart';
@@ -20,6 +21,8 @@ import 'package:nexlingo/features/authentication/data/data_sources/authenticatio
 import 'package:nexlingo/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/dto/authentication_dtos.dart';
 import 'package:nexlingo/features/authentication/data/repositories/authentication_repository_impl.dart';
+import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/change_password_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/register_use_case.dart';
@@ -40,6 +43,7 @@ import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../helpers/fakes/fake_authentication_repository.dart';
 import '../../helpers/fakes/fake_onboarding_repository.dart';
 import '../../helpers/fakes/fake_token_storage.dart';
 
@@ -75,6 +79,7 @@ void main() {
       localeCubit: localeCubit,
       loginUseCase: LoginUseCase(repository),
       registerUseCase: RegisterUseCase(repository),
+      changePasswordUseCase: ChangePasswordUseCase(repository),
       logoutUseCase: LogoutUseCase(repository),
       restoreSessionUseCase: RestoreSessionUseCase(repository),
     );
@@ -211,6 +216,27 @@ void main() {
     addTearDown(router.dispose);
 
     await tester.pumpWidget(
+      _RouterTestApp(dependencies: dependencies, router: router),
+    );
+    dependencies.sessionBloc.add(const SessionRestorationRequested());
+    await tester.pumpAndSettle();
+
+    router.go('/verify-otp?challengeId=challenge-1');
+    await tester.pumpAndSettle();
+
+    expect(router.routeInformationProvider.value.uri.path, AppRoutes.login);
+    expect(find.text('Verify your email'), findsNothing);
+  });
+
+  testWidgets('unauthenticated Change Password access redirects to Login', (
+    tester,
+  ) async {
+    final dependencies = await _createDependencies();
+    addTearDown(() => _closeDependencies(dependencies));
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
       BlocProvider<SessionBloc>.value(
         value: dependencies.sessionBloc,
         child: MaterialApp.router(
@@ -224,12 +250,90 @@ void main() {
     dependencies.sessionBloc.add(const SessionRestorationRequested());
     await tester.pumpAndSettle();
 
-    router.go('/verify-otp?challengeId=challenge-1');
+    router.go(AppRoutes.changePassword);
     await tester.pumpAndSettle();
 
     expect(router.routeInformationProvider.value.uri.path, AppRoutes.login);
-    expect(find.text('Verify your email'), findsNothing);
+    expect(find.text('Change password'), findsNothing);
   });
+
+  testWidgets('Settings action opens Change Password route', (tester) async {
+    final dependencies = await _createDependencies();
+    addTearDown(() => _closeDependencies(dependencies));
+    dependencies.sessionBloc.add(
+      const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+    );
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      _RouterTestApp(dependencies: dependencies, router: router),
+    );
+    router.go(AppRoutes.settings);
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(
+      find.byKey(const Key('settingsChangePasswordAction')),
+    );
+    await tester.tap(find.byKey(const Key('settingsChangePasswordAction')));
+    await tester.pumpAndSettle();
+
+    expect(router.canPop(), isTrue);
+    expect(find.text('Change password'), findsWidgets);
+    expect(find.byKey(const Key('changePasswordSubmitButton')), findsOneWidget);
+    router.pop();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets(
+    'successful Change Password returns to Settings without changing session',
+    (tester) async {
+      final repository = FakeAuthenticationRepository(
+        changePasswordResult: const Result<void>.success(null),
+      );
+      final dependencies = await _createDependencies(repository: repository);
+      addTearDown(() => _closeDependencies(dependencies));
+      dependencies.sessionBloc.add(
+        const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+      );
+      final router = createAppRouter(dependencies);
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        _RouterTestApp(dependencies: dependencies, router: router),
+      );
+      router.go(AppRoutes.settings);
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(
+        find.byKey(const Key('settingsChangePasswordAction')),
+      );
+      await tester.tap(find.byKey(const Key('settingsChangePasswordAction')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('changePasswordCurrentPasswordField')),
+        'Current1!',
+      );
+      await tester.enterText(
+        find.byKey(const Key('changePasswordNewPasswordField')),
+        'Password1!',
+      );
+      await tester.enterText(
+        find.byKey(const Key('changePasswordConfirmPasswordField')),
+        'Password1!',
+      );
+      await tester.tap(find.byKey(const Key('changePasswordSubmitButton')));
+      await tester.pumpAndSettle();
+
+      expect(repository.changePasswordCallCount, 1);
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        AppRoutes.settings,
+      );
+      expect(find.text('Password updated.'), findsOneWidget);
+      expect(dependencies.sessionBloc.state, isA<SessionAuthenticated>());
+    },
+  );
 
   testWidgets(
     'mobile AppShell uses a center circular practice tab without selected pill',
@@ -580,18 +684,24 @@ double _focusTraversalOrderFor(WidgetTester tester, Key key) {
 }
 
 final class _RouterTestApp extends StatelessWidget {
-  const _RouterTestApp({required this.dependencies});
+  const _RouterTestApp({required this.dependencies, this.router});
 
   final AppDependencies dependencies;
+  final GoRouter? router;
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider<SessionBloc>.value(
-      value: dependencies.sessionBloc,
+    return MultiBlocProvider(
+      providers: <BlocProvider<dynamic>>[
+        BlocProvider<SessionBloc>.value(value: dependencies.sessionBloc),
+        BlocProvider<ThemeCubit>.value(value: dependencies.themeCubit),
+        BlocProvider<LocaleCubit>.value(value: dependencies.localeCubit),
+      ],
       child: MaterialApp.router(
         title: 'Nexlingo',
-        routerConfig: createAppRouter(dependencies),
+        routerConfig: router ?? createAppRouter(dependencies),
         locale: dependencies.localeCubit.state.locale,
+        theme: AppTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
       ),
@@ -599,18 +709,22 @@ final class _RouterTestApp extends StatelessWidget {
   }
 }
 
-Future<AppDependencies> _createDependencies({Locale? locale}) async {
+Future<AppDependencies> _createDependencies({
+  Locale? locale,
+  AuthenticationRepository? repository,
+}) async {
   SharedPreferences.setMockInitialValues(<String, Object>{});
   final preferences = await SharedPreferences.getInstance();
-  final repository = AuthenticationRepositoryImpl.demo(FakeTokenStorage());
+  final authRepository =
+      repository ?? AuthenticationRepositoryImpl.demo(FakeTokenStorage());
   final themeCubit = ThemeCubit(ThemeModeStorage(preferences));
   final localeCubit = LocaleCubit(LocaleStorage(preferences));
   if (locale != null) {
     await localeCubit.setLocale(locale);
   }
   final sessionBloc = SessionBloc(
-    restoreSession: RestoreSessionUseCase(repository),
-    logout: LogoutUseCase(repository),
+    restoreSession: RestoreSessionUseCase(authRepository),
+    logout: LogoutUseCase(authRepository),
     onboardingRepository: FakeOnboardingRepository(),
     sessionExpirationNotifier: SessionExpirationNotifier(),
   );
@@ -618,10 +732,11 @@ Future<AppDependencies> _createDependencies({Locale? locale}) async {
     sessionBloc: sessionBloc,
     themeCubit: themeCubit,
     localeCubit: localeCubit,
-    loginUseCase: LoginUseCase(repository),
-    registerUseCase: RegisterUseCase(repository),
-    logoutUseCase: LogoutUseCase(repository),
-    restoreSessionUseCase: RestoreSessionUseCase(repository),
+    loginUseCase: LoginUseCase(authRepository),
+    registerUseCase: RegisterUseCase(authRepository),
+    changePasswordUseCase: ChangePasswordUseCase(authRepository),
+    logoutUseCase: LogoutUseCase(authRepository),
+    restoreSessionUseCase: RestoreSessionUseCase(authRepository),
   );
 }
 

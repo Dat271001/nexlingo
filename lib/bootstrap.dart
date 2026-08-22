@@ -16,6 +16,7 @@ import 'package:nexlingo/core/logging/app_logger.dart';
 import 'package:nexlingo/core/theme/theme_cubit.dart';
 import 'package:nexlingo/core/theme/theme_mode_storage.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/change_password_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/register_use_case.dart';
@@ -74,6 +75,7 @@ Future<void> bootstrap(AppConfig config) async {
         localeCubit: localeCubit,
         loginUseCase: LoginUseCase(repository),
         registerUseCase: RegisterUseCase(repository),
+        changePasswordUseCase: ChangePasswordUseCase(repository),
         logoutUseCase: logout,
         restoreSessionUseCase: restoreSession,
       );

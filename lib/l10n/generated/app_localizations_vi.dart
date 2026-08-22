@@ -243,6 +243,35 @@ class AppLocalizationsVi extends AppLocalizations {
   String get settingsTitle => 'Cài đặt';
 
   @override
+  String get changePasswordAction => 'Đổi mật khẩu';
+
+  @override
+  String get changePasswordTitle => 'Đổi mật khẩu';
+
+  @override
+  String get changePasswordDescription =>
+      'Cập nhật mật khẩu cho tài khoản này.';
+
+  @override
+  String get currentPasswordLabel => 'Mật khẩu hiện tại';
+
+  @override
+  String get newPasswordLabel => 'Mật khẩu mới';
+
+  @override
+  String get confirmNewPasswordLabel => 'Xác nhận mật khẩu mới';
+
+  @override
+  String get changePasswordButton => 'Cập nhật mật khẩu';
+
+  @override
+  String get changePasswordSuccessMessage => 'Đã cập nhật mật khẩu.';
+
+  @override
+  String get changePasswordFailed =>
+      'Không thể cập nhật mật khẩu. Vui lòng kiểm tra thông tin và thử lại.';
+
+  @override
   String get logoutButton => 'Đăng xuất';
 
   @override
