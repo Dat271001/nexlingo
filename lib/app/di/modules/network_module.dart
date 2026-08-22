@@ -1,12 +1,26 @@
 import 'package:dio/dio.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:injectable/injectable.dart' hide Environment;
 import 'package:nexlingo/app/app_config.dart';
+import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
+import 'package:nexlingo/core/auth/token_manager.dart';
+import 'package:nexlingo/core/auth/token_refresh_coordinator.dart';
 import 'package:nexlingo/core/config/environment.dart';
 import 'package:nexlingo/core/logging/app_logger.dart';
+import 'package:nexlingo/core/network/backend_dio_qualifiers.dart';
 import 'package:nexlingo/core/network/dio_factory.dart';
+import 'package:nexlingo/core/network/interceptors/auth_interceptor.dart';
 import 'package:nexlingo/core/network/interceptors/request_id_interceptor.dart';
 import 'package:nexlingo/core/network/interceptors/safe_logging_interceptor.dart';
+import 'package:nexlingo/core/network/interceptors/token_refresh_interceptor.dart';
 import 'package:nexlingo/core/network/network_config.dart';
+import 'package:nexlingo/core/storage/secure_storage_service.dart';
+import 'package:nexlingo/features/authentication/data/api/authentication_api.dart';
+import 'package:nexlingo/features/authentication/data/data_sources/api_authentication_remote_data_source.dart';
+import 'package:nexlingo/features/authentication/data/data_sources/authentication_remote_data_source.dart';
+import 'package:nexlingo/features/authentication/data/data_sources/backend_refresh_token_operation.dart';
+import 'package:nexlingo/features/authentication/data/repositories/authentication_repository_impl.dart';
+import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
 
 @module
 abstract class NetworkModule {
@@ -33,7 +47,13 @@ abstract class NetworkModule {
   }
 
   @lazySingleton
-  Dio dio(
+  TokenManager tokenManager(FlutterSecureStorage storage) {
+    return TokenManager(SecureTokenStorage(storage));
+  }
+
+  @lazySingleton
+  @Named(BackendDioQualifiers.publicBackendDio)
+  Dio publicBackendDio(
     DioFactory factory,
     NetworkConfig config,
     RequestIdInterceptor requestIdInterceptor,
@@ -44,5 +64,97 @@ abstract class NetworkModule {
         requestIdInterceptor,
         safeLoggingInterceptor,
       ]);
+  }
+
+  @lazySingleton
+  @Named(BackendDioQualifiers.authenticatedBackendDio)
+  Dio authenticatedBackendDio(
+    DioFactory factory,
+    NetworkConfig config,
+    RequestIdInterceptor requestIdInterceptor,
+    SafeLoggingInterceptor safeLoggingInterceptor,
+    TokenManager tokenManager,
+    TokenRefreshCoordinator refreshCoordinator,
+  ) {
+    final dio = factory.create(config)
+      ..interceptors.addAll(<Interceptor>[
+        requestIdInterceptor,
+        safeLoggingInterceptor,
+        AuthInterceptor(tokenManager),
+      ]);
+    dio.interceptors.add(
+      TokenRefreshInterceptor(
+        dio: dio,
+        tokenManager: tokenManager,
+        refreshCoordinator: refreshCoordinator,
+      ),
+    );
+    return dio;
+  }
+
+  @lazySingleton
+  Dio dio(@Named(BackendDioQualifiers.authenticatedBackendDio) Dio dio) {
+    return dio;
+  }
+
+  @lazySingleton
+  @Named(BackendDioQualifiers.publicAuthenticationApi)
+  AuthenticationApi publicAuthenticationApi(
+    @Named(BackendDioQualifiers.publicBackendDio) Dio dio,
+  ) {
+    return AuthenticationApi(dio);
+  }
+
+  @lazySingleton
+  @Named(BackendDioQualifiers.authenticatedAuthenticationApi)
+  AuthenticationApi authenticatedAuthenticationApi(
+    @Named(BackendDioQualifiers.authenticatedBackendDio) Dio dio,
+  ) {
+    return AuthenticationApi(dio);
+  }
+
+  @lazySingleton
+  BackendRefreshTokenOperation backendRefreshTokenOperation(
+    @Named(BackendDioQualifiers.publicAuthenticationApi)
+    AuthenticationApi publicAuthenticationApi,
+  ) {
+    return BackendRefreshTokenOperation(publicAuthenticationApi);
+  }
+
+  @lazySingleton
+  TokenRefreshCoordinator tokenRefreshCoordinator(
+    TokenManager tokenManager,
+    SessionExpirationNotifier sessionExpirationNotifier,
+    BackendRefreshTokenOperation refreshTokenOperation,
+  ) {
+    return TokenRefreshCoordinator(
+      tokenManager: tokenManager,
+      sessionExpirationNotifier: sessionExpirationNotifier,
+      refresh: refreshTokenOperation.call,
+    );
+  }
+
+  @lazySingleton
+  AuthenticationRemoteDataSource authenticationRemoteDataSource(
+    @Named(BackendDioQualifiers.publicAuthenticationApi)
+    AuthenticationApi publicAuthenticationApi,
+    @Named(BackendDioQualifiers.authenticatedAuthenticationApi)
+    AuthenticationApi authenticatedAuthenticationApi,
+  ) {
+    return ApiAuthenticationRemoteDataSource(
+      publicApi: publicAuthenticationApi,
+      authenticatedApi: authenticatedAuthenticationApi,
+    );
+  }
+
+  @lazySingleton
+  AuthenticationRepository authenticationRepository(
+    AuthenticationRemoteDataSource remoteDataSource,
+    TokenManager tokenManager,
+  ) {
+    return AuthenticationRepositoryImpl(
+      remoteDataSource: remoteDataSource,
+      tokenManager: tokenManager,
+    );
   }
 }

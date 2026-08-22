@@ -4,22 +4,18 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:nexlingo/app/app.dart';
 import 'package:nexlingo/app/app_config.dart';
 import 'package:nexlingo/app/app_dependencies.dart';
 import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
-import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/localization/locale_cubit.dart';
 import 'package:nexlingo/core/localization/locale_storage.dart';
 import 'package:nexlingo/core/logging/app_bloc_observer.dart';
 import 'package:nexlingo/core/logging/app_logger.dart';
-import 'package:nexlingo/core/storage/secure_storage_service.dart';
 import 'package:nexlingo/core/theme/theme_cubit.dart';
 import 'package:nexlingo/core/theme/theme_mode_storage.dart';
-import 'package:nexlingo/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart';
-import 'package:nexlingo/features/authentication/data/repositories/authentication_repository_impl.dart';
+import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/register_use_case.dart';
@@ -56,17 +52,11 @@ Future<void> bootstrap(AppConfig config) async {
       };
 
       final preferences = await SharedPreferences.getInstance();
-      const secureStorage = FlutterSecureStorage();
-      const tokenStorage = SecureTokenStorage(secureStorage);
-      final tokenManager = TokenManager(tokenStorage);
       final onboardingRepository = OnboardingRepositoryImpl(
         SharedPreferencesOnboardingLocalDataSource(preferences),
       );
-      final remoteDataSource = DemoAuthenticationRemoteDataSource();
-      final repository = AuthenticationRepositoryImpl(
-        remoteDataSource: remoteDataSource,
-        tokenManager: tokenManager,
-      );
+      final repository = getIt<AuthenticationRepository>();
+      final sessionExpirationNotifier = getIt<SessionExpirationNotifier>();
 
       final restoreSession = RestoreSessionUseCase(repository);
       final logout = LogoutUseCase(repository);
@@ -78,7 +68,7 @@ Future<void> bootstrap(AppConfig config) async {
         restoreSession: restoreSession,
         logout: logout,
         onboardingRepository: onboardingRepository,
-        sessionExpirationNotifier: SessionExpirationNotifier(),
+        sessionExpirationNotifier: sessionExpirationNotifier,
       );
       final dependencies = AppDependencies(
         sessionBloc: sessionBloc,

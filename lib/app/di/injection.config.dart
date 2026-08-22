@@ -20,6 +20,8 @@ import 'package:nexlingo/app/di/modules/pronunciation_module.dart' as _i0;
 import 'package:nexlingo/app/di/modules/service_module.dart' as _i279;
 import 'package:nexlingo/app/di/modules/storage_module.dart' as _i862;
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart' as _i843;
+import 'package:nexlingo/core/auth/token_manager.dart' as _i920;
+import 'package:nexlingo/core/auth/token_refresh_coordinator.dart' as _i590;
 import 'package:nexlingo/core/logging/app_logger.dart' as _i989;
 import 'package:nexlingo/core/network/dio_factory.dart' as _i987;
 import 'package:nexlingo/core/network/interceptors/request_id_interceptor.dart'
@@ -28,6 +30,14 @@ import 'package:nexlingo/core/network/interceptors/safe_logging_interceptor.dart
     as _i414;
 import 'package:nexlingo/core/network/network_config.dart' as _i301;
 import 'package:nexlingo/core/storage/client_id_store.dart' as _i646;
+import 'package:nexlingo/features/authentication/data/api/authentication_api.dart'
+    as _i753;
+import 'package:nexlingo/features/authentication/data/data_sources/authentication_remote_data_source.dart'
+    as _i276;
+import 'package:nexlingo/features/authentication/data/data_sources/backend_refresh_token_operation.dart'
+    as _i559;
+import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart'
+    as _i820;
 import 'package:nexlingo/features/pronunciation/data/api/pronunciation_assessment_api.dart'
     as _i633;
 import 'package:nexlingo/features/pronunciation/data/data_sources/exercise_local_data_source.dart'
@@ -86,13 +96,10 @@ extension GetItInjectableX on _i174.GetIt {
   }) {
     final gh = _i526.GetItHelper(this, environment, environmentFilter);
     final networkModule = _$NetworkModule();
-    final serviceModule = _$ServiceModule();
     final storageModule = _$StorageModule();
     final pronunciationModule = _$PronunciationModule();
+    final serviceModule = _$ServiceModule();
     gh.factory<_i987.DioFactory>(() => networkModule.dioFactory);
-    gh.factory<_i843.SessionExpirationNotifier>(
-      () => serviceModule.sessionExpirationNotifier,
-    );
     gh.factory<_i558.FlutterSecureStorage>(() => storageModule.secureStorage);
     gh.lazySingleton<_i275.RequestIdInterceptor>(
       () => networkModule.requestIdInterceptor,
@@ -101,11 +108,17 @@ extension GetItInjectableX on _i174.GetIt {
       () => pronunciationModule.audioRecorder,
     );
     gh.lazySingleton<_i501.AudioPlayer>(() => pronunciationModule.audioPlayer);
+    gh.lazySingleton<_i843.SessionExpirationNotifier>(
+      () => serviceModule.sessionExpirationNotifier,
+    );
     gh.lazySingleton<_i560.DialoguePartnerSpeechService>(
       () => const _i560.TextOnlyDialoguePartnerSpeechService(),
     );
     gh.lazySingleton<_i816.MicrophonePermissionGateway>(
       () => _i816.PermissionHandlerMicrophonePermissionGateway(),
+    );
+    gh.lazySingleton<_i920.TokenManager>(
+      () => networkModule.tokenManager(gh<_i558.FlutterSecureStorage>()),
     );
     gh.lazySingleton<_i646.ClientIdStore>(
       () => storageModule.clientIdStore(gh<_i558.FlutterSecureStorage>()),
@@ -139,15 +152,70 @@ extension GetItInjectableX on _i174.GetIt {
       () => networkModule.safeLoggingInterceptor(gh<_i989.AppLogger>()),
     );
     gh.lazySingleton<_i361.Dio>(
-      () => networkModule.dio(
+      () => networkModule.publicBackendDio(
         gh<_i987.DioFactory>(),
         gh<_i301.NetworkConfig>(),
         gh<_i275.RequestIdInterceptor>(),
         gh<_i414.SafeLoggingInterceptor>(),
       ),
+      instanceName: 'PublicBackendDio',
+    );
+    gh.lazySingleton<_i753.AuthenticationApi>(
+      () => networkModule.publicAuthenticationApi(
+        gh<_i361.Dio>(instanceName: 'PublicBackendDio'),
+      ),
+      instanceName: 'PublicAuthenticationApi',
+    );
+    gh.lazySingleton<_i559.BackendRefreshTokenOperation>(
+      () => networkModule.backendRefreshTokenOperation(
+        gh<_i753.AuthenticationApi>(instanceName: 'PublicAuthenticationApi'),
+      ),
+    );
+    gh.lazySingleton<_i590.TokenRefreshCoordinator>(
+      () => networkModule.tokenRefreshCoordinator(
+        gh<_i920.TokenManager>(),
+        gh<_i843.SessionExpirationNotifier>(),
+        gh<_i559.BackendRefreshTokenOperation>(),
+      ),
+    );
+    gh.lazySingleton<_i361.Dio>(
+      () => networkModule.authenticatedBackendDio(
+        gh<_i987.DioFactory>(),
+        gh<_i301.NetworkConfig>(),
+        gh<_i275.RequestIdInterceptor>(),
+        gh<_i414.SafeLoggingInterceptor>(),
+        gh<_i920.TokenManager>(),
+        gh<_i590.TokenRefreshCoordinator>(),
+      ),
+      instanceName: 'AuthenticatedBackendDio',
+    );
+    gh.lazySingleton<_i753.AuthenticationApi>(
+      () => networkModule.authenticatedAuthenticationApi(
+        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
+      ),
+      instanceName: 'AuthenticatedAuthenticationApi',
+    );
+    gh.lazySingleton<_i276.AuthenticationRemoteDataSource>(
+      () => networkModule.authenticationRemoteDataSource(
+        gh<_i753.AuthenticationApi>(instanceName: 'PublicAuthenticationApi'),
+        gh<_i753.AuthenticationApi>(
+          instanceName: 'AuthenticatedAuthenticationApi',
+        ),
+      ),
+    );
+    gh.lazySingleton<_i361.Dio>(
+      () => networkModule.dio(
+        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
+      ),
     );
     gh.lazySingleton<_i633.PronunciationAssessmentApi>(
       () => _i633.PronunciationAssessmentApi(gh<_i361.Dio>()),
+    );
+    gh.lazySingleton<_i820.AuthenticationRepository>(
+      () => networkModule.authenticationRepository(
+        gh<_i276.AuthenticationRemoteDataSource>(),
+        gh<_i920.TokenManager>(),
+      ),
     );
     gh.lazySingleton<_i76.PronunciationAttemptRepository>(
       () => _i572.PronunciationAttemptRepositoryImpl(
@@ -214,8 +282,8 @@ extension GetItInjectableX on _i174.GetIt {
 
 class _$NetworkModule extends _i997.NetworkModule {}
 
-class _$ServiceModule extends _i279.ServiceModule {}
-
 class _$StorageModule extends _i862.StorageModule {}
 
 class _$PronunciationModule extends _i0.PronunciationModule {}
+
+class _$ServiceModule extends _i279.ServiceModule {}

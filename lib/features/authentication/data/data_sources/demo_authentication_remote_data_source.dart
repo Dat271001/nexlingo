@@ -19,7 +19,7 @@ final class DemoAuthenticationException implements Exception {
   String toString() => 'DemoAuthenticationException: $message';
 }
 
-// TRANSITIONAL ONLY: supports legacy/bootstrap references until Task 7.
+// Test/development fixture only. Production bootstrap uses the backend API.
 final class DemoAuthenticationRemoteDataSource
     implements AuthenticationRemoteDataSource {
   DemoAuthenticationRemoteDataSource();
