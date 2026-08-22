@@ -209,7 +209,7 @@ abstract class AppLocalizations {
   /// No description provided for @registerFormDescription.
   ///
   /// In en, this message translates to:
-  /// **'Create your secure profile and continue to email verification.'**
+  /// **'Create your account, then log in to continue.'**
   String get registerFormDescription;
 
   /// No description provided for @registerSuccessMessage.

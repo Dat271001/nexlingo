@@ -18,7 +18,7 @@
   "loginFormDescription": "Continue your English learning path.",
   "registerHeaderTitle": "Start learning today",
   "registerHeaderSubtitle": "Build your English skills one lesson at a time.",
-  "registerFormDescription": "Create your secure profile and continue to email verification.",
+  "registerFormDescription": "Create your account, then log in to continue.",
   "registerSuccessMessage": "Account created. Log in to continue.",
   "registerFailed": "Registration failed. Check your details and try again.",
   "showPassword": "Show password",

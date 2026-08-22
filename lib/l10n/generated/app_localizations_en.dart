@@ -68,7 +68,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get registerFormDescription =>
-      'Create your secure profile and continue to email verification.';
+      'Create your account, then log in to continue.';
 
   @override
   String get registerSuccessMessage => 'Account created. Log in to continue.';

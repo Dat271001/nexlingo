@@ -32,6 +32,11 @@ void main() {
 
       expect(find.text('Start learning today'), findsOneWidget);
       expect(find.text('Create your account'), findsOneWidget);
+      expect(
+        find.text('Create your account, then log in to continue.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('email verification'), findsNothing);
       expect(find.text('Full name'), findsOneWidget);
       expect(find.text('Email'), findsOneWidget);
       expect(find.text('Password'), findsOneWidget);

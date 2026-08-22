@@ -69,7 +69,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get registerFormDescription =>
-      'Tạo hồ sơ bảo mật và tiếp tục xác minh email.';
+      'Tạo tài khoản, sau đó đăng nhập để tiếp tục.';
 
   @override
   String get registerSuccessMessage =>
