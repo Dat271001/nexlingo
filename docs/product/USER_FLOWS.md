@@ -23,9 +23,18 @@ Business decisions future agents must not invent. Unknown behavior must be recor
 Evidence: `lib/app/router/app_router.dart`, `lib/features/authentication/`, `lib/features/onboarding/`, `README.md`, `test/app/router/app_router_test.dart`, session/auth tests.
 
 Flow:
-App launch -> splash/session restoration -> onboarding when required -> auth route when unauthenticated -> Login local validation -> LoginBloc/LoginUseCase submission -> authentication success -> authenticated session -> router/session redirect to authenticated shell -> logout returns to auth flow.
+App launch -> splash/session restoration -> onboarding when required -> auth route when unauthenticated -> Login local validation -> `LoginBloc` / `LoginUseCase` submission through the real backend auth repository -> authentication success -> authenticated session -> router/session redirect to authenticated shell -> logout returns to auth flow.
 
-Applicable alternatives: session restoring, onboarding completion in progress, session expired, unknown route, local Login validation failure, Login loading/submission, Login authentication failure, stale Login authentication failure cleared by credential edit.
+Register flow:
+Unauthenticated Register -> local validation -> `RegisterBloc` / `RegisterUseCase` submission -> Register success -> localized feedback -> Login. Register success does not authenticate the session and does not navigate to OTP.
+
+Session flow:
+Stored token state -> `/me` session restoration -> authenticated shell when valid, or local session cleanup and Login when invalid/expired. Access-token refresh is coordinator-owned and hidden from ordinary feature flows.
+
+Change Password flow:
+Authenticated Settings -> Change Password -> local validation -> backend submission -> success returns to Settings with localized feedback. The authenticated session remains active.
+
+Applicable alternatives: session restoring, onboarding completion in progress, session expired, unknown route, local Login validation failure, Login loading/submission, Login authentication failure, stale Login authentication failure cleared by credential edit, Register local validation failure, Register backend failure, Change Password local validation failure, Change Password authentication failure, logout remote failure with mandatory local cleanup.
 
 ### Shell / Main Navigation
 
@@ -96,6 +105,7 @@ Applicable alternatives: system theme, system locale, logout action.
 - Some home copy suggests daily goals, streaks, or quick learning actions, but real progress semantics are not confirmed.
 - Profile currently exposes minimal authenticated-user information and does not confirm a full profile product model.
 - Learning currently exists as a shell destination, but real lesson progression is not confirmed.
+- Demo authentication remains available as test/development fixture behavior only; it is not production runtime behavior.
 
 ## Unknown / Unresolved
 
@@ -105,4 +115,5 @@ Applicable alternatives: system theme, system locale, logout action.
 - Subscription/payment/premium behavior.
 - Offline learning or cache semantics.
 - Analytics/audit events.
+- Production password recovery, social login, and OTP/email verification policy.
 - New AI capabilities beyond current pronunciation assessment behavior.

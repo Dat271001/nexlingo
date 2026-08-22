@@ -14,7 +14,7 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
 
 ## Known Product Domains
 
-- Auth/session: onboarding, login/register/OTP surfaces, session restoration, logout, protected routes.
+- Auth/session: onboarding, login/register, token-backed session restoration, logout, protected routes, and authenticated change password.
 - Main navigation: Home, Learning, Practice, Profile, Settings shell destinations.
 - Pronunciation exercises: exercise list, difficulty filtering, recording, assessment submission, result display.
 - Dialogue pronunciation practice: dialogue list/detail, scenario framing, learner turns, recording, quick feedback, completion.
@@ -45,6 +45,15 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
 - Assessment: backend-generated pronunciation evaluation for an attempt.
 - Session: authenticated app state and route access state.
 
+## Known Authentication Runtime
+
+- The current runtime uses real backend auth endpoints for Login, Register, refresh-token, `/me` session restoration, Change Password, and logout.
+- Login submits through `LoginBloc` -> `LoginUseCase` -> repository -> token/session pipeline. Successful Login establishes the authenticated session, and router/session redirect moves the user into the protected shell.
+- Register success is a non-authenticating `Result<void>` flow: localized success feedback, then Login. Production Register has no OTP transition.
+- Logout attempts the verified remote logout when applicable, and local token/session cleanup is mandatory regardless of the remote outcome.
+- Demo authentication remains isolated test/development fixture behavior only, not production runtime or permanent product policy.
+- Password recovery, social login, and production OTP/email verification are unsupported in the current product.
+
 ## Unknown / Unresolved Business Decisions
 
 - Real lesson progression rules.
@@ -55,7 +64,7 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
 - Offline cache or persistence semantics.
 - Additional roles or permissions.
 - New AI behavior beyond current pronunciation assessment flows.
-- Authentication currently uses a deterministic demo authentication implementation. `LoginPage` submits through the existing `LoginBloc` / `LoginUseCase` / repository flow, successful Login establishes the existing authenticated session, and the documented demo credentials are implementation/demo behavior rather than permanent production authentication policy.
+- Production authentication policy beyond the verified backend auth behavior remains unresolved.
 
 ## Follow-Up Backlog
 
@@ -81,8 +90,8 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
 
 ### Product Ambiguity
 
-- Do not add offline persistence, learning progression, XP/streak rules, subscriptions, analytics, or new auth behavior without approved requirements.
-- Treat the current demo authentication backend as implementation state, not permanent production authentication policy.
+- Do not add offline persistence, learning progression, XP/streak rules, subscriptions, analytics, password recovery, social login, OTP/email verification, or new auth behavior without approved requirements.
+- Treat demo authentication code as test/development fixture behavior, not production runtime or permanent product policy.
 
 ### Testing/Visual Verification
 
