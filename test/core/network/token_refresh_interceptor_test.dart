@@ -11,6 +11,8 @@ import 'package:nexlingo/core/auth/token_refresh_coordinator.dart';
 import 'package:nexlingo/core/network/interceptors/auth_interceptor.dart';
 import 'package:nexlingo/core/network/interceptors/token_refresh_interceptor.dart';
 import 'package:nexlingo/core/network/request_options_extension.dart';
+import 'package:nexlingo/features/authentication/data/api/authentication_api.dart';
+import 'package:nexlingo/features/authentication/data/dto/authentication_dtos.dart';
 
 import '../../helpers/fakes/fake_token_storage.dart';
 
@@ -415,7 +417,7 @@ void main() {
       },
     );
 
-    test('Change Password is not automatically refreshed or retried', () async {
+    test('Change Password API call is not refreshed or retried', () async {
       final storage = FakeTokenStorage();
       final manager = TokenManager(storage);
       await manager.writeTokenPair(
@@ -447,20 +449,26 @@ void main() {
           refreshCoordinator: coordinator,
         ),
       ]);
+      final api = AuthenticationApi(dio);
 
       await expectLater(
-        dio.post<void>(
-          '/api/v1/auth/change-password',
-          data: {
-            'oldPassword': 'ExistingPassword',
-            'newPassword': 'Password2!',
-            'confirmPassword': 'Password2!',
-          },
+        api.changePassword(
+          const ChangePasswordRequestDto(
+            oldPassword: 'ExistingPassword',
+            newPassword: 'Password2!',
+            confirmPassword: 'Password2!',
+          ),
         ),
         throwsA(isA<DioException>()),
       );
 
       expect(refreshCount, 0);
+      expect(
+        adapter.requests
+            .where((request) => request.path == '/api/v1/auth/change-password')
+            .length,
+        1,
+      );
       expect(adapter.requests.where((request) => request.wasRetried), isEmpty);
     });
   });
