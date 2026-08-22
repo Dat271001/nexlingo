@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/auth/token_pair.dart';
@@ -150,6 +152,115 @@ void main() {
         );
       },
     );
+
+    test(
+      'restore returns unauthenticated without calling me when no token is stored',
+      () async {
+        final remoteDataSource = _FakeAuthenticationRemoteDataSource();
+        final repository = AuthenticationRepositoryImpl(
+          remoteDataSource: remoteDataSource,
+          tokenManager: TokenManager(FakeTokenStorage()),
+        );
+
+        final result = await repository.restoreSession();
+
+        expect(result.isSuccess, isTrue);
+        expect(result.dataOrNull, isNull);
+        expect(remoteDataSource.meCallCount, 0);
+      },
+    );
+
+    test(
+      'restore validates stored token through me and returns stored token pair',
+      () async {
+        final storage = FakeTokenStorage()
+          ..tokenPair = const TokenPair(
+            accessToken: 'stored-access-token',
+            refreshToken: 'stored-refresh-token',
+          );
+        final remoteDataSource = _FakeAuthenticationRemoteDataSource();
+        final repository = AuthenticationRepositoryImpl(
+          remoteDataSource: remoteDataSource,
+          tokenManager: TokenManager(storage),
+        );
+
+        final result = await repository.restoreSession();
+
+        expect(result.isSuccess, isTrue);
+        expect(remoteDataSource.meCallCount, 1);
+        expect(result.dataOrNull?.user.email, 'learner@example.test');
+        expect(
+          result.dataOrNull?.tokenPair,
+          const TokenPair(
+            accessToken: 'stored-access-token',
+            refreshToken: 'stored-refresh-token',
+          ),
+        );
+      },
+    );
+
+    test(
+      'restore returns token pair currently held after me completes',
+      () async {
+        final storage = FakeTokenStorage()
+          ..tokenPair = const TokenPair(
+            accessToken: 'stored-access-token',
+            refreshToken: 'stored-refresh-token',
+          );
+        final tokenManager = TokenManager(storage);
+        final remoteDataSource = _FakeAuthenticationRemoteDataSource();
+        remoteDataSource.beforeMeReturns = () {
+          return tokenManager.writeTokenPair(
+            const TokenPair(
+              accessToken: 'refreshed-access-token',
+              refreshToken: 'refreshed-refresh-token',
+            ),
+          );
+        };
+        final repository = AuthenticationRepositoryImpl(
+          remoteDataSource: remoteDataSource,
+          tokenManager: tokenManager,
+        );
+
+        final result = await repository.restoreSession();
+
+        expect(result.isSuccess, isTrue);
+        expect(
+          result.dataOrNull?.tokenPair,
+          const TokenPair(
+            accessToken: 'refreshed-access-token',
+            refreshToken: 'refreshed-refresh-token',
+          ),
+        );
+      },
+    );
+
+    test('restore ignores late me success after local session clear', () async {
+      final storage = FakeTokenStorage()
+        ..tokenPair = const TokenPair(
+          accessToken: 'stored-access-token',
+          refreshToken: 'stored-refresh-token',
+        );
+      final tokenManager = TokenManager(storage);
+      final remoteDataSource = _FakeAuthenticationRemoteDataSource()
+        ..meCompleter = Completer<UserResponseDto>();
+      final repository = AuthenticationRepositoryImpl(
+        remoteDataSource: remoteDataSource,
+        tokenManager: tokenManager,
+      );
+
+      final restore = repository.restoreSession();
+      await Future<void>.delayed(Duration.zero);
+      expect(remoteDataSource.meCallCount, 1);
+      await tokenManager.clear();
+      remoteDataSource.meCompleter!.complete(_testUserResponse());
+
+      final result = await restore;
+
+      expect(result.isSuccess, isTrue);
+      expect(result.dataOrNull, isNull);
+      expect(tokenManager.currentTokenPair, isNull);
+    });
   });
 }
 
@@ -158,6 +269,9 @@ final class _FakeAuthenticationRemoteDataSource
   RegisterRequestDto? registerRequest;
   ChangePasswordRequestDto? changePasswordRequest;
   Object? changePasswordError;
+  Completer<UserResponseDto>? meCompleter;
+  Future<void> Function()? beforeMeReturns;
+  int meCallCount = 0;
 
   @override
   Future<void> changePassword(ChangePasswordRequestDto request) async {
@@ -185,16 +299,16 @@ final class _FakeAuthenticationRemoteDataSource
 
   @override
   Future<UserResponseDto> me() async {
-    return UserResponseDto(
-      id: 42,
-      email: 'learner@example.test',
-      fullName: 'Test Learner',
-      role: 'LEARNER',
-      provider: 'LOCAL',
-      isActive: true,
-      createdAt: DateTime.utc(2026, 8, 19),
-      updatedAt: DateTime.utc(2026, 8, 19),
-    );
+    meCallCount += 1;
+    final beforeMeReturns = this.beforeMeReturns;
+    if (beforeMeReturns != null) {
+      await beforeMeReturns();
+    }
+    final meCompleter = this.meCompleter;
+    if (meCompleter != null) {
+      return meCompleter.future;
+    }
+    return _testUserResponse();
   }
 
   @override
@@ -204,4 +318,17 @@ final class _FakeAuthenticationRemoteDataSource
   Future<void> register(RegisterRequestDto request) async {
     registerRequest = request;
   }
+}
+
+UserResponseDto _testUserResponse() {
+  return UserResponseDto(
+    id: 42,
+    email: 'learner@example.test',
+    fullName: 'Test Learner',
+    role: 'LEARNER',
+    provider: 'LOCAL',
+    isActive: true,
+    createdAt: DateTime.utc(2026, 8, 19),
+    updatedAt: DateTime.utc(2026, 8, 19),
+  );
 }

@@ -138,14 +138,16 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
     if (tokenPair == null) {
       return const Result<AuthSession?>.success(null);
     }
-    final demoDataSource = _demoDataSource;
-    if (demoDataSource == null) {
-      // Final backend /me restoration behavior is owned by Task 8.
-      return const Result<AuthSession?>.success(null);
-    }
-    return _mapAuthCall(
-      () async => (await demoDataSource.restoreSession()).toDomain(),
-    );
+    final sessionRevision = _tokenManager.sessionRevision;
+    return _mapAuthCall<AuthSession?>(() async {
+      final user = await _remoteDataSource.me();
+      final currentTokenPair = _tokenManager.currentTokenPair;
+      if (sessionRevision != _tokenManager.sessionRevision ||
+          currentTokenPair == null) {
+        return null;
+      }
+      return AuthSession(user: user.toDomain(), tokenPair: currentTokenPair);
+    });
   }
 
   @override
