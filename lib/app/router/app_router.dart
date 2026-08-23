@@ -7,13 +7,12 @@ import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
-import 'package:nexlingo/features/authentication/domain/entities/otp_challenge.dart';
+import 'package:nexlingo/features/authentication/presentation/bloc/change_password/change_password_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/login/login_bloc.dart';
-import 'package:nexlingo/features/authentication/presentation/bloc/otp_verification/otp_verification_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/register/register_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
+import 'package:nexlingo/features/authentication/presentation/pages/change_password_page.dart';
 import 'package:nexlingo/features/authentication/presentation/pages/login_page.dart';
-import 'package:nexlingo/features/authentication/presentation/pages/otp_verification_page.dart';
 import 'package:nexlingo/features/authentication/presentation/pages/register_page.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
 import 'package:nexlingo/features/learning/presentation/learning_page.dart';
@@ -35,7 +34,6 @@ abstract final class AppRoutes {
   static const String onboarding = '/onboarding';
   static const String login = '/login';
   static const String register = '/register';
-  static const String verifyOtp = '/verify-otp';
   static const String home = '/home';
   static const String learning = '/learning';
   static const String practice = '/practice';
@@ -55,6 +53,7 @@ abstract final class AppRoutes {
       '/practice/pronunciation/$exerciseId';
   static const String profile = '/profile';
   static const String settings = '/settings';
+  static const String changePassword = '/settings/change-password';
 }
 
 GoRouter createAppRouter(AppDependencies dependencies) {
@@ -96,24 +95,7 @@ GoRouter createAppRouter(AppDependencies dependencies) {
                 register: dependencies.registerUseCase,
               ),
               onLoginPressed: () => _switchAuthRoute(context, AppRoutes.login),
-              onChallengeCreated: (OtpChallenge challenge) {
-                context.go(
-                  '${AppRoutes.verifyOtp}?challengeId=${challenge.challengeId}',
-                );
-              },
-            ),
-          );
-        },
-      ),
-      GoRoute(
-        path: AppRoutes.verifyOtp,
-        builder: (context, state) {
-          final challengeId = state.uri.queryParameters['challengeId'] ?? '';
-          return OtpVerificationPage(
-            otpVerificationBloc: OtpVerificationBloc(
-              challengeId: challengeId,
-              verifyOtp: dependencies.verifyOtpUseCase,
-              resendOtp: dependencies.resendOtpUseCase,
+              onRegistrationSucceeded: () => context.go(AppRoutes.login),
             ),
           );
         },
@@ -209,8 +191,21 @@ GoRouter createAppRouter(AppDependencies dependencies) {
             routes: <RouteBase>[
               GoRoute(
                 path: AppRoutes.settings,
-                builder: (context, state) =>
-                    SettingsPage(logoutUseCase: dependencies.logoutUseCase),
+                builder: (context, state) => SettingsPage(
+                  logoutUseCase: dependencies.logoutUseCase,
+                  onChangePasswordPressed: () =>
+                      context.push<bool>(AppRoutes.changePassword),
+                ),
+                routes: <RouteBase>[
+                  GoRoute(
+                    path: 'change-password',
+                    builder: (context, state) => ChangePasswordPage(
+                      changePasswordBloc: ChangePasswordBloc(
+                        changePassword: dependencies.changePasswordUseCase,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -293,9 +288,7 @@ CustomTransitionPage<void> _authTransitionPage({
 
 String? _redirect(SessionState sessionState, String location) {
   final isAuthRoute =
-      location == AppRoutes.login ||
-      location == AppRoutes.register ||
-      location == AppRoutes.verifyOtp;
+      location == AppRoutes.login || location == AppRoutes.register;
   final isSplash = location == AppRoutes.splash;
   final isOnboarding = location == AppRoutes.onboarding;
 

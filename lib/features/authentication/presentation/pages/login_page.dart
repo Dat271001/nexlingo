@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
-import 'package:nexlingo/design_system/foundations/app_colors.dart';
-import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/authentication/domain/validators/email_validator.dart';
 import 'package:nexlingo/features/authentication/domain/validators/password_validator.dart';
@@ -13,9 +11,6 @@ import 'package:nexlingo/features/authentication/presentation/widgets/auth_backg
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_navigation_prompt.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_primary_button.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_text_field.dart';
-
-const String _demoEmail = 'demo@nexlingo.app';
-const String _demoPassword = 'English1';
 
 final class LoginPage extends StatefulWidget {
   const LoginPage({required this.loginBloc, this.onRegisterPressed, super.key});
@@ -128,11 +123,6 @@ final class _LoginFormState extends State<_LoginForm> {
               l10n.loginFormDescription,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
-            const SizedBox(height: AppSpacing.space4),
-            _DemoCredentialHint(
-              enabled: !isLoading,
-              onUseDemoCredentials: () => _useDemoCredentials(context),
-            ),
             const SizedBox(height: AppSpacing.space6),
             AuthTextField(
               fieldKey: const Key('loginEmailField'),
@@ -177,9 +167,14 @@ final class _LoginFormState extends State<_LoginForm> {
             if (state.status == LoginStatus.failure)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.space3),
-                child: Text(
-                  l10n.loginFailed,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    l10n.loginFailed,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
                 ),
               ),
             const SizedBox(height: AppSpacing.space2),
@@ -216,26 +211,15 @@ final class _LoginFormState extends State<_LoginForm> {
     if (!state.wasSubmitted) {
       return null;
     }
-    return switch (PasswordValidator.validate(widget.passwordController.text)) {
+    return switch (PasswordValidator.validateLoginCredential(
+      widget.passwordController.text,
+    )) {
       PasswordValidationError.empty => context.l10n.passwordRequired,
       PasswordValidationError.tooShort ||
       PasswordValidationError.missingLetter ||
       PasswordValidationError.missingNumber => context.l10n.invalidPassword,
       null => null,
     };
-  }
-
-  void _useDemoCredentials(BuildContext context) {
-    final loginBloc = context.read<LoginBloc>();
-    final state = loginBloc.state;
-    if (state.status == LoginStatus.failure || state.failure != null) {
-      loginBloc.add(const LoginFailureCleared());
-    }
-    widget.emailController.text = _demoEmail;
-    widget.passwordController.text = _demoPassword;
-    if (state.wasSubmitted) {
-      setState(() {});
-    }
   }
 
   void _onCredentialEdited(BuildContext context) {
@@ -257,7 +241,7 @@ final class _LoginFormState extends State<_LoginForm> {
     final loginBloc = context.read<LoginBloc>()
       ..add(const LoginValidationActivated());
     final emailError = EmailValidator.validate(widget.emailController.text);
-    final passwordError = PasswordValidator.validate(
+    final passwordError = PasswordValidator.validateLoginCredential(
       widget.passwordController.text,
     );
     if (emailError != null || passwordError != null) {
@@ -268,78 +252,6 @@ final class _LoginFormState extends State<_LoginForm> {
       LoginSubmitted(
         email: widget.emailController.text,
         password: widget.passwordController.text,
-      ),
-    );
-  }
-}
-
-final class _DemoCredentialHint extends StatelessWidget {
-  const _DemoCredentialHint({
-    required this.onUseDemoCredentials,
-    required this.enabled,
-  });
-
-  final VoidCallback? onUseDemoCredentials;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    return DecoratedBox(
-      key: const Key('loginDemoCredentialHint'),
-      decoration: BoxDecoration(
-        color: AppColors.informationBackground,
-        borderRadius: BorderRadius.circular(AppRadius.large),
-        border: Border.all(
-          color: AppColors.information.withValues(alpha: 0.28),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.space4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Icon(Icons.info_outline, color: colorScheme.primary),
-                const SizedBox(width: AppSpacing.space2),
-                Expanded(
-                  child: Text(
-                    context.l10n.loginDemoCredentialsTitle,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.space2),
-            Text(
-              context.l10n.loginDemoCredentialsDescription,
-              style: theme.textTheme.bodySmall,
-            ),
-            const SizedBox(height: AppSpacing.space2),
-            Text(
-              '${context.l10n.emailLabel}: $_demoEmail',
-              style: theme.textTheme.bodySmall,
-            ),
-            Text(
-              '${context.l10n.passwordLabel}: $_demoPassword',
-              style: theme.textTheme.bodySmall,
-            ),
-            const SizedBox(height: AppSpacing.space2),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                key: const Key('useDemoCredentialsButton'),
-                onPressed: enabled ? onUseDemoCredentials : null,
-                child: Text(context.l10n.useDemoCredentials),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

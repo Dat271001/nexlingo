@@ -194,24 +194,6 @@ abstract class AppLocalizations {
   /// **'Continue your English learning path.'**
   String get loginFormDescription;
 
-  /// No description provided for @loginDemoCredentialsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Demo test account'**
-  String get loginDemoCredentialsTitle;
-
-  /// No description provided for @loginDemoCredentialsDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'This build uses demo authentication. Use the demo account below to sign in.'**
-  String get loginDemoCredentialsDescription;
-
-  /// No description provided for @useDemoCredentials.
-  ///
-  /// In en, this message translates to:
-  /// **'Use demo credentials'**
-  String get useDemoCredentials;
-
   /// No description provided for @registerHeaderTitle.
   ///
   /// In en, this message translates to:
@@ -227,8 +209,20 @@ abstract class AppLocalizations {
   /// No description provided for @registerFormDescription.
   ///
   /// In en, this message translates to:
-  /// **'Create your secure profile and continue to email verification.'**
+  /// **'Create your account, then log in to continue.'**
   String get registerFormDescription;
+
+  /// No description provided for @registerSuccessMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Account created. Log in to continue.'**
+  String get registerSuccessMessage;
+
+  /// No description provided for @registerFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Registration failed. Check your details and try again.'**
+  String get registerFailed;
 
   /// No description provided for @showPassword.
   ///
@@ -301,24 +295,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create account'**
   String get registerButton;
-
-  /// No description provided for @verifyOtpButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Verify code'**
-  String get verifyOtpButton;
-
-  /// No description provided for @resendOtpButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Resend code'**
-  String get resendOtpButton;
-
-  /// No description provided for @forgotPassword.
-  ///
-  /// In en, this message translates to:
-  /// **'Forgot password?'**
-  String get forgotPassword;
 
   /// No description provided for @createAccountPrompt.
   ///
@@ -565,6 +541,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settings'**
   String get settingsTitle;
+
+  /// No description provided for @changePasswordAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get changePasswordAction;
+
+  /// No description provided for @changePasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get changePasswordTitle;
+
+  /// No description provided for @changePasswordDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Update your password for this account.'**
+  String get changePasswordDescription;
+
+  /// No description provided for @currentPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password'**
+  String get currentPasswordLabel;
+
+  /// No description provided for @newPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get newPasswordLabel;
+
+  /// No description provided for @confirmNewPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm new password'**
+  String get confirmNewPasswordLabel;
+
+  /// No description provided for @changePasswordButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Update password'**
+  String get changePasswordButton;
+
+  /// No description provided for @changePasswordSuccessMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Password updated.'**
+  String get changePasswordSuccessMessage;
+
+  /// No description provided for @changePasswordFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update your password. Check your details and try again.'**
+  String get changePasswordFailed;
 
   /// No description provided for @logoutButton.
   ///

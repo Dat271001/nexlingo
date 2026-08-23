@@ -60,16 +60,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginFormDescription => 'Continue your English learning path.';
 
   @override
-  String get loginDemoCredentialsTitle => 'Demo test account';
-
-  @override
-  String get loginDemoCredentialsDescription =>
-      'This build uses demo authentication. Use the demo account below to sign in.';
-
-  @override
-  String get useDemoCredentials => 'Use demo credentials';
-
-  @override
   String get registerHeaderTitle => 'Start learning today';
 
   @override
@@ -78,7 +68,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get registerFormDescription =>
-      'Create your secure profile and continue to email verification.';
+      'Create your account, then log in to continue.';
+
+  @override
+  String get registerSuccessMessage => 'Account created. Log in to continue.';
+
+  @override
+  String get registerFailed =>
+      'Registration failed. Check your details and try again.';
 
   @override
   String get showPassword => 'Show password';
@@ -115,15 +112,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get registerButton => 'Create account';
-
-  @override
-  String get verifyOtpButton => 'Verify code';
-
-  @override
-  String get resendOtpButton => 'Resend code';
-
-  @override
-  String get forgotPassword => 'Forgot password?';
 
   @override
   String get createAccountPrompt => 'Create an account';
@@ -256,6 +244,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsTitle => 'Settings';
+
+  @override
+  String get changePasswordAction => 'Change password';
+
+  @override
+  String get changePasswordTitle => 'Change password';
+
+  @override
+  String get changePasswordDescription =>
+      'Update your password for this account.';
+
+  @override
+  String get currentPasswordLabel => 'Current password';
+
+  @override
+  String get newPasswordLabel => 'New password';
+
+  @override
+  String get confirmNewPasswordLabel => 'Confirm new password';
+
+  @override
+  String get changePasswordButton => 'Update password';
+
+  @override
+  String get changePasswordSuccessMessage => 'Password updated.';
+
+  @override
+  String get changePasswordFailed =>
+      'Could not update your password. Check your details and try again.';
 
   @override
   String get logoutButton => 'Log out';

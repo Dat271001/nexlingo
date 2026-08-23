@@ -3,13 +3,11 @@ import 'package:nexlingo/features/authentication/data/dto/authentication_dtos.da
 abstract interface class AuthenticationRemoteDataSource {
   Future<AuthSessionDto> login(LoginRequestDto request);
 
-  Future<OtpChallengeDto> register(RegisterRequestDto request);
+  Future<void> register(RegisterRequestDto request);
 
-  Future<AuthSessionDto> verifyOtp(VerifyOtpRequestDto request);
+  Future<UserResponseDto> me();
 
-  Future<OtpChallengeDto> resendOtp(ResendOtpRequestDto request);
+  Future<void> logout(String refreshToken);
 
-  Future<AuthSessionDto> restoreSession();
-
-  Future<AuthSessionDto> refreshSession(String refreshToken);
+  Future<void> changePassword(ChangePasswordRequestDto request);
 }

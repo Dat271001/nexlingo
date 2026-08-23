@@ -1,0 +1,116 @@
+import 'package:nexlingo/features/authentication/data/dto/authentication_dtos.dart';
+
+final class ApiResponseContractException implements Exception {
+  const ApiResponseContractException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => 'ApiResponseContractException: $message';
+}
+
+final class ApiResponseAuthResponseDto {
+  const ApiResponseAuthResponseDto({
+    required this.success,
+    required this.message,
+    required this.data,
+    required this.timestamp,
+  });
+
+  final bool success;
+  final String? message;
+  final AuthResponseDto? data;
+  final DateTime? timestamp;
+
+  factory ApiResponseAuthResponseDto.fromJson(Map<String, dynamic> json) {
+    return ApiResponseAuthResponseDto(
+      success: json['success'] as bool,
+      message: json['message'] as String?,
+      data: json['data'] == null
+          ? null
+          : AuthResponseDto.fromJson(json['data'] as Map<String, dynamic>),
+      timestamp: json['timestamp'] == null
+          ? null
+          : DateTime.parse(json['timestamp'] as String),
+    );
+  }
+
+  AuthResponseDto requireData() {
+    return _requireData(success: success, data: data);
+  }
+}
+
+final class ApiResponseUserResponseDto {
+  const ApiResponseUserResponseDto({
+    required this.success,
+    required this.message,
+    required this.data,
+    required this.timestamp,
+  });
+
+  final bool success;
+  final String? message;
+  final UserResponseDto? data;
+  final DateTime? timestamp;
+
+  factory ApiResponseUserResponseDto.fromJson(Map<String, dynamic> json) {
+    return ApiResponseUserResponseDto(
+      success: json['success'] as bool,
+      message: json['message'] as String?,
+      data: json['data'] == null
+          ? null
+          : UserResponseDto.fromJson(json['data'] as Map<String, dynamic>),
+      timestamp: json['timestamp'] == null
+          ? null
+          : DateTime.parse(json['timestamp'] as String),
+    );
+  }
+
+  UserResponseDto requireData() {
+    return _requireData(success: success, data: data);
+  }
+}
+
+final class ApiResponseVoidDto {
+  const ApiResponseVoidDto({
+    required this.success,
+    required this.message,
+    required this.timestamp,
+  });
+
+  final bool success;
+  final String? message;
+  final DateTime? timestamp;
+
+  factory ApiResponseVoidDto.fromJson(Map<String, dynamic> json) {
+    return ApiResponseVoidDto(
+      success: json['success'] as bool,
+      message: json['message'] as String?,
+      timestamp: json['timestamp'] == null
+          ? null
+          : DateTime.parse(json['timestamp'] as String),
+    );
+  }
+
+  void requireSuccess() {
+    if (!success) {
+      throw const ApiResponseContractException(
+        'Backend API response declared failure',
+      );
+    }
+  }
+}
+
+T _requireData<T>({required bool success, required T? data}) {
+  if (!success) {
+    throw const ApiResponseContractException(
+      'Backend API response declared failure',
+    );
+  }
+  if (data == null) {
+    throw const ApiResponseContractException(
+      'Backend API response omitted required data',
+    );
+  }
+  return data;
+}

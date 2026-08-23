@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/auth/token_pair.dart';
@@ -5,6 +7,15 @@ import 'package:nexlingo/core/auth/token_pair.dart';
 import '../../helpers/fakes/fake_token_storage.dart';
 
 void main() {
+  const originalTokenPair = TokenPair(
+    accessToken: 'original-access',
+    refreshToken: 'original-refresh',
+  );
+  const rotatedTokenPair = TokenPair(
+    accessToken: 'rotated-access',
+    refreshToken: 'rotated-refresh',
+  );
+
   group('TokenManager', () {
     test('restores persisted tokens into memory', () async {
       final storage = FakeTokenStorage()
@@ -21,18 +32,43 @@ void main() {
       expect(storage.readCount, 1);
     });
 
-    test('persists token updates and keeps access token in memory', () async {
-      final storage = FakeTokenStorage();
+    test('commits a normal write to memory after durable success', () async {
+      final writeDelay = Completer<void>();
+      final storage = FakeTokenStorage()..writeDelay = writeDelay;
       final manager = TokenManager(storage);
 
-      await manager.writeTokenPair(
-        const TokenPair(accessToken: 'access-2', refreshToken: 'refresh-2'),
-      );
+      final write = manager.writeTokenPair(rotatedTokenPair);
+      await storage.writeStarted;
 
-      expect(manager.accessToken, 'access-2');
-      expect(storage.tokenPair?.refreshToken, 'refresh-2');
+      expect(storage.tokenPair, isNull);
+      expect(manager.currentTokenPair, isNull);
+
+      writeDelay.complete();
+      await write;
+
+      expect(storage.tokenPair, rotatedTokenPair);
+      expect(manager.currentTokenPair, rotatedTokenPair);
       expect(storage.writeCount, 1);
     });
+
+    test(
+      'keeps the previous durable and memory tokens when a normal write fails',
+      () async {
+        final writeFailure = StateError('durable write failed');
+        final storage = FakeTokenStorage()
+          ..tokenPair = originalTokenPair
+          ..writeFailure = writeFailure;
+        final manager = TokenManager(storage);
+        await manager.restore();
+
+        final write = manager.writeTokenPair(rotatedTokenPair);
+
+        await expectLater(write, throwsA(same(writeFailure)));
+
+        expect(storage.tokenPair, originalTokenPair);
+        expect(manager.currentTokenPair, originalTokenPair);
+      },
+    );
 
     test('clear removes tokens and advances session revision', () async {
       final storage = FakeTokenStorage();
@@ -64,5 +100,120 @@ void main() {
       expect(manager.currentTokenPair, isNull);
       expect(storage.writeCount, 0);
     });
+
+    test('commits a current refresh result exactly once', () async {
+      final storage = FakeTokenStorage()..tokenPair = originalTokenPair;
+      final manager = TokenManager(storage);
+      await manager.restore();
+
+      final stored = await manager.writeTokenPairFromRefresh(
+        rotatedTokenPair,
+        expectedRevision: manager.sessionRevision,
+      );
+
+      expect(stored, isTrue);
+      expect(storage.tokenPair, rotatedTokenPair);
+      expect(manager.currentTokenPair, rotatedTokenPair);
+      expect(storage.writeCount, 1);
+    });
+
+    test(
+      'clear invalidates a refresh while its durable write is delayed',
+      () async {
+        final writeDelay = Completer<void>();
+        final storage = FakeTokenStorage()
+          ..tokenPair = originalTokenPair
+          ..writeDelay = writeDelay;
+        final manager = TokenManager(storage);
+        await manager.restore();
+        final revision = manager.sessionRevision;
+
+        final refreshWrite = manager.writeTokenPairFromRefresh(
+          rotatedTokenPair,
+          expectedRevision: revision,
+        );
+        await storage.writeStarted;
+
+        final clear = manager.clear();
+        expect(manager.currentTokenPair, isNull);
+        expect(manager.sessionRevision, revision + 1);
+
+        writeDelay.complete();
+
+        expect(await refreshWrite, isFalse);
+        await clear;
+        expect(manager.currentTokenPair, isNull);
+        expect(storage.tokenPair, isNull);
+        expect(storage.writeCount, 1);
+        expect(storage.clearCount, 1);
+      },
+    );
+
+    test('clear is serialized after a delayed normal write', () async {
+      final writeDelay = Completer<void>();
+      final storage = FakeTokenStorage()..writeDelay = writeDelay;
+      final manager = TokenManager(storage);
+
+      final write = manager.writeTokenPair(rotatedTokenPair);
+      await storage.writeStarted;
+      final clear = manager.clear();
+
+      expect(storage.clearCount, 0);
+      expect(manager.currentTokenPair, isNull);
+
+      writeDelay.complete();
+      await write;
+      await clear;
+
+      expect(manager.currentTokenPair, isNull);
+      expect(storage.tokenPair, isNull);
+      expect(storage.writeCount, 1);
+      expect(storage.clearCount, 1);
+    });
+
+    test(
+      'clear prevents a delayed restore from reviving the session',
+      () async {
+        final readDelay = Completer<void>();
+        final storage = FakeTokenStorage()
+          ..tokenPair = originalTokenPair
+          ..readDelay = readDelay;
+        final manager = TokenManager(storage);
+
+        final restore = manager.restore();
+        await storage.readStarted;
+        final clear = manager.clear();
+        readDelay.complete();
+
+        expect(await restore, isNull);
+        await clear;
+        expect(manager.currentTokenPair, isNull);
+        expect(storage.tokenPair, isNull);
+      },
+    );
+
+    test(
+      'durable clear failure keeps memory revoked and remains observable',
+      () async {
+        final clearFailure = StateError('durable clear failed');
+        final storage = FakeTokenStorage()
+          ..tokenPair = originalTokenPair
+          ..clearFailure = clearFailure;
+        final manager = TokenManager(storage);
+        await manager.restore();
+        final revision = manager.sessionRevision;
+
+        final clear = manager.clear();
+
+        expect(manager.currentTokenPair, isNull);
+        expect(manager.sessionRevision, revision + 1);
+        await expectLater(clear, throwsA(same(clearFailure)));
+        expect(storage.tokenPair, originalTokenPair);
+        expect(storage.clearCount, 1);
+
+        expect(await manager.restore(), isNull);
+        expect(manager.currentTokenPair, isNull);
+      },
+    );
   });
 }

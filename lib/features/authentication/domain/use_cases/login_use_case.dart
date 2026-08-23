@@ -20,7 +20,9 @@ final class LoginUseCase {
 
   Future<Result<AuthSession>> call(LoginCommand command) {
     final emailError = EmailValidator.validate(command.email);
-    final passwordError = PasswordValidator.validate(command.password);
+    final passwordError = PasswordValidator.validateLoginCredential(
+      command.password,
+    );
     if (emailError != null || passwordError != null) {
       return Future<Result<AuthSession>>.value(
         const Result<AuthSession>.failure(

@@ -58,6 +58,53 @@ void main() {
       expect(server.code, AppErrorCode.server);
     });
 
+    test('maps backend validation status codes to validation failure', () {
+      for (final statusCode in <int>[400, 409, 422]) {
+        final failure = ExceptionMapper.toFailure(
+          DioException.badResponse(
+            statusCode: statusCode,
+            requestOptions: RequestOptions(path: '/api/v1/auth/register'),
+            response: Response<Map<String, Object?>>(
+              requestOptions: RequestOptions(path: '/api/v1/auth/register'),
+              statusCode: statusCode,
+              data: <String, Object?>{'message': 'Email already exists'},
+            ),
+          ),
+        );
+
+        expect(failure.code, AppErrorCode.validation);
+        expect(failure.message, isNot(contains('Email already exists')));
+      }
+    });
+
+    test('maps forbidden and rate-limited responses to approved codes', () {
+      final forbidden = ExceptionMapper.toFailure(
+        DioException.badResponse(
+          statusCode: 403,
+          requestOptions: RequestOptions(path: '/api/v1/auth/change-password'),
+          response: Response<void>(
+            requestOptions: RequestOptions(
+              path: '/api/v1/auth/change-password',
+            ),
+            statusCode: 403,
+          ),
+        ),
+      );
+      final rateLimited = ExceptionMapper.toFailure(
+        DioException.badResponse(
+          statusCode: 429,
+          requestOptions: RequestOptions(path: '/api/v1/auth/login'),
+          response: Response<void>(
+            requestOptions: RequestOptions(path: '/api/v1/auth/login'),
+            statusCode: 429,
+          ),
+        ),
+      );
+
+      expect(forbidden.code, AppErrorCode.unauthorized);
+      expect(rateLimited.code, AppErrorCode.server);
+    });
+
     test('maps socket and parsing errors without leaking raw payloads', () {
       final socket = ExceptionMapper.toFailure(
         const SocketException('Failed host lookup: api.secret.test'),

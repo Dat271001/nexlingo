@@ -25,6 +25,7 @@ final class TokenRefreshInterceptor extends Interceptor {
     final requestOptions = err.requestOptions;
     final shouldAttemptRefresh =
         response?.statusCode == 401 &&
+        requestOptions.extra[RequestExtraKeys.skipAuthentication] != true &&
         requestOptions.extra[RequestExtraKeys.skipTokenRefresh] != true &&
         requestOptions.extra[RequestExtraKeys.hasBeenRetried] != true &&
         _canRetryAfterRefresh(requestOptions);

@@ -61,16 +61,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get loginFormDescription => 'Tiếp tục lộ trình học tiếng Anh của bạn.';
 
   @override
-  String get loginDemoCredentialsTitle => 'Tài khoản thử nghiệm';
-
-  @override
-  String get loginDemoCredentialsDescription =>
-      'Bản dựng này dùng xác thực demo. Hãy dùng tài khoản demo bên dưới để đăng nhập.';
-
-  @override
-  String get useDemoCredentials => 'Dùng thông tin demo';
-
-  @override
   String get registerHeaderTitle => 'Bắt đầu học hôm nay';
 
   @override
@@ -79,7 +69,15 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get registerFormDescription =>
-      'Tạo hồ sơ bảo mật và tiếp tục xác minh email.';
+      'Tạo tài khoản, sau đó đăng nhập để tiếp tục.';
+
+  @override
+  String get registerSuccessMessage =>
+      'Tài khoản đã được tạo. Hãy đăng nhập để tiếp tục.';
+
+  @override
+  String get registerFailed =>
+      'Đăng ký không thành công. Vui lòng kiểm tra thông tin và thử lại.';
 
   @override
   String get showPassword => 'Hiện mật khẩu';
@@ -116,15 +114,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get registerButton => 'Tạo tài khoản';
-
-  @override
-  String get verifyOtpButton => 'Xác minh mã';
-
-  @override
-  String get resendOtpButton => 'Gửi lại mã';
-
-  @override
-  String get forgotPassword => 'Quên mật khẩu?';
 
   @override
   String get createAccountPrompt => 'Tạo tài khoản';
@@ -256,6 +245,35 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get settingsTitle => 'Cài đặt';
+
+  @override
+  String get changePasswordAction => 'Đổi mật khẩu';
+
+  @override
+  String get changePasswordTitle => 'Đổi mật khẩu';
+
+  @override
+  String get changePasswordDescription =>
+      'Cập nhật mật khẩu cho tài khoản này.';
+
+  @override
+  String get currentPasswordLabel => 'Mật khẩu hiện tại';
+
+  @override
+  String get newPasswordLabel => 'Mật khẩu mới';
+
+  @override
+  String get confirmNewPasswordLabel => 'Xác nhận mật khẩu mới';
+
+  @override
+  String get changePasswordButton => 'Cập nhật mật khẩu';
+
+  @override
+  String get changePasswordSuccessMessage => 'Đã cập nhật mật khẩu.';
+
+  @override
+  String get changePasswordFailed =>
+      'Không thể cập nhật mật khẩu. Vui lòng kiểm tra thông tin và thử lại.';
 
   @override
   String get logoutButton => 'Đăng xuất';

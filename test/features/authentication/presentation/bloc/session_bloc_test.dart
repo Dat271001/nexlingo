@@ -1,6 +1,9 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
+import 'package:nexlingo/core/error/app_failure.dart';
+import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/repositories/authentication_repository_impl.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
@@ -10,6 +13,7 @@ import 'package:nexlingo/features/authentication/presentation/bloc/session/sessi
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
 
+import '../../../../helpers/fakes/fake_authentication_repository.dart';
 import '../../../../helpers/fakes/fake_onboarding_repository.dart';
 import '../../../../helpers/fakes/fake_token_storage.dart';
 
@@ -68,6 +72,31 @@ void main() {
       build: () {
         final repository = AuthenticationRepositoryImpl.demo(
           FakeTokenStorage(),
+        );
+        return SessionBloc(
+          restoreSession: RestoreSessionUseCase(repository),
+          logout: LogoutUseCase(repository),
+          onboardingRepository: FakeOnboardingRepository(),
+          sessionExpirationNotifier: SessionExpirationNotifier(),
+        )..add(
+          const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+        );
+      },
+      skip: 1,
+      act: (bloc) => bloc.add(const SessionLogoutRequested()),
+      expect: () => const <SessionState>[SessionState.unauthenticated()],
+    );
+
+    blocTest<SessionBloc, SessionState>(
+      'logout emits unauthenticated even when logout result is failure',
+      build: () {
+        final repository = FakeAuthenticationRepository(
+          logoutResult: const Result<void>.failure(
+            AppFailure(
+              code: AppErrorCode.unknown,
+              message: 'Local clear failed',
+            ),
+          ),
         );
         return SessionBloc(
           restoreSession: RestoreSessionUseCase(repository),

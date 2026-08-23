@@ -1,9 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/features/authentication/data/data_sources/authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/dto/authentication_dtos.dart';
 
 void main() {
   group('DemoAuthenticationRemoteDataSource', () {
+    test(
+      'implements the production contract only as a transitional fixture',
+      () {
+        final dataSource = DemoAuthenticationRemoteDataSource();
+
+        expect(dataSource, isA<AuthenticationRemoteDataSource>());
+      },
+    );
+
     test('logs in demo user with deterministic credentials', () async {
       final dataSource = DemoAuthenticationRemoteDataSource();
 

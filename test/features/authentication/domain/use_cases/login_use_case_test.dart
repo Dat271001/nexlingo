@@ -1,11 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
+import 'package:nexlingo/core/error/app_failure.dart';
+import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/repositories/authentication_repository_impl.dart';
+import 'package:nexlingo/features/authentication/domain/entities/auth_session.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
 
+import '../../../../helpers/fakes/fake_authentication_repository.dart';
 import '../../../../helpers/fakes/fake_token_storage.dart';
 
 void main() {
@@ -42,6 +46,40 @@ void main() {
       expect(result.isFailure, isTrue);
       expect(result.failureOrNull?.code, AppErrorCode.validation);
       expect(storage.writeCount, 0);
+    });
+
+    test(
+      'accepts a non-empty existing credential outside new-password policy',
+      () async {
+        final repository = FakeAuthenticationRepository(
+          loginResult: const Result<AuthSession>.failure(
+            AppFailure(code: AppErrorCode.unauthorized, message: 'Rejected'),
+          ),
+        );
+        final useCase = LoginUseCase(repository);
+
+        await useCase(
+          const LoginCommand(
+            email: 'person@example.com',
+            password: 'existing-password',
+          ),
+        );
+
+        expect(repository.loginCallCount, 1);
+        expect(repository.lastLoginPassword, 'existing-password');
+      },
+    );
+
+    test('rejects an empty password before calling the repository', () async {
+      final repository = FakeAuthenticationRepository();
+      final useCase = LoginUseCase(repository);
+
+      final result = await useCase(
+        const LoginCommand(email: 'person@example.com', password: ''),
+      );
+
+      expect(result.failureOrNull?.code, AppErrorCode.validation);
+      expect(repository.loginCallCount, 0);
     });
 
     test(
