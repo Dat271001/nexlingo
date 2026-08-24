@@ -24,6 +24,7 @@ import 'package:nexlingo/features/authentication/domain/use_cases/restore_sessio
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
+import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/shared/system_ui/system_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -53,6 +54,7 @@ Future<void> bootstrap(AppConfig config) async {
       final preferences = await SharedPreferences.getInstance();
       final repository = getIt<AuthenticationRepository>();
       final onboardingRepository = getIt<OnboardingRepository>();
+      final audioPlaybackRepository = getIt<AudioPlaybackRepository>();
       final audioRecordingRepository = getIt<AudioRecordingRepository>();
       final sessionExpirationNotifier = getIt<SessionExpirationNotifier>();
 
@@ -78,6 +80,7 @@ Future<void> bootstrap(AppConfig config) async {
         logoutUseCase: logout,
         restoreSessionUseCase: restoreSession,
         onboardingRepository: onboardingRepository,
+        audioPlaybackRepository: audioPlaybackRepository,
         audioRecordingRepository: audioRecordingRepository,
       );
 

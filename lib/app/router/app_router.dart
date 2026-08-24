@@ -72,6 +72,7 @@ GoRouter createAppRouter(AppDependencies dependencies) {
         path: AppRoutes.onboarding,
         builder: (context, state) => OnboardingPage(
           onboardingRepository: dependencies.onboardingRepository,
+          audioPlaybackRepository: dependencies.audioPlaybackRepository,
           audioRecordingRepository: dependencies.audioRecordingRepository,
         ),
       ),

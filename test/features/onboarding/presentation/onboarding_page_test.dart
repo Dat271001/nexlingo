@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
 import 'package:nexlingo/core/auth/token_pair.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
+import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart';
@@ -18,13 +20,34 @@ import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
 import 'package:nexlingo/features/onboarding/presentation/bloc/placement_test_bloc.dart';
 import 'package:nexlingo/features/onboarding/presentation/onboarding_page.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/playback_state.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
+import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 
 import '../../../helpers/fakes/fake_authentication_repository.dart';
 
 void main() {
+  testWidgets('shows retry UI when initial onboarding status fails', (
+    tester,
+  ) async {
+    final repository = _OnboardingPageRepository(
+      status: _status(placementTestCompleted: false),
+      startQuestion: _question(),
+      submitQuestion: _question(),
+      statusResult: const Result<OnboardingStatus>.failure(
+        AppFailure(code: AppErrorCode.server, message: 'Status unavailable'),
+      ),
+    );
+    await tester.pumpOnboarding(repository);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not load onboarding'), findsOneWidget);
+    expect(find.text('Status unavailable'), findsOneWidget);
+    expect(find.text('Loading onboarding'), findsNothing);
+  });
+
   testWidgets(
     'renders placement question and advances to goal after backend result',
     (tester) async {
@@ -144,6 +167,34 @@ void main() {
     expect(find.text('Your placement result'), findsOneWidget);
   });
 
+  testWidgets('plays backend audio for listening placement questions', (
+    tester,
+  ) async {
+    final playbackRepository = _OnboardingPagePlaybackRepository();
+    final repository = _OnboardingPageRepository(
+      status: _status(placementTestCompleted: false),
+      startQuestion: _listeningQuestion(),
+      submitQuestion: _question(),
+    );
+    await tester.pumpOnboarding(
+      repository,
+      playbackRepository: playbackRepository,
+    );
+    await tester.pumpAndSettle();
+
+    final playButtonFinder = find.byKey(
+      const Key('placementPlayListeningAudioButton'),
+    );
+    expect(playButtonFinder, findsOneWidget);
+
+    await tester.tap(playButtonFinder);
+    await tester.pumpAndSettle();
+
+    expect(playbackRepository.playedUrls, <String>[
+      'https://cdn.example.com/listening.mp3',
+    ]);
+  });
+
   testWidgets(
     'placement question remains reachable on narrow large-text layout',
     (tester) async {
@@ -225,6 +276,52 @@ void main() {
     expect(repository.lastDailyGoalXp, 30);
     expect(repository.completeCalls, 1);
   });
+
+  testWidgets('shows settings error when onboarding completion fails', (
+    tester,
+  ) async {
+    final repository = _OnboardingPageRepository(
+      status: _status(placementTestCompleted: true),
+      startQuestion: _question(),
+      submitQuestion: _question(),
+      completeResult: const Result<void>.failure(
+        AppFailure(
+          code: AppErrorCode.server,
+          message: 'Could not complete onboarding',
+        ),
+      ),
+    );
+    await tester.pumpOnboarding(repository);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('goalLearningPurposeField')),
+      'Work communication',
+    );
+    await tester.enterText(
+      find.byKey(const Key('goalFocusSkillsField')),
+      'speaking',
+    );
+    await tester.enterText(
+      find.byKey(const Key('goalEnvironmentField')),
+      'mobile',
+    );
+    await tester.enterText(
+      find.byKey(const Key('goalExperienceField')),
+      'beginner',
+    );
+    await tester.ensureVisible(find.byKey(const Key('goalSurveySubmitButton')));
+    await tester.tap(find.byKey(const Key('goalSurveySubmitButton')));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const Key('settingsSubmitButton')));
+    await tester.tap(find.byKey(const Key('settingsSubmitButton')));
+    await tester.pumpAndSettle();
+
+    expect(repository.completeCalls, 1);
+    expect(find.text('Choose a daily goal'), findsOneWidget);
+    expect(find.text('Could not complete onboarding'), findsOneWidget);
+  });
 }
 
 Matcher _hasPlacementStatus(PlacementTestStatus status) {
@@ -239,6 +336,7 @@ extension on WidgetTester {
   Future<void> pumpOnboarding(
     _OnboardingPageRepository repository, {
     AudioRecordingRepository? recordingRepository,
+    AudioPlaybackRepository? playbackRepository,
     TextScaler textScaler = TextScaler.noScaling,
   }) async {
     final authRepository = FakeAuthenticationRepository(
@@ -273,6 +371,8 @@ extension on WidgetTester {
               onboardingRepository: repository,
               audioRecordingRepository:
                   recordingRepository ?? _OnboardingPageRecordingRepository(),
+              audioPlaybackRepository:
+                  playbackRepository ?? _OnboardingPagePlaybackRepository(),
             ),
           ),
         ),
@@ -286,13 +386,19 @@ final class _OnboardingPageRepository implements OnboardingRepository {
     required OnboardingStatus status,
     required PlacementQuestion startQuestion,
     required PlacementQuestion submitQuestion,
+    Result<OnboardingStatus>? statusResult,
+    Result<void>? completeResult,
   }) : _status = status,
        _startQuestion = startQuestion,
-       _submitQuestion = submitQuestion;
+       _submitQuestion = submitQuestion,
+       _statusResult = statusResult,
+       _completeResult = completeResult;
 
   final OnboardingStatus _status;
   final PlacementQuestion _startQuestion;
   final PlacementQuestion _submitQuestion;
+  final Result<OnboardingStatus>? _statusResult;
+  final Result<void>? _completeResult;
   int submitCalls = 0;
   int pronunciationSubmitCalls = 0;
   int goalSurveyCalls = 0;
@@ -303,7 +409,7 @@ final class _OnboardingPageRepository implements OnboardingRepository {
   @override
   Future<Result<void>> completeOnboarding() async {
     completeCalls++;
-    return const Result<void>.success(null);
+    return _completeResult ?? const Result<void>.success(null);
   }
 
   @override
@@ -323,7 +429,7 @@ final class _OnboardingPageRepository implements OnboardingRepository {
 
   @override
   Future<Result<OnboardingStatus>> getStatus() async {
-    return Result<OnboardingStatus>.success(_status);
+    return _statusResult ?? Result<OnboardingStatus>.success(_status);
   }
 
   @override
@@ -418,6 +524,35 @@ final class _OnboardingPageRecordingRepository
   }
 }
 
+final class _OnboardingPagePlaybackRepository
+    implements AudioPlaybackRepository {
+  final List<String> playedUrls = <String>[];
+
+  @override
+  Stream<PlaybackState> get playbackState =>
+      const Stream<PlaybackState>.empty();
+
+  @override
+  Future<Result<void>> pause() async => const Result<void>.success(null);
+
+  @override
+  Future<Result<void>> playFromFile(String filePath) async {
+    return const Result<void>.success(null);
+  }
+
+  @override
+  Future<Result<void>> playFromUrl(String url) async {
+    playedUrls.add(url);
+    return const Result<void>.success(null);
+  }
+
+  @override
+  Stream<Duration> get position => const Stream<Duration>.empty();
+
+  @override
+  Future<Result<void>> stop() async => const Result<void>.success(null);
+}
+
 OnboardingStatus _status({required bool placementTestCompleted}) {
   return OnboardingStatus(
     goalSurveyCompleted: false,
@@ -469,6 +604,39 @@ PlacementQuestion _question({
     previousExplanation: null,
     isCompleted: isCompleted,
     result: result,
+  );
+}
+
+PlacementQuestion _listeningQuestion() {
+  return const PlacementQuestion(
+    sessionId: 91,
+    id: 7,
+    type: PlacementQuestionType.listening,
+    rawType: 'LISTENING',
+    cefrLevel: 'A2',
+    skill: 'LISTENING',
+    timeoutSeconds: 30,
+    content: PlacementQuestionContent(
+      prompt: 'What did the speaker say?',
+      passage: null,
+      audioUrl: 'https://cdn.example.com/listening.mp3',
+      word: null,
+      ipaTranscription: null,
+      instruction: null,
+      audioGuideUrl: null,
+      explanation: null,
+      raw: <String, dynamic>{},
+    ),
+    answers: <PlacementAnswer>[
+      PlacementAnswer(id: '0', label: 'A', value: 'Good morning'),
+      PlacementAnswer(id: '1', label: 'B', value: 'Good evening'),
+    ],
+    progress: PlacementProgress(current: 1, total: 12),
+    previousAnswerCorrect: null,
+    previousCorrectAnswer: null,
+    previousExplanation: null,
+    isCompleted: false,
+    result: null,
   );
 }
 

@@ -75,7 +75,11 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
     }
 
     emit(const SessionState.onboardingRequired(isCompleting: true));
-    await _onboardingRepository.completeOnboarding();
+    final result = await _onboardingRepository.completeOnboarding();
+    if (result.isFailure) {
+      emit(const SessionState.onboardingRequired());
+      return;
+    }
     emit(const SessionState.restoring());
     await _restoreAuthenticatedSession(emit);
   }

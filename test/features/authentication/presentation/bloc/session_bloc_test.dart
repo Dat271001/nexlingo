@@ -145,6 +145,43 @@ void main() {
     );
 
     blocTest<SessionBloc, SessionState>(
+      'returns to onboarding when backend completion fails',
+      build: () {
+        final repository = FakeAuthenticationRepository(
+          restoreSessionResult: const Result<AuthSession?>.success(
+            AuthSession(
+              user: DemoAuthenticatedUsers.learner,
+              tokenPair: TokenPair(
+                accessToken: 'access-token',
+                refreshToken: 'refresh-token',
+              ),
+            ),
+          ),
+        );
+        return SessionBloc(
+          restoreSession: RestoreSessionUseCase(repository),
+          logout: LogoutUseCase(repository),
+          onboardingRepository: FakeOnboardingRepository(
+            completed: false,
+            completeResult: const Result<void>.failure(
+              AppFailure(
+                code: AppErrorCode.server,
+                message: 'Could not complete onboarding',
+              ),
+            ),
+          ),
+          sessionExpirationNotifier: SessionExpirationNotifier(),
+        );
+      },
+      seed: () => const SessionState.onboardingRequired(),
+      act: (bloc) => bloc.add(const SessionOnboardingCompleted()),
+      expect: () => const <SessionState>[
+        SessionState.onboardingRequired(isCompleting: true),
+        SessionState.onboardingRequired(),
+      ],
+    );
+
+    blocTest<SessionBloc, SessionState>(
       'logout emits unauthenticated once',
       build: () {
         final repository = AuthenticationRepositoryImpl.demo(

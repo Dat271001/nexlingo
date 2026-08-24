@@ -6,15 +6,24 @@ import 'package:nexlingo/features/onboarding/domain/entities/placement_result.da
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
 
 final class FakeOnboardingRepository implements OnboardingRepository {
-  FakeOnboardingRepository({bool completed = true}) : _completed = completed;
+  FakeOnboardingRepository({
+    bool completed = true,
+    Result<void>? completeResult,
+  }) : _completed = completed,
+       _completeResult = completeResult;
 
   bool _completed;
+  final Result<void>? _completeResult;
   int statusCallCount = 0;
   int completeCallCount = 0;
 
   @override
   Future<Result<void>> completeOnboarding() async {
     completeCallCount += 1;
+    final result = _completeResult;
+    if (result != null) {
+      return result;
+    }
     _completed = true;
     return const Result<void>.success(null);
   }

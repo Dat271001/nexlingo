@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
@@ -14,6 +16,7 @@ import 'package:nexlingo/features/onboarding/domain/entities/placement_question.
 import 'package:nexlingo/features/onboarding/domain/entities/placement_result.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
 import 'package:nexlingo/features/onboarding/presentation/bloc/placement_test_bloc.dart';
+import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/shared/system_ui/system_ui.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
@@ -22,11 +25,13 @@ import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
 final class OnboardingPage extends StatefulWidget {
   const OnboardingPage({
     required this.onboardingRepository,
+    required this.audioPlaybackRepository,
     required this.audioRecordingRepository,
     super.key,
   });
 
   final OnboardingRepository onboardingRepository;
+  final AudioPlaybackRepository audioPlaybackRepository;
   final AudioRecordingRepository audioRecordingRepository;
 
   @override
@@ -47,8 +52,10 @@ final class _OnboardingPageState extends State<OnboardingPage> {
   _OnboardingStep _step = _OnboardingStep.loading;
   AppFailure? _initialFailure;
   AppFailure? _formFailure;
+  AppFailure? _listeningPlaybackFailure;
   bool _goalWasSubmitted = false;
   bool _formSubmitting = false;
+  bool _listeningAudioLoading = false;
   int _dailyGoalXp = 20;
 
   @override
@@ -96,9 +103,6 @@ final class _OnboardingPageState extends State<OnboardingPage> {
   Widget _buildBody(BuildContext context) {
     final l10n = context.l10n;
     final failure = _initialFailure;
-    if (_step == _OnboardingStep.loading) {
-      return AppLoadingIndicator(label: l10n.onboardingLoadingStatus);
-    }
     if (failure != null) {
       return AppErrorState(
         title: l10n.onboardingStatusErrorTitle,
@@ -106,6 +110,9 @@ final class _OnboardingPageState extends State<OnboardingPage> {
         retryLabel: l10n.tryAgain,
         onRetry: _loadInitialStatus,
       );
+    }
+    if (_step == _OnboardingStep.loading) {
+      return AppLoadingIndicator(label: l10n.onboardingLoadingStatus);
     }
 
     return SingleChildScrollView(
@@ -121,6 +128,9 @@ final class _OnboardingPageState extends State<OnboardingPage> {
           child: switch (_step) {
             _OnboardingStep.loading => const SizedBox.shrink(),
             _OnboardingStep.placement => _PlacementTestSection(
+              playbackFailure: _listeningPlaybackFailure,
+              isPlaybackLoading: _listeningAudioLoading,
+              onPlayAudio: _playListeningAudio,
               onResultContinue: _showGoalSurvey,
             ),
             _OnboardingStep.goalSurvey => _GoalSurveySection(
@@ -164,6 +174,7 @@ final class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   void _applyStatus(OnboardingStatus status) {
+    var shouldCompleteOnboarding = false;
     setState(() {
       _initialFailure = null;
       _formFailure = null;
@@ -176,9 +187,12 @@ final class _OnboardingPageState extends State<OnboardingPage> {
         _step = _OnboardingStep.settings;
       } else {
         _step = _OnboardingStep.completing;
-        context.read<SessionBloc>().add(const SessionOnboardingCompleted());
+        shouldCompleteOnboarding = true;
       }
     });
+    if (shouldCompleteOnboarding) {
+      unawaited(_completeOnboarding());
+    }
   }
 
   void _showInitialFailure(AppFailure failure) {
@@ -258,15 +272,56 @@ final class _OnboardingPageState extends State<OnboardingPage> {
           context,
         ).showSnackBar(SnackBar(content: Text(l10n.onboardingSettingsSaved)));
         setState(() {
-          _step = _OnboardingStep.completing;
           _formSubmitting = false;
         });
-        context.read<SessionBloc>().add(const SessionOnboardingCompleted());
+        unawaited(_completeOnboarding());
       },
       onFailure: (failure) {
         setState(() {
           _formSubmitting = false;
           _formFailure = failure;
+        });
+      },
+    );
+  }
+
+  Future<void> _completeOnboarding() async {
+    setState(() {
+      _step = _OnboardingStep.completing;
+      _formFailure = null;
+      _formSubmitting = false;
+    });
+    final result = await widget.onboardingRepository.completeOnboarding();
+    if (!mounted) return;
+    result.fold(
+      onSuccess: (_) {
+        context.read<SessionBloc>().add(const SessionRestorationRequested());
+      },
+      onFailure: (failure) {
+        setState(() {
+          _step = _OnboardingStep.settings;
+          _formFailure = failure;
+        });
+      },
+    );
+  }
+
+  Future<void> _playListeningAudio(String url) async {
+    if (_listeningAudioLoading) return;
+    setState(() {
+      _listeningAudioLoading = true;
+      _listeningPlaybackFailure = null;
+    });
+    final result = await widget.audioPlaybackRepository.playFromUrl(url);
+    if (!mounted) return;
+    result.fold(
+      onSuccess: (_) {
+        setState(() => _listeningAudioLoading = false);
+      },
+      onFailure: (failure) {
+        setState(() {
+          _listeningAudioLoading = false;
+          _listeningPlaybackFailure = failure;
         });
       },
     );
@@ -300,8 +355,16 @@ final class _OnboardingPageState extends State<OnboardingPage> {
 }
 
 final class _PlacementTestSection extends StatelessWidget {
-  const _PlacementTestSection({required this.onResultContinue});
+  const _PlacementTestSection({
+    required this.playbackFailure,
+    required this.isPlaybackLoading,
+    required this.onPlayAudio,
+    required this.onResultContinue,
+  });
 
+  final AppFailure? playbackFailure;
+  final bool isPlaybackLoading;
+  final ValueChanged<String> onPlayAudio;
   final VoidCallback onResultContinue;
 
   @override
@@ -320,8 +383,13 @@ final class _PlacementTestSection extends StatelessWidget {
               const PlacementTestRetried(),
             ),
           ),
-          PlacementTestStatus.question || PlacementTestStatus.submitting =>
-            _PlacementQuestionCard(state: state),
+          PlacementTestStatus.question ||
+          PlacementTestStatus.submitting => _PlacementQuestionCard(
+            state: state,
+            playbackFailure: playbackFailure,
+            isPlaybackLoading: isPlaybackLoading,
+            onPlayAudio: onPlayAudio,
+          ),
           PlacementTestStatus.result => _PlacementResultCard(
             result: state.result,
             onContinue: onResultContinue,
@@ -333,9 +401,17 @@ final class _PlacementTestSection extends StatelessWidget {
 }
 
 final class _PlacementQuestionCard extends StatelessWidget {
-  const _PlacementQuestionCard({required this.state});
+  const _PlacementQuestionCard({
+    required this.state,
+    required this.playbackFailure,
+    required this.isPlaybackLoading,
+    required this.onPlayAudio,
+  });
 
   final PlacementTestState state;
+  final AppFailure? playbackFailure;
+  final bool isPlaybackLoading;
+  final ValueChanged<String> onPlayAudio;
 
   @override
   Widget build(BuildContext context) {
@@ -365,10 +441,13 @@ final class _PlacementQuestionCard extends StatelessWidget {
             _InfoPanel(text: question.content.passage!),
             const SizedBox(height: AppSpacing.space4),
           ],
-          if (question.content.audioUrl != null) ...<Widget>[
-            _InfoPanel(
-              text: l10n.placementListeningCue,
-              icon: Icons.volume_up_outlined,
+          if (question.content.audioUrl case final audioUrl?) ...<Widget>[
+            _ListeningAudioPanel(
+              audioUrl: audioUrl,
+              failure: playbackFailure,
+              isLoading: isPlaybackLoading,
+              enabled: !isSubmitting,
+              onPlay: onPlayAudio,
             ),
             const SizedBox(height: AppSpacing.space4),
           ],
@@ -996,10 +1075,9 @@ final class _AnswerOption extends StatelessWidget {
 }
 
 final class _InfoPanel extends StatelessWidget {
-  const _InfoPanel({required this.text, this.icon});
+  const _InfoPanel({required this.text});
 
   final String text;
-  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -1012,12 +1090,76 @@ final class _InfoPanel extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.space4),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[Expanded(child: Text(text))],
+        ),
+      ),
+    );
+  }
+}
+
+final class _ListeningAudioPanel extends StatelessWidget {
+  const _ListeningAudioPanel({
+    required this.audioUrl,
+    required this.failure,
+    required this.isLoading,
+    required this.enabled,
+    required this.onPlay,
+  });
+
+  final String audioUrl;
+  final AppFailure? failure;
+  final bool isLoading;
+  final bool enabled;
+  final ValueChanged<String> onPlay;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = context.l10n;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(AppRadius.large),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.space4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            if (icon != null) ...<Widget>[
-              Icon(icon, color: Theme.of(context).colorScheme.primary),
-              const SizedBox(width: AppSpacing.space3),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Icon(
+                  Icons.volume_up_outlined,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(width: AppSpacing.space3),
+                Expanded(child: Text(l10n.placementListeningCue)),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.space3),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FilledButton.tonalIcon(
+                key: const Key('placementPlayListeningAudioButton'),
+                onPressed: enabled && !isLoading
+                    ? () => onPlay(audioUrl)
+                    : null,
+                icon: Icon(
+                  isLoading ? Icons.hourglass_top_rounded : Icons.play_arrow,
+                ),
+                label: Text(l10n.listenToReference),
+              ),
+            ),
+            if (failure != null) ...<Widget>[
+              const SizedBox(height: AppSpacing.space3),
+              Text(
+                failure!.message,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
             ],
-            Expanded(child: Text(text)),
           ],
         ),
       ),

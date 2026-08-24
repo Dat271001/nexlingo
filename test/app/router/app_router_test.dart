@@ -32,11 +32,13 @@ import 'package:nexlingo/features/authentication/presentation/bloc/session/sessi
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/difficulty_level.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/playback_state.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_detail.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_summary.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_dialogue.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_exercise.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
+import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_attempt_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_dialogue_repository.dart';
@@ -87,6 +89,7 @@ void main() {
       logoutUseCase: LogoutUseCase(repository),
       restoreSessionUseCase: RestoreSessionUseCase(repository),
       onboardingRepository: onboardingRepository,
+      audioPlaybackRepository: const _StubAudioPlaybackRepository(),
       audioRecordingRepository: const _StubAudioRecordingRepository(),
     );
     final router = createAppRouter(dependencies);
@@ -745,8 +748,36 @@ Future<AppDependencies> _createDependencies({
     logoutUseCase: LogoutUseCase(authRepository),
     restoreSessionUseCase: RestoreSessionUseCase(authRepository),
     onboardingRepository: onboardingRepository,
+    audioPlaybackRepository: const _StubAudioPlaybackRepository(),
     audioRecordingRepository: const _StubAudioRecordingRepository(),
   );
+}
+
+final class _StubAudioPlaybackRepository implements AudioPlaybackRepository {
+  const _StubAudioPlaybackRepository();
+
+  @override
+  Stream<PlaybackState> get playbackState =>
+      const Stream<PlaybackState>.empty();
+
+  @override
+  Future<Result<void>> pause() async => const Result<void>.success(null);
+
+  @override
+  Future<Result<void>> playFromFile(String filePath) async {
+    return const Result<void>.success(null);
+  }
+
+  @override
+  Future<Result<void>> playFromUrl(String url) async {
+    return const Result<void>.success(null);
+  }
+
+  @override
+  Stream<Duration> get position => const Stream<Duration>.empty();
+
+  @override
+  Future<Result<void>> stop() async => const Result<void>.success(null);
 }
 
 final class _StubAudioRecordingRepository implements AudioRecordingRepository {
