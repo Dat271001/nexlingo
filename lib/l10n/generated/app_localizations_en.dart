@@ -45,6 +45,150 @@ class AppLocalizationsEn extends AppLocalizations {
       'Follow your progress, maintain your learning streak, and receive personalized recommendations.';
 
   @override
+  String get onboardingLoadingStatus => 'Checking your onboarding progress';
+
+  @override
+  String get onboardingStatusErrorTitle => 'Could not load onboarding';
+
+  @override
+  String get onboardingCompleting => 'Finishing your setup';
+
+  @override
+  String get placementLoading => 'Preparing your placement test';
+
+  @override
+  String get placementErrorTitle => 'Could not continue placement test';
+
+  @override
+  String get placementTitle => 'English placement test';
+
+  @override
+  String placementProgress(int current, int total) {
+    return 'Question $current of $total';
+  }
+
+  @override
+  String get placementListeningCue =>
+      'Listen to the prompt from the server, then choose the best answer.';
+
+  @override
+  String get placementAnswerLabel => 'Your answer';
+
+  @override
+  String get placementAnswerRequired =>
+      'Choose or enter an answer to continue.';
+
+  @override
+  String get placementSubmitting => 'Submitting';
+
+  @override
+  String get placementSubmit => 'Submit answer';
+
+  @override
+  String get placementPronunciationPrompt => 'Record this word';
+
+  @override
+  String get placementStartRecording => 'Start recording';
+
+  @override
+  String get placementStopRecording => 'Stop recording';
+
+  @override
+  String get placementRetakeRecording => 'Record again';
+
+  @override
+  String get placementRecordingRequired =>
+      'Record your pronunciation to continue.';
+
+  @override
+  String placementRecordingReady(String duration) {
+    return 'Recording ready ($duration)';
+  }
+
+  @override
+  String get placementSubmitRecording => 'Submit recording';
+
+  @override
+  String get placementResultTitle => 'Your placement result';
+
+  @override
+  String get placementResultSubtitle =>
+      'Your result comes from the placement service.';
+
+  @override
+  String placementScoreSummary(int correct, int total) {
+    return '$correct of $total correct';
+  }
+
+  @override
+  String get placementStrengths => 'Strengths';
+
+  @override
+  String get placementWeaknesses => 'Focus areas';
+
+  @override
+  String get placementContinueGoal => 'Continue setup';
+
+  @override
+  String get placementLeaveTitle => 'Stay in placement test?';
+
+  @override
+  String get placementLeaveMessage =>
+      'Your placement progress is managed by your account. Continue here to finish setup.';
+
+  @override
+  String get placementStay => 'Stay';
+
+  @override
+  String get onboardingGoalTitle => 'Tell us your goal';
+
+  @override
+  String get onboardingGoalDescription =>
+      'These answers help the backend prepare your learning roadmap.';
+
+  @override
+  String get goalLearningPurposeLabel => 'Learning purpose';
+
+  @override
+  String get goalFocusSkillsLabel => 'Focus skills, separated by commas';
+
+  @override
+  String get goalEnvironmentLabel => 'Preferred study environment';
+
+  @override
+  String get goalExperienceLabel => 'Previous English experience';
+
+  @override
+  String get goalDailyMinutesLabel => 'Daily study minutes (optional)';
+
+  @override
+  String get onboardingGoalSaved => 'Goal preferences saved.';
+
+  @override
+  String get goalSurveySubmit => 'Save goal';
+
+  @override
+  String get onboardingSettingsTitle => 'Choose a daily goal';
+
+  @override
+  String get onboardingSettingsDescription =>
+      'Select one of the daily XP goals supported by the backend.';
+
+  @override
+  String get settingsDailyGoalLabel => 'Daily XP goal';
+
+  @override
+  String dailyGoalXpOption(int goal) {
+    return '$goal XP';
+  }
+
+  @override
+  String get settingsSubmit => 'Finish setup';
+
+  @override
+  String get onboardingSettingsSaved => 'Daily goal saved.';
+
+  @override
   String get loginTitle => 'Welcome back';
 
   @override

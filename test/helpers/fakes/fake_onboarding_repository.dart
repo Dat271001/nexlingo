@@ -1,9 +1,60 @@
+import 'package:nexlingo/core/error/result.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_submissions.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/placement_question.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/placement_result.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
 
 final class FakeOnboardingRepository implements OnboardingRepository {
   FakeOnboardingRepository({bool completed = true}) : _completed = completed;
 
   bool _completed;
+  int statusCallCount = 0;
+  int completeCallCount = 0;
+
+  @override
+  Future<Result<void>> completeOnboarding() async {
+    completeCallCount += 1;
+    _completed = true;
+    return const Result<void>.success(null);
+  }
+
+  @override
+  Future<Result<PlacementResult>> completePlacementTest(int sessionId) async {
+    return Result<PlacementResult>.success(_placementResult());
+  }
+
+  @override
+  Future<Result<PlacementQuestion>> getNextQuestion(int sessionId) async {
+    return Result<PlacementQuestion>.success(_placementQuestion());
+  }
+
+  @override
+  Future<Result<PlacementResult>> getPlacementResult() async {
+    return Result<PlacementResult>.success(_placementResult());
+  }
+
+  @override
+  Future<Result<OnboardingStatus>> getStatus() async {
+    statusCallCount += 1;
+    return Result<OnboardingStatus>.success(
+      OnboardingStatus(
+        goalSurveyCompleted: _completed,
+        placementTestCompleted: _completed,
+        settingsCompleted: _completed,
+        onboardingCompleted: _completed,
+        nextStep: OnboardingStep.fromRaw(
+          _completed ? 'COMPLETE' : 'PLACEMENT_TEST',
+        ),
+        stepNumber: _completed ? 3 : 1,
+        totalSteps: 3,
+        userName: null,
+        placementCefrLevel: _completed ? 'A2' : null,
+        dailyGoalXp: _completed ? 20 : null,
+        roadmapGenerated: _completed,
+      ),
+    );
+  }
 
   @override
   Future<bool> isOnboardingCompleted() async {
@@ -16,7 +67,92 @@ final class FakeOnboardingRepository implements OnboardingRepository {
   }
 
   @override
+  Future<Result<void>> saveSettings(
+    OnboardingSettingsSubmission submission,
+  ) async {
+    return const Result<void>.success(null);
+  }
+
+  @override
   Future<void> setOnboardingCompleted() async {
+    completeCallCount += 1;
     _completed = true;
   }
+
+  @override
+  Future<Result<PlacementQuestion>> startPlacementTest() async {
+    return Result<PlacementQuestion>.success(_placementQuestion());
+  }
+
+  @override
+  Future<Result<void>> submitGoalSurvey(GoalSurveySubmission submission) async {
+    return const Result<void>.success(null);
+  }
+
+  @override
+  Future<Result<PlacementQuestion>> submitPlacementAnswer(
+    PlacementAnswerSubmission submission,
+  ) async {
+    return Result<PlacementQuestion>.success(_placementQuestion());
+  }
+
+  @override
+  Future<Result<PlacementQuestion>> submitPlacementPronunciationAnswer(
+    PlacementPronunciationSubmission submission,
+  ) async {
+    return Result<PlacementQuestion>.success(_placementQuestion());
+  }
+}
+
+PlacementQuestion _placementQuestion() {
+  return const PlacementQuestion(
+    sessionId: 1,
+    id: 1,
+    type: PlacementQuestionType.multipleChoice,
+    rawType: 'MULTIPLE_CHOICE',
+    cefrLevel: 'A1',
+    skill: 'GRAMMAR',
+    timeoutSeconds: 30,
+    content: PlacementQuestionContent(
+      prompt: 'Choose the correct answer.',
+      passage: null,
+      audioUrl: null,
+      word: null,
+      ipaTranscription: null,
+      instruction: null,
+      audioGuideUrl: null,
+      explanation: null,
+      raw: <String, dynamic>{},
+    ),
+    answers: <PlacementAnswer>[
+      PlacementAnswer(id: '0', label: 'A', value: 'A'),
+    ],
+    progress: PlacementProgress(current: 1, total: 1),
+    previousAnswerCorrect: null,
+    previousCorrectAnswer: null,
+    previousExplanation: null,
+    isCompleted: false,
+    result: null,
+  );
+}
+
+PlacementResult _placementResult() {
+  return const PlacementResult(
+    cefrLevel: 'A2',
+    totalQuestions: 1,
+    correctAnswers: 1,
+    vocabScore: 1,
+    grammarScore: 1,
+    readingScore: 0,
+    listeningScore: 0,
+    pronunciationScore: 0,
+    radarChartData: <String, int>{},
+    message: 'Done',
+    cefrDescription: 'Elementary',
+    strengths: <String>[],
+    weaknesses: <String>[],
+    roadmapGenerated: true,
+    suggestedModules: <String>[],
+    diagnosticTips: <String>[],
+  );
 }

@@ -1,11 +1,13 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
+import 'package:nexlingo/core/auth/token_pair.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/repositories/authentication_repository_impl.dart';
+import 'package:nexlingo/features/authentication/domain/entities/auth_session.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
@@ -40,6 +42,54 @@ void main() {
     );
 
     blocTest<SessionBloc, SessionState>(
+      'does not require onboarding before a session exists',
+      build: () {
+        final repository = AuthenticationRepositoryImpl.demo(
+          FakeTokenStorage(),
+        );
+        return SessionBloc(
+          restoreSession: RestoreSessionUseCase(repository),
+          logout: LogoutUseCase(repository),
+          onboardingRepository: FakeOnboardingRepository(completed: false),
+          sessionExpirationNotifier: SessionExpirationNotifier(),
+        );
+      },
+      act: (bloc) => bloc.add(const SessionRestorationRequested()),
+      expect: () => const <SessionState>[
+        SessionState.restoring(),
+        SessionState.unauthenticated(),
+      ],
+    );
+
+    blocTest<SessionBloc, SessionState>(
+      'routes restored authenticated users to onboarding when backend status is incomplete',
+      build: () {
+        final repository = FakeAuthenticationRepository(
+          restoreSessionResult: const Result<AuthSession?>.success(
+            AuthSession(
+              user: DemoAuthenticatedUsers.learner,
+              tokenPair: TokenPair(
+                accessToken: 'access-token',
+                refreshToken: 'refresh-token',
+              ),
+            ),
+          ),
+        );
+        return SessionBloc(
+          restoreSession: RestoreSessionUseCase(repository),
+          logout: LogoutUseCase(repository),
+          onboardingRepository: FakeOnboardingRepository(completed: false),
+          sessionExpirationNotifier: SessionExpirationNotifier(),
+        );
+      },
+      act: (bloc) => bloc.add(const SessionRestorationRequested()),
+      expect: () => const <SessionState>[
+        SessionState.restoring(),
+        SessionState.onboardingRequired(),
+      ],
+    );
+
+    blocTest<SessionBloc, SessionState>(
       'publishes authenticated session after login succeeds',
       build: () {
         final repository = AuthenticationRepositoryImpl.demo(
@@ -65,6 +115,33 @@ void main() {
         bloc.add(SessionAuthenticatedDetected(result.dataOrNull!.user));
       },
       expect: () => <Matcher>[isA<SessionAuthenticated>()],
+    );
+
+    blocTest<SessionBloc, SessionState>(
+      'routes newly authenticated users to onboarding when backend status is incomplete',
+      build: () {
+        final repository = FakeAuthenticationRepository(
+          restoreSessionResult: const Result<AuthSession?>.success(
+            AuthSession(
+              user: DemoAuthenticatedUsers.learner,
+              tokenPair: TokenPair(
+                accessToken: 'access-token',
+                refreshToken: 'refresh-token',
+              ),
+            ),
+          ),
+        );
+        return SessionBloc(
+          restoreSession: RestoreSessionUseCase(repository),
+          logout: LogoutUseCase(repository),
+          onboardingRepository: FakeOnboardingRepository(completed: false),
+          sessionExpirationNotifier: SessionExpirationNotifier(),
+        );
+      },
+      act: (bloc) => bloc.add(
+        const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+      ),
+      expect: () => const <SessionState>[SessionState.onboardingRequired()],
     );
 
     blocTest<SessionBloc, SessionState>(

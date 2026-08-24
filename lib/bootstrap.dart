@@ -23,8 +23,8 @@ import 'package:nexlingo/features/authentication/domain/use_cases/register_use_c
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
-import 'package:nexlingo/features/onboarding/data/onboarding_local_data_source.dart';
-import 'package:nexlingo/features/onboarding/data/onboarding_repository_impl.dart';
+import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
+import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/shared/system_ui/system_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -51,10 +51,9 @@ Future<void> bootstrap(AppConfig config) async {
       };
 
       final preferences = await SharedPreferences.getInstance();
-      final onboardingRepository = OnboardingRepositoryImpl(
-        SharedPreferencesOnboardingLocalDataSource(preferences),
-      );
       final repository = getIt<AuthenticationRepository>();
+      final onboardingRepository = getIt<OnboardingRepository>();
+      final audioRecordingRepository = getIt<AudioRecordingRepository>();
       final sessionExpirationNotifier = getIt<SessionExpirationNotifier>();
 
       final restoreSession = RestoreSessionUseCase(repository);
@@ -78,6 +77,8 @@ Future<void> bootstrap(AppConfig config) async {
         changePasswordUseCase: ChangePasswordUseCase(repository),
         logoutUseCase: logout,
         restoreSessionUseCase: restoreSession,
+        onboardingRepository: onboardingRepository,
+        audioRecordingRepository: audioRecordingRepository,
       );
 
       runApp(NexlingoApp(config: config, dependencies: dependencies));

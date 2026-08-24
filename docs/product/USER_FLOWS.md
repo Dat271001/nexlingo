@@ -23,7 +23,10 @@ Business decisions future agents must not invent. Unknown behavior must be recor
 Evidence: `lib/app/router/app_router.dart`, `lib/features/authentication/`, `lib/features/onboarding/`, `README.md`, `test/app/router/app_router_test.dart`, session/auth tests.
 
 Flow:
-App launch -> splash/session restoration -> onboarding when required -> auth route when unauthenticated -> Login local validation -> `LoginBloc` / `LoginUseCase` submission through the real backend auth repository -> authentication success -> authenticated session -> router/session redirect to authenticated shell -> logout returns to auth flow.
+App launch -> splash/session restoration -> auth route when unauthenticated -> Login local validation -> `LoginBloc` / `LoginUseCase` submission through the real backend auth repository -> authentication success -> authenticated session -> backend onboarding status check -> onboarding when required or authenticated shell when complete -> logout returns to auth flow.
+
+Onboarding flow:
+Authenticated incomplete onboarding -> backend onboarding status -> placement test start/resume -> render server question -> local answer-required validation -> submit answer -> next server question or server placement result -> goal survey submission -> supported daily XP goal setting -> backend onboarding completion -> session restoration -> authenticated shell.
 
 Register flow:
 Unauthenticated Register -> local validation -> `RegisterBloc` / `RegisterUseCase` submission -> Register success -> localized feedback -> Login. Register success does not authenticate the session and does not navigate to OTP.
@@ -34,7 +37,7 @@ Stored token state -> `/me` session restoration -> authenticated shell when vali
 Change Password flow:
 Authenticated Settings -> Change Password -> local validation -> backend submission -> success returns to Settings with localized feedback. The authenticated session remains active.
 
-Applicable alternatives: session restoring, onboarding completion in progress, session expired, unknown route, local Login validation failure, Login loading/submission, Login authentication failure, stale Login authentication failure cleared by credential edit, Register local validation failure, Register backend failure, Change Password local validation failure, Change Password authentication failure, logout remote failure with mandatory local cleanup.
+Applicable alternatives: session restoring, onboarding status loading/failure, placement question loading/failure, unanswered placement question, placement submission in progress/failure, goal/settings validation or backend failure, onboarding completion in progress, session expired, unknown route, local Login validation failure, Login loading/submission, Login authentication failure, stale Login authentication failure cleared by credential edit, Register local validation failure, Register backend failure, Change Password local validation failure, Change Password authentication failure, logout remote failure with mandatory local cleanup.
 
 ### Shell / Main Navigation
 
@@ -102,7 +105,7 @@ Applicable alternatives: system theme, system locale, logout action.
 ## Inferred From Current Implementation
 
 - Home quick actions suggest pronunciation and dialogue practice are currently the strongest product entry points.
-- Some home copy suggests daily goals, streaks, or quick learning actions, but real progress semantics are not confirmed.
+- Home intentionally avoids XP/streak/course-progress claims; backend onboarding supports a daily XP goal setting, but real progress semantics are not confirmed.
 - Profile currently exposes minimal authenticated-user information and does not confirm a full profile product model.
 - Learning currently exists as a shell destination, but real lesson progression is not confirmed.
 - Demo authentication remains available as test/development fixture behavior only; it is not production runtime behavior.
@@ -110,7 +113,7 @@ Applicable alternatives: system theme, system locale, logout action.
 ## Unknown / Unresolved
 
 - Real lesson map, curriculum, or progression logic.
-- XP, streak, daily goal, and achievement rules.
+- XP, streak, achievement, and progress rules beyond the backend-supported onboarding daily XP goal setting.
 - Profile editing, avatar, learner level, or account management depth.
 - Subscription/payment/premium behavior.
 - Offline learning or cache semantics.
