@@ -400,13 +400,7 @@ final class _AppBottomNavigationBar extends StatelessWidget {
     required this.selectedIcons,
   });
 
-  static const int _centerIndex = 2;
-  static const double _barHeight = 76;
-  static const double _centerButtonSize = 60;
-  static const double _centerItemExtent = 84;
-  static const double _centerOverlap = 20;
-  static const double _horizontalMargin = AppSpacing.lg;
-  static const double _bottomMargin = AppSpacing.sm;
+  static const double _barHeight = 72;
 
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
@@ -417,86 +411,38 @@ final class _AppBottomNavigationBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
 
-    return SizedBox(
-      height: _barHeight + _centerOverlap + _bottomMargin + bottomInset,
-      child: FocusTraversalGroup(
-        policy: OrderedTraversalPolicy(),
-        child: Stack(
-          alignment: Alignment.topCenter,
-          children: <Widget>[
-            Positioned(
-              left: _horizontalMargin,
-              right: _horizontalMargin,
-              bottom: _bottomMargin + bottomInset,
-              height: _barHeight,
-              child: DecoratedBox(
-                key: const Key('appShellBottomBar'),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surface,
-                  borderRadius: BorderRadius.circular(AppRadius.large),
-                  border: Border.all(
-                    color: theme.colorScheme.outlineVariant.withValues(
-                      alpha: 0.72,
-                    ),
+    return DecoratedBox(
+      key: const Key('appShellBottomBar'),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        border: Border(
+          top: BorderSide(
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.72),
+          ),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: _barHeight,
+          child: FocusTraversalGroup(
+            policy: OrderedTraversalPolicy(),
+            child: Row(
+              children: <Widget>[
+                for (var index = 0; index < labels.length; index += 1)
+                  _AppBottomNavigationItem(
+                    key: Key('appShellNavItem-$index'),
+                    order: index.toDouble(),
+                    label: labels[index],
+                    icon: icons[index],
+                    selectedIcon: selectedIcons[index],
+                    selected: index == selectedIndex,
+                    onTap: () => onDestinationSelected(index),
                   ),
-                  boxShadow: <BoxShadow>[
-                    BoxShadow(
-                      color: AppColors.ink900.withValues(alpha: 0.10),
-                      blurRadius: 18,
-                      offset: const Offset(0, -4),
-                    ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadius.large),
-                  child: Row(
-                    children: <Widget>[
-                      for (final index in <int>[0, 1])
-                        _AppBottomNavigationItem(
-                          key: Key('appShellNavItem-$index'),
-                          order: index.toDouble(),
-                          label: labels[index],
-                          icon: icons[index],
-                          selectedIcon: selectedIcons[index],
-                          selected: index == selectedIndex,
-                          center: false,
-                          onTap: () => onDestinationSelected(index),
-                        ),
-                      const SizedBox(width: _centerItemExtent),
-                      for (final index in <int>[3, 4])
-                        _AppBottomNavigationItem(
-                          key: Key('appShellNavItem-$index'),
-                          order: index.toDouble(),
-                          label: labels[index],
-                          icon: icons[index],
-                          selectedIcon: selectedIcons[index],
-                          selected: index == selectedIndex,
-                          center: false,
-                          onTap: () => onDestinationSelected(index),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
+              ],
             ),
-            Positioned(
-              top: 0,
-              child: _AppBottomNavigationItem(
-                key: const Key('appShellNavItem-2'),
-                order: _centerIndex.toDouble(),
-                label: labels[_centerIndex],
-                icon: icons[_centerIndex],
-                selectedIcon: selectedIcons[_centerIndex],
-                selected: selectedIndex == _centerIndex,
-                center: true,
-                centerButtonSize: _centerButtonSize,
-                centerItemExtent: _centerItemExtent,
-                onTap: () => onDestinationSelected(_centerIndex),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -510,9 +456,6 @@ final class _AppBottomNavigationItem extends StatelessWidget {
     required this.icon,
     required this.selectedIcon,
     required this.selected,
-    required this.center,
-    this.centerButtonSize = 46,
-    this.centerItemExtent = 84,
     required this.onTap,
     super.key,
   });
@@ -522,9 +465,6 @@ final class _AppBottomNavigationItem extends StatelessWidget {
   final IconData icon;
   final IconData selectedIcon;
   final bool selected;
-  final bool center;
-  final double centerButtonSize;
-  final double centerItemExtent;
   final VoidCallback onTap;
 
   @override
@@ -552,49 +492,24 @@ final class _AppBottomNavigationItem extends StatelessWidget {
             onTap: onTap,
             borderRadius: BorderRadius.circular(AppRadius.x3Large),
             child: Padding(
-              padding: EdgeInsets.symmetric(
+              padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.xs,
-                vertical: center ? 0 : AppSpacing.xs,
+                vertical: AppSpacing.xs,
               ),
               child: Column(
-                mainAxisAlignment: center
-                    ? MainAxisAlignment.start
-                    : MainAxisAlignment.center,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
-                  if (center)
-                    AnimatedContainer(
-                      key: const Key('appShellCenterNavCircle'),
-                      duration: const Duration(milliseconds: 180),
-                      curve: Curves.easeOutCubic,
-                      width: centerButtonSize,
-                      height: centerButtonSize,
-                      decoration: BoxDecoration(
-                        color: activeColor,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: theme.colorScheme.surface,
-                          width: 4,
-                        ),
-                        boxShadow: <BoxShadow>[
-                          BoxShadow(
-                            color: activeColor.withValues(alpha: 0.28),
-                            blurRadius: 14,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
-                      ),
-                      child: Icon(
-                        selected ? selectedIcon : icon,
-                        color: theme.colorScheme.onPrimary,
-                        size: 27,
-                      ),
-                    )
-                  else
-                    Icon(
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 140),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeOutCubic,
+                    child: Icon(
+                      key: ValueKey<IconData>(selected ? selectedIcon : icon),
                       selected ? selectedIcon : icon,
                       color: contentColor,
                       size: 25,
                     ),
+                  ),
                   const SizedBox(height: 4),
                   Text(
                     label,
@@ -610,14 +525,6 @@ final class _AppBottomNavigationItem extends StatelessWidget {
         ),
       ),
     );
-
-    if (center) {
-      return SizedBox(
-        width: centerItemExtent,
-        height: centerItemExtent,
-        child: item,
-      );
-    }
 
     return Expanded(child: item);
   }

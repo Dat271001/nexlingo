@@ -335,81 +335,66 @@ void main() {
     },
   );
 
-  testWidgets(
-    'mobile AppShell uses a center circular practice tab without selected pill',
-    (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets('mobile AppShell uses a flat five item bottom bar', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
 
-      final dependencies = await _createDependencies();
-      addTearDown(() => _closeDependencies(dependencies));
-      dependencies.sessionBloc.add(
-        const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
-      );
-      final router = createAppRouter(dependencies);
-      addTearDown(router.dispose);
+    final dependencies = await _createDependencies();
+    addTearDown(() => _closeDependencies(dependencies));
+    dependencies.sessionBloc.add(
+      const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+    );
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
 
-      await tester.pumpWidget(
-        BlocProvider<SessionBloc>.value(
-          value: dependencies.sessionBloc,
-          child: MaterialApp.router(
-            routerConfig: router,
-            theme: AppTheme.light(),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-          ),
+    await tester.pumpWidget(
+      BlocProvider<SessionBloc>.value(
+        value: dependencies.sessionBloc,
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
         ),
-      );
-      router.go(AppRoutes.home);
-      await tester.pumpAndSettle();
+      ),
+    );
+    router.go(AppRoutes.home);
+    await tester.pumpAndSettle();
 
-      expect(find.byType(NavigationBar), findsNothing);
-      expect(find.byKey(const Key('appShellBottomBar')), findsOneWidget);
-      expect(find.byKey(const Key('appShellCenterNavCircle')), findsOneWidget);
-
-      final colorScheme = Theme.of(
-        tester.element(find.byKey(const Key('appShellBottomBar'))),
-      ).colorScheme;
-      final inactiveCircle = tester.widget<AnimatedContainer>(
-        find.byKey(const Key('appShellCenterNavCircle')),
-      );
-      final inactiveDecoration = inactiveCircle.decoration as BoxDecoration;
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byKey(const Key('appShellBottomBar')), findsOneWidget);
+    expect(find.byKey(const Key('appShellCenterNavCircle')), findsNothing);
+    for (var index = 0; index < 5; index += 1) {
       expect(
-        tester.getSize(find.byKey(const Key('appShellCenterNavCircle'))),
-        const Size(60, 60),
-      );
-      expect(inactiveDecoration.shape, BoxShape.circle);
-      expect(inactiveDecoration.color, colorScheme.primary);
-
-      await tester.tap(find.byKey(const Key('appShellNavItem-2')));
-      await tester.pumpAndSettle();
-      expect(
-        router.routeInformationProvider.value.uri.path,
-        AppRoutes.practice,
-      );
-
-      final activeCircle = tester.widget<AnimatedContainer>(
-        find.byKey(const Key('appShellCenterNavCircle')),
-      );
-      final activeDecoration = activeCircle.decoration as BoxDecoration;
-      expect(activeDecoration.color, colorScheme.primary);
-
-      final activePracticeLabel = tester.widget<Text>(
         find.descendant(
-          of: find.byKey(const Key('appShellNavItem-2')),
-          matching: find.text('Practice'),
+          of: find.byKey(const Key('appShellBottomBar')),
+          matching: find.byKey(Key('appShellNavItem-$index')),
         ),
+        findsOneWidget,
       );
-      expect(activePracticeLabel.style?.color, AppColors.primary);
-      expect(activePracticeLabel.style?.fontWeight, FontWeight.w800);
+    }
 
-      await tester.tap(find.byKey(const Key('appShellNavItem-0')));
-      await tester.pumpAndSettle();
-      expect(router.routeInformationProvider.value.uri.path, AppRoutes.home);
-    },
-  );
+    await tester.tap(find.byKey(const Key('appShellNavItem-2')));
+    await tester.pumpAndSettle();
+    expect(router.routeInformationProvider.value.uri.path, AppRoutes.practice);
+
+    final activePracticeLabel = tester.widget<Text>(
+      find.descendant(
+        of: find.byKey(const Key('appShellNavItem-2')),
+        matching: find.text('Practice'),
+      ),
+    );
+    expect(activePracticeLabel.style?.color, AppColors.primary);
+    expect(activePracticeLabel.style?.fontWeight, FontWeight.w800);
+
+    await tester.tap(find.byKey(const Key('appShellNavItem-0')));
+    await tester.pumpAndSettle();
+    expect(router.routeInformationProvider.value.uri.path, AppRoutes.home);
+  });
 
   testWidgets(
     'mobile AppShell exposes navigation traversal order by shell index',
