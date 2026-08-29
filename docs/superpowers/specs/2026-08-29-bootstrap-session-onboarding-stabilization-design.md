@@ -573,6 +573,10 @@ Persistence tests:
 
 - missing/false `hasSeenAppIntro` leads to App Intro;
 - true `hasSeenAppIntro` continues to auth resolution;
+- false `hasSeenAppIntro` plus an existing valid persisted secure session
+  shows App Intro first, then explicit App Intro completion preserves secure
+  tokens and continues to session restoration and authenticated onboarding
+  resolution;
 - completing App Intro persists true;
 - logout does not clear App Intro flag;
 - tokens are not written to `SharedPreferences`;
@@ -597,8 +601,9 @@ Onboarding resolver tests:
 - placement in progress with verified resume evidence -> placement resume intro;
 - placement complete + goal incomplete -> goal survey;
 - goal complete + settings incomplete -> settings;
-- unknown `nextStep`/ambiguous status -> recoverable failure or conservative
-  supported destination, with raw evidence preserved.
+- unknown `nextStep` or internally inconsistent onboarding status ->
+  recoverable unsupported/ambiguous onboarding state with raw backend evidence
+  preserved and Retry available. Do not guess another onboarding destination.
 
 Placement intro/resume tests:
 
