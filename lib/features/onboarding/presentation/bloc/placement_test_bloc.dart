@@ -383,8 +383,10 @@ final class PlacementTestBloc
     );
     await result.fold(
       onSuccess: (nextQuestion) async {
-        await _recordingRepository.deleteRecording(recordedAudio.filePath);
-        await _emitQuestionOrResult(nextQuestion, emit);
+        final completed = await _emitQuestionOrResult(nextQuestion, emit);
+        if (completed) {
+          await _recordingRepository.deleteRecording(recordedAudio.filePath);
+        }
       },
       onFailure: (failure) async => emit(
         state.copyWith(
@@ -411,7 +413,7 @@ final class PlacementTestBloc
     }
   }
 
-  Future<void> _emitQuestionOrResult(
+  Future<bool> _emitQuestionOrResult(
     PlacementQuestion question,
     Emitter<PlacementTestState> emit,
   ) async {
@@ -425,10 +427,11 @@ final class PlacementTestBloc
           clearSelectedAnswer: true,
           clearFailure: true,
           clearFailedAction: true,
+          clearRecordedAudio: true,
           answerRequiredVisible: false,
         ),
       );
-      return;
+      return true;
     }
     if (question.isCompleted) {
       final result = await _repository.completePlacementTest(
@@ -443,18 +446,19 @@ final class PlacementTestBloc
             clearSelectedAnswer: true,
             clearFailure: true,
             clearFailedAction: true,
+            clearRecordedAudio: true,
             answerRequiredVisible: false,
           ),
         ),
         onFailure: (failure) => emit(
           state.copyWith(
-            status: PlacementTestStatus.failure,
+            status: PlacementTestStatus.question,
             failure: failure,
             failedAction: PlacementTestAction.submit,
           ),
         ),
       );
-      return;
+      return result.isSuccess;
     }
     _questionShownAt = DateTime.now();
     emit(
@@ -470,6 +474,7 @@ final class PlacementTestBloc
         recordingDuration: Duration.zero,
       ),
     );
+    return true;
   }
 
   int? _timeSpentMs() {
