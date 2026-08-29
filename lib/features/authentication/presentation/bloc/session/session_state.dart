@@ -12,7 +12,9 @@ sealed class SessionState with _$SessionState {
 
   const factory SessionState.restoring() = SessionRestoring;
 
-  const factory SessionState.appIntroRequired() = SessionAppIntroRequired;
+  const factory SessionState.appIntroRequired({
+    @Default(false) bool isCompleting,
+  }) = SessionAppIntroRequired;
 
   const factory SessionState.onboardingResolving({
     required AuthenticatedUser user,

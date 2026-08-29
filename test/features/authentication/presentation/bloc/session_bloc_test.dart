@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
@@ -40,6 +42,28 @@ final class _FakeAppPreferences implements AppPreferences {
   Future<void> markAppIntroSeen() async {
     markSeenCount += 1;
     initialHasSeenAppIntro = true;
+  }
+}
+
+final class _CompletingAppPreferences implements AppPreferences {
+  _CompletingAppPreferences();
+
+  bool hasSeenIntro = false;
+  int markSeenCount = 0;
+  final Completer<void> _markSeenCompleter = Completer<void>();
+
+  @override
+  Future<bool> hasSeenAppIntro() async => hasSeenIntro;
+
+  @override
+  Future<void> markAppIntroSeen() {
+    markSeenCount += 1;
+    return _markSeenCompleter.future;
+  }
+
+  void completeMarkSeen() {
+    hasSeenIntro = true;
+    _markSeenCompleter.complete();
   }
 }
 
@@ -117,10 +141,54 @@ void main() {
       expect: () => <Object>[
         isA<SessionRestoring>(),
         const SessionState.appIntroRequired(),
+        const SessionState.appIntroRequired(isCompleting: true),
         isA<SessionRestoring>(),
         isA<SessionOnboardingResolving>(),
         isA<SessionAuthenticated>(),
       ],
+    );
+
+    test(
+      'ignores duplicate App Intro completion while persistence is pending',
+      () async {
+        final preferences = _CompletingAppPreferences();
+        final repository = FakeAuthenticationRepository(
+          restoreSessionResult: const Result<AuthSession?>.success(
+            AuthSession(
+              user: DemoAuthenticatedUsers.learner,
+              tokenPair: TokenPair(
+                accessToken: 'access-token',
+                refreshToken: 'refresh-token',
+              ),
+            ),
+          ),
+        );
+        final onboardingRepository = FakeOnboardingRepository(completed: true);
+        final bloc = SessionBloc(
+          appPreferences: preferences,
+          restoreSession: RestoreSessionUseCase(repository),
+          logout: LogoutUseCase(repository),
+          onboardingRepository: onboardingRepository,
+          sessionExpirationNotifier: SessionExpirationNotifier(),
+        );
+        addTearDown(bloc.close);
+
+        bloc.add(const SessionRestorationRequested());
+        await Future<void>.delayed(Duration.zero);
+        bloc
+          ..add(const SessionAppIntroCompleted())
+          ..add(const SessionAppIntroCompleted());
+        await Future<void>.delayed(Duration.zero);
+
+        expect(preferences.markSeenCount, 1);
+
+        preferences.completeMarkSeen();
+        await Future<void>.delayed(Duration.zero);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(repository.restoreSessionCallCount, 1);
+        expect(onboardingRepository.statusCallCount, 1);
+      },
     );
 
     blocTest<SessionBloc, SessionState>(
@@ -395,6 +463,7 @@ void main() {
       ],
     );
 
+    late FakeOnboardingRepository staleLogoutRepository;
     blocTest<SessionBloc, SessionState>(
       'logout emits unauthenticated once',
       build: () {
@@ -414,6 +483,105 @@ void main() {
       skip: 2,
       act: (bloc) => bloc.add(const SessionLogoutRequested()),
       expect: () => const <SessionState>[SessionState.unauthenticated()],
+    );
+
+    blocTest<SessionBloc, SessionState>(
+      'does not emit an authenticated destination from a stale onboarding resolution after logout',
+      build: () {
+        final repository = FakeAuthenticationRepository(
+          restoreSessionResult: const Result<AuthSession?>.success(
+            AuthSession(
+              user: DemoAuthenticatedUsers.learner,
+              tokenPair: TokenPair(
+                accessToken: 'access-token',
+                refreshToken: 'refresh-token',
+              ),
+            ),
+          ),
+        );
+        return SessionBloc(
+          appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
+          restoreSession: RestoreSessionUseCase(repository),
+          logout: LogoutUseCase(repository),
+          onboardingRepository: staleLogoutRepository =
+              FakeOnboardingRepository(
+                statusCompleter: Completer<Result<OnboardingStatus>>(),
+              ),
+          sessionExpirationNotifier: SessionExpirationNotifier(),
+        );
+      },
+      act: (bloc) async {
+        bloc.add(const SessionRestorationRequested());
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const SessionLogoutRequested());
+        await Future<void>.delayed(Duration.zero);
+        staleLogoutRepository.completeStatus(
+          _status(
+            placementTestCompleted: false,
+            goalSurveyCompleted: false,
+            settingsCompleted: false,
+            onboardingCompleted: false,
+            nextStep: 'PLACEMENT_TEST',
+          ),
+        );
+      },
+      wait: const Duration(milliseconds: 10),
+      expect: () => <Matcher>[
+        isA<SessionRestoring>(),
+        isA<SessionOnboardingResolving>(),
+        isA<SessionUnauthenticated>(),
+      ],
+    );
+
+    late FakeOnboardingRepository staleExpiryRepository;
+    late SessionExpirationNotifier expiryNotifier;
+    blocTest<SessionBloc, SessionState>(
+      'does not emit an authenticated destination from a stale onboarding resolution after session expiration',
+      build: () {
+        final repository = FakeAuthenticationRepository(
+          restoreSessionResult: const Result<AuthSession?>.success(
+            AuthSession(
+              user: DemoAuthenticatedUsers.learner,
+              tokenPair: TokenPair(
+                accessToken: 'access-token',
+                refreshToken: 'refresh-token',
+              ),
+            ),
+          ),
+        );
+        expiryNotifier = SessionExpirationNotifier();
+        return SessionBloc(
+          appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
+          restoreSession: RestoreSessionUseCase(repository),
+          logout: LogoutUseCase(repository),
+          onboardingRepository: staleExpiryRepository =
+              FakeOnboardingRepository(
+                statusCompleter: Completer<Result<OnboardingStatus>>(),
+              ),
+          sessionExpirationNotifier: expiryNotifier,
+        );
+      },
+      act: (bloc) async {
+        bloc.add(const SessionRestorationRequested());
+        await Future<void>.delayed(Duration.zero);
+        expiryNotifier.notifyExpired();
+        await Future<void>.delayed(Duration.zero);
+        staleExpiryRepository.completeStatus(
+          _status(
+            placementTestCompleted: false,
+            goalSurveyCompleted: false,
+            settingsCompleted: false,
+            onboardingCompleted: false,
+            nextStep: 'PLACEMENT_TEST',
+          ),
+        );
+      },
+      wait: const Duration(milliseconds: 10),
+      expect: () => <Matcher>[
+        isA<SessionRestoring>(),
+        isA<SessionOnboardingResolving>(),
+        isA<SessionExpired>(),
+      ],
     );
 
     blocTest<SessionBloc, SessionState>(

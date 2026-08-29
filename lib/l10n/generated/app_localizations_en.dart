@@ -97,6 +97,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your session is active, but the backend returned an onboarding state the app cannot safely interpret.';
 
   @override
+  String onboardingUnsupportedStatusEvidence(
+    String nextStep,
+    String placementCompleted,
+    String goalSurveyCompleted,
+    String settingsCompleted,
+    String onboardingCompleted,
+  ) {
+    return 'Backend status: nextStep=$nextStep; placement completed=$placementCompleted; goal survey completed=$goalSurveyCompleted; settings completed=$settingsCompleted; onboarding completed=$onboardingCompleted.';
+  }
+
+  @override
   String get onboardingRetry => 'Retry';
 
   @override

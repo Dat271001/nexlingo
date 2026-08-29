@@ -26,6 +26,7 @@ final class FakeAuthenticationRepository implements AuthenticationRepository {
 
   int loginCallCount = 0;
   int registerCallCount = 0;
+  int restoreSessionCallCount = 0;
   int changePasswordCallCount = 0;
 
   String? lastLoginEmail;
@@ -62,7 +63,10 @@ final class FakeAuthenticationRepository implements AuthenticationRepository {
   }
 
   @override
-  Future<Result<AuthSession?>> restoreSession() async => _restoreSessionResult;
+  Future<Result<AuthSession?>> restoreSession() async {
+    restoreSessionCallCount += 1;
+    return _restoreSessionResult;
+  }
 
   @override
   Future<Result<void>> logout() async => _logoutResult;

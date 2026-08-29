@@ -260,6 +260,18 @@ abstract class AppLocalizations {
   /// **'Your session is active, but the backend returned an onboarding state the app cannot safely interpret.'**
   String get onboardingUnsupportedMessage;
 
+  /// No description provided for @onboardingUnsupportedStatusEvidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Backend status: nextStep={nextStep}; placement completed={placementCompleted}; goal survey completed={goalSurveyCompleted}; settings completed={settingsCompleted}; onboarding completed={onboardingCompleted}.'**
+  String onboardingUnsupportedStatusEvidence(
+    String nextStep,
+    String placementCompleted,
+    String goalSurveyCompleted,
+    String settingsCompleted,
+    String onboardingCompleted,
+  );
+
   /// No description provided for @onboardingRetry.
   ///
   /// In en, this message translates to:

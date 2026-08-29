@@ -265,10 +265,55 @@ void main() {
                 .having(
                   (state) => state.failedAction,
                   'failed action',
-                  PlacementTestAction.submit,
+                  PlacementTestAction.complete,
                 ),
           ),
         );
+      },
+    );
+
+    test(
+      'retrying a final completion failure does not resubmit the answer',
+      () async {
+        const failure = AppFailure(
+          code: AppErrorCode.server,
+          message: 'Completion failed',
+        );
+        final repository = _FakePlacementRepository(
+          startQuestion: _question(),
+          submitQuestion: _question(isCompleted: true),
+          completePlacementResults: <Result<PlacementResult>>[
+            const Result<PlacementResult>.failure(failure),
+            Result<PlacementResult>.success(_placementResult()),
+          ],
+        );
+        final bloc = _bloc(repository)..add(const PlacementTestStarted());
+        addTearDown(bloc.close);
+        await expectLater(
+          bloc.stream,
+          emitsThrough(_hasStatus(PlacementTestStatus.question)),
+        );
+
+        bloc
+          ..add(const PlacementAnswerChanged('went'))
+          ..add(const PlacementAnswerSubmitted());
+        await expectLater(
+          bloc.stream,
+          emitsThrough(
+            isA<PlacementTestState>().having(
+              (state) => state.failure,
+              'completion failure',
+              failure,
+            ),
+          ),
+        );
+
+        bloc.add(const PlacementTestRetried());
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+
+        expect(bloc.state.status, PlacementTestStatus.result);
+        expect(repository.submitCalls, 1);
+        expect(repository.completeCalls, 2);
       },
     );
 
@@ -365,11 +410,78 @@ void main() {
                 .having(
                   (state) => state.failedAction,
                   'failed action',
-                  PlacementTestAction.submit,
+                  PlacementTestAction.complete,
                 ),
           ),
         );
         expect(recordingRepository.deletedPaths, isEmpty);
+      },
+    );
+
+    test(
+      'retrying a final pronunciation completion failure does not re-upload audio',
+      () async {
+        const failure = AppFailure(
+          code: AppErrorCode.server,
+          message: 'Completion failed',
+        );
+        final repository = _FakePlacementRepository(
+          startQuestion: _pronunciationQuestion(),
+          submitQuestion: _pronunciationQuestion(isCompleted: true),
+          completePlacementResults: <Result<PlacementResult>>[
+            const Result<PlacementResult>.failure(failure),
+            Result<PlacementResult>.success(_placementResult()),
+          ],
+        );
+        final recordingRepository = _FakeRecordingRepository();
+        final bloc = _bloc(repository, recordingRepository: recordingRepository)
+          ..add(const PlacementTestStarted());
+        addTearDown(bloc.close);
+        await expectLater(
+          bloc.stream,
+          emitsThrough(_hasStatus(PlacementTestStatus.question)),
+        );
+
+        bloc.add(const PlacementRecordingStarted());
+        await expectLater(
+          bloc.stream,
+          emitsThrough(
+            isA<PlacementTestState>().having(
+              (state) => state.isRecording,
+              'recording',
+              true,
+            ),
+          ),
+        );
+        bloc.add(const PlacementRecordingStopped());
+        await expectLater(
+          bloc.stream,
+          emitsThrough(
+            isA<PlacementTestState>().having(
+              (state) => state.recordedAudio,
+              'recorded audio',
+              isNotNull,
+            ),
+          ),
+        );
+        bloc.add(const PlacementAnswerSubmitted());
+        await expectLater(
+          bloc.stream,
+          emitsThrough(
+            isA<PlacementTestState>().having(
+              (state) => state.failure,
+              'completion failure',
+              failure,
+            ),
+          ),
+        );
+
+        bloc.add(const PlacementTestRetried());
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+
+        expect(bloc.state.status, PlacementTestStatus.result);
+        expect(repository.pronunciationSubmitCalls, 1);
+        expect(repository.completeCalls, 2);
       },
     );
 
@@ -598,12 +710,14 @@ final class _FakePlacementRepository implements OnboardingRepository {
     Result<PlacementQuestion>? submitResult,
     Result<PlacementQuestion>? pronunciationSubmitResult,
     Result<PlacementResult>? completePlacementResult,
+    List<Result<PlacementResult>>? completePlacementResults,
     bool submitCompleter = false,
   }) : _startQuestion = startQuestion,
        _submitQuestion = submitQuestion ?? _question(id: 2, index: 2),
        _submitResult = submitResult,
        _pronunciationSubmitResult = pronunciationSubmitResult,
        _completePlacementResult = completePlacementResult,
+       _completePlacementResults = completePlacementResults,
        _submitCompleter = submitCompleter
            ? Completer<Result<PlacementQuestion>>()
            : null;
@@ -613,10 +727,12 @@ final class _FakePlacementRepository implements OnboardingRepository {
   final Result<PlacementQuestion>? _submitResult;
   final Result<PlacementQuestion>? _pronunciationSubmitResult;
   final Result<PlacementResult>? _completePlacementResult;
+  final List<Result<PlacementResult>>? _completePlacementResults;
   final Completer<Result<PlacementQuestion>>? _submitCompleter;
   int submitCalls = 0;
   int pronunciationSubmitCalls = 0;
   int nextQuestionCalls = 0;
+  int completeCalls = 0;
   PlacementPronunciationSubmission? lastPronunciationSubmission;
 
   void completeSubmit() {
@@ -632,6 +748,11 @@ final class _FakePlacementRepository implements OnboardingRepository {
 
   @override
   Future<Result<PlacementResult>> completePlacementTest(int sessionId) async {
+    completeCalls += 1;
+    final results = _completePlacementResults;
+    if (results != null && results.isNotEmpty) {
+      return results.removeAt(0);
+    }
     return _completePlacementResult ??
         Result<PlacementResult>.success(_placementResult());
   }
@@ -763,6 +884,27 @@ PlacementQuestion _question({
     previousExplanation: null,
     isCompleted: isCompleted,
     result: result,
+  );
+}
+
+PlacementQuestion _pronunciationQuestion({bool isCompleted = false}) {
+  return _question(
+    isCompleted: isCompleted,
+    type: PlacementQuestionType.pronunciation,
+    rawType: 'PRONUNCIATION',
+    content: const PlacementQuestionContent(
+      prompt: 'Say the word clearly.',
+      passage: null,
+      audioUrl: null,
+      word: 'hello',
+      wordIndex: 0,
+      ipaTranscription: '/hello/',
+      instruction: 'Say the word clearly.',
+      audioGuideUrl: null,
+      explanation: null,
+      raw: <String, dynamic>{},
+    ),
+    answers: const <PlacementAnswer>[],
   );
 }
 

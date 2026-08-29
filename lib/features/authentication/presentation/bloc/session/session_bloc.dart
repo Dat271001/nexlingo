@@ -52,34 +52,60 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
   final SessionExpirationNotifier sessionExpirationNotifier;
   late final StreamSubscription<void> _expirationSubscription;
   bool _logoutInProgress = false;
+  bool _appIntroCompletionInProgress = false;
+  int _sessionGeneration = 0;
 
   Future<void> _onRestorationRequested(
     SessionRestorationRequested event,
     Emitter<SessionState> emit,
   ) async {
+    final generation = _sessionGeneration;
     emit(const SessionState.restoring());
     final hasSeenIntro = await _appPreferences.hasSeenAppIntro();
+    if (!_isCurrentSession(generation)) return;
     if (!hasSeenIntro) {
       emit(const SessionState.appIntroRequired());
       return;
     }
-    await _restoreAuthenticatedSession(emit);
+    await _restoreAuthenticatedSession(emit, generation);
   }
 
   Future<void> _onAppIntroCompleted(
     SessionAppIntroCompleted event,
     Emitter<SessionState> emit,
   ) async {
-    await _appPreferences.markAppIntroSeen();
-    emit(const SessionState.restoring());
-    await _restoreAuthenticatedSession(emit);
+    final currentState = state;
+    if (currentState is! SessionAppIntroRequired ||
+        _appIntroCompletionInProgress) {
+      return;
+    }
+
+    final generation = _sessionGeneration;
+    _appIntroCompletionInProgress = true;
+    emit(currentState.copyWith(isCompleting: true));
+    try {
+      await _appPreferences.markAppIntroSeen();
+      if (!_isCurrentSession(generation)) return;
+      emit(const SessionState.restoring());
+      await _restoreAuthenticatedSession(emit, generation);
+    } finally {
+      _appIntroCompletionInProgress = false;
+    }
   }
 
-  Future<void> _restoreAuthenticatedSession(Emitter<SessionState> emit) async {
+  Future<void> _restoreAuthenticatedSession(
+    Emitter<SessionState> emit,
+    int generation,
+  ) async {
     final result = await _restoreSession();
+    if (!_isCurrentSession(generation)) return;
     final session = result.dataOrNull;
     if (result.isSuccess && session != null) {
-      await _emitAuthenticatedDestination(user: session.user, emit: emit);
+      await _emitAuthenticatedDestination(
+        user: session.user,
+        emit: emit,
+        generation: generation,
+      );
       return;
     }
     emit(const SessionState.unauthenticated());
@@ -90,7 +116,11 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
     Emitter<SessionState> emit,
   ) async {
     sessionExpirationNotifier.reset();
-    await _emitAuthenticatedDestination(user: event.user, emit: emit);
+    await _emitAuthenticatedDestination(
+      user: event.user,
+      emit: emit,
+      generation: _sessionGeneration,
+    );
   }
 
   Future<void> _onOnboardingCompleted(
@@ -103,21 +133,30 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
       return;
     }
 
+    final generation = _sessionGeneration;
     emit(currentState.copyWith(isCompleting: true));
     final result = await _onboardingRepository.completeOnboarding();
+    if (!_isCurrentSession(generation)) return;
     if (result.isFailure) {
       emit(currentState.copyWith(isCompleting: false));
       return;
     }
-    await _emitAuthenticatedDestination(user: currentState.user, emit: emit);
+    await _emitAuthenticatedDestination(
+      user: currentState.user,
+      emit: emit,
+      generation: generation,
+    );
   }
 
   Future<void> _emitAuthenticatedDestination({
     required AuthenticatedUser user,
     required Emitter<SessionState> emit,
+    required int generation,
   }) async {
+    if (!_isCurrentSession(generation)) return;
     emit(SessionState.onboardingResolving(user: user));
     final result = await _onboardingStatusResolver.resolve();
+    if (!_isCurrentSession(generation)) return;
     result.fold(
       onSuccess: (destination) {
         if (destination.kind == OnboardingDestinationKind.mainApp) {
@@ -157,7 +196,11 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
       _ => null,
     };
     if (user == null) return;
-    await _emitAuthenticatedDestination(user: user, emit: emit);
+    await _emitAuthenticatedDestination(
+      user: user,
+      emit: emit,
+      generation: _sessionGeneration,
+    );
   }
 
   Future<void> _onLogoutRequested(
@@ -167,6 +210,7 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
     if (_logoutInProgress) {
       return;
     }
+    _invalidateSession();
     _logoutInProgress = true;
     try {
       await _logout();
@@ -180,11 +224,18 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
     SessionExpiredDetected event,
     Emitter<SessionState> emit,
   ) {
+    _invalidateSession();
     emit(const SessionState.expired());
   }
 
   void _onUserUpdated(SessionUserUpdated event, Emitter<SessionState> emit) {
     emit(SessionState.authenticated(user: event.user));
+  }
+
+  bool _isCurrentSession(int generation) => generation == _sessionGeneration;
+
+  void _invalidateSession() {
+    _sessionGeneration += 1;
   }
 
   @override

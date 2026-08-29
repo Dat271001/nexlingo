@@ -27,6 +27,16 @@
   "placementLogoutConfirm": "Log out",
   "onboardingUnsupportedTitle": "We could not determine your setup step",
   "onboardingUnsupportedMessage": "Your session is active, but the backend returned an onboarding state the app cannot safely interpret.",
+  "onboardingUnsupportedStatusEvidence": "Backend status: nextStep={nextStep}; placement completed={placementCompleted}; goal survey completed={goalSurveyCompleted}; settings completed={settingsCompleted}; onboarding completed={onboardingCompleted}.",
+  "@onboardingUnsupportedStatusEvidence": {
+    "placeholders": {
+      "nextStep": {"type": "String"},
+      "placementCompleted": {"type": "String"},
+      "goalSurveyCompleted": {"type": "String"},
+      "settingsCompleted": {"type": "String"},
+      "onboardingCompleted": {"type": "String"}
+    }
+  },
   "onboardingRetry": "Retry",
   "placementProgress": "Question {current} of {total}",
   "@placementProgress": {

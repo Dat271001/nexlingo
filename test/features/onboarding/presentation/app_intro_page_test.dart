@@ -16,7 +16,7 @@ void main() {
       expect(completeCalls, 0);
 
       await tester.tap(find.text('Get Started'));
-      await tester.pumpAndSettle();
+      await tester.pump();
 
       expect(completeCalls, 1);
     },
@@ -38,6 +38,25 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.ensureVisible(find.text('Get Started'));
     expect(find.text('Get Started'), findsOneWidget);
+  });
+
+  testWidgets('disables duplicate completion while completion is in flight', (
+    tester,
+  ) async {
+    var completeCalls = 0;
+    await tester.pumpIntro(onCompleted: () => completeCalls += 1);
+
+    await tester.tap(find.byKey(const Key('appIntroGetStartedButton')));
+    await tester.pump();
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    final button = tester.widget<FilledButton>(
+      find.byKey(const Key('appIntroGetStartedButton')),
+    );
+    expect(button.onPressed, isNull);
+
+    await tester.tap(find.byKey(const Key('appIntroGetStartedButton')));
+    expect(completeCalls, 1);
   });
 }
 

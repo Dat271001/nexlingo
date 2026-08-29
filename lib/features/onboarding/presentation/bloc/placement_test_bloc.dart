@@ -58,7 +58,7 @@ enum PlacementTestStatus {
   failure,
 }
 
-enum PlacementTestAction { start, submit }
+enum PlacementTestAction { start, submit, complete }
 
 final class PlacementTestState {
   const PlacementTestState({
@@ -399,17 +399,30 @@ final class PlacementTestBloc
     );
   }
 
-  void _onRetried(
+  Future<void> _onRetried(
     PlacementTestRetried event,
     Emitter<PlacementTestState> emit,
-  ) {
+  ) async {
+    if (state.isBusy) return;
     switch (state.failedAction) {
       case PlacementTestAction.start:
         add(const PlacementTestStarted());
+        return;
       case PlacementTestAction.submit:
         add(const PlacementAnswerSubmitted());
+        return;
+      case PlacementTestAction.complete:
+        final question = state.question;
+        if (question == null || !question.isCompleted) return;
+        final recordedAudio = state.recordedAudio;
+        final completed = await _completePlacementTest(question, emit);
+        if (completed && recordedAudio != null) {
+          await _recordingRepository.deleteRecording(recordedAudio.filePath);
+        }
+        return;
       case null:
         add(const PlacementTestStarted());
+        return;
     }
   }
 
@@ -434,31 +447,7 @@ final class PlacementTestBloc
       return true;
     }
     if (question.isCompleted) {
-      final result = await _repository.completePlacementTest(
-        question.sessionId,
-      );
-      result.fold(
-        onSuccess: (placementResult) => emit(
-          state.copyWith(
-            status: PlacementTestStatus.result,
-            question: question,
-            result: placementResult,
-            clearSelectedAnswer: true,
-            clearFailure: true,
-            clearFailedAction: true,
-            clearRecordedAudio: true,
-            answerRequiredVisible: false,
-          ),
-        ),
-        onFailure: (failure) => emit(
-          state.copyWith(
-            status: PlacementTestStatus.question,
-            failure: failure,
-            failedAction: PlacementTestAction.submit,
-          ),
-        ),
-      );
-      return result.isSuccess;
+      return _completePlacementTest(question, emit);
     }
     _questionShownAt = DateTime.now();
     emit(
@@ -475,6 +464,45 @@ final class PlacementTestBloc
       ),
     );
     return true;
+  }
+
+  Future<bool> _completePlacementTest(
+    PlacementQuestion question,
+    Emitter<PlacementTestState> emit,
+  ) async {
+    if (state.status != PlacementTestStatus.submitting) {
+      emit(
+        state.copyWith(
+          status: PlacementTestStatus.submitting,
+          clearFailure: true,
+          clearFailedAction: true,
+        ),
+      );
+    }
+    final result = await _repository.completePlacementTest(question.sessionId);
+    result.fold(
+      onSuccess: (placementResult) => emit(
+        state.copyWith(
+          status: PlacementTestStatus.result,
+          question: question,
+          result: placementResult,
+          clearSelectedAnswer: true,
+          clearFailure: true,
+          clearFailedAction: true,
+          clearRecordedAudio: true,
+          answerRequiredVisible: false,
+        ),
+      ),
+      onFailure: (failure) => emit(
+        state.copyWith(
+          status: PlacementTestStatus.question,
+          question: question,
+          failure: failure,
+          failedAction: PlacementTestAction.complete,
+        ),
+      ),
+    );
+    return result.isSuccess;
   }
 
   int? _timeSpentMs() {

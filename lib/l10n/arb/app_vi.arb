@@ -24,6 +24,16 @@
   "placementLogoutConfirm": "Đăng xuất",
   "onboardingUnsupportedTitle": "Không thể xác định bước thiết lập",
   "onboardingUnsupportedMessage": "Phiên đăng nhập vẫn hoạt động, nhưng máy chủ trả về trạng thái thiết lập mà ứng dụng chưa thể diễn giải an toàn.",
+  "onboardingUnsupportedStatusEvidence": "Trạng thái máy chủ: nextStep={nextStep}; đã hoàn tất bài kiểm tra đầu vào={placementCompleted}; đã hoàn tất khảo sát mục tiêu={goalSurveyCompleted}; đã hoàn tất thiết lập={settingsCompleted}; đã hoàn tất quy trình thiết lập={onboardingCompleted}.",
+  "@onboardingUnsupportedStatusEvidence": {
+    "placeholders": {
+      "nextStep": {"type": "String"},
+      "placementCompleted": {"type": "String"},
+      "goalSurveyCompleted": {"type": "String"},
+      "settingsCompleted": {"type": "String"},
+      "onboardingCompleted": {"type": "String"}
+    }
+  },
   "onboardingRetry": "Thử lại",
   "placementProgress": "C\u00e2u {current}/{total}",
   "placementListeningCue": "Nghe g\u1ee3i \u00fd t\u1eeb m\u00e1y ch\u1ee7, sau \u0111\u00f3 ch\u1ecdn c\u00e2u tr\u1ea3 l\u1eddi ph\u00f9 h\u1ee3p nh\u1ea5t.",

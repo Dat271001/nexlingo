@@ -77,11 +77,17 @@ GoRouter createAppRouter(AppDependencies dependencies) {
       ),
       GoRoute(
         path: AppRoutes.appIntro,
-        builder: (context, state) => AppIntroPage(
-          onCompleted: () {
-            context.read<SessionBloc>().add(const SessionAppIntroCompleted());
-          },
-        ),
+        builder: (context, state) {
+          final sessionState = dependencies.sessionBloc.state;
+          return AppIntroPage(
+            isCompleting:
+                sessionState is SessionAppIntroRequired &&
+                sessionState.isCompleting,
+            onCompleted: () {
+              context.read<SessionBloc>().add(const SessionAppIntroCompleted());
+            },
+          );
+        },
       ),
       GoRoute(
         path: AppRoutes.onboarding,

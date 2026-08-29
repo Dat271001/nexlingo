@@ -140,6 +140,14 @@ void main() {
 
     expect(find.text('Unsupported onboarding evidence'), findsOneWidget);
     expect(
+      find.text(
+        'Backend status: nextStep=PLACEMENT_TEST; placement completed=false; '
+        'goal survey completed=false; settings completed=false; '
+        'onboarding completed=false.',
+      ),
+      findsOneWidget,
+    );
+    expect(
       find.byKey(const Key('onboardingStatusRetryButton')),
       findsOneWidget,
     );

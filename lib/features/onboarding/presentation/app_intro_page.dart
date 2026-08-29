@@ -4,10 +4,30 @@ import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/system_ui/system_ui.dart';
 
-final class AppIntroPage extends StatelessWidget {
-  const AppIntroPage({required this.onCompleted, super.key});
+final class AppIntroPage extends StatefulWidget {
+  const AppIntroPage({
+    required this.onCompleted,
+    this.isCompleting = false,
+    super.key,
+  });
 
   final VoidCallback onCompleted;
+  final bool isCompleting;
+
+  @override
+  State<AppIntroPage> createState() => _AppIntroPageState();
+}
+
+final class _AppIntroPageState extends State<AppIntroPage> {
+  bool _completionRequested = false;
+
+  bool get _isCompleting => widget.isCompleting || _completionRequested;
+
+  void _complete() {
+    if (_isCompleting) return;
+    setState(() => _completionRequested = true);
+    widget.onCompleted();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -45,8 +65,13 @@ final class AppIntroPage extends StatelessWidget {
                     const SizedBox(height: AppSpacing.space6),
                     FilledButton(
                       key: const Key('appIntroGetStartedButton'),
-                      onPressed: onCompleted,
-                      child: Text(l10n.onboardingGetStarted),
+                      onPressed: _isCompleting ? null : _complete,
+                      child: _isCompleting
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(l10n.onboardingGetStarted),
                     ),
                   ],
                 ),

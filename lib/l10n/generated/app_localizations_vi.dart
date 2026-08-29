@@ -96,6 +96,17 @@ class AppLocalizationsVi extends AppLocalizations {
       'Phiên đăng nhập vẫn hoạt động, nhưng máy chủ trả về trạng thái thiết lập mà ứng dụng chưa thể diễn giải an toàn.';
 
   @override
+  String onboardingUnsupportedStatusEvidence(
+    String nextStep,
+    String placementCompleted,
+    String goalSurveyCompleted,
+    String settingsCompleted,
+    String onboardingCompleted,
+  ) {
+    return 'Trạng thái máy chủ: nextStep=$nextStep; đã hoàn tất bài kiểm tra đầu vào=$placementCompleted; đã hoàn tất khảo sát mục tiêu=$goalSurveyCompleted; đã hoàn tất thiết lập=$settingsCompleted; đã hoàn tất quy trình thiết lập=$onboardingCompleted.';
+  }
+
+  @override
   String get onboardingRetry => 'Thử lại';
 
   @override

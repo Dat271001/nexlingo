@@ -142,6 +142,13 @@ final class _OnboardingPageState extends State<OnboardingPage> {
         message:
             widget.destination.failure?.message ??
             l10n.onboardingUnsupportedMessage,
+        details: l10n.onboardingUnsupportedStatusEvidence(
+          widget.destination.status.nextStep.rawValue ?? 'null',
+          widget.destination.status.placementTestCompleted.toString(),
+          widget.destination.status.goalSurveyCompleted.toString(),
+          widget.destination.status.settingsCompleted.toString(),
+          widget.destination.status.onboardingCompleted.toString(),
+        ),
         retryLabel: l10n.onboardingRetry,
         retryButtonKey: const Key('onboardingStatusRetryButton'),
         onRetry: () => context.read<SessionBloc>().add(
