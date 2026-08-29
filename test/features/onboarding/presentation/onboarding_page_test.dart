@@ -255,6 +255,49 @@ void main() {
     },
   );
 
+  testWidgets(
+    'visible retry after final completion failure does not resubmit the answer',
+    (tester) async {
+      const failure = AppFailure(
+        code: AppErrorCode.server,
+        message: 'Completion failed',
+      );
+      final repository = _OnboardingPageRepository(
+        status: _placementStatus(),
+        startQuestion: _question(),
+        submitQuestion: _question(isCompleted: true),
+        placementCompleteResults: <Result<PlacementResult>>[
+          const Result<PlacementResult>.failure(failure),
+          Result<PlacementResult>.success(_placementResult()),
+        ],
+      );
+
+      await tester.pumpOnboarding(
+        repository,
+        destination: _destination(OnboardingDestinationKind.placementIntro),
+      );
+      await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('went'));
+      await tester.tap(find.byKey(const Key('placementSubmitAnswerButton')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Completion failed'), findsOneWidget);
+      expect(repository.submitCalls, 1);
+      expect(repository.placementCompleteCalls, 1);
+
+      await tester.tap(find.byKey(const Key('placementSubmitAnswerButton')));
+      await tester.pumpAndSettle();
+
+      expect(repository.submitCalls, 1);
+      expect(repository.placementCompleteCalls, 2);
+      expect(
+        find.byKey(const Key('placementContinueToGoalButton')),
+        findsOneWidget,
+      );
+    },
+  );
+
   testWidgets('renders pronunciation recording controls and submits audio', (
     tester,
   ) async {
@@ -581,13 +624,15 @@ final class _OnboardingPageRepository implements OnboardingRepository {
     Result<void>? completeResult,
     Result<PlacementQuestion>? submitResult,
     Result<PlacementResult>? placementCompleteResult,
+    List<Result<PlacementResult>>? placementCompleteResults,
   }) : _status = status,
        _startQuestion = startQuestion,
        _submitQuestion = submitQuestion,
        _statusResult = statusResult,
        _completeResult = completeResult,
        _submitResult = submitResult,
-       _placementCompleteResult = placementCompleteResult;
+       _placementCompleteResult = placementCompleteResult,
+       _placementCompleteResults = placementCompleteResults;
 
   final OnboardingStatus _status;
   final PlacementQuestion _startQuestion;
@@ -596,8 +641,10 @@ final class _OnboardingPageRepository implements OnboardingRepository {
   final Result<void>? _completeResult;
   final Result<PlacementQuestion>? _submitResult;
   final Result<PlacementResult>? _placementCompleteResult;
+  final List<Result<PlacementResult>>? _placementCompleteResults;
   int submitCalls = 0;
   int pronunciationSubmitCalls = 0;
+  int placementCompleteCalls = 0;
   int goalSurveyCalls = 0;
   int settingsCalls = 0;
   int completeCalls = 0;
@@ -613,6 +660,11 @@ final class _OnboardingPageRepository implements OnboardingRepository {
 
   @override
   Future<Result<PlacementResult>> completePlacementTest(int sessionId) async {
+    placementCompleteCalls++;
+    final results = _placementCompleteResults;
+    if (results != null && results.isNotEmpty) {
+      return results.removeAt(0);
+    }
     return _placementCompleteResult ??
         Result<PlacementResult>.success(_placementResult());
   }

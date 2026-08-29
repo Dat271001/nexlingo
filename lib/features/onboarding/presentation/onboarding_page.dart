@@ -551,6 +551,8 @@ final class _PlacementQuestionCardContent extends StatelessWidget {
     final isSubmitting = state.status == PlacementTestStatus.submitting;
     final isPronunciation =
         question.type == PlacementQuestionType.pronunciation;
+    final isCompletionRetry =
+        state.failedAction == PlacementTestAction.complete;
     return _SurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -644,7 +646,9 @@ final class _PlacementQuestionCardContent extends StatelessWidget {
                     (isPronunciation && state.recordedAudio == null)
                 ? null
                 : () => context.read<PlacementTestBloc>().add(
-                    const PlacementAnswerSubmitted(),
+                    isCompletionRetry
+                        ? const PlacementTestRetried()
+                        : const PlacementAnswerSubmitted(),
                   ),
             icon: isSubmitting
                 ? const SizedBox.square(
@@ -655,6 +659,8 @@ final class _PlacementQuestionCardContent extends StatelessWidget {
             label: Text(
               isSubmitting
                   ? l10n.placementSubmitting
+                  : isCompletionRetry
+                  ? l10n.tryAgain
                   : isPronunciation
                   ? l10n.placementSubmitRecording
                   : l10n.placementSubmit,
