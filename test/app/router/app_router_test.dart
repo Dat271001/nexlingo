@@ -82,6 +82,40 @@ void main() {
   });
 
   testWidgets(
+    'incomplete onboarding routes to placement intro without a page status refetch',
+    (tester) async {
+      final storage = FakeTokenStorage()
+        ..tokenPair = const TokenPair(
+          accessToken: 'access-token',
+          refreshToken: 'refresh-token',
+        );
+      final onboardingRepository = FakeOnboardingRepository(completed: false);
+      final dependencies = await _createDependencies(
+        hasSeenAppIntro: true,
+        tokenStorage: storage,
+        onboardingRepository: onboardingRepository,
+      );
+      addTearDown(() => _closeDependencies(dependencies));
+      final router = createAppRouter(dependencies);
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        _RouterTestApp(router: router, dependencies: dependencies),
+      );
+      dependencies.sessionBloc.add(const SessionRestorationRequested());
+      await tester.pumpAndSettle();
+
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        AppRoutes.onboarding,
+      );
+      expect(find.byKey(const Key('placementIntroCard')), findsOneWidget);
+      expect(find.byKey(const Key('placementQuestionPrompt')), findsNothing);
+      expect(onboardingRepository.statusCallCount, 1);
+    },
+  );
+
+  testWidgets(
     'App Intro completion preserves stored session and resolves onboarding',
     (tester) async {
       final storage = FakeTokenStorage()

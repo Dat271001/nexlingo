@@ -10,7 +10,7 @@ import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
-import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_destination.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_submissions.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/placement_question.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/placement_result.dart';
@@ -24,12 +24,14 @@ import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
 
 final class OnboardingPage extends StatefulWidget {
   const OnboardingPage({
+    required this.destination,
     required this.onboardingRepository,
     required this.audioPlaybackRepository,
     required this.audioRecordingRepository,
     super.key,
   });
 
+  final OnboardingDestination destination;
   final OnboardingRepository onboardingRepository;
   final AudioPlaybackRepository audioPlaybackRepository;
   final AudioRecordingRepository audioRecordingRepository;
@@ -38,7 +40,14 @@ final class OnboardingPage extends StatefulWidget {
   State<OnboardingPage> createState() => _OnboardingPageState();
 }
 
-enum _OnboardingStep { loading, placement, goalSurvey, settings, completing }
+enum _OnboardingStep {
+  placementIntro,
+  placementQuestion,
+  goalSurvey,
+  settings,
+  completing,
+  unsupported,
+}
 
 final class _OnboardingPageState extends State<OnboardingPage> {
   late final PlacementTestBloc _placementBloc;
@@ -49,8 +58,7 @@ final class _OnboardingPageState extends State<OnboardingPage> {
   final TextEditingController _experienceController = TextEditingController();
   final TextEditingController _dailyMinutesController = TextEditingController();
 
-  _OnboardingStep _step = _OnboardingStep.loading;
-  AppFailure? _initialFailure;
+  late _OnboardingStep _step;
   AppFailure? _formFailure;
   AppFailure? _listeningPlaybackFailure;
   bool _goalWasSubmitted = false;
@@ -65,7 +73,24 @@ final class _OnboardingPageState extends State<OnboardingPage> {
       repository: widget.onboardingRepository,
       recordingRepository: widget.audioRecordingRepository,
     );
-    _loadInitialStatus();
+    _step = _stepFor(widget.destination.kind);
+    if (_step == _OnboardingStep.completing) {
+      unawaited(_completeOnboarding());
+    }
+  }
+
+  _OnboardingStep _stepFor(OnboardingDestinationKind kind) {
+    return switch (kind) {
+      OnboardingDestinationKind.placementIntro =>
+        _OnboardingStep.placementIntro,
+      OnboardingDestinationKind.placementResume =>
+        _OnboardingStep.placementIntro,
+      OnboardingDestinationKind.goalSurvey => _OnboardingStep.goalSurvey,
+      OnboardingDestinationKind.settings => _OnboardingStep.settings,
+      OnboardingDestinationKind.completionPending => _OnboardingStep.completing,
+      OnboardingDestinationKind.unsupported => _OnboardingStep.unsupported,
+      OnboardingDestinationKind.mainApp => _OnboardingStep.completing,
+    };
   }
 
   @override
@@ -86,14 +111,23 @@ final class _OnboardingPageState extends State<OnboardingPage> {
       child: PopScope<void>(
         canPop: false,
         onPopInvokedWithResult: (didPop, result) async {
-          if (didPop || _step != _OnboardingStep.placement) return;
+          if (didPop || _step != _OnboardingStep.placementIntro) return;
           await _confirmLeavePlacement(context);
         },
         child: BlocProvider<PlacementTestBloc>.value(
           value: _placementBloc,
-          child: Scaffold(
-            backgroundColor: _colors(context).background,
-            body: SafeArea(child: _buildBody(context)),
+          child: BlocListener<PlacementTestBloc, PlacementTestState>(
+            listenWhen: (previous, current) =>
+                _step == _OnboardingStep.placementIntro &&
+                (current.status == PlacementTestStatus.question ||
+                    current.status == PlacementTestStatus.result),
+            listener: (context, state) {
+              setState(() => _step = _OnboardingStep.placementQuestion);
+            },
+            child: Scaffold(
+              backgroundColor: _colors(context).background,
+              body: SafeArea(child: _buildBody(context)),
+            ),
           ),
         ),
       ),
@@ -102,17 +136,18 @@ final class _OnboardingPageState extends State<OnboardingPage> {
 
   Widget _buildBody(BuildContext context) {
     final l10n = context.l10n;
-    final failure = _initialFailure;
-    if (failure != null) {
+    if (_step == _OnboardingStep.unsupported) {
       return AppErrorState(
-        title: l10n.onboardingStatusErrorTitle,
-        message: failure.message,
-        retryLabel: l10n.tryAgain,
-        onRetry: _loadInitialStatus,
+        title: l10n.onboardingUnsupportedTitle,
+        message:
+            widget.destination.failure?.message ??
+            l10n.onboardingUnsupportedMessage,
+        retryLabel: l10n.onboardingRetry,
+        retryButtonKey: const Key('onboardingStatusRetryButton'),
+        onRetry: () => context.read<SessionBloc>().add(
+          const SessionOnboardingStatusRetryRequested(),
+        ),
       );
-    }
-    if (_step == _OnboardingStep.loading) {
-      return AppLoadingIndicator(label: l10n.onboardingLoadingStatus);
     }
 
     return SingleChildScrollView(
@@ -126,8 +161,13 @@ final class _OnboardingPageState extends State<OnboardingPage> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
           child: switch (_step) {
-            _OnboardingStep.loading => const SizedBox.shrink(),
-            _OnboardingStep.placement => _PlacementTestSection(
+            _OnboardingStep.placementIntro => _PlacementIntroSection(
+              isResume:
+                  widget.destination.kind ==
+                  OnboardingDestinationKind.placementResume,
+              onStart: _startPlacement,
+            ),
+            _OnboardingStep.placementQuestion => _PlacementTestSection(
               playbackFailure: _listeningPlaybackFailure,
               isPlaybackLoading: _listeningAudioLoading,
               onPlayAudio: _playListeningAudio,
@@ -157,48 +197,15 @@ final class _OnboardingPageState extends State<OnboardingPage> {
             _OnboardingStep.completing => AppLoadingIndicator(
               label: l10n.onboardingCompleting,
             ),
+            _OnboardingStep.unsupported => const SizedBox.shrink(),
           },
         ),
       ),
     );
   }
 
-  Future<void> _loadInitialStatus() async {
-    setState(() {
-      _step = _OnboardingStep.loading;
-      _initialFailure = null;
-    });
-    final result = await widget.onboardingRepository.getStatus();
-    if (!mounted) return;
-    result.fold(onSuccess: _applyStatus, onFailure: _showInitialFailure);
-  }
-
-  void _applyStatus(OnboardingStatus status) {
-    var shouldCompleteOnboarding = false;
-    setState(() {
-      _initialFailure = null;
-      _formFailure = null;
-      if (!status.placementTestCompleted) {
-        _step = _OnboardingStep.placement;
-        _placementBloc.add(const PlacementTestStarted());
-      } else if (!status.goalSurveyCompleted) {
-        _step = _OnboardingStep.goalSurvey;
-      } else if (!status.settingsCompleted) {
-        _step = _OnboardingStep.settings;
-      } else {
-        _step = _OnboardingStep.completing;
-        shouldCompleteOnboarding = true;
-      }
-    });
-    if (shouldCompleteOnboarding) {
-      unawaited(_completeOnboarding());
-    }
-  }
-
-  void _showInitialFailure(AppFailure failure) {
-    setState(() {
-      _initialFailure = failure;
-    });
+  void _startPlacement() {
+    _placementBloc.add(const PlacementTestStarted());
   }
 
   void _showGoalSurvey() {
@@ -341,12 +348,93 @@ final class _OnboardingPageState extends State<OnboardingPage> {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(l10n.placementLeaveTitle),
-        content: Text(l10n.placementLeaveMessage),
+        key: const Key('placementLogoutDialog'),
+        title: Text(l10n.placementLogoutTitle),
+        content: Text(l10n.placementLogoutMessage),
         actions: <Widget>[
           TextButton(
+            key: const Key('placementLogoutCancelButton'),
             onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.placementStay),
+            child: Text(l10n.placementLogoutCancel),
+          ),
+          FilledButton(
+            key: const Key('placementLogoutConfirmButton'),
+            onPressed: () {
+              Navigator.of(context).pop();
+              context.read<SessionBloc>().add(const SessionLogoutRequested());
+            },
+            child: Text(l10n.placementLogoutConfirm),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+final class _PlacementIntroSection extends StatelessWidget {
+  const _PlacementIntroSection({required this.isResume, required this.onStart});
+
+  final bool isResume;
+  final VoidCallback onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<PlacementTestBloc, PlacementTestState>(
+      builder: (context, state) => _PlacementIntroCard(
+        isResume: isResume,
+        isStarting: state.status == PlacementTestStatus.loading,
+        failure: state.status == PlacementTestStatus.failure
+            ? state.failure
+            : null,
+        onStart: onStart,
+      ),
+    );
+  }
+}
+
+final class _PlacementIntroCard extends StatelessWidget {
+  const _PlacementIntroCard({
+    required this.isResume,
+    required this.isStarting,
+    required this.failure,
+    required this.onStart,
+  });
+
+  final bool isResume;
+  final bool isStarting;
+  final AppFailure? failure;
+  final VoidCallback onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return _SurfaceCard(
+      key: const Key('placementIntroCard'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          _OnboardingHeader(
+            icon: Icons.psychology_alt_rounded,
+            title: l10n.placementIntroTitle,
+            subtitle: l10n.placementIntroDescription,
+          ),
+          if (failure != null) ...<Widget>[
+            const SizedBox(height: AppSpacing.space4),
+            _FailureBanner(message: failure!.message),
+          ],
+          const SizedBox(height: AppSpacing.space5),
+          FilledButton.icon(
+            key: const Key('placementStartSurveyButton'),
+            onPressed: isStarting ? null : onStart,
+            icon: isStarting
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.arrow_forward_rounded),
+            label: Text(
+              isResume ? l10n.placementResumeSurvey : l10n.placementStartSurvey,
+            ),
           ),
         ],
       ),
@@ -941,7 +1029,7 @@ final class _SettingsSection extends StatelessWidget {
 }
 
 final class _SurfaceCard extends StatelessWidget {
-  const _SurfaceCard({required this.child});
+  const _SurfaceCard({required this.child, super.key});
 
   final Widget child;
 

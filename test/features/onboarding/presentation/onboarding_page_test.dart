@@ -12,6 +12,8 @@ import 'package:nexlingo/features/authentication/domain/entities/auth_session.da
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
+import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_destination.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_submissions.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/placement_question.dart';
@@ -30,37 +32,135 @@ import '../../../helpers/fakes/fake_app_preferences.dart';
 import '../../../helpers/fakes/fake_authentication_repository.dart';
 
 void main() {
-  testWidgets('shows retry UI when initial onboarding status fails', (
+  testWidgets(
+    'shows placement intro without fetching status or starting placement',
+    (tester) async {
+      final repository = _OnboardingPageRepository(
+        status: _placementStatus(),
+        startQuestion: _question(),
+        submitQuestion: _question(),
+      );
+      await tester.pumpOnboarding(
+        repository,
+        destination: _destination(OnboardingDestinationKind.placementIntro),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('placementIntroCard')), findsOneWidget);
+      expect(repository.statusCalls, 0);
+      expect(repository.startCalls, 0);
+      expect(find.byKey(const Key('placementQuestionPrompt')), findsNothing);
+    },
+  );
+
+  testWidgets('starts placement exactly once when intro CTA is tapped', (
     tester,
   ) async {
     final repository = _OnboardingPageRepository(
-      status: _status(placementTestCompleted: false),
+      status: _placementStatus(),
       startQuestion: _question(),
       submitQuestion: _question(),
-      statusResult: const Result<OnboardingStatus>.failure(
-        AppFailure(code: AppErrorCode.server, message: 'Status unavailable'),
-      ),
     );
-    await tester.pumpOnboarding(repository);
+
+    await tester.pumpOnboarding(
+      repository,
+      destination: _destination(OnboardingDestinationKind.placementIntro),
+    );
+    await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Could not load onboarding'), findsOneWidget);
-    expect(find.text('Status unavailable'), findsOneWidget);
-    expect(find.text('Loading onboarding'), findsNothing);
+    expect(repository.startCalls, 1);
+    expect(find.byKey(const Key('placementQuestionPrompt')), findsOneWidget);
+  });
+
+  testWidgets(
+    'placement intro back opens logout confirmation and cancel stays',
+    (tester) async {
+      final repository = _OnboardingPageRepository(
+        status: _placementStatus(),
+        startQuestion: _question(),
+        submitQuestion: _question(),
+      );
+      await tester.pumpOnboarding(
+        repository,
+        destination: _destination(OnboardingDestinationKind.placementIntro),
+      );
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('placementLogoutDialog')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('placementLogoutCancelButton')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('placementIntroCard')), findsOneWidget);
+    },
+  );
+
+  testWidgets('confirming placement intro logout delegates to SessionBloc', (
+    tester,
+  ) async {
+    final repository = _OnboardingPageRepository(
+      status: _placementStatus(),
+      startQuestion: _question(),
+      submitQuestion: _question(),
+    );
+    final fixture = await tester.pumpOnboarding(
+      repository,
+      destination: _destination(OnboardingDestinationKind.placementIntro),
+    );
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('placementLogoutConfirmButton')));
+    await tester.pumpAndSettle();
+
+    expect(fixture.sessionBloc.state, isA<SessionUnauthenticated>());
+  });
+
+  testWidgets('unsupported destination renders a recoverable retry action', (
+    tester,
+  ) async {
+    final repository = _OnboardingPageRepository(
+      status: _placementStatus(),
+      startQuestion: _question(),
+      submitQuestion: _question(),
+    );
+    await tester.pumpOnboarding(
+      repository,
+      destination: OnboardingDestination(
+        kind: OnboardingDestinationKind.unsupported,
+        status: _placementStatus(),
+        failure: const AppFailure(
+          code: AppErrorCode.server,
+          message: 'Unsupported onboarding evidence',
+        ),
+      ),
+    );
+
+    expect(find.text('Unsupported onboarding evidence'), findsOneWidget);
+    expect(
+      find.byKey(const Key('onboardingStatusRetryButton')),
+      findsOneWidget,
+    );
   });
 
   testWidgets(
     'renders placement question and advances to goal after backend result',
     (tester) async {
       final repository = _OnboardingPageRepository(
-        status: _status(placementTestCompleted: false),
+        status: _placementStatus(),
         startQuestion: _question(),
         submitQuestion: _question(
           isCompleted: true,
           result: _placementResult(),
         ),
       );
-      await tester.pumpOnboarding(repository);
+      await tester.pumpOnboarding(
+        repository,
+        destination: _destination(OnboardingDestinationKind.placementIntro),
+      );
+      await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
       await tester.pumpAndSettle();
 
       expect(find.text('English placement test'), findsOneWidget);
@@ -95,15 +195,17 @@ void main() {
     tester,
   ) async {
     final repository = _OnboardingPageRepository(
-      status: _status(placementTestCompleted: false),
+      status: _placementStatus(),
       startQuestion: _pronunciationQuestion(),
       submitQuestion: _question(isCompleted: true, result: _placementResult()),
     );
     final recordingRepository = _OnboardingPageRecordingRepository();
     await tester.pumpOnboarding(
       repository,
+      destination: _destination(OnboardingDestinationKind.placementIntro),
       recordingRepository: recordingRepository,
     );
+    await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('placementPronunciationWord')), findsOneWidget);
@@ -173,14 +275,16 @@ void main() {
   ) async {
     final playbackRepository = _OnboardingPagePlaybackRepository();
     final repository = _OnboardingPageRepository(
-      status: _status(placementTestCompleted: false),
+      status: _placementStatus(),
       startQuestion: _listeningQuestion(),
       submitQuestion: _question(),
     );
     await tester.pumpOnboarding(
       repository,
+      destination: _destination(OnboardingDestinationKind.placementIntro),
       playbackRepository: playbackRepository,
     );
+    await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
     await tester.pumpAndSettle();
 
     final playButtonFinder = find.byKey(
@@ -204,15 +308,21 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final repository = _OnboardingPageRepository(
-        status: _status(placementTestCompleted: false),
+        status: _placementStatus(),
         startQuestion: _question(),
         submitQuestion: _question(),
       );
 
       await tester.pumpOnboarding(
         repository,
+        destination: _destination(OnboardingDestinationKind.placementIntro),
         textScaler: const TextScaler.linear(1.6),
       );
+      final startButtonFinder = find.byKey(
+        const Key('placementStartSurveyButton'),
+      );
+      await tester.ensureVisible(startButtonFinder);
+      await tester.tap(startButtonFinder);
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
@@ -231,11 +341,14 @@ void main() {
     tester,
   ) async {
     final repository = _OnboardingPageRepository(
-      status: _status(placementTestCompleted: true),
+      status: _placementStatus(),
       startQuestion: _question(),
       submitQuestion: _question(),
     );
-    await tester.pumpOnboarding(repository);
+    await tester.pumpOnboarding(
+      repository,
+      destination: _destination(OnboardingDestinationKind.goalSurvey),
+    );
     await tester.pumpAndSettle();
 
     await tester.ensureVisible(find.byKey(const Key('goalSurveySubmitButton')));
@@ -282,7 +395,7 @@ void main() {
     tester,
   ) async {
     final repository = _OnboardingPageRepository(
-      status: _status(placementTestCompleted: true),
+      status: _placementStatus(),
       startQuestion: _question(),
       submitQuestion: _question(),
       completeResult: const Result<void>.failure(
@@ -292,7 +405,10 @@ void main() {
         ),
       ),
     );
-    await tester.pumpOnboarding(repository);
+    await tester.pumpOnboarding(
+      repository,
+      destination: _destination(OnboardingDestinationKind.goalSurvey),
+    );
     await tester.pumpAndSettle();
 
     await tester.enterText(
@@ -334,8 +450,9 @@ Matcher _hasPlacementStatus(PlacementTestStatus status) {
 }
 
 extension on WidgetTester {
-  Future<void> pumpOnboarding(
+  Future<_OnboardingPageFixture> pumpOnboarding(
     _OnboardingPageRepository repository, {
+    required OnboardingDestination destination,
     AudioRecordingRepository? recordingRepository,
     AudioPlaybackRepository? playbackRepository,
     TextScaler textScaler = TextScaler.noScaling,
@@ -370,6 +487,7 @@ extension on WidgetTester {
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: OnboardingPage(
+              destination: destination,
               onboardingRepository: repository,
               audioRecordingRepository:
                   recordingRepository ?? _OnboardingPageRecordingRepository(),
@@ -380,7 +498,14 @@ extension on WidgetTester {
         ),
       ),
     );
+    return _OnboardingPageFixture(sessionBloc: sessionBloc);
   }
+}
+
+final class _OnboardingPageFixture {
+  const _OnboardingPageFixture({required this.sessionBloc});
+
+  final SessionBloc sessionBloc;
 }
 
 final class _OnboardingPageRepository implements OnboardingRepository {
@@ -406,6 +531,8 @@ final class _OnboardingPageRepository implements OnboardingRepository {
   int goalSurveyCalls = 0;
   int settingsCalls = 0;
   int completeCalls = 0;
+  int statusCalls = 0;
+  int startCalls = 0;
   int? lastDailyGoalXp;
 
   @override
@@ -431,6 +558,7 @@ final class _OnboardingPageRepository implements OnboardingRepository {
 
   @override
   Future<Result<OnboardingStatus>> getStatus() async {
+    statusCalls++;
     return _statusResult ?? Result<OnboardingStatus>.success(_status);
   }
 
@@ -456,6 +584,7 @@ final class _OnboardingPageRepository implements OnboardingRepository {
 
   @override
   Future<Result<PlacementQuestion>> startPlacementTest() async {
+    startCalls++;
     return Result<PlacementQuestion>.success(_startQuestion);
   }
 
@@ -555,21 +684,39 @@ final class _OnboardingPagePlaybackRepository
   Future<Result<void>> stop() async => const Result<void>.success(null);
 }
 
-OnboardingStatus _status({required bool placementTestCompleted}) {
-  return OnboardingStatus(
+OnboardingDestination _destination(OnboardingDestinationKind kind) {
+  return OnboardingDestination(kind: kind, status: _placementStatus());
+}
+
+OnboardingStatus _placementStatus() {
+  return _status(
+    placementTestCompleted: false,
     goalSurveyCompleted: false,
-    placementTestCompleted: placementTestCompleted,
     settingsCompleted: false,
     onboardingCompleted: false,
-    nextStep: OnboardingStep.fromRaw(
-      placementTestCompleted ? 'GOAL_SURVEY' : 'PLACEMENT_TEST',
-    ),
+    nextStep: 'PLACEMENT_TEST',
+  );
+}
+
+OnboardingStatus _status({
+  required bool placementTestCompleted,
+  required bool goalSurveyCompleted,
+  required bool settingsCompleted,
+  required bool onboardingCompleted,
+  required String nextStep,
+}) {
+  return OnboardingStatus(
+    goalSurveyCompleted: goalSurveyCompleted,
+    placementTestCompleted: placementTestCompleted,
+    settingsCompleted: settingsCompleted,
+    onboardingCompleted: onboardingCompleted,
+    nextStep: OnboardingStep.fromRaw(nextStep),
     stepNumber: placementTestCompleted ? 2 : 1,
     totalSteps: 3,
     userName: null,
-    placementCefrLevel: null,
-    dailyGoalXp: null,
-    roadmapGenerated: false,
+    placementCefrLevel: placementTestCompleted ? 'A2' : null,
+    dailyGoalXp: settingsCompleted ? 20 : null,
+    roadmapGenerated: onboardingCompleted,
   );
 }
 

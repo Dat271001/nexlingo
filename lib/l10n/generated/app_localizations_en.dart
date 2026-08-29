@@ -63,6 +63,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get placementTitle => 'English placement test';
 
   @override
+  String get placementIntroTitle => 'English placement test';
+
+  @override
+  String get placementIntroDescription =>
+      'This short test helps determine your current level and choose a suitable learning path.';
+
+  @override
+  String get placementStartSurvey => 'Start survey';
+
+  @override
+  String get placementResumeSurvey => 'Continue placement test';
+
+  @override
+  String get placementLogoutTitle => 'Log out?';
+
+  @override
+  String get placementLogoutMessage =>
+      'Are you sure you want to log out of this account?';
+
+  @override
+  String get placementLogoutCancel => 'Cancel';
+
+  @override
+  String get placementLogoutConfirm => 'Log out';
+
+  @override
+  String get onboardingUnsupportedTitle =>
+      'We could not determine your setup step';
+
+  @override
+  String get onboardingUnsupportedMessage =>
+      'Your session is active, but the backend returned an onboarding state the app cannot safely interpret.';
+
+  @override
+  String get onboardingRetry => 'Retry';
+
+  @override
   String placementProgress(int current, int total) {
     return 'Question $current of $total';
   }

@@ -7,6 +7,7 @@ final class AppErrorState extends StatelessWidget {
     required this.message,
     this.onRetry,
     this.retryLabel = 'Retry',
+    this.retryButtonKey,
     super.key,
   });
 
@@ -14,6 +15,7 @@ final class AppErrorState extends StatelessWidget {
   final String message;
   final VoidCallback? onRetry;
   final String retryLabel;
+  final Key? retryButtonKey;
 
   @override
   Widget build(BuildContext context) {
@@ -46,6 +48,7 @@ final class AppErrorState extends StatelessWidget {
               if (onRetry != null) ...<Widget>[
                 const SizedBox(height: AppSpacing.xl),
                 FilledButton.icon(
+                  key: retryButtonKey,
                   onPressed: onRetry,
                   icon: const Icon(Icons.refresh),
                   label: Text(retryLabel),

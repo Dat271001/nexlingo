@@ -17,6 +17,17 @@
   "placementLoading": "Preparing your placement test",
   "placementErrorTitle": "Could not continue placement test",
   "placementTitle": "English placement test",
+  "placementIntroTitle": "English placement test",
+  "placementIntroDescription": "This short test helps determine your current level and choose a suitable learning path.",
+  "placementStartSurvey": "Start survey",
+  "placementResumeSurvey": "Continue placement test",
+  "placementLogoutTitle": "Log out?",
+  "placementLogoutMessage": "Are you sure you want to log out of this account?",
+  "placementLogoutCancel": "Cancel",
+  "placementLogoutConfirm": "Log out",
+  "onboardingUnsupportedTitle": "We could not determine your setup step",
+  "onboardingUnsupportedMessage": "Your session is active, but the backend returned an onboarding state the app cannot safely interpret.",
+  "onboardingRetry": "Retry",
   "placementProgress": "Question {current} of {total}",
   "@placementProgress": {
     "placeholders": {

@@ -19,6 +19,8 @@ import 'package:nexlingo/features/authentication/presentation/pages/login_page.d
 import 'package:nexlingo/features/authentication/presentation/pages/register_page.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
 import 'package:nexlingo/features/learning/presentation/learning_page.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_destination.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/onboarding/presentation/app_intro_page.dart';
 import 'package:nexlingo/features/onboarding/presentation/onboarding_page.dart';
 import 'package:nexlingo/features/practice/presentation/practice_page.dart';
@@ -83,11 +85,24 @@ GoRouter createAppRouter(AppDependencies dependencies) {
       ),
       GoRoute(
         path: AppRoutes.onboarding,
-        builder: (context, state) => OnboardingPage(
-          onboardingRepository: dependencies.onboardingRepository,
-          audioPlaybackRepository: dependencies.audioPlaybackRepository,
-          audioRecordingRepository: dependencies.audioRecordingRepository,
-        ),
+        builder: (context, state) {
+          final sessionState = dependencies.sessionBloc.state;
+          final destination = sessionState is SessionOnboardingRequired
+              ? sessionState.destination
+              : sessionState is SessionOnboardingStatusFailure
+              ? OnboardingDestination(
+                  kind: OnboardingDestinationKind.unsupported,
+                  status: sessionState.status ?? _unknownOnboardingStatus(),
+                  failure: sessionState.failure,
+                )
+              : _unsupportedOnboardingDestination();
+          return OnboardingPage(
+            destination: destination,
+            onboardingRepository: dependencies.onboardingRepository,
+            audioPlaybackRepository: dependencies.audioPlaybackRepository,
+            audioRecordingRepository: dependencies.audioRecordingRepository,
+          );
+        },
       ),
       GoRoute(
         path: AppRoutes.login,
@@ -324,6 +339,29 @@ String? _redirect(SessionState sessionState, String location) {
           ? AppRoutes.home
           : null,
   };
+}
+
+OnboardingStatus _unknownOnboardingStatus() {
+  return OnboardingStatus(
+    placementTestCompleted: false,
+    goalSurveyCompleted: false,
+    settingsCompleted: false,
+    onboardingCompleted: false,
+    nextStep: OnboardingStep.fromRaw('UNKNOWN'),
+    stepNumber: 0,
+    totalSteps: 0,
+    userName: null,
+    placementCefrLevel: null,
+    dailyGoalXp: null,
+    roadmapGenerated: false,
+  );
+}
+
+OnboardingDestination _unsupportedOnboardingDestination() {
+  return OnboardingDestination(
+    kind: OnboardingDestinationKind.unsupported,
+    status: _unknownOnboardingStatus(),
+  );
 }
 
 final class SplashPage extends StatelessWidget {
