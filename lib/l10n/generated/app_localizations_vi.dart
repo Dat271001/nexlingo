@@ -38,7 +38,7 @@ class AppLocalizationsVi extends AppLocalizations {
       'Cải thiện nói, phát âm, từ vựng và giao tiếp qua các bài luyện tập thực tế.';
 
   @override
-  String get onboardingPage3Title => 'Theo dõi tiến độ';
+  String get onboardingPage3Title => 'Luyện tập với phản hồi';
 
   @override
   String get onboardingPage3Description =>

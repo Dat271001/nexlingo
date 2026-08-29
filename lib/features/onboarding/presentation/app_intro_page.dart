@@ -77,7 +77,7 @@ final class _IntroIcon extends StatelessWidget {
           child: Icon(
             Icons.school_rounded,
             color: colors.onPrimaryContainer,
-            size: 48,
+            size: AppSpacing.space12,
           ),
         ),
       ),

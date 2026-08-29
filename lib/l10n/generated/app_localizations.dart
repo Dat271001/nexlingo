@@ -155,7 +155,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingPage3Title.
   ///
   /// In en, this message translates to:
-  /// **'Track Your Progress'**
+  /// **'Practice With Feedback'**
   String get onboardingPage3Title;
 
   /// No description provided for @onboardingPage3Description.

@@ -38,7 +38,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Improve your speaking, pronunciation, vocabulary, and communication skills through practical exercises.';
 
   @override
-  String get onboardingPage3Title => 'Track Your Progress';
+  String get onboardingPage3Title => 'Practice With Feedback';
 
   @override
   String get onboardingPage3Description =>
