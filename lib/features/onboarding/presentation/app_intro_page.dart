@@ -74,10 +74,7 @@ final class _IntroIcon extends StatelessWidget {
         ),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.space4),
-          child: Icon(
-            Icons.school_rounded,
-            color: colors.onPrimaryContainer,
-          ),
+          child: Icon(Icons.school_rounded, color: colors.onPrimaryContainer),
         ),
       ),
     );
