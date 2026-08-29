@@ -53,3 +53,8 @@ app.*.map.json
 .superpowers/
 untranslated_messages.txt
 artifacts/ui-review/
+
+# Local environment files
+.env
+.env.*
+!.env.example
