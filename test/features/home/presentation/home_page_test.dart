@@ -15,6 +15,7 @@ import 'package:nexlingo/features/home/presentation/home_page.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../helpers/fakes/fake_app_preferences.dart';
 import '../../../helpers/fakes/fake_onboarding_repository.dart';
 import '../../../helpers/fakes/fake_token_storage.dart';
 import '../../../helpers/widget_test_app.dart';
@@ -220,6 +221,7 @@ Future<void> _pumpHome(
   final preferences = await SharedPreferences.getInstance();
   final repository = AuthenticationRepositoryImpl.demo(FakeTokenStorage());
   final sessionBloc = SessionBloc(
+    appPreferences: FakeAppPreferences(),
     restoreSession: RestoreSessionUseCase(repository),
     logout: LogoutUseCase(repository),
     onboardingRepository: FakeOnboardingRepository(),

@@ -299,6 +299,7 @@ String? _redirect(SessionState sessionState, String location) {
   return switch (sessionState) {
     SessionInitial() ||
     SessionRestoring() => isSplash ? null : AppRoutes.splash,
+    SessionAppIntroRequired() => isSplash ? null : AppRoutes.splash,
     SessionOnboardingRequired() => isOnboarding ? null : AppRoutes.onboarding,
     SessionUnauthenticated() => isAuthRoute ? null : AppRoutes.login,
     SessionExpired() => location == AppRoutes.login ? null : AppRoutes.login,

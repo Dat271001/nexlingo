@@ -9,6 +9,8 @@ sealed class SessionState with _$SessionState {
 
   const factory SessionState.restoring() = SessionRestoring;
 
+  const factory SessionState.appIntroRequired() = SessionAppIntroRequired;
+
   const factory SessionState.onboardingRequired({
     @Default(false) bool isCompleting,
   }) = SessionOnboardingRequired;

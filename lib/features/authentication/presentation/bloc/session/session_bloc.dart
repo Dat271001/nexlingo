@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
+import 'package:nexlingo/core/preferences/app_preferences.dart';
 import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
@@ -11,15 +12,18 @@ import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
 
 final class SessionBloc extends Bloc<SessionEvent, SessionState> {
   SessionBloc({
+    required AppPreferences appPreferences,
     required RestoreSessionUseCase restoreSession,
     required LogoutUseCase logout,
     required OnboardingRepository onboardingRepository,
     required this.sessionExpirationNotifier,
-  }) : _restoreSession = restoreSession,
+  }) : _appPreferences = appPreferences,
+       _restoreSession = restoreSession,
        _logout = logout,
        _onboardingRepository = onboardingRepository,
        super(const SessionState.initial()) {
     on<SessionRestorationRequested>(_onRestorationRequested);
+    on<SessionAppIntroCompleted>(_onAppIntroCompleted);
     on<SessionAuthenticatedDetected>(_onAuthenticatedDetected);
     on<SessionOnboardingCompleted>(_onOnboardingCompleted);
     on<SessionLogoutRequested>(_onLogoutRequested);
@@ -31,6 +35,7 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
     });
   }
 
+  final AppPreferences _appPreferences;
   final RestoreSessionUseCase _restoreSession;
   final LogoutUseCase _logout;
   final OnboardingRepository _onboardingRepository;
@@ -42,6 +47,20 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
     SessionRestorationRequested event,
     Emitter<SessionState> emit,
   ) async {
+    emit(const SessionState.restoring());
+    final hasSeenIntro = await _appPreferences.hasSeenAppIntro();
+    if (!hasSeenIntro) {
+      emit(const SessionState.appIntroRequired());
+      return;
+    }
+    await _restoreAuthenticatedSession(emit);
+  }
+
+  Future<void> _onAppIntroCompleted(
+    SessionAppIntroCompleted event,
+    Emitter<SessionState> emit,
+  ) async {
+    await _appPreferences.markAppIntroSeen();
     emit(const SessionState.restoring());
     await _restoreAuthenticatedSession(emit);
   }

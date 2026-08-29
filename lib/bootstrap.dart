@@ -13,6 +13,7 @@ import 'package:nexlingo/core/localization/locale_cubit.dart';
 import 'package:nexlingo/core/localization/locale_storage.dart';
 import 'package:nexlingo/core/logging/app_bloc_observer.dart';
 import 'package:nexlingo/core/logging/app_logger.dart';
+import 'package:nexlingo/core/preferences/app_preferences.dart';
 import 'package:nexlingo/core/theme/theme_cubit.dart';
 import 'package:nexlingo/core/theme/theme_mode_storage.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
@@ -60,11 +61,13 @@ Future<void> bootstrap(AppConfig config) async {
 
       final restoreSession = RestoreSessionUseCase(repository);
       final logout = LogoutUseCase(repository);
+      final appPreferences = SharedPreferencesAppPreferences(preferences);
       final themeCubit = ThemeCubit(ThemeModeStorage(preferences));
       final localeCubit = LocaleCubit(LocaleStorage(preferences));
       await Future.wait(<Future<void>>[themeCubit.load(), localeCubit.load()]);
 
       final sessionBloc = SessionBloc(
+        appPreferences: appPreferences,
         restoreSession: restoreSession,
         logout: logout,
         onboardingRepository: onboardingRepository,

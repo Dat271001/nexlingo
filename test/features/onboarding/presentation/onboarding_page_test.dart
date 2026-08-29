@@ -26,6 +26,7 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playba
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 
+import '../../../helpers/fakes/fake_app_preferences.dart';
 import '../../../helpers/fakes/fake_authentication_repository.dart';
 
 void main() {
@@ -352,6 +353,7 @@ extension on WidgetTester {
       logoutResult: const Result<void>.success(null),
     );
     final sessionBloc = SessionBloc(
+      appPreferences: FakeAppPreferences(),
       restoreSession: RestoreSessionUseCase(authRepository),
       logout: LogoutUseCase(authRepository),
       onboardingRepository: repository,

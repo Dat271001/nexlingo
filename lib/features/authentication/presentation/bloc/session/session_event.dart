@@ -8,6 +8,10 @@ final class SessionRestorationRequested extends SessionEvent {
   const SessionRestorationRequested();
 }
 
+final class SessionAppIntroCompleted extends SessionEvent {
+  const SessionAppIntroCompleted();
+}
+
 final class SessionAuthenticatedDetected extends SessionEvent {
   const SessionAuthenticatedDetected(this.user);
 

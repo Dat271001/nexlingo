@@ -48,6 +48,7 @@ import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../helpers/fakes/fake_app_preferences.dart';
 import '../../helpers/fakes/fake_authentication_repository.dart';
 import '../../helpers/fakes/fake_onboarding_repository.dart';
 import '../../helpers/fakes/fake_token_storage.dart';
@@ -71,6 +72,7 @@ void main() {
     final themeCubit = ThemeCubit(ThemeModeStorage(preferences));
     final localeCubit = LocaleCubit(LocaleStorage(preferences));
     final sessionBloc = SessionBloc(
+      appPreferences: FakeAppPreferences(),
       restoreSession: RestoreSessionUseCase(repository),
       logout: LogoutUseCase(repository),
       onboardingRepository: onboardingRepository,
@@ -718,6 +720,7 @@ Future<AppDependencies> _createDependencies({
   }
   final onboardingRepository = FakeOnboardingRepository();
   final sessionBloc = SessionBloc(
+    appPreferences: FakeAppPreferences(),
     restoreSession: RestoreSessionUseCase(authRepository),
     logout: LogoutUseCase(authRepository),
     onboardingRepository: onboardingRepository,

@@ -5,6 +5,7 @@ import 'package:nexlingo/core/auth/token_pair.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
+import 'package:nexlingo/core/preferences/app_preferences.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/repositories/authentication_repository_impl.dart';
 import 'package:nexlingo/features/authentication/domain/entities/auth_session.dart';
@@ -19,8 +20,85 @@ import '../../../../helpers/fakes/fake_authentication_repository.dart';
 import '../../../../helpers/fakes/fake_onboarding_repository.dart';
 import '../../../../helpers/fakes/fake_token_storage.dart';
 
+final class _FakeAppPreferences implements AppPreferences {
+  _FakeAppPreferences({required this.initialHasSeenAppIntro});
+
+  bool initialHasSeenAppIntro;
+  int readCount = 0;
+  int markSeenCount = 0;
+
+  @override
+  Future<bool> hasSeenAppIntro() async {
+    readCount += 1;
+    return initialHasSeenAppIntro;
+  }
+
+  @override
+  Future<void> markAppIntroSeen() async {
+    markSeenCount += 1;
+    initialHasSeenAppIntro = true;
+  }
+}
+
 void main() {
   group('SessionBloc', () {
+    blocTest<SessionBloc, SessionState>(
+      'shows App Intro before auth restoration when hasSeenAppIntro is false',
+      build: () {
+        final repository = AuthenticationRepositoryImpl.demo(
+          FakeTokenStorage(),
+        );
+        return SessionBloc(
+          appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: false),
+          restoreSession: RestoreSessionUseCase(repository),
+          logout: LogoutUseCase(repository),
+          onboardingRepository: FakeOnboardingRepository(),
+          sessionExpirationNotifier: SessionExpirationNotifier(),
+        );
+      },
+      act: (bloc) => bloc.add(const SessionRestorationRequested()),
+      expect: () => const <SessionState>[
+        SessionState.restoring(),
+        SessionState.appIntroRequired(),
+      ],
+    );
+
+    blocTest<SessionBloc, SessionState>(
+      'completing App Intro preserves secure session and continues restoration',
+      build: () {
+        final repository = FakeAuthenticationRepository(
+          restoreSessionResult: const Result<AuthSession?>.success(
+            AuthSession(
+              user: DemoAuthenticatedUsers.learner,
+              tokenPair: TokenPair(
+                accessToken: 'access-token',
+                refreshToken: 'refresh-token',
+              ),
+            ),
+          ),
+        );
+        return SessionBloc(
+          appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: false),
+          restoreSession: RestoreSessionUseCase(repository),
+          logout: LogoutUseCase(repository),
+          onboardingRepository: FakeOnboardingRepository(completed: true),
+          sessionExpirationNotifier: SessionExpirationNotifier(),
+        );
+      },
+      act: (bloc) {
+        bloc
+          ..add(const SessionRestorationRequested())
+          ..add(const SessionAppIntroCompleted());
+      },
+      wait: const Duration(milliseconds: 10),
+      expect: () => <Object>[
+        const SessionState.restoring(),
+        const SessionState.appIntroRequired(),
+        const SessionState.restoring(),
+        isA<SessionAuthenticated>(),
+      ],
+    );
+
     blocTest<SessionBloc, SessionState>(
       'restores to unauthenticated when no token exists',
       build: () {
@@ -28,6 +106,7 @@ void main() {
           FakeTokenStorage(),
         );
         return SessionBloc(
+          appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
           restoreSession: RestoreSessionUseCase(repository),
           logout: LogoutUseCase(repository),
           onboardingRepository: FakeOnboardingRepository(),
@@ -48,6 +127,7 @@ void main() {
           FakeTokenStorage(),
         );
         return SessionBloc(
+          appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
           restoreSession: RestoreSessionUseCase(repository),
           logout: LogoutUseCase(repository),
           onboardingRepository: FakeOnboardingRepository(completed: false),
@@ -76,6 +156,7 @@ void main() {
           ),
         );
         return SessionBloc(
+          appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
           restoreSession: RestoreSessionUseCase(repository),
           logout: LogoutUseCase(repository),
           onboardingRepository: FakeOnboardingRepository(completed: false),
@@ -96,6 +177,7 @@ void main() {
           FakeTokenStorage(),
         );
         return SessionBloc(
+          appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
           restoreSession: RestoreSessionUseCase(repository),
           logout: LogoutUseCase(repository),
           onboardingRepository: FakeOnboardingRepository(),
@@ -132,6 +214,7 @@ void main() {
           ),
         );
         return SessionBloc(
+          appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
           restoreSession: RestoreSessionUseCase(repository),
           logout: LogoutUseCase(repository),
           onboardingRepository: FakeOnboardingRepository(completed: false),
@@ -159,6 +242,7 @@ void main() {
           ),
         );
         return SessionBloc(
+          appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
           restoreSession: RestoreSessionUseCase(repository),
           logout: LogoutUseCase(repository),
           onboardingRepository: FakeOnboardingRepository(
@@ -188,6 +272,7 @@ void main() {
           FakeTokenStorage(),
         );
         return SessionBloc(
+          appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
           restoreSession: RestoreSessionUseCase(repository),
           logout: LogoutUseCase(repository),
           onboardingRepository: FakeOnboardingRepository(),
@@ -213,6 +298,7 @@ void main() {
           ),
         );
         return SessionBloc(
+          appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
           restoreSession: RestoreSessionUseCase(repository),
           logout: LogoutUseCase(repository),
           onboardingRepository: FakeOnboardingRepository(),
@@ -234,6 +320,7 @@ void main() {
           FakeTokenStorage(),
         );
         return SessionBloc(
+          appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
           restoreSession: RestoreSessionUseCase(repository),
           logout: LogoutUseCase(repository),
           onboardingRepository: FakeOnboardingRepository(),
