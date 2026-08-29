@@ -66,6 +66,33 @@ void main() {
       );
     });
 
+    test('maps registered user data when backend updatedAt is null', () {
+      final response = ApiResponseUserResponseDto.fromJson(<String, dynamic>{
+        'success': true,
+        'message': 'Thành công',
+        'data': <String, dynamic>{
+          'id': 7,
+          'email': 'learner@example.com',
+          'phone': null,
+          'fullName': 'Test Learner',
+          'role': 'STUDENT',
+          'avatarUrl': null,
+          'provider': 'LOCAL',
+          'locale': null,
+          'isActive': true,
+          'createdAt': '2026-08-25T02:36:30.443388',
+          'updatedAt': null,
+        },
+        'timestamp': '2026-08-25T02:36:30.531205338',
+      });
+
+      final user = response.requireData().toDomain();
+
+      expect(user.id, '7');
+      expect(user.fullName, 'Test Learner');
+      expect(user.email, 'learner@example.com');
+    });
+
     test('rejects a failed void envelope as contract failure input', () {
       final response = ApiResponseVoidDto.fromJson(<String, dynamic>{
         'success': false,

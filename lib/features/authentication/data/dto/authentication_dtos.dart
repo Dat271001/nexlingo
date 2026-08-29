@@ -184,7 +184,7 @@ final class UserResponseDto {
     required this.provider,
     required this.isActive,
     required this.createdAt,
-    required this.updatedAt,
+    this.updatedAt,
     this.phone,
     this.avatarUrl,
     this.locale,
@@ -200,7 +200,7 @@ final class UserResponseDto {
   final String? locale;
   final bool isActive;
   final DateTime createdAt;
-  final DateTime updatedAt;
+  final DateTime? updatedAt;
 
   factory UserResponseDto.fromJson(Map<String, dynamic> json) =>
       _$UserResponseDtoFromJson(json);
