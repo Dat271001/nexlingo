@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -33,6 +35,8 @@ import 'package:nexlingo/features/authentication/domain/use_cases/restore_sessio
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
+import 'package:nexlingo/features/home/presentation/home_page.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_status_resolver.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/difficulty_level.dart';
@@ -79,6 +83,51 @@ void main() {
     expect(router.routeInformationProvider.value.uri.path, AppRoutes.appIntro);
     expect(find.byKey(const Key('appIntroGetStartedButton')), findsOneWidget);
     expect(find.byKey(const Key('loginEmailField')), findsNothing);
+  });
+
+  testWidgets('does not flash Home before onboarding status resolves', (
+    tester,
+  ) async {
+    final onboardingRepository = FakeOnboardingRepository(
+      statusCompleter: Completer<Result<OnboardingStatus>>(),
+    );
+    final dependencies = await _createDependencies(
+      hasSeenAppIntro: true,
+      tokenStorage: FakeTokenStorage()
+        ..tokenPair = const TokenPair(
+          accessToken: 'access-token',
+          refreshToken: 'refresh-token',
+        ),
+      onboardingRepository: onboardingRepository,
+    );
+    addTearDown(() => _closeDependencies(dependencies));
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      _RouterTestApp(router: router, dependencies: dependencies),
+    );
+    dependencies.sessionBloc.add(const SessionRestorationRequested());
+    await tester.pump();
+
+    expect(router.routeInformationProvider.value.uri.path, AppRoutes.splash);
+    expect(find.byType(HomePage), findsNothing);
+
+    onboardingRepository.completeStatus(
+      _status(
+        placementTestCompleted: false,
+        goalSurveyCompleted: false,
+        settingsCompleted: false,
+        onboardingCompleted: false,
+        nextStep: 'PLACEMENT_TEST',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      router.routeInformationProvider.value.uri.path,
+      AppRoutes.onboarding,
+    );
   });
 
   testWidgets(
@@ -907,6 +956,28 @@ Future<void> _closeDependencies(AppDependencies dependencies) async {
   await dependencies.sessionBloc.close();
   await dependencies.themeCubit.close();
   await dependencies.localeCubit.close();
+}
+
+OnboardingStatus _status({
+  required bool placementTestCompleted,
+  required bool goalSurveyCompleted,
+  required bool settingsCompleted,
+  required bool onboardingCompleted,
+  required String nextStep,
+}) {
+  return OnboardingStatus(
+    placementTestCompleted: placementTestCompleted,
+    goalSurveyCompleted: goalSurveyCompleted,
+    settingsCompleted: settingsCompleted,
+    onboardingCompleted: onboardingCompleted,
+    nextStep: OnboardingStep.fromRaw(nextStep),
+    stepNumber: 1,
+    totalSteps: 3,
+    userName: null,
+    placementCefrLevel: placementTestCompleted ? 'A2' : null,
+    dailyGoalXp: settingsCompleted ? 20 : null,
+    roadmapGenerated: onboardingCompleted,
+  );
 }
 
 final class _RouterAuthenticationRemoteDataSource

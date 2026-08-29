@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_submissions.dart';
@@ -10,18 +12,25 @@ final class FakeOnboardingRepository implements OnboardingRepository {
     bool completed = true,
     OnboardingStatus? status,
     Result<OnboardingStatus>? statusResult,
+    Completer<Result<OnboardingStatus>>? statusCompleter,
     Result<void>? completeResult,
   }) : _completed = completed,
        _status = status,
        _statusResult = statusResult,
+       _statusCompleter = statusCompleter,
        _completeResult = completeResult;
 
   bool _completed;
   final OnboardingStatus? _status;
   final Result<OnboardingStatus>? _statusResult;
+  final Completer<Result<OnboardingStatus>>? _statusCompleter;
   final Result<void>? _completeResult;
   int statusCallCount = 0;
   int completeCallCount = 0;
+
+  void completeStatus(OnboardingStatus status) {
+    _statusCompleter?.complete(Result<OnboardingStatus>.success(status));
+  }
 
   @override
   Future<Result<void>> completeOnboarding() async {
@@ -52,26 +61,16 @@ final class FakeOnboardingRepository implements OnboardingRepository {
   @override
   Future<Result<OnboardingStatus>> getStatus() async {
     statusCallCount += 1;
+    final delayed = _statusCompleter;
+    if (delayed != null) {
+      return delayed.future;
+    }
     final statusResult = _statusResult;
     if (statusResult != null) return statusResult;
     final status = _status;
     if (status != null) return Result<OnboardingStatus>.success(status);
     return Result<OnboardingStatus>.success(
-      OnboardingStatus(
-        goalSurveyCompleted: _completed,
-        placementTestCompleted: _completed,
-        settingsCompleted: _completed,
-        onboardingCompleted: _completed,
-        nextStep: OnboardingStep.fromRaw(
-          _completed ? 'COMPLETE' : 'PLACEMENT_TEST',
-        ),
-        stepNumber: _completed ? 3 : 1,
-        totalSteps: 3,
-        userName: null,
-        placementCefrLevel: _completed ? 'A2' : null,
-        dailyGoalXp: _completed ? 20 : null,
-        roadmapGenerated: _completed,
-      ),
+      _defaultStatus(completed: _completed),
     );
   }
 
@@ -121,6 +120,22 @@ final class FakeOnboardingRepository implements OnboardingRepository {
   ) async {
     return Result<PlacementQuestion>.success(_placementQuestion());
   }
+}
+
+OnboardingStatus _defaultStatus({required bool completed}) {
+  return OnboardingStatus(
+    goalSurveyCompleted: completed,
+    placementTestCompleted: completed,
+    settingsCompleted: completed,
+    onboardingCompleted: completed,
+    nextStep: OnboardingStep.fromRaw(completed ? 'COMPLETE' : 'PLACEMENT_TEST'),
+    stepNumber: completed ? 3 : 1,
+    totalSteps: 3,
+    userName: null,
+    placementCefrLevel: completed ? 'A2' : null,
+    dailyGoalXp: completed ? 20 : null,
+    roadmapGenerated: completed,
+  );
 }
 
 PlacementQuestion _placementQuestion() {

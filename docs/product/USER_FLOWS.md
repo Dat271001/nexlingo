@@ -23,10 +23,10 @@ Business decisions future agents must not invent. Unknown behavior must be recor
 Evidence: `lib/app/router/app_router.dart`, `lib/features/authentication/`, `lib/features/onboarding/`, `README.md`, `test/app/router/app_router_test.dart`, session/auth tests.
 
 Flow:
-App launch -> splash/session restoration -> auth route when unauthenticated -> Login local validation -> `LoginBloc` / `LoginUseCase` submission through the real backend auth repository -> authentication success -> authenticated session -> backend onboarding status check -> onboarding when required or authenticated shell when complete -> logout returns to auth flow.
+App launch -> bootstrap resolving -> local App Intro when `hasSeenAppIntro` is missing/false -> explicit intro completion -> auth session restoration -> Login when unauthenticated or refresh fails -> backend onboarding status resolution when authenticated -> placement intro, goal survey, settings, recoverable onboarding-status failure, or authenticated shell.
 
-Onboarding flow:
-Authenticated incomplete onboarding -> backend onboarding status -> placement test start/resume -> render server question -> local answer-required validation -> submit answer -> next server question or server placement result -> goal survey submission -> supported daily XP goal setting -> backend onboarding completion -> session restoration -> authenticated shell.
+Placement entry:
+Authenticated incomplete placement -> resolved backend onboarding destination -> placement intro -> explicit Start -> backend placement start -> question flow. The page does not start placement merely by being opened.
 
 Register flow:
 Unauthenticated Register -> local validation -> `RegisterBloc` / `RegisterUseCase` submission -> Register success -> localized feedback -> Login. Register success does not authenticate the session and does not navigate to OTP.
@@ -37,7 +37,7 @@ Stored token state -> `/me` session restoration -> authenticated shell when vali
 Change Password flow:
 Authenticated Settings -> Change Password -> local validation -> backend submission -> success returns to Settings with localized feedback. The authenticated session remains active.
 
-Applicable alternatives: session restoring, onboarding status loading/failure, placement question loading/failure, unanswered placement question, placement submission in progress/failure, goal/settings validation or backend failure, onboarding completion in progress, session expired, unknown route, local Login validation failure, Login loading/submission, Login authentication failure, stale Login authentication failure cleared by credential edit, Register local validation failure, Register backend failure, Change Password local validation failure, Change Password authentication failure, logout remote failure with mandatory local cleanup.
+Applicable alternatives: App Intro already seen, existing valid secure session with App Intro not yet seen, refresh success without Login flash, refresh failure with secure cleanup, onboarding status failure with Retry, unknown or inconsistent backend onboarding status, placement start failure, placement submit failure with current question preserved, logout from placement intro preserving App Intro state.
 
 ### Shell / Main Navigation
 
