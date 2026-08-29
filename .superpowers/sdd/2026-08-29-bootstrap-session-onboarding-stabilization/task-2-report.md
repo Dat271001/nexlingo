@@ -46,3 +46,22 @@ DONE
 ## Concern
 
 The verified backend status contract does not expose a placement session ID or resume-safe in-progress contract. `placementResume` remains available in the typed destination model for the approved state vocabulary, but the resolver intentionally does not emit it. Ambiguous placement status resolves to unsupported with raw status evidence and retry handling.
+
+## Follow-up Fix: Completed Status `nextStep` Validation
+
+### Finding addressed
+
+Completed onboarding now reaches `mainApp` only when the backend raw `nextStep` is exactly `COMPLETE`. Completed statuses with `UNKNOWN` or contradictory `SETTINGS` values resolve to `unsupported`, retain the complete `OnboardingStatus` as raw evidence, and expose a parsing failure for retry handling.
+
+### TDD evidence
+
+- Added behavioral tests for completed onboarding with `UNKNOWN` and `SETTINGS` raw `nextStep` values.
+- RED command: `fvm flutter test test/features/onboarding/domain/onboarding_status_resolver_test.dart`
+- RED result: both new tests failed because the resolver returned `mainApp`.
+- GREEN implementation: completed branch now requires `rawNextStep == 'COMPLETE'`.
+
+### Verification output
+
+- `fvm flutter test test/features/onboarding/domain/onboarding_status_resolver_test.dart test/features/authentication/presentation/bloc/session_bloc_test.dart test/bootstrap_test.dart`: passed, 24 tests.
+- `git diff --check`: passed.
+- Scope remains limited to the resolver, behavioral regression tests, and this report update.

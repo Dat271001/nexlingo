@@ -24,7 +24,7 @@ final class OnboardingStatusResolver {
       return _unsupported(status, 'Inconsistent onboarding status.');
     }
     final rawNextStep = status.nextStep.rawValue;
-    if (status.onboardingCompleted) {
+    if (status.onboardingCompleted && rawNextStep == 'COMPLETE') {
       return OnboardingDestination(
         kind: OnboardingDestinationKind.mainApp,
         status: status,

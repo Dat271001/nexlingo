@@ -29,6 +29,47 @@ void main() {
       expect(repository.statusCallCount, 1);
     });
 
+    test('does not accept unknown nextStep for completed onboarding', () async {
+      final result = await OnboardingStatusResolver(
+        _ResolverRepository(
+          status: _status(
+            placement: true,
+            goal: true,
+            settings: true,
+            complete: true,
+            nextStep: 'UNKNOWN',
+          ),
+        ),
+      ).resolve();
+
+      final destination = result.dataOrNull;
+      expect(destination?.kind, OnboardingDestinationKind.unsupported);
+      expect(destination?.status.nextStep.rawValue, 'UNKNOWN');
+      expect(destination?.failure?.code, AppErrorCode.parsing);
+    });
+
+    test(
+      'does not accept contradictory nextStep for completed onboarding',
+      () async {
+        final result = await OnboardingStatusResolver(
+          _ResolverRepository(
+            status: _status(
+              placement: true,
+              goal: true,
+              settings: true,
+              complete: true,
+              nextStep: 'SETTINGS',
+            ),
+          ),
+        ).resolve();
+
+        final destination = result.dataOrNull;
+        expect(destination?.kind, OnboardingDestinationKind.unsupported);
+        expect(destination?.status.nextStep.rawValue, 'SETTINGS');
+        expect(destination?.failure?.code, AppErrorCode.parsing);
+      },
+    );
+
     test(
       'resolves verified placement step to placement intro without starting placement',
       () async {
