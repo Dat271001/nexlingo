@@ -161,7 +161,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingPage3Description.
   ///
   /// In en, this message translates to:
-  /// **'Follow your progress, maintain your learning streak, and receive personalized recommendations.'**
+  /// **'Review feedback from supported practice and continue with the next setup step.'**
   String get onboardingPage3Description;
 
   /// No description provided for @onboardingLoadingStatus.

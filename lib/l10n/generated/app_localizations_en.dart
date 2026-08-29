@@ -42,7 +42,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingPage3Description =>
-      'Follow your progress, maintain your learning streak, and receive personalized recommendations.';
+      'Review feedback from supported practice and continue with the next setup step.';
 
   @override
   String get onboardingLoadingStatus => 'Checking your onboarding progress';

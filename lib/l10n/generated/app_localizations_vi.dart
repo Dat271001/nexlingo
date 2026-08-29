@@ -42,7 +42,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get onboardingPage3Description =>
-      'Theo dõi tiến độ, duy trì chuỗi học và nhận gợi ý cá nhân hóa.';
+      'Xem lại phản hồi từ các bài luyện được hỗ trợ và tiếp tục bước thiết lập tiếp theo.';
 
   @override
   String get onboardingLoadingStatus => 'Đang kiểm tra tiến trình thiết lập';
