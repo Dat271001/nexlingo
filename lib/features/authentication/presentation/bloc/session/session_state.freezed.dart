@@ -282,7 +282,7 @@ String toString() {
 
 class SessionAppIntroRequired implements SessionState {
   const SessionAppIntroRequired();
-
+  
 
 
 
@@ -314,7 +314,7 @@ String toString() {
 
 class SessionOnboardingResolving implements SessionState {
   const SessionOnboardingResolving({required this.user});
-
+  
 
  final  AuthenticatedUser user;
 
@@ -450,7 +450,7 @@ as bool,
 
 class SessionOnboardingStatusFailure implements SessionState {
   const SessionOnboardingStatusFailure({required this.user, required this.failure, this.status});
-
+  
 
  final  AuthenticatedUser user;
  final  AppFailure failure;
