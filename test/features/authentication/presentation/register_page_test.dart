@@ -80,6 +80,36 @@ void main() {
       expect(fixture.repository.registerCallCount, 0);
     });
 
+    testWidgets('checking terms after validation does not show auth failure', (
+      tester,
+    ) async {
+      final fixture = await _pumpRegisterPage(tester);
+
+      await _enterValidRegisterFields(tester);
+      await tester.ensureVisible(find.text('Create account'));
+      await tester.tap(find.text('Create account'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text('Accept the terms to continue.'), findsOneWidget);
+      expect(
+        find.text('Registration failed. Check your details and try again.'),
+        findsNothing,
+      );
+      expect(fixture.repository.registerCallCount, 0);
+
+      await tester.ensureVisible(find.byType(CheckboxListTile));
+      await tester.tap(find.byType(CheckboxListTile));
+      await tester.pump();
+
+      expect(find.text('Accept the terms to continue.'), findsNothing);
+      expect(
+        find.text('Registration failed. Check your details and try again.'),
+        findsNothing,
+      );
+      expect(fixture.repository.registerCallCount, 0);
+    });
+
     testWidgets(
       'successful registration shows feedback without authenticating',
       (tester) async {

@@ -71,7 +71,9 @@ UserResponseDto _$UserResponseDtoFromJson(Map<String, dynamic> json) =>
       provider: json['provider'] as String,
       isActive: json['isActive'] as bool,
       createdAt: DateTime.parse(json['createdAt'] as String),
-      updatedAt: DateTime.parse(json['updatedAt'] as String),
+      updatedAt: json['updatedAt'] == null
+          ? null
+          : DateTime.parse(json['updatedAt'] as String),
       phone: json['phone'] as String?,
       avatarUrl: json['avatarUrl'] as String?,
       locale: json['locale'] as String?,
@@ -89,7 +91,7 @@ Map<String, dynamic> _$UserResponseDtoToJson(UserResponseDto instance) =>
       'locale': instance.locale,
       'isActive': instance.isActive,
       'createdAt': instance.createdAt.toIso8601String(),
-      'updatedAt': instance.updatedAt.toIso8601String(),
+      'updatedAt': instance.updatedAt?.toIso8601String(),
     };
 
 ChangePasswordRequestDto _$ChangePasswordRequestDtoFromJson(

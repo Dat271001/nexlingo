@@ -31,15 +31,9 @@ void main() {
       ),
       expect: () => <Matcher>[
         isA<RegisterState>()
-            .having((state) => state.status, 'status', RegisterStatus.loading)
-            .having((state) => state.wasSubmitted, 'wasSubmitted', isTrue),
-        isA<RegisterState>()
             .having((state) => state.status, 'status', RegisterStatus.failure)
-            .having(
-              (state) => state.failure?.code,
-              'failure.code',
-              AppErrorCode.validation,
-            ),
+            .having((state) => state.wasSubmitted, 'wasSubmitted', isTrue)
+            .having((state) => state.failure, 'failure', isNull),
       ],
       verify: (_) {
         expect(repository.registerCallCount, 0);
@@ -62,18 +56,10 @@ void main() {
         ),
       ),
       expect: () => <Matcher>[
-        isA<RegisterState>().having(
-          (state) => state.status,
-          'status',
-          RegisterStatus.loading,
-        ),
         isA<RegisterState>()
             .having((state) => state.status, 'status', RegisterStatus.failure)
-            .having(
-              (state) => state.failure?.code,
-              'failure.code',
-              AppErrorCode.validation,
-            ),
+            .having((state) => state.wasSubmitted, 'wasSubmitted', isTrue)
+            .having((state) => state.failure, 'failure', isNull),
       ],
       verify: (_) {
         expect(repository.registerCallCount, 0);

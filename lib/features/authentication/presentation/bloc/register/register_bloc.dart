@@ -2,6 +2,8 @@ import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/register_use_case.dart';
+import 'package:nexlingo/features/authentication/domain/validators/email_validator.dart';
+import 'package:nexlingo/features/authentication/domain/validators/password_validator.dart';
 
 sealed class RegisterEvent {
   const RegisterEvent();
@@ -68,8 +70,14 @@ final class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
     RegisterSubmitted event,
     Emitter<RegisterState> emit,
   ) async {
-    if (event.password != event.confirmPassword) {
-      emit(state.copyWith(status: RegisterStatus.failure, wasSubmitted: true));
+    if (_hasLocalValidationError(event)) {
+      emit(
+        state.copyWith(
+          status: RegisterStatus.failure,
+          wasSubmitted: true,
+          clearFailure: true,
+        ),
+      );
       return;
     }
     emit(
@@ -95,5 +103,13 @@ final class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
         emit(state.copyWith(status: RegisterStatus.failure, failure: failure));
       },
     );
+  }
+
+  bool _hasLocalValidationError(RegisterSubmitted event) {
+    return event.fullName.trim().isEmpty ||
+        EmailValidator.validate(event.email) != null ||
+        PasswordValidator.validate(event.password) != null ||
+        event.password != event.confirmPassword ||
+        !event.acceptedTerms;
   }
 }
