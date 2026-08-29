@@ -191,6 +191,34 @@ void main() {
     },
   );
 
+  testWidgets(
+    'submit failure keeps placement question visible with retryable error',
+    (tester) async {
+      final repository = _OnboardingPageRepository(
+        status: _placementStatus(),
+        startQuestion: _question(),
+        submitQuestion: _question(),
+        submitResult: const Result<PlacementQuestion>.failure(
+          AppFailure(code: AppErrorCode.server, message: 'Submit failed'),
+        ),
+      );
+
+      await tester.pumpOnboarding(
+        repository,
+        destination: _destination(OnboardingDestinationKind.placementIntro),
+      );
+      await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('went'));
+      await tester.tap(find.byKey(const Key('placementSubmitAnswerButton')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('placementQuestionPrompt')), findsOneWidget);
+      expect(find.text('Submit failed'), findsOneWidget);
+      expect(find.text('went'), findsOneWidget);
+    },
+  );
+
   testWidgets('renders pronunciation recording controls and submits audio', (
     tester,
   ) async {
@@ -515,17 +543,20 @@ final class _OnboardingPageRepository implements OnboardingRepository {
     required PlacementQuestion submitQuestion,
     Result<OnboardingStatus>? statusResult,
     Result<void>? completeResult,
+    Result<PlacementQuestion>? submitResult,
   }) : _status = status,
        _startQuestion = startQuestion,
        _submitQuestion = submitQuestion,
        _statusResult = statusResult,
-       _completeResult = completeResult;
+       _completeResult = completeResult,
+       _submitResult = submitResult;
 
   final OnboardingStatus _status;
   final PlacementQuestion _startQuestion;
   final PlacementQuestion _submitQuestion;
   final Result<OnboardingStatus>? _statusResult;
   final Result<void>? _completeResult;
+  final Result<PlacementQuestion>? _submitResult;
   int submitCalls = 0;
   int pronunciationSubmitCalls = 0;
   int goalSurveyCalls = 0;
@@ -599,7 +630,7 @@ final class _OnboardingPageRepository implements OnboardingRepository {
     PlacementAnswerSubmission submission,
   ) async {
     submitCalls++;
-    return Result<PlacementQuestion>.success(_submitQuestion);
+    return _submitResult ?? Result<PlacementQuestion>.success(_submitQuestion);
   }
 
   @override

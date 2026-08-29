@@ -507,6 +507,38 @@ final class _PlacementQuestionCard extends StatelessWidget {
     if (question == null) {
       return AppLoadingIndicator(label: context.l10n.placementLoading);
     }
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 180),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeOutCubic,
+      child: _PlacementQuestionCardContent(
+        key: ValueKey<int>(question.id),
+        state: state,
+        playbackFailure: playbackFailure,
+        isPlaybackLoading: isPlaybackLoading,
+        onPlayAudio: onPlayAudio,
+      ),
+    );
+  }
+}
+
+final class _PlacementQuestionCardContent extends StatelessWidget {
+  const _PlacementQuestionCardContent({
+    super.key,
+    required this.state,
+    required this.playbackFailure,
+    required this.isPlaybackLoading,
+    required this.onPlayAudio,
+  });
+
+  final PlacementTestState state;
+  final AppFailure? playbackFailure;
+  final bool isPlaybackLoading;
+  final ValueChanged<String> onPlayAudio;
+
+  @override
+  Widget build(BuildContext context) {
+    final question = state.question!;
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final isSubmitting = state.status == PlacementTestStatus.submitting;

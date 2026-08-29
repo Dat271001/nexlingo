@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
+import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_submissions.dart';
@@ -87,6 +89,139 @@ void main() {
         );
 
         expect(repository.submitCalls, 0);
+      },
+    );
+
+    test(
+      'submit failure keeps current question, selected answer, and retry action',
+      () async {
+        const failure = AppFailure(
+          code: AppErrorCode.server,
+          message: 'Submit failed',
+        );
+        final repository = _FakePlacementRepository(
+          startQuestion: _question(),
+          submitResult: const Result<PlacementQuestion>.failure(failure),
+        );
+        final bloc = _bloc(repository)..add(const PlacementTestStarted());
+        addTearDown(bloc.close);
+        await expectLater(
+          bloc.stream,
+          emitsThrough(_hasStatus(PlacementTestStatus.question)),
+        );
+
+        bloc
+          ..add(const PlacementAnswerChanged('went'))
+          ..add(const PlacementAnswerSubmitted());
+
+        await expectLater(
+          bloc.stream,
+          emitsThrough(
+            isA<PlacementTestState>()
+                .having(
+                  (state) => state.status,
+                  'status',
+                  PlacementTestStatus.question,
+                )
+                .having((state) => state.question?.id, 'question id', 1)
+                .having((state) => state.selectedAnswer, 'answer', 'went')
+                .having((state) => state.failure, 'failure', failure)
+                .having(
+                  (state) => state.failedAction,
+                  'failed action',
+                  PlacementTestAction.submit,
+                ),
+          ),
+        );
+      },
+    );
+
+    test(
+      'pronunciation submit failure keeps current question and recorded audio',
+      () async {
+        const failure = AppFailure(
+          code: AppErrorCode.server,
+          message: 'Pronunciation submit failed',
+        );
+        final repository = _FakePlacementRepository(
+          startQuestion: _question(
+            type: PlacementQuestionType.pronunciation,
+            rawType: 'PRONUNCIATION',
+            content: const PlacementQuestionContent(
+              prompt: 'Say the word clearly.',
+              passage: null,
+              audioUrl: null,
+              word: 'hello',
+              wordIndex: 0,
+              ipaTranscription: '/hÉ™ËˆloÊŠ/',
+              instruction: 'Say the word clearly.',
+              audioGuideUrl: null,
+              explanation: null,
+              raw: <String, dynamic>{},
+            ),
+            answers: const <PlacementAnswer>[],
+          ),
+          pronunciationSubmitResult: const Result<PlacementQuestion>.failure(
+            failure,
+          ),
+        );
+        final recordingRepository = _FakeRecordingRepository();
+        final bloc = _bloc(repository, recordingRepository: recordingRepository)
+          ..add(const PlacementTestStarted());
+        addTearDown(bloc.close);
+        await expectLater(
+          bloc.stream,
+          emitsThrough(_hasStatus(PlacementTestStatus.question)),
+        );
+
+        bloc.add(const PlacementRecordingStarted());
+        await expectLater(
+          bloc.stream,
+          emitsThrough(
+            isA<PlacementTestState>().having(
+              (state) => state.isRecording,
+              'recording',
+              true,
+            ),
+          ),
+        );
+        bloc.add(const PlacementRecordingStopped());
+        await expectLater(
+          bloc.stream,
+          emitsThrough(
+            isA<PlacementTestState>().having(
+              (state) => state.recordedAudio,
+              'recorded audio',
+              isNotNull,
+            ),
+          ),
+        );
+
+        bloc.add(const PlacementAnswerSubmitted());
+        await expectLater(
+          bloc.stream,
+          emitsThrough(
+            isA<PlacementTestState>()
+                .having(
+                  (state) => state.status,
+                  'status',
+                  PlacementTestStatus.question,
+                )
+                .having((state) => state.question?.id, 'question id', 1)
+                .having(
+                  (state) => state.recordedAudio,
+                  'recorded audio',
+                  isNotNull,
+                )
+                .having((state) => state.failure, 'failure', failure)
+                .having(
+                  (state) => state.failedAction,
+                  'failed action',
+                  PlacementTestAction.submit,
+                ),
+          ),
+        );
+        expect(recordingRepository.deletedPaths, isEmpty);
       },
     );
 
@@ -312,15 +447,21 @@ final class _FakePlacementRepository implements OnboardingRepository {
   _FakePlacementRepository({
     required PlacementQuestion startQuestion,
     PlacementQuestion? submitQuestion,
+    Result<PlacementQuestion>? submitResult,
+    Result<PlacementQuestion>? pronunciationSubmitResult,
     bool submitCompleter = false,
   }) : _startQuestion = startQuestion,
        _submitQuestion = submitQuestion ?? _question(id: 2, index: 2),
+       _submitResult = submitResult,
+       _pronunciationSubmitResult = pronunciationSubmitResult,
        _submitCompleter = submitCompleter
            ? Completer<Result<PlacementQuestion>>()
            : null;
 
   final PlacementQuestion _startQuestion;
   final PlacementQuestion _submitQuestion;
+  final Result<PlacementQuestion>? _submitResult;
+  final Result<PlacementQuestion>? _pronunciationSubmitResult;
   final Completer<Result<PlacementQuestion>>? _submitCompleter;
   int submitCalls = 0;
   int pronunciationSubmitCalls = 0;
@@ -408,6 +549,9 @@ final class _FakePlacementRepository implements OnboardingRepository {
     if (completer != null) {
       return completer.future;
     }
+    if (_submitResult != null) {
+      return Future<Result<PlacementQuestion>>.value(_submitResult);
+    }
     return Future<Result<PlacementQuestion>>.value(
       Result<PlacementQuestion>.success(_submitQuestion),
     );
@@ -419,7 +563,8 @@ final class _FakePlacementRepository implements OnboardingRepository {
   ) async {
     pronunciationSubmitCalls++;
     lastPronunciationSubmission = submission;
-    return Result<PlacementQuestion>.success(_submitQuestion);
+    return _pronunciationSubmitResult ??
+        Result<PlacementQuestion>.success(_submitQuestion);
   }
 }
 

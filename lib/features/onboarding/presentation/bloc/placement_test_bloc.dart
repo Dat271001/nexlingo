@@ -334,7 +334,7 @@ final class PlacementTestBloc
           _emitQuestionOrResult(nextQuestion, emit),
       onFailure: (failure) async => emit(
         state.copyWith(
-          status: PlacementTestStatus.failure,
+          status: PlacementTestStatus.question,
           failure: failure,
           failedAction: PlacementTestAction.submit,
         ),
@@ -388,7 +388,7 @@ final class PlacementTestBloc
       },
       onFailure: (failure) async => emit(
         state.copyWith(
-          status: PlacementTestStatus.failure,
+          status: PlacementTestStatus.question,
           failure: failure,
           failedAction: PlacementTestAction.submit,
           recordedAudio: recordedAudio,
