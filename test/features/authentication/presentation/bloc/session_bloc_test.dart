@@ -15,6 +15,9 @@ import 'package:nexlingo/features/authentication/domain/use_cases/restore_sessio
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_destination.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
+import 'package:nexlingo/features/onboarding/domain/onboarding_status_resolver.dart';
 
 import '../../../../helpers/fakes/fake_authentication_repository.dart';
 import '../../../../helpers/fakes/fake_onboarding_repository.dart';
@@ -39,6 +42,26 @@ final class _FakeAppPreferences implements AppPreferences {
     initialHasSeenAppIntro = true;
   }
 }
+
+const _incompleteDestination = OnboardingDestination(
+  kind: OnboardingDestinationKind.placementIntro,
+  status: OnboardingStatus(
+    goalSurveyCompleted: false,
+    placementTestCompleted: false,
+    settingsCompleted: false,
+    onboardingCompleted: false,
+    nextStep: OnboardingStep(
+      rawValue: 'PLACEMENT_TEST',
+      kind: OnboardingStepKind.placementTest,
+    ),
+    stepNumber: 1,
+    totalSteps: 3,
+    userName: null,
+    placementCefrLevel: null,
+    dailyGoalXp: null,
+    roadmapGenerated: false,
+  ),
+);
 
 void main() {
   group('SessionBloc', () {
@@ -92,9 +115,10 @@ void main() {
       },
       wait: const Duration(milliseconds: 10),
       expect: () => <Object>[
-        const SessionState.restoring(),
+        isA<SessionRestoring>(),
         const SessionState.appIntroRequired(),
-        const SessionState.restoring(),
+        isA<SessionRestoring>(),
+        isA<SessionOnboardingResolving>(),
         isA<SessionAuthenticated>(),
       ],
     );
@@ -164,9 +188,14 @@ void main() {
         );
       },
       act: (bloc) => bloc.add(const SessionRestorationRequested()),
-      expect: () => const <SessionState>[
-        SessionState.restoring(),
-        SessionState.onboardingRequired(),
+      expect: () => <Matcher>[
+        isA<SessionRestoring>(),
+        isA<SessionOnboardingResolving>(),
+        isA<SessionOnboardingRequired>().having(
+          (state) => state.destination.kind,
+          'destination kind',
+          OnboardingDestinationKind.placementIntro,
+        ),
       ],
     );
 
@@ -196,7 +225,10 @@ void main() {
         );
         bloc.add(SessionAuthenticatedDetected(result.dataOrNull!.user));
       },
-      expect: () => <Matcher>[isA<SessionAuthenticated>()],
+      expect: () => <Matcher>[
+        isA<SessionOnboardingResolving>(),
+        isA<SessionAuthenticated>(),
+      ],
     );
 
     blocTest<SessionBloc, SessionState>(
@@ -224,7 +256,95 @@ void main() {
       act: (bloc) => bloc.add(
         const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
       ),
-      expect: () => const <SessionState>[SessionState.onboardingRequired()],
+      expect: () => <Matcher>[
+        isA<SessionOnboardingResolving>(),
+        isA<SessionOnboardingRequired>(),
+      ],
+    );
+
+    blocTest<SessionBloc, SessionState>(
+      'resolves authenticated incomplete placement to placement intro destination',
+      build: () {
+        final repository = FakeAuthenticationRepository(
+          restoreSessionResult: const Result<AuthSession?>.success(
+            AuthSession(
+              user: DemoAuthenticatedUsers.learner,
+              tokenPair: TokenPair(
+                accessToken: 'access-token',
+                refreshToken: 'refresh-token',
+              ),
+            ),
+          ),
+        );
+        return SessionBloc(
+          appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
+          restoreSession: RestoreSessionUseCase(repository),
+          logout: LogoutUseCase(repository),
+          onboardingRepository: FakeOnboardingRepository(),
+          onboardingStatusResolver: OnboardingStatusResolver(
+            FakeOnboardingRepository(
+              status: _status(
+                placementTestCompleted: false,
+                goalSurveyCompleted: false,
+                settingsCompleted: false,
+                onboardingCompleted: false,
+                nextStep: 'PLACEMENT_TEST',
+              ),
+            ),
+          ),
+          sessionExpirationNotifier: SessionExpirationNotifier(),
+        );
+      },
+      act: (bloc) => bloc.add(const SessionRestorationRequested()),
+      expect: () => <Matcher>[
+        isA<SessionRestoring>(),
+        isA<SessionOnboardingResolving>(),
+        isA<SessionOnboardingRequired>().having(
+          (state) => state.destination.kind,
+          'destination kind',
+          OnboardingDestinationKind.placementIntro,
+        ),
+      ],
+    );
+
+    blocTest<SessionBloc, SessionState>(
+      'keeps onboarding status failures recoverable instead of logging out',
+      build: () {
+        final repository = FakeAuthenticationRepository(
+          restoreSessionResult: const Result<AuthSession?>.success(
+            AuthSession(
+              user: DemoAuthenticatedUsers.learner,
+              tokenPair: TokenPair(
+                accessToken: 'access-token',
+                refreshToken: 'refresh-token',
+              ),
+            ),
+          ),
+        );
+        return SessionBloc(
+          appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
+          restoreSession: RestoreSessionUseCase(repository),
+          logout: LogoutUseCase(repository),
+          onboardingRepository: FakeOnboardingRepository(),
+          onboardingStatusResolver: OnboardingStatusResolver(
+            FakeOnboardingRepository(
+              statusResult: const Result<OnboardingStatus>.failure(
+                AppFailure(
+                  code: AppErrorCode.server,
+                  message: 'Status unavailable',
+                ),
+              ),
+            ),
+          ),
+          sessionExpirationNotifier: SessionExpirationNotifier(),
+        );
+      },
+      act: (bloc) => bloc.add(const SessionRestorationRequested()),
+      expect: () => <Matcher>[
+        isA<SessionRestoring>(),
+        isA<SessionOnboardingResolving>(),
+        isA<SessionOnboardingStatusFailure>(),
+      ],
     );
 
     blocTest<SessionBloc, SessionState>(
@@ -257,11 +377,21 @@ void main() {
           sessionExpirationNotifier: SessionExpirationNotifier(),
         );
       },
-      seed: () => const SessionState.onboardingRequired(),
+      seed: () => const SessionState.onboardingRequired(
+        user: DemoAuthenticatedUsers.learner,
+        destination: _incompleteDestination,
+      ),
       act: (bloc) => bloc.add(const SessionOnboardingCompleted()),
-      expect: () => const <SessionState>[
-        SessionState.onboardingRequired(isCompleting: true),
-        SessionState.onboardingRequired(),
+      expect: () => <SessionState>[
+        const SessionState.onboardingRequired(
+          user: DemoAuthenticatedUsers.learner,
+          destination: _incompleteDestination,
+          isCompleting: true,
+        ),
+        const SessionState.onboardingRequired(
+          user: DemoAuthenticatedUsers.learner,
+          destination: _incompleteDestination,
+        ),
       ],
     );
 
@@ -281,7 +411,7 @@ void main() {
           const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
         );
       },
-      skip: 1,
+      skip: 2,
       act: (bloc) => bloc.add(const SessionLogoutRequested()),
       expect: () => const <SessionState>[SessionState.unauthenticated()],
     );
@@ -307,7 +437,7 @@ void main() {
           const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
         );
       },
-      skip: 1,
+      skip: 2,
       act: (bloc) => bloc.add(const SessionLogoutRequested()),
       expect: () => const <SessionState>[SessionState.unauthenticated()],
     );
@@ -329,7 +459,7 @@ void main() {
           const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
         );
       },
-      skip: 1,
+      skip: 2,
       act: (bloc) {
         bloc.sessionExpirationNotifier.notifyExpired();
         bloc.sessionExpirationNotifier.notifyExpired();
@@ -337,4 +467,26 @@ void main() {
       expect: () => const <SessionState>[SessionState.expired()],
     );
   });
+}
+
+OnboardingStatus _status({
+  required bool placementTestCompleted,
+  required bool goalSurveyCompleted,
+  required bool settingsCompleted,
+  required bool onboardingCompleted,
+  required String nextStep,
+}) {
+  return OnboardingStatus(
+    placementTestCompleted: placementTestCompleted,
+    goalSurveyCompleted: goalSurveyCompleted,
+    settingsCompleted: settingsCompleted,
+    onboardingCompleted: onboardingCompleted,
+    nextStep: OnboardingStep.fromRaw(nextStep),
+    stepNumber: 1,
+    totalSteps: 3,
+    userName: null,
+    placementCefrLevel: placementTestCompleted ? 'A2' : null,
+    dailyGoalXp: settingsCompleted ? 20 : null,
+    roadmapGenerated: onboardingCompleted,
+  );
 }

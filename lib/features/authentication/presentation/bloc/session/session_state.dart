@@ -1,5 +1,8 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_destination.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 
 part 'session_state.freezed.dart';
 
@@ -11,9 +14,21 @@ sealed class SessionState with _$SessionState {
 
   const factory SessionState.appIntroRequired() = SessionAppIntroRequired;
 
+  const factory SessionState.onboardingResolving({
+    required AuthenticatedUser user,
+  }) = SessionOnboardingResolving;
+
   const factory SessionState.onboardingRequired({
+    required AuthenticatedUser user,
+    required OnboardingDestination destination,
     @Default(false) bool isCompleting,
   }) = SessionOnboardingRequired;
+
+  const factory SessionState.onboardingStatusFailure({
+    required AuthenticatedUser user,
+    required AppFailure failure,
+    OnboardingStatus? status,
+  }) = SessionOnboardingStatusFailure;
 
   const factory SessionState.unauthenticated() = SessionUnauthenticated;
 

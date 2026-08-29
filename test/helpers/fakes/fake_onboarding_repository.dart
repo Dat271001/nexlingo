@@ -8,11 +8,17 @@ import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
 final class FakeOnboardingRepository implements OnboardingRepository {
   FakeOnboardingRepository({
     bool completed = true,
+    OnboardingStatus? status,
+    Result<OnboardingStatus>? statusResult,
     Result<void>? completeResult,
   }) : _completed = completed,
+       _status = status,
+       _statusResult = statusResult,
        _completeResult = completeResult;
 
   bool _completed;
+  final OnboardingStatus? _status;
+  final Result<OnboardingStatus>? _statusResult;
   final Result<void>? _completeResult;
   int statusCallCount = 0;
   int completeCallCount = 0;
@@ -46,6 +52,10 @@ final class FakeOnboardingRepository implements OnboardingRepository {
   @override
   Future<Result<OnboardingStatus>> getStatus() async {
     statusCallCount += 1;
+    final statusResult = _statusResult;
+    if (statusResult != null) return statusResult;
+    final status = _status;
+    if (status != null) return Result<OnboardingStatus>.success(status);
     return Result<OnboardingStatus>.success(
       OnboardingStatus(
         goalSurveyCompleted: _completed,

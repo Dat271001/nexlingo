@@ -22,6 +22,10 @@ final class SessionOnboardingCompleted extends SessionEvent {
   const SessionOnboardingCompleted();
 }
 
+final class SessionOnboardingStatusRetryRequested extends SessionEvent {
+  const SessionOnboardingStatusRetryRequested();
+}
+
 final class SessionLogoutRequested extends SessionEvent {
   const SessionLogoutRequested();
 }

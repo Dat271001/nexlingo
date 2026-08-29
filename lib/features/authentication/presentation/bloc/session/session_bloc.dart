@@ -8,7 +8,9 @@ import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_cas
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_destination.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
+import 'package:nexlingo/features/onboarding/domain/onboarding_status_resolver.dart';
 
 final class SessionBloc extends Bloc<SessionEvent, SessionState> {
   SessionBloc({
@@ -16,16 +18,23 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
     required RestoreSessionUseCase restoreSession,
     required LogoutUseCase logout,
     required OnboardingRepository onboardingRepository,
+    OnboardingStatusResolver? onboardingStatusResolver,
     required this.sessionExpirationNotifier,
   }) : _appPreferences = appPreferences,
        _restoreSession = restoreSession,
        _logout = logout,
        _onboardingRepository = onboardingRepository,
+       _onboardingStatusResolver =
+           onboardingStatusResolver ??
+           OnboardingStatusResolver(onboardingRepository),
        super(const SessionState.initial()) {
     on<SessionRestorationRequested>(_onRestorationRequested);
     on<SessionAppIntroCompleted>(_onAppIntroCompleted);
     on<SessionAuthenticatedDetected>(_onAuthenticatedDetected);
     on<SessionOnboardingCompleted>(_onOnboardingCompleted);
+    on<SessionOnboardingStatusRetryRequested>(
+      _onOnboardingStatusRetryRequested,
+    );
     on<SessionLogoutRequested>(_onLogoutRequested);
     on<SessionExpiredDetected>(_onExpiredDetected);
     on<SessionUserUpdated>(_onUserUpdated);
@@ -39,6 +48,7 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
   final RestoreSessionUseCase _restoreSession;
   final LogoutUseCase _logout;
   final OnboardingRepository _onboardingRepository;
+  final OnboardingStatusResolver _onboardingStatusResolver;
   final SessionExpirationNotifier sessionExpirationNotifier;
   late final StreamSubscription<void> _expirationSubscription;
   bool _logoutInProgress = false;
@@ -88,31 +98,66 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
     Emitter<SessionState> emit,
   ) async {
     final currentState = state;
-    if (currentState is SessionOnboardingRequired &&
+    if (currentState is! SessionOnboardingRequired ||
         currentState.isCompleting) {
       return;
     }
 
-    emit(const SessionState.onboardingRequired(isCompleting: true));
+    emit(currentState.copyWith(isCompleting: true));
     final result = await _onboardingRepository.completeOnboarding();
     if (result.isFailure) {
-      emit(const SessionState.onboardingRequired());
+      emit(currentState.copyWith(isCompleting: false));
       return;
     }
-    emit(const SessionState.restoring());
-    await _restoreAuthenticatedSession(emit);
+    await _emitAuthenticatedDestination(user: currentState.user, emit: emit);
   }
 
   Future<void> _emitAuthenticatedDestination({
     required AuthenticatedUser user,
     required Emitter<SessionState> emit,
   }) async {
-    final status = await _onboardingRepository.getStatus();
-    if (status.dataOrNull?.onboardingCompleted ?? false) {
-      emit(SessionState.authenticated(user: user));
-      return;
-    }
-    emit(const SessionState.onboardingRequired());
+    emit(SessionState.onboardingResolving(user: user));
+    final result = await _onboardingStatusResolver.resolve();
+    result.fold(
+      onSuccess: (destination) {
+        if (destination.kind == OnboardingDestinationKind.mainApp) {
+          emit(SessionState.authenticated(user: user));
+          return;
+        }
+        if (destination.kind == OnboardingDestinationKind.unsupported) {
+          emit(
+            SessionState.onboardingStatusFailure(
+              user: user,
+              failure: destination.failure!,
+              status: destination.status,
+            ),
+          );
+          return;
+        }
+        emit(
+          SessionState.onboardingRequired(user: user, destination: destination),
+        );
+      },
+      onFailure: (failure) => emit(
+        SessionState.onboardingStatusFailure(user: user, failure: failure),
+      ),
+    );
+  }
+
+  Future<void> _onOnboardingStatusRetryRequested(
+    SessionOnboardingStatusRetryRequested event,
+    Emitter<SessionState> emit,
+  ) async {
+    final currentState = state;
+    final user = switch (currentState) {
+      SessionOnboardingStatusFailure(:final user) => user,
+      SessionOnboardingRequired(:final user) => user,
+      SessionOnboardingResolving(:final user) => user,
+      SessionAuthenticated(:final user) => user,
+      _ => null,
+    };
+    if (user == null) return;
+    await _emitAuthenticatedDestination(user: user, emit: emit);
   }
 
   Future<void> _onLogoutRequested(
