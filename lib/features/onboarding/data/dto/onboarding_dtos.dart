@@ -1,0 +1,205 @@
+import 'package:json_annotation/json_annotation.dart';
+
+part 'onboarding_dtos.g.dart';
+
+@JsonSerializable()
+final class OnboardingStatusResponseDto {
+  const OnboardingStatusResponseDto({
+    required this.goalSurveyCompleted,
+    required this.placementTestCompleted,
+    required this.settingsCompleted,
+    required this.onboardingCompleted,
+    required this.nextStep,
+    required this.stepNumber,
+    required this.totalSteps,
+    this.userName,
+    this.placementCefrLevel,
+    this.dailyGoalXp,
+    this.roadmapGenerated,
+  });
+
+  final bool goalSurveyCompleted;
+  final bool placementTestCompleted;
+  final bool settingsCompleted;
+  final bool onboardingCompleted;
+  final String? nextStep;
+  final int? stepNumber;
+  final int? totalSteps;
+  final String? userName;
+  final String? placementCefrLevel;
+  final int? dailyGoalXp;
+  final bool? roadmapGenerated;
+
+  factory OnboardingStatusResponseDto.fromJson(Map<String, dynamic> json) =>
+      _$OnboardingStatusResponseDtoFromJson(json);
+
+  Map<String, dynamic> toJson() => _$OnboardingStatusResponseDtoToJson(this);
+}
+
+@JsonSerializable()
+final class PlacementQuestionResponseDto {
+  const PlacementQuestionResponseDto({
+    required this.sessionId,
+    required this.questionId,
+    required this.questionIndex,
+    required this.totalQuestions,
+    required this.cefrLevel,
+    required this.skill,
+    required this.questionType,
+    required this.timeoutSeconds,
+    required this.content,
+    this.placementResult,
+    this.previousAnswerCorrect,
+    this.previousCorrectAnswer,
+    this.previousExplanation,
+    this.testCompleted,
+  });
+
+  final int sessionId;
+  final int questionId;
+  final int questionIndex;
+  final int totalQuestions;
+  final String? cefrLevel;
+  final String? skill;
+  final String questionType;
+  final int? timeoutSeconds;
+  final Map<String, dynamic> content;
+  final PlacementResultResponseDto? placementResult;
+  final bool? previousAnswerCorrect;
+  final String? previousCorrectAnswer;
+  final String? previousExplanation;
+  final bool? testCompleted;
+
+  factory PlacementQuestionResponseDto.fromJson(Map<String, dynamic> json) =>
+      _$PlacementQuestionResponseDtoFromJson(json);
+
+  Map<String, dynamic> toJson() => _$PlacementQuestionResponseDtoToJson(this);
+}
+
+@JsonSerializable(includeIfNull: false)
+final class PlacementAnswerRequestDto {
+  const PlacementAnswerRequestDto({
+    required this.sessionId,
+    required this.questionId,
+    this.answerGiven,
+    this.timeSpentMs,
+  });
+
+  final int sessionId;
+  final int questionId;
+  final String? answerGiven;
+  final int? timeSpentMs;
+
+  factory PlacementAnswerRequestDto.fromJson(Map<String, dynamic> json) =>
+      _$PlacementAnswerRequestDtoFromJson(json);
+
+  Map<String, dynamic> toJson() => _$PlacementAnswerRequestDtoToJson(this);
+}
+
+@JsonSerializable()
+final class PlacementResultResponseDto {
+  const PlacementResultResponseDto({
+    this.cefrLevel,
+    this.totalQuestions,
+    this.correctAnswers,
+    this.vocabScore,
+    this.grammarScore,
+    this.readingScore,
+    this.listeningScore,
+    this.pronunciationScore,
+    this.radarChartData,
+    this.message,
+    this.cefrDescription,
+    this.strengths,
+    this.weaknesses,
+    this.roadmapGenerated,
+    this.suggestedModules,
+    this.diagnosticTips,
+  });
+
+  final String? cefrLevel;
+  final int? totalQuestions;
+  final int? correctAnswers;
+  final int? vocabScore;
+  final int? grammarScore;
+  final int? readingScore;
+  final int? listeningScore;
+  final int? pronunciationScore;
+  final Map<String, int>? radarChartData;
+  final String? message;
+  final String? cefrDescription;
+  final List<String>? strengths;
+  final List<String>? weaknesses;
+  final bool? roadmapGenerated;
+  final List<String>? suggestedModules;
+  final List<String>? diagnosticTips;
+
+  factory PlacementResultResponseDto.fromJson(Map<String, dynamic> json) =>
+      _$PlacementResultResponseDtoFromJson(json);
+
+  Map<String, dynamic> toJson() => _$PlacementResultResponseDtoToJson(this);
+}
+
+@JsonSerializable()
+final class PronunciationScoreResultDto {
+  const PronunciationScoreResultDto({
+    this.word,
+    this.overallScore,
+    this.accuracyScore,
+    this.fluencyScore,
+    this.completenessScore,
+    this.scoreColor,
+    this.status,
+  });
+
+  final String? word;
+  final int? overallScore;
+  final int? accuracyScore;
+  final int? fluencyScore;
+  final int? completenessScore;
+  final String? scoreColor;
+  final String? status;
+
+  factory PronunciationScoreResultDto.fromJson(Map<String, dynamic> json) =>
+      _$PronunciationScoreResultDtoFromJson(json);
+
+  Map<String, dynamic> toJson() => _$PronunciationScoreResultDtoToJson(this);
+}
+
+@JsonSerializable()
+final class GoalSurveyRequestDto {
+  const GoalSurveyRequestDto({
+    required this.learningPurpose,
+    required this.focusSkills,
+    this.dailyStudyMinutes,
+    required this.preferredEnvironment,
+    required this.previousExperience,
+  });
+
+  final String learningPurpose;
+  final List<String> focusSkills;
+  final int? dailyStudyMinutes;
+  final String preferredEnvironment;
+  final String previousExperience;
+
+  factory GoalSurveyRequestDto.fromJson(Map<String, dynamic> json) =>
+      _$GoalSurveyRequestDtoFromJson(json);
+
+  Map<String, dynamic> toJson() => _$GoalSurveyRequestDtoToJson(this);
+}
+
+@JsonSerializable(includeIfNull: false)
+final class OnboardingSettingsRequestDto {
+  const OnboardingSettingsRequestDto({
+    required this.dailyGoalXp,
+    this.reminderTime,
+  });
+
+  final int dailyGoalXp;
+  final String? reminderTime;
+
+  factory OnboardingSettingsRequestDto.fromJson(Map<String, dynamic> json) =>
+      _$OnboardingSettingsRequestDtoFromJson(json);
+
+  Map<String, dynamic> toJson() => _$OnboardingSettingsRequestDtoToJson(this);
+}

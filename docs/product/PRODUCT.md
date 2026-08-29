@@ -15,6 +15,7 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
 ## Known Product Domains
 
 - Auth/session: onboarding, login/register, token-backed session restoration, logout, protected routes, and authenticated change password.
+- Backend onboarding: status-gated placement test, backend-scored result, goal survey, supported daily XP goal setting, and onboarding completion.
 - Main navigation: Home, Learning, Practice, Profile, Settings shell destinations.
 - Pronunciation exercises: exercise list, difficulty filtering, recording, assessment submission, result display.
 - Dialogue pronunciation practice: dialogue list/detail, scenario framing, learner turns, recording, quick feedback, completion.
@@ -50,6 +51,8 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
 - The current runtime uses real backend auth endpoints for Login, Register, refresh-token, `/me` session restoration, Change Password, and logout.
 - Login submits through `LoginBloc` -> `LoginUseCase` -> repository -> token/session pipeline. Successful Login establishes the authenticated session, and router/session redirect moves the user into the protected shell.
 - Register success is a non-authenticating `Result<void>` flow: localized success feedback, then Login. Production Register has no OTP transition.
+- Authenticated users whose backend onboarding status is incomplete are routed to `/onboarding` before the protected shell. Onboarding uses backend status, placement-test start/submit/complete, goal-survey, settings, and complete endpoints.
+- Placement-test results are backend-scored. The client renders server-returned questions, submits answers, and displays the server-returned CEFR/result data; it does not calculate placement locally.
 - Logout attempts the verified remote logout when applicable, and local token/session cleanup is mandatory regardless of the remote outcome.
 - Demo authentication remains isolated test/development fixture behavior only, not production runtime or permanent product policy.
 - Password recovery, social login, and production OTP/email verification are unsupported in the current product.
@@ -57,7 +60,7 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
 ## Unknown / Unresolved Business Decisions
 
 - Real lesson progression rules.
-- XP, streak, daily goal, and progress semantics.
+- XP, streak, and progress semantics beyond the backend-supported onboarding daily-goal setting.
 - Production profile data model.
 - Subscription, payment, or premium behavior.
 - Analytics/audit requirements.

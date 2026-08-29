@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
+import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
@@ -42,12 +43,6 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
     Emitter<SessionState> emit,
   ) async {
     emit(const SessionState.restoring());
-    final onboardingCompleted = await _onboardingRepository
-        .isOnboardingCompleted();
-    if (!onboardingCompleted) {
-      emit(const SessionState.onboardingRequired());
-      return;
-    }
     await _restoreAuthenticatedSession(emit);
   }
 
@@ -55,18 +50,18 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
     final result = await _restoreSession();
     final session = result.dataOrNull;
     if (result.isSuccess && session != null) {
-      emit(SessionState.authenticated(user: session.user));
+      await _emitAuthenticatedDestination(user: session.user, emit: emit);
       return;
     }
     emit(const SessionState.unauthenticated());
   }
 
-  void _onAuthenticatedDetected(
+  Future<void> _onAuthenticatedDetected(
     SessionAuthenticatedDetected event,
     Emitter<SessionState> emit,
-  ) {
+  ) async {
     sessionExpirationNotifier.reset();
-    emit(SessionState.authenticated(user: event.user));
+    await _emitAuthenticatedDestination(user: event.user, emit: emit);
   }
 
   Future<void> _onOnboardingCompleted(
@@ -80,9 +75,25 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
     }
 
     emit(const SessionState.onboardingRequired(isCompleting: true));
-    await _onboardingRepository.setOnboardingCompleted();
+    final result = await _onboardingRepository.completeOnboarding();
+    if (result.isFailure) {
+      emit(const SessionState.onboardingRequired());
+      return;
+    }
     emit(const SessionState.restoring());
     await _restoreAuthenticatedSession(emit);
+  }
+
+  Future<void> _emitAuthenticatedDestination({
+    required AuthenticatedUser user,
+    required Emitter<SessionState> emit,
+  }) async {
+    final status = await _onboardingRepository.getStatus();
+    if (status.dataOrNull?.onboardingCompleted ?? false) {
+      emit(SessionState.authenticated(user: user));
+      return;
+    }
+    emit(const SessionState.onboardingRequired());
   }
 
   Future<void> _onLogoutRequested(

@@ -6,6 +6,9 @@ import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_cas
 import 'package:nexlingo/features/authentication/domain/use_cases/register_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
+import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
+import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
+import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 
 final class AppDependencies {
   const AppDependencies({
@@ -17,6 +20,9 @@ final class AppDependencies {
     required this.changePasswordUseCase,
     required this.logoutUseCase,
     required this.restoreSessionUseCase,
+    required this.onboardingRepository,
+    required this.audioPlaybackRepository,
+    required this.audioRecordingRepository,
   });
 
   final SessionBloc sessionBloc;
@@ -27,4 +33,7 @@ final class AppDependencies {
   final ChangePasswordUseCase changePasswordUseCase;
   final LogoutUseCase logoutUseCase;
   final RestoreSessionUseCase restoreSessionUseCase;
+  final OnboardingRepository onboardingRepository;
+  final AudioPlaybackRepository audioPlaybackRepository;
+  final AudioRecordingRepository audioRecordingRepository;
 }

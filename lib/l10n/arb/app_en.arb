@@ -11,6 +11,83 @@
   "onboardingPage2Description": "Improve your speaking, pronunciation, vocabulary, and communication skills through practical exercises.",
   "onboardingPage3Title": "Track Your Progress",
   "onboardingPage3Description": "Follow your progress, maintain your learning streak, and receive personalized recommendations.",
+  "onboardingLoadingStatus": "Checking your onboarding progress",
+  "onboardingStatusErrorTitle": "Could not load onboarding",
+  "onboardingCompleting": "Finishing your setup",
+  "placementLoading": "Preparing your placement test",
+  "placementErrorTitle": "Could not continue placement test",
+  "placementTitle": "English placement test",
+  "placementProgress": "Question {current} of {total}",
+  "@placementProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "placementListeningCue": "Listen to the prompt from the server, then choose the best answer.",
+  "placementAnswerLabel": "Your answer",
+  "placementAnswerRequired": "Choose or enter an answer to continue.",
+  "placementSubmitting": "Submitting",
+  "placementSubmit": "Submit answer",
+  "placementPronunciationPrompt": "Record this word",
+  "placementStartRecording": "Start recording",
+  "placementStopRecording": "Stop recording",
+  "placementRetakeRecording": "Record again",
+  "placementRecordingRequired": "Record your pronunciation to continue.",
+  "placementRecordingReady": "Recording ready ({duration})",
+  "@placementRecordingReady": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "placementSubmitRecording": "Submit recording",
+  "placementResultTitle": "Your placement result",
+  "placementResultSubtitle": "Your result comes from the placement service.",
+  "placementScoreSummary": "{correct} of {total} correct",
+  "@placementScoreSummary": {
+    "placeholders": {
+      "correct": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "placementStrengths": "Strengths",
+  "placementWeaknesses": "Focus areas",
+  "placementContinueGoal": "Continue setup",
+  "placementLeaveTitle": "Stay in placement test?",
+  "placementLeaveMessage": "Your placement progress is managed by your account. Continue here to finish setup.",
+  "placementStay": "Stay",
+  "onboardingGoalTitle": "Tell us your goal",
+  "onboardingGoalDescription": "These answers help the backend prepare your learning roadmap.",
+  "goalLearningPurposeLabel": "Learning purpose",
+  "goalFocusSkillsLabel": "Focus skills, separated by commas",
+  "goalEnvironmentLabel": "Preferred study environment",
+  "goalExperienceLabel": "Previous English experience",
+  "goalDailyMinutesLabel": "Daily study minutes (optional)",
+  "onboardingGoalSaved": "Goal preferences saved.",
+  "goalSurveySubmit": "Save goal",
+  "onboardingSettingsTitle": "Choose a daily goal",
+  "onboardingSettingsDescription": "Select one of the daily XP goals supported by the backend.",
+  "settingsDailyGoalLabel": "Daily XP goal",
+  "dailyGoalXpOption": "{goal} XP",
+  "@dailyGoalXpOption": {
+    "placeholders": {
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsSubmit": "Finish setup",
+  "onboardingSettingsSaved": "Daily goal saved.",
   "loginTitle": "Welcome back",
   "loginSubtitle": "Continue your English learning path.",
   "loginHeaderTitle": "Hello!",

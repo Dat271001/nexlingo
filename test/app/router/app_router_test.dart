@@ -30,11 +30,16 @@ import 'package:nexlingo/features/authentication/domain/use_cases/restore_sessio
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/difficulty_level.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/playback_state.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_detail.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_summary.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_dialogue.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_exercise.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
+import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
+import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_attempt_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_dialogue_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_exercise_repository.dart';
@@ -62,12 +67,13 @@ void main() {
       remoteDataSource: remoteDataSource,
       tokenManager: TokenManager(storage),
     );
+    final onboardingRepository = FakeOnboardingRepository();
     final themeCubit = ThemeCubit(ThemeModeStorage(preferences));
     final localeCubit = LocaleCubit(LocaleStorage(preferences));
     final sessionBloc = SessionBloc(
       restoreSession: RestoreSessionUseCase(repository),
       logout: LogoutUseCase(repository),
-      onboardingRepository: FakeOnboardingRepository(),
+      onboardingRepository: onboardingRepository,
       sessionExpirationNotifier: SessionExpirationNotifier(),
     );
     addTearDown(sessionBloc.close);
@@ -82,6 +88,9 @@ void main() {
       changePasswordUseCase: ChangePasswordUseCase(repository),
       logoutUseCase: LogoutUseCase(repository),
       restoreSessionUseCase: RestoreSessionUseCase(repository),
+      onboardingRepository: onboardingRepository,
+      audioPlaybackRepository: const _StubAudioPlaybackRepository(),
+      audioRecordingRepository: const _StubAudioRecordingRepository(),
     );
     final router = createAppRouter(dependencies);
     addTearDown(router.dispose);
@@ -722,10 +731,11 @@ Future<AppDependencies> _createDependencies({
   if (locale != null) {
     await localeCubit.setLocale(locale);
   }
+  final onboardingRepository = FakeOnboardingRepository();
   final sessionBloc = SessionBloc(
     restoreSession: RestoreSessionUseCase(authRepository),
     logout: LogoutUseCase(authRepository),
-    onboardingRepository: FakeOnboardingRepository(),
+    onboardingRepository: onboardingRepository,
     sessionExpirationNotifier: SessionExpirationNotifier(),
   );
   return AppDependencies(
@@ -737,7 +747,73 @@ Future<AppDependencies> _createDependencies({
     changePasswordUseCase: ChangePasswordUseCase(authRepository),
     logoutUseCase: LogoutUseCase(authRepository),
     restoreSessionUseCase: RestoreSessionUseCase(authRepository),
+    onboardingRepository: onboardingRepository,
+    audioPlaybackRepository: const _StubAudioPlaybackRepository(),
+    audioRecordingRepository: const _StubAudioRecordingRepository(),
   );
+}
+
+final class _StubAudioPlaybackRepository implements AudioPlaybackRepository {
+  const _StubAudioPlaybackRepository();
+
+  @override
+  Stream<PlaybackState> get playbackState =>
+      const Stream<PlaybackState>.empty();
+
+  @override
+  Future<Result<void>> pause() async => const Result<void>.success(null);
+
+  @override
+  Future<Result<void>> playFromFile(String filePath) async {
+    return const Result<void>.success(null);
+  }
+
+  @override
+  Future<Result<void>> playFromUrl(String url) async {
+    return const Result<void>.success(null);
+  }
+
+  @override
+  Stream<Duration> get position => const Stream<Duration>.empty();
+
+  @override
+  Future<Result<void>> stop() async => const Result<void>.success(null);
+}
+
+final class _StubAudioRecordingRepository implements AudioRecordingRepository {
+  const _StubAudioRecordingRepository();
+
+  @override
+  Stream<double> get amplitude => const Stream<double>.empty();
+
+  @override
+  Stream<Duration> get recordingDuration => const Stream<Duration>.empty();
+
+  @override
+  Future<Result<void>> cancelRecording() async {
+    return const Result<void>.success(null);
+  }
+
+  @override
+  Future<Result<void>> deleteRecording(String filePath) async {
+    return const Result<void>.success(null);
+  }
+
+  @override
+  Future<Result<void>> startRecording() async {
+    return const Result<void>.success(null);
+  }
+
+  @override
+  Future<Result<RecordedAudio>> stopRecording() async {
+    return Result<RecordedAudio>.success(
+      RecordedAudio(
+        filePath: 'recording.wav',
+        duration: const Duration(seconds: 1),
+        format: AudioFormat.standard(),
+      ),
+    );
+  }
 }
 
 Future<void> _closeDependencies(AppDependencies dependencies) async {

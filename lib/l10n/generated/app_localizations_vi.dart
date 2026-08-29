@@ -45,6 +45,151 @@ class AppLocalizationsVi extends AppLocalizations {
       'Theo dõi tiến độ, duy trì chuỗi học và nhận gợi ý cá nhân hóa.';
 
   @override
+  String get onboardingLoadingStatus => 'Đang kiểm tra tiến trình thiết lập';
+
+  @override
+  String get onboardingStatusErrorTitle => 'Không thể tải thiết lập ban đầu';
+
+  @override
+  String get onboardingCompleting => 'Đang hoàn tất thiết lập';
+
+  @override
+  String get placementLoading => 'Đang chuẩn bị bài kiểm tra đầu vào';
+
+  @override
+  String get placementErrorTitle => 'Không thể tiếp tục bài kiểm tra';
+
+  @override
+  String get placementTitle => 'Kiểm tra trình độ tiếng Anh';
+
+  @override
+  String placementProgress(int current, int total) {
+    return 'Câu $current/$total';
+  }
+
+  @override
+  String get placementListeningCue =>
+      'Nghe gợi ý từ máy chủ, sau đó chọn câu trả lời phù hợp nhất.';
+
+  @override
+  String get placementAnswerLabel => 'Câu trả lời';
+
+  @override
+  String get placementAnswerRequired =>
+      'Chọn hoặc nhập câu trả lời để tiếp tục.';
+
+  @override
+  String get placementSubmitting => 'Đang gửi';
+
+  @override
+  String get placementSubmit => 'Gửi câu trả lời';
+
+  @override
+  String get placementPronunciationPrompt => 'Ghi âm từ này';
+
+  @override
+  String get placementStartRecording => 'Bắt đầu ghi âm';
+
+  @override
+  String get placementStopRecording => 'Dừng ghi âm';
+
+  @override
+  String get placementRetakeRecording => 'Ghi âm lại';
+
+  @override
+  String get placementRecordingRequired =>
+      'Ghi âm phát âm của bạn để tiếp tục.';
+
+  @override
+  String placementRecordingReady(String duration) {
+    return 'Bản ghi đã sẵn sàng ($duration)';
+  }
+
+  @override
+  String get placementSubmitRecording => 'Gửi bản ghi';
+
+  @override
+  String get placementResultTitle => 'Kết quả đầu vào của bạn';
+
+  @override
+  String get placementResultSubtitle =>
+      'Kết quả được trả về từ dịch vụ kiểm tra.';
+
+  @override
+  String placementScoreSummary(int correct, int total) {
+    return 'Đúng $correct/$total';
+  }
+
+  @override
+  String get placementStrengths => 'Điểm mạnh';
+
+  @override
+  String get placementWeaknesses => 'Nội dung cần tập trung';
+
+  @override
+  String get placementContinueGoal => 'Tiếp tục thiết lập';
+
+  @override
+  String get placementLeaveTitle => 'Tiếp tục bài kiểm tra?';
+
+  @override
+  String get placementLeaveMessage =>
+      'Tiến trình kiểm tra được quản lý theo tài khoản. Hãy tiếp tục để hoàn tất thiết lập.';
+
+  @override
+  String get placementStay => 'Ở lại';
+
+  @override
+  String get onboardingGoalTitle => 'Cho biết mục tiêu của bạn';
+
+  @override
+  String get onboardingGoalDescription =>
+      'Những câu trả lời này giúp máy chủ chuẩn bị lộ trình học.';
+
+  @override
+  String get goalLearningPurposeLabel => 'Mục đích học';
+
+  @override
+  String get goalFocusSkillsLabel =>
+      'Kỹ năng tập trung, phân tách bằng dấu phẩy';
+
+  @override
+  String get goalEnvironmentLabel => 'Môi trường học ưa thích';
+
+  @override
+  String get goalExperienceLabel => 'Kinh nghiệm tiếng Anh trước đây';
+
+  @override
+  String get goalDailyMinutesLabel => 'Số phút học mỗi ngày (tuỳ chọn)';
+
+  @override
+  String get onboardingGoalSaved => 'Đã lưu mục tiêu học.';
+
+  @override
+  String get goalSurveySubmit => 'Lưu mục tiêu';
+
+  @override
+  String get onboardingSettingsTitle => 'Chọn mục tiêu hằng ngày';
+
+  @override
+  String get onboardingSettingsDescription =>
+      'Chọn một mục tiêu XP hằng ngày được máy chủ hỗ trợ.';
+
+  @override
+  String get settingsDailyGoalLabel => 'Mục tiêu XP hằng ngày';
+
+  @override
+  String dailyGoalXpOption(int goal) {
+    return '$goal XP';
+  }
+
+  @override
+  String get settingsSubmit => 'Hoàn tất thiết lập';
+
+  @override
+  String get onboardingSettingsSaved => 'Đã lưu mục tiêu hằng ngày.';
+
+  @override
   String get loginTitle => 'Chào mừng trở lại';
 
   @override

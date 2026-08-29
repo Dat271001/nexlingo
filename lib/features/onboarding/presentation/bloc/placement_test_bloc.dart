@@ -1,0 +1,518 @@
+import 'dart:async';
+
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
+import 'package:nexlingo/core/error/app_failure.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/placement_question.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/placement_result.dart';
+import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
+import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
+
+sealed class PlacementTestEvent {
+  const PlacementTestEvent();
+}
+
+final class PlacementTestStarted extends PlacementTestEvent {
+  const PlacementTestStarted();
+}
+
+final class PlacementAnswerChanged extends PlacementTestEvent {
+  const PlacementAnswerChanged(this.answer);
+
+  final String answer;
+}
+
+final class PlacementAnswerSubmitted extends PlacementTestEvent {
+  const PlacementAnswerSubmitted();
+}
+
+final class PlacementRecordingStarted extends PlacementTestEvent {
+  const PlacementRecordingStarted();
+}
+
+final class PlacementRecordingStopped extends PlacementTestEvent {
+  const PlacementRecordingStopped();
+}
+
+final class PlacementRecordingCancelled extends PlacementTestEvent {
+  const PlacementRecordingCancelled();
+}
+
+final class _PlacementRecordingDurationChanged extends PlacementTestEvent {
+  const _PlacementRecordingDurationChanged(this.duration);
+
+  final Duration duration;
+}
+
+final class PlacementTestRetried extends PlacementTestEvent {
+  const PlacementTestRetried();
+}
+
+enum PlacementTestStatus {
+  initial,
+  loading,
+  question,
+  submitting,
+  result,
+  failure,
+}
+
+enum PlacementTestAction { start, submit }
+
+final class PlacementTestState {
+  const PlacementTestState({
+    required this.status,
+    this.question,
+    this.result,
+    this.selectedAnswer,
+    this.failure,
+    this.failedAction,
+    this.answerRequiredVisible = false,
+    this.recordedAudio,
+    this.isRecording = false,
+    this.recordingDuration = Duration.zero,
+  });
+
+  const PlacementTestState.initial()
+    : this(status: PlacementTestStatus.initial);
+
+  final PlacementTestStatus status;
+  final PlacementQuestion? question;
+  final PlacementResult? result;
+  final String? selectedAnswer;
+  final AppFailure? failure;
+  final PlacementTestAction? failedAction;
+  final bool answerRequiredVisible;
+  final RecordedAudio? recordedAudio;
+  final bool isRecording;
+  final Duration recordingDuration;
+
+  bool get isBusy =>
+      status == PlacementTestStatus.loading ||
+      status == PlacementTestStatus.submitting;
+
+  PlacementTestState copyWith({
+    PlacementTestStatus? status,
+    PlacementQuestion? question,
+    PlacementResult? result,
+    String? selectedAnswer,
+    bool clearSelectedAnswer = false,
+    AppFailure? failure,
+    bool clearFailure = false,
+    PlacementTestAction? failedAction,
+    bool clearFailedAction = false,
+    bool? answerRequiredVisible,
+    RecordedAudio? recordedAudio,
+    bool clearRecordedAudio = false,
+    bool? isRecording,
+    Duration? recordingDuration,
+  }) {
+    return PlacementTestState(
+      status: status ?? this.status,
+      question: question ?? this.question,
+      result: result ?? this.result,
+      selectedAnswer: clearSelectedAnswer
+          ? null
+          : selectedAnswer ?? this.selectedAnswer,
+      failure: clearFailure ? null : failure ?? this.failure,
+      failedAction: clearFailedAction
+          ? null
+          : failedAction ?? this.failedAction,
+      answerRequiredVisible:
+          answerRequiredVisible ?? this.answerRequiredVisible,
+      recordedAudio: clearRecordedAudio
+          ? null
+          : recordedAudio ?? this.recordedAudio,
+      isRecording: isRecording ?? this.isRecording,
+      recordingDuration: recordingDuration ?? this.recordingDuration,
+    );
+  }
+}
+
+final class PlacementTestBloc
+    extends Bloc<PlacementTestEvent, PlacementTestState> {
+  PlacementTestBloc({
+    required OnboardingRepository repository,
+    required AudioRecordingRepository recordingRepository,
+  }) : _repository = repository,
+       _recordingRepository = recordingRepository,
+       super(const PlacementTestState.initial()) {
+    on<PlacementTestStarted>(_onStarted);
+    on<PlacementAnswerChanged>(_onAnswerChanged);
+    on<PlacementAnswerSubmitted>(_onSubmitted);
+    on<PlacementRecordingStarted>(_onRecordingStarted);
+    on<PlacementRecordingStopped>(_onRecordingStopped);
+    on<PlacementRecordingCancelled>(_onRecordingCancelled);
+    on<_PlacementRecordingDurationChanged>(_onRecordingDurationChanged);
+    on<PlacementTestRetried>(_onRetried);
+  }
+
+  final OnboardingRepository _repository;
+  final AudioRecordingRepository _recordingRepository;
+  StreamSubscription<Duration>? _recordingDurationSubscription;
+  DateTime? _questionShownAt;
+
+  Future<void> _onStarted(
+    PlacementTestStarted event,
+    Emitter<PlacementTestState> emit,
+  ) async {
+    if (state.isBusy) return;
+    emit(
+      state.copyWith(
+        status: PlacementTestStatus.loading,
+        clearFailure: true,
+        clearFailedAction: true,
+        answerRequiredVisible: false,
+      ),
+    );
+    final result = await _repository.startPlacementTest();
+    result.fold(
+      onSuccess: (question) => _emitQuestionOrResult(question, emit),
+      onFailure: (failure) => emit(
+        state.copyWith(
+          status: PlacementTestStatus.failure,
+          failure: failure,
+          failedAction: PlacementTestAction.start,
+        ),
+      ),
+    );
+  }
+
+  void _onAnswerChanged(
+    PlacementAnswerChanged event,
+    Emitter<PlacementTestState> emit,
+  ) {
+    if (state.status == PlacementTestStatus.submitting) return;
+    emit(
+      state.copyWith(
+        selectedAnswer: event.answer,
+        answerRequiredVisible: false,
+      ),
+    );
+  }
+
+  Future<void> _onRecordingStarted(
+    PlacementRecordingStarted event,
+    Emitter<PlacementTestState> emit,
+  ) async {
+    final question = state.question;
+    if (question == null ||
+        question.type != PlacementQuestionType.pronunciation ||
+        state.isBusy ||
+        state.isRecording) {
+      return;
+    }
+    final previousRecording = state.recordedAudio;
+    if (previousRecording != null) {
+      await _recordingRepository.deleteRecording(previousRecording.filePath);
+    }
+    _cancelRecordingDurationSubscription();
+    emit(
+      state.copyWith(
+        clearRecordedAudio: true,
+        isRecording: true,
+        recordingDuration: Duration.zero,
+        clearFailure: true,
+        answerRequiredVisible: false,
+      ),
+    );
+    _recordingDurationSubscription = _recordingRepository.recordingDuration
+        .listen(
+          (duration) => add(_PlacementRecordingDurationChanged(duration)),
+        );
+    final result = await _recordingRepository.startRecording();
+    result.fold(
+      onSuccess: (_) {},
+      onFailure: (failure) async {
+        _cancelRecordingDurationSubscription();
+        emit(
+          state.copyWith(
+            isRecording: false,
+            failure: failure,
+            recordingDuration: Duration.zero,
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _onRecordingStopped(
+    PlacementRecordingStopped event,
+    Emitter<PlacementTestState> emit,
+  ) async {
+    if (!state.isRecording || state.isBusy) return;
+    _cancelRecordingDurationSubscription();
+    final result = await _recordingRepository.stopRecording();
+    result.fold(
+      onSuccess: (audio) => emit(
+        state.copyWith(
+          isRecording: false,
+          recordedAudio: audio,
+          recordingDuration: audio.duration,
+          answerRequiredVisible: false,
+          clearFailure: true,
+        ),
+      ),
+      onFailure: (failure) => emit(
+        state.copyWith(
+          isRecording: false,
+          failure: failure,
+          recordingDuration: Duration.zero,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onRecordingCancelled(
+    PlacementRecordingCancelled event,
+    Emitter<PlacementTestState> emit,
+  ) async {
+    if (state.isBusy) return;
+    if (state.isRecording) {
+      await _recordingRepository.cancelRecording();
+    } else {
+      final recordedAudio = state.recordedAudio;
+      if (recordedAudio != null) {
+        await _recordingRepository.deleteRecording(recordedAudio.filePath);
+      }
+    }
+    _cancelRecordingDurationSubscription();
+    emit(
+      state.copyWith(
+        isRecording: false,
+        clearRecordedAudio: true,
+        recordingDuration: Duration.zero,
+        answerRequiredVisible: false,
+        clearFailure: true,
+      ),
+    );
+  }
+
+  void _onRecordingDurationChanged(
+    _PlacementRecordingDurationChanged event,
+    Emitter<PlacementTestState> emit,
+  ) {
+    if (!state.isRecording) return;
+    emit(state.copyWith(recordingDuration: event.duration));
+  }
+
+  Future<void> _onSubmitted(
+    PlacementAnswerSubmitted event,
+    Emitter<PlacementTestState> emit,
+  ) async {
+    final question = state.question;
+    if (question == null || state.isBusy || state.isRecording) return;
+    if (question.type == PlacementQuestionType.pronunciation) {
+      await _submitPronunciation(question, emit);
+      return;
+    }
+    final answer = state.selectedAnswer?.trim();
+    if ((answer == null || answer.isEmpty) && _requiresAnswer(question)) {
+      emit(state.copyWith(answerRequiredVisible: true));
+      return;
+    }
+
+    emit(
+      state.copyWith(
+        status: PlacementTestStatus.submitting,
+        clearFailure: true,
+        clearFailedAction: true,
+        answerRequiredVisible: false,
+      ),
+    );
+    final result = await _repository.submitPlacementAnswer(
+      PlacementAnswerSubmission(
+        sessionId: question.sessionId,
+        questionId: question.id,
+        answer: answer,
+        timeSpentMs: _timeSpentMs(),
+      ),
+    );
+    await result.fold(
+      onSuccess: (nextQuestion) async =>
+          _emitQuestionOrResult(nextQuestion, emit),
+      onFailure: (failure) async => emit(
+        state.copyWith(
+          status: PlacementTestStatus.failure,
+          failure: failure,
+          failedAction: PlacementTestAction.submit,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _submitPronunciation(
+    PlacementQuestion question,
+    Emitter<PlacementTestState> emit,
+  ) async {
+    final recordedAudio = state.recordedAudio;
+    if (recordedAudio == null) {
+      emit(state.copyWith(answerRequiredVisible: true));
+      return;
+    }
+    final word = question.content.word?.trim();
+    final wordIndex = question.content.wordIndex;
+    if (word == null || word.isEmpty || wordIndex == null) {
+      emit(
+        state.copyWith(
+          failure: const AppFailure(
+            code: AppErrorCode.parsing,
+            message: 'Pronunciation prompt metadata is missing.',
+          ),
+        ),
+      );
+      return;
+    }
+    emit(
+      state.copyWith(
+        status: PlacementTestStatus.submitting,
+        clearFailure: true,
+        clearFailedAction: true,
+        answerRequiredVisible: false,
+      ),
+    );
+    final result = await _repository.submitPlacementPronunciationAnswer(
+      PlacementPronunciationSubmission(
+        sessionId: question.sessionId,
+        questionId: question.id,
+        word: word,
+        wordIndex: wordIndex,
+        audio: recordedAudio,
+      ),
+    );
+    await result.fold(
+      onSuccess: (nextQuestion) async {
+        await _recordingRepository.deleteRecording(recordedAudio.filePath);
+        await _emitQuestionOrResult(nextQuestion, emit);
+      },
+      onFailure: (failure) async => emit(
+        state.copyWith(
+          status: PlacementTestStatus.failure,
+          failure: failure,
+          failedAction: PlacementTestAction.submit,
+          recordedAudio: recordedAudio,
+        ),
+      ),
+    );
+  }
+
+  void _onRetried(
+    PlacementTestRetried event,
+    Emitter<PlacementTestState> emit,
+  ) {
+    switch (state.failedAction) {
+      case PlacementTestAction.start:
+        add(const PlacementTestStarted());
+      case PlacementTestAction.submit:
+        add(const PlacementAnswerSubmitted());
+      case null:
+        add(const PlacementTestStarted());
+    }
+  }
+
+  Future<void> _emitQuestionOrResult(
+    PlacementQuestion question,
+    Emitter<PlacementTestState> emit,
+  ) async {
+    final embeddedResult = question.result;
+    if (question.isCompleted && embeddedResult != null) {
+      emit(
+        state.copyWith(
+          status: PlacementTestStatus.result,
+          question: question,
+          result: embeddedResult,
+          clearSelectedAnswer: true,
+          clearFailure: true,
+          clearFailedAction: true,
+          answerRequiredVisible: false,
+        ),
+      );
+      return;
+    }
+    if (question.isCompleted) {
+      final result = await _repository.completePlacementTest(
+        question.sessionId,
+      );
+      result.fold(
+        onSuccess: (placementResult) => emit(
+          state.copyWith(
+            status: PlacementTestStatus.result,
+            question: question,
+            result: placementResult,
+            clearSelectedAnswer: true,
+            clearFailure: true,
+            clearFailedAction: true,
+            answerRequiredVisible: false,
+          ),
+        ),
+        onFailure: (failure) => emit(
+          state.copyWith(
+            status: PlacementTestStatus.failure,
+            failure: failure,
+            failedAction: PlacementTestAction.submit,
+          ),
+        ),
+      );
+      return;
+    }
+    _questionShownAt = DateTime.now();
+    emit(
+      state.copyWith(
+        status: PlacementTestStatus.question,
+        question: question,
+        clearSelectedAnswer: true,
+        clearFailure: true,
+        clearFailedAction: true,
+        answerRequiredVisible: false,
+        clearRecordedAudio: true,
+        isRecording: false,
+        recordingDuration: Duration.zero,
+      ),
+    );
+  }
+
+  int? _timeSpentMs() {
+    final startedAt = _questionShownAt;
+    if (startedAt == null) return null;
+    return DateTime.now().difference(startedAt).inMilliseconds;
+  }
+
+  bool _requiresAnswer(PlacementQuestion question) {
+    return switch (question.type) {
+      PlacementQuestionType.multipleChoice ||
+      PlacementQuestionType.fillBlank ||
+      PlacementQuestionType.readingComprehension ||
+      PlacementQuestionType.listening => true,
+      PlacementQuestionType.pronunciation => true,
+      PlacementQuestionType.unknown => false,
+    };
+  }
+
+  @override
+  Future<void> close() async {
+    await _disposeRecordingDurationSubscription();
+    if (state.isRecording) {
+      await _recordingRepository.cancelRecording();
+    } else {
+      final recordedAudio = state.recordedAudio;
+      if (recordedAudio != null) {
+        await _recordingRepository.deleteRecording(recordedAudio.filePath);
+      }
+    }
+    return super.close();
+  }
+
+  void _cancelRecordingDurationSubscription() {
+    final subscription = _recordingDurationSubscription;
+    _recordingDurationSubscription = null;
+    if (subscription != null) {
+      unawaited(subscription.cancel());
+    }
+  }
+
+  Future<void> _disposeRecordingDurationSubscription() async {
+    await _recordingDurationSubscription?.cancel();
+    _recordingDurationSubscription = null;
+  }
+}

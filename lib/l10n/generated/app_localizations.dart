@@ -164,6 +164,264 @@ abstract class AppLocalizations {
   /// **'Follow your progress, maintain your learning streak, and receive personalized recommendations.'**
   String get onboardingPage3Description;
 
+  /// No description provided for @onboardingLoadingStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your onboarding progress'**
+  String get onboardingLoadingStatus;
+
+  /// No description provided for @onboardingStatusErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load onboarding'**
+  String get onboardingStatusErrorTitle;
+
+  /// No description provided for @onboardingCompleting.
+  ///
+  /// In en, this message translates to:
+  /// **'Finishing your setup'**
+  String get onboardingCompleting;
+
+  /// No description provided for @placementLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing your placement test'**
+  String get placementLoading;
+
+  /// No description provided for @placementErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not continue placement test'**
+  String get placementErrorTitle;
+
+  /// No description provided for @placementTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'English placement test'**
+  String get placementTitle;
+
+  /// No description provided for @placementProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Question {current} of {total}'**
+  String placementProgress(int current, int total);
+
+  /// No description provided for @placementListeningCue.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen to the prompt from the server, then choose the best answer.'**
+  String get placementListeningCue;
+
+  /// No description provided for @placementAnswerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer'**
+  String get placementAnswerLabel;
+
+  /// No description provided for @placementAnswerRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose or enter an answer to continue.'**
+  String get placementAnswerRequired;
+
+  /// No description provided for @placementSubmitting.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitting'**
+  String get placementSubmitting;
+
+  /// No description provided for @placementSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit answer'**
+  String get placementSubmit;
+
+  /// No description provided for @placementPronunciationPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Record this word'**
+  String get placementPronunciationPrompt;
+
+  /// No description provided for @placementStartRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Start recording'**
+  String get placementStartRecording;
+
+  /// No description provided for @placementStopRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop recording'**
+  String get placementStopRecording;
+
+  /// No description provided for @placementRetakeRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Record again'**
+  String get placementRetakeRecording;
+
+  /// No description provided for @placementRecordingRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Record your pronunciation to continue.'**
+  String get placementRecordingRequired;
+
+  /// No description provided for @placementRecordingReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording ready ({duration})'**
+  String placementRecordingReady(String duration);
+
+  /// No description provided for @placementSubmitRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit recording'**
+  String get placementSubmitRecording;
+
+  /// No description provided for @placementResultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your placement result'**
+  String get placementResultTitle;
+
+  /// No description provided for @placementResultSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your result comes from the placement service.'**
+  String get placementResultSubtitle;
+
+  /// No description provided for @placementScoreSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{correct} of {total} correct'**
+  String placementScoreSummary(int correct, int total);
+
+  /// No description provided for @placementStrengths.
+  ///
+  /// In en, this message translates to:
+  /// **'Strengths'**
+  String get placementStrengths;
+
+  /// No description provided for @placementWeaknesses.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus areas'**
+  String get placementWeaknesses;
+
+  /// No description provided for @placementContinueGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue setup'**
+  String get placementContinueGoal;
+
+  /// No description provided for @placementLeaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay in placement test?'**
+  String get placementLeaveTitle;
+
+  /// No description provided for @placementLeaveMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your placement progress is managed by your account. Continue here to finish setup.'**
+  String get placementLeaveMessage;
+
+  /// No description provided for @placementStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay'**
+  String get placementStay;
+
+  /// No description provided for @onboardingGoalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us your goal'**
+  String get onboardingGoalTitle;
+
+  /// No description provided for @onboardingGoalDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'These answers help the backend prepare your learning roadmap.'**
+  String get onboardingGoalDescription;
+
+  /// No description provided for @goalLearningPurposeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning purpose'**
+  String get goalLearningPurposeLabel;
+
+  /// No description provided for @goalFocusSkillsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus skills, separated by commas'**
+  String get goalFocusSkillsLabel;
+
+  /// No description provided for @goalEnvironmentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferred study environment'**
+  String get goalEnvironmentLabel;
+
+  /// No description provided for @goalExperienceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous English experience'**
+  String get goalExperienceLabel;
+
+  /// No description provided for @goalDailyMinutesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily study minutes (optional)'**
+  String get goalDailyMinutesLabel;
+
+  /// No description provided for @onboardingGoalSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal preferences saved.'**
+  String get onboardingGoalSaved;
+
+  /// No description provided for @goalSurveySubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Save goal'**
+  String get goalSurveySubmit;
+
+  /// No description provided for @onboardingSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a daily goal'**
+  String get onboardingSettingsTitle;
+
+  /// No description provided for @onboardingSettingsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Select one of the daily XP goals supported by the backend.'**
+  String get onboardingSettingsDescription;
+
+  /// No description provided for @settingsDailyGoalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily XP goal'**
+  String get settingsDailyGoalLabel;
+
+  /// No description provided for @dailyGoalXpOption.
+  ///
+  /// In en, this message translates to:
+  /// **'{goal} XP'**
+  String dailyGoalXpOption(int goal);
+
+  /// No description provided for @settingsSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish setup'**
+  String get settingsSubmit;
+
+  /// No description provided for @onboardingSettingsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily goal saved.'**
+  String get onboardingSettingsSaved;
+
   /// No description provided for @loginTitle.
   ///
   /// In en, this message translates to:

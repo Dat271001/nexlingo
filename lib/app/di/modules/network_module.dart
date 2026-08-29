@@ -21,6 +21,10 @@ import 'package:nexlingo/features/authentication/data/data_sources/authenticatio
 import 'package:nexlingo/features/authentication/data/data_sources/backend_refresh_token_operation.dart';
 import 'package:nexlingo/features/authentication/data/repositories/authentication_repository_impl.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
+import 'package:nexlingo/features/onboarding/data/api/onboarding_api.dart';
+import 'package:nexlingo/features/onboarding/data/data_sources/onboarding_remote_data_source.dart';
+import 'package:nexlingo/features/onboarding/data/onboarding_repository_impl.dart';
+import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
 
 @module
 abstract class NetworkModule {
@@ -156,5 +160,24 @@ abstract class NetworkModule {
       remoteDataSource: remoteDataSource,
       tokenManager: tokenManager,
     );
+  }
+
+  @lazySingleton
+  OnboardingApi onboardingApi(
+    @Named(BackendDioQualifiers.authenticatedBackendDio) Dio dio,
+  ) {
+    return OnboardingApi(dio);
+  }
+
+  @lazySingleton
+  OnboardingRemoteDataSource onboardingRemoteDataSource(OnboardingApi api) {
+    return ApiOnboardingRemoteDataSource(api);
+  }
+
+  @lazySingleton
+  OnboardingRepository onboardingRepository(
+    OnboardingRemoteDataSource remoteDataSource,
+  ) {
+    return OnboardingRepositoryImpl(remoteDataSource: remoteDataSource);
   }
 }
