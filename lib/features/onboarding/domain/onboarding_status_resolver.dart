@@ -23,8 +23,10 @@ final class OnboardingStatusResolver {
     if (_isInternallyInconsistent(status)) {
       return _unsupported(status, 'Inconsistent onboarding status.');
     }
+    final nextStepKind = status.nextStep.kind;
     final rawNextStep = status.nextStep.rawValue;
-    if (status.onboardingCompleted && rawNextStep == 'COMPLETE') {
+    if (status.onboardingCompleted &&
+        nextStepKind == OnboardingStepKind.complete) {
       return OnboardingDestination(
         kind: OnboardingDestinationKind.mainApp,
         status: status,
@@ -56,7 +58,7 @@ final class OnboardingStatusResolver {
     if (status.placementTestCompleted &&
         status.goalSurveyCompleted &&
         status.settingsCompleted &&
-        rawNextStep == 'COMPLETE') {
+        nextStepKind == OnboardingStepKind.complete) {
       return OnboardingDestination(
         kind: OnboardingDestinationKind.completionPending,
         status: status,
