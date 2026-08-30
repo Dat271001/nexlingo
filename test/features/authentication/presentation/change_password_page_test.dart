@@ -20,6 +20,7 @@ import 'package:nexlingo/features/authentication/presentation/bloc/session/sessi
 import 'package:nexlingo/features/authentication/presentation/pages/change_password_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../helpers/fakes/fake_app_preferences.dart';
 import '../../../helpers/fakes/fake_authentication_repository.dart';
 import '../../../helpers/fakes/fake_onboarding_repository.dart';
 import '../../../helpers/widget_test_app.dart';
@@ -399,6 +400,7 @@ Future<_ChangePasswordPageFixture> _pumpChangePasswordPage(
       : null;
   final authRepository = repository ?? fakeRepository!;
   final sessionBloc = SessionBloc(
+    appPreferences: FakeAppPreferences(),
     restoreSession: RestoreSessionUseCase(authRepository),
     logout: LogoutUseCase(authRepository),
     onboardingRepository: FakeOnboardingRepository(),

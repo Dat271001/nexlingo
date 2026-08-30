@@ -155,13 +155,13 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingPage3Title.
   ///
   /// In en, this message translates to:
-  /// **'Track Your Progress'**
+  /// **'Practice With Feedback'**
   String get onboardingPage3Title;
 
   /// No description provided for @onboardingPage3Description.
   ///
   /// In en, this message translates to:
-  /// **'Follow your progress, maintain your learning streak, and receive personalized recommendations.'**
+  /// **'Review feedback from supported practice and continue with the next setup step.'**
   String get onboardingPage3Description;
 
   /// No description provided for @onboardingLoadingStatus.
@@ -199,6 +199,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'English placement test'**
   String get placementTitle;
+
+  /// No description provided for @placementIntroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'English placement test'**
+  String get placementIntroTitle;
+
+  /// No description provided for @placementIntroDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'This short test helps determine your current level and choose a suitable learning path.'**
+  String get placementIntroDescription;
+
+  /// No description provided for @placementStartSurvey.
+  ///
+  /// In en, this message translates to:
+  /// **'Start survey'**
+  String get placementStartSurvey;
+
+  /// No description provided for @placementResumeSurvey.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue placement test'**
+  String get placementResumeSurvey;
+
+  /// No description provided for @placementLogoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out?'**
+  String get placementLogoutTitle;
+
+  /// No description provided for @placementLogoutMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to log out of this account?'**
+  String get placementLogoutMessage;
+
+  /// No description provided for @placementLogoutCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get placementLogoutCancel;
+
+  /// No description provided for @placementLogoutConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out'**
+  String get placementLogoutConfirm;
+
+  /// No description provided for @onboardingUnsupportedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not determine your setup step'**
+  String get onboardingUnsupportedTitle;
+
+  /// No description provided for @onboardingUnsupportedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session is active, but the backend returned an onboarding state the app cannot safely interpret.'**
+  String get onboardingUnsupportedMessage;
+
+  /// No description provided for @onboardingUnsupportedStatusEvidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Backend status: nextStep={nextStep}; placement completed={placementCompleted}; goal survey completed={goalSurveyCompleted}; settings completed={settingsCompleted}; onboarding completed={onboardingCompleted}.'**
+  String onboardingUnsupportedStatusEvidence(
+    String nextStep,
+    String placementCompleted,
+    String goalSurveyCompleted,
+    String settingsCompleted,
+    String onboardingCompleted,
+  );
+
+  /// No description provided for @onboardingRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get onboardingRetry;
 
   /// No description provided for @placementProgress.
   ///

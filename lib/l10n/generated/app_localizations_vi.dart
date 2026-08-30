@@ -38,11 +38,11 @@ class AppLocalizationsVi extends AppLocalizations {
       'Cải thiện nói, phát âm, từ vựng và giao tiếp qua các bài luyện tập thực tế.';
 
   @override
-  String get onboardingPage3Title => 'Theo dõi tiến độ';
+  String get onboardingPage3Title => 'Luyện tập với phản hồi';
 
   @override
   String get onboardingPage3Description =>
-      'Theo dõi tiến độ, duy trì chuỗi học và nhận gợi ý cá nhân hóa.';
+      'Xem lại phản hồi từ các bài luyện được hỗ trợ và tiếp tục bước thiết lập tiếp theo.';
 
   @override
   String get onboardingLoadingStatus => 'Đang kiểm tra tiến trình thiết lập';
@@ -61,6 +61,53 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get placementTitle => 'Kiểm tra trình độ tiếng Anh';
+
+  @override
+  String get placementIntroTitle => 'Kiểm tra trình độ tiếng Anh';
+
+  @override
+  String get placementIntroDescription =>
+      'Bài kiểm tra ngắn này giúp xác định trình độ hiện tại và chọn lộ trình học phù hợp.';
+
+  @override
+  String get placementStartSurvey => 'Bắt đầu khảo sát';
+
+  @override
+  String get placementResumeSurvey => 'Tiếp tục bài kiểm tra';
+
+  @override
+  String get placementLogoutTitle => 'Đăng xuất?';
+
+  @override
+  String get placementLogoutMessage =>
+      'Bạn có chắc chắn muốn đăng xuất khỏi tài khoản này?';
+
+  @override
+  String get placementLogoutCancel => 'Hủy';
+
+  @override
+  String get placementLogoutConfirm => 'Đăng xuất';
+
+  @override
+  String get onboardingUnsupportedTitle => 'Không thể xác định bước thiết lập';
+
+  @override
+  String get onboardingUnsupportedMessage =>
+      'Phiên đăng nhập vẫn hoạt động, nhưng máy chủ trả về trạng thái thiết lập mà ứng dụng chưa thể diễn giải an toàn.';
+
+  @override
+  String onboardingUnsupportedStatusEvidence(
+    String nextStep,
+    String placementCompleted,
+    String goalSurveyCompleted,
+    String settingsCompleted,
+    String onboardingCompleted,
+  ) {
+    return 'Trạng thái máy chủ: nextStep=$nextStep; đã hoàn tất bài kiểm tra đầu vào=$placementCompleted; đã hoàn tất khảo sát mục tiêu=$goalSurveyCompleted; đã hoàn tất thiết lập=$settingsCompleted; đã hoàn tất quy trình thiết lập=$onboardingCompleted.';
+  }
+
+  @override
+  String get onboardingRetry => 'Thử lại';
 
   @override
   String placementProgress(int current, int total) {

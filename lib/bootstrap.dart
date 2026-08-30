@@ -13,6 +13,7 @@ import 'package:nexlingo/core/localization/locale_cubit.dart';
 import 'package:nexlingo/core/localization/locale_storage.dart';
 import 'package:nexlingo/core/logging/app_bloc_observer.dart';
 import 'package:nexlingo/core/logging/app_logger.dart';
+import 'package:nexlingo/core/preferences/app_preferences.dart';
 import 'package:nexlingo/core/theme/theme_cubit.dart';
 import 'package:nexlingo/core/theme/theme_mode_storage.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
@@ -24,6 +25,7 @@ import 'package:nexlingo/features/authentication/domain/use_cases/restore_sessio
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
+import 'package:nexlingo/features/onboarding/domain/onboarding_status_resolver.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/shared/system_ui/system_ui.dart';
@@ -60,14 +62,20 @@ Future<void> bootstrap(AppConfig config) async {
 
       final restoreSession = RestoreSessionUseCase(repository);
       final logout = LogoutUseCase(repository);
+      final appPreferences = SharedPreferencesAppPreferences(preferences);
+      final onboardingStatusResolver = OnboardingStatusResolver(
+        onboardingRepository,
+      );
       final themeCubit = ThemeCubit(ThemeModeStorage(preferences));
       final localeCubit = LocaleCubit(LocaleStorage(preferences));
       await Future.wait(<Future<void>>[themeCubit.load(), localeCubit.load()]);
 
       final sessionBloc = SessionBloc(
+        appPreferences: appPreferences,
         restoreSession: restoreSession,
         logout: logout,
         onboardingRepository: onboardingRepository,
+        onboardingStatusResolver: onboardingStatusResolver,
         sessionExpirationNotifier: sessionExpirationNotifier,
       );
       final dependencies = AppDependencies(

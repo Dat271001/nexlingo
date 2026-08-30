@@ -38,11 +38,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Improve your speaking, pronunciation, vocabulary, and communication skills through practical exercises.';
 
   @override
-  String get onboardingPage3Title => 'Track Your Progress';
+  String get onboardingPage3Title => 'Practice With Feedback';
 
   @override
   String get onboardingPage3Description =>
-      'Follow your progress, maintain your learning streak, and receive personalized recommendations.';
+      'Review feedback from supported practice and continue with the next setup step.';
 
   @override
   String get onboardingLoadingStatus => 'Checking your onboarding progress';
@@ -61,6 +61,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placementTitle => 'English placement test';
+
+  @override
+  String get placementIntroTitle => 'English placement test';
+
+  @override
+  String get placementIntroDescription =>
+      'This short test helps determine your current level and choose a suitable learning path.';
+
+  @override
+  String get placementStartSurvey => 'Start survey';
+
+  @override
+  String get placementResumeSurvey => 'Continue placement test';
+
+  @override
+  String get placementLogoutTitle => 'Log out?';
+
+  @override
+  String get placementLogoutMessage =>
+      'Are you sure you want to log out of this account?';
+
+  @override
+  String get placementLogoutCancel => 'Cancel';
+
+  @override
+  String get placementLogoutConfirm => 'Log out';
+
+  @override
+  String get onboardingUnsupportedTitle =>
+      'We could not determine your setup step';
+
+  @override
+  String get onboardingUnsupportedMessage =>
+      'Your session is active, but the backend returned an onboarding state the app cannot safely interpret.';
+
+  @override
+  String onboardingUnsupportedStatusEvidence(
+    String nextStep,
+    String placementCompleted,
+    String goalSurveyCompleted,
+    String settingsCompleted,
+    String onboardingCompleted,
+  ) {
+    return 'Backend status: nextStep=$nextStep; placement completed=$placementCompleted; goal survey completed=$goalSurveyCompleted; settings completed=$settingsCompleted; onboarding completed=$onboardingCompleted.';
+  }
+
+  @override
+  String get onboardingRetry => 'Retry';
 
   @override
   String placementProgress(int current, int total) {

@@ -5,15 +5,19 @@ final class AppErrorState extends StatelessWidget {
   const AppErrorState({
     required this.title,
     required this.message,
+    this.details,
     this.onRetry,
     this.retryLabel = 'Retry',
+    this.retryButtonKey,
     super.key,
   });
 
   final String title;
   final String message;
+  final String? details;
   final VoidCallback? onRetry;
   final String retryLabel;
+  final Key? retryButtonKey;
 
   @override
   Widget build(BuildContext context) {
@@ -43,9 +47,18 @@ final class AppErrorState extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
+              if (details case final details?) ...<Widget>[
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  details,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
               if (onRetry != null) ...<Widget>[
                 const SizedBox(height: AppSpacing.xl),
                 FilledButton.icon(
+                  key: retryButtonKey,
                   onPressed: onRetry,
                   icon: const Icon(Icons.refresh),
                   label: Text(retryLabel),

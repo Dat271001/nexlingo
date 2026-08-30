@@ -74,6 +74,8 @@ void main() {
     final source = File('lib/bootstrap.dart').readAsStringSync();
 
     expect(source, contains('getIt<AuthenticationRepository>()'));
+    expect(source, contains('SharedPreferencesAppPreferences(preferences)'));
+    expect(source, contains('OnboardingStatusResolver('));
     expect(source, isNot(contains('DemoAuthenticationRemoteDataSource')));
   });
 

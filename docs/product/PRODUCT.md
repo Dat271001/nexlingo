@@ -51,7 +51,10 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
 - The current runtime uses real backend auth endpoints for Login, Register, refresh-token, `/me` session restoration, Change Password, and logout.
 - Login submits through `LoginBloc` -> `LoginUseCase` -> repository -> token/session pipeline. Successful Login establishes the authenticated session, and router/session redirect moves the user into the protected shell.
 - Register success is a non-authenticating `Result<void>` flow: localized success feedback, then Login. Production Register has no OTP transition.
-- Authenticated users whose backend onboarding status is incomplete are routed to `/onboarding` before the protected shell. Onboarding uses backend status, placement-test start/submit/complete, goal-survey, settings, and complete endpoints.
+- Public App Intro is local installation-level state. The app stores only `hasSeenAppIntro` in SharedPreferences and shows the public intro before authentication when the flag is missing or false.
+- Authenticated onboarding is account-level backend state. The app resolves `/api/v1/onboarding/status` after authentication and before entering the protected shell.
+- Placement Test entry is explicit. The app shows a placement intro before calling the backend start endpoint.
+- Unknown or internally inconsistent backend onboarding status enters a recoverable unsupported/ambiguous state. The app preserves and displays raw backend evidence, offers Retry, and must not guess another destination.
 - Placement-test results are backend-scored. The client renders server-returned questions, submits answers, and displays the server-returned CEFR/result data; it does not calculate placement locally.
 - Logout attempts the verified remote logout when applicable, and local token/session cleanup is mandatory regardless of the remote outcome.
 - Demo authentication remains isolated test/development fixture behavior only, not production runtime or permanent product policy.

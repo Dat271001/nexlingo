@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/app_dependencies.dart';
 import 'package:nexlingo/app/router/router_refresh_notifier.dart';
@@ -10,12 +11,17 @@ import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/change_password/change_password_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/login/login_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/register/register_bloc.dart';
+import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
+import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
 import 'package:nexlingo/features/authentication/presentation/pages/change_password_page.dart';
 import 'package:nexlingo/features/authentication/presentation/pages/login_page.dart';
 import 'package:nexlingo/features/authentication/presentation/pages/register_page.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
 import 'package:nexlingo/features/learning/presentation/learning_page.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_destination.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
+import 'package:nexlingo/features/onboarding/presentation/app_intro_page.dart';
 import 'package:nexlingo/features/onboarding/presentation/onboarding_page.dart';
 import 'package:nexlingo/features/practice/presentation/practice_page.dart';
 import 'package:nexlingo/features/profile/presentation/profile_page.dart';
@@ -31,6 +37,7 @@ import 'package:nexlingo/shared/widgets/app_empty_state.dart';
 
 abstract final class AppRoutes {
   static const String splash = '/splash';
+  static const String appIntro = '/intro';
   static const String onboarding = '/onboarding';
   static const String login = '/login';
   static const String register = '/register';
@@ -69,12 +76,39 @@ GoRouter createAppRouter(AppDependencies dependencies) {
         builder: (context, state) => const SplashPage(),
       ),
       GoRoute(
+        path: AppRoutes.appIntro,
+        builder: (context, state) {
+          final sessionState = dependencies.sessionBloc.state;
+          return AppIntroPage(
+            isCompleting:
+                sessionState is SessionAppIntroRequired &&
+                sessionState.isCompleting,
+            onCompleted: () {
+              context.read<SessionBloc>().add(const SessionAppIntroCompleted());
+            },
+          );
+        },
+      ),
+      GoRoute(
         path: AppRoutes.onboarding,
-        builder: (context, state) => OnboardingPage(
-          onboardingRepository: dependencies.onboardingRepository,
-          audioPlaybackRepository: dependencies.audioPlaybackRepository,
-          audioRecordingRepository: dependencies.audioRecordingRepository,
-        ),
+        builder: (context, state) {
+          final sessionState = dependencies.sessionBloc.state;
+          final destination = sessionState is SessionOnboardingRequired
+              ? sessionState.destination
+              : sessionState is SessionOnboardingStatusFailure
+              ? OnboardingDestination(
+                  kind: OnboardingDestinationKind.unsupported,
+                  status: sessionState.status ?? _unknownOnboardingStatus(),
+                  failure: sessionState.failure,
+                )
+              : _unsupportedOnboardingDestination();
+          return OnboardingPage(
+            destination: destination,
+            onboardingRepository: dependencies.onboardingRepository,
+            audioPlaybackRepository: dependencies.audioPlaybackRepository,
+            audioRecordingRepository: dependencies.audioRecordingRepository,
+          );
+        },
       ),
       GoRoute(
         path: AppRoutes.login,
@@ -294,17 +328,46 @@ String? _redirect(SessionState sessionState, String location) {
   final isAuthRoute =
       location == AppRoutes.login || location == AppRoutes.register;
   final isSplash = location == AppRoutes.splash;
+  final isIntro = location == AppRoutes.appIntro;
   final isOnboarding = location == AppRoutes.onboarding;
 
   return switch (sessionState) {
     SessionInitial() ||
-    SessionRestoring() => isSplash ? null : AppRoutes.splash,
-    SessionOnboardingRequired() => isOnboarding ? null : AppRoutes.onboarding,
+    SessionRestoring() ||
+    SessionOnboardingResolving() => isSplash ? null : AppRoutes.splash,
+    SessionAppIntroRequired() => isIntro ? null : AppRoutes.appIntro,
+    SessionOnboardingRequired() || SessionOnboardingStatusFailure() =>
+      isOnboarding ? null : AppRoutes.onboarding,
     SessionUnauthenticated() => isAuthRoute ? null : AppRoutes.login,
     SessionExpired() => location == AppRoutes.login ? null : AppRoutes.login,
     SessionAuthenticated() =>
-      isAuthRoute || isSplash || isOnboarding ? AppRoutes.home : null,
+      isAuthRoute || isSplash || isOnboarding || isIntro
+          ? AppRoutes.home
+          : null,
   };
+}
+
+OnboardingStatus _unknownOnboardingStatus() {
+  return OnboardingStatus(
+    placementTestCompleted: false,
+    goalSurveyCompleted: false,
+    settingsCompleted: false,
+    onboardingCompleted: false,
+    nextStep: OnboardingStep.fromRaw('UNKNOWN'),
+    stepNumber: 0,
+    totalSteps: 0,
+    userName: null,
+    placementCefrLevel: null,
+    dailyGoalXp: null,
+    roadmapGenerated: false,
+  );
+}
+
+OnboardingDestination _unsupportedOnboardingDestination() {
+  return OnboardingDestination(
+    kind: OnboardingDestinationKind.unsupported,
+    status: _unknownOnboardingStatus(),
+  );
 }
 
 final class SplashPage extends StatelessWidget {
