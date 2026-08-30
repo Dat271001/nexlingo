@@ -3,6 +3,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/account_setup/account_setup_destination.dart';
+import 'package:nexlingo/app/account_setup/account_setup_page.dart';
 import 'package:nexlingo/app/app_dependencies.dart';
 import 'package:nexlingo/app/router/router_refresh_notifier.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
@@ -21,10 +22,7 @@ import 'package:nexlingo/features/authentication/presentation/pages/login_page.d
 import 'package:nexlingo/features/authentication/presentation/pages/register_page.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
 import 'package:nexlingo/features/learning/presentation/learning_page.dart';
-import 'package:nexlingo/features/onboarding/domain/entities/onboarding_destination.dart'
-    as legacy;
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
-import 'package:nexlingo/features/onboarding/presentation/onboarding_page.dart';
 import 'package:nexlingo/features/practice/presentation/practice_page.dart';
 import 'package:nexlingo/features/profile/presentation/profile_page.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_attempt_detail_screen.dart';
@@ -108,19 +106,32 @@ GoRouter createAppRouter(AppDependencies dependencies) {
         builder: (context, state) {
           final sessionState = dependencies.sessionBloc.state;
           final destination = sessionState is SessionOnboardingRequired
-              ? _legacyOnboardingDestination(sessionState.destination)
+              ? sessionState.destination
               : sessionState is SessionOnboardingStatusFailure
-              ? legacy.OnboardingDestination(
-                  kind: legacy.OnboardingDestinationKind.unsupported,
-                  status: sessionState.status ?? _unknownOnboardingStatus(),
+              ? AccountSetupDestination(
+                  kind: AccountSetupDestinationKind.unsupported,
+                  status: sessionState.status ?? _unknownOnboardingStatusData(),
                   failure: sessionState.failure,
                 )
               : _unsupportedOnboardingDestination();
-          return OnboardingPage(
+          return AccountSetupPage(
             destination: destination,
+            isCompleting:
+                sessionState is SessionOnboardingRequired &&
+                sessionState.isCompleting,
             onboardingRepository: dependencies.onboardingRepository,
             audioPlaybackRepository: dependencies.audioPlaybackRepository,
             audioRecordingRepository: dependencies.audioRecordingRepository,
+            onRetry: () {
+              context.read<SessionBloc>().add(
+                const SessionOnboardingStatusRetryRequested(),
+              );
+            },
+            onCompleted: () {
+              context.read<SessionBloc>().add(
+                const SessionAccountSetupAcknowledged(),
+              );
+            },
           );
         },
       ),
@@ -361,7 +372,7 @@ String? _redirect(SessionState sessionState, String location) {
   };
 }
 
-OnboardingStatus _unknownOnboardingStatus() {
+OnboardingStatus _unknownOnboardingStatusData() {
   return OnboardingStatus(
     placementTestCompleted: false,
     goalSurveyCompleted: false,
@@ -377,36 +388,10 @@ OnboardingStatus _unknownOnboardingStatus() {
   );
 }
 
-legacy.OnboardingDestination _legacyOnboardingDestination(
-  AccountSetupDestination destination,
-) {
-  final legacyKind = switch (destination.kind) {
-    AccountSetupDestinationKind.placementIntro =>
-      legacy.OnboardingDestinationKind.placementIntro,
-    AccountSetupDestinationKind.placementResume =>
-      legacy.OnboardingDestinationKind.placementResume,
-    AccountSetupDestinationKind.goalSurvey =>
-      legacy.OnboardingDestinationKind.goalSurvey,
-    AccountSetupDestinationKind.settings =>
-      legacy.OnboardingDestinationKind.settings,
-    AccountSetupDestinationKind.completionPending =>
-      legacy.OnboardingDestinationKind.completionPending,
-    AccountSetupDestinationKind.mainApp =>
-      legacy.OnboardingDestinationKind.mainApp,
-    AccountSetupDestinationKind.unsupported =>
-      legacy.OnboardingDestinationKind.unsupported,
-  };
-  return legacy.OnboardingDestination(
-    kind: legacyKind,
-    status: destination.status ?? _unknownOnboardingStatus(),
-    failure: destination.failure,
-  );
-}
-
-legacy.OnboardingDestination _unsupportedOnboardingDestination() {
-  return legacy.OnboardingDestination(
-    kind: legacy.OnboardingDestinationKind.unsupported,
-    status: _unknownOnboardingStatus(),
+AccountSetupDestination _unsupportedOnboardingDestination() {
+  return AccountSetupDestination(
+    kind: AccountSetupDestinationKind.unsupported,
+    status: _unknownOnboardingStatusData(),
   );
 }
 

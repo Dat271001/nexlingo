@@ -200,6 +200,24 @@ abstract class AppLocalizations {
   /// **'Finishing your setup'**
   String get onboardingCompleting;
 
+  /// No description provided for @accountSetupCongratulationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re ready to start'**
+  String get accountSetupCongratulationsTitle;
+
+  /// No description provided for @accountSetupCongratulationsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account setup is complete. Continue to Nexlingo.'**
+  String get accountSetupCongratulationsDescription;
+
+  /// No description provided for @accountSetupStartLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'Start learning'**
+  String get accountSetupStartLearning;
+
   /// No description provided for @placementLoading.
   ///
   /// In en, this message translates to:

@@ -173,6 +173,52 @@ void main() {
   );
 
   testWidgets(
+    'completion pending setup waits for acknowledgement before Home',
+    (tester) async {
+      final storage = FakeTokenStorage()
+        ..tokenPair = const TokenPair(
+          accessToken: 'access-token',
+          refreshToken: 'refresh-token',
+        );
+      final onboardingRepository = FakeOnboardingRepository(completed: true);
+      final dependencies = await _createDependencies(
+        hasSeenAppIntro: true,
+        tokenStorage: storage,
+        onboardingRepository: onboardingRepository,
+        accountSetupAcknowledged: false,
+      );
+      addTearDown(() => _closeDependencies(dependencies));
+      final router = createAppRouter(dependencies);
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        _RouterTestApp(router: router, dependencies: dependencies),
+      );
+      dependencies.sessionBloc.add(const SessionRestorationRequested());
+      await tester.pumpAndSettle();
+
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        AppRoutes.onboarding,
+      );
+      expect(
+        find.byKey(const Key('accountSetupCongratulations')),
+        findsOneWidget,
+      );
+      expect(find.byType(HomePage), findsNothing);
+      expect(onboardingRepository.completeCallCount, 0);
+
+      await tester.tap(
+        find.byKey(const Key('accountSetupStartLearningButton')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(router.routeInformationProvider.value.uri.path, AppRoutes.home);
+      expect(onboardingRepository.completeCallCount, 0);
+    },
+  );
+
+  testWidgets(
     'App Intro completion preserves stored session and resolves onboarding',
     (tester) async {
       final storage = FakeTokenStorage()

@@ -64,6 +64,16 @@ class AppLocalizationsVi extends AppLocalizations {
   String get onboardingCompleting => 'Đang hoàn tất thiết lập';
 
   @override
+  String get accountSetupCongratulationsTitle => 'Bạn đã sẵn sàng bắt đầu';
+
+  @override
+  String get accountSetupCongratulationsDescription =>
+      'Thiết lập tài khoản đã hoàn tất. Tiếp tục vào Nexlingo.';
+
+  @override
+  String get accountSetupStartLearning => 'Bắt đầu học';
+
+  @override
   String get placementLoading => 'Đang chuẩn bị bài kiểm tra đầu vào';
 
   @override

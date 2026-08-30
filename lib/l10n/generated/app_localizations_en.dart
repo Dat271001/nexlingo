@@ -64,6 +64,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingCompleting => 'Finishing your setup';
 
   @override
+  String get accountSetupCongratulationsTitle => 'You\'re ready to start';
+
+  @override
+  String get accountSetupCongratulationsDescription =>
+      'Your account setup is complete. Continue to Nexlingo.';
+
+  @override
+  String get accountSetupStartLearning => 'Start learning';
+
+  @override
   String get placementLoading => 'Preparing your placement test';
 
   @override
