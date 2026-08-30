@@ -40,7 +40,8 @@ Repository evidence:
   `/placement-test/pronunciation/submit-answer`, `/placement-test/complete`,
   `/placement-test/result`, `/goal-survey`, `/settings`, and `/complete`.
 - OpenAPI status exposes booleans and `nextStep`, but no explicit
-  `NOT_STARTED` / `IN_PROGRESS` enum and no active placement session id.
+  `NOT_STARTED` / `IN_PROGRESS` discriminator and no active placement session
+  id.
 - OpenAPI `GoalSurveyRequest` includes `learningPurpose`, `focusSkills`,
   `dailyStudyMinutes`, `preferredEnvironment`, and `previousExperience`; it
   does not expose a custom/free-text Other field.
@@ -92,8 +93,9 @@ paths still use the `/api/v1/onboarding/...` namespace:
   assessment; owns intro, start, skip, resume, questions, audio/pronunciation
   submission, progress, completion, retry, and result.
 - `lib/features/goal_survey/`: independent learning-goal survey; owns local
-  option catalog, selection, Other UI, validation, submission, retry, and
-  state preservation.
+  option catalog, selection, validation, submission, retry, and state
+  preservation. Other/custom text remains blocked until the backend exposes a
+  verified custom-text field.
 - `lib/features/authentication/`: existing auth/session/token architecture.
 - Account setup resolver/coordinator: app-level orchestration only:
   `GET /api/v1/onboarding/status` -> typed setup destination. It must not
@@ -122,8 +124,8 @@ paths still use the `/api/v1/onboarding/...` namespace:
 - Extract onboarding status interpretation from page widgets.
 - Add an explicit placement intro/resume entry before placement questions.
 - Ensure placement start is invoked only after an explicit user action.
-- Support placement skip only when the backend state is verified as
-  not-started.
+- Support placement Start and Skip only when the latest verified backend
+  contract provides trustworthy not-started evidence.
 - Show a dedicated Placement Result screen using `GET /placement-test/result`
   before Goal Survey.
 - Treat Goal Survey as its own setup feature and submit only fields supported
@@ -144,7 +146,9 @@ paths still use the `/api/v1/onboarding/...` namespace:
   or auth repository.
 - Do not store access tokens, refresh tokens, passwords, auth headers, or
   sensitive session data in `SharedPreferences`.
-- Do not persist backend onboarding truth locally.
+- Do not persist backend onboarding truth as authoritative local state.
+  Account-scoped cached copies are allowed only under the AccountSetupCache
+  policy and remain non-authoritative.
 - Do not calculate placement results locally.
 - Do not change backend endpoints or invent backend fields/status values.
 - Do not let the backend `/api/v1/onboarding/...` namespace determine Flutter
@@ -504,7 +508,8 @@ For placement not started:
 
 - render a compact placement intro;
 - primary CTA: localized "Start placement test" or equivalent;
-- render Skip only when backend state is verified as not-started;
+- render Start and Skip only when the latest verified backend contract provides
+  trustworthy not-started evidence;
 - do not display fake metadata such as minutes, question count, or CEFR range
   unless backend/product evidence provides it;
 - tapping CTA is the first time `/placement-test/start` may be called;
@@ -522,25 +527,30 @@ For placement in progress:
 Material API constraint:
 
 - Current 2026-08-30 OpenAPI status schema exposes booleans and `nextStep`, but
-  does not clearly expose a placement session id or explicit placement
-  `NOT_STARTED` / `IN_PROGRESS` enum.
+  does not expose a placement session id or explicit placement
+  `NOT_STARTED` / `IN_PROGRESS` discriminator.
+- `placementTestCompleted == false` plus `nextStep == PLACEMENT_TEST` alone
+  must not be treated as verified `NOT_STARTED`.
 - Implementation must re-fetch the latest OpenAPI and inspect runtime contract
   evidence before coding resume behavior.
-- If the backend does not provide a resume-safe contract, implementation must
-  stop and record the blocker instead of guessing, calling deprecated
-  `/next-question` without a session id, or creating a duplicate session.
+- If the backend cannot distinguish not-started from in-progress, resolve to a
+  recoverable unsupported/ambiguous placement state instead of showing Skip,
+  assuming Start is safe, automatically calling `/start`, inventing a session
+  id, calling deprecated `/next-question` without verified state, or creating
+  a duplicate session.
 - If `POST /placement-test/start` is verified by backend contract/tests to be
   idempotent/resume-safe, it may be used behind the resume CTA; this must be
   documented in tests and product docs as verified behavior, not assumed.
 
 Current 2026-08-30 OpenAPI status evidence does not expose an active placement
-session id or explicit in-progress enum. If implementation cannot verify
-resume-safe semantics, in-progress placement must resolve to a recoverable
-unsupported state instead of guessing.
+session id or explicit in-progress discriminator. If implementation cannot
+verify not-started or resume-safe semantics, placement must resolve to a
+recoverable unsupported state instead of guessing.
 
 ## Placement Skip
 
-Skip is available only for a verified not-started placement state.
+Skip is available only for a verified not-started placement state. Start and
+Skip are both unavailable when placement state is ambiguous.
 
 Flow:
 
@@ -658,8 +668,6 @@ Responsibilities:
 - predefined local answer catalog;
 - stable local option keys/codes and localized labels;
 - selection state;
-- Other option UI;
-- custom text state;
 - validation;
 - backend submission;
 - failure/retry with form state preserved.
@@ -668,10 +676,16 @@ Reuse the existing local Goal Survey options and backend mapping. Do not send
 localized display labels if the backend expects stable codes.
 
 OpenAPI evidence from 2026-08-30 shows no custom/free-text field on
-`GoalSurveyRequest`. Therefore custom Other text must not be submitted by
-placing it into an unrelated field. If custom text submission is required by
-UX, treat it as a backend contract gap and keep predefined choices working
-where safe.
+`GoalSurveyRequest`. Until the backend exposes a verified custom-text field:
+
+- do not expose a functional Other/custom-text option in production;
+- do not display a TextField that the app cannot truthfully submit;
+- do not place custom text into an unrelated backend field;
+- keep the existing predefined local Goal Survey options working;
+- document Other/custom text as blocked by backend contract.
+
+Once a verified backend field exists, implementation may enable Other +
+custom text with proper mapping and tests.
 
 On submission:
 
@@ -685,8 +699,8 @@ Goal Survey
 -> Settings if backend requires it, otherwise setup-complete destination
 ```
 
-On failure, keep selected values and Other text, show contextual error, and
-allow retry. Do not reset the form.
+On failure, keep selected predefined values, show contextual error, and allow
+retry. Do not reset the form.
 
 ## Settings And Congratulations
 
@@ -762,7 +776,7 @@ OpenAPI evidence from 2026-08-30:
   `nextStep`, `stepNumber`, `totalSteps`, `userName`, `placementCefrLevel`,
   `dailyGoalXp`, and `roadmapGenerated`.
 - Status does not expose an active placement session id or explicit
-  placement `NOT_STARTED` / `IN_PROGRESS` enum.
+  placement `NOT_STARTED` / `IN_PROGRESS` discriminator.
 - `PlacementQuestionResponse` exposes `sessionId`, `questionId`,
   `questionIndex`, `totalQuestions`, question metadata, optional
   `placementResult`, previous-answer evidence, and `testCompleted`.
@@ -872,8 +886,9 @@ verified or current statements become stale:
 - `docs/product/PRODUCT.md`: record App Onboarding as a local mobile
   installation-level feature; record backend account setup as account-level
   source of truth; record Account Setup Cache as optimization only; keep
-  unresolved boundaries around unsupported learning metrics, goal Other custom
-  text, and placement resume semantics if not verified.
+  unresolved boundaries around unsupported learning metrics, blocked Goal
+  Survey Other/custom text, placement Start/Skip ambiguity, and placement
+  resume semantics if not verified.
 - `docs/product/USER_FLOWS.md`: update Auth/Session/App Onboarding/Account
   Setup flow with the final path: App Onboarding -> Auth -> Placement Intro ->
   Placement -> Result -> Goal Survey -> Settings if backend requires ->
@@ -912,7 +927,8 @@ Persistence tests:
 - App Onboarding does not manipulate token storage;
 - logout does not clear App Intro flag;
 - tokens are not written to `SharedPreferences`;
-- backend onboarding truth is not written to `SharedPreferences`.
+- backend onboarding truth is not persisted as authoritative local state;
+- account setup cache entries remain account-scoped and non-authoritative.
 
 Session/router/bootstrap tests:
 
@@ -950,6 +966,9 @@ Account setup resolver tests:
 - backend complete + authenticated account cache complete -> main app fast
   path destination with revalidation;
 - placement incomplete with verified not-started evidence -> placement intro;
+- placement incomplete with only `placementTestCompleted == false` plus
+  `nextStep == PLACEMENT_TEST` -> recoverable unsupported/ambiguous placement
+  state;
 - placement in progress with verified resume evidence -> placement resume intro;
 - placement complete + goal incomplete -> goal survey;
 - goal complete + settings incomplete -> settings;
@@ -962,7 +981,8 @@ Placement intro/resume tests:
 - placement intro renders without calling start;
 - start CTA calls start exactly once;
 - start failure keeps intro and shows retry/failure;
-- not-started placement shows Skip;
+- verified not-started placement shows Start and Skip;
+- ambiguous placement shows neither Start nor Skip;
 - in-progress placement does not show Skip;
 - skip CTA calls skip exactly once;
 - rapid skip does not duplicate the request;
@@ -992,9 +1012,12 @@ Goal Survey tests:
 
 - existing local options render;
 - selection is immediate;
-- Other reveals TextField;
 - backend mapping uses stable codes/fields;
-- custom text is submitted only if a verified backend field exists;
+- production UI does not expose a functional Other/custom-text option while no
+  verified backend custom field exists;
+- production UI does not display an Other TextField that cannot be submitted;
+- custom text is never submitted into an unrelated backend field;
+- Other/custom-text blocker is documented as a backend contract gap;
 - submission failure preserves form state;
 - success re-resolves backend setup status;
 - Settings required by backend routes to Settings;
@@ -1015,7 +1038,7 @@ Rendered-state review:
 - placement resume intro if supported by verified backend contract;
 - placement question submitting/failure/long content;
 - placement result normal/narrow/large text/tablet;
-- goal survey normal/Other/failure/narrow/large text/tablet;
+- goal survey normal/failure/narrow/large text/tablet;
 - settings if backend requires;
 - congratulations normal/narrow/large text/tablet;
 - onboarding status recoverable failure;
@@ -1059,8 +1082,12 @@ verification must prove generated files are current.
   authentication, and is invalidated/updated after setup mutations.
 - Onboarding status failure while authenticated shows Retry, not Login.
 - Placement Test is independent from App Onboarding and Goal Survey.
-- Placement not-started state shows intro with Start and Skip, and starts only
-  on CTA.
+- Placement not-started UI with Start and Skip appears only when the latest
+  verified backend contract provides trustworthy not-started evidence.
+- `placementTestCompleted == false` plus `nextStep == PLACEMENT_TEST` alone
+  resolves to a recoverable unsupported/ambiguous placement state, not Start,
+  Skip, automatic `/start`, invented session id, or deprecated
+  `/next-question`.
 - Placement Skip is only available for verified not-started placement and
   re-resolves backend status after success.
 - Placement in-progress resume is implemented only if verified backend
@@ -1070,8 +1097,9 @@ verification must prove generated files are current.
   submit.
 - Placement completion shows a dedicated backend-backed Result screen before
   Goal Survey.
-- Goal Survey is independent, reuses current local options, and never submits
-  custom Other text unless the backend exposes a verified field.
+- Goal Survey is independent, reuses current predefined local options, and does
+  not expose a functional Other/custom-text production option until the
+  backend exposes a verified field.
 - Settings remains respected when backend returns it as the next setup step.
 - Congratulations is shown only after backend confirms setup complete, and CTA
   enters Home without clearing auth or App Onboarding state.
