@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/app/account_setup/account_setup_cache.dart';
+import 'package:nexlingo/app/account_setup/account_setup_resolver.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
 import 'package:nexlingo/core/auth/token_pair.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
@@ -27,6 +29,7 @@ import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.d
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../helpers/fakes/fake_app_preferences.dart';
 import '../../../helpers/fakes/fake_authentication_repository.dart';
@@ -564,6 +567,9 @@ extension on WidgetTester {
     AudioPlaybackRepository? playbackRepository,
     TextScaler textScaler = TextScaler.noScaling,
   }) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final preferences = await SharedPreferences.getInstance();
+    final accountSetupCache = SharedPreferencesAccountSetupCache(preferences);
     final authRepository = FakeAuthenticationRepository(
       restoreSessionResult: const Result<AuthSession?>.success(
         AuthSession(
@@ -580,7 +586,11 @@ extension on WidgetTester {
       appPreferences: FakeAppPreferences(),
       restoreSession: RestoreSessionUseCase(authRepository),
       logout: LogoutUseCase(authRepository),
-      onboardingRepository: repository,
+      accountSetupResolver: AccountSetupResolver(
+        repository: repository,
+        cache: accountSetupCache,
+      ),
+      accountSetupCache: accountSetupCache,
       sessionExpirationNotifier: SessionExpirationNotifier(),
     );
     addTearDown(sessionBloc.close);

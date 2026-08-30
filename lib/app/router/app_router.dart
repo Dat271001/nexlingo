@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexlingo/app/account_setup/account_setup_destination.dart';
 import 'package:nexlingo/app/app_dependencies.dart';
 import 'package:nexlingo/app/router/router_refresh_notifier.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
@@ -19,7 +20,8 @@ import 'package:nexlingo/features/authentication/presentation/pages/login_page.d
 import 'package:nexlingo/features/authentication/presentation/pages/register_page.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
 import 'package:nexlingo/features/learning/presentation/learning_page.dart';
-import 'package:nexlingo/features/onboarding/domain/entities/onboarding_destination.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_destination.dart'
+    as legacy;
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/onboarding/presentation/app_intro_page.dart';
 import 'package:nexlingo/features/onboarding/presentation/onboarding_page.dart';
@@ -94,10 +96,10 @@ GoRouter createAppRouter(AppDependencies dependencies) {
         builder: (context, state) {
           final sessionState = dependencies.sessionBloc.state;
           final destination = sessionState is SessionOnboardingRequired
-              ? sessionState.destination
+              ? _legacyOnboardingDestination(sessionState.destination)
               : sessionState is SessionOnboardingStatusFailure
-              ? OnboardingDestination(
-                  kind: OnboardingDestinationKind.unsupported,
+              ? legacy.OnboardingDestination(
+                  kind: legacy.OnboardingDestinationKind.unsupported,
                   status: sessionState.status ?? _unknownOnboardingStatus(),
                   failure: sessionState.failure,
                 )
@@ -363,9 +365,35 @@ OnboardingStatus _unknownOnboardingStatus() {
   );
 }
 
-OnboardingDestination _unsupportedOnboardingDestination() {
-  return OnboardingDestination(
-    kind: OnboardingDestinationKind.unsupported,
+legacy.OnboardingDestination _legacyOnboardingDestination(
+  AccountSetupDestination destination,
+) {
+  final legacyKind = switch (destination.kind) {
+    AccountSetupDestinationKind.placementIntro =>
+      legacy.OnboardingDestinationKind.placementIntro,
+    AccountSetupDestinationKind.placementResume =>
+      legacy.OnboardingDestinationKind.placementResume,
+    AccountSetupDestinationKind.goalSurvey =>
+      legacy.OnboardingDestinationKind.goalSurvey,
+    AccountSetupDestinationKind.settings =>
+      legacy.OnboardingDestinationKind.settings,
+    AccountSetupDestinationKind.completionPending =>
+      legacy.OnboardingDestinationKind.completionPending,
+    AccountSetupDestinationKind.mainApp =>
+      legacy.OnboardingDestinationKind.mainApp,
+    AccountSetupDestinationKind.unsupported =>
+      legacy.OnboardingDestinationKind.unsupported,
+  };
+  return legacy.OnboardingDestination(
+    kind: legacyKind,
+    status: destination.status ?? _unknownOnboardingStatus(),
+    failure: destination.failure,
+  );
+}
+
+legacy.OnboardingDestination _unsupportedOnboardingDestination() {
+  return legacy.OnboardingDestination(
+    kind: legacy.OnboardingDestinationKind.unsupported,
     status: _unknownOnboardingStatus(),
   );
 }

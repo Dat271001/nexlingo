@@ -1,3 +1,5 @@
+import 'package:nexlingo/app/account_setup/account_setup_destination.dart';
+import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
 
 sealed class SessionEvent {
@@ -12,6 +14,10 @@ final class SessionAppIntroCompleted extends SessionEvent {
   const SessionAppIntroCompleted();
 }
 
+final class SessionAppIntroStarted extends SessionEvent {
+  const SessionAppIntroStarted();
+}
+
 final class SessionAuthenticatedDetected extends SessionEvent {
   const SessionAuthenticatedDetected(this.user);
 
@@ -20,6 +26,22 @@ final class SessionAuthenticatedDetected extends SessionEvent {
 
 final class SessionOnboardingCompleted extends SessionEvent {
   const SessionOnboardingCompleted();
+}
+
+final class SessionAccountSetupAcknowledged extends SessionEvent {
+  const SessionAccountSetupAcknowledged();
+}
+
+final class SessionAccountSetupRevalidated extends SessionEvent {
+  const SessionAccountSetupRevalidated({
+    required this.user,
+    required this.generation,
+    required this.result,
+  });
+
+  final AuthenticatedUser user;
+  final int generation;
+  final Result<AccountSetupDestination> result;
 }
 
 final class SessionOnboardingStatusRetryRequested extends SessionEvent {

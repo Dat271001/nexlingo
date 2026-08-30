@@ -5,6 +5,8 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexlingo/app/account_setup/account_setup_cache.dart';
+import 'package:nexlingo/app/account_setup/account_setup_resolver.dart';
 import 'package:nexlingo/app/app_dependencies.dart';
 import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/app/router/app_router.dart';
@@ -37,7 +39,6 @@ import 'package:nexlingo/features/authentication/presentation/bloc/session/sessi
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
-import 'package:nexlingo/features/onboarding/domain/onboarding_status_resolver.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/difficulty_level.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/playback_state.dart';
@@ -99,6 +100,7 @@ void main() {
           refreshToken: 'refresh-token',
         ),
       onboardingRepository: onboardingRepository,
+      accountSetupAcknowledged: false,
     );
     addTearDown(() => _closeDependencies(dependencies));
     final router = createAppRouter(dependencies);
@@ -131,7 +133,7 @@ void main() {
   });
 
   testWidgets(
-    'incomplete onboarding routes to placement intro without a page status refetch',
+    'ambiguous placement setup routes to unsupported state without a page status refetch',
     (tester) async {
       final storage = FakeTokenStorage()
         ..tokenPair = const TokenPair(
@@ -143,6 +145,7 @@ void main() {
         hasSeenAppIntro: true,
         tokenStorage: storage,
         onboardingRepository: onboardingRepository,
+        accountSetupAcknowledged: false,
       );
       addTearDown(() => _closeDependencies(dependencies));
       final router = createAppRouter(dependencies);
@@ -158,7 +161,11 @@ void main() {
         router.routeInformationProvider.value.uri.path,
         AppRoutes.onboarding,
       );
-      expect(find.byKey(const Key('placementIntroCard')), findsOneWidget);
+      expect(
+        find.byKey(const Key('onboardingStatusRetryButton')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('placementIntroCard')), findsNothing);
       expect(find.byKey(const Key('placementQuestionPrompt')), findsNothing);
       expect(onboardingRepository.statusCallCount, 1);
     },
@@ -188,10 +195,14 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('appIntroGetStartedButton')));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
 
       expect(storage.tokenPair?.accessToken, 'access-token');
-      expect(router.routeInformationProvider.value.uri.path, AppRoutes.home);
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        AppRoutes.onboarding,
+      );
     },
   );
 
@@ -207,13 +218,29 @@ void main() {
       tokenManager: TokenManager(storage),
     );
     final onboardingRepository = FakeOnboardingRepository();
+    final accountSetupCache = SharedPreferencesAccountSetupCache(preferences);
+    await accountSetupCache.write(
+      'id:42',
+      AccountSetupSnapshot(
+        backendOnboardingCompleted: true,
+        placementCompleted: true,
+        goalCompleted: true,
+        settingsCompleted: true,
+        completionAcknowledged: true,
+        cachedAt: DateTime.utc(2026, 8, 30),
+      ),
+    );
     final themeCubit = ThemeCubit(ThemeModeStorage(preferences));
     final localeCubit = LocaleCubit(LocaleStorage(preferences));
     final sessionBloc = SessionBloc(
       appPreferences: FakeAppPreferences(),
       restoreSession: RestoreSessionUseCase(repository),
       logout: LogoutUseCase(repository),
-      onboardingRepository: onboardingRepository,
+      accountSetupResolver: AccountSetupResolver(
+        repository: onboardingRepository,
+        cache: accountSetupCache,
+      ),
+      accountSetupCache: accountSetupCache,
       sessionExpirationNotifier: SessionExpirationNotifier(),
     );
     addTearDown(sessionBloc.close);
@@ -849,6 +876,7 @@ Future<AppDependencies> _createDependencies({
   bool hasSeenAppIntro = true,
   FakeTokenStorage? tokenStorage,
   FakeOnboardingRepository? onboardingRepository,
+  bool accountSetupAcknowledged = true,
 }) async {
   SharedPreferences.setMockInitialValues(<String, Object>{
     StorageKeys.hasSeenAppIntro: hasSeenAppIntro,
@@ -859,6 +887,20 @@ Future<AppDependencies> _createDependencies({
       repository ?? AuthenticationRepositoryImpl.demo(storage);
   final resolvedOnboardingRepository =
       onboardingRepository ?? FakeOnboardingRepository();
+  final accountSetupCache = SharedPreferencesAccountSetupCache(preferences);
+  if (accountSetupAcknowledged) {
+    await accountSetupCache.write(
+      'id:demo-user',
+      AccountSetupSnapshot(
+        backendOnboardingCompleted: true,
+        placementCompleted: true,
+        goalCompleted: true,
+        settingsCompleted: true,
+        completionAcknowledged: true,
+        cachedAt: DateTime.utc(2026, 8, 30),
+      ),
+    );
+  }
   final themeCubit = ThemeCubit(ThemeModeStorage(preferences));
   final localeCubit = LocaleCubit(LocaleStorage(preferences));
   if (locale != null) {
@@ -868,10 +910,11 @@ Future<AppDependencies> _createDependencies({
     appPreferences: SharedPreferencesAppPreferences(preferences),
     restoreSession: RestoreSessionUseCase(authRepository),
     logout: LogoutUseCase(authRepository),
-    onboardingRepository: resolvedOnboardingRepository,
-    onboardingStatusResolver: OnboardingStatusResolver(
-      resolvedOnboardingRepository,
+    accountSetupResolver: AccountSetupResolver(
+      repository: resolvedOnboardingRepository,
+      cache: accountSetupCache,
     ),
+    accountSetupCache: accountSetupCache,
     sessionExpirationNotifier: SessionExpirationNotifier(),
   );
   return AppDependencies(

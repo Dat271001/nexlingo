@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/app/account_setup/account_setup_cache.dart';
+import 'package:nexlingo/app/account_setup/account_setup_resolver.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/auth/token_pair.dart';
@@ -507,11 +509,17 @@ Future<_LoginPageFixture> _pumpLoginPage(
         remoteDataSource: remoteDataSource,
         tokenManager: TokenManager(storage),
       );
+  final onboardingRepository = FakeOnboardingRepository();
+  final accountSetupCache = SharedPreferencesAccountSetupCache(preferences);
   final sessionBloc = SessionBloc(
     appPreferences: FakeAppPreferences(),
     restoreSession: RestoreSessionUseCase(authRepository),
     logout: LogoutUseCase(authRepository),
-    onboardingRepository: FakeOnboardingRepository(),
+    accountSetupResolver: AccountSetupResolver(
+      repository: onboardingRepository,
+      cache: accountSetupCache,
+    ),
+    accountSetupCache: accountSetupCache,
     sessionExpirationNotifier: SessionExpirationNotifier(),
   );
   final localeCubit = LocaleCubit(LocaleStorage(preferences));
