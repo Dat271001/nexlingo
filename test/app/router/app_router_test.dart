@@ -60,6 +60,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../helpers/fakes/fake_app_preferences.dart';
 import '../../helpers/fakes/fake_authentication_repository.dart';
 import '../../helpers/fakes/fake_onboarding_repository.dart';
+import '../../helpers/fakes/fake_placement_test_repository.dart';
 import '../../helpers/fakes/fake_token_storage.dart';
 
 const String _routerLoginEmail = 'learner@example.test';
@@ -309,6 +310,7 @@ void main() {
       logoutUseCase: LogoutUseCase(repository),
       restoreSessionUseCase: RestoreSessionUseCase(repository),
       onboardingRepository: onboardingRepository,
+      placementTestRepository: FakePlacementTestRepository(),
       audioPlaybackRepository: const _StubAudioPlaybackRepository(),
       audioRecordingRepository: const _StubAudioRecordingRepository(),
     );
@@ -980,6 +982,7 @@ Future<AppDependencies> _createDependencies({
     logoutUseCase: LogoutUseCase(authRepository),
     restoreSessionUseCase: RestoreSessionUseCase(authRepository),
     onboardingRepository: resolvedOnboardingRepository,
+    placementTestRepository: FakePlacementTestRepository(),
     audioPlaybackRepository: const _StubAudioPlaybackRepository(),
     audioRecordingRepository: const _StubAudioRecordingRepository(),
   );

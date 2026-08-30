@@ -93,6 +93,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get placementStartSurvey => 'Bắt đầu khảo sát';
 
   @override
+  String get placementStartTest => 'Bắt đầu kiểm tra trình độ';
+
+  @override
+  String get placementSkip => 'Bỏ qua bài kiểm tra';
+
+  @override
   String get placementResumeSurvey => 'Tiếp tục bài kiểm tra';
 
   @override

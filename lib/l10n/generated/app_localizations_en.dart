@@ -93,6 +93,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get placementStartSurvey => 'Start survey';
 
   @override
+  String get placementStartTest => 'Start placement test';
+
+  @override
+  String get placementSkip => 'Skip placement test';
+
+  @override
   String get placementResumeSurvey => 'Continue placement test';
 
   @override

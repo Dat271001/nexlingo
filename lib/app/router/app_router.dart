@@ -120,6 +120,7 @@ GoRouter createAppRouter(AppDependencies dependencies) {
                 sessionState is SessionOnboardingRequired &&
                 sessionState.isCompleting,
             onboardingRepository: dependencies.onboardingRepository,
+            placementTestRepository: dependencies.placementTestRepository,
             audioPlaybackRepository: dependencies.audioPlaybackRepository,
             audioRecordingRepository: dependencies.audioRecordingRepository,
             onRetry: () {

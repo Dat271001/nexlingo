@@ -26,7 +26,10 @@ import 'package:nexlingo/features/authentication/domain/use_cases/register_use_c
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
+import 'package:nexlingo/features/onboarding/data/data_sources/onboarding_remote_data_source.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
+import 'package:nexlingo/features/placement_test/data/placement_test_repository_impl.dart';
+import 'package:nexlingo/features/placement_test/domain/repositories/placement_test_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/shared/system_ui/system_ui.dart';
@@ -56,7 +59,12 @@ Future<void> bootstrap(AppConfig config) async {
 
       final preferences = await SharedPreferences.getInstance();
       final repository = getIt<AuthenticationRepository>();
+      final onboardingRemoteDataSource = getIt<OnboardingRemoteDataSource>();
       final onboardingRepository = getIt<OnboardingRepository>();
+      final PlacementTestRepository placementTestRepository =
+          PlacementTestRepositoryImpl(
+            remoteDataSource: onboardingRemoteDataSource,
+          );
       final audioPlaybackRepository = getIt<AudioPlaybackRepository>();
       final audioRecordingRepository = getIt<AudioRecordingRepository>();
       final sessionExpirationNotifier = getIt<SessionExpirationNotifier>();
@@ -91,6 +99,7 @@ Future<void> bootstrap(AppConfig config) async {
         logoutUseCase: logout,
         restoreSessionUseCase: restoreSession,
         onboardingRepository: onboardingRepository,
+        placementTestRepository: placementTestRepository,
         audioPlaybackRepository: audioPlaybackRepository,
         audioRecordingRepository: audioRecordingRepository,
       );

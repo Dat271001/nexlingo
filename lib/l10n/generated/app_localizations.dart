@@ -254,6 +254,18 @@ abstract class AppLocalizations {
   /// **'Start survey'**
   String get placementStartSurvey;
 
+  /// No description provided for @placementStartTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Start placement test'**
+  String get placementStartTest;
+
+  /// No description provided for @placementSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip placement test'**
+  String get placementSkip;
+
   /// No description provided for @placementResumeSurvey.
   ///
   /// In en, this message translates to:

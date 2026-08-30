@@ -28,6 +28,7 @@ import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import '../../helpers/fakes/fake_app_preferences.dart';
 import '../../helpers/fakes/fake_authentication_repository.dart';
 import '../../helpers/fakes/fake_onboarding_repository.dart';
+import '../../helpers/fakes/fake_placement_test_repository.dart';
 
 void main() {
   testWidgets(
@@ -160,6 +161,7 @@ extension on WidgetTester {
           home: AccountSetupPage(
             destination: destination,
             onboardingRepository: repository,
+            placementTestRepository: FakePlacementTestRepository(),
             audioPlaybackRepository: const _StubAudioPlaybackRepository(),
             audioRecordingRepository: const _StubAudioRecordingRepository(),
             onRetry: onRetry ?? () {},

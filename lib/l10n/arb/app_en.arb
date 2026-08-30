@@ -26,6 +26,8 @@
   "placementIntroTitle": "English placement test",
   "placementIntroDescription": "This short test helps determine your current level and choose a suitable learning path.",
   "placementStartSurvey": "Start survey",
+  "placementStartTest": "Start placement test",
+  "placementSkip": "Skip placement test",
   "placementResumeSurvey": "Continue placement test",
   "placementLogoutTitle": "Log out?",
   "placementLogoutMessage": "Are you sure you want to log out of this account?",

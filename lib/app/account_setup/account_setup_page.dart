@@ -9,6 +9,8 @@ import 'package:nexlingo/features/onboarding/domain/entities/onboarding_destinat
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
 import 'package:nexlingo/features/onboarding/presentation/onboarding_page.dart';
+import 'package:nexlingo/features/placement_test/domain/repositories/placement_test_repository.dart';
+import 'package:nexlingo/features/placement_test/presentation/placement_test_view.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/shared/constraints/shared_constraints.dart';
@@ -19,6 +21,7 @@ final class AccountSetupPage extends StatelessWidget {
   const AccountSetupPage({
     required this.destination,
     required this.onboardingRepository,
+    required this.placementTestRepository,
     required this.audioPlaybackRepository,
     required this.audioRecordingRepository,
     required this.onRetry,
@@ -29,6 +32,7 @@ final class AccountSetupPage extends StatelessWidget {
 
   final AccountSetupDestination destination;
   final OnboardingRepository onboardingRepository;
+  final PlacementTestRepository placementTestRepository;
   final AudioPlaybackRepository audioPlaybackRepository;
   final AudioRecordingRepository audioRecordingRepository;
   final VoidCallback onRetry;
@@ -51,8 +55,24 @@ final class AccountSetupPage extends StatelessWidget {
           onRetry: onRetry,
         ),
       ),
-      AccountSetupDestinationKind.placementIntro ||
-      AccountSetupDestinationKind.placementResume ||
+      AccountSetupDestinationKind.placementIntro => _SetupScaffold(
+        child: PlacementTestView(
+          repository: placementTestRepository,
+          audioPlaybackRepository: audioPlaybackRepository,
+          audioRecordingRepository: audioRecordingRepository,
+          onSetupStatusRefreshRequested: onRetry,
+        ),
+      ),
+      AccountSetupDestinationKind.placementResume => _SetupScaffold(
+        child: PlacementTestView(
+          repository: placementTestRepository,
+          audioPlaybackRepository: audioPlaybackRepository,
+          audioRecordingRepository: audioRecordingRepository,
+          onSetupStatusRefreshRequested: onRetry,
+          isResume: true,
+          allowSkip: false,
+        ),
+      ),
       AccountSetupDestinationKind.goalSurvey ||
       AccountSetupDestinationKind.settings => OnboardingPage(
         destination: _legacyOnboardingDestination(destination),
