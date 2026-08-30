@@ -29,6 +29,23 @@ void main() {
       expect(repository.statusCallCount, 1);
     });
 
+    test('resolves backend COMPLETED nextStep to main app', () async {
+      final repository = _ResolverRepository(
+        status: _status(
+          placement: true,
+          goal: true,
+          settings: true,
+          complete: true,
+          nextStep: 'COMPLETED',
+        ),
+      );
+
+      final result = await OnboardingStatusResolver(repository).resolve();
+
+      expect(result.dataOrNull?.kind, OnboardingDestinationKind.mainApp);
+      expect(repository.statusCallCount, 1);
+    });
+
     test('does not accept unknown nextStep for completed onboarding', () async {
       final result = await OnboardingStatusResolver(
         _ResolverRepository(
