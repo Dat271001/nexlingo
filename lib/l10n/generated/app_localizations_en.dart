@@ -24,6 +24,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingGetStarted => 'Get Started';
 
   @override
+  String get appOnboardingWelcomeTitle => 'Welcome to Nexlingo';
+
+  @override
+  String get appOnboardingWelcomeDescription =>
+      'Start with a short intro, then continue to sign in or restore your session.';
+
+  @override
+  String get appOnboardingStart => 'Start';
+
+  @override
   String get onboardingPage1Title => 'Learn English Your Way';
 
   @override

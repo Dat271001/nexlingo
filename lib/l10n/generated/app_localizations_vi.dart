@@ -24,6 +24,16 @@ class AppLocalizationsVi extends AppLocalizations {
   String get onboardingGetStarted => 'Bắt đầu';
 
   @override
+  String get appOnboardingWelcomeTitle => 'Chào mừng đến với Nexlingo';
+
+  @override
+  String get appOnboardingWelcomeDescription =>
+      'Bắt đầu với phần giới thiệu ngắn, sau đó tiếp tục đăng nhập hoặc khôi phục phiên của bạn.';
+
+  @override
+  String get appOnboardingStart => 'Bắt đầu';
+
+  @override
   String get onboardingPage1Title => 'Học tiếng Anh theo cách của bạn';
 
   @override

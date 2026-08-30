@@ -128,6 +128,24 @@ abstract class AppLocalizations {
   /// **'Get Started'**
   String get onboardingGetStarted;
 
+  /// No description provided for @appOnboardingWelcomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Nexlingo'**
+  String get appOnboardingWelcomeTitle;
+
+  /// No description provided for @appOnboardingWelcomeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with a short intro, then continue to sign in or restore your session.'**
+  String get appOnboardingWelcomeDescription;
+
+  /// No description provided for @appOnboardingStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get appOnboardingStart;
+
   /// No description provided for @onboardingPage1Title.
   ///
   /// In en, this message translates to:

@@ -82,7 +82,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(router.routeInformationProvider.value.uri.path, AppRoutes.appIntro);
-    expect(find.byKey(const Key('appIntroGetStartedButton')), findsOneWidget);
+    expect(find.byKey(const Key('appOnboardingWelcome')), findsOneWidget);
+    expect(find.byKey(const Key('appOnboardingStartButton')), findsOneWidget);
     expect(find.byKey(const Key('loginEmailField')), findsNothing);
   });
 
@@ -194,7 +195,13 @@ void main() {
       dependencies.sessionBloc.add(const SessionRestorationRequested());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('appIntroGetStartedButton')));
+      await tester.tap(find.byKey(const Key('appOnboardingStartButton')));
+      await tester.pumpAndSettle();
+
+      expect(storage.tokenPair?.accessToken, 'access-token');
+      expect(find.byKey(const Key('appOnboardingSlide-0')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('appOnboardingSkipButton')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
