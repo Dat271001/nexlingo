@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
-import 'package:nexlingo/features/onboarding/domain/entities/placement_question.dart';
-import 'package:nexlingo/features/onboarding/domain/entities/placement_result.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
+import 'package:nexlingo/features/placement_test/domain/entities/placement_question.dart';
+import 'package:nexlingo/features/placement_test/domain/entities/placement_result.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 

@@ -7,6 +7,8 @@ abstract interface class OnboardingRemoteDataSource {
 
   Future<PlacementQuestionResponseDto> startPlacementTest();
 
+  Future<void> skipPlacementTest();
+
   Future<PlacementQuestionResponseDto> getNextQuestion(int sessionId);
 
   Future<PlacementQuestionResponseDto> submitPlacementAnswer(
@@ -80,6 +82,12 @@ final class ApiOnboardingRemoteDataSource
   Future<PlacementQuestionResponseDto> startPlacementTest() async {
     final response = await _api.startPlacementTest();
     return response.requireData();
+  }
+
+  @override
+  Future<void> skipPlacementTest() async {
+    final response = await _api.skipPlacementTest();
+    response.requireSuccess();
   }
 
   @override

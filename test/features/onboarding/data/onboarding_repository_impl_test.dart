@@ -7,7 +7,7 @@ import 'package:nexlingo/features/onboarding/data/data_sources/onboarding_remote
 import 'package:nexlingo/features/onboarding/data/dto/onboarding_dtos.dart';
 import 'package:nexlingo/features/onboarding/data/onboarding_repository_impl.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
-import 'package:nexlingo/features/onboarding/domain/entities/placement_question.dart';
+import 'package:nexlingo/features/placement_test/domain/entities/placement_question.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
 
@@ -190,6 +190,9 @@ final class _FakeOnboardingRemoteDataSource
   Future<PlacementQuestionResponseDto> startPlacementTest() async {
     return startQuestion;
   }
+
+  @override
+  Future<void> skipPlacementTest() async {}
 
   @override
   Future<PlacementQuestionResponseDto> getNextQuestion(int sessionId) async {

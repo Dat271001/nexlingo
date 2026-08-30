@@ -26,6 +26,27 @@ void main() {
       expect(response.requireData().questionType, 'MULTIPLE_CHOICE');
     });
 
+    test(
+      'skipPlacementTest posts to backend skip endpoint and accepts success envelope',
+      () async {
+        final fixture = _ApiFixture.response(<String, Object?>{
+          'success': true,
+          'message': 'skipped',
+          'data': _resultJson(),
+          'timestamp': '2026-08-24T00:00:00Z',
+        });
+
+        final response = await fixture.api.skipPlacementTest();
+
+        expect(fixture.singleRequest.method, 'POST');
+        expect(
+          fixture.singleRequest.path,
+          '/api/v1/onboarding/placement-test/skip',
+        );
+        expect(response.success, true);
+      },
+    );
+
     test('submits an answer and parses the returned next question', () async {
       final fixture = _ApiFixture.response(<String, Object?>{
         'success': true,
@@ -83,6 +104,46 @@ void main() {
           'sessionId': 91,
         });
         expect(response.requireData().cefrLevel, 'B1');
+      },
+    );
+
+    test(
+      'getPlacementResult uses GET result endpoint and parses nullable result fields',
+      () async {
+        final fixture = _ApiFixture.response(<String, Object?>{
+          'success': true,
+          'message': 'result',
+          'data': <String, Object?>{
+            'cefrLevel': 'B1',
+            'totalQuestions': null,
+            'correctAnswers': null,
+            'vocabScore': null,
+            'grammarScore': null,
+            'readingScore': null,
+            'listeningScore': null,
+            'pronunciationScore': null,
+            'radarChartData': null,
+            'message': null,
+            'cefrDescription': null,
+            'strengths': null,
+            'weaknesses': null,
+            'roadmapGenerated': null,
+            'suggestedModules': null,
+            'diagnosticTips': null,
+          },
+          'timestamp': '2026-08-24T00:00:00Z',
+        });
+
+        final response = await fixture.api.getPlacementResult();
+
+        expect(fixture.singleRequest.method, 'GET');
+        expect(
+          fixture.singleRequest.path,
+          '/api/v1/onboarding/placement-test/result',
+        );
+        expect(response.requireData().cefrLevel, 'B1');
+        expect(response.requireData().correctAnswers, isNull);
+        expect(response.requireData().strengths, isNull);
       },
     );
 
