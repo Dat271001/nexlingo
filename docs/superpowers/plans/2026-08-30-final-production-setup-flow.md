@@ -4,7 +4,7 @@
 
 **Goal:** Complete the approved final production setup flow after authentication: local App Onboarding, secure session restore, account setup resolution, contract-gated placement entry/result, truthful Goal Survey handling, settings, congratulations, and Home entry.
 
-**Architecture:** Keep `SessionBloc` as the router-facing gate. Move post-auth setup interpretation and account-scoped cache policy into focused app-level account setup classes, while keeping placement question logic in placement/onboarding presentation code and keeping router redirects free of storage/API/business work. Preserve existing real backend auth, token manager, token refresh, Dio, repository, and shell navigation architecture.
+**Architecture:** Keep `SessionBloc` as the router-facing gate. Move post-auth setup interpretation and account-scoped cache policy into focused app-level account setup classes. Establish the approved physical feature boundaries: local intro UI in `lib/features/app_onboarding/`, placement test question/result business state in `lib/features/placement_test/`, and Goal Survey presentation/state/request mapping in `lib/features/goal_survey/`. Keep router redirects free of storage/API/business work, preserve backend endpoint paths, and preserve existing real backend auth, token manager, token refresh, Dio, repository, and shell navigation architecture.
 
 **Tech Stack:** Flutter, Dart, flutter_bloc, Freezed for `SessionState`, go_router, Retrofit/Dio, shared_preferences, flutter_secure_storage, ARB localization, flutter_test, bloc_test, get_it/injectable.
 
@@ -14,13 +14,19 @@
 
 - Execute from the approved design branch and create the implementation branch from that history so the approved spec and this plan travel with the feature.
 - Do not implement directly on `main`.
-- Work in the single existing repository checkout unless the user explicitly asks for a separate worktree.
+- Execution must follow `superpowers:subagent-driven-development`: use or verify an isolated worktree/workspace through that workflow, maintain its progress ledger, never implement directly on `main`, and keep the approved spec/plan commits reachable from the implementation branch.
 - Do not rebuild authentication, token refresh, Dio, secure storage, router, placement, or Goal Survey from scratch.
 - Do not introduce a second token manager, refresh coordinator, Dio contract, or auth repository.
 - Do not store access tokens, refresh tokens, passwords, auth headers, or sensitive session data in `SharedPreferences`.
 - Do not persist backend onboarding truth as authoritative local state. Account-scoped cached copies are allowed only under the `AccountSetupCache` policy and remain non-authoritative.
 - Do not call `SharedPreferences` or `FlutterSecureStorage` from widgets or router redirects.
 - Use `GET /api/v1/onboarding/status` as the authoritative backend account setup source of truth.
+- Physical Flutter feature ownership must move toward:
+  - `lib/features/app_onboarding/`: local mobile intro only;
+  - `lib/features/placement_test/`: placement intro, start/skip/resume gating, `PlacementTestBloc`, questions, audio/pronunciation interaction, completion, and Placement Result;
+  - `lib/features/goal_survey/`: local predefined option catalog, Goal Survey presentation/state, request mapping, validation, and retry.
+- `lib/app/account_setup/` may contain the account setup resolver, cache, destination, and a small host/page that composes destinations; it must not own Placement Test or Goal Survey business state.
+- Preserve backend endpoint paths such as `/api/v1/onboarding/placement-test/*`; backend API namespace does not determine Flutter feature ownership.
 - Do not invent backend fields, enum values, session identifiers, endpoints, or resume semantics.
 - Unknown `nextStep` or internally inconsistent onboarding status resolves to a recoverable unsupported/ambiguous state with raw backend evidence and Retry.
 - `placementTestCompleted == false` plus `nextStep == PLACEMENT_TEST` alone must not be treated as verified `NOT_STARTED`.
@@ -29,6 +35,7 @@
 - Resume is available only when a verified resume-safe contract exists.
 - Goal Survey Other/custom text is blocked until the backend exposes a verified custom/free-text field; do not display a TextField that the app cannot truthfully submit.
 - Keep existing predefined local Goal Survey options working when verified evidence for those options exists; do not invent a new option catalog.
+- The product owner has confirmed predefined Goal Survey answers already exist locally in the mobile implementation. Before declaring them missing, execution must search current implementation work, current design work, `origin/main`, all reachable refs/history, tests, docs, artifacts, and stable option-code/model files.
 - LoginPage must not directly navigate to Home; authenticated session state drives routing.
 - Router redirects must not perform storage reads, token refresh, `/auth/me`, `/onboarding/status`, placement start, placement skip, or Goal Survey submission.
 - Keep public App Onboarding and authenticated backend account setup as separate concepts.
@@ -45,11 +52,12 @@
 - `lib/features/authentication/presentation/bloc/session/session_bloc.dart` already gates App Intro before auth restore and resolves authenticated users through `OnboardingStatusResolver`.
 - `lib/features/onboarding/domain/onboarding_status_resolver.dart` currently treats `placementTestCompleted == false` plus `nextStep == PLACEMENT_TEST` as `placementIntro`; the approved spec now requires this to be ambiguous unless verified not-started evidence exists.
 - `lib/features/onboarding/presentation/app_intro_page.dart` is still a single intro page under `features/onboarding`; the approved boundary is `features/app_onboarding` with Welcome plus exactly three slides.
-- `lib/features/onboarding/presentation/onboarding_page.dart` still hosts placement, Goal Survey, settings, and completion concerns in one large page.
-- `lib/features/onboarding/presentation/bloc/placement_test_bloc.dart` already owns placement start, answer selection, recording, submit, completion, and result state, but result must be made explicitly backend-backed through `GET /placement-test/result`.
+- `lib/features/onboarding/presentation/onboarding_page.dart` still hosts placement, Goal Survey, settings, and completion concerns in one large page; the plan must split that production ownership into an account setup host plus `features/placement_test` and `features/goal_survey`.
+- `lib/features/onboarding/presentation/bloc/placement_test_bloc.dart` already owns placement start, answer selection, recording, submit, completion, and result state, but it must move to `features/placement_test` and make result explicitly backend-backed through `GET /placement-test/result`.
 - `lib/features/onboarding/data/api/onboarding_api.dart` has status/start/submit/pronunciation/complete/result/goal/settings/complete endpoints but no skip method yet.
 - `lib/features/onboarding/domain/onboarding_repository.dart` still includes older `isOnboardingCompleted`, `setOnboardingCompleted`, and `resetOnboardingCompleted` compatibility methods.
-- Planning-time search found no reusable predefined Goal Survey option catalog in current `main`; current Goal Survey UI uses free-text fields. Execution must not invent option values. If a verified catalog is not found, keep the backend-supported schema fields and record the predefined-option gap as a product blocker.
+- Planning-time search of current `main` found no reusable predefined Goal Survey option catalog, while the product owner confirmed such answers exist locally in the mobile implementation. Execution must perform the deeper reference/history search defined in Task 7 before treating the catalog as missing.
+- Brand asset evidence: `pubspec.yaml` currently registers only pronunciation exercise data, while Android/iOS launcher icon assets exist. Execution must reuse/expose a real Nexlingo brand/logo asset if usable, or stop with a concrete UI asset blocker; do not substitute a generic Material icon as the app logo.
 - Cached OpenAPI evidence from 2026-08-30 confirms `/placement-test/skip` exists, status has no placement `NOT_STARTED` / `IN_PROGRESS` discriminator and no active placement session id, and `GoalSurveyRequest` has no custom/free-text Other field.
 
 ## File Structure
@@ -59,10 +67,26 @@ Create:
 - `lib/app/account_setup/account_setup_cache.dart`: account-scoped, non-authoritative setup cache backed by `SharedPreferences`.
 - `lib/app/account_setup/account_setup_destination.dart`: typed post-auth setup destination consumed by `SessionBloc`, router, and setup pages.
 - `lib/app/account_setup/account_setup_resolver.dart`: fetches `/onboarding/status`, consults cache policy, maps status to destinations, and preserves raw evidence for unsupported states.
+- `lib/app/account_setup/account_setup_page.dart`: small authenticated setup host that composes feature-owned placement, goal survey, settings, unsupported, and congratulations destinations without owning placement or goal survey business state.
 - `lib/features/app_onboarding/presentation/app_onboarding_page.dart`: local App Onboarding Welcome plus exactly three slides.
+- `lib/features/placement_test/domain/entities/placement_question.dart`: moved placement question entities.
+- `lib/features/placement_test/domain/entities/placement_result.dart`: moved placement result entity.
+- `lib/features/placement_test/domain/repositories/placement_test_repository.dart`: feature-owned placement repository contract using existing backend endpoints.
+- `lib/features/placement_test/data/placement_test_repository_impl.dart`: feature-owned placement request mapping and repository implementation.
+- `lib/features/placement_test/presentation/bloc/placement_test_bloc.dart`: moved placement state owner.
+- `lib/features/placement_test/presentation/placement_test_view.dart`: placement intro/question/result UI extracted from the current onboarding page.
+- `lib/features/goal_survey/domain/entities/goal_survey_submission.dart`: Goal Survey submission entity moved from onboarding submissions.
+- `lib/features/goal_survey/domain/goal_survey_option_catalog.dart`: verified local predefined option catalog, if found by Task 7.
+- `lib/features/goal_survey/domain/repositories/goal_survey_repository.dart`: feature-owned Goal Survey repository contract.
+- `lib/features/goal_survey/data/goal_survey_repository_impl.dart`: feature-owned Goal Survey request mapping and repository implementation.
+- `lib/features/goal_survey/presentation/goal_survey_view.dart`: Goal Survey UI/state extracted from the current onboarding page.
 - `test/app/account_setup/account_setup_cache_test.dart`: cache keying, account isolation, non-authoritative behavior.
 - `test/app/account_setup/account_setup_resolver_test.dart`: backend status mapping, cache fast path, ambiguity guard.
 - `test/features/app_onboarding/presentation/app_onboarding_page_test.dart`: Welcome, Start, slides, Skip, completion, responsive/large text.
+- `test/features/placement_test/presentation/bloc/placement_test_bloc_test.dart`: moved placement BLoC tests.
+- `test/features/placement_test/presentation/placement_test_view_test.dart`: placement intro/question/result widget tests.
+- `test/features/goal_survey/domain/goal_survey_option_catalog_test.dart`: verified predefined option catalog tests if a catalog is found.
+- `test/features/goal_survey/presentation/goal_survey_view_test.dart`: Goal Survey UI/state tests.
 
 Modify:
 
@@ -76,15 +100,19 @@ Modify:
 - `lib/features/authentication/presentation/bloc/session/session_bloc.dart`: coordinate App Onboarding Start/completion, auth restore, account setup resolver/cache, retry, completion acknowledgement, logout, and stale-session protection.
 - `lib/features/onboarding/domain/onboarding_status_resolver.dart`: delete or convert to a compatibility wrapper only if references require it; do not leave a second production status interpreter.
 - `lib/features/onboarding/domain/entities/onboarding_destination.dart`: delete or convert to a compatibility wrapper only if references require it.
-- `lib/features/onboarding/domain/onboarding_repository.dart`: add `skipPlacementTest`; retain older compatibility methods only if reference analysis requires them.
+- `lib/features/onboarding/domain/onboarding_repository.dart`: narrow to account setup/status/settings/complete responsibilities after placement and Goal Survey contracts are owned by their features; retain compatibility methods only if reference analysis requires them.
 - `lib/features/onboarding/data/api/onboarding_api.dart`: add `POST /api/v1/onboarding/placement-test/skip`.
 - `lib/features/onboarding/data/api/onboarding_api.g.dart`: regenerated by Retrofit.
 - `lib/features/onboarding/data/data_sources/onboarding_remote_data_source.dart`: add skip.
 - `lib/features/onboarding/data/dto/onboarding_dtos.dart`: keep schema fields aligned with OpenAPI; do not add Goal Survey custom text.
 - `lib/features/onboarding/data/dto/onboarding_dtos.g.dart`: regenerated if DTO inputs change.
-- `lib/features/onboarding/data/onboarding_repository_impl.dart`: map skip and result calls; do not locally calculate placement result.
-- `lib/features/onboarding/presentation/bloc/placement_test_bloc.dart`: add skip event/action, prevent duplicate skip/start/submit, fetch dedicated result after completion, and preserve current question on submit failure.
-- `lib/features/onboarding/presentation/onboarding_page.dart`: consume `AccountSetupDestination`, render unsupported ambiguity, route mutation success through session status retry/re-resolution, render congratulations/acknowledgement, and keep placement/Goal Survey/settings UI focused.
+- `lib/features/onboarding/data/onboarding_repository_impl.dart`: narrow to account setup/status/settings/complete responsibilities after placement and Goal Survey implementations move to feature ownership.
+- `lib/features/onboarding/domain/entities/placement_question.dart`: delete after moving imports to `features/placement_test`, or leave only a temporary compatibility export if reference analysis proves it is needed inside this branch.
+- `lib/features/onboarding/domain/entities/placement_result.dart`: delete after moving imports to `features/placement_test`, or leave only a temporary compatibility export if reference analysis proves it is needed inside this branch.
+- `lib/features/onboarding/domain/entities/onboarding_submissions.dart`: split `GoalSurveySubmission` into `features/goal_survey`; keep `OnboardingSettingsSubmission` in account setup/onboarding only if settings remains there.
+- `lib/features/onboarding/presentation/bloc/placement_test_bloc.dart`: move to `features/placement_test`; old path must not remain the production owner.
+- `lib/features/onboarding/presentation/onboarding_page.dart`: replace with or delegate to `AccountSetupPage`; it must not remain a giant page owning placement and Goal Survey business state.
+- `pubspec.yaml`: add an existing real Nexlingo logo/launcher source as a Flutter asset only if Task 3 brand audit proves that is the correct reusable asset path. Do not add new packages.
 - `lib/l10n/arb/app_en.arb`: add or revise only approved setup-flow copy.
 - `lib/l10n/arb/app_vi.arb`: add or revise Vietnamese setup-flow copy.
 - `lib/l10n/generated/app_localizations.dart`: regenerated by `fvm flutter gen-l10n`.
@@ -98,11 +126,15 @@ Modify:
 - `test/features/authentication/presentation/bloc/session_bloc_test.dart`: App Onboarding Start semantics, secure-token preservation, account setup cache/resolver, completion acknowledgement, stale-session protection.
 - `test/features/onboarding/domain/onboarding_status_resolver_test.dart`: replace with account setup resolver tests or keep only as compatibility tests if wrapper remains.
 - `test/features/onboarding/presentation/app_intro_page_test.dart`: move/replace with App Onboarding tests.
-- `test/features/onboarding/presentation/onboarding_page_test.dart`: update setup host, unsupported, placement, result, Goal Survey, settings, congratulations tests.
-- `test/features/onboarding/presentation/bloc/placement_test_bloc_test.dart`: skip/result/question-stability tests.
+- `test/features/onboarding/presentation/onboarding_page_test.dart`: replace with account setup host compatibility coverage only if the legacy filename remains; placement and Goal Survey behavior must move to their feature test directories.
+- `test/features/onboarding/presentation/bloc/placement_test_bloc_test.dart`: move to `test/features/placement_test/presentation/bloc/placement_test_bloc_test.dart`.
 - `test/features/onboarding/data/api/onboarding_api_test.dart`: skip/result/contract tests.
-- `test/features/onboarding/data/onboarding_repository_impl_test.dart`: skip/result/Goal Survey mapping tests.
-- `test/helpers/fakes/fake_onboarding_repository.dart`: add skip/result/status/call-counter controls.
+- `test/features/onboarding/data/onboarding_repository_impl_test.dart`: keep account setup/status/settings/complete tests after placement and Goal Survey repository mapping move.
+- `test/features/placement_test/data/placement_test_repository_impl_test.dart`: skip/start/submit/complete/result mapping tests.
+- `test/features/goal_survey/data/goal_survey_repository_impl_test.dart`: backend-supported Goal Survey request mapping tests.
+- `test/helpers/fakes/fake_onboarding_repository.dart`: keep only account setup/status/settings/complete controls after feature split.
+- `test/helpers/fakes/fake_placement_test_repository.dart`: placement start/skip/result/status call-counter controls.
+- `test/helpers/fakes/fake_goal_survey_repository.dart`: Goal Survey submission call-counter controls.
 
 ---
 
@@ -114,7 +146,7 @@ Modify:
 
 **Interfaces:**
 - Consumes: approved spec at `docs/superpowers/specs/2026-08-29-bootstrap-session-onboarding-stabilization-design.md`.
-- Produces: implementation branch, immutable base SHA, and current backend contract evidence for later task reviews.
+- Produces: SDD implementation workspace, implementation branch, immutable base SHA, progress ledger, and current backend contract evidence for later task reviews.
 
 - [ ] **Step 1: Confirm approved design branch and clean tree**
 
@@ -127,16 +159,29 @@ git status --short
 
 Expected: branch is `design/final-production-flow`; status prints no output.
 
-- [ ] **Step 2: Record immutable base and create implementation branch**
+- [ ] **Step 2: Record immutable base and create SDD implementation workspace**
 
 ```powershell
-$env:IMPLEMENTATION_BASE = (git rev-parse origin/main)
-git switch -c refactor/final-production-setup-flow
+$env:IMPLEMENTATION_BASE = (git rev-parse main)
+git worktree add D:\Flutter_Projects\nexlingo_worktrees\final-production-setup-flow -b refactor/final-production-setup-flow HEAD
+Set-Location D:\Flutter_Projects\nexlingo_worktrees\final-production-setup-flow
 git rev-parse HEAD
+git branch --show-current
 git status --short
 ```
 
-Expected: new branch `refactor/final-production-setup-flow`; status prints no output.
+Expected: the isolated SDD workspace is on `refactor/final-production-setup-flow`, starts from the approved design/plan history, and status prints no output. If the `superpowers:subagent-driven-development` skill chooses an equivalent isolated workspace path, record that exact path in the SDD progress ledger before Task 1.
+
+- [ ] **Step 2a: Initialize SDD progress tracking**
+
+Create or update the progress ledger required by `superpowers:subagent-driven-development` in the implementation workspace. Record:
+
+- implementation branch `refactor/final-production-setup-flow`;
+- immutable base SHA from `$env:IMPLEMENTATION_BASE`;
+- approved spec path;
+- approved plan path;
+- task list from this plan;
+- rule that each task uses a fresh implementer subagent and task-level review before the next dependent task.
 
 - [ ] **Step 3: Fetch latest OpenAPI when available**
 
@@ -186,7 +231,7 @@ No commit is created by Task 0.
 **Interfaces:**
 - Consumes: `AuthenticatedUser`, `OnboardingRepository.getStatus()`, `OnboardingStatus`, `AppFailure`, `Result`.
 - Produces:
-  - `AccountSetupCache.accountKeyFor(AuthenticatedUser user)`
+  - `AccountSetupCache.accountKeyFor(AuthenticatedUser user)` returning `String?`
   - `AccountSetupSnapshot`
   - `SharedPreferencesAccountSetupCache`
   - `AccountSetupDestination`
@@ -196,6 +241,8 @@ No commit is created by Task 0.
 
 - [ ] **Step 1: Write cache tests first**
 
+If account setup cache classes do not exist yet, first create minimal compilable shells with the planned names and deliberately incomplete behavior. Do not implement the approved cache semantics until after behavioral RED is observed.
+
 Create `test/app/account_setup/account_setup_cache_test.dart` with tests named:
 
 ```dart
@@ -203,10 +250,12 @@ test('missing account setup cache reads as null', () async {});
 test('complete cache is account-scoped by authenticated user id', () async {});
 test('cache for one account is never returned for another account', () async {});
 test('incomplete cache is retained as evidence but is not a complete fast path', () async {});
+test('empty authenticated user id disables cache key instead of using raw email', () async {});
+test('completion acknowledgement never fabricates backend completion fields', () async {});
 test('cache stores no token or auth header keys', () async {});
 ```
 
-The tests must use `SharedPreferences.setMockInitialValues(<String, Object>{});` and `DemoAuthenticatedUsers.learner` or explicit `AuthenticatedUser` values. Assert that `SharedPreferences` does not contain `StorageKeys.tokenPair` after writing account setup cache.
+The tests must use `SharedPreferences.setMockInitialValues(<String, Object>{});` and `DemoAuthenticatedUsers.learner` or explicit `AuthenticatedUser` values. Assert that `SharedPreferences` does not contain `StorageKeys.tokenPair` after writing account setup cache and that persisted keys do not contain raw email addresses.
 
 - [ ] **Step 2: Run RED for cache tests**
 
@@ -214,7 +263,7 @@ The tests must use `SharedPreferences.setMockInitialValues(<String, Object>{});`
 fvm flutter test test/app/account_setup/account_setup_cache_test.dart
 ```
 
-Expected: compiling test names succeed only after imports are written; failure is due to missing `AccountSetupCache` classes.
+Expected RED: before changing implementation behavior, create a minimal compilable `AccountSetupCache` shape if necessary so the tests compile; failures must be behavioral, such as raw email fallback, missing completion acknowledgement storage, or fabricated backend completion fields.
 
 - [ ] **Step 3: Implement account setup cache**
 
@@ -235,30 +284,30 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 final class AccountSetupSnapshot {
   const AccountSetupSnapshot({
-    required this.onboardingCompleted,
+    required this.backendOnboardingCompleted,
     required this.placementCompleted,
     required this.goalCompleted,
     required this.settingsCompleted,
+    required this.completionAcknowledged,
     required this.cachedAt,
   });
 
-  final bool onboardingCompleted;
+  final bool backendOnboardingCompleted;
   final bool placementCompleted;
   final bool goalCompleted;
   final bool settingsCompleted;
+  final bool completionAcknowledged;
   final DateTime cachedAt;
 
-  bool get isComplete =>
-      onboardingCompleted &&
-      placementCompleted &&
-      goalCompleted &&
-      settingsCompleted;
+  bool get isHomeFastPathEligible =>
+      backendOnboardingCompleted && completionAcknowledged;
 
   Map<String, Object> toJson() => <String, Object>{
-    'onboardingCompleted': onboardingCompleted,
+    'backendOnboardingCompleted': backendOnboardingCompleted,
     'placementCompleted': placementCompleted,
     'goalCompleted': goalCompleted,
     'settingsCompleted': settingsCompleted,
+    'completionAcknowledged': completionAcknowledged,
     'cachedAt': cachedAt.toIso8601String(),
   };
 
@@ -267,27 +316,28 @@ final class AccountSetupSnapshot {
     final cachedAt = cachedAtRaw is String ? DateTime.tryParse(cachedAtRaw) : null;
     if (cachedAt == null) return null;
     return AccountSetupSnapshot(
-      onboardingCompleted: json['onboardingCompleted'] == true,
+      backendOnboardingCompleted: json['backendOnboardingCompleted'] == true,
       placementCompleted: json['placementCompleted'] == true,
       goalCompleted: json['goalCompleted'] == true,
       settingsCompleted: json['settingsCompleted'] == true,
+      completionAcknowledged: json['completionAcknowledged'] == true,
       cachedAt: cachedAt,
     );
   }
 }
 
 abstract interface class AccountSetupCache {
-  static String accountKeyFor(AuthenticatedUser user) {
+  static String? accountKeyFor(AuthenticatedUser user) {
     final id = user.id.trim();
     if (id.isNotEmpty) return 'id:$id';
-    return 'email:${user.email.trim().toLowerCase()}';
+    return null;
   }
 
   Future<AccountSetupSnapshot?> read(String accountKey);
 
   Future<void> write(String accountKey, AccountSetupSnapshot snapshot);
 
-  Future<void> markComplete(String accountKey);
+  Future<void> markCompletionAcknowledged(String accountKey);
 
   Future<void> clear(String accountKey);
 }
@@ -315,14 +365,17 @@ final class SharedPreferencesAccountSetupCache implements AccountSetupCache {
   }
 
   @override
-  Future<void> markComplete(String accountKey) {
+  Future<void> markCompletionAcknowledged(String accountKey) async {
+    final current = await read(accountKey);
+    if (current == null || !current.backendOnboardingCompleted) return;
     return write(
       accountKey,
       AccountSetupSnapshot(
-        onboardingCompleted: true,
-        placementCompleted: true,
-        goalCompleted: true,
-        settingsCompleted: true,
+        backendOnboardingCompleted: current.backendOnboardingCompleted,
+        placementCompleted: current.placementCompleted,
+        goalCompleted: current.goalCompleted,
+        settingsCompleted: current.settingsCompleted,
+        completionAcknowledged: true,
         cachedAt: DateTime.now().toUtc(),
       ),
     );
@@ -349,16 +402,20 @@ Expected: PASS.
 
 - [ ] **Step 5: Write resolver tests first**
 
+If account setup destination/resolver classes do not exist yet, first create minimal compilable shells with the planned names and deliberately incomplete behavior. Do not implement the approved resolver semantics until after behavioral RED is observed.
+
 Create `test/app/account_setup/account_setup_resolver_test.dart` with tests named:
 
 ```dart
 test('complete backend status without complete cache resolves to completion pending', () async {});
-test('complete account cache resolves to main app fast path and still supports revalidation', () async {});
+test('complete acknowledged account cache resolves to main app fast path and still supports revalidation', () async {});
+test('complete backend cache without local acknowledgement resolves through backend status', () async {});
 test('placement incomplete with only PLACEMENT_TEST is recoverable ambiguous unsupported', () async {});
 test('goal survey backend state resolves to goal survey', () async {});
 test('settings backend state resolves to settings', () async {});
 test('unknown nextStep preserves raw evidence in unsupported destination', () async {});
 test('internally inconsistent status preserves raw evidence in unsupported destination', () async {});
+test('unsupported backend evidence is a successful destination, not request failure', () async {});
 test('repository failure passes through as recoverable setup failure', () async {});
 ```
 
@@ -377,7 +434,7 @@ expect(repository.startPlacementCallCount, 0);
 fvm flutter test test/app/account_setup/account_setup_resolver_test.dart
 ```
 
-Expected: failure because account setup destination/resolver classes do not exist.
+Expected RED: use minimal compilable destination/resolver shapes first if needed; failures must be behavioral, such as ambiguous placement resolving to placement intro, complete-but-unacknowledged cache routing straight to Home, or unsupported backend evidence being surfaced as request failure.
 
 - [ ] **Step 7: Implement destination and resolver**
 
@@ -438,8 +495,8 @@ final class AccountSetupResolver {
     AuthenticatedUser user,
   ) async {
     final accountKey = AccountSetupCache.accountKeyFor(user);
-    final cached = await _cache.read(accountKey);
-    if (cached != null && cached.isComplete) {
+    final cached = accountKey == null ? null : await _cache.read(accountKey);
+    if (cached != null && cached.isHomeFastPathEligible) {
       return const Result<AccountSetupDestination>.success(
         AccountSetupDestination(
           kind: AccountSetupDestinationKind.mainApp,
@@ -467,14 +524,19 @@ final class AccountSetupResolver {
   Future<void> _writeStatusEvidence(
     AuthenticatedUser user,
     OnboardingStatus status,
-  ) {
+  ) async {
+    final accountKey = AccountSetupCache.accountKeyFor(user);
+    if (accountKey == null) return;
+    final existing = await _cache.read(accountKey);
     return _cache.write(
-      AccountSetupCache.accountKeyFor(user),
+      accountKey,
       AccountSetupSnapshot(
-        onboardingCompleted: status.onboardingCompleted,
+        backendOnboardingCompleted: status.onboardingCompleted,
         placementCompleted: status.placementTestCompleted,
         goalCompleted: status.goalSurveyCompleted,
         settingsCompleted: status.settingsCompleted,
+        completionAcknowledged: existing?.completionAcknowledged == true &&
+            status.onboardingCompleted,
         cachedAt: DateTime.now().toUtc(),
       ),
     );
@@ -614,7 +676,7 @@ git commit -m "feat(app): add account setup resolver and cache"
 - Modify: `test/helpers/fakes/fake_onboarding_repository.dart`
 
 **Interfaces:**
-- Consumes: `AccountSetupResolver.resolve(user)`, `AccountSetupResolver.revalidate(user)`, `AccountSetupCache.accountKeyFor(user)`, `SharedPreferencesAccountSetupCache`.
+- Consumes: `AccountSetupResolver.resolve(user)`, `AccountSetupResolver.revalidate(user)`, nullable `AccountSetupCache.accountKeyFor(user)`, `SharedPreferencesAccountSetupCache`.
 - Produces:
   - `SessionAppIntroStarted`
   - `SessionAccountSetupAcknowledged`
@@ -659,15 +721,15 @@ blocTest<SessionBloc, SessionState>(
 );
 
 blocTest<SessionBloc, SessionState>(
-  'complete account setup cache fast paths authenticated users to Home only after auth restore',
+  'complete acknowledged account setup cache fast paths authenticated users to Home only after auth restore',
 );
 
 blocTest<SessionBloc, SessionState>(
-  'acknowledging completion marks account cache complete and enters authenticated shell',
+  'acknowledging completion marks local acknowledgement without fabricating backend evidence',
 );
 
 blocTest<SessionBloc, SessionState>(
-  'ambiguous placement backend status is recoverable status failure, not placement intro',
+  'ambiguous placement backend status resolves to unsupported setup destination, not request failure',
 );
 ```
 
@@ -683,7 +745,7 @@ _status(
 )
 ```
 
-and assert `SessionOnboardingStatusFailure`, not `SessionOnboardingRequired`.
+and assert `SessionOnboardingRequired` with `destination.kind == AccountSetupDestinationKind.unsupported`, not `SessionOnboardingStatusFailure`. Reserve `SessionOnboardingStatusFailure` for actual repository/API failure where no useful status destination can be constructed.
 
 - [ ] **Step 3: Run RED for SessionBloc changes**
 
@@ -787,7 +849,7 @@ Update authenticated destination resolution:
 final result = await _accountSetupResolver.resolve(user);
 ```
 
-When result is `mainApp` from cache, emit authenticated and start background revalidation:
+When result is `mainApp` from acknowledged complete cache, emit authenticated and start background revalidation:
 
 ```dart
 if (destination.kind == AccountSetupDestinationKind.mainApp) {
@@ -798,6 +860,14 @@ if (destination.kind == AccountSetupDestinationKind.mainApp) {
   return;
 }
 ```
+
+Background revalidation behavior:
+
+- backend still complete -> remain Home and update backend evidence in cache;
+- backend explicitly says setup incomplete -> safely reconcile `SessionState` into the verified setup destination using session-generation/stale-result protection;
+- backend returns unsupported/ambiguous evidence -> safely reconcile into `SessionOnboardingRequired(destination: unsupported)` when the same authenticated session is still current;
+- background network/API failure -> keep the authenticated user on Home, retain safe cached state, and retry/revalidate later according to existing lifecycle triggers;
+- logout/account switch/session expiration before completion -> discard stale revalidation result.
 
 Implement completion acknowledgement:
 
@@ -813,12 +883,15 @@ Future<void> _onAccountSetupAcknowledged(
     return;
   }
   emit(currentState.copyWith(isCompleting: true));
-  await _accountSetupCache.markComplete(
-    AccountSetupCache.accountKeyFor(currentState.user),
-  );
+  final accountKey = AccountSetupCache.accountKeyFor(currentState.user);
+  if (accountKey != null) {
+    await _accountSetupCache.markCompletionAcknowledged(accountKey);
+  }
   emit(SessionState.authenticated(user: currentState.user));
 }
 ```
+
+`markCompletionAcknowledged` must preserve the last backend-confirmed `placementCompleted`, `goalCompleted`, and `settingsCompleted` evidence. It must not fabricate backend facts. If the authenticated user has no stable non-sensitive id, no fast-path cache entry is written and future launches fall back to backend status resolution.
 
 Preserve `_sessionGeneration` stale-session protection on restore, logout, expiration, resolver completion, and background revalidation.
 
@@ -848,7 +921,11 @@ In `lib/app/app_dependencies.dart`, add only fields still required by router/pag
 
 - [ ] **Step 8: Update router projection**
 
-Update imports in `app_router.dart` from old onboarding destination types to `AccountSetupDestination`. In the `/onboarding` route builder, use `SessionOnboardingRequired.destination` or build an unsupported `AccountSetupDestination` for `SessionOnboardingStatusFailure`.
+Update imports in `app_router.dart` from old onboarding destination types to `AccountSetupDestination`. In the `/onboarding` route builder:
+
+- render `AccountSetupPage` for `SessionOnboardingRequired`, passing the current `AccountSetupDestination`, account setup retry callback, completion acknowledgement callback, logout callback, and feature repository dependencies explicitly from existing app dependencies;
+- render a recoverable request-failure setup state only for `SessionOnboardingStatusFailure`;
+- do not convert typed unsupported destinations into request failures.
 
 Keep `_redirect` state-only. It must not call the resolver, cache, preferences, token storage, or repository.
 
@@ -890,6 +967,7 @@ git commit -m "feat(auth): route sessions through account setup gate"
 **Files:**
 - Create: `lib/features/app_onboarding/presentation/app_onboarding_page.dart`
 - Create: `test/features/app_onboarding/presentation/app_onboarding_page_test.dart`
+- Modify: `pubspec.yaml` only if the brand asset audit proves an existing Nexlingo logo/icon source must be exposed as a Flutter asset.
 - Modify: `lib/app/router/app_router.dart`
 - Modify: `lib/l10n/arb/app_en.arb`
 - Modify: `lib/l10n/arb/app_vi.arb`
@@ -905,6 +983,8 @@ git commit -m "feat(auth): route sessions through account setup gate"
 
 - [ ] **Step 1: Write failing App Onboarding widget tests**
 
+If `AppOnboardingPage` does not exist yet, first create a minimal compilable page shell in `lib/features/app_onboarding/presentation/app_onboarding_page.dart` that renders the old one-step intro behavior and accepts the planned constructor parameters. Do not implement the approved Welcome/three-slide behavior yet.
+
 Create `test/features/app_onboarding/presentation/app_onboarding_page_test.dart` with tests named:
 
 ```dart
@@ -916,6 +996,7 @@ testWidgets('final slide action requests session continuation', (tester) async {
 testWidgets('supports 320x568 large text without Flutter errors', (tester) async {});
 testWidgets('keeps tablet layout constrained', (tester) async {});
 testWidgets('does not render unsupported progress or streak claims', (tester) async {});
+testWidgets('uses verified Nexlingo brand/logo asset instead of a generic Material icon', (tester) async {});
 ```
 
 Use keys:
@@ -938,7 +1019,7 @@ const Key('appOnboardingFinishButton');
 fvm flutter test test/features/app_onboarding/presentation/app_onboarding_page_test.dart
 ```
 
-Expected: failure because `AppOnboardingPage` does not exist.
+Expected RED: tests compile and fail behaviorally because the page still lacks the approved Welcome-first, exactly-three-slide flow and verified real Nexlingo logo/brand asset.
 
 - [ ] **Step 3: Add localized copy**
 
@@ -962,7 +1043,26 @@ In `lib/l10n/arb/app_vi.arb`:
 
 Reuse existing `onboardingPage1Title`, `onboardingPage1Description`, `onboardingPage2Title`, `onboardingPage2Description`, `onboardingPage3Title`, `onboardingPage3Description`, `onboardingSkip`, and `onboardingNext` unless a reused string makes an unsupported progress/streak claim.
 
-- [ ] **Step 4: Implement AppOnboardingPage**
+- [ ] **Step 4: Audit and expose real Nexlingo brand asset**
+
+Inspect before implementing the visual:
+
+```powershell
+Get-ChildItem -Recurse -File assets,android\app\src,ios -ErrorAction SilentlyContinue |
+  Where-Object { $_.Name -match 'logo|icon|launcher|mipmap|appicon|ic_launcher|foreground|adaptive' -or $_.Extension -match '\.(png|webp|jpg|jpeg)$' } |
+  Select-Object -ExpandProperty FullName
+rg -n "logo|launcher|brand|Nexlingo|app icon|assets/" pubspec.yaml README.md DESIGN.md docs lib android ios
+```
+
+Required outcome:
+
+- reuse a real existing Nexlingo brand/logo asset;
+- if the only real brand asset is an existing launcher icon source, expose that existing source as a Flutter asset according to current Flutter asset conventions;
+- do not invent a new logo;
+- do not use `Icons.school_rounded` as a substitute for the app logo;
+- if no usable Nexlingo logo/brand asset exists anywhere in the repository, stop this task and report a concrete UI asset blocker instead of implementing a generic icon.
+
+- [ ] **Step 5: Implement AppOnboardingPage**
 
 Create `lib/features/app_onboarding/presentation/app_onboarding_page.dart` as a private-stateful page that accepts:
 
@@ -982,10 +1082,10 @@ The page must:
 - show exactly three slide models;
 - call `onCompleted` from Skip on each slide and from final slide finish;
 - use `SafeArea`, `SingleChildScrollView`, `ConstrainedBox(maxWidth: SharedConstraints.compactFormMaxWidth)`, `AppSpacing`, `AppRadius`, `Theme.of(context)`, and Material buttons;
-- use the existing app icon treatment with `Icons.school_rounded` because no real app logo asset is registered in `pubspec.yaml`;
+- render the verified Nexlingo logo/brand asset from Step 4 with `Image.asset` or the existing branding widget if one is found;
 - avoid backend/repository/token imports.
 
-- [ ] **Step 5: Regenerate localization**
+- [ ] **Step 6: Regenerate localization**
 
 ```powershell
 fvm flutter gen-l10n
@@ -993,7 +1093,7 @@ fvm flutter gen-l10n
 
 Expected: generated localization files reflect only the ARB additions/revisions.
 
-- [ ] **Step 6: Update router**
+- [ ] **Step 7: Update router**
 
 Replace `AppIntroPage` import/usage with `AppOnboardingPage`:
 
@@ -1011,7 +1111,7 @@ return AppOnboardingPage(
 );
 ```
 
-- [ ] **Step 7: Update router tests for Welcome and preserved secure session**
+- [ ] **Step 8: Update router tests for Welcome and preserved secure session**
 
 In `test/app/router/app_router_test.dart`, update first-launch and secure-session tests to:
 
@@ -1022,11 +1122,11 @@ In `test/app/router/app_router_test.dart`, update first-launch and secure-sessio
 - assert stored `TokenPair` remains intact;
 - assert session restoration continues to setup resolution and then Home only when backend setup/cache allows it.
 
-- [ ] **Step 8: Retire old AppIntroPage test**
+- [ ] **Step 9: Retire old AppIntroPage test**
 
 Move useful assertions from `test/features/onboarding/presentation/app_intro_page_test.dart` into the new App Onboarding test. Delete the old test file if `lib/features/onboarding/presentation/app_intro_page.dart` is removed. If `AppIntroPage` remains as a compatibility wrapper, update the old test to assert it delegates to `AppOnboardingPage`.
 
-- [ ] **Step 9: Run focused tests**
+- [ ] **Step 10: Run focused tests**
 
 ```powershell
 fvm flutter test test/features/app_onboarding/presentation/app_onboarding_page_test.dart
@@ -1036,41 +1136,56 @@ fvm flutter test test/features/authentication/presentation/bloc/session_bloc_tes
 
 Expected: PASS.
 
-- [ ] **Step 10: Commit**
+- [ ] **Step 11: Commit**
 
 ```powershell
-git add lib/features/app_onboarding/presentation/app_onboarding_page.dart lib/app/router/app_router.dart lib/l10n/arb/app_en.arb lib/l10n/arb/app_vi.arb lib/l10n/generated/app_localizations.dart lib/l10n/generated/app_localizations_en.dart lib/l10n/generated/app_localizations_vi.dart test/features/app_onboarding/presentation/app_onboarding_page_test.dart test/app/router/app_router_test.dart test/features/authentication/presentation/bloc/session_bloc_test.dart test/features/onboarding/presentation/app_intro_page_test.dart
+git add lib/features/app_onboarding/presentation/app_onboarding_page.dart pubspec.yaml lib/app/router/app_router.dart lib/l10n/arb/app_en.arb lib/l10n/arb/app_vi.arb lib/l10n/generated/app_localizations.dart lib/l10n/generated/app_localizations_en.dart lib/l10n/generated/app_localizations_vi.dart test/features/app_onboarding/presentation/app_onboarding_page_test.dart test/app/router/app_router_test.dart test/features/authentication/presentation/bloc/session_bloc_test.dart test/features/onboarding/presentation/app_intro_page_test.dart
 git add -u lib/features/onboarding/presentation/app_intro_page.dart test/features/onboarding/presentation/app_intro_page_test.dart
 git commit -m "feat(onboarding): add local app onboarding flow"
 ```
 
 ---
 
-### Task 4: Onboarding API And Repository Contract Alignment
+### Task 4: Placement And Goal Survey API/Repository Feature Ownership
 
 **Files:**
-- Modify: `lib/features/onboarding/domain/onboarding_repository.dart`
+- Move: `lib/features/onboarding/domain/entities/placement_question.dart` -> `lib/features/placement_test/domain/entities/placement_question.dart`
+- Move: `lib/features/onboarding/domain/entities/placement_result.dart` -> `lib/features/placement_test/domain/entities/placement_result.dart`
+- Create: `lib/features/placement_test/domain/repositories/placement_test_repository.dart`
+- Create: `lib/features/placement_test/data/placement_test_repository_impl.dart`
+- Create: `lib/features/goal_survey/domain/repositories/goal_survey_repository.dart`
+- Create: `lib/features/goal_survey/data/goal_survey_repository_impl.dart`
 - Modify: `lib/features/onboarding/data/api/onboarding_api.dart`
 - Modify: `lib/features/onboarding/data/api/onboarding_api.g.dart`
 - Modify: `lib/features/onboarding/data/data_sources/onboarding_remote_data_source.dart`
+- Modify: `lib/features/onboarding/domain/onboarding_repository.dart`
 - Modify: `lib/features/onboarding/data/onboarding_repository_impl.dart`
 - Modify: `test/features/onboarding/data/api/onboarding_api_test.dart`
 - Modify: `test/features/onboarding/data/onboarding_repository_impl_test.dart`
+- Create: `test/features/placement_test/data/placement_test_repository_impl_test.dart`
+- Create: `test/features/goal_survey/data/goal_survey_repository_impl_test.dart`
 - Modify: `test/helpers/fakes/fake_onboarding_repository.dart`
+- Create: `test/helpers/fakes/fake_placement_test_repository.dart`
+- Create: `test/helpers/fakes/fake_goal_survey_repository.dart`
 
 **Interfaces:**
 - Consumes: verified OpenAPI endpoints from Task 0.
 - Produces:
-  - `Future<Result<PlacementResult>> skipPlacementTest()`
+  - `PlacementTestRepository`
+  - `GoalSurveyRepository`
+  - `Future<Result<void>> skipPlacementTest()`
   - generated Retrofit client method for `POST /api/v1/onboarding/placement-test/skip`
   - preserved `getPlacementResult()` mapping.
+  - narrowed `OnboardingRepository` for account setup/status/settings/complete only after imports are migrated.
 
 - [ ] **Step 1: Write failing API contract tests**
+
+If a skip method is not yet present on the API/data-source seam, first add the smallest compilable method signature and no-op/incorrect implementation needed for tests to compile. Do not implement the approved endpoint behavior until after RED is observed.
 
 In `test/features/onboarding/data/api/onboarding_api_test.dart`, add tests named:
 
 ```dart
-test('skipPlacementTest posts to backend skip endpoint and parses result', () async {});
+test('skipPlacementTest posts to backend skip endpoint and accepts success envelope', () async {});
 test('getPlacementResult uses GET result endpoint and parses nullable result fields', () async {});
 ```
 
@@ -1088,13 +1203,24 @@ expect(request.method, 'GET');
 expect(request.path, '/api/v1/onboarding/placement-test/result');
 ```
 
-- [ ] **Step 2: Write failing repository tests**
+- [ ] **Step 2: Write failing feature repository tests**
 
-In `test/features/onboarding/data/onboarding_repository_impl_test.dart`, add:
+If feature-owned repository interfaces do not exist yet, create minimal compilable shells with the planned method signatures and deliberately incomplete behavior. Do not map backend responses correctly until after RED is observed.
+
+In `test/features/placement_test/data/placement_test_repository_impl_test.dart`, add:
 
 ```dart
-test('skipPlacementTest maps backend placement result without local scoring', () async {});
+test('skipPlacementTest maps backend success to void and does not request placement result', () async {});
+test('startPlacementTest delegates to backend start endpoint without local question fabrication', () async {});
+test('completePlacementTest delegates to backend complete endpoint without local result calculation', () async {});
+test('getPlacementResult maps backend result without local scoring', () async {});
+```
+
+In `test/features/goal_survey/data/goal_survey_repository_impl_test.dart`, add:
+
+```dart
 test('GoalSurveyRequest serialization omits unsupported custom Other text', () async {});
+test('submitGoalSurvey maps only backend-supported fields', () async {});
 ```
 
 The Goal Survey serialization test must assert:
@@ -1109,55 +1235,76 @@ expect(request.toJson().containsKey('customGoal'), false);
 
 ```powershell
 fvm flutter test test/features/onboarding/data/api/onboarding_api_test.dart
-fvm flutter test test/features/onboarding/data/onboarding_repository_impl_test.dart
+fvm flutter test test/features/placement_test/data/placement_test_repository_impl_test.dart
+fvm flutter test test/features/goal_survey/data/goal_survey_repository_impl_test.dart
 ```
 
-Expected: skip tests fail because skip method is missing.
+Expected RED: create minimal compilable feature repository shells first if necessary. Failures must be behavioral, such as skip returning result data to presentation, placement result being locally calculated, or Goal Survey request mapping including unsupported custom fields.
 
-- [ ] **Step 4: Add skip method to contracts**
+- [ ] **Step 4: Add feature-owned repository contracts**
 
-Update `OnboardingRepository`:
+Create `lib/features/placement_test/domain/repositories/placement_test_repository.dart` with placement-owned methods:
 
 ```dart
-Future<Result<PlacementResult>> skipPlacementTest();
+Future<Result<PlacementQuestion>> startPlacementTest();
+Future<Result<void>> skipPlacementTest();
+Future<Result<PlacementQuestion>> submitPlacementAnswer(
+  PlacementAnswerSubmission submission,
+);
+Future<Result<PlacementQuestion>> submitPlacementPronunciationAnswer(
+  PlacementPronunciationSubmission submission,
+);
+Future<Result<void>> completePlacementTest(int sessionId);
+Future<Result<PlacementResult>> getPlacementResult();
+```
+
+Create `lib/features/goal_survey/domain/repositories/goal_survey_repository.dart`:
+
+```dart
+Future<Result<void>> submitGoalSurvey(GoalSurveySubmission submission);
 ```
 
 Update `OnboardingApi`:
 
 ```dart
 @POST('/api/v1/onboarding/placement-test/skip')
-Future<ApiResponsePlacementResultResponseDto> skipPlacementTest();
+Future<ApiResponseVoidDto> skipPlacementTest();
 ```
 
 Update `OnboardingRemoteDataSource`:
 
 ```dart
-Future<PlacementResultResponseDto> skipPlacementTest();
+Future<void> skipPlacementTest();
 ```
 
 and in `ApiOnboardingRemoteDataSource`:
 
 ```dart
 @override
-Future<PlacementResultResponseDto> skipPlacementTest() async {
+Future<void> skipPlacementTest() async {
   final response = await _api.skipPlacementTest();
-  return response.requireData();
+  response.requireSuccess();
 }
 ```
 
-Update `OnboardingRepositoryImpl`:
+If the generated Retrofit/OpenAPI shape for skip is result-shaped rather than void, keep that parsing strictly inside the API/data layer and map the feature repository result to `Result<void>`. Presentation must not treat skip as a completed placement result.
+
+Implement `PlacementTestRepositoryImpl` using the existing `OnboardingRemoteDataSource` endpoint methods and feature-owned placement mappers. Implement `GoalSurveyRepositoryImpl` using the existing `OnboardingRemoteDataSource.submitGoalSurvey`.
+
+After imports move, narrow `OnboardingRepository` / `OnboardingRepositoryImpl` so production account setup orchestration no longer owns placement question/result behavior or Goal Survey request mapping. Retain compatibility only if reference analysis proves a transitional import is still needed within this branch.
+
+`PlacementTestRepositoryImpl.skipPlacementTest()` must return void success:
 
 ```dart
 @override
-Future<Result<PlacementResult>> skipPlacementTest() {
+Future<Result<void>> skipPlacementTest() {
   return _mapOnboardingCall(() async {
-    final dto = await _remoteDataSource.skipPlacementTest();
-    return _mapPlacementResult(dto);
+    await _remoteDataSource.skipPlacementTest();
   });
 }
 ```
 
-Update `FakeOnboardingRepository` with `skipPlacementCalls`, configurable `skipPlacementResult`, and a default successful result.
+Update `FakeOnboardingRepository` to remove placement/goal mutation ownership after callers move. Add `FakePlacementTestRepository` with start/skip/complete/result call counters and `FakeGoalSurveyRepository` with submit call counters.
 
 - [ ] **Step 5: Regenerate Retrofit/JSON code**
 
@@ -1172,6 +1319,8 @@ Expected: `onboarding_api.g.dart` changes for skip. `onboarding_dtos.g.dart` cha
 ```powershell
 fvm flutter test test/features/onboarding/data/api/onboarding_api_test.dart
 fvm flutter test test/features/onboarding/data/onboarding_repository_impl_test.dart
+fvm flutter test test/features/placement_test/data/placement_test_repository_impl_test.dart
+fvm flutter test test/features/goal_survey/data/goal_survey_repository_impl_test.dart
 ```
 
 Expected: PASS.
@@ -1179,8 +1328,9 @@ Expected: PASS.
 - [ ] **Step 7: Commit**
 
 ```powershell
-git add lib/features/onboarding/domain/onboarding_repository.dart lib/features/onboarding/data/api/onboarding_api.dart lib/features/onboarding/data/api/onboarding_api.g.dart lib/features/onboarding/data/data_sources/onboarding_remote_data_source.dart lib/features/onboarding/data/onboarding_repository_impl.dart lib/features/onboarding/data/dto/onboarding_dtos.dart lib/features/onboarding/data/dto/onboarding_dtos.g.dart test/features/onboarding/data/api/onboarding_api_test.dart test/features/onboarding/data/onboarding_repository_impl_test.dart test/helpers/fakes/fake_onboarding_repository.dart
-git commit -m "feat(onboarding): align setup API contracts"
+git add lib/features/placement_test/domain/entities/placement_question.dart lib/features/placement_test/domain/entities/placement_result.dart lib/features/placement_test/domain/repositories/placement_test_repository.dart lib/features/placement_test/data/placement_test_repository_impl.dart lib/features/goal_survey/domain/repositories/goal_survey_repository.dart lib/features/goal_survey/data/goal_survey_repository_impl.dart lib/features/onboarding/data/api/onboarding_api.dart lib/features/onboarding/data/api/onboarding_api.g.dart lib/features/onboarding/data/data_sources/onboarding_remote_data_source.dart lib/features/onboarding/domain/onboarding_repository.dart lib/features/onboarding/data/onboarding_repository_impl.dart lib/features/onboarding/data/dto/onboarding_dtos.dart lib/features/onboarding/data/dto/onboarding_dtos.g.dart test/features/onboarding/data/api/onboarding_api_test.dart test/features/onboarding/data/onboarding_repository_impl_test.dart test/features/placement_test/data/placement_test_repository_impl_test.dart test/features/goal_survey/data/goal_survey_repository_impl_test.dart test/helpers/fakes/fake_onboarding_repository.dart test/helpers/fakes/fake_placement_test_repository.dart test/helpers/fakes/fake_goal_survey_repository.dart
+git add -u lib/features/onboarding/domain/entities/placement_question.dart lib/features/onboarding/domain/entities/placement_result.dart
+git commit -m "feat(onboarding): split setup feature repositories"
 ```
 
 ---
@@ -1188,6 +1338,7 @@ git commit -m "feat(onboarding): align setup API contracts"
 ### Task 5: Authenticated Setup Host, Unsupported State, And Congratulations
 
 **Files:**
+- Create: `lib/app/account_setup/account_setup_page.dart`
 - Modify: `lib/features/onboarding/presentation/onboarding_page.dart`
 - Modify: `lib/app/router/app_router.dart`
 - Modify: `lib/l10n/arb/app_en.arb`
@@ -1195,17 +1346,20 @@ git commit -m "feat(onboarding): align setup API contracts"
 - Modify: `lib/l10n/generated/app_localizations.dart`
 - Modify: `lib/l10n/generated/app_localizations_en.dart`
 - Modify: `lib/l10n/generated/app_localizations_vi.dart`
+- Create: `test/app/account_setup/account_setup_page_test.dart`
 - Modify: `test/features/onboarding/presentation/onboarding_page_test.dart`
 - Modify: `test/app/router/app_router_test.dart`
 - Modify: `test/features/authentication/presentation/bloc/session_bloc_test.dart`
 
 **Interfaces:**
 - Consumes: `AccountSetupDestination`, `SessionOnboardingStatusRetryRequested`, `SessionOnboardingCompleted`, `SessionAccountSetupAcknowledged`.
-- Produces: setup host renders only resolved destination, shows recoverable unsupported state, and routes completion acknowledgement through `SessionBloc`.
+- Produces: small app-level setup host that composes destination-specific feature views, shows recoverable unsupported state, and routes completion acknowledgement through `SessionBloc` without owning Placement Test or Goal Survey business state.
 
 - [ ] **Step 1: Write failing widget tests for unsupported placement ambiguity**
 
-In `test/features/onboarding/presentation/onboarding_page_test.dart`, add:
+If `AccountSetupPage` does not exist yet, first create a minimal compilable host shell in `lib/app/account_setup/account_setup_page.dart` that accepts the planned destination/retry/acknowledgement dependencies and delegates to the current legacy setup page. Do not implement the approved host split yet.
+
+In `test/app/account_setup/account_setup_page_test.dart`, add:
 
 ```dart
 testWidgets('ambiguous placement destination shows recoverable evidence and no Start or Skip', (tester) async {});
@@ -1255,30 +1409,27 @@ const Key('accountSetupStartLearningButton');
 - [ ] **Step 3: Run RED for setup host tests**
 
 ```powershell
-fvm flutter test test/features/onboarding/presentation/onboarding_page_test.dart
+fvm flutter test test/app/account_setup/account_setup_page_test.dart
 ```
 
-Expected: tests fail because `OnboardingPage` consumes the old destination type and completion auto-runs backend completion.
+Expected RED: create a minimal compilable `AccountSetupPage` shell first if necessary; tests must fail behaviorally because the current setup host still auto-completes or owns feature-specific placement/Goal Survey behavior.
 
-- [ ] **Step 4: Update OnboardingPage destination type**
+- [ ] **Step 4: Implement AccountSetupPage host boundary**
 
-Change `OnboardingPage.destination` to `AccountSetupDestination`. Update `_stepFor` to:
+Create `lib/app/account_setup/account_setup_page.dart` with a small destination switch. The final branch host may render only these children:
 
-```dart
-_OnboardingStep _stepFor(AccountSetupDestinationKind kind) {
-  return switch (kind) {
-    AccountSetupDestinationKind.placementIntro => _OnboardingStep.placementIntro,
-    AccountSetupDestinationKind.placementResume => _OnboardingStep.placementIntro,
-    AccountSetupDestinationKind.goalSurvey => _OnboardingStep.goalSurvey,
-    AccountSetupDestinationKind.settings => _OnboardingStep.settings,
-    AccountSetupDestinationKind.completionPending => _OnboardingStep.congratulations,
-    AccountSetupDestinationKind.unsupported => _OnboardingStep.unsupported,
-    AccountSetupDestinationKind.mainApp => _OnboardingStep.unsupported,
-  };
-}
-```
+- `features/placement_test` intro/resume/question/result view for `placementIntro` and `placementResume`;
+- `features/goal_survey` view for `goalSurvey`;
+- existing settings setup UI for `settings`;
+- account setup Congratulations view for `completionPending`;
+- account setup unsupported/retry view for `unsupported`;
+- account setup unsupported view for `mainApp`, because router redirects should normally keep `mainApp` out of `/onboarding`.
 
-Add `_OnboardingStep.congratulations`. Do not call `_completeOnboarding()` from `initState` for `completionPending`.
+Task 5 may temporarily delegate placement and Goal Survey destinations to the legacy setup page while Tasks 6 and 7 move those feature views. That temporary delegation must be removed before final verification. Constructor and private widget names must follow local conventions, but placement and Goal Survey business state must live in `features/placement_test` and `features/goal_survey` by the end of the branch. `AccountSetupPage` may own only layout chrome, destination composition, retry wiring, logout confirmation, and the Congratulations acknowledgement button.
+
+Replace `OnboardingPage` production usage with `AccountSetupPage`. Delete `lib/features/onboarding/presentation/onboarding_page.dart` only after reference analysis proves it is dead; otherwise convert it into a thin compatibility wrapper that delegates to `AccountSetupPage` and owns no placement/goal logic.
+
+Do not call `_completeOnboarding()` or any backend mutation from `initState` for `completionPending`.
 
 - [ ] **Step 5: Implement congratulations UI**
 
@@ -1300,7 +1451,7 @@ In `app_vi.arb`:
 "accountSetupStartLearning": "Bắt đầu học"
 ```
 
-Render a compact card using existing `_SurfaceCard`, `_OnboardingHeader`, `AppSpacing`, `AppRadius`, and a single `FilledButton.icon`. The button dispatches `SessionAccountSetupAcknowledged`; it must not call repository methods or token storage.
+Render a compact card using existing design tokens/component patterns and a single `FilledButton.icon`. The button dispatches `SessionAccountSetupAcknowledged`; it must not call repository methods or token storage.
 
 - [ ] **Step 6: Update router unsupported fallback helpers**
 
@@ -1315,7 +1466,7 @@ fvm flutter gen-l10n
 - [ ] **Step 8: Run focused tests**
 
 ```powershell
-fvm flutter test test/features/onboarding/presentation/onboarding_page_test.dart
+fvm flutter test test/app/account_setup/account_setup_page_test.dart
 fvm flutter test test/app/router/app_router_test.dart
 fvm flutter test test/features/authentication/presentation/bloc/session_bloc_test.dart
 ```
@@ -1325,8 +1476,8 @@ Expected: PASS.
 - [ ] **Step 9: Commit**
 
 ```powershell
-git add lib/features/onboarding/presentation/onboarding_page.dart lib/app/router/app_router.dart lib/l10n/arb/app_en.arb lib/l10n/arb/app_vi.arb lib/l10n/generated/app_localizations.dart lib/l10n/generated/app_localizations_en.dart lib/l10n/generated/app_localizations_vi.dart test/features/onboarding/presentation/onboarding_page_test.dart test/app/router/app_router_test.dart test/features/authentication/presentation/bloc/session_bloc_test.dart
-git commit -m "feat(onboarding): show resolved setup destinations"
+git add lib/app/account_setup/account_setup_page.dart lib/features/onboarding/presentation/onboarding_page.dart lib/app/router/app_router.dart lib/l10n/arb/app_en.arb lib/l10n/arb/app_vi.arb lib/l10n/generated/app_localizations.dart lib/l10n/generated/app_localizations_en.dart lib/l10n/generated/app_localizations_vi.dart test/app/account_setup/account_setup_page_test.dart test/features/onboarding/presentation/onboarding_page_test.dart test/app/router/app_router_test.dart test/features/authentication/presentation/bloc/session_bloc_test.dart
+git commit -m "feat(app): compose account setup destinations"
 ```
 
 ---
@@ -1334,31 +1485,37 @@ git commit -m "feat(onboarding): show resolved setup destinations"
 ### Task 6: Placement Entry, Skip Guard, Result Fetch, And Question Stability
 
 **Files:**
-- Modify: `lib/features/onboarding/presentation/bloc/placement_test_bloc.dart`
-- Modify: `lib/features/onboarding/presentation/onboarding_page.dart`
+- Create: `lib/features/placement_test/presentation/placement_test_view.dart`
+- Create: `test/features/placement_test/presentation/placement_test_view_test.dart`
+- Move: `lib/features/onboarding/presentation/bloc/placement_test_bloc.dart` -> `lib/features/placement_test/presentation/bloc/placement_test_bloc.dart`
 - Modify: `lib/l10n/arb/app_en.arb`
 - Modify: `lib/l10n/arb/app_vi.arb`
 - Modify: `lib/l10n/generated/app_localizations.dart`
 - Modify: `lib/l10n/generated/app_localizations_en.dart`
 - Modify: `lib/l10n/generated/app_localizations_vi.dart`
-- Modify: `test/features/onboarding/presentation/bloc/placement_test_bloc_test.dart`
-- Modify: `test/features/onboarding/presentation/onboarding_page_test.dart`
+- Move: `test/features/onboarding/presentation/bloc/placement_test_bloc_test.dart` -> `test/features/placement_test/presentation/bloc/placement_test_bloc_test.dart`
+- Modify: `test/app/account_setup/account_setup_page_test.dart`
 
 **Interfaces:**
-- Consumes: `OnboardingRepository.startPlacementTest()`, `skipPlacementTest()`, `submitPlacementAnswer()`, `submitPlacementPronunciationAnswer()`, `completePlacementTest()`, `getPlacementResult()`.
+- Consumes: `PlacementTestRepository.startPlacementTest()`, `skipPlacementTest()`, `submitPlacementAnswer()`, `submitPlacementPronunciationAnswer()`, `completePlacementTest()`, `getPlacementResult()`.
 - Produces:
   - `PlacementTestSkipped`
   - `PlacementTestAction.skip`
+  - `PlacementTestStatus.skipSucceeded`
   - dedicated result fetch after completion
   - no duplicate start/skip/submit
   - no current-question blanking during submit/failure.
+  - skip success effect/state that allows account setup re-resolution without rendering Placement Result.
 
 - [ ] **Step 1: Write failing PlacementBloc tests**
 
-In `test/features/onboarding/presentation/bloc/placement_test_bloc_test.dart`, add tests named:
+Before writing tests under the new `features/placement_test` path, move or create minimal compiling placement entity/repository/BLoC shells that preserve the current behavior. Do not implement skip-success re-resolution or dedicated result-fetch changes until the behavioral RED tests have run.
+
+In `test/features/placement_test/presentation/bloc/placement_test_bloc_test.dart`, add tests named:
 
 ```dart
-test('skip calls repository once and emits backend result', () async {});
+test('skip calls repository once and emits skip succeeded without result', () async {});
+test('skip success does not call getPlacementResult', () async {});
 test('rapid skip does not duplicate repository calls', () async {});
 test('skip failure keeps intro failure retryable', () async {});
 test('completed answer fetches dedicated placement result', () async {});
@@ -1366,12 +1523,12 @@ test('embedded completion result is not used as local final result when GET resu
 test('submit failure keeps current question and selected answer visible', () async {});
 ```
 
-For result-fetch tests, assert `repository.getPlacementResultCalls == 1`.
+For completion result-fetch tests, assert `repository.getPlacementResultCalls == 1`. For skip success, assert `repository.getPlacementResultCalls == 0` and `state.result == null`.
 
 - [ ] **Step 2: Run RED for PlacementBloc behavior**
 
 ```powershell
-fvm flutter test test/features/onboarding/presentation/bloc/placement_test_bloc_test.dart
+fvm flutter test test/features/placement_test/presentation/bloc/placement_test_bloc_test.dart
 ```
 
 Expected: behavior failures for skip and dedicated result fetch.
@@ -1387,6 +1544,9 @@ final class PlacementTestSkipped extends PlacementTestEvent {
 
 enum PlacementTestAction { start, skip, submit, complete, result }
 ```
+
+Add `PlacementTestStatus.skipSucceeded` to the existing status enum.
+Add `bool clearResult = false` to `PlacementTestState.copyWith` so skip success can clear any stale result without fabricating a new result.
 
 Register:
 
@@ -1412,10 +1572,10 @@ Future<void> _onSkipped(
   );
   final result = await _repository.skipPlacementTest();
   result.fold(
-    onSuccess: (placementResult) => emit(
+    onSuccess: (_) => emit(
       state.copyWith(
-        status: PlacementTestStatus.result,
-        result: placementResult,
+        status: PlacementTestStatus.skipSucceeded,
+        clearResult: true,
         clearFailure: true,
         clearFailedAction: true,
         clearSelectedAnswer: true,
@@ -1434,6 +1594,8 @@ Future<void> _onSkipped(
 ```
 
 Update retry switch to retry skip when `failedAction == PlacementTestAction.skip`.
+
+Skip success must not render Placement Result and must not call `getPlacementResult`. The setup coordinator listens for the skip-succeeded state/effect, invalidates or updates non-authoritative account setup evidence through backend re-resolution, dispatches the current setup-status re-resolve event, and lets `GET /onboarding/status` determine the next destination. The backend-derived destination will normally be Goal Survey, but mobile must not hardcode that outcome.
 
 Replace final-result emission with a helper:
 
@@ -1485,14 +1647,15 @@ state.copyWith(
 
 For pronunciation submit failure, preserve `recordedAudio`.
 
-- [ ] **Step 5: Write failing widget tests for placement intro and result**
+- [ ] **Step 5: Write failing widget tests for placement intro, skip, and result**
 
-In `test/features/onboarding/presentation/onboarding_page_test.dart`, add tests named:
+In `test/features/placement_test/presentation/placement_test_view_test.dart`, add tests named:
 
 ```dart
 testWidgets('verified placement intro renders Start and Skip without auto-starting', (tester) async {});
 testWidgets('ambiguous placement unsupported state renders neither Start nor Skip', (tester) async {});
-testWidgets('skip success shows backend result before Goal Survey', (tester) async {});
+testWidgets('skip success requests backend setup status re-resolution without rendering Placement Result', (tester) async {});
+testWidgets('skip success does not perform getPlacementResult', (tester) async {});
 testWidgets('result CTA requests setup status retry instead of local Goal Survey guessing', (tester) async {});
 testWidgets('placement question remains visible while submit is loading and after submit failure', (tester) async {});
 ```
@@ -1519,6 +1682,13 @@ In `app_vi.arb`:
 
 Render `placementSkipButton` only for `AccountSetupDestinationKind.placementIntro`, never for `placementResume` and never for unsupported ambiguity. If `skip` is pressed, dispatch `PlacementTestSkipped`.
 
+When `PlacementTestStatus.skipSucceeded` is observed:
+
+- do not render Placement Result;
+- do not call `getPlacementResult`;
+- request account setup status re-resolution through `SessionOnboardingStatusRetryRequested` or the current account setup refresh event;
+- let the backend-derived `/onboarding/status` response decide the next destination.
+
 - [ ] **Step 7: Update result CTA behavior**
 
 When placement result CTA is tapped, dispatch:
@@ -1538,8 +1708,9 @@ fvm flutter gen-l10n
 - [ ] **Step 9: Run focused tests**
 
 ```powershell
-fvm flutter test test/features/onboarding/presentation/bloc/placement_test_bloc_test.dart
-fvm flutter test test/features/onboarding/presentation/onboarding_page_test.dart
+fvm flutter test test/features/placement_test/presentation/bloc/placement_test_bloc_test.dart
+fvm flutter test test/features/placement_test/presentation/placement_test_view_test.dart
+fvm flutter test test/app/account_setup/account_setup_page_test.dart
 fvm flutter test test/app/router/app_router_test.dart
 ```
 
@@ -1548,8 +1719,9 @@ Expected: PASS.
 - [ ] **Step 10: Commit**
 
 ```powershell
-git add lib/features/onboarding/presentation/bloc/placement_test_bloc.dart lib/features/onboarding/presentation/onboarding_page.dart lib/l10n/arb/app_en.arb lib/l10n/arb/app_vi.arb lib/l10n/generated/app_localizations.dart lib/l10n/generated/app_localizations_en.dart lib/l10n/generated/app_localizations_vi.dart test/features/onboarding/presentation/bloc/placement_test_bloc_test.dart test/features/onboarding/presentation/onboarding_page_test.dart test/app/router/app_router_test.dart
-git commit -m "feat(placement): gate setup entry and fetch backend result"
+git add lib/features/placement_test/presentation/bloc/placement_test_bloc.dart lib/features/placement_test/presentation/placement_test_view.dart lib/l10n/arb/app_en.arb lib/l10n/arb/app_vi.arb lib/l10n/generated/app_localizations.dart lib/l10n/generated/app_localizations_en.dart lib/l10n/generated/app_localizations_vi.dart test/features/placement_test/presentation/bloc/placement_test_bloc_test.dart test/features/placement_test/presentation/placement_test_view_test.dart test/app/account_setup/account_setup_page_test.dart test/app/router/app_router_test.dart
+git add -u lib/features/onboarding/presentation/bloc/placement_test_bloc.dart test/features/onboarding/presentation/bloc/placement_test_bloc_test.dart
+git commit -m "feat(placement): split setup test flow ownership"
 ```
 
 ---
@@ -1557,38 +1729,59 @@ git commit -m "feat(placement): gate setup entry and fetch backend result"
 ### Task 7: Goal Survey Contract Truthfulness
 
 **Files:**
-- Modify: `lib/features/onboarding/presentation/onboarding_page.dart`
+- Create: `lib/features/goal_survey/domain/entities/goal_survey_submission.dart`
+- Create: `lib/features/goal_survey/domain/goal_survey_option_catalog.dart`
+- Create: `lib/features/goal_survey/presentation/goal_survey_view.dart`
 - Modify: `lib/features/onboarding/domain/entities/onboarding_submissions.dart`
 - Modify: `lib/features/onboarding/data/dto/onboarding_dtos.dart`
 - Modify: `lib/features/onboarding/data/dto/onboarding_dtos.g.dart`
-- Modify: `lib/features/onboarding/data/onboarding_repository_impl.dart`
+- Modify: `lib/features/goal_survey/data/goal_survey_repository_impl.dart`
 - Modify: `lib/l10n/arb/app_en.arb`
 - Modify: `lib/l10n/arb/app_vi.arb`
 - Modify: `lib/l10n/generated/app_localizations.dart`
 - Modify: `lib/l10n/generated/app_localizations_en.dart`
 - Modify: `lib/l10n/generated/app_localizations_vi.dart`
-- Modify: `test/features/onboarding/presentation/onboarding_page_test.dart`
-- Modify: `test/features/onboarding/data/onboarding_repository_impl_test.dart`
+- Create: `test/features/goal_survey/domain/goal_survey_option_catalog_test.dart`
+- Create: `test/features/goal_survey/presentation/goal_survey_view_test.dart`
+- Modify: `test/features/goal_survey/data/goal_survey_repository_impl_test.dart`
+- Modify: `test/app/account_setup/account_setup_page_test.dart`
 
 **Interfaces:**
-- Consumes: `GoalSurveySubmission`, `GoalSurveyRequestDto`, `OnboardingRepository.submitGoalSurvey()`, account setup retry from `SessionBloc`.
-- Produces: Goal Survey UI and mapping that submit only OpenAPI-supported fields and never expose functional Other/custom text without backend support.
+- Consumes: verified local predefined Goal Survey option catalog evidence, `GoalSurveySubmission`, `GoalSurveyRequestDto`, `GoalSurveyRepository.submitGoalSurvey()`, account setup retry from `SessionBloc`.
+- Produces: feature-owned Goal Survey UI/state and mapping that submit only OpenAPI-supported fields and never expose functional Other/custom text without backend support.
 
 - [ ] **Step 1: Run reference analysis for existing predefined Goal Survey options**
 
 ```powershell
-rg -n "GoalSurvey|goal survey|learningPurpose|focusSkills|preferredEnvironment|previousExperience|Other|custom|SelectableOption|ChoiceChip|FilterChip|dailyStudyMinutes" lib test docs artifacts
+git for-each-ref --format="%(refname:short)" refs/heads refs/remotes refs/tags
+git log --all --name-only --pretty=format: -- |
+  Sort-Object -Unique |
+  rg -n "goal|survey|onboarding|placement|option|choice|catalog"
+rg -n "GoalSurvey|goal survey|learningPurpose|focusSkills|preferredEnvironment|previousExperience|Other|custom|SelectableOption|ChoiceChip|FilterChip|dailyStudyMinutes|purpose|skill|environment|experience" lib test docs artifacts
+git grep -n -i "goal survey\|learningPurpose\|focusSkills\|preferredEnvironment\|previousExperience\|dailyStudyMinutes\|ChoiceChip\|FilterChip\|SelectableOption" $(git for-each-ref --format="%(objectname)" refs/heads refs/remotes) -- . 2>$null
 ```
 
-Expected current-main evidence: no reusable predefined Goal Survey option catalog was found during plan writing. If execution finds a real catalog, reuse those exact stable option values and localized labels. If execution still finds no catalog, do not invent options; keep the backend-supported required fields working, remove or avoid functional Other/custom text, and record the missing predefined catalog as a product blocker in the task review and final report.
+Expected: identify the existing mobile predefined option catalog or the historical commit/ref that contains its stable option codes. Reuse the exact codes and localized labels from verified mobile evidence.
 
-- [ ] **Step 2: Write failing tests for no unsupported Other/custom text**
+If the catalog genuinely cannot be found after this deep search, stop normal implementation, record a material product discrepancy/blocker, and do not invent option values. Do not silently replace the approved selectable Goal Survey UX with free-text fields. The backend Other/custom-text blocker remains unchanged.
 
-In `test/features/onboarding/presentation/onboarding_page_test.dart`, add tests named:
+- [ ] **Step 2: Write behavioral tests for verified predefined options and no unsupported Other/custom text**
+
+If `features/goal_survey` does not exist yet, first create minimal compiling feature shells that preserve current behavior or delegate to the legacy form. Do not implement the verified predefined option UX until after behavioral RED is observed.
+
+In `test/features/goal_survey/domain/goal_survey_option_catalog_test.dart`, add:
 
 ```dart
+test('catalog uses verified stable option codes from existing mobile evidence', () async {});
+test('catalog contains no functional Other/custom option without backend support', () async {});
+```
+
+In `test/features/goal_survey/presentation/goal_survey_view_test.dart`, add tests named:
+
+```dart
+testWidgets('Goal Survey renders verified predefined options', (tester) async {});
 testWidgets('Goal Survey does not expose a functional Other custom-text option without backend field', (tester) async {});
-testWidgets('Goal Survey submission failure preserves entered supported fields', (tester) async {});
+testWidgets('Goal Survey submission failure preserves selected supported options', (tester) async {});
 testWidgets('Goal Survey success requests backend status re-resolution instead of locally guessing Settings', (tester) async {});
 ```
 
@@ -1604,7 +1797,7 @@ The success test must assert a `SessionOnboardingStatusRetryRequested` effect by
 
 - [ ] **Step 3: Write failing repository mapping tests**
 
-In `test/features/onboarding/data/onboarding_repository_impl_test.dart`, add:
+In `test/features/goal_survey/data/goal_survey_repository_impl_test.dart`, add:
 
 ```dart
 test('submitGoalSurvey sends only OpenAPI-supported fields', () async {});
@@ -1627,30 +1820,21 @@ When `dailyStudyMinutes` is null, assert the serialized payload does not include
 - [ ] **Step 4: Run RED for Goal Survey contract tests**
 
 ```powershell
-fvm flutter test test/features/onboarding/presentation/onboarding_page_test.dart
-fvm flutter test test/features/onboarding/data/onboarding_repository_impl_test.dart
+fvm flutter test test/features/goal_survey/domain/goal_survey_option_catalog_test.dart
+fvm flutter test test/features/goal_survey/presentation/goal_survey_view_test.dart
+fvm flutter test test/features/goal_survey/data/goal_survey_repository_impl_test.dart
 ```
 
-Expected: behavioral failures around local post-submit navigation or unsupported text handling if current behavior conflicts.
+Expected RED: tests compile and fail behaviorally against the current free-text/Giant OnboardingPage implementation or missing verified option catalog wiring. Missing-symbol compile failures are not the intended RED signal.
 
-- [ ] **Step 5: Implement smallest truthful Goal Survey change**
+- [ ] **Step 5: Implement feature-owned truthful Goal Survey**
 
-If a verified predefined option catalog exists, render that catalog with feature-local option tiles and submit stable codes. Use existing `SelectableOption<T>` only when it fits without adding a shared abstraction.
+Render the verified predefined option catalog with feature-local option tiles/chips and submit stable codes through `GoalSurveyRepository`. Use existing `SelectableOption<T>` only when it fits without adding a shared abstraction.
 
-If no verified catalog exists, keep the current schema-backed fields:
-
-- `goalLearningPurposeField`
-- `goalFocusSkillsField`
-- `goalEnvironmentField`
-- `goalExperienceField`
-- `goalDailyMinutesField`
-
-and ensure there is no `goalSurveyOtherTextField`, no Other option, and no custom text mapping.
-
-In both cases:
+Preserve backend-supported data only:
 
 - local validation failures do not call `submitGoalSurvey`;
-- backend failure preserves entered/selected values;
+- backend failure preserves selected values;
 - success dispatches `SessionOnboardingStatusRetryRequested` and does not locally choose Settings or Completion;
 - no unsupported request fields are added to DTOs.
 
@@ -1670,8 +1854,10 @@ Expected: generated files change only when their inputs changed.
 - [ ] **Step 8: Run focused tests**
 
 ```powershell
-fvm flutter test test/features/onboarding/presentation/onboarding_page_test.dart
-fvm flutter test test/features/onboarding/data/onboarding_repository_impl_test.dart
+fvm flutter test test/features/goal_survey/domain/goal_survey_option_catalog_test.dart
+fvm flutter test test/features/goal_survey/presentation/goal_survey_view_test.dart
+fvm flutter test test/features/goal_survey/data/goal_survey_repository_impl_test.dart
+fvm flutter test test/app/account_setup/account_setup_page_test.dart
 fvm flutter test test/app/router/app_router_test.dart
 ```
 
@@ -1680,11 +1866,12 @@ Expected: PASS.
 - [ ] **Step 9: Commit**
 
 ```powershell
-git add lib/features/onboarding/presentation/onboarding_page.dart lib/features/onboarding/domain/entities/onboarding_submissions.dart lib/features/onboarding/data/dto/onboarding_dtos.dart lib/features/onboarding/data/dto/onboarding_dtos.g.dart lib/features/onboarding/data/onboarding_repository_impl.dart lib/l10n/arb/app_en.arb lib/l10n/arb/app_vi.arb lib/l10n/generated/app_localizations.dart lib/l10n/generated/app_localizations_en.dart lib/l10n/generated/app_localizations_vi.dart test/features/onboarding/presentation/onboarding_page_test.dart test/features/onboarding/data/onboarding_repository_impl_test.dart
-git commit -m "fix(goal-survey): keep setup form within backend contract"
+git add lib/features/goal_survey/domain/entities/goal_survey_submission.dart lib/features/goal_survey/domain/goal_survey_option_catalog.dart lib/features/goal_survey/presentation/goal_survey_view.dart lib/features/onboarding/domain/entities/onboarding_submissions.dart lib/features/onboarding/data/dto/onboarding_dtos.dart lib/features/onboarding/data/dto/onboarding_dtos.g.dart lib/features/goal_survey/data/goal_survey_repository_impl.dart lib/l10n/arb/app_en.arb lib/l10n/arb/app_vi.arb lib/l10n/generated/app_localizations.dart lib/l10n/generated/app_localizations_en.dart lib/l10n/generated/app_localizations_vi.dart test/features/goal_survey/domain/goal_survey_option_catalog_test.dart test/features/goal_survey/presentation/goal_survey_view_test.dart test/features/goal_survey/data/goal_survey_repository_impl_test.dart test/app/account_setup/account_setup_page_test.dart test/app/router/app_router_test.dart
+git add -u lib/features/onboarding/domain/entities/onboarding_submissions.dart
+git commit -m "feat(goal-survey): use verified setup option catalog"
 ```
 
-If execution finds no verified option catalog and only docs/tests changed for the blocker, omit unchanged production paths from `git add` and include only the actual changed file paths in the commit.
+If execution finds no verified option catalog, do not create this commit. Stop and report the material blocker with the exact refs/history searched.
 
 ---
 
@@ -1737,10 +1924,15 @@ Update only the Known Authentication Runtime / Product Ambiguity sections to inc
 
 - App Onboarding is local installation-level state stored as `hasSeenAppIntro`.
 - Backend account setup is account-level and authoritative via `/api/v1/onboarding/status`.
-- Account Setup Cache is account-scoped, non-authoritative, and only an authenticated performance optimization.
+- Account Setup Cache is account-scoped, non-authoritative, and only an authenticated performance optimization; it stores backend-confirmed evidence separately from local completion acknowledgement.
+- Cache completion acknowledgement never fabricates placement, goal, or settings completion values.
+- Flutter feature ownership is split across local App Onboarding, Placement Test, Goal Survey, and app-level account setup orchestration.
 - Placement Start/Skip remain blocked for ambiguous `placementTestCompleted == false` plus `nextStep == PLACEMENT_TEST` until backend exposes trustworthy not-started evidence.
+- Placement Skip re-resolves backend account setup status and never renders Placement Result.
+- Placement Result is shown only after actual Placement Test completion.
 - Placement resume remains blocked until a verified resume-safe contract exists.
 - Goal Survey Other/custom text remains blocked by backend contract because `GoalSurveyRequest` has no custom/free-text field.
+- Goal Survey predefined options are reused from verified mobile evidence when available; if not found after deep repository/history search, the missing catalog remains a product blocker.
 
 - [ ] **Step 4: Update `docs/product/USER_FLOWS.md` narrowly**
 
@@ -1759,8 +1951,9 @@ Add evidence-tiered alternatives for:
 
 - valid secure session with App Onboarding not yet seen;
 - complete backend status with no account cache -> Congratulations;
-- complete account cache after auth -> Home fast path with safe revalidation;
+- complete backend-confirmed status plus local completion acknowledgement after auth -> Home fast path with safe revalidation;
 - ambiguous placement state -> unsupported/retry, not Start/Skip;
+- placement skip -> backend skip success -> account setup status re-resolution -> backend-derived destination, not Placement Result;
 - blocked Goal Survey Other/custom text.
 
 Do not rewrite pronunciation, Home, Learning, Profile, or Settings sections.
@@ -1768,7 +1961,7 @@ Do not rewrite pronunciation, Home, Learning, Profile, or Settings sections.
 - [ ] **Step 5: Verify docs absence/presence with robust shell semantics**
 
 ```powershell
-$stalePattern = "Do not persist backend onboarding truth locally|temporary login bypass|auto-starts Placement|functional Other/custom text|conservative supported destination"
+$stalePattern = "Do not persist backend onboarding truth locally|temporary login bypass|auto-starts Placement|functional Other/custom text|conservative"
 if (rg -n $stalePattern docs/product/PRODUCT.md docs/product/USER_FLOWS.md) {
   Write-Error "Stale product wording is still present."
   exit 1
@@ -1841,8 +2034,12 @@ fvm flutter test test/features/authentication/presentation/bloc/session_bloc_tes
 fvm flutter test test/app/router/app_router_test.dart
 fvm flutter test test/features/onboarding/data/api/onboarding_api_test.dart
 fvm flutter test test/features/onboarding/data/onboarding_repository_impl_test.dart
-fvm flutter test test/features/onboarding/presentation/bloc/placement_test_bloc_test.dart
-fvm flutter test test/features/onboarding/presentation/onboarding_page_test.dart
+fvm flutter test test/features/placement_test/data/placement_test_repository_impl_test.dart
+fvm flutter test test/features/placement_test/presentation/bloc/placement_test_bloc_test.dart
+fvm flutter test test/features/placement_test/presentation/placement_test_view_test.dart
+fvm flutter test test/features/goal_survey/domain/goal_survey_option_catalog_test.dart
+fvm flutter test test/features/goal_survey/data/goal_survey_repository_impl_test.dart
+fvm flutter test test/features/goal_survey/presentation/goal_survey_view_test.dart
 fvm flutter test test/bootstrap_test.dart
 ```
 
@@ -1863,12 +2060,13 @@ Use existing widget-test rendered surfaces and `tester.takeException()` checks f
 
 - App Onboarding Welcome at normal phone, 320x568, TextScaler 1.6, and 1024x768.
 - App Onboarding slides 1, 2, and 3 at normal phone, 320x568, TextScaler 1.6, and 1024x768.
-- Onboarding recoverable unsupported status with long raw backend evidence.
+- Account setup recoverable unsupported status with long raw backend evidence.
 - Placement intro at normal phone, 320x568, TextScaler 1.6, and 1024x768 when a verified not-started destination is injected.
 - Ambiguous placement unsupported state with no Start or Skip.
+- Placement Skip success state showing no Placement Result and triggering setup status re-resolution.
 - Placement question normal, submitting, submit failure, long content, listening, and pronunciation.
 - Placement result normal phone, 320x568, TextScaler 1.6, and 1024x768.
-- Goal Survey normal/failure/narrow/large text/tablet with only backend-supported fields/options.
+- Goal Survey normal/failure/narrow/large text/tablet with verified predefined options and only backend-supported request fields.
 - Settings if backend requires it.
 - Congratulations normal phone, 320x568, TextScaler 1.6, and 1024x768.
 - Placement intro logout dialog.
@@ -1889,12 +2087,22 @@ Confirm:
 - no router storage/API/business logic;
 - no new token storage, refresh coordinator, Dio contract, or auth repository;
 - no tokens/backend account setup truth persisted as authoritative `SharedPreferences` state;
-- Account Setup Cache is account-scoped and authenticated;
+- physical feature ownership exists under `lib/features/app_onboarding`, `lib/features/placement_test`, and `lib/features/goal_survey` according to the approved scope;
+- `lib/app/account_setup` composes destinations but does not own placement or Goal Survey business state;
+- Account Setup Cache is account-scoped, authenticated, and does not use raw email keys;
+- Account Setup Cache acknowledgement never fabricates backend placement/goal/settings completion values;
 - one clear `/onboarding/status` interpretation owner;
 - `placementTestCompleted == false` plus `nextStep == PLACEMENT_TEST` alone routes to recoverable unsupported/ambiguous state;
+- ambiguous successful backend status maps to typed unsupported destination, not a fake API failure;
 - no automatic placement start on page entry;
 - no invented placement session id or unverified resume;
+- Placement Skip never renders Placement Result;
+- Placement Skip re-resolves backend setup status;
+- Placement Result is shown only after actual test completion;
 - no functional Goal Survey Other/custom TextField without backend field;
+- Goal Survey option catalog was reused from verified existing mobile evidence, or the missing-catalog blocker stopped execution and was explicitly reported;
+- real Nexlingo branding is used on App Onboarding;
+- RED tests were behavioral rather than missing-symbol compilation failures;
 - no Home flash before setup resolution except authenticated complete-cache fast path;
 - no Login flash during refresh success;
 - no broad Login/Register/OTP/Home/Settings/Profile/Learning/pronunciation redesign;
@@ -1919,9 +2127,13 @@ Expected: working tree clean after all intended commits.
 
 ## Plan Self-Review
 
-- Spec coverage: Task 1 covers account setup cache/resolver and placement ambiguity; Task 2 covers `SessionBloc`, cache fast path, completion acknowledgement, and router-facing state; Task 3 covers local App Onboarding Welcome plus three slides; Task 4 covers OpenAPI-backed skip/result repository contracts; Task 5 covers resolved setup host, unsupported state, and Congratulations; Task 6 covers placement entry, skip guard, dedicated result fetch, and question stability; Task 7 covers Goal Survey contract truthfulness; Task 8 covers product docs and dead reference cleanup; Task 9 covers final verification and rendered-state review.
+- Spec coverage: Task 1 covers account setup cache/resolver and placement ambiguity; Task 2 covers `SessionBloc`, cache fast path, completion acknowledgement, background revalidation, and router-facing state; Task 3 covers local App Onboarding Welcome plus three slides and real Nexlingo branding; Task 4 covers OpenAPI-backed feature repository contracts; Task 5 covers account setup host, unsupported state, and Congratulations; Task 6 covers placement feature ownership, skip re-resolution, dedicated result fetch after real completion, and question stability; Task 7 covers Goal Survey feature ownership and verified option catalog reuse; Task 8 covers product docs and dead reference cleanup; Task 9 covers final verification and rendered-state review.
 - Contract blockers preserved: the plan does not treat `PLACEMENT_TEST` incomplete status as verified not-started, does not show Skip for ambiguous placement, does not invent resume/session id, does not add a Goal Survey custom text field, and does not persist backend truth as authoritative local state.
-- Placeholder scan: no incomplete markers, generic `git add <files>` commands, or unspecified test commands remain.
-- Type consistency: planned names are introduced before use: `AccountSetupCache`, `AccountSetupSnapshot`, `AccountSetupDestination`, `AccountSetupDestinationKind`, `AccountSetupResolver`, `SessionAppIntroStarted`, and `SessionAccountSetupAcknowledged`.
+- Placeholder scan: no incomplete markers, generic placeholder add commands, or unspecified test commands remain.
+- Type consistency: planned names are introduced before use: `AccountSetupCache`, `AccountSetupSnapshot`, `AccountSetupDestination`, `AccountSetupDestinationKind`, `AccountSetupResolver`, `SessionAppIntroStarted`, `SessionAccountSetupAcknowledged`, `PlacementTestRepository`, `GoalSurveyRepository`, and `PlacementTestStatus.skipSucceeded`.
 - Scope check: plan does not rebuild auth/token/network, does not add packages/tooling, does not change backend contracts, and does not redesign unrelated product areas.
-- Material planning discrepancy: current main does not contain a discoverable predefined Goal Survey option catalog even though the approved spec references one. Task 7 refuses to invent product options; if execution still finds no verified catalog, the predefined-option UI remains blocked and the implementation must keep only backend-supported Goal Survey submission behavior while documenting the blocker.
+- Feature-boundary check: the final branch must establish `features/app_onboarding`, `features/placement_test`, and `features/goal_survey` as physical owners; `features/onboarding` may remain only for backend/account setup compatibility that reference analysis proves still needed.
+- Cache semantics check: cache fast path requires authenticated user id, backend-confirmed onboarding completion, and local completion acknowledgement; acknowledgement never fabricates placement/goal/settings evidence and raw email is never used as a cache key.
+- Skip semantics check: Placement Skip maps backend success to a re-resolution signal and never displays Placement Result or calls `getPlacementResult`.
+- Goal Survey evidence check: Task 7 performs deep all-ref/history search for the product-owner-confirmed local predefined options; if the catalog genuinely cannot be found, execution stops with a material blocker rather than inventing values or claiming Goal Survey UI complete.
+- TDD check: intended RED states are behavioral; where new files/types are required, minimal compilable shells are created before tests assert behavior.
