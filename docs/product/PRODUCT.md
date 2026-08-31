@@ -59,6 +59,7 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
 - Account Setup Cache is account-scoped and non-authoritative. It is an authenticated performance optimization and must not fabricate backend placement, goal, settings, CEFR, or completion facts.
 - Flutter setup ownership is split across local App Onboarding, Placement Test, Goal Survey, and app-level account setup orchestration. `app/account_setup` coordinates destinations only.
 - Placement Test entry is explicit. The app shows a placement intro before calling the backend start endpoint.
+- Verified backend status semantics: `placementTestCompleted == false`, `goalSurveyCompleted == false`, and `nextStep == GOAL_SURVEY` means Placement Test is the current required setup step; Goal Survey is the next backend step after placement completion.
 - Placement Start/Skip remains blocked for ambiguous `placementTestCompleted == false` plus `nextStep == PLACEMENT_TEST` until the backend exposes trustworthy not-started evidence.
 - Placement Skip re-resolves backend account setup status and does not render Placement Result. Placement Result is shown only after actual Placement Test completion using backend result data.
 - Placement resume remains blocked until a verified resume-safe contract exists.

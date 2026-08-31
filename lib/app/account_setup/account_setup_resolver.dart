@@ -90,6 +90,14 @@ final class AccountSetupResolver {
         'Ambiguous placement state: backend did not identify not-started or in-progress placement.',
       );
     }
+    if (!status.placementTestCompleted &&
+        !status.goalSurveyCompleted &&
+        rawNextStep == 'GOAL_SURVEY') {
+      return AccountSetupDestination(
+        kind: AccountSetupDestinationKind.placementIntro,
+        status: status,
+      );
+    }
     if (status.placementTestCompleted &&
         !status.goalSurveyCompleted &&
         rawNextStep == 'GOAL_SURVEY') {
