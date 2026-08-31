@@ -10,6 +10,7 @@ import 'package:nexlingo/core/theme/theme_state.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
+import 'package:nexlingo/shared/notifications/notifications.dart';
 
 final class NexlingoApp extends StatefulWidget {
   const NexlingoApp({
@@ -49,6 +50,7 @@ final class _NexlingoAppState extends State<NexlingoApp> {
               return MaterialApp.router(
                 title: 'Nexlingo',
                 debugShowCheckedModeBanner: false,
+                scaffoldMessengerKey: AppNotification.scaffoldMessengerKey,
                 routerConfig: _router,
                 theme: AppTheme.light(),
                 darkTheme: AppTheme.dark(),

@@ -374,6 +374,15 @@ class AppLocalizationsVi extends AppLocalizations {
       'Đăng ký không thành công. Vui lòng kiểm tra thông tin và thử lại.';
 
   @override
+  String get notificationErrorLabel => 'Lỗi';
+
+  @override
+  String get notificationSuccessLabel => 'Thành công';
+
+  @override
+  String get notificationWarningLabel => 'Cảnh báo';
+
+  @override
   String get showPassword => 'Hiện mật khẩu';
 
   @override

@@ -13,6 +13,7 @@ final class WidgetTestApp extends StatelessWidget {
     required this.sessionBloc,
     required this.themeCubit,
     required this.localeCubit,
+    this.scaffoldMessengerKey,
     super.key,
   });
 
@@ -20,6 +21,7 @@ final class WidgetTestApp extends StatelessWidget {
   final SessionBloc sessionBloc;
   final ThemeCubit themeCubit;
   final LocaleCubit localeCubit;
+  final GlobalKey<ScaffoldMessengerState>? scaffoldMessengerKey;
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +36,7 @@ final class WidgetTestApp extends StatelessWidget {
           return BlocBuilder<LocaleCubit, LocaleState>(
             builder: (context, localeState) {
               return MaterialApp(
+                scaffoldMessengerKey: scaffoldMessengerKey,
                 locale: localeState.locale,
                 localizationsDelegates: AppLocalizations.localizationsDelegates,
                 supportedLocales: AppLocalizations.supportedLocales,

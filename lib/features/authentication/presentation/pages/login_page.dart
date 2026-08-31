@@ -11,6 +11,7 @@ import 'package:nexlingo/features/authentication/presentation/widgets/auth_backg
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_navigation_prompt.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_primary_button.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_text_field.dart';
+import 'package:nexlingo/shared/notifications/notifications.dart';
 
 final class LoginPage extends StatefulWidget {
   const LoginPage({required this.loginBloc, this.onRegisterPressed, super.key});
@@ -65,6 +66,12 @@ final class _LoginPageState extends State<LoginPage>
         listenWhen: (previous, current) => previous.status != current.status,
         listener: (context, state) {
           final user = state.user;
+          if (state.status == LoginStatus.failure) {
+            AppNotification.showError(message: l10n.loginFailed);
+          }
+          if (state.status == LoginStatus.initial && state.failure == null) {
+            AppNotification.dismissCurrent();
+          }
           if (state.status == LoginStatus.success && user != null) {
             context.read<SessionBloc>().add(SessionAuthenticatedDetected(user));
           }
@@ -164,19 +171,6 @@ final class _LoginFormState extends State<_LoginForm> {
                 ),
               ),
             ),
-            if (state.status == LoginStatus.failure)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.space3),
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    l10n.loginFailed,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-                ),
-              ),
             const SizedBox(height: AppSpacing.space2),
             AuthPrimaryButton(
               buttonKey: const Key('loginSubmitButton'),
