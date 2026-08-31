@@ -740,6 +740,24 @@ abstract class AppLocalizations {
   /// **'Registration failed. Check your details and try again.'**
   String get registerFailed;
 
+  /// No description provided for @notificationErrorLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get notificationErrorLabel;
+
+  /// No description provided for @notificationSuccessLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Success'**
+  String get notificationSuccessLabel;
+
+  /// No description provided for @notificationWarningLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning'**
+  String get notificationWarningLabel;
+
   /// No description provided for @showPassword.
   ///
   /// In en, this message translates to:

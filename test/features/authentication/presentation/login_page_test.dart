@@ -26,6 +26,7 @@ import 'package:nexlingo/features/authentication/presentation/bloc/login/login_b
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
 import 'package:nexlingo/features/authentication/presentation/pages/login_page.dart';
+import 'package:nexlingo/shared/notifications/notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../helpers/fakes/fake_app_preferences.dart';
@@ -37,6 +38,8 @@ const String _validEmail = 'learner@example.test';
 const String _validPassword = 'English1';
 
 void main() {
+  tearDown(AppNotification.removeCurrent);
+
   group('LoginPage', () {
     testWidgets('renders normal Login state without unsupported affordances', (
       tester,
@@ -53,7 +56,7 @@ void main() {
     });
 
     testWidgets(
-      'renders validation and authentication failure states accessibly',
+      'keeps validation inline and shows authentication failure in banner',
       (tester) async {
         final errors = <FlutterErrorDetails>[];
         final previousOnError = FlutterError.onError;
@@ -66,6 +69,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('This field is required.'), findsOneWidget);
           expect(find.text('Password is required.'), findsOneWidget);
+          expect(find.byType(MaterialBanner), findsNothing);
 
           await tester.enterText(
             find.byKey(const Key('loginEmailField')),
@@ -78,6 +82,7 @@ void main() {
           await tester.tap(find.byKey(const Key('loginSubmitButton')));
           await tester.pumpAndSettle();
 
+          expect(find.byType(MaterialBanner), findsOneWidget);
           expect(
             find.text('Login failed. Check your credentials and try again.'),
             findsOneWidget,
@@ -89,7 +94,32 @@ void main() {
             findsOneWidget,
           );
           expect(find.textContaining('Invalid credentials'), findsNothing);
+          expect(find.byKey(const ValueKey<String>('loading')), findsNothing);
+          expect(
+            tester
+                .widget<FilledButton>(
+                  find.byKey(const Key('loginSubmitButton')),
+                )
+                .onPressed,
+            isNotNull,
+          );
+          expect(
+            tester
+                .widget<TextField>(find.byKey(const Key('loginEmailField')))
+                .controller
+                ?.text,
+            _validEmail,
+          );
+          expect(
+            tester
+                .widget<TextField>(find.byKey(const Key('loginPasswordField')))
+                .controller
+                ?.text,
+            'Wrong123',
+          );
           expect(errors, isEmpty);
+          AppNotification.removeCurrent();
+          await tester.pump();
         } finally {
           FlutterError.onError = previousOnError;
           semantics.dispose();
@@ -280,20 +310,50 @@ void main() {
           find.text('Login failed. Check your credentials and try again.'),
           findsOneWidget,
         );
+        expect(find.byType(MaterialBanner), findsOneWidget);
         expect(find.textContaining('Invalid credentials'), findsNothing);
 
         await tester.enterText(
           find.byKey(const Key('loginPasswordField')),
           _validPassword,
         );
-        await tester.pump();
+        await tester.pumpAndSettle();
 
         expect(
           find.text('Login failed. Check your credentials and try again.'),
           findsNothing,
         );
+        expect(find.byType(MaterialBanner), findsNothing);
       },
     );
+
+    testWidgets('rapid duplicate login failures do not stack banners', (
+      tester,
+    ) async {
+      final fixture = await _pumpLoginPage(tester);
+
+      await tester.enterText(
+        find.byKey(const Key('loginEmailField')),
+        _validEmail,
+      );
+      await tester.enterText(
+        find.byKey(const Key('loginPasswordField')),
+        'Wrong123',
+      );
+      await tester.tap(find.byKey(const Key('loginSubmitButton')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('loginSubmitButton')));
+      await tester.pumpAndSettle();
+
+      expect(fixture.remoteDataSource.loginCount, 2);
+      expect(find.byType(MaterialBanner), findsOneWidget);
+      expect(
+        find.text('Login failed. Check your credentials and try again.'),
+        findsOneWidget,
+      );
+      AppNotification.removeCurrent();
+      await tester.pump();
+    });
 
     testWidgets('loading prevents duplicate submit and credential editing', (
       tester,
@@ -380,6 +440,7 @@ void main() {
       expect(fixture.remoteDataSource.loginCount, 1);
       expect(fixture.storage.writeCount, 1);
       expect(fixture.sessionBloc.state, isA<SessionOnboardingRequired>());
+      expect(find.byType(MaterialBanner), findsNothing);
       final state = fixture.sessionBloc.state as SessionOnboardingRequired;
       expect(state.user.email, _validEmail);
       expect(
@@ -537,12 +598,14 @@ Future<_LoginPageFixture> _pumpLoginPage(
   }
   final themeCubit = ThemeCubit(ThemeModeStorage(preferences));
   final loginBloc = LoginBloc(login: LoginUseCase(authRepository));
+  AppNotification.removeCurrent();
 
   await tester.pumpWidget(
     WidgetTestApp(
       sessionBloc: sessionBloc,
       themeCubit: themeCubit,
       localeCubit: localeCubit,
+      scaffoldMessengerKey: AppNotification.scaffoldMessengerKey,
       child: MediaQuery(
         data: MediaQueryData(
           textScaler: textScaler ?? TextScaler.noScaling,

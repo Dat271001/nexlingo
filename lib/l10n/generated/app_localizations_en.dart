@@ -368,6 +368,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'Registration failed. Check your details and try again.';
 
   @override
+  String get notificationErrorLabel => 'Error';
+
+  @override
+  String get notificationSuccessLabel => 'Success';
+
+  @override
+  String get notificationWarningLabel => 'Warning';
+
+  @override
   String get showPassword => 'Show password';
 
   @override
