@@ -191,7 +191,7 @@ Map<String, dynamic> _$GoalSurveyRequestDtoToJson(
 ) => <String, dynamic>{
   'learningPurpose': instance.learningPurpose,
   'focusSkills': instance.focusSkills,
-  'dailyStudyMinutes': instance.dailyStudyMinutes,
+  'dailyStudyMinutes': ?instance.dailyStudyMinutes,
   'preferredEnvironment': instance.preferredEnvironment,
   'previousExperience': instance.previousExperience,
 };

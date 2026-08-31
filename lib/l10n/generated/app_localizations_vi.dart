@@ -223,23 +223,99 @@ class AppLocalizationsVi extends AppLocalizations {
   String get goalLearningPurposeLabel => 'Mục đích học';
 
   @override
-  String get goalFocusSkillsLabel =>
-      'Kỹ năng tập trung, phân tách bằng dấu phẩy';
+  String get goalSurveyLearningPurposeDailyCommunication =>
+      'Giao tiếp hằng ngày';
+
+  @override
+  String get goalSurveyLearningPurposeCareer => 'Công việc & sự nghiệp';
+
+  @override
+  String get goalSurveyLearningPurposeTravel => 'Du lịch';
+
+  @override
+  String get goalSurveyLearningPurposeStudyExam => 'Học tập & thi cử';
+
+  @override
+  String get goalSurveyLearningPurposeSelfImprovement => 'Phát triển bản thân';
+
+  @override
+  String get goalFocusSkillsLabel => 'Kỹ năng tập trung';
+
+  @override
+  String goalFocusSkillsMaxError(int max) {
+    return 'Chọn tối đa $max kỹ năng.';
+  }
+
+  @override
+  String get goalSurveyFocusSkillSpeaking => 'Nói';
+
+  @override
+  String get goalSurveyFocusSkillListening => 'Nghe';
+
+  @override
+  String get goalSurveyFocusSkillPronunciation => 'Phát âm';
+
+  @override
+  String get goalSurveyFocusSkillVocabulary => 'Từ vựng';
+
+  @override
+  String get goalSurveyFocusSkillGrammar => 'Ngữ pháp';
+
+  @override
+  String get goalSurveyFocusSkillReading => 'Đọc';
+
+  @override
+  String get goalSurveyFocusSkillWriting => 'Viết';
 
   @override
   String get goalEnvironmentLabel => 'Môi trường học ưa thích';
 
   @override
+  String get goalSurveyPreferredEnvironmentMobile =>
+      'Học linh hoạt trên điện thoại';
+
+  @override
+  String get goalSurveyPreferredEnvironmentGuided =>
+      'Học theo lộ trình hướng dẫn';
+
+  @override
+  String get goalSurveyPreferredEnvironmentPracticeFirst =>
+      'Học chủ yếu qua luyện tập';
+
+  @override
+  String get goalSurveyPreferredEnvironmentBalanced => 'Kết hợp cân bằng';
+
+  @override
   String get goalExperienceLabel => 'Kinh nghiệm tiếng Anh trước đây';
+
+  @override
+  String get goalSurveyPreviousExperienceBeginner => 'Mới bắt đầu';
+
+  @override
+  String get goalSurveyPreviousExperienceBasic =>
+      'Đã biết một số kiến thức cơ bản';
+
+  @override
+  String get goalSurveyPreviousExperienceIntermediate =>
+      'Đã học và có thể giao tiếp cơ bản';
+
+  @override
+  String get goalSurveyPreviousExperienceReturning =>
+      'Đã từng học nhưng bị gián đoạn';
 
   @override
   String get goalDailyMinutesLabel => 'Số phút học mỗi ngày (tuỳ chọn)';
 
   @override
+  String goalSurveyDailyMinutesOption(int minutes) {
+    return '$minutes phút';
+  }
+
+  @override
   String get onboardingGoalSaved => 'Đã lưu mục tiêu học.';
 
   @override
-  String get goalSurveySubmit => 'Lưu mục tiêu';
+  String get goalSurveySubmit => 'Tiếp tục';
 
   @override
   String get onboardingSettingsTitle => 'Chọn mục tiêu hằng ngày';

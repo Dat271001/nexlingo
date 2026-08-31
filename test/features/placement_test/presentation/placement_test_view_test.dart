@@ -8,6 +8,8 @@ import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
+import 'package:nexlingo/features/goal_survey/domain/entities/goal_survey_submission.dart';
+import 'package:nexlingo/features/goal_survey/domain/repositories/goal_survey_repository.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/placement_test/domain/entities/placement_question.dart';
 import 'package:nexlingo/features/placement_test/domain/entities/placement_result.dart';
@@ -195,6 +197,7 @@ extension on WidgetTester {
             ),
           ),
           onboardingRepository: FakeOnboardingRepository(),
+          goalSurveyRepository: const _StubGoalSurveyRepository(),
           placementTestRepository: _PlacementRepositorySpy(),
           audioPlaybackRepository: const _StubAudioPlaybackRepository(),
           audioRecordingRepository: const _StubAudioRecordingRepository(),
@@ -409,5 +412,14 @@ final class _StubAudioRecordingRepository implements AudioRecordingRepository {
         format: AudioFormat.standard(),
       ),
     );
+  }
+}
+
+final class _StubGoalSurveyRepository implements GoalSurveyRepository {
+  const _StubGoalSurveyRepository();
+
+  @override
+  Future<Result<void>> submitGoalSurvey(GoalSurveySubmission submission) async {
+    return const Result<void>.success(null);
   }
 }

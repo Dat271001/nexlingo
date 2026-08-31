@@ -1,10 +1,11 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/goal_survey/data/goal_survey_repository_impl.dart';
+import 'package:nexlingo/features/goal_survey/domain/entities/goal_survey_submission.dart';
 import 'package:nexlingo/features/onboarding/data/data_sources/onboarding_remote_data_source.dart';
 import 'package:nexlingo/features/onboarding/data/dto/onboarding_dtos.dart';
-import 'package:nexlingo/features/onboarding/domain/entities/onboarding_submissions.dart';
 
 void main() {
   group('GoalSurveyRepositoryImpl', () {
@@ -59,6 +60,96 @@ void main() {
         'previousExperience': 'beginner',
       });
     });
+
+    test('submitGoalSurvey sends only OpenAPI-supported fields', () async {
+      final remote = _FakeGoalSurveyRemoteDataSource();
+      final repository = GoalSurveyRepositoryImpl(remoteDataSource: remote);
+
+      await repository.submitGoalSurvey(
+        const GoalSurveySubmission(
+          learningPurpose: 'daily_communication',
+          focusSkills: <String>[
+            'speaking',
+            'listening',
+            'pronunciation',
+            'vocabulary',
+            'grammar',
+          ],
+          dailyStudyMinutes: 60,
+          preferredEnvironment: 'practice_first',
+          previousExperience: 'returning',
+        ),
+      );
+
+      final request = remote.lastGoalSurveyRequest;
+      expect(request, isNotNull);
+      expect(request!.toJson().keys.toSet(), <String>{
+        'learningPurpose',
+        'focusSkills',
+        'dailyStudyMinutes',
+        'preferredEnvironment',
+        'previousExperience',
+      });
+      expect(request.toJson(), <String, Object?>{
+        'learningPurpose': 'daily_communication',
+        'focusSkills': <String>[
+          'speaking',
+          'listening',
+          'pronunciation',
+          'vocabulary',
+          'grammar',
+        ],
+        'dailyStudyMinutes': 60,
+        'preferredEnvironment': 'practice_first',
+        'previousExperience': 'returning',
+      });
+    });
+
+    test(
+      'dailyStudyMinutes null is omitted and never serialized as an empty string',
+      () {
+        const request = GoalSurveyRequestDto(
+          learningPurpose: 'travel',
+          focusSkills: <String>['reading'],
+          preferredEnvironment: 'balanced',
+          previousExperience: 'intermediate',
+        );
+
+        final json = request.toJson();
+
+        expect(json.containsKey('dailyStudyMinutes'), false);
+        expect(json.values, isNot(contains('')));
+      },
+    );
+
+    test(
+      'submitGoalSurvey rejects focusSkills above verified OpenAPI max of 5 before remote call',
+      () async {
+        final remote = _FakeGoalSurveyRemoteDataSource();
+        final repository = GoalSurveyRepositoryImpl(remoteDataSource: remote);
+
+        final result = await repository.submitGoalSurvey(
+          const GoalSurveySubmission(
+            learningPurpose: 'daily_communication',
+            focusSkills: <String>[
+              'speaking',
+              'listening',
+              'pronunciation',
+              'vocabulary',
+              'grammar',
+              'reading',
+            ],
+            dailyStudyMinutes: null,
+            preferredEnvironment: 'guided',
+            previousExperience: 'basic',
+          ),
+        );
+
+        expect(result, isA<Failure<void>>());
+        expect(result.failureOrNull?.code, AppErrorCode.validation);
+        expect(remote.submitGoalSurveyCalls, 0);
+      },
+    );
   });
 }
 

@@ -26,6 +26,8 @@ import 'package:nexlingo/features/authentication/domain/use_cases/register_use_c
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
+import 'package:nexlingo/features/goal_survey/data/goal_survey_repository_impl.dart';
+import 'package:nexlingo/features/goal_survey/domain/repositories/goal_survey_repository.dart';
 import 'package:nexlingo/features/onboarding/data/data_sources/onboarding_remote_data_source.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
 import 'package:nexlingo/features/placement_test/data/placement_test_repository_impl.dart';
@@ -61,6 +63,10 @@ Future<void> bootstrap(AppConfig config) async {
       final repository = getIt<AuthenticationRepository>();
       final onboardingRemoteDataSource = getIt<OnboardingRemoteDataSource>();
       final onboardingRepository = getIt<OnboardingRepository>();
+      final GoalSurveyRepository goalSurveyRepository =
+          GoalSurveyRepositoryImpl(
+            remoteDataSource: onboardingRemoteDataSource,
+          );
       final PlacementTestRepository placementTestRepository =
           PlacementTestRepositoryImpl(
             remoteDataSource: onboardingRemoteDataSource,
@@ -99,6 +105,7 @@ Future<void> bootstrap(AppConfig config) async {
         logoutUseCase: logout,
         restoreSessionUseCase: restoreSession,
         onboardingRepository: onboardingRepository,
+        goalSurveyRepository: goalSurveyRepository,
         placementTestRepository: placementTestRepository,
         audioPlaybackRepository: audioPlaybackRepository,
         audioRecordingRepository: audioRecordingRepository,

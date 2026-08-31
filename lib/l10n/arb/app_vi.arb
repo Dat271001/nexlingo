@@ -68,12 +68,48 @@
   "onboardingGoalTitle": "Cho bi\u1ebft m\u1ee5c ti\u00eau c\u1ee7a b\u1ea1n",
   "onboardingGoalDescription": "Nh\u1eefng c\u00e2u tr\u1ea3 l\u1eddi n\u00e0y gi\u00fap m\u00e1y ch\u1ee7 chu\u1ea9n b\u1ecb l\u1ed9 tr\u00ecnh h\u1ecdc.",
   "goalLearningPurposeLabel": "M\u1ee5c \u0111\u00edch h\u1ecdc",
-  "goalFocusSkillsLabel": "K\u1ef9 n\u0103ng t\u1eadp trung, ph\u00e2n t\u00e1ch b\u1eb1ng d\u1ea5u ph\u1ea9y",
+  "goalSurveyLearningPurposeDailyCommunication": "Giao tiếp hằng ngày",
+  "goalSurveyLearningPurposeCareer": "Công việc & sự nghiệp",
+  "goalSurveyLearningPurposeTravel": "Du lịch",
+  "goalSurveyLearningPurposeStudyExam": "Học tập & thi cử",
+  "goalSurveyLearningPurposeSelfImprovement": "Phát triển bản thân",
+  "goalFocusSkillsLabel": "Kỹ năng tập trung",
+  "goalFocusSkillsMaxError": "Chọn tối đa {max} kỹ năng.",
+  "@goalFocusSkillsMaxError": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "goalSurveyFocusSkillSpeaking": "Nói",
+  "goalSurveyFocusSkillListening": "Nghe",
+  "goalSurveyFocusSkillPronunciation": "Phát âm",
+  "goalSurveyFocusSkillVocabulary": "Từ vựng",
+  "goalSurveyFocusSkillGrammar": "Ngữ pháp",
+  "goalSurveyFocusSkillReading": "Đọc",
+  "goalSurveyFocusSkillWriting": "Viết",
   "goalEnvironmentLabel": "M\u00f4i tr\u01b0\u1eddng h\u1ecdc \u01b0a th\u00edch",
+  "goalSurveyPreferredEnvironmentMobile": "Học linh hoạt trên điện thoại",
+  "goalSurveyPreferredEnvironmentGuided": "Học theo lộ trình hướng dẫn",
+  "goalSurveyPreferredEnvironmentPracticeFirst": "Học chủ yếu qua luyện tập",
+  "goalSurveyPreferredEnvironmentBalanced": "Kết hợp cân bằng",
   "goalExperienceLabel": "Kinh nghi\u1ec7m ti\u1ebfng Anh tr\u01b0\u1edbc \u0111\u00e2y",
+  "goalSurveyPreviousExperienceBeginner": "Mới bắt đầu",
+  "goalSurveyPreviousExperienceBasic": "Đã biết một số kiến thức cơ bản",
+  "goalSurveyPreviousExperienceIntermediate": "Đã học và có thể giao tiếp cơ bản",
+  "goalSurveyPreviousExperienceReturning": "Đã từng học nhưng bị gián đoạn",
   "goalDailyMinutesLabel": "S\u1ed1 ph\u00fat h\u1ecdc m\u1ed7i ng\u00e0y (tu\u1ef3 ch\u1ecdn)",
+  "goalSurveyDailyMinutesOption": "{minutes} phút",
+  "@goalSurveyDailyMinutesOption": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "onboardingGoalSaved": "\u0110\u00e3 l\u01b0u m\u1ee5c ti\u00eau h\u1ecdc.",
-  "goalSurveySubmit": "L\u01b0u m\u1ee5c ti\u00eau",
+  "goalSurveySubmit": "Tiếp tục",
   "onboardingSettingsTitle": "Ch\u1ecdn m\u1ee5c ti\u00eau h\u1eb1ng ng\u00e0y",
   "onboardingSettingsDescription": "Ch\u1ecdn m\u1ed9t m\u1ee5c ti\u00eau XP h\u1eb1ng ng\u00e0y \u0111\u01b0\u1ee3c m\u00e1y ch\u1ee7 h\u1ed7 tr\u1ee3.",
   "settingsDailyGoalLabel": "M\u1ee5c ti\u00eau XP h\u1eb1ng ng\u00e0y",

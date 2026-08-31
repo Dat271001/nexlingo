@@ -224,22 +224,94 @@ class AppLocalizationsEn extends AppLocalizations {
   String get goalLearningPurposeLabel => 'Learning purpose';
 
   @override
-  String get goalFocusSkillsLabel => 'Focus skills, separated by commas';
+  String get goalSurveyLearningPurposeDailyCommunication =>
+      'Daily communication';
+
+  @override
+  String get goalSurveyLearningPurposeCareer => 'Work & career';
+
+  @override
+  String get goalSurveyLearningPurposeTravel => 'Travel';
+
+  @override
+  String get goalSurveyLearningPurposeStudyExam => 'Study & exams';
+
+  @override
+  String get goalSurveyLearningPurposeSelfImprovement => 'Self-improvement';
+
+  @override
+  String get goalFocusSkillsLabel => 'Focus skills';
+
+  @override
+  String goalFocusSkillsMaxError(int max) {
+    return 'Choose up to $max focus skills.';
+  }
+
+  @override
+  String get goalSurveyFocusSkillSpeaking => 'Speaking';
+
+  @override
+  String get goalSurveyFocusSkillListening => 'Listening';
+
+  @override
+  String get goalSurveyFocusSkillPronunciation => 'Pronunciation';
+
+  @override
+  String get goalSurveyFocusSkillVocabulary => 'Vocabulary';
+
+  @override
+  String get goalSurveyFocusSkillGrammar => 'Grammar';
+
+  @override
+  String get goalSurveyFocusSkillReading => 'Reading';
+
+  @override
+  String get goalSurveyFocusSkillWriting => 'Writing';
 
   @override
   String get goalEnvironmentLabel => 'Preferred study environment';
 
   @override
+  String get goalSurveyPreferredEnvironmentMobile => 'Mobile & flexible';
+
+  @override
+  String get goalSurveyPreferredEnvironmentGuided => 'Guided learning';
+
+  @override
+  String get goalSurveyPreferredEnvironmentPracticeFirst => 'Practice-first';
+
+  @override
+  String get goalSurveyPreferredEnvironmentBalanced => 'Balanced';
+
+  @override
   String get goalExperienceLabel => 'Previous English experience';
+
+  @override
+  String get goalSurveyPreviousExperienceBeginner => 'Just starting';
+
+  @override
+  String get goalSurveyPreviousExperienceBasic => 'Know the basics';
+
+  @override
+  String get goalSurveyPreviousExperienceIntermediate =>
+      'Some practical experience';
+
+  @override
+  String get goalSurveyPreviousExperienceReturning => 'Returning learner';
 
   @override
   String get goalDailyMinutesLabel => 'Daily study minutes (optional)';
 
   @override
+  String goalSurveyDailyMinutesOption(int minutes) {
+    return '$minutes minutes';
+  }
+
+  @override
   String get onboardingGoalSaved => 'Goal preferences saved.';
 
   @override
-  String get goalSurveySubmit => 'Save goal';
+  String get goalSurveySubmit => 'Continue';
 
   @override
   String get onboardingSettingsTitle => 'Choose a daily goal';

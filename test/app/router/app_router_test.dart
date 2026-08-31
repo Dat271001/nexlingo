@@ -37,6 +37,8 @@ import 'package:nexlingo/features/authentication/domain/use_cases/restore_sessio
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
+import 'package:nexlingo/features/goal_survey/domain/entities/goal_survey_submission.dart';
+import 'package:nexlingo/features/goal_survey/domain/repositories/goal_survey_repository.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
@@ -310,6 +312,7 @@ void main() {
       logoutUseCase: LogoutUseCase(repository),
       restoreSessionUseCase: RestoreSessionUseCase(repository),
       onboardingRepository: onboardingRepository,
+      goalSurveyRepository: const _StubGoalSurveyRepository(),
       placementTestRepository: FakePlacementTestRepository(),
       audioPlaybackRepository: const _StubAudioPlaybackRepository(),
       audioRecordingRepository: const _StubAudioRecordingRepository(),
@@ -982,6 +985,7 @@ Future<AppDependencies> _createDependencies({
     logoutUseCase: LogoutUseCase(authRepository),
     restoreSessionUseCase: RestoreSessionUseCase(authRepository),
     onboardingRepository: resolvedOnboardingRepository,
+    goalSurveyRepository: const _StubGoalSurveyRepository(),
     placementTestRepository: FakePlacementTestRepository(),
     audioPlaybackRepository: const _StubAudioPlaybackRepository(),
     audioRecordingRepository: const _StubAudioRecordingRepository(),
@@ -1048,6 +1052,15 @@ final class _StubAudioRecordingRepository implements AudioRecordingRepository {
         format: AudioFormat.standard(),
       ),
     );
+  }
+}
+
+final class _StubGoalSurveyRepository implements GoalSurveyRepository {
+  const _StubGoalSurveyRepository();
+
+  @override
+  Future<Result<void>> submitGoalSurvey(GoalSurveySubmission submission) async {
+    return const Result<void>.success(null);
   }
 }
 

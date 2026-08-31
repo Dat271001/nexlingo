@@ -4,6 +4,8 @@ import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_color_scheme.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/features/goal_survey/domain/repositories/goal_survey_repository.dart';
+import 'package:nexlingo/features/goal_survey/presentation/goal_survey_view.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_destination.dart'
     as legacy;
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
@@ -21,6 +23,7 @@ final class AccountSetupPage extends StatelessWidget {
   const AccountSetupPage({
     required this.destination,
     required this.onboardingRepository,
+    required this.goalSurveyRepository,
     required this.placementTestRepository,
     required this.audioPlaybackRepository,
     required this.audioRecordingRepository,
@@ -32,6 +35,7 @@ final class AccountSetupPage extends StatelessWidget {
 
   final AccountSetupDestination destination;
   final OnboardingRepository onboardingRepository;
+  final GoalSurveyRepository goalSurveyRepository;
   final PlacementTestRepository placementTestRepository;
   final AudioPlaybackRepository audioPlaybackRepository;
   final AudioRecordingRepository audioRecordingRepository;
@@ -73,7 +77,12 @@ final class AccountSetupPage extends StatelessWidget {
           allowSkip: false,
         ),
       ),
-      AccountSetupDestinationKind.goalSurvey ||
+      AccountSetupDestinationKind.goalSurvey => _SetupScaffold(
+        child: GoalSurveyView(
+          repository: goalSurveyRepository,
+          onSetupStatusRefreshRequested: onRetry,
+        ),
+      ),
       AccountSetupDestinationKind.settings => OnboardingPage(
         destination: _legacyOnboardingDestination(destination),
         onboardingRepository: onboardingRepository,

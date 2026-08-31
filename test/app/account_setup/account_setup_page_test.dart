@@ -16,6 +16,8 @@ import 'package:nexlingo/features/authentication/domain/entities/auth_session.da
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
+import 'package:nexlingo/features/goal_survey/domain/entities/goal_survey_submission.dart';
+import 'package:nexlingo/features/goal_survey/domain/repositories/goal_survey_repository.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
@@ -112,6 +114,31 @@ void main() {
       expect(repository.completeCallCount, 0);
     },
   );
+
+  testWidgets(
+    'goal survey destination renders feature-owned GoalSurveyView instead of legacy text fields',
+    (tester) async {
+      final repository = FakeOnboardingRepository();
+
+      await tester.pumpAccountSetup(
+        repository,
+        destination: AccountSetupDestination(
+          kind: AccountSetupDestinationKind.goalSurvey,
+          status: _status(
+            placementTestCompleted: true,
+            goalSurveyCompleted: false,
+            settingsCompleted: false,
+            onboardingCompleted: false,
+            nextStep: 'GOAL_SURVEY',
+          ),
+        ),
+      );
+
+      expect(find.byKey(const Key('goalSurveyView')), findsOneWidget);
+      expect(find.byKey(const Key('goalLearningPurposeField')), findsNothing);
+      expect(find.byKey(const Key('goalFocusSkillsField')), findsNothing);
+    },
+  );
 }
 
 extension on WidgetTester {
@@ -161,6 +188,7 @@ extension on WidgetTester {
           home: AccountSetupPage(
             destination: destination,
             onboardingRepository: repository,
+            goalSurveyRepository: const _StubGoalSurveyRepository(),
             placementTestRepository: FakePlacementTestRepository(),
             audioPlaybackRepository: const _StubAudioPlaybackRepository(),
             audioRecordingRepository: const _StubAudioRecordingRepository(),
@@ -290,5 +318,14 @@ final class _StubAudioRecordingRepository implements AudioRecordingRepository {
         format: AudioFormat.standard(),
       ),
     );
+  }
+}
+
+final class _StubGoalSurveyRepository implements GoalSurveyRepository {
+  const _StubGoalSurveyRepository();
+
+  @override
+  Future<Result<void>> submitGoalSurvey(GoalSurveySubmission submission) async {
+    return const Result<void>.success(null);
   }
 }
