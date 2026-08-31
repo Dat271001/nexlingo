@@ -28,10 +28,4 @@ abstract interface class OnboardingRepository {
   Future<Result<void>> saveSettings(OnboardingSettingsSubmission submission);
 
   Future<Result<void>> completeOnboarding();
-
-  Future<bool> isOnboardingCompleted();
-
-  Future<void> setOnboardingCompleted();
-
-  Future<void> resetOnboardingCompleted();
 }

@@ -309,19 +309,9 @@ final class _ResolverRepository implements OnboardingRepository {
       throw UnimplementedError();
 
   @override
-  Future<bool> isOnboardingCompleted() async =>
-      _status?.onboardingCompleted ?? false;
-
-  @override
-  Future<void> resetOnboardingCompleted() async {}
-
-  @override
   Future<Result<void>> saveSettings(
     OnboardingSettingsSubmission submission,
   ) async => const Result<void>.success(null);
-
-  @override
-  Future<void> setOnboardingCompleted() async {}
 
   @override
   Future<Result<void>> submitGoalSurvey(

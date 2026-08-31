@@ -23,10 +23,19 @@ Business decisions future agents must not invent. Unknown behavior must be recor
 Evidence: `lib/app/router/app_router.dart`, `lib/features/authentication/`, `lib/features/onboarding/`, `README.md`, `test/app/router/app_router_test.dart`, session/auth tests.
 
 Flow:
-App launch -> bootstrap resolving -> local App Intro when `hasSeenAppIntro` is missing/false -> explicit intro completion -> auth session restoration -> Login when unauthenticated or refresh fails -> backend onboarding status resolution when authenticated -> placement intro, goal survey, settings, recoverable onboarding-status failure, or authenticated shell.
+App launch -> bootstrap resolving -> local App Onboarding Welcome when `hasSeenAppIntro` is missing/false -> explicit Start persists the intro flag -> three intro slides -> Skip or finish -> auth session restoration -> Login when unauthenticated or refresh fails -> backend account setup resolution when authenticated -> supported setup destination, recoverable unsupported state, or authenticated shell.
 
 Placement entry:
 Authenticated incomplete placement -> resolved backend onboarding destination -> placement intro -> explicit Start -> backend placement start -> question flow. The page does not start placement merely by being opened.
+
+Placement limitations:
+Placement Start/Skip are not shown for ambiguous `placementTestCompleted == false` plus `nextStep == PLACEMENT_TEST` without trustworthy not-started evidence. Placement Skip success re-resolves backend account setup status and does not render Placement Result. Placement resume remains blocked until a verified resume-safe contract exists.
+
+Goal Survey flow:
+Authenticated account setup -> backend resolves Goal Survey destination -> feature-owned Goal Survey renders the product-approved local mobile catalog -> user selects supported predefined options -> local validation -> `GoalSurveyRepository.submitGoalSurvey` with backend-supported fields only -> success requests backend account setup status re-resolution. Goal Survey success does not locally guess Settings, Congratulations, or Home.
+
+Goal Survey limitations:
+Goal Survey Other/custom free text remains blocked because the verified backend request contract has no custom/free-text field. The mobile option catalog is product-approved in the setup-flow cycle, not recovered legacy evidence.
 
 Register flow:
 Unauthenticated Register -> local validation -> `RegisterBloc` / `RegisterUseCase` submission -> Register success -> localized feedback -> Login. Register success does not authenticate the session and does not navigate to OTP.
@@ -37,7 +46,7 @@ Stored token state -> `/me` session restoration -> authenticated shell when vali
 Change Password flow:
 Authenticated Settings -> Change Password -> local validation -> backend submission -> success returns to Settings with localized feedback. The authenticated session remains active.
 
-Applicable alternatives: session restoring, onboarding status loading/failure, placement question loading/failure, unanswered placement question, placement submission in progress/failure, goal/settings validation or backend failure, onboarding completion in progress, session expired, unknown route, local Login validation failure, Login loading/submission, Login authentication failure, stale Login authentication failure cleared by credential edit, Register local validation failure, Register backend failure, Change Password local validation failure, Change Password authentication failure, logout remote failure with mandatory local cleanup, App Intro already seen, existing valid secure session with App Intro not yet seen, refresh success without Login flash, refresh failure with secure cleanup, recoverable unsupported/ambiguous onboarding status with preserved and displayed raw backend evidence and Retry, placement start failure, placement submit failure with current question preserved, logout from placement intro preserving App Intro state.
+Applicable alternatives: session restoring, onboarding status loading/failure, placement question loading/failure, unanswered placement question, placement submission in progress/failure, Goal Survey local validation failure, Goal Survey backend failure with selected options preserved, goal/settings validation or backend failure, onboarding completion in progress, session expired, unknown route, local Login validation failure, Login loading/submission, Login authentication failure, stale Login authentication failure cleared by credential edit, Register local validation failure, Register backend failure, Change Password local validation failure, Change Password authentication failure, logout remote failure with mandatory local cleanup, App Onboarding already seen, existing valid secure session with App Onboarding not yet seen, refresh success without Login flash, refresh failure with secure cleanup, backend-complete status without account cache showing Congratulations, backend-confirmed complete status plus local completion acknowledgement using the Home fast path with safe revalidation, recoverable unsupported/ambiguous onboarding status with preserved and displayed raw backend evidence and Retry, ambiguous placement state with no Start/Skip, placement start failure, placement skip success followed by backend-derived status re-resolution, placement submit failure with current question preserved, blocked Goal Survey Other/custom free text, logout from placement intro preserving App Onboarding state.
 
 ### Shell / Main Navigation
 

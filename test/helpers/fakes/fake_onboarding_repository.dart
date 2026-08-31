@@ -75,26 +75,10 @@ final class FakeOnboardingRepository implements OnboardingRepository {
   }
 
   @override
-  Future<bool> isOnboardingCompleted() async {
-    return _completed;
-  }
-
-  @override
-  Future<void> resetOnboardingCompleted() async {
-    _completed = false;
-  }
-
-  @override
   Future<Result<void>> saveSettings(
     OnboardingSettingsSubmission submission,
   ) async {
     return const Result<void>.success(null);
-  }
-
-  @override
-  Future<void> setOnboardingCompleted() async {
-    completeCallCount += 1;
-    _completed = true;
   }
 
   @override

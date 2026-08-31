@@ -696,23 +696,12 @@ final class _OnboardingPageRepository implements OnboardingRepository {
   }
 
   @override
-  Future<bool> isOnboardingCompleted() async => _status.onboardingCompleted;
-
-  @override
-  Future<void> resetOnboardingCompleted() async {}
-
-  @override
   Future<Result<void>> saveSettings(
     OnboardingSettingsSubmission submission,
   ) async {
     settingsCalls++;
     lastDailyGoalXp = submission.dailyGoalXp;
     return const Result<void>.success(null);
-  }
-
-  @override
-  Future<void> setOnboardingCompleted() async {
-    await completeOnboarding();
   }
 
   @override

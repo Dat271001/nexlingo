@@ -59,12 +59,6 @@ final class OnboardingRepositoryImpl implements OnboardingRepository {
   }
 
   @override
-  Future<bool> isOnboardingCompleted() async {
-    final result = await getStatus();
-    return result.dataOrNull?.onboardingCompleted ?? false;
-  }
-
-  @override
   Future<Result<void>> saveSettings(OnboardingSettingsSubmission submission) {
     return _mapOnboardingCall(
       () => _remoteDataSource.saveSettings(
@@ -74,19 +68,6 @@ final class OnboardingRepositoryImpl implements OnboardingRepository {
         ),
       ),
     );
-  }
-
-  @override
-  Future<void> resetOnboardingCompleted() {
-    return Future<void>.value();
-  }
-
-  @override
-  Future<void> setOnboardingCompleted() async {
-    final result = await completeOnboarding();
-    if (result case Failure<void>(:final failure)) {
-      throw failure;
-    }
   }
 
   @override
