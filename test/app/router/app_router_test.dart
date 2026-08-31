@@ -176,6 +176,57 @@ void main() {
   );
 
   testWidgets(
+    'placement-required GOAL_SURVEY status routes to placement intro',
+    (tester) async {
+      final storage = FakeTokenStorage()
+        ..tokenPair = const TokenPair(
+          accessToken: 'access-token',
+          refreshToken: 'refresh-token',
+        );
+      final onboardingRepository = FakeOnboardingRepository(
+        status: _status(
+          placementTestCompleted: false,
+          goalSurveyCompleted: false,
+          settingsCompleted: false,
+          onboardingCompleted: false,
+          nextStep: 'GOAL_SURVEY',
+        ),
+      );
+      final dependencies = await _createDependencies(
+        hasSeenAppIntro: true,
+        tokenStorage: storage,
+        onboardingRepository: onboardingRepository,
+        accountSetupAcknowledged: false,
+      );
+      addTearDown(() => _closeDependencies(dependencies));
+      final router = createAppRouter(dependencies);
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        _RouterTestApp(router: router, dependencies: dependencies),
+      );
+      dependencies.sessionBloc.add(const SessionRestorationRequested());
+      await tester.pumpAndSettle();
+
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        AppRoutes.onboarding,
+      );
+      expect(find.byKey(const Key('placementIntroCard')), findsOneWidget);
+      expect(
+        find.byKey(const Key('placementStartSurveyButton')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('onboardingStatusRetryButton')),
+        findsNothing,
+      );
+      expect(find.byKey(const Key('placementQuestionPrompt')), findsNothing);
+      expect(onboardingRepository.statusCallCount, 1);
+    },
+  );
+
+  testWidgets(
     'completion pending setup waits for acknowledgement before Home',
     (tester) async {
       final storage = FakeTokenStorage()

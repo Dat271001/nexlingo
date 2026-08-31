@@ -28,6 +28,9 @@ App launch -> bootstrap resolving -> local App Onboarding Welcome when `hasSeenA
 Placement entry:
 Authenticated incomplete placement -> resolved backend onboarding destination -> placement intro -> explicit Start -> backend placement start -> question flow. The page does not start placement merely by being opened.
 
+Verified backend status semantics:
+`placementTestCompleted == false`, `goalSurveyCompleted == false`, and `nextStep == GOAL_SURVEY` resolves to Placement Intro because the backend is indicating Goal Survey as the next step after Placement Test completion, not the current screen before placement.
+
 Placement limitations:
 Placement Start/Skip are not shown for ambiguous `placementTestCompleted == false` plus `nextStep == PLACEMENT_TEST` without trustworthy not-started evidence. Placement Skip success re-resolves backend account setup status and does not render Placement Result. Placement resume remains blocked until a verified resume-safe contract exists.
 

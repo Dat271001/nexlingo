@@ -127,6 +127,30 @@ void main() {
       },
     );
 
+    test(
+      'placement incomplete with GOAL_SURVEY next step resolves to placement intro',
+      () async {
+        final (:resolver, :repository, cache: _) = await _fixture(
+          status: _status(
+            placement: false,
+            goal: false,
+            settings: false,
+            complete: false,
+            nextStep: 'GOAL_SURVEY',
+          ),
+        );
+
+        final result = await resolver.resolve(DemoAuthenticatedUsers.learner);
+        final destination = result.dataOrNull;
+
+        expect(destination?.kind, AccountSetupDestinationKind.placementIntro);
+        expect(destination?.status?.nextStep.rawValue, 'GOAL_SURVEY');
+        expect(destination?.status?.placementTestCompleted, false);
+        expect(destination?.status?.goalSurveyCompleted, false);
+        expect(repository.startPlacementCallCount, 0);
+      },
+    );
+
     test('goal survey backend state resolves to goal survey', () async {
       final (:resolver, repository: _, cache: _) = await _fixture(
         status: _status(
