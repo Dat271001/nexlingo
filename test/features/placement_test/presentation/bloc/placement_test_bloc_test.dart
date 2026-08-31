@@ -874,6 +874,78 @@ void main() {
         ]);
       },
     );
+
+    test(
+      'uses zero word index when backend pronunciation prompt omits it',
+      () async {
+        final repository = _FakePlacementRepository(
+          startQuestion: _question(
+            type: PlacementQuestionType.pronunciation,
+            rawType: 'PRONUNCIATION',
+            content: const PlacementQuestionContent(
+              prompt: 'Say the word clearly.',
+              passage: null,
+              audioUrl: null,
+              word: 'ubiquitous',
+              ipaTranscription: null,
+              instruction: 'Say the word clearly.',
+              audioGuideUrl: null,
+              explanation: null,
+              raw: <String, dynamic>{'word': 'ubiquitous'},
+            ),
+            answers: const <PlacementAnswer>[],
+          ),
+          submitQuestion: _question(id: 2, index: 2),
+        );
+        final recordingRepository = _FakeRecordingRepository();
+        final bloc = _bloc(repository, recordingRepository: recordingRepository)
+          ..add(const PlacementTestStarted());
+        addTearDown(bloc.close);
+        await expectLater(
+          bloc.stream,
+          emitsThrough(_hasStatus(PlacementTestStatus.question)),
+        );
+
+        bloc.add(const PlacementRecordingStarted());
+        await expectLater(
+          bloc.stream,
+          emitsThrough(
+            isA<PlacementTestState>().having(
+              (state) => state.isRecording,
+              'recording',
+              true,
+            ),
+          ),
+        );
+        bloc.add(const PlacementRecordingStopped());
+        await expectLater(
+          bloc.stream,
+          emitsThrough(
+            isA<PlacementTestState>().having(
+              (state) => state.recordedAudio,
+              'recorded audio',
+              isNotNull,
+            ),
+          ),
+        );
+
+        bloc.add(const PlacementAnswerSubmitted());
+        await expectLater(
+          bloc.stream,
+          emitsThrough(
+            isA<PlacementTestState>().having(
+              (state) => state.question?.id,
+              'next question id',
+              2,
+            ),
+          ),
+        );
+
+        expect(repository.pronunciationSubmitCalls, 1);
+        expect(repository.lastPronunciationSubmission?.word, 'ubiquitous');
+        expect(repository.lastPronunciationSubmission?.wordIndex, 0);
+      },
+    );
   });
 }
 

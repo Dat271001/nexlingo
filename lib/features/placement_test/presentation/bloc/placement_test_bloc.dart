@@ -395,8 +395,8 @@ final class PlacementTestBloc
       return;
     }
     final word = question.content.word?.trim();
-    final wordIndex = question.content.wordIndex;
-    if (word == null || word.isEmpty || wordIndex == null) {
+    final wordIndex = question.content.wordIndex ?? 0;
+    if (word == null || word.isEmpty) {
       emit(
         state.copyWith(
           failure: const AppFailure(
