@@ -69,7 +69,7 @@ void main() {
       expect(user.email, 'learner@example.test');
       expect(
         fixture.authenticatedAdapter.requests.map((request) => request.path),
-        <String>['/api/v1/auth/me', '/api/v1/auth/change-password'],
+        <String>['/api/v1/users/me', '/api/v1/auth/change-password'],
       );
       expect(fixture.publicAdapter.requests, isEmpty);
     });

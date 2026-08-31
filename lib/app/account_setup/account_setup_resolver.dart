@@ -131,8 +131,7 @@ final class AccountSetupResolver {
     if (status.goalSurveyCompleted && !status.placementTestCompleted) {
       return true;
     }
-    if (status.settingsCompleted &&
-        (!status.placementTestCompleted || !status.goalSurveyCompleted)) {
+    if (status.settingsCompleted && !status.placementTestCompleted) {
       return true;
     }
     if (status.onboardingCompleted) {

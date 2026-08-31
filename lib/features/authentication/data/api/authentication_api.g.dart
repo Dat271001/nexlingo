@@ -155,7 +155,7 @@ class _AuthenticationApi implements AuthenticationApi {
       Options(method: 'GET', headers: _headers, extra: _extra)
           .compose(
             _dio.options,
-            '/api/v1/auth/me',
+            '/api/v1/users/me',
             queryParameters: queryParameters,
             data: _data,
           )
