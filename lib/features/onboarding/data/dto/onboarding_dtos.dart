@@ -166,7 +166,7 @@ final class PronunciationScoreResultDto {
   Map<String, dynamic> toJson() => _$PronunciationScoreResultDtoToJson(this);
 }
 
-@JsonSerializable()
+@JsonSerializable(includeIfNull: false)
 final class GoalSurveyRequestDto {
   const GoalSurveyRequestDto({
     required this.learningPurpose,

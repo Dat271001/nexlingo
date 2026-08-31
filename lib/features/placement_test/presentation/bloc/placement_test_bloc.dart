@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
-import 'package:nexlingo/features/onboarding/domain/entities/placement_question.dart';
-import 'package:nexlingo/features/onboarding/domain/entities/placement_result.dart';
-import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
+import 'package:nexlingo/features/placement_test/domain/entities/placement_question.dart';
+import 'package:nexlingo/features/placement_test/domain/entities/placement_result.dart';
+import 'package:nexlingo/features/placement_test/domain/repositories/placement_test_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 
@@ -15,6 +15,10 @@ sealed class PlacementTestEvent {
 
 final class PlacementTestStarted extends PlacementTestEvent {
   const PlacementTestStarted();
+}
+
+final class PlacementTestSkipped extends PlacementTestEvent {
+  const PlacementTestSkipped();
 }
 
 final class PlacementAnswerChanged extends PlacementTestEvent {
@@ -55,10 +59,11 @@ enum PlacementTestStatus {
   question,
   submitting,
   result,
+  skipSucceeded,
   failure,
 }
 
-enum PlacementTestAction { start, submit, complete }
+enum PlacementTestAction { start, skip, submit, complete, result }
 
 final class PlacementTestState {
   const PlacementTestState({
@@ -96,6 +101,7 @@ final class PlacementTestState {
     PlacementTestStatus? status,
     PlacementQuestion? question,
     PlacementResult? result,
+    bool clearResult = false,
     String? selectedAnswer,
     bool clearSelectedAnswer = false,
     AppFailure? failure,
@@ -111,7 +117,7 @@ final class PlacementTestState {
     return PlacementTestState(
       status: status ?? this.status,
       question: question ?? this.question,
-      result: result ?? this.result,
+      result: clearResult ? null : result ?? this.result,
       selectedAnswer: clearSelectedAnswer
           ? null
           : selectedAnswer ?? this.selectedAnswer,
@@ -133,12 +139,13 @@ final class PlacementTestState {
 final class PlacementTestBloc
     extends Bloc<PlacementTestEvent, PlacementTestState> {
   PlacementTestBloc({
-    required OnboardingRepository repository,
+    required PlacementTestRepository repository,
     required AudioRecordingRepository recordingRepository,
   }) : _repository = repository,
        _recordingRepository = recordingRepository,
        super(const PlacementTestState.initial()) {
     on<PlacementTestStarted>(_onStarted);
+    on<PlacementTestSkipped>(_onSkipped);
     on<PlacementAnswerChanged>(_onAnswerChanged);
     on<PlacementAnswerSubmitted>(_onSubmitted);
     on<PlacementRecordingStarted>(_onRecordingStarted);
@@ -148,7 +155,7 @@ final class PlacementTestBloc
     on<PlacementTestRetried>(_onRetried);
   }
 
-  final OnboardingRepository _repository;
+  final PlacementTestRepository _repository;
   final AudioRecordingRepository _recordingRepository;
   StreamSubscription<Duration>? _recordingDurationSubscription;
   DateTime? _questionShownAt;
@@ -174,6 +181,42 @@ final class PlacementTestBloc
           status: PlacementTestStatus.failure,
           failure: failure,
           failedAction: PlacementTestAction.start,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onSkipped(
+    PlacementTestSkipped event,
+    Emitter<PlacementTestState> emit,
+  ) async {
+    if (state.isBusy) return;
+    emit(
+      state.copyWith(
+        status: PlacementTestStatus.loading,
+        clearFailure: true,
+        clearFailedAction: true,
+        answerRequiredVisible: false,
+      ),
+    );
+    final result = await _repository.skipPlacementTest();
+    result.fold(
+      onSuccess: (_) => emit(
+        state.copyWith(
+          status: PlacementTestStatus.skipSucceeded,
+          clearResult: true,
+          clearFailure: true,
+          clearFailedAction: true,
+          clearSelectedAnswer: true,
+          clearRecordedAudio: true,
+          answerRequiredVisible: false,
+        ),
+      ),
+      onFailure: (failure) => emit(
+        state.copyWith(
+          status: PlacementTestStatus.failure,
+          failure: failure,
+          failedAction: PlacementTestAction.skip,
         ),
       ),
     );
@@ -408,6 +451,9 @@ final class PlacementTestBloc
       case PlacementTestAction.start:
         add(const PlacementTestStarted());
         return;
+      case PlacementTestAction.skip:
+        add(const PlacementTestSkipped());
+        return;
       case PlacementTestAction.submit:
         add(const PlacementAnswerSubmitted());
         return;
@@ -420,6 +466,11 @@ final class PlacementTestBloc
           await _recordingRepository.deleteRecording(recordedAudio.filePath);
         }
         return;
+      case PlacementTestAction.result:
+        final question = state.question;
+        if (question == null || !question.isCompleted) return;
+        await _loadPlacementResult(question, emit);
+        return;
       case null:
         add(const PlacementTestStarted());
         return;
@@ -430,21 +481,8 @@ final class PlacementTestBloc
     PlacementQuestion question,
     Emitter<PlacementTestState> emit,
   ) async {
-    final embeddedResult = question.result;
-    if (question.isCompleted && embeddedResult != null) {
-      emit(
-        state.copyWith(
-          status: PlacementTestStatus.result,
-          question: question,
-          result: embeddedResult,
-          clearSelectedAnswer: true,
-          clearFailure: true,
-          clearFailedAction: true,
-          clearRecordedAudio: true,
-          answerRequiredVisible: false,
-        ),
-      );
-      return true;
+    if (question.isCompleted && question.result != null) {
+      return _loadPlacementResult(question, emit);
     }
     if (question.isCompleted) {
       return _completePlacementTest(question, emit);
@@ -466,20 +504,11 @@ final class PlacementTestBloc
     return true;
   }
 
-  Future<bool> _completePlacementTest(
+  Future<bool> _loadPlacementResult(
     PlacementQuestion question,
     Emitter<PlacementTestState> emit,
   ) async {
-    if (state.status != PlacementTestStatus.submitting) {
-      emit(
-        state.copyWith(
-          status: PlacementTestStatus.submitting,
-          clearFailure: true,
-          clearFailedAction: true,
-        ),
-      );
-    }
-    final result = await _repository.completePlacementTest(question.sessionId);
+    final result = await _repository.getPlacementResult();
     result.fold(
       onSuccess: (placementResult) => emit(
         state.copyWith(
@@ -498,11 +527,41 @@ final class PlacementTestBloc
           status: PlacementTestStatus.question,
           question: question,
           failure: failure,
-          failedAction: PlacementTestAction.complete,
+          failedAction: PlacementTestAction.result,
         ),
       ),
     );
     return result.isSuccess;
+  }
+
+  Future<bool> _completePlacementTest(
+    PlacementQuestion question,
+    Emitter<PlacementTestState> emit,
+  ) async {
+    if (state.status != PlacementTestStatus.submitting) {
+      emit(
+        state.copyWith(
+          status: PlacementTestStatus.submitting,
+          clearFailure: true,
+          clearFailedAction: true,
+        ),
+      );
+    }
+    final result = await _repository.completePlacementTest(question.sessionId);
+    return result.fold<Future<bool>>(
+      onSuccess: (_) => _loadPlacementResult(question, emit),
+      onFailure: (failure) async {
+        emit(
+          state.copyWith(
+            status: PlacementTestStatus.question,
+            question: question,
+            failure: failure,
+            failedAction: PlacementTestAction.complete,
+          ),
+        );
+        return false;
+      },
+    );
   }
 
   int? _timeSpentMs() {

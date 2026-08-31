@@ -15,6 +15,9 @@ abstract class OnboardingApi {
   @POST('/api/v1/onboarding/placement-test/start')
   Future<ApiResponsePlacementQuestionResponseDto> startPlacementTest();
 
+  @POST('/api/v1/onboarding/placement-test/skip')
+  Future<ApiResponseVoidDto> skipPlacementTest();
+
   @GET('/api/v1/onboarding/placement-test/next-question')
   Future<ApiResponsePlacementQuestionResponseDto> getNextQuestion(
     @Query('sessionId') int sessionId,

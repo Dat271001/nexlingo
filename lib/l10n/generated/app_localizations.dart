@@ -128,6 +128,24 @@ abstract class AppLocalizations {
   /// **'Get Started'**
   String get onboardingGetStarted;
 
+  /// No description provided for @appOnboardingWelcomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Nexlingo'**
+  String get appOnboardingWelcomeTitle;
+
+  /// No description provided for @appOnboardingWelcomeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with a short intro, then continue to sign in or restore your session.'**
+  String get appOnboardingWelcomeDescription;
+
+  /// No description provided for @appOnboardingStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get appOnboardingStart;
+
   /// No description provided for @onboardingPage1Title.
   ///
   /// In en, this message translates to:
@@ -182,6 +200,24 @@ abstract class AppLocalizations {
   /// **'Finishing your setup'**
   String get onboardingCompleting;
 
+  /// No description provided for @accountSetupCongratulationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re ready to start'**
+  String get accountSetupCongratulationsTitle;
+
+  /// No description provided for @accountSetupCongratulationsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account setup is complete. Continue to Nexlingo.'**
+  String get accountSetupCongratulationsDescription;
+
+  /// No description provided for @accountSetupStartLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'Start learning'**
+  String get accountSetupStartLearning;
+
   /// No description provided for @placementLoading.
   ///
   /// In en, this message translates to:
@@ -217,6 +253,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Start survey'**
   String get placementStartSurvey;
+
+  /// No description provided for @placementStartTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Start placement test'**
+  String get placementStartTest;
+
+  /// No description provided for @placementSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip placement test'**
+  String get placementSkip;
 
   /// No description provided for @placementResumeSurvey.
   ///
@@ -428,11 +476,89 @@ abstract class AppLocalizations {
   /// **'Learning purpose'**
   String get goalLearningPurposeLabel;
 
+  /// No description provided for @goalSurveyLearningPurposeDailyCommunication.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily communication'**
+  String get goalSurveyLearningPurposeDailyCommunication;
+
+  /// No description provided for @goalSurveyLearningPurposeCareer.
+  ///
+  /// In en, this message translates to:
+  /// **'Work & career'**
+  String get goalSurveyLearningPurposeCareer;
+
+  /// No description provided for @goalSurveyLearningPurposeTravel.
+  ///
+  /// In en, this message translates to:
+  /// **'Travel'**
+  String get goalSurveyLearningPurposeTravel;
+
+  /// No description provided for @goalSurveyLearningPurposeStudyExam.
+  ///
+  /// In en, this message translates to:
+  /// **'Study & exams'**
+  String get goalSurveyLearningPurposeStudyExam;
+
+  /// No description provided for @goalSurveyLearningPurposeSelfImprovement.
+  ///
+  /// In en, this message translates to:
+  /// **'Self-improvement'**
+  String get goalSurveyLearningPurposeSelfImprovement;
+
   /// No description provided for @goalFocusSkillsLabel.
   ///
   /// In en, this message translates to:
-  /// **'Focus skills, separated by commas'**
+  /// **'Focus skills'**
   String get goalFocusSkillsLabel;
+
+  /// No description provided for @goalFocusSkillsMaxError.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose up to {max} focus skills.'**
+  String goalFocusSkillsMaxError(int max);
+
+  /// No description provided for @goalSurveyFocusSkillSpeaking.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaking'**
+  String get goalSurveyFocusSkillSpeaking;
+
+  /// No description provided for @goalSurveyFocusSkillListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening'**
+  String get goalSurveyFocusSkillListening;
+
+  /// No description provided for @goalSurveyFocusSkillPronunciation.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation'**
+  String get goalSurveyFocusSkillPronunciation;
+
+  /// No description provided for @goalSurveyFocusSkillVocabulary.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocabulary'**
+  String get goalSurveyFocusSkillVocabulary;
+
+  /// No description provided for @goalSurveyFocusSkillGrammar.
+  ///
+  /// In en, this message translates to:
+  /// **'Grammar'**
+  String get goalSurveyFocusSkillGrammar;
+
+  /// No description provided for @goalSurveyFocusSkillReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading'**
+  String get goalSurveyFocusSkillReading;
+
+  /// No description provided for @goalSurveyFocusSkillWriting.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing'**
+  String get goalSurveyFocusSkillWriting;
 
   /// No description provided for @goalEnvironmentLabel.
   ///
@@ -440,17 +566,71 @@ abstract class AppLocalizations {
   /// **'Preferred study environment'**
   String get goalEnvironmentLabel;
 
+  /// No description provided for @goalSurveyPreferredEnvironmentMobile.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile & flexible'**
+  String get goalSurveyPreferredEnvironmentMobile;
+
+  /// No description provided for @goalSurveyPreferredEnvironmentGuided.
+  ///
+  /// In en, this message translates to:
+  /// **'Guided learning'**
+  String get goalSurveyPreferredEnvironmentGuided;
+
+  /// No description provided for @goalSurveyPreferredEnvironmentPracticeFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice-first'**
+  String get goalSurveyPreferredEnvironmentPracticeFirst;
+
+  /// No description provided for @goalSurveyPreferredEnvironmentBalanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Balanced'**
+  String get goalSurveyPreferredEnvironmentBalanced;
+
   /// No description provided for @goalExperienceLabel.
   ///
   /// In en, this message translates to:
   /// **'Previous English experience'**
   String get goalExperienceLabel;
 
+  /// No description provided for @goalSurveyPreviousExperienceBeginner.
+  ///
+  /// In en, this message translates to:
+  /// **'Just starting'**
+  String get goalSurveyPreviousExperienceBeginner;
+
+  /// No description provided for @goalSurveyPreviousExperienceBasic.
+  ///
+  /// In en, this message translates to:
+  /// **'Know the basics'**
+  String get goalSurveyPreviousExperienceBasic;
+
+  /// No description provided for @goalSurveyPreviousExperienceIntermediate.
+  ///
+  /// In en, this message translates to:
+  /// **'Some practical experience'**
+  String get goalSurveyPreviousExperienceIntermediate;
+
+  /// No description provided for @goalSurveyPreviousExperienceReturning.
+  ///
+  /// In en, this message translates to:
+  /// **'Returning learner'**
+  String get goalSurveyPreviousExperienceReturning;
+
   /// No description provided for @goalDailyMinutesLabel.
   ///
   /// In en, this message translates to:
   /// **'Daily study minutes (optional)'**
   String get goalDailyMinutesLabel;
+
+  /// No description provided for @goalSurveyDailyMinutesOption.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} minutes'**
+  String goalSurveyDailyMinutesOption(int minutes);
 
   /// No description provided for @onboardingGoalSaved.
   ///
@@ -461,7 +641,7 @@ abstract class AppLocalizations {
   /// No description provided for @goalSurveySubmit.
   ///
   /// In en, this message translates to:
-  /// **'Save goal'**
+  /// **'Continue'**
   String get goalSurveySubmit;
 
   /// No description provided for @onboardingSettingsTitle.

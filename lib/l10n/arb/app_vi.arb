@@ -2,6 +2,9 @@
   "onboardingSkip": "B\u1ecf qua",
   "onboardingNext": "Ti\u1ebfp",
   "onboardingGetStarted": "B\u1eaft \u0111\u1ea7u",
+  "appOnboardingWelcomeTitle": "Ch\u00e0o m\u1eebng \u0111\u1ebfn v\u1edbi Nexlingo",
+  "appOnboardingWelcomeDescription": "B\u1eaft \u0111\u1ea7u v\u1edbi ph\u1ea7n gi\u1edbi thi\u1ec7u ng\u1eafn, sau \u0111\u00f3 ti\u1ebfp t\u1ee5c \u0111\u0103ng nh\u1eadp ho\u1eb7c kh\u00f4i ph\u1ee5c phi\u00ean c\u1ee7a b\u1ea1n.",
+  "appOnboardingStart": "B\u1eaft \u0111\u1ea7u",
   "onboardingPage1Title": "H\u1ecdc ti\u1ebfng Anh theo c\u00e1ch c\u1ee7a b\u1ea1n",
   "onboardingPage1Description": "X\u00e2y d\u1ef1ng l\u1ed9 tr\u00ecnh h\u1ecdc ph\u00f9 h\u1ee3p v\u1edbi m\u1ee5c ti\u00eau, tr\u00ecnh \u0111\u1ed9 v\u00e0 l\u1ecbch h\u1ecdc h\u1eb1ng ng\u00e0y.",
   "onboardingPage2Title": "Luy\u1ec7n t\u1eadp m\u1ed7i ng\u00e0y",
@@ -11,12 +14,17 @@
   "onboardingLoadingStatus": "\u0110ang ki\u1ec3m tra ti\u1ebfn tr\u00ecnh thi\u1ebft l\u1eadp",
   "onboardingStatusErrorTitle": "Kh\u00f4ng th\u1ec3 t\u1ea3i thi\u1ebft l\u1eadp ban \u0111\u1ea7u",
   "onboardingCompleting": "\u0110ang ho\u00e0n t\u1ea5t thi\u1ebft l\u1eadp",
+  "accountSetupCongratulationsTitle": "B\u1ea1n \u0111\u00e3 s\u1eb5n s\u00e0ng b\u1eaft \u0111\u1ea7u",
+  "accountSetupCongratulationsDescription": "Thi\u1ebft l\u1eadp t\u00e0i kho\u1ea3n \u0111\u00e3 ho\u00e0n t\u1ea5t. Ti\u1ebfp t\u1ee5c v\u00e0o Nexlingo.",
+  "accountSetupStartLearning": "B\u1eaft \u0111\u1ea7u h\u1ecdc",
   "placementLoading": "\u0110ang chu\u1ea9n b\u1ecb b\u00e0i ki\u1ec3m tra \u0111\u1ea7u v\u00e0o",
   "placementErrorTitle": "Kh\u00f4ng th\u1ec3 ti\u1ebfp t\u1ee5c b\u00e0i ki\u1ec3m tra",
   "placementTitle": "Ki\u1ec3m tra tr\u00ecnh \u0111\u1ed9 ti\u1ebfng Anh",
   "placementIntroTitle": "Kiểm tra trình độ tiếng Anh",
   "placementIntroDescription": "Bài kiểm tra ngắn này giúp xác định trình độ hiện tại và chọn lộ trình học phù hợp.",
   "placementStartSurvey": "Bắt đầu khảo sát",
+  "placementStartTest": "B\u1eaft \u0111\u1ea7u ki\u1ec3m tra tr\u00ecnh \u0111\u1ed9",
+  "placementSkip": "B\u1ecf qua b\u00e0i ki\u1ec3m tra",
   "placementResumeSurvey": "Tiếp tục bài kiểm tra",
   "placementLogoutTitle": "Đăng xuất?",
   "placementLogoutMessage": "Bạn có chắc chắn muốn đăng xuất khỏi tài khoản này?",
@@ -60,12 +68,48 @@
   "onboardingGoalTitle": "Cho bi\u1ebft m\u1ee5c ti\u00eau c\u1ee7a b\u1ea1n",
   "onboardingGoalDescription": "Nh\u1eefng c\u00e2u tr\u1ea3 l\u1eddi n\u00e0y gi\u00fap m\u00e1y ch\u1ee7 chu\u1ea9n b\u1ecb l\u1ed9 tr\u00ecnh h\u1ecdc.",
   "goalLearningPurposeLabel": "M\u1ee5c \u0111\u00edch h\u1ecdc",
-  "goalFocusSkillsLabel": "K\u1ef9 n\u0103ng t\u1eadp trung, ph\u00e2n t\u00e1ch b\u1eb1ng d\u1ea5u ph\u1ea9y",
+  "goalSurveyLearningPurposeDailyCommunication": "Giao tiếp hằng ngày",
+  "goalSurveyLearningPurposeCareer": "Công việc & sự nghiệp",
+  "goalSurveyLearningPurposeTravel": "Du lịch",
+  "goalSurveyLearningPurposeStudyExam": "Học tập & thi cử",
+  "goalSurveyLearningPurposeSelfImprovement": "Phát triển bản thân",
+  "goalFocusSkillsLabel": "Kỹ năng tập trung",
+  "goalFocusSkillsMaxError": "Chọn tối đa {max} kỹ năng.",
+  "@goalFocusSkillsMaxError": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "goalSurveyFocusSkillSpeaking": "Nói",
+  "goalSurveyFocusSkillListening": "Nghe",
+  "goalSurveyFocusSkillPronunciation": "Phát âm",
+  "goalSurveyFocusSkillVocabulary": "Từ vựng",
+  "goalSurveyFocusSkillGrammar": "Ngữ pháp",
+  "goalSurveyFocusSkillReading": "Đọc",
+  "goalSurveyFocusSkillWriting": "Viết",
   "goalEnvironmentLabel": "M\u00f4i tr\u01b0\u1eddng h\u1ecdc \u01b0a th\u00edch",
+  "goalSurveyPreferredEnvironmentMobile": "Học linh hoạt trên điện thoại",
+  "goalSurveyPreferredEnvironmentGuided": "Học theo lộ trình hướng dẫn",
+  "goalSurveyPreferredEnvironmentPracticeFirst": "Học chủ yếu qua luyện tập",
+  "goalSurveyPreferredEnvironmentBalanced": "Kết hợp cân bằng",
   "goalExperienceLabel": "Kinh nghi\u1ec7m ti\u1ebfng Anh tr\u01b0\u1edbc \u0111\u00e2y",
+  "goalSurveyPreviousExperienceBeginner": "Mới bắt đầu",
+  "goalSurveyPreviousExperienceBasic": "Đã biết một số kiến thức cơ bản",
+  "goalSurveyPreviousExperienceIntermediate": "Đã học và có thể giao tiếp cơ bản",
+  "goalSurveyPreviousExperienceReturning": "Đã từng học nhưng bị gián đoạn",
   "goalDailyMinutesLabel": "S\u1ed1 ph\u00fat h\u1ecdc m\u1ed7i ng\u00e0y (tu\u1ef3 ch\u1ecdn)",
+  "goalSurveyDailyMinutesOption": "{minutes} phút",
+  "@goalSurveyDailyMinutesOption": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "onboardingGoalSaved": "\u0110\u00e3 l\u01b0u m\u1ee5c ti\u00eau h\u1ecdc.",
-  "goalSurveySubmit": "L\u01b0u m\u1ee5c ti\u00eau",
+  "goalSurveySubmit": "Tiếp tục",
   "onboardingSettingsTitle": "Ch\u1ecdn m\u1ee5c ti\u00eau h\u1eb1ng ng\u00e0y",
   "onboardingSettingsDescription": "Ch\u1ecdn m\u1ed9t m\u1ee5c ti\u00eau XP h\u1eb1ng ng\u00e0y \u0111\u01b0\u1ee3c m\u00e1y ch\u1ee7 h\u1ed7 tr\u1ee3.",
   "settingsDailyGoalLabel": "M\u1ee5c ti\u00eau XP h\u1eb1ng ng\u00e0y",

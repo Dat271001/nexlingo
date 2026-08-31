@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/app/account_setup/account_setup_cache.dart';
+import 'package:nexlingo/app/account_setup/account_setup_resolver.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
 import 'package:nexlingo/core/localization/locale_cubit.dart';
 import 'package:nexlingo/core/localization/locale_storage.dart';
@@ -84,11 +86,17 @@ Future<void> _pumpSettingsPage(
   SharedPreferences.setMockInitialValues(<String, Object>{});
   final preferences = await SharedPreferences.getInstance();
   final repository = FakeAuthenticationRepository();
+  final onboardingRepository = FakeOnboardingRepository();
+  final accountSetupCache = SharedPreferencesAccountSetupCache(preferences);
   final sessionBloc = SessionBloc(
     appPreferences: FakeAppPreferences(),
     restoreSession: RestoreSessionUseCase(repository),
     logout: LogoutUseCase(repository),
-    onboardingRepository: FakeOnboardingRepository(),
+    accountSetupResolver: AccountSetupResolver(
+      repository: onboardingRepository,
+      cache: accountSetupCache,
+    ),
+    accountSetupCache: accountSetupCache,
     sessionExpirationNotifier: SessionExpirationNotifier(),
   );
   final localeCubit = LocaleCubit(LocaleStorage(preferences));

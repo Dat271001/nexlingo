@@ -10,9 +10,9 @@ import 'package:nexlingo/features/onboarding/data/dto/onboarding_dtos.dart';
 import 'package:nexlingo/features/onboarding/data/onboarding_api_envelopes.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_submissions.dart';
-import 'package:nexlingo/features/onboarding/domain/entities/placement_question.dart';
-import 'package:nexlingo/features/onboarding/domain/entities/placement_result.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
+import 'package:nexlingo/features/placement_test/domain/entities/placement_question.dart';
+import 'package:nexlingo/features/placement_test/domain/entities/placement_result.dart';
 
 final class OnboardingRepositoryImpl implements OnboardingRepository {
   const OnboardingRepositoryImpl({
@@ -59,12 +59,6 @@ final class OnboardingRepositoryImpl implements OnboardingRepository {
   }
 
   @override
-  Future<bool> isOnboardingCompleted() async {
-    final result = await getStatus();
-    return result.dataOrNull?.onboardingCompleted ?? false;
-  }
-
-  @override
   Future<Result<void>> saveSettings(OnboardingSettingsSubmission submission) {
     return _mapOnboardingCall(
       () => _remoteDataSource.saveSettings(
@@ -74,19 +68,6 @@ final class OnboardingRepositoryImpl implements OnboardingRepository {
         ),
       ),
     );
-  }
-
-  @override
-  Future<void> resetOnboardingCompleted() {
-    return Future<void>.value();
-  }
-
-  @override
-  Future<void> setOnboardingCompleted() async {
-    final result = await completeOnboarding();
-    if (result case Failure<void>(:final failure)) {
-      throw failure;
-    }
   }
 
   @override

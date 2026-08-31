@@ -1,8 +1,8 @@
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_submissions.dart';
-import 'package:nexlingo/features/onboarding/domain/entities/placement_question.dart';
-import 'package:nexlingo/features/onboarding/domain/entities/placement_result.dart';
+import 'package:nexlingo/features/placement_test/domain/entities/placement_question.dart';
+import 'package:nexlingo/features/placement_test/domain/entities/placement_result.dart';
 
 abstract interface class OnboardingRepository {
   Future<Result<OnboardingStatus>> getStatus();
@@ -28,10 +28,4 @@ abstract interface class OnboardingRepository {
   Future<Result<void>> saveSettings(OnboardingSettingsSubmission submission);
 
   Future<Result<void>> completeOnboarding();
-
-  Future<bool> isOnboardingCompleted();
-
-  Future<void> setOnboardingCompleted();
-
-  Future<void> resetOnboardingCompleted();
 }

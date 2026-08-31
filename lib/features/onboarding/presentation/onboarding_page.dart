@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
+import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_color_scheme.dart';
 import 'package:nexlingo/design_system/foundations/app_colors.dart';
@@ -12,10 +14,11 @@ import 'package:nexlingo/features/authentication/presentation/bloc/session/sessi
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_destination.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_submissions.dart';
-import 'package:nexlingo/features/onboarding/domain/entities/placement_question.dart';
-import 'package:nexlingo/features/onboarding/domain/entities/placement_result.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
-import 'package:nexlingo/features/onboarding/presentation/bloc/placement_test_bloc.dart';
+import 'package:nexlingo/features/placement_test/domain/entities/placement_question.dart';
+import 'package:nexlingo/features/placement_test/domain/entities/placement_result.dart';
+import 'package:nexlingo/features/placement_test/domain/repositories/placement_test_repository.dart';
+import 'package:nexlingo/features/placement_test/presentation/bloc/placement_test_bloc.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/shared/system_ui/system_ui.dart';
@@ -70,7 +73,7 @@ final class _OnboardingPageState extends State<OnboardingPage> {
   void initState() {
     super.initState();
     _placementBloc = PlacementTestBloc(
-      repository: widget.onboardingRepository,
+      repository: _LegacyPlacementTestRepository(widget.onboardingRepository),
       recordingRepository: widget.audioRecordingRepository,
     );
     _step = _stepFor(widget.destination.kind);
@@ -470,6 +473,9 @@ final class _PlacementTestSection extends StatelessWidget {
         return switch (state.status) {
           PlacementTestStatus.initial || PlacementTestStatus.loading =>
             AppLoadingIndicator(label: l10n.placementLoading),
+          PlacementTestStatus.skipSucceeded => AppLoadingIndicator(
+            label: l10n.onboardingLoadingStatus,
+          ),
           PlacementTestStatus.failure => AppErrorState(
             title: l10n.placementErrorTitle,
             message: state.failure?.message ?? l10n.errorUnexpected,
@@ -1407,4 +1413,53 @@ String _formatDuration(Duration duration) {
   final minutes = duration.inMinutes.remainder(60).toString().padLeft(2, '0');
   final seconds = duration.inSeconds.remainder(60).toString().padLeft(2, '0');
   return '$minutes:$seconds';
+}
+
+final class _LegacyPlacementTestRepository implements PlacementTestRepository {
+  const _LegacyPlacementTestRepository(this._repository);
+
+  final OnboardingRepository _repository;
+
+  @override
+  Future<Result<void>> completePlacementTest(int sessionId) async {
+    final result = await _repository.completePlacementTest(sessionId);
+    return result.fold(
+      onSuccess: (_) => const Result<void>.success(null),
+      onFailure: Result<void>.failure,
+    );
+  }
+
+  @override
+  Future<Result<PlacementResult>> getPlacementResult() {
+    return _repository.getPlacementResult();
+  }
+
+  @override
+  Future<Result<void>> skipPlacementTest() async {
+    return const Result<void>.failure(
+      AppFailure(
+        code: AppErrorCode.unknown,
+        message: 'Placement skip is not available in legacy onboarding.',
+      ),
+    );
+  }
+
+  @override
+  Future<Result<PlacementQuestion>> startPlacementTest() {
+    return _repository.startPlacementTest();
+  }
+
+  @override
+  Future<Result<PlacementQuestion>> submitPlacementAnswer(
+    PlacementAnswerSubmission submission,
+  ) {
+    return _repository.submitPlacementAnswer(submission);
+  }
+
+  @override
+  Future<Result<PlacementQuestion>> submitPlacementPronunciationAnswer(
+    PlacementPronunciationSubmission submission,
+  ) {
+    return _repository.submitPlacementPronunciationAnswer(submission);
+  }
 }

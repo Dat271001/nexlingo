@@ -5,18 +5,103 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
-import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
-import 'package:nexlingo/features/onboarding/domain/entities/onboarding_submissions.dart';
-import 'package:nexlingo/features/onboarding/domain/entities/placement_question.dart';
-import 'package:nexlingo/features/onboarding/domain/entities/placement_result.dart';
-import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
-import 'package:nexlingo/features/onboarding/presentation/bloc/placement_test_bloc.dart';
+import 'package:nexlingo/features/placement_test/domain/entities/placement_question.dart';
+import 'package:nexlingo/features/placement_test/domain/entities/placement_result.dart';
+import 'package:nexlingo/features/placement_test/domain/repositories/placement_test_repository.dart';
+import 'package:nexlingo/features/placement_test/presentation/bloc/placement_test_bloc.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 
 void main() {
   group('PlacementTestBloc', () {
+    blocTest<PlacementTestBloc, PlacementTestState>(
+      'skip calls repository once and emits skip succeeded without result',
+      build: () => _bloc(_FakePlacementRepository(startQuestion: _question())),
+      act: (bloc) => bloc.add(const PlacementTestSkipped()),
+      expect: () => <Matcher>[
+        _hasStatus(PlacementTestStatus.loading),
+        isA<PlacementTestState>()
+            .having(
+              (state) => state.status,
+              'status',
+              PlacementTestStatus.skipSucceeded,
+            )
+            .having((state) => state.result, 'result', isNull),
+      ],
+      verify: (_) {
+        expect(_repository.skipCalls, 1);
+      },
+    );
+
+    blocTest<PlacementTestBloc, PlacementTestState>(
+      'skip success does not call getPlacementResult',
+      build: () => _bloc(_FakePlacementRepository(startQuestion: _question())),
+      act: (bloc) => bloc.add(const PlacementTestSkipped()),
+      wait: const Duration(milliseconds: 10),
+      verify: (_) {
+        expect(_repository.skipCalls, 1);
+        expect(_repository.getPlacementResultCalls, 0);
+        expect(_repository.completeCalls, 0);
+      },
+    );
+
+    test('rapid skip does not duplicate repository calls', () async {
+      final repository = _FakePlacementRepository(
+        startQuestion: _question(),
+        skipCompleter: true,
+      );
+      final bloc = _bloc(repository);
+      addTearDown(bloc.close);
+
+      bloc
+        ..add(const PlacementTestSkipped())
+        ..add(const PlacementTestSkipped());
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+
+      expect(repository.skipCalls, 1);
+      repository.completeSkip();
+      await expectLater(
+        bloc.stream,
+        emitsThrough(_hasStatus(PlacementTestStatus.skipSucceeded)),
+      );
+    });
+
+    blocTest<PlacementTestBloc, PlacementTestState>(
+      'skip failure keeps intro failure retryable',
+      build: () => _bloc(
+        _FakePlacementRepository(
+          startQuestion: _question(),
+          skipResult: const Result<void>.failure(
+            AppFailure(code: AppErrorCode.server, message: 'Skip failed'),
+          ),
+        ),
+      ),
+      act: (bloc) => bloc.add(const PlacementTestSkipped()),
+      expect: () => <Matcher>[
+        _hasStatus(PlacementTestStatus.loading),
+        isA<PlacementTestState>()
+            .having(
+              (state) => state.status,
+              'status',
+              PlacementTestStatus.failure,
+            )
+            .having(
+              (state) => state.failedAction,
+              'failed action',
+              PlacementTestAction.skip,
+            )
+            .having(
+              (state) => state.failure?.message,
+              'failure message',
+              'Skip failed',
+            ),
+      ],
+      verify: (_) {
+        expect(_repository.skipCalls, 1);
+      },
+    );
+
     blocTest<PlacementTestBloc, PlacementTestState>(
       'starts the backend placement test and emits the returned question',
       build: () => _bloc(_FakePlacementRepository(startQuestion: _question())),
@@ -235,9 +320,7 @@ void main() {
         final repository = _FakePlacementRepository(
           startQuestion: _question(),
           submitQuestion: _question(isCompleted: true),
-          completePlacementResult: const Result<PlacementResult>.failure(
-            failure,
-          ),
+          completePlacementResult: const Result<void>.failure(failure),
         );
         final bloc = _bloc(repository)..add(const PlacementTestStarted());
         addTearDown(bloc.close);
@@ -272,6 +355,69 @@ void main() {
       },
     );
 
+    test('completed answer fetches dedicated placement result', () async {
+      final repository = _FakePlacementRepository(
+        startQuestion: _question(),
+        submitQuestion: _question(isCompleted: true),
+        completePlacementResult: const Result<void>.success(null),
+        resultResult: Result<PlacementResult>.success(
+          _placementResult(cefrLevel: 'C1'),
+        ),
+      );
+      final bloc = _bloc(repository)..add(const PlacementTestStarted());
+      addTearDown(bloc.close);
+      await expectLater(
+        bloc.stream,
+        emitsThrough(_hasStatus(PlacementTestStatus.question)),
+      );
+
+      bloc
+        ..add(const PlacementAnswerChanged('went'))
+        ..add(const PlacementAnswerSubmitted());
+      await expectLater(
+        bloc.stream,
+        emitsThrough(_hasStatus(PlacementTestStatus.result)),
+      );
+
+      expect(repository.completeCalls, 1);
+      expect(repository.getPlacementResultCalls, 1);
+      expect(bloc.state.result?.cefrLevel, 'C1');
+    });
+
+    test(
+      'embedded completion result is not used as local final result when GET result succeeds',
+      () async {
+        final repository = _FakePlacementRepository(
+          startQuestion: _question(),
+          submitQuestion: _question(
+            isCompleted: true,
+            result: _placementResult(cefrLevel: 'B1'),
+          ),
+          resultResult: Result<PlacementResult>.success(
+            _placementResult(cefrLevel: 'C1'),
+          ),
+        );
+        final bloc = _bloc(repository)..add(const PlacementTestStarted());
+        addTearDown(bloc.close);
+        await expectLater(
+          bloc.stream,
+          emitsThrough(_hasStatus(PlacementTestStatus.question)),
+        );
+
+        bloc
+          ..add(const PlacementAnswerChanged('went'))
+          ..add(const PlacementAnswerSubmitted());
+        await expectLater(
+          bloc.stream,
+          emitsThrough(_hasStatus(PlacementTestStatus.result)),
+        );
+
+        expect(repository.completeCalls, 0);
+        expect(repository.getPlacementResultCalls, 1);
+        expect(bloc.state.result?.cefrLevel, 'C1');
+      },
+    );
+
     test(
       'retrying a final completion failure does not resubmit the answer',
       () async {
@@ -282,9 +428,9 @@ void main() {
         final repository = _FakePlacementRepository(
           startQuestion: _question(),
           submitQuestion: _question(isCompleted: true),
-          completePlacementResults: <Result<PlacementResult>>[
-            const Result<PlacementResult>.failure(failure),
-            Result<PlacementResult>.success(_placementResult()),
+          completePlacementResults: <Result<void>>[
+            const Result<void>.failure(failure),
+            const Result<void>.success(null),
           ],
         );
         final bloc = _bloc(repository)..add(const PlacementTestStarted());
@@ -360,9 +506,7 @@ void main() {
             ),
             answers: const <PlacementAnswer>[],
           ),
-          completePlacementResult: const Result<PlacementResult>.failure(
-            failure,
-          ),
+          completePlacementResult: const Result<void>.failure(failure),
         );
         final recordingRepository = _FakeRecordingRepository();
         final bloc = _bloc(repository, recordingRepository: recordingRepository)
@@ -428,9 +572,9 @@ void main() {
         final repository = _FakePlacementRepository(
           startQuestion: _pronunciationQuestion(),
           submitQuestion: _pronunciationQuestion(isCompleted: true),
-          completePlacementResults: <Result<PlacementResult>>[
-            const Result<PlacementResult>.failure(failure),
-            Result<PlacementResult>.success(_placementResult()),
+          completePlacementResults: <Result<void>>[
+            const Result<void>.failure(failure),
+            const Result<void>.success(null),
           ],
         );
         final recordingRepository = _FakeRecordingRepository();
@@ -528,13 +672,16 @@ void main() {
     );
 
     blocTest<PlacementTestBloc, PlacementTestState>(
-      'maps backend completed question to placement result without local scoring',
+      'loads result endpoint data for backend completed question without local scoring',
       build: () => _bloc(
         _FakePlacementRepository(
           startQuestion: _question(),
           submitQuestion: _question(
             isCompleted: true,
             result: _placementResult(cefrLevel: 'B1', correctAnswers: 8),
+          ),
+          resultResult: Result<PlacementResult>.success(
+            _placementResult(cefrLevel: 'C1', correctAnswers: 10),
           ),
         ),
       ),
@@ -562,9 +709,56 @@ void main() {
               'status',
               PlacementTestStatus.result,
             )
-            .having((state) => state.result?.cefrLevel, 'cefr', 'B1')
-            .having((state) => state.result?.correctAnswers, 'correct', 8),
+            .having((state) => state.result?.cefrLevel, 'cefr', 'C1')
+            .having((state) => state.result?.correctAnswers, 'correct', 10),
       ],
+      verify: (_) {
+        expect(_repository.completeCalls, 0);
+        expect(_repository.getPlacementResultCalls, 1);
+      },
+    );
+
+    test(
+      'submit failure keeps current question and selected answer visible',
+      () async {
+        const failure = AppFailure(
+          code: AppErrorCode.server,
+          message: 'Submit failed',
+        );
+        final repository = _FakePlacementRepository(
+          startQuestion: _question(),
+          submitResult: const Result<PlacementQuestion>.failure(failure),
+        );
+        final bloc = _bloc(repository)..add(const PlacementTestStarted());
+        addTearDown(bloc.close);
+        await expectLater(
+          bloc.stream,
+          emitsThrough(_hasStatus(PlacementTestStatus.question)),
+        );
+
+        bloc
+          ..add(const PlacementAnswerChanged('went'))
+          ..add(const PlacementAnswerSubmitted());
+        await expectLater(
+          bloc.stream,
+          emitsThrough(
+            isA<PlacementTestState>()
+                .having(
+                  (state) => state.status,
+                  'status',
+                  PlacementTestStatus.question,
+                )
+                .having((state) => state.question?.id, 'question id', 1)
+                .having((state) => state.selectedAnswer, 'answer', 'went')
+                .having((state) => state.failure, 'failure', failure)
+                .having(
+                  (state) => state.failedAction,
+                  'failed action',
+                  PlacementTestAction.submit,
+                ),
+          ),
+        );
+      },
     );
 
     test('ignores duplicate submit while a submit is in flight', () async {
@@ -689,6 +883,7 @@ PlacementTestBloc _bloc(
   _FakePlacementRepository repository, {
   _FakeRecordingRepository? recordingRepository,
 }) {
+  _repository = repository;
   return PlacementTestBloc(
     repository: repository,
     recordingRepository: recordingRepository ?? _FakeRecordingRepository(),
@@ -703,21 +898,27 @@ Matcher _hasStatus(PlacementTestStatus status) {
   );
 }
 
-final class _FakePlacementRepository implements OnboardingRepository {
+final class _FakePlacementRepository implements PlacementTestRepository {
   _FakePlacementRepository({
     required PlacementQuestion startQuestion,
     PlacementQuestion? submitQuestion,
     Result<PlacementQuestion>? submitResult,
     Result<PlacementQuestion>? pronunciationSubmitResult,
-    Result<PlacementResult>? completePlacementResult,
-    List<Result<PlacementResult>>? completePlacementResults,
+    Result<void>? skipResult,
+    Result<void>? completePlacementResult,
+    List<Result<void>>? completePlacementResults,
+    Result<PlacementResult>? resultResult,
+    bool skipCompleter = false,
     bool submitCompleter = false,
   }) : _startQuestion = startQuestion,
        _submitQuestion = submitQuestion ?? _question(id: 2, index: 2),
        _submitResult = submitResult,
        _pronunciationSubmitResult = pronunciationSubmitResult,
+       _skipResult = skipResult,
        _completePlacementResult = completePlacementResult,
        _completePlacementResults = completePlacementResults,
+       _resultResult = resultResult,
+       _skipCompleter = skipCompleter ? Completer<Result<void>>() : null,
        _submitCompleter = submitCompleter
            ? Completer<Result<PlacementQuestion>>()
            : null;
@@ -726,14 +927,23 @@ final class _FakePlacementRepository implements OnboardingRepository {
   final PlacementQuestion _submitQuestion;
   final Result<PlacementQuestion>? _submitResult;
   final Result<PlacementQuestion>? _pronunciationSubmitResult;
-  final Result<PlacementResult>? _completePlacementResult;
-  final List<Result<PlacementResult>>? _completePlacementResults;
+  final Result<void>? _skipResult;
+  final Result<void>? _completePlacementResult;
+  final List<Result<void>>? _completePlacementResults;
+  final Result<PlacementResult>? _resultResult;
+  final Completer<Result<void>>? _skipCompleter;
   final Completer<Result<PlacementQuestion>>? _submitCompleter;
+  int skipCalls = 0;
   int submitCalls = 0;
   int pronunciationSubmitCalls = 0;
   int nextQuestionCalls = 0;
   int completeCalls = 0;
+  int getPlacementResultCalls = 0;
   PlacementPronunciationSubmission? lastPronunciationSubmission;
+
+  void completeSkip() {
+    _skipCompleter?.complete(const Result<void>.success(null));
+  }
 
   void completeSubmit() {
     _submitCompleter?.complete(
@@ -742,75 +952,36 @@ final class _FakePlacementRepository implements OnboardingRepository {
   }
 
   @override
-  Future<Result<void>> completeOnboarding() async {
-    return const Result<void>.success(null);
-  }
-
-  @override
-  Future<Result<PlacementResult>> completePlacementTest(int sessionId) async {
+  Future<Result<void>> completePlacementTest(int sessionId) async {
     completeCalls += 1;
     final results = _completePlacementResults;
     if (results != null && results.isNotEmpty) {
       return results.removeAt(0);
     }
-    return _completePlacementResult ??
-        Result<PlacementResult>.success(_placementResult());
-  }
-
-  @override
-  Future<Result<PlacementQuestion>> getNextQuestion(int sessionId) async {
-    nextQuestionCalls++;
-    return Result<PlacementQuestion>.success(_startQuestion);
+    return _completePlacementResult ?? const Result<void>.success(null);
   }
 
   @override
   Future<Result<PlacementResult>> getPlacementResult() async {
-    return Result<PlacementResult>.success(_placementResult());
+    getPlacementResultCalls += 1;
+    return _resultResult ?? Result<PlacementResult>.success(_placementResult());
   }
 
   @override
-  Future<Result<OnboardingStatus>> getStatus() async {
-    return Result<OnboardingStatus>.success(
-      OnboardingStatus(
-        goalSurveyCompleted: false,
-        placementTestCompleted: false,
-        settingsCompleted: false,
-        onboardingCompleted: false,
-        nextStep: OnboardingStep.fromRaw('PLACEMENT_TEST'),
-        stepNumber: 1,
-        totalSteps: 3,
-        userName: null,
-        placementCefrLevel: null,
-        dailyGoalXp: null,
-        roadmapGenerated: false,
-      ),
+  Future<Result<void>> skipPlacementTest() {
+    skipCalls += 1;
+    final completer = _skipCompleter;
+    if (completer != null) {
+      return completer.future;
+    }
+    return Future<Result<void>>.value(
+      _skipResult ?? const Result<void>.success(null),
     );
   }
 
   @override
-  Future<bool> isOnboardingCompleted() async => false;
-
-  @override
-  Future<void> resetOnboardingCompleted() async {}
-
-  @override
-  Future<Result<void>> saveSettings(
-    OnboardingSettingsSubmission submission,
-  ) async {
-    return const Result<void>.success(null);
-  }
-
-  @override
-  Future<void> setOnboardingCompleted() async {}
-
-  @override
   Future<Result<PlacementQuestion>> startPlacementTest() async {
     return Result<PlacementQuestion>.success(_startQuestion);
-  }
-
-  @override
-  Future<Result<void>> submitGoalSurvey(GoalSurveySubmission submission) async {
-    return const Result<void>.success(null);
   }
 
   @override

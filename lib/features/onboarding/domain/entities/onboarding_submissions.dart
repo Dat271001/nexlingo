@@ -1,18 +1,4 @@
-final class GoalSurveySubmission {
-  const GoalSurveySubmission({
-    required this.learningPurpose,
-    required this.focusSkills,
-    required this.dailyStudyMinutes,
-    required this.preferredEnvironment,
-    required this.previousExperience,
-  });
-
-  final String learningPurpose;
-  final List<String> focusSkills;
-  final int? dailyStudyMinutes;
-  final String preferredEnvironment;
-  final String previousExperience;
-}
+export 'package:nexlingo/features/goal_survey/domain/entities/goal_survey_submission.dart';
 
 final class OnboardingSettingsSubmission {
   const OnboardingSettingsSubmission({

@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexlingo/app/account_setup/account_setup_destination.dart';
+import 'package:nexlingo/app/account_setup/account_setup_page.dart';
 import 'package:nexlingo/app/app_dependencies.dart';
 import 'package:nexlingo/app/router/router_refresh_notifier.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/features/app_onboarding/presentation/app_onboarding_page.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/change_password/change_password_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/login/login_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/register/register_bloc.dart';
@@ -19,10 +22,7 @@ import 'package:nexlingo/features/authentication/presentation/pages/login_page.d
 import 'package:nexlingo/features/authentication/presentation/pages/register_page.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
 import 'package:nexlingo/features/learning/presentation/learning_page.dart';
-import 'package:nexlingo/features/onboarding/domain/entities/onboarding_destination.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
-import 'package:nexlingo/features/onboarding/presentation/app_intro_page.dart';
-import 'package:nexlingo/features/onboarding/presentation/onboarding_page.dart';
 import 'package:nexlingo/features/practice/presentation/practice_page.dart';
 import 'package:nexlingo/features/profile/presentation/profile_page.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_attempt_detail_screen.dart';
@@ -77,17 +77,29 @@ GoRouter createAppRouter(AppDependencies dependencies) {
       ),
       GoRoute(
         path: AppRoutes.appIntro,
-        builder: (context, state) {
-          final sessionState = dependencies.sessionBloc.state;
-          return AppIntroPage(
-            isCompleting:
-                sessionState is SessionAppIntroRequired &&
-                sessionState.isCompleting,
-            onCompleted: () {
-              context.read<SessionBloc>().add(const SessionAppIntroCompleted());
-            },
-          );
-        },
+        builder: (context, state) => BlocBuilder<SessionBloc, SessionState>(
+          builder: (context, sessionState) {
+            return AppOnboardingPage(
+              hasStarted:
+                  sessionState is SessionAppIntroRequired &&
+                  sessionState.hasStarted,
+              isStarting:
+                  sessionState is SessionAppIntroRequired &&
+                  sessionState.isStarting,
+              isCompleting:
+                  sessionState is SessionAppIntroRequired &&
+                  sessionState.isCompleting,
+              onStartPressed: () {
+                context.read<SessionBloc>().add(const SessionAppIntroStarted());
+              },
+              onCompleted: () {
+                context.read<SessionBloc>().add(
+                  const SessionAppIntroCompleted(),
+                );
+              },
+            );
+          },
+        ),
       ),
       GoRoute(
         path: AppRoutes.onboarding,
@@ -96,17 +108,32 @@ GoRouter createAppRouter(AppDependencies dependencies) {
           final destination = sessionState is SessionOnboardingRequired
               ? sessionState.destination
               : sessionState is SessionOnboardingStatusFailure
-              ? OnboardingDestination(
-                  kind: OnboardingDestinationKind.unsupported,
-                  status: sessionState.status ?? _unknownOnboardingStatus(),
+              ? AccountSetupDestination(
+                  kind: AccountSetupDestinationKind.unsupported,
+                  status: sessionState.status ?? _unknownOnboardingStatusData(),
                   failure: sessionState.failure,
                 )
               : _unsupportedOnboardingDestination();
-          return OnboardingPage(
+          return AccountSetupPage(
             destination: destination,
+            isCompleting:
+                sessionState is SessionOnboardingRequired &&
+                sessionState.isCompleting,
             onboardingRepository: dependencies.onboardingRepository,
+            goalSurveyRepository: dependencies.goalSurveyRepository,
+            placementTestRepository: dependencies.placementTestRepository,
             audioPlaybackRepository: dependencies.audioPlaybackRepository,
             audioRecordingRepository: dependencies.audioRecordingRepository,
+            onRetry: () {
+              context.read<SessionBloc>().add(
+                const SessionOnboardingStatusRetryRequested(),
+              );
+            },
+            onCompleted: () {
+              context.read<SessionBloc>().add(
+                const SessionAccountSetupAcknowledged(),
+              );
+            },
           );
         },
       ),
@@ -347,7 +374,7 @@ String? _redirect(SessionState sessionState, String location) {
   };
 }
 
-OnboardingStatus _unknownOnboardingStatus() {
+OnboardingStatus _unknownOnboardingStatusData() {
   return OnboardingStatus(
     placementTestCompleted: false,
     goalSurveyCompleted: false,
@@ -363,10 +390,10 @@ OnboardingStatus _unknownOnboardingStatus() {
   );
 }
 
-OnboardingDestination _unsupportedOnboardingDestination() {
-  return OnboardingDestination(
-    kind: OnboardingDestinationKind.unsupported,
-    status: _unknownOnboardingStatus(),
+AccountSetupDestination _unsupportedOnboardingDestination() {
+  return AccountSetupDestination(
+    kind: AccountSetupDestinationKind.unsupported,
+    status: _unknownOnboardingStatusData(),
   );
 }
 

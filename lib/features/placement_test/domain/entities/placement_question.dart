@@ -1,4 +1,4 @@
-import 'package:nexlingo/features/onboarding/domain/entities/placement_result.dart';
+import 'package:nexlingo/features/placement_test/domain/entities/placement_result.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
 
 enum PlacementQuestionType {

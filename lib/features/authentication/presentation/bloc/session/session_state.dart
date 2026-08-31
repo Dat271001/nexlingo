@@ -1,7 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:nexlingo/app/account_setup/account_setup_destination.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
-import 'package:nexlingo/features/onboarding/domain/entities/onboarding_destination.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 
 part 'session_state.freezed.dart';
@@ -13,6 +13,8 @@ sealed class SessionState with _$SessionState {
   const factory SessionState.restoring() = SessionRestoring;
 
   const factory SessionState.appIntroRequired({
+    @Default(false) bool hasStarted,
+    @Default(false) bool isStarting,
     @Default(false) bool isCompleting,
   }) = SessionAppIntroRequired;
 
@@ -22,7 +24,7 @@ sealed class SessionState with _$SessionState {
 
   const factory SessionState.onboardingRequired({
     required AuthenticatedUser user,
-    required OnboardingDestination destination,
+    required AccountSetupDestination destination,
     @Default(false) bool isCompleting,
   }) = SessionOnboardingRequired;
 

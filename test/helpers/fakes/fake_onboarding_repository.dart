@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_submissions.dart';
-import 'package:nexlingo/features/onboarding/domain/entities/placement_question.dart';
-import 'package:nexlingo/features/onboarding/domain/entities/placement_result.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
+import 'package:nexlingo/features/placement_test/domain/entities/placement_question.dart';
+import 'package:nexlingo/features/placement_test/domain/entities/placement_result.dart';
 
 final class FakeOnboardingRepository implements OnboardingRepository {
   FakeOnboardingRepository({
@@ -75,26 +75,10 @@ final class FakeOnboardingRepository implements OnboardingRepository {
   }
 
   @override
-  Future<bool> isOnboardingCompleted() async {
-    return _completed;
-  }
-
-  @override
-  Future<void> resetOnboardingCompleted() async {
-    _completed = false;
-  }
-
-  @override
   Future<Result<void>> saveSettings(
     OnboardingSettingsSubmission submission,
   ) async {
     return const Result<void>.success(null);
-  }
-
-  @override
-  Future<void> setOnboardingCompleted() async {
-    completeCallCount += 1;
-    _completed = true;
   }
 
   @override

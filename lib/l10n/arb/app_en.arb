@@ -5,6 +5,9 @@
   "onboardingSkip": "SKIP",
   "onboardingNext": "Next",
   "onboardingGetStarted": "Get Started",
+  "appOnboardingWelcomeTitle": "Welcome to Nexlingo",
+  "appOnboardingWelcomeDescription": "Start with a short intro, then continue to sign in or restore your session.",
+  "appOnboardingStart": "Start",
   "onboardingPage1Title": "Learn English Your Way",
   "onboardingPage1Description": "Build a learning journey based on your goals, level, and daily schedule.",
   "onboardingPage2Title": "Practice Every Day",
@@ -14,12 +17,17 @@
   "onboardingLoadingStatus": "Checking your onboarding progress",
   "onboardingStatusErrorTitle": "Could not load onboarding",
   "onboardingCompleting": "Finishing your setup",
+  "accountSetupCongratulationsTitle": "You're ready to start",
+  "accountSetupCongratulationsDescription": "Your account setup is complete. Continue to Nexlingo.",
+  "accountSetupStartLearning": "Start learning",
   "placementLoading": "Preparing your placement test",
   "placementErrorTitle": "Could not continue placement test",
   "placementTitle": "English placement test",
   "placementIntroTitle": "English placement test",
   "placementIntroDescription": "This short test helps determine your current level and choose a suitable learning path.",
   "placementStartSurvey": "Start survey",
+  "placementStartTest": "Start placement test",
+  "placementSkip": "Skip placement test",
   "placementResumeSurvey": "Continue placement test",
   "placementLogoutTitle": "Log out?",
   "placementLogoutMessage": "Are you sure you want to log out of this account?",
@@ -90,12 +98,48 @@
   "onboardingGoalTitle": "Tell us your goal",
   "onboardingGoalDescription": "These answers help the backend prepare your learning roadmap.",
   "goalLearningPurposeLabel": "Learning purpose",
-  "goalFocusSkillsLabel": "Focus skills, separated by commas",
+  "goalSurveyLearningPurposeDailyCommunication": "Daily communication",
+  "goalSurveyLearningPurposeCareer": "Work & career",
+  "goalSurveyLearningPurposeTravel": "Travel",
+  "goalSurveyLearningPurposeStudyExam": "Study & exams",
+  "goalSurveyLearningPurposeSelfImprovement": "Self-improvement",
+  "goalFocusSkillsLabel": "Focus skills",
+  "goalFocusSkillsMaxError": "Choose up to {max} focus skills.",
+  "@goalFocusSkillsMaxError": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "goalSurveyFocusSkillSpeaking": "Speaking",
+  "goalSurveyFocusSkillListening": "Listening",
+  "goalSurveyFocusSkillPronunciation": "Pronunciation",
+  "goalSurveyFocusSkillVocabulary": "Vocabulary",
+  "goalSurveyFocusSkillGrammar": "Grammar",
+  "goalSurveyFocusSkillReading": "Reading",
+  "goalSurveyFocusSkillWriting": "Writing",
   "goalEnvironmentLabel": "Preferred study environment",
+  "goalSurveyPreferredEnvironmentMobile": "Mobile & flexible",
+  "goalSurveyPreferredEnvironmentGuided": "Guided learning",
+  "goalSurveyPreferredEnvironmentPracticeFirst": "Practice-first",
+  "goalSurveyPreferredEnvironmentBalanced": "Balanced",
   "goalExperienceLabel": "Previous English experience",
+  "goalSurveyPreviousExperienceBeginner": "Just starting",
+  "goalSurveyPreviousExperienceBasic": "Know the basics",
+  "goalSurveyPreviousExperienceIntermediate": "Some practical experience",
+  "goalSurveyPreviousExperienceReturning": "Returning learner",
   "goalDailyMinutesLabel": "Daily study minutes (optional)",
+  "goalSurveyDailyMinutesOption": "{minutes} minutes",
+  "@goalSurveyDailyMinutesOption": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "onboardingGoalSaved": "Goal preferences saved.",
-  "goalSurveySubmit": "Save goal",
+  "goalSurveySubmit": "Continue",
   "onboardingSettingsTitle": "Choose a daily goal",
   "onboardingSettingsDescription": "Select one of the daily XP goals supported by the backend.",
   "settingsDailyGoalLabel": "Daily XP goal",

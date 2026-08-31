@@ -14,8 +14,8 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
 
 ## Known Product Domains
 
-- Auth/session: onboarding, login/register, token-backed session restoration, logout, protected routes, and authenticated change password.
-- Backend onboarding: status-gated placement test, backend-scored result, goal survey, supported daily XP goal setting, and onboarding completion.
+- Auth/session: local App Onboarding, login/register, token-backed session restoration, logout, protected routes, and authenticated change password.
+- Backend account setup: status-gated Placement Test, backend-scored result, Goal Survey, supported daily XP goal setting, and onboarding completion.
 - Main navigation: Home, Learning, Practice, Profile, Settings shell destinations.
 - Pronunciation exercises: exercise list, difficulty filtering, recording, assessment submission, result display.
 - Dialogue pronunciation practice: dialogue list/detail, scenario framing, learner turns, recording, quick feedback, completion.
@@ -45,15 +45,25 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
 - Turn: one partner or learner line in a dialogue.
 - Assessment: backend-generated pronunciation evaluation for an attempt.
 - Session: authenticated app state and route access state.
+- App Onboarding: local installation-level introduction controlled by `hasSeenAppIntro`.
+- Account Setup: authenticated backend-driven setup orchestration from `/api/v1/onboarding/status`.
+- Account Setup Cache: account-scoped, non-authoritative optimization for backend-confirmed setup evidence and local completion acknowledgement.
 
 ## Known Authentication Runtime
 
 - The current runtime uses real backend auth endpoints for Login, Register, refresh-token, `/me` session restoration, Change Password, and logout.
 - Login submits through `LoginBloc` -> `LoginUseCase` -> repository -> token/session pipeline. Successful Login establishes the authenticated session, and router/session redirect moves the user into the protected shell.
 - Register success is a non-authenticating `Result<void>` flow: localized success feedback, then Login. Production Register has no OTP transition.
-- Public App Intro is local installation-level state. The app stores only `hasSeenAppIntro` in SharedPreferences and shows the public intro before authentication when the flag is missing or false.
-- Authenticated onboarding is account-level backend state. The app resolves `/api/v1/onboarding/status` after authentication and before entering the protected shell.
+- App Onboarding is local installation-level state. The app stores only `hasSeenAppIntro` in SharedPreferences and shows the public intro before authentication when the flag is missing or false.
+- Authenticated account setup is account-level backend state. The app resolves `/api/v1/onboarding/status` after authentication and before entering the protected shell.
+- Account Setup Cache is account-scoped and non-authoritative. It is an authenticated performance optimization and must not fabricate backend placement, goal, settings, CEFR, or completion facts.
+- Flutter setup ownership is split across local App Onboarding, Placement Test, Goal Survey, and app-level account setup orchestration. `app/account_setup` coordinates destinations only.
 - Placement Test entry is explicit. The app shows a placement intro before calling the backend start endpoint.
+- Placement Start/Skip remains blocked for ambiguous `placementTestCompleted == false` plus `nextStep == PLACEMENT_TEST` until the backend exposes trustworthy not-started evidence.
+- Placement Skip re-resolves backend account setup status and does not render Placement Result. Placement Result is shown only after actual Placement Test completion using backend result data.
+- Placement resume remains blocked until a verified resume-safe contract exists.
+- Goal Survey is an independent setup feature with a product-approved local mobile catalog. The catalog was approved during the final setup-flow cycle; it was not recovered as legacy implementation evidence.
+- Goal Survey Other/custom free text remains blocked because `GoalSurveyRequest` has no verified custom/free-text field.
 - Unknown or internally inconsistent backend onboarding status enters a recoverable unsupported/ambiguous state. The app preserves and displays raw backend evidence, offers Retry, and must not guess another destination.
 - Placement-test results are backend-scored. The client renders server-returned questions, submits answers, and displays the server-returned CEFR/result data; it does not calculate placement locally.
 - Logout attempts the verified remote logout when applicable, and local token/session cleanup is mandatory regardless of the remote outcome.

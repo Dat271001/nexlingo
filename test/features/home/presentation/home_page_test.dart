@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/app/account_setup/account_setup_cache.dart';
+import 'package:nexlingo/app/account_setup/account_setup_resolver.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
 import 'package:nexlingo/core/localization/locale_cubit.dart';
 import 'package:nexlingo/core/localization/locale_storage.dart';
@@ -220,11 +222,31 @@ Future<void> _pumpHome(
   SharedPreferences.setMockInitialValues(<String, Object>{});
   final preferences = await SharedPreferences.getInstance();
   final repository = AuthenticationRepositoryImpl.demo(FakeTokenStorage());
+  final onboardingRepository = FakeOnboardingRepository();
+  final accountSetupCache = SharedPreferencesAccountSetupCache(preferences);
+  final accountKey = AccountSetupCache.accountKeyFor(user);
+  if (accountKey != null) {
+    await accountSetupCache.write(
+      accountKey,
+      AccountSetupSnapshot(
+        backendOnboardingCompleted: true,
+        placementCompleted: true,
+        goalCompleted: true,
+        settingsCompleted: true,
+        completionAcknowledged: true,
+        cachedAt: DateTime.now().toUtc(),
+      ),
+    );
+  }
   final sessionBloc = SessionBloc(
     appPreferences: FakeAppPreferences(),
     restoreSession: RestoreSessionUseCase(repository),
     logout: LogoutUseCase(repository),
-    onboardingRepository: FakeOnboardingRepository(),
+    accountSetupResolver: AccountSetupResolver(
+      repository: onboardingRepository,
+      cache: accountSetupCache,
+    ),
+    accountSetupCache: accountSetupCache,
     sessionExpirationNotifier: SessionExpirationNotifier(),
   )..add(SessionAuthenticatedDetected(user));
   final localeCubit = LocaleCubit(LocaleStorage(preferences));
@@ -242,7 +264,7 @@ Future<void> _pumpHome(
       ),
     ),
   );
-  await tester.pump();
+  await tester.pumpAndSettle();
 
   addTearDown(sessionBloc.close);
   addTearDown(localeCubit.close);

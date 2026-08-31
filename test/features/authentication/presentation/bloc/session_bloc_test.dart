@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/app/account_setup/account_setup_cache.dart';
+import 'package:nexlingo/app/account_setup/account_setup_destination.dart';
+import 'package:nexlingo/app/account_setup/account_setup_resolver.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
 import 'package:nexlingo/core/auth/token_pair.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
@@ -11,15 +14,14 @@ import 'package:nexlingo/core/preferences/app_preferences.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/repositories/authentication_repository_impl.dart';
 import 'package:nexlingo/features/authentication/domain/entities/auth_session.dart';
+import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
-import 'package:nexlingo/features/onboarding/domain/entities/onboarding_destination.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
-import 'package:nexlingo/features/onboarding/domain/onboarding_status_resolver.dart';
 
 import '../../../../helpers/fakes/fake_authentication_repository.dart';
 import '../../../../helpers/fakes/fake_onboarding_repository.dart';
@@ -67,23 +69,84 @@ final class _CompletingAppPreferences implements AppPreferences {
   }
 }
 
-const _incompleteDestination = OnboardingDestination(
-  kind: OnboardingDestinationKind.placementIntro,
-  status: OnboardingStatus(
-    goalSurveyCompleted: false,
-    placementTestCompleted: false,
-    settingsCompleted: false,
-    onboardingCompleted: false,
-    nextStep: OnboardingStep(
-      rawValue: 'PLACEMENT_TEST',
-      kind: OnboardingStepKind.placementTest,
+final class _FakeAccountSetupCache implements AccountSetupCache {
+  final Map<String, AccountSetupSnapshot> snapshots =
+      <String, AccountSetupSnapshot>{};
+  int markCompletionAcknowledgedCount = 0;
+
+  @override
+  Future<void> clear(String accountKey) async {
+    snapshots.remove(accountKey);
+  }
+
+  @override
+  Future<AccountSetupSnapshot?> read(String accountKey) async {
+    return snapshots[accountKey];
+  }
+
+  @override
+  Future<void> write(String accountKey, AccountSetupSnapshot snapshot) async {
+    snapshots[accountKey] = snapshot;
+  }
+
+  @override
+  Future<void> markCompletionAcknowledged(String accountKey) async {
+    markCompletionAcknowledgedCount += 1;
+    final current = snapshots[accountKey];
+    if (current == null || !current.backendOnboardingCompleted) return;
+    snapshots[accountKey] = AccountSetupSnapshot(
+      backendOnboardingCompleted: current.backendOnboardingCompleted,
+      placementCompleted: current.placementCompleted,
+      goalCompleted: current.goalCompleted,
+      settingsCompleted: current.settingsCompleted,
+      completionAcknowledged: true,
+      cachedAt: DateTime.now().toUtc(),
+    );
+  }
+}
+
+SessionBloc _createSessionBloc({
+  required AppPreferences appPreferences,
+  required AuthenticationRepository authenticationRepository,
+  FakeOnboardingRepository? onboardingRepository,
+  AccountSetupCache? accountSetupCache,
+  SessionExpirationNotifier? sessionExpirationNotifier,
+}) {
+  final resolvedOnboardingRepository =
+      onboardingRepository ?? FakeOnboardingRepository();
+  final resolvedAccountSetupCache =
+      accountSetupCache ?? _FakeAccountSetupCache();
+  return SessionBloc(
+    appPreferences: appPreferences,
+    restoreSession: RestoreSessionUseCase(authenticationRepository),
+    logout: LogoutUseCase(authenticationRepository),
+    accountSetupResolver: AccountSetupResolver(
+      repository: resolvedOnboardingRepository,
+      cache: resolvedAccountSetupCache,
     ),
-    stepNumber: 1,
+    accountSetupCache: resolvedAccountSetupCache,
+    sessionExpirationNotifier:
+        sessionExpirationNotifier ?? SessionExpirationNotifier(),
+  );
+}
+
+const _completionPendingDestination = AccountSetupDestination(
+  kind: AccountSetupDestinationKind.completionPending,
+  status: OnboardingStatus(
+    goalSurveyCompleted: true,
+    placementTestCompleted: true,
+    settingsCompleted: true,
+    onboardingCompleted: true,
+    nextStep: OnboardingStep(
+      rawValue: 'COMPLETE',
+      kind: OnboardingStepKind.complete,
+    ),
+    stepNumber: 3,
     totalSteps: 3,
     userName: null,
-    placementCefrLevel: null,
-    dailyGoalXp: null,
-    roadmapGenerated: false,
+    placementCefrLevel: 'A2',
+    dailyGoalXp: 20,
+    roadmapGenerated: true,
   ),
 );
 
@@ -95,18 +158,105 @@ void main() {
         final repository = AuthenticationRepositoryImpl.demo(
           FakeTokenStorage(),
         );
-        return SessionBloc(
+        return _createSessionBloc(
           appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: false),
-          restoreSession: RestoreSessionUseCase(repository),
-          logout: LogoutUseCase(repository),
-          onboardingRepository: FakeOnboardingRepository(),
-          sessionExpirationNotifier: SessionExpirationNotifier(),
+          authenticationRepository: repository,
         );
       },
       act: (bloc) => bloc.add(const SessionRestorationRequested()),
       expect: () => const <SessionState>[
         SessionState.restoring(),
         SessionState.appIntroRequired(),
+      ],
+    );
+
+    late _FakeAppPreferences startingPreferences;
+    late FakeAuthenticationRepository startingAuthRepository;
+    blocTest<SessionBloc, SessionState>(
+      'starting App Onboarding persists hasSeenAppIntro and opens slide flow without restoring auth',
+      build: () {
+        startingPreferences = _FakeAppPreferences(
+          initialHasSeenAppIntro: false,
+        );
+        startingAuthRepository = FakeAuthenticationRepository(
+          restoreSessionResult: const Result<AuthSession?>.success(
+            AuthSession(
+              user: DemoAuthenticatedUsers.learner,
+              tokenPair: TokenPair(
+                accessToken: 'access-token',
+                refreshToken: 'refresh-token',
+              ),
+            ),
+          ),
+        );
+        return _createSessionBloc(
+          appPreferences: startingPreferences,
+          authenticationRepository: startingAuthRepository,
+          onboardingRepository: FakeOnboardingRepository(completed: true),
+        );
+      },
+      act: (bloc) async {
+        bloc.add(const SessionRestorationRequested());
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const SessionAppIntroStarted());
+      },
+      wait: const Duration(milliseconds: 10),
+      expect: () => const <SessionState>[
+        SessionState.restoring(),
+        SessionState.appIntroRequired(),
+        SessionState.appIntroRequired(isStarting: true),
+        SessionState.appIntroRequired(hasStarted: true),
+      ],
+      verify: (_) {
+        expect(startingPreferences.markSeenCount, 1);
+        expect(startingAuthRepository.restoreSessionCallCount, 0);
+      },
+    );
+
+    blocTest<SessionBloc, SessionState>(
+      'App Onboarding completion after Start preserves secure session and restores auth',
+      build: () {
+        final repository = FakeAuthenticationRepository(
+          restoreSessionResult: const Result<AuthSession?>.success(
+            AuthSession(
+              user: DemoAuthenticatedUsers.learner,
+              tokenPair: TokenPair(
+                accessToken: 'access-token',
+                refreshToken: 'refresh-token',
+              ),
+            ),
+          ),
+        );
+        return _createSessionBloc(
+          appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: false),
+          authenticationRepository: repository,
+          onboardingRepository: FakeOnboardingRepository(completed: true),
+        );
+      },
+      act: (bloc) async {
+        bloc.add(const SessionRestorationRequested());
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const SessionAppIntroStarted());
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const SessionAppIntroCompleted());
+      },
+      wait: const Duration(milliseconds: 10),
+      expect: () => <Object>[
+        isA<SessionRestoring>(),
+        const SessionState.appIntroRequired(),
+        const SessionState.appIntroRequired(isStarting: true),
+        const SessionState.appIntroRequired(hasStarted: true),
+        const SessionState.appIntroRequired(
+          hasStarted: true,
+          isCompleting: true,
+        ),
+        isA<SessionRestoring>(),
+        isA<SessionOnboardingResolving>(),
+        isA<SessionOnboardingRequired>().having(
+          (state) => state.destination.kind,
+          'destination kind',
+          AccountSetupDestinationKind.completionPending,
+        ),
       ],
     );
 
@@ -124,12 +274,10 @@ void main() {
             ),
           ),
         );
-        return SessionBloc(
+        return _createSessionBloc(
           appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: false),
-          restoreSession: RestoreSessionUseCase(repository),
-          logout: LogoutUseCase(repository),
+          authenticationRepository: repository,
           onboardingRepository: FakeOnboardingRepository(completed: true),
-          sessionExpirationNotifier: SessionExpirationNotifier(),
         );
       },
       act: (bloc) {
@@ -144,7 +292,11 @@ void main() {
         const SessionState.appIntroRequired(isCompleting: true),
         isA<SessionRestoring>(),
         isA<SessionOnboardingResolving>(),
-        isA<SessionAuthenticated>(),
+        isA<SessionOnboardingRequired>().having(
+          (state) => state.destination.kind,
+          'destination kind',
+          AccountSetupDestinationKind.completionPending,
+        ),
       ],
     );
 
@@ -164,12 +316,10 @@ void main() {
           ),
         );
         final onboardingRepository = FakeOnboardingRepository(completed: true);
-        final bloc = SessionBloc(
+        final bloc = _createSessionBloc(
           appPreferences: preferences,
-          restoreSession: RestoreSessionUseCase(repository),
-          logout: LogoutUseCase(repository),
+          authenticationRepository: repository,
           onboardingRepository: onboardingRepository,
-          sessionExpirationNotifier: SessionExpirationNotifier(),
         );
         addTearDown(bloc.close);
 
@@ -197,12 +347,9 @@ void main() {
         final repository = AuthenticationRepositoryImpl.demo(
           FakeTokenStorage(),
         );
-        return SessionBloc(
+        return _createSessionBloc(
           appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
-          restoreSession: RestoreSessionUseCase(repository),
-          logout: LogoutUseCase(repository),
-          onboardingRepository: FakeOnboardingRepository(),
-          sessionExpirationNotifier: SessionExpirationNotifier(),
+          authenticationRepository: repository,
         );
       },
       act: (bloc) => bloc.add(const SessionRestorationRequested()),
@@ -218,12 +365,18 @@ void main() {
         final repository = AuthenticationRepositoryImpl.demo(
           FakeTokenStorage(),
         );
-        return SessionBloc(
+        return _createSessionBloc(
           appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
-          restoreSession: RestoreSessionUseCase(repository),
-          logout: LogoutUseCase(repository),
-          onboardingRepository: FakeOnboardingRepository(completed: false),
-          sessionExpirationNotifier: SessionExpirationNotifier(),
+          authenticationRepository: repository,
+          onboardingRepository: FakeOnboardingRepository(
+            status: _status(
+              placementTestCompleted: true,
+              goalSurveyCompleted: false,
+              settingsCompleted: false,
+              onboardingCompleted: false,
+              nextStep: 'GOAL_SURVEY',
+            ),
+          ),
         );
       },
       act: (bloc) => bloc.add(const SessionRestorationRequested()),
@@ -247,12 +400,18 @@ void main() {
             ),
           ),
         );
-        return SessionBloc(
+        return _createSessionBloc(
           appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
-          restoreSession: RestoreSessionUseCase(repository),
-          logout: LogoutUseCase(repository),
-          onboardingRepository: FakeOnboardingRepository(completed: false),
-          sessionExpirationNotifier: SessionExpirationNotifier(),
+          authenticationRepository: repository,
+          onboardingRepository: FakeOnboardingRepository(
+            status: _status(
+              placementTestCompleted: true,
+              goalSurveyCompleted: false,
+              settingsCompleted: false,
+              onboardingCompleted: false,
+              nextStep: 'GOAL_SURVEY',
+            ),
+          ),
         );
       },
       act: (bloc) => bloc.add(const SessionRestorationRequested()),
@@ -262,23 +421,20 @@ void main() {
         isA<SessionOnboardingRequired>().having(
           (state) => state.destination.kind,
           'destination kind',
-          OnboardingDestinationKind.placementIntro,
+          AccountSetupDestinationKind.goalSurvey,
         ),
       ],
     );
 
     blocTest<SessionBloc, SessionState>(
-      'publishes authenticated session after login succeeds',
+      'complete backend setup without complete cache routes to completion pending before Home',
       build: () {
         final repository = AuthenticationRepositoryImpl.demo(
           FakeTokenStorage(),
         );
-        return SessionBloc(
+        return _createSessionBloc(
           appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
-          restoreSession: RestoreSessionUseCase(repository),
-          logout: LogoutUseCase(repository),
-          onboardingRepository: FakeOnboardingRepository(),
-          sessionExpirationNotifier: SessionExpirationNotifier(),
+          authenticationRepository: repository,
         );
       },
       act: (bloc) async {
@@ -295,8 +451,60 @@ void main() {
       },
       expect: () => <Matcher>[
         isA<SessionOnboardingResolving>(),
+        isA<SessionOnboardingRequired>().having(
+          (state) => state.destination.kind,
+          'destination kind',
+          AccountSetupDestinationKind.completionPending,
+        ),
+      ],
+    );
+
+    late FakeAuthenticationRepository cacheFastPathAuthRepository;
+    late FakeOnboardingRepository cacheFastPathOnboardingRepository;
+    blocTest<SessionBloc, SessionState>(
+      'complete acknowledged account setup cache fast paths authenticated users to Home only after auth restore',
+      build: () {
+        cacheFastPathAuthRepository = FakeAuthenticationRepository(
+          restoreSessionResult: const Result<AuthSession?>.success(
+            AuthSession(
+              user: DemoAuthenticatedUsers.learner,
+              tokenPair: TokenPair(
+                accessToken: 'access-token',
+                refreshToken: 'refresh-token',
+              ),
+            ),
+          ),
+        );
+        cacheFastPathOnboardingRepository = FakeOnboardingRepository(
+          statusCompleter: Completer<Result<OnboardingStatus>>(),
+        );
+        final cache = _FakeAccountSetupCache()
+          ..snapshots['id:demo-user'] = AccountSetupSnapshot(
+            backendOnboardingCompleted: true,
+            placementCompleted: true,
+            goalCompleted: true,
+            settingsCompleted: true,
+            completionAcknowledged: true,
+            cachedAt: DateTime.utc(2026, 8, 30),
+          );
+        return _createSessionBloc(
+          appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
+          authenticationRepository: cacheFastPathAuthRepository,
+          onboardingRepository: cacheFastPathOnboardingRepository,
+          accountSetupCache: cache,
+        );
+      },
+      act: (bloc) => bloc.add(const SessionRestorationRequested()),
+      wait: const Duration(milliseconds: 10),
+      expect: () => <Matcher>[
+        isA<SessionRestoring>(),
+        isA<SessionOnboardingResolving>(),
         isA<SessionAuthenticated>(),
       ],
+      verify: (_) {
+        expect(cacheFastPathAuthRepository.restoreSessionCallCount, 1);
+        expect(cacheFastPathOnboardingRepository.statusCallCount, 1);
+      },
     );
 
     blocTest<SessionBloc, SessionState>(
@@ -313,12 +521,10 @@ void main() {
             ),
           ),
         );
-        return SessionBloc(
+        return _createSessionBloc(
           appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
-          restoreSession: RestoreSessionUseCase(repository),
-          logout: LogoutUseCase(repository),
+          authenticationRepository: repository,
           onboardingRepository: FakeOnboardingRepository(completed: false),
-          sessionExpirationNotifier: SessionExpirationNotifier(),
         );
       },
       act: (bloc) => bloc.add(
@@ -331,7 +537,7 @@ void main() {
     );
 
     blocTest<SessionBloc, SessionState>(
-      'resolves authenticated incomplete placement to placement intro destination',
+      'ambiguous placement backend status resolves to unsupported setup destination, not request failure',
       build: () {
         final repository = FakeAuthenticationRepository(
           restoreSessionResult: const Result<AuthSession?>.success(
@@ -344,23 +550,18 @@ void main() {
             ),
           ),
         );
-        return SessionBloc(
+        return _createSessionBloc(
           appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
-          restoreSession: RestoreSessionUseCase(repository),
-          logout: LogoutUseCase(repository),
-          onboardingRepository: FakeOnboardingRepository(),
-          onboardingStatusResolver: OnboardingStatusResolver(
-            FakeOnboardingRepository(
-              status: _status(
-                placementTestCompleted: false,
-                goalSurveyCompleted: false,
-                settingsCompleted: false,
-                onboardingCompleted: false,
-                nextStep: 'PLACEMENT_TEST',
-              ),
+          authenticationRepository: repository,
+          onboardingRepository: FakeOnboardingRepository(
+            status: _status(
+              placementTestCompleted: false,
+              goalSurveyCompleted: false,
+              settingsCompleted: false,
+              onboardingCompleted: false,
+              nextStep: 'PLACEMENT_TEST',
             ),
           ),
-          sessionExpirationNotifier: SessionExpirationNotifier(),
         );
       },
       act: (bloc) => bloc.add(const SessionRestorationRequested()),
@@ -370,7 +571,7 @@ void main() {
         isA<SessionOnboardingRequired>().having(
           (state) => state.destination.kind,
           'destination kind',
-          OnboardingDestinationKind.placementIntro,
+          AccountSetupDestinationKind.unsupported,
         ),
       ],
     );
@@ -389,22 +590,17 @@ void main() {
             ),
           ),
         );
-        return SessionBloc(
+        return _createSessionBloc(
           appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
-          restoreSession: RestoreSessionUseCase(repository),
-          logout: LogoutUseCase(repository),
-          onboardingRepository: FakeOnboardingRepository(),
-          onboardingStatusResolver: OnboardingStatusResolver(
-            FakeOnboardingRepository(
-              statusResult: const Result<OnboardingStatus>.failure(
-                AppFailure(
-                  code: AppErrorCode.server,
-                  message: 'Status unavailable',
-                ),
+          authenticationRepository: repository,
+          onboardingRepository: FakeOnboardingRepository(
+            statusResult: const Result<OnboardingStatus>.failure(
+              AppFailure(
+                code: AppErrorCode.server,
+                message: 'Status unavailable',
               ),
             ),
           ),
-          sessionExpirationNotifier: SessionExpirationNotifier(),
         );
       },
       act: (bloc) => bloc.add(const SessionRestorationRequested()),
@@ -415,8 +611,9 @@ void main() {
       ],
     );
 
+    late _FakeAccountSetupCache acknowledgementCache;
     blocTest<SessionBloc, SessionState>(
-      'returns to onboarding when backend completion fails',
+      'acknowledging completion marks local acknowledgement without fabricating backend evidence',
       build: () {
         final repository = FakeAuthenticationRepository(
           restoreSessionResult: const Result<AuthSession?>.success(
@@ -429,38 +626,43 @@ void main() {
             ),
           ),
         );
-        return SessionBloc(
+        acknowledgementCache = _FakeAccountSetupCache()
+          ..snapshots['id:demo-user'] = AccountSetupSnapshot(
+            backendOnboardingCompleted: true,
+            placementCompleted: true,
+            goalCompleted: true,
+            settingsCompleted: true,
+            completionAcknowledged: false,
+            cachedAt: DateTime.utc(2026, 8, 30),
+          );
+        return _createSessionBloc(
           appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
-          restoreSession: RestoreSessionUseCase(repository),
-          logout: LogoutUseCase(repository),
-          onboardingRepository: FakeOnboardingRepository(
-            completed: false,
-            completeResult: const Result<void>.failure(
-              AppFailure(
-                code: AppErrorCode.server,
-                message: 'Could not complete onboarding',
-              ),
-            ),
-          ),
-          sessionExpirationNotifier: SessionExpirationNotifier(),
+          authenticationRepository: repository,
+          accountSetupCache: acknowledgementCache,
         );
       },
       seed: () => const SessionState.onboardingRequired(
         user: DemoAuthenticatedUsers.learner,
-        destination: _incompleteDestination,
+        destination: _completionPendingDestination,
       ),
-      act: (bloc) => bloc.add(const SessionOnboardingCompleted()),
+      act: (bloc) => bloc.add(const SessionAccountSetupAcknowledged()),
       expect: () => <SessionState>[
         const SessionState.onboardingRequired(
           user: DemoAuthenticatedUsers.learner,
-          destination: _incompleteDestination,
+          destination: _completionPendingDestination,
           isCompleting: true,
         ),
-        const SessionState.onboardingRequired(
-          user: DemoAuthenticatedUsers.learner,
-          destination: _incompleteDestination,
-        ),
+        const SessionState.authenticated(user: DemoAuthenticatedUsers.learner),
       ],
+      verify: (_) {
+        expect(acknowledgementCache.markCompletionAcknowledgedCount, 1);
+        final snapshot = acknowledgementCache.snapshots['id:demo-user'];
+        expect(snapshot?.backendOnboardingCompleted, isTrue);
+        expect(snapshot?.placementCompleted, isTrue);
+        expect(snapshot?.goalCompleted, isTrue);
+        expect(snapshot?.settingsCompleted, isTrue);
+        expect(snapshot?.completionAcknowledged, isTrue);
+      },
     );
 
     late FakeOnboardingRepository staleLogoutRepository;
@@ -470,17 +672,14 @@ void main() {
         final repository = AuthenticationRepositoryImpl.demo(
           FakeTokenStorage(),
         );
-        return SessionBloc(
+        return _createSessionBloc(
           appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
-          restoreSession: RestoreSessionUseCase(repository),
-          logout: LogoutUseCase(repository),
-          onboardingRepository: FakeOnboardingRepository(),
-          sessionExpirationNotifier: SessionExpirationNotifier(),
-        )..add(
-          const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+          authenticationRepository: repository,
         );
       },
-      skip: 2,
+      seed: () => const SessionState.authenticated(
+        user: DemoAuthenticatedUsers.learner,
+      ),
       act: (bloc) => bloc.add(const SessionLogoutRequested()),
       expect: () => const <SessionState>[SessionState.unauthenticated()],
     );
@@ -499,15 +698,13 @@ void main() {
             ),
           ),
         );
-        return SessionBloc(
+        return _createSessionBloc(
           appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
-          restoreSession: RestoreSessionUseCase(repository),
-          logout: LogoutUseCase(repository),
+          authenticationRepository: repository,
           onboardingRepository: staleLogoutRepository =
               FakeOnboardingRepository(
                 statusCompleter: Completer<Result<OnboardingStatus>>(),
               ),
-          sessionExpirationNotifier: SessionExpirationNotifier(),
         );
       },
       act: (bloc) async {
@@ -550,10 +747,9 @@ void main() {
           ),
         );
         expiryNotifier = SessionExpirationNotifier();
-        return SessionBloc(
+        return _createSessionBloc(
           appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
-          restoreSession: RestoreSessionUseCase(repository),
-          logout: LogoutUseCase(repository),
+          authenticationRepository: repository,
           onboardingRepository: staleExpiryRepository =
               FakeOnboardingRepository(
                 statusCompleter: Completer<Result<OnboardingStatus>>(),
@@ -595,17 +791,14 @@ void main() {
             ),
           ),
         );
-        return SessionBloc(
+        return _createSessionBloc(
           appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
-          restoreSession: RestoreSessionUseCase(repository),
-          logout: LogoutUseCase(repository),
-          onboardingRepository: FakeOnboardingRepository(),
-          sessionExpirationNotifier: SessionExpirationNotifier(),
-        )..add(
-          const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+          authenticationRepository: repository,
         );
       },
-      skip: 2,
+      seed: () => const SessionState.authenticated(
+        user: DemoAuthenticatedUsers.learner,
+      ),
       act: (bloc) => bloc.add(const SessionLogoutRequested()),
       expect: () => const <SessionState>[SessionState.unauthenticated()],
     );
@@ -617,17 +810,15 @@ void main() {
         final repository = AuthenticationRepositoryImpl.demo(
           FakeTokenStorage(),
         );
-        return SessionBloc(
+        return _createSessionBloc(
           appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
-          restoreSession: RestoreSessionUseCase(repository),
-          logout: LogoutUseCase(repository),
-          onboardingRepository: FakeOnboardingRepository(),
+          authenticationRepository: repository,
           sessionExpirationNotifier: notifier,
-        )..add(
-          const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
         );
       },
-      skip: 2,
+      seed: () => const SessionState.authenticated(
+        user: DemoAuthenticatedUsers.learner,
+      ),
       act: (bloc) {
         bloc.sessionExpirationNotifier.notifyExpired();
         bloc.sessionExpirationNotifier.notifyExpired();

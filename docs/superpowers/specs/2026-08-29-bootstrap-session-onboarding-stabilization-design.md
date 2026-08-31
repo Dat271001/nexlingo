@@ -1,12 +1,13 @@
-# Bootstrap, Session, Onboarding, And Placement Stabilization Design
+# Bootstrap, Session, Account Setup, App Onboarding, Placement, And Goal Survey Design
 
 ## Context / Problem
 
 Nexlingo now has real backend authentication, secure token persistence,
 session restoration, backend onboarding endpoints, and a placement test flow.
-The remaining problem is orchestration: startup, app-intro state,
-authenticated onboarding resolution, and placement entry are not yet a single
-deterministic product flow.
+The previous stabilization made startup and authenticated onboarding routing
+more deterministic. This refinement locks the final production feature
+boundaries and setup flow without rebuilding authentication, token refresh,
+router, placement, or goal survey from scratch.
 
 Repository evidence:
 
@@ -14,29 +15,41 @@ Repository evidence:
   `SessionBloc`, and dispatches `SessionRestorationRequested`.
 - `lib/app/router/app_router.dart` redirects from `SessionState`; router
   redirects do not currently call APIs or read storage directly.
-- `SessionBloc` restores auth and calls `OnboardingRepository.getStatus()`,
-  but collapses incomplete onboarding into a broad `onboardingRequired` state.
-- `OnboardingPage` currently fetches `/api/v1/onboarding/status` again and
-  dispatches `PlacementTestStarted()` immediately when placement is incomplete.
-- `PlacementTestBloc` owns placement question, answer, recording, submit, and
-  result behavior.
+- `SessionBloc` reads `AppPreferences.hasSeenAppIntro()`, restores auth through
+  the existing `RestoreSessionUseCase`, and invokes `OnboardingStatusResolver`
+  after authentication.
+- `AppIntroPage` is currently wired before authentication, but it is still a
+  single intro page under `features/onboarding`, not the final mobile
+  `app_onboarding` boundary with Welcome plus three slides.
+- `OnboardingPage` consumes an already-resolved destination, but it still hosts
+  placement intro/questions/result, goal survey, settings, and completion UI in
+  one feature surface.
+- `PlacementTestBloc` owns placement question, answer, recording, submit,
+  completion, and result behavior under `features/onboarding`.
+- `OnboardingStatusResolver` already preserves unknown/contradictory
+  `nextStep` evidence as an unsupported state instead of guessing another
+  destination.
 - `TokenManager`, `TokenStorage`, `SecureTokenStorage`,
   `AuthInterceptor`, and `TokenRefreshCoordinator` already provide the secure
   token and refresh foundation.
 - `StorageKeys.onboardingCompleted` still exists from an older local
   onboarding model, but backend onboarding status is now the source of truth.
-- Existing localization includes public intro-style copy
-  (`onboardingPage1Title`, `onboardingSkip`, `onboardingGetStarted`), but no
-  current public App Intro route/screen is wired before authentication.
-- Cached OpenAPI from 2026-08-29 includes `/api/v1/onboarding/status`,
-  `/placement-test/start`, `/submit-answer`, `/pronunciation/submit-answer`,
-  `/complete`, and `/result`. It exposes status fields such as
-  `placementTestCompleted`, `goalSurveyCompleted`, `settingsCompleted`,
-  `onboardingCompleted`, `nextStep`, `stepNumber`, `totalSteps`,
-  `placementCefrLevel`, `dailyGoalXp`, and `roadmapGenerated`.
+- Latest OpenAPI fetched on 2026-08-30 includes
+  `/api/v1/onboarding/status`, `/placement-test/start`,
+  `/placement-test/skip`, `/placement-test/submit-answer`,
+  `/placement-test/pronunciation/submit-answer`, `/placement-test/complete`,
+  `/placement-test/result`, `/goal-survey`, `/settings`, and `/complete`.
+- OpenAPI status exposes booleans and `nextStep`, but no explicit
+  `NOT_STARTED` / `IN_PROGRESS` discriminator and no active placement session
+  id.
+- OpenAPI `GoalSurveyRequest` includes `learningPurpose`, `focusSkills`,
+  `dailyStudyMinutes`, `preferredEnvironment`, and `previousExperience`; it
+  does not expose a custom/free-text Other field.
 
-This cycle refactors the current implementation. It must not rebuild
-authentication or placement from scratch.
+This cycle is an architectural delta. It must preserve working production auth,
+token refresh, router, placement, and goal-survey behavior while moving the app
+toward clear final feature ownership and a truthful, production-ready setup
+flow.
 
 ## Approved Architecture
 
@@ -55,41 +68,75 @@ SessionBloc
         +-- invokes focused onboarding resolver
                         |
                         v
-              OnboardingStatusResolver
+              AccountSetupResolver / PostAuthSetupResolver
                         |
                         v
-                  typed destination
+                  typed setup destination
                         |
                         v
                      Router
 ```
 
 `SessionBloc` remains the router-facing session/auth gate. Onboarding-status
-interpretation moves into a small focused resolver/coordinator so `SessionBloc`
-does not become a monolith.
+interpretation belongs to a small application-level setup resolver/coordinator
+so `SessionBloc` does not become a monolith.
 
 `PlacementTestBloc` remains feature-specific and continues to own placement
 question/answer/recording/submission/result behavior.
 
+Final feature ownership must distinguish these concepts even though backend
+paths still use the `/api/v1/onboarding/...` namespace:
+
+- `lib/features/app_onboarding/`: local mobile introduction only; no backend
+  onboarding, auth repository, token manager, or placement dependency.
+- `lib/features/placement_test/`: independent backend English level
+  assessment; owns intro, start, skip, resume, questions, audio/pronunciation
+  submission, progress, completion, retry, and result.
+- `lib/features/goal_survey/`: independent learning-goal survey; owns local
+  option catalog, selection, validation, submission, retry, and state
+  preservation. Other/custom text remains blocked until the backend exposes a
+  verified custom-text field.
+- `lib/features/authentication/`: existing auth/session/token architecture.
+- Account setup resolver/coordinator: app-level orchestration only:
+  `GET /api/v1/onboarding/status` -> typed setup destination. It must not
+  contain placement question logic or goal survey form logic.
+
 ## Goals
 
-- Add/reuse a public App Intro flow now, before authentication.
+- Add/reuse App Onboarding now, before authentication.
+- Separate App Onboarding, Placement Test, Goal Survey, Authentication, and
+  account setup coordination as distinct product concepts and code ownership
+  targets.
 - Persist only `hasSeenAppIntro` as non-sensitive installation-level state in
   `SharedPreferences`.
+- Make first launch a minimal Welcome screen followed by exactly three App
+  Intro slides after the user taps Start.
+- Persist `hasSeenAppIntro = true` immediately when Start is tapped on the
+  Welcome screen.
 - Keep auth tokens in `FlutterSecureStorage` through the existing
   `TokenManager` / `TokenStorage` abstraction.
+- Add an account-scoped local account setup cache only as a performance
+  optimization after authentication; backend status remains authoritative.
 - Resolve startup through one coherent bootstrap/session flow.
-- Avoid Login flash during token refresh and Home flash before onboarding
-  status is known.
+- Avoid Login flash during token refresh and avoid Home flash before account
+  setup is resolved or an authenticated complete-cache fast path is eligible.
 - Resolve backend onboarding status before entering the authenticated shell.
 - Extract onboarding status interpretation from page widgets.
-- Remove page-owned global onboarding resolution from `OnboardingPage`.
 - Add an explicit placement intro/resume entry before placement questions.
 - Ensure placement start is invoked only after an explicit user action.
+- Support placement Start and Skip only when the latest verified backend
+  contract provides trustworthy not-started evidence.
+- Show a dedicated Placement Result screen using `GET /placement-test/result`
+  before Goal Survey.
+- Treat Goal Survey as its own setup feature and submit only fields supported
+  by the verified backend schema.
+- Show Congratulations only after backend confirms account setup complete.
 - Keep onboarding status failures recoverable while the session is still valid.
 - Improve placement question loading so content is not blanked unnecessarily
   between questions.
 - Preserve current backend contracts and design system conventions.
+- Update product docs narrowly so final terminology and verified flow stay
+  clear.
 
 ## Non-Goals
 
@@ -99,12 +146,20 @@ question/answer/recording/submission/result behavior.
   or auth repository.
 - Do not store access tokens, refresh tokens, passwords, auth headers, or
   sensitive session data in `SharedPreferences`.
-- Do not persist backend onboarding truth locally.
+- Do not persist backend onboarding truth as authoritative local state.
+  Account-scoped cached copies are allowed only under the AccountSetupCache
+  policy and remain non-authoritative.
 - Do not calculate placement results locally.
 - Do not change backend endpoints or invent backend fields/status values.
-- Do not add a new carousel after the public App Intro unless an existing
-  public intro surface already supports it.
+- Do not let the backend `/api/v1/onboarding/...` namespace determine Flutter
+  feature ownership.
+- Do not add App Intro content beyond the approved Welcome plus exactly three
+  slides in this cycle.
+- Do not use account setup cache before a real authenticated session exists.
+- Do not use cache to fabricate placement, goal, settings, CEFR, or completion
+  state.
 - Do not move placement question/answer/submission logic into `SessionBloc`.
+- Do not move goal survey form state into `PlacementTestBloc`.
 - Do not make router redirects perform storage reads, token refresh, `/me`,
   `/onboarding/status`, or placement start calls.
 - Do not redesign Login, Register, OTP, Home, Settings, Profile, Learning, or
@@ -114,17 +169,22 @@ question/answer/recording/submission/result behavior.
 
 ## Product Concepts
 
-Public App Intro and authenticated backend onboarding are different product
+App Onboarding and authenticated backend onboarding are different product
 concepts.
 
-Public App Intro:
+App Onboarding:
 
 - Installation-level local experience shown before authentication.
 - Stored only as `hasSeenAppIntro` in `SharedPreferences`.
 - Missing or false means show App Intro.
-- Set true only after explicit completion, such as Get Started/Continue or an
-  existing Skip action if that UI supports skip.
+- The first visible App Onboarding screen is a minimal Welcome page.
+- Tapping Start on Welcome immediately sets `hasSeenAppIntro = true`, then
+  opens App Intro slide 1.
+- After Start, the app shows exactly three localized intro slides. Skip is
+  available on all slides. Skip or final completion continues session
+  resolution and must not hardcode Login.
 - Logout must not clear this flag.
+- App Onboarding must never clear or overwrite secure auth credentials.
 
 Authenticated backend onboarding:
 
@@ -141,13 +201,29 @@ Target startup flow:
 App launch
 -> bootstrap resolving
 -> read hasSeenAppIntro
--> if false/missing: Public App Intro
--> App Intro completion persists true
+-> if false/missing: App Onboarding Welcome
+-> Start persists hasSeenAppIntro = true
+-> App Intro slide 1
+-> slide 2
+-> slide 3
+-> Skip or finish
 -> resolve persisted auth session
 -> no usable credentials: Login
 -> usable/refreshable credentials: restore authenticated session
 -> authenticated: resolve backend onboarding status
--> route to placement intro/resume, goal survey, settings, or main app
+-> route to placement test, goal survey, settings, setup completion, or main app
+```
+
+Restart-after-Start flow:
+
+```text
+Welcome
+-> Start persists hasSeenAppIntro = true
+-> slide 1
+-> app killed
+-> next launch reads true
+-> do not show Welcome or slides again
+-> continue normal session restoration
 ```
 
 Expired access token flow:
@@ -169,8 +245,9 @@ refresh failure
 -> router displays Login
 ```
 
-The user must not see Login while refresh is still resolving, and must not see
-Home before backend onboarding status is resolved.
+The user must not see Login while refresh is still resolving. The user must not
+see Home before backend setup is resolved unless an authenticated
+account-specific complete cache makes the Home fast path eligible.
 
 ## Persistence
 
@@ -180,7 +257,8 @@ Introduce or reuse a focused `AppPreferences` abstraction backed by
 Required responsibility:
 
 - read `hasSeenAppIntro`;
-- persist `hasSeenAppIntro = true` after explicit App Intro completion.
+- persist `hasSeenAppIntro = true` immediately after explicit Start on the
+  App Onboarding Welcome screen.
 
 Forbidden responsibilities:
 
@@ -202,14 +280,62 @@ through application/session state.
 router redirects, or normal builds. Runtime token/session state remains owned
 by the existing auth/session layer.
 
-## Onboarding Status Resolver
+### Account Setup Cache
+
+Add a lightweight account-specific cache only for account setup performance.
+It must never become the source of product truth.
+
+Conceptual owner: `AccountSetupCache` or an equivalent focused abstraction.
+Suggested cached values:
+
+- stable non-secret account key from the authenticated user domain, preferably
+  user id when available;
+- `onboardingCompleted`;
+- `placementCompleted`;
+- `goalCompleted`;
+- `settingsCompleted`;
+- `cachedAt`.
+
+For routing, cached `onboardingCompleted = true` means the authenticated
+account has already acknowledged backend-confirmed setup completion in the
+mobile app. It is still cache evidence, not permanent backend truth.
+
+Cache rules:
+
+- no cache -> fetch backend status;
+- incomplete cache -> fetch backend status;
+- unknown/stale cache -> fetch backend status;
+- complete cache -> after authenticated session restoration, may fast-path to
+  Main App for perceived performance;
+- complete cache must be revalidated in the background or at an appropriate
+  lifecycle point;
+- account setup mutations invalidate/update cache, then backend status remains
+  authoritative;
+- logout/account switch must not allow User A's cache to route User B.
+
+The cache must never bypass authentication:
+
+```text
+restore authenticated session
+-> use account-specific setup cache if eligible
+-> revalidate backend setup state safely
+```
+
+Forbidden:
+
+```text
+cache says complete
+-> Home without restoring authentication
+```
+
+## Post-Auth Account Setup Resolver
 
 Add a focused resolver/coordinator with a responsibility equivalent to:
 
 ```text
 fetch /api/v1/onboarding/status
 -> map backend response
--> return typed onboarding destination/state
+-> return typed account setup destination/state
 ```
 
 The resolver:
@@ -223,19 +349,19 @@ The resolver:
 - treats status failures as recoverable onboarding-resolution failures while
   authentication remains valid;
 - does not perform navigation;
+- does not read or write app-intro preferences;
+- does not decide whether authentication is valid;
+- does not own account setup cache persistence, though it may consume verified
+  status data used to update cache through an app-level owner;
 - does not own placement question behavior;
 - does not start placement tests.
 
 Destination concepts:
 
-- public app intro required;
-- unauthenticated;
-- resolving auth/session;
-- resolving onboarding;
-- placement intro;
-- placement resume intro;
+- placement test;
 - goal survey;
-- settings;
+- settings/preferences if backend still requires them;
+- setup complete / congratulations;
 - main app;
 - recoverable onboarding status failure.
 
@@ -295,50 +421,62 @@ Router must not:
 
 Required routing outcomes:
 
-- missing/false `hasSeenAppIntro` -> public App Intro;
+- missing/false `hasSeenAppIntro` -> App Onboarding;
 - unauthenticated after intro -> Login/Register auth flow;
 - resolving auth/session/onboarding -> one bootstrap resolving surface;
-- authenticated incomplete placement -> authenticated onboarding route showing
-  placement intro/resume;
-- authenticated goal/settings step -> authenticated onboarding route showing
-  that step;
-- onboarding complete -> authenticated shell/Home;
+- authenticated incomplete placement -> placement test entry flow;
+- authenticated goal/settings step -> goal survey/settings flow;
+- backend setup complete but not yet acknowledged -> Congratulations/setup
+  complete flow;
+- authenticated account setup cache already complete -> authenticated
+  shell/Home, with safe backend revalidation;
 - onboarding status recoverable failure -> onboarding retry state, not Login;
 - session expiration/refresh failure -> Login after secure cleanup.
 
 There must be no redirect loop, no Login flash during refresh, and no Home
-flash before onboarding status is known.
+flash before account setup is resolved or an authenticated complete-cache fast
+path is eligible.
 
-## Public App Intro
+## App Onboarding
 
-Inspect existing onboarding/carousel UI before implementation. Current
-evidence shows localization strings for a public-style intro but no production
-public App Intro screen currently wired before authentication.
+Inspect existing onboarding/carousel UI before implementation. Current main
+has `AppIntroPage` wired before authentication, but it is a single local intro
+page under `features/onboarding`. The final product boundary is a dedicated
+local `app_onboarding` feature.
 
 Implementation should reuse existing copy, tokens, and auth/onboarding visual
-language where suitable. If no suitable public intro screen exists, create a
-small focused public intro surface rather than reusing authenticated
-`OnboardingPage`.
+language where suitable. Create/refine a focused App Onboarding surface rather
+than reusing authenticated setup pages.
 
 Requirements:
 
 - show before authentication only when `hasSeenAppIntro` is missing/false;
-- use existing localized onboarding intro copy where truthful;
+- render a minimal Welcome page first, with the real app logo/assets centered
+  and a single localized Start action;
+- tapping Start immediately persists `hasSeenAppIntro = true` and opens App
+  Intro slide 1;
+- after Start, show exactly three simple localized intro slides;
+- every slide has localized Skip;
+- Skip and final completion continue session resolution;
+- do not hardcode navigation to Login from App Onboarding;
+- use existing localized onboarding intro copy where truthful, or replace it
+  with truthful localized copy;
 - remove/reword any unsupported progress/streak claims if reused copy implies
   unverified learning metrics;
-- offer explicit completion action;
-- optional skip only if existing product copy/UX already supports it;
-- persist `hasSeenAppIntro = true` only after explicit completion/skip;
-- after completion, continue to auth resolution/Login without clearing tokens
-  or backend onboarding status;
+- after completion/skip, continue auth/session resolution without clearing
+  tokens or backend onboarding status;
+- if the app is killed after Start but before slide completion, next launch
+  must skip App Onboarding and continue session resolution;
 - support small phones, large text, localization, and tablet max-width.
 
 ## Authenticated Onboarding Page
 
-`OnboardingPage` should render already-resolved onboarding destination rather
-than fetch global status independently on initial entry.
+Current `OnboardingPage` renders an already-resolved destination, but it still
+hosts placement, goal, settings, result, and completion concerns in one page.
+Final implementation should move toward the approved feature boundaries
+without rebuilding working flows from scratch.
 
-Remove/refactor current page-owned behavior:
+Do not reintroduce the older page-owned behavior:
 
 ```text
 OnboardingPage initState
@@ -350,6 +488,8 @@ After this cycle:
 
 - one clear owner fetches `/onboarding/status`;
 - pages consume resolved status/destination;
+- App Onboarding is no longer conceptually owned by backend onboarding;
+- Placement Test and Goal Survey own their feature-specific state and UI;
 - status is refreshed only after meaningful completion events such as
   placement completed, goal survey submitted, settings submitted, onboarding
   completed, or manual retry;
@@ -360,10 +500,18 @@ After this cycle:
 
 Placement must have an explicit entry screen before questions.
 
+Placement is an independent backend assessment feature. It may consume
+`/api/v1/onboarding/placement-test/...` endpoints, but it is not part of the
+Flutter App Onboarding feature.
+
 For placement not started:
 
 - render a compact placement intro;
-- primary CTA: localized "Start survey" / "Bắt đầu khảo sát";
+- primary CTA: localized "Start placement test" or equivalent;
+- render Start and Skip only when the latest verified backend contract provides
+  trustworthy not-started evidence;
+- do not display fake metadata such as minutes, question count, or CEFR range
+  unless backend/product evidence provides it;
 - tapping CTA is the first time `/placement-test/start` may be called;
 - the CTA shows button loading immediately;
 - success transitions to question UI without a separate full-screen loading
@@ -371,24 +519,61 @@ For placement not started:
 
 For placement in progress:
 
-- render the same compact entry surface or an equivalent resume intro;
-- primary CTA: localized "Continue placement test" /
-  "Tiếp tục bài kiểm tra";
+- do not show Skip;
+- render a compact resume intro only when resume is verified safe;
+- primary CTA: localized "Continue placement test" or equivalent;
 - do not create another placement session.
 
 Material API constraint:
 
-- Current cached OpenAPI status schema exposes booleans and `nextStep`, but
-  does not clearly expose a placement session id or explicit placement
-  `NOT_STARTED` / `IN_PROGRESS` enum.
+- Current 2026-08-30 OpenAPI status schema exposes booleans and `nextStep`, but
+  does not expose a placement session id or explicit placement
+  `NOT_STARTED` / `IN_PROGRESS` discriminator.
+- `placementTestCompleted == false` plus `nextStep == PLACEMENT_TEST` alone
+  must not be treated as verified `NOT_STARTED`.
 - Implementation must re-fetch the latest OpenAPI and inspect runtime contract
   evidence before coding resume behavior.
-- If the backend does not provide a resume-safe contract, implementation must
-  stop and record the blocker instead of guessing, calling deprecated
-  `/next-question` without a session id, or creating a duplicate session.
+- If the backend cannot distinguish not-started from in-progress, resolve to a
+  recoverable unsupported/ambiguous placement state instead of showing Skip,
+  assuming Start is safe, automatically calling `/start`, inventing a session
+  id, calling deprecated `/next-question` without verified state, or creating
+  a duplicate session.
 - If `POST /placement-test/start` is verified by backend contract/tests to be
   idempotent/resume-safe, it may be used behind the resume CTA; this must be
   documented in tests and product docs as verified behavior, not assumed.
+
+Current 2026-08-30 OpenAPI status evidence does not expose an active placement
+session id or explicit in-progress discriminator. If implementation cannot
+verify not-started or resume-safe semantics, placement must resolve to a
+recoverable unsupported state instead of guessing.
+
+## Placement Skip
+
+Skip is available only for a verified not-started placement state. Start and
+Skip are both unavailable when placement state is ambiguous.
+
+Flow:
+
+```text
+Placement Intro
+-> Skip
+-> contextual loading feedback
+-> POST /api/v1/onboarding/placement-test/skip
+-> invalidate/update account setup cache
+-> re-resolve backend onboarding/status
+-> follow backend-derived next destination
+```
+
+Mobile must not locally assign beginner placement, CEFR, completion flags, or
+next destination. The backend owns the placement outcome.
+
+On skip failure:
+
+- keep Placement Intro visible;
+- restore Skip action;
+- show contextual recoverable error;
+- allow retry;
+- prevent rapid-tap duplicate skip calls.
 
 ## Placement Intro Back / Logout
 
@@ -444,6 +629,105 @@ Use simple animation only:
 Avoid raster-heavy effects such as blur, shader masks, animated gradients,
 large opacity trees, or large shadows.
 
+## Placement Completion And Result
+
+Placement completion must follow the verified backend contract.
+
+Conceptual flow:
+
+```text
+last answer
+-> complete placement if required
+-> GET /api/v1/onboarding/placement-test/result
+-> dedicated Placement Result page
+-> Result CTA enters Goal Survey
+```
+
+Do not jump directly into Goal Survey before showing the result. Result data
+must come from `GET /placement-test/result`; do not calculate CEFR, score,
+skill breakdown, recommendations, or roadmap data locally.
+
+Render only actual backend result fields. The 2026-08-30 OpenAPI result schema
+includes nullable fields such as CEFR level, total/correct questions, skill
+scores, message, CEFR description, strengths, weaknesses, roadmap flag,
+suggested modules, and diagnostic tips. Keep the page compact and do not build
+a dashboard or radar chart unless the product/design/backend later explicitly
+requires it.
+
+The Result CTA must not perform another Placement mutation. It transitions to
+the Goal Survey feature.
+
+## Goal Survey
+
+Goal Survey is an independent setup/profile feature. It may submit to
+`/api/v1/onboarding/goal-survey`, but it is not owned by App Onboarding or
+Placement Test.
+
+Responsibilities:
+
+- predefined local answer catalog;
+- stable local option keys/codes and localized labels;
+- selection state;
+- validation;
+- backend submission;
+- failure/retry with form state preserved.
+
+Reuse the existing local Goal Survey options and backend mapping. Do not send
+localized display labels if the backend expects stable codes.
+
+OpenAPI evidence from 2026-08-30 shows no custom/free-text field on
+`GoalSurveyRequest`. Until the backend exposes a verified custom-text field:
+
+- do not expose a functional Other/custom-text option in production;
+- do not display a TextField that the app cannot truthfully submit;
+- do not place custom text into an unrelated backend field;
+- keep the existing predefined local Goal Survey options working;
+- document Other/custom text as blocked by backend contract.
+
+Once a verified backend field exists, implementation may enable Other +
+custom text with proper mapping and tests.
+
+On submission:
+
+```text
+Goal Survey
+-> local validation
+-> CTA loading
+-> POST /api/v1/onboarding/goal-survey
+-> invalidate/update account setup cache
+-> re-resolve backend onboarding/status
+-> Settings if backend requires it, otherwise setup-complete destination
+```
+
+On failure, keep selected predefined values, show contextual error, and allow
+retry. Do not reset the form.
+
+## Settings And Congratulations
+
+Settings/preference setup remains backend-driven. If backend status returns
+`nextStep = SETTINGS`, the app must perform the Settings step before setup
+completion. Do not silently remove an existing required Settings step.
+
+Congratulations/setup-complete is shown only when backend confirms account
+setup is complete, such as `onboardingCompleted == true`. Do not infer
+completion solely from Goal Survey success.
+
+If backend status confirms completion but the authenticated account has no
+local complete/acknowledged cache, route to Congratulations. If the
+authenticated account cache already marks setup complete and backend
+revalidation remains compatible, the app may route directly to Home.
+
+Congratulations CTA:
+
+```text
+Congratulations
+-> user taps Start learning
+-> mark/update account setup cache complete for the authenticated account
+-> enter Main App / Home
+```
+
+Do not clear auth credentials or App Onboarding preference.
+
 ## Loading And Error Policy
 
 Full-screen loading is for true bootstrap only, where there is no stable
@@ -475,11 +759,32 @@ against current schemas for:
 
 - `/api/v1/onboarding/status`;
 - `/api/v1/onboarding/placement-test/start`;
+- `/api/v1/onboarding/placement-test/skip`;
 - `/api/v1/onboarding/placement-test/submit-answer`;
 - `/api/v1/onboarding/placement-test/pronunciation/submit-answer`;
 - `/api/v1/onboarding/placement-test/complete`;
 - `/api/v1/onboarding/placement-test/result`;
+- `/api/v1/onboarding/goal-survey`;
+- `/api/v1/onboarding/settings`;
+- `/api/v1/onboarding/complete`;
 - any verified resume-safe contract.
+
+OpenAPI evidence from 2026-08-30:
+
+- `OnboardingStatusResponse` exposes `goalSurveyCompleted`,
+  `placementTestCompleted`, `settingsCompleted`, `onboardingCompleted`,
+  `nextStep`, `stepNumber`, `totalSteps`, `userName`, `placementCefrLevel`,
+  `dailyGoalXp`, and `roadmapGenerated`.
+- Status does not expose an active placement session id or explicit
+  placement `NOT_STARTED` / `IN_PROGRESS` discriminator.
+- `PlacementQuestionResponse` exposes `sessionId`, `questionId`,
+  `questionIndex`, `totalQuestions`, question metadata, optional
+  `placementResult`, previous-answer evidence, and `testCompleted`.
+- `PlacementResultResponse` exposes nullable backend result fields; the
+  client must render those fields rather than calculate them.
+- `GoalSurveyRequest` requires `learningPurpose`, `focusSkills`,
+  `preferredEnvironment`, and `previousExperience`, and optionally accepts
+  `dailyStudyMinutes`. It has no custom Other/free-text field.
 
 Do not invent enum/status names, session identifiers, request fields, or
 business rules that are not present in code/docs/API evidence.
@@ -499,7 +804,17 @@ Use existing `DESIGN.md`, implemented tokens, and local component patterns:
 - existing shared loading/error widgets where appropriate;
 - existing Material buttons, cards, dialogs, text fields, and route patterns.
 
-Keep App Intro and Placement Intro compact, clear, and production-ready.
+Keep refined setup pages compact, clear, and production-ready:
+
+- App Onboarding Welcome;
+- App Onboarding slides;
+- Placement Intro;
+- Placement Result;
+- Goal Survey;
+- Settings if backend requires it;
+- Congratulations;
+- account setup retry/error.
+
 Avoid giant illustrations, oversized titles, excessive empty space, heavy
 gradients, blur/glass, and unrelated visual styles.
 
@@ -534,10 +849,25 @@ Avoid excessive startup and placement work:
 - no duplicate placement start call on entering onboarding;
 - no duplicate submit on rapid taps;
 - no broad page rebuilds for answer selection when smaller rebuild scopes fit.
+- no expensive JSON parsing, DTO mapping, backend status interpretation,
+  sorting, scoring, or large data transformation inside widget build methods.
+- no unnecessary `BackdropFilter`, `ImageFilter.blur`, `ShaderMask`, large
+  `Opacity` subtrees, `ClipPath`, saveLayer-heavy effects, animated gradients,
+  or complex `CustomPainter` usage.
 
 Prefer existing Freezed state, `BlocSelector`, `BlocBuilder(buildWhen:)`,
 `BlocListener`, and `const` widgets where they improve focused rebuilds without
 creating unnecessary abstraction.
+
+Optimize first through small widget boundaries, targeted BLoC rebuilds, const
+widgets, stable keys, and simple rendering. Use `RepaintBoundary` only when an
+expensive independently repainting subtree is proven or clearly expected.
+
+File quality matters. Avoid giant 700-1000 line pages. Pages should compose
+focused feature-local widgets such as intro content, result content, goal
+option tiles, question headers, progress, CTA regions, and recoverable error
+states when that improves readability. Do not over-fragment trivial widgets or
+create shared design-system abstractions without demonstrated reuse.
 
 ## Security
 
@@ -546,20 +876,30 @@ creating unnecessary abstraction.
 - Auth headers and tokens are not logged.
 - Existing redaction and query stripping must not be weakened.
 - Logout must clear local secure credentials even if remote logout fails.
-- Public App Intro persistence must not leak account/session information.
+- App Onboarding persistence must not leak account/session information.
 
 ## Product Source-Of-Truth Updates
 
 Implementation should update product docs only where behavior becomes newly
 verified or current statements become stale:
 
-- `docs/product/PRODUCT.md`: record public App Intro as local
-  installation-level state; record backend onboarding as account-level source
-  of truth; keep unresolved boundaries around unsupported learning metrics and
+- `docs/product/PRODUCT.md`: record App Onboarding as a local mobile
+  installation-level feature; record backend account setup as account-level
+  source of truth; record Account Setup Cache as optimization only; keep
+  unresolved boundaries around unsupported learning metrics, blocked Goal
+  Survey Other/custom text, placement Start/Skip ambiguity, and placement
   resume semantics if not verified.
-- `docs/product/USER_FLOWS.md`: update Auth/Session/Onboarding flow with the
-  resolved startup path, placement intro/resume behavior, recoverable status
-  failure, and logout preserving App Intro state.
+- `docs/product/USER_FLOWS.md`: update Auth/Session/App Onboarding/Account
+  Setup flow with the final path: App Onboarding -> Auth -> Placement Intro ->
+  Placement -> Result -> Goal Survey -> Settings if backend requires ->
+  Congratulations -> Home.
+- Use terminology consistently:
+  App Onboarding = local mobile feature;
+  Placement Test = independent backend assessment;
+  Goal Survey = independent setup/profile feature;
+  Account Setup Resolver = coordinator only;
+  Account Setup Cache = non-authoritative optimization;
+  backend status = authoritative account setup truth.
 
 Do not broadly rewrite unrelated pronunciation, Home, Learning, Profile, or
 Settings documentation.
@@ -571,33 +911,64 @@ missing-symbol compile errors used as a substitute for behavior.
 
 Persistence tests:
 
-- missing/false `hasSeenAppIntro` leads to App Intro;
+- missing/false `hasSeenAppIntro` leads to App Onboarding Welcome;
+- Welcome Start persists `hasSeenAppIntro = true` immediately and opens slide
+  1;
+- after Start, restart does not show Welcome or slides again;
+- exactly three App Intro slides render after Start;
+- Skip on each slide continues session resolution;
+- slide 3 completion continues session resolution;
 - true `hasSeenAppIntro` continues to auth resolution;
 - false `hasSeenAppIntro` plus an existing valid persisted secure session
-  shows App Intro first, then explicit App Intro completion preserves secure
-  tokens and continues to session restoration and authenticated onboarding
+  shows App Onboarding first, then Start/slide completion preserves secure
+  tokens and continues to session restoration and authenticated account setup
   resolution;
-- completing App Intro persists true;
+- App Onboarding does not call backend;
+- App Onboarding does not manipulate token storage;
 - logout does not clear App Intro flag;
 - tokens are not written to `SharedPreferences`;
-- backend onboarding truth is not written to `SharedPreferences`.
+- backend onboarding truth is not persisted as authoritative local state;
+- account setup cache entries remain account-scoped and non-authoritative.
 
 Session/router/bootstrap tests:
 
-- first install -> App Intro;
+- first install -> App Onboarding Welcome;
 - intro completed + no credentials -> Login;
 - valid stored token/session -> onboarding resolution;
 - expired access + refresh success -> no Login flash -> onboarding resolution;
 - expired access + refresh failure -> secure cleanup -> Login;
-- authenticated + onboarding complete -> Home shell;
+- authenticated + backend setup complete + no complete account cache ->
+  Congratulations;
+- authenticated + complete account setup cache -> Home shell, with safe
+  backend revalidation;
 - authenticated + onboarding status failure -> retry state, not Login;
-- no Home flash before onboarding resolution;
+- no Home flash before account setup resolution unless an authenticated
+  complete-cache fast path is eligible;
 - no redirect loop.
 
-Onboarding resolver tests:
+Account setup cache tests:
 
-- status complete -> main app destination;
+- no account setup cache -> backend status called;
+- incomplete cache -> backend status called;
+- unknown/stale cache -> backend status called;
+- complete cache after authenticated session -> eligible fast path;
+- complete cache never bypasses authentication;
+- cache from User A is never used for User B;
+- setup mutations invalidate/update cache;
+- backend revalidation can reconcile stale complete cache without route churn.
+- backend completion without complete/acknowledged cache shows
+  Congratulations before Home.
+
+Account setup resolver tests:
+
+- backend complete + no complete account cache -> setup-complete/
+  Congratulations destination;
+- backend complete + authenticated account cache complete -> main app fast
+  path destination with revalidation;
 - placement incomplete with verified not-started evidence -> placement intro;
+- placement incomplete with only `placementTestCompleted == false` plus
+  `nextStep == PLACEMENT_TEST` -> recoverable unsupported/ambiguous placement
+  state;
 - placement in progress with verified resume evidence -> placement resume intro;
 - placement complete + goal incomplete -> goal survey;
 - goal complete + settings incomplete -> settings;
@@ -610,6 +981,13 @@ Placement intro/resume tests:
 - placement intro renders without calling start;
 - start CTA calls start exactly once;
 - start failure keeps intro and shows retry/failure;
+- verified not-started placement shows Start and Skip;
+- ambiguous placement shows neither Start nor Skip;
+- in-progress placement does not show Skip;
+- skip CTA calls skip exactly once;
+- rapid skip does not duplicate the request;
+- skip success re-resolves backend status instead of locally choosing Goal;
+- skip failure keeps intro and allows retry;
 - resume CTA uses only verified resume-safe contract;
 - resume does not create duplicate session;
 - Back opens logout confirmation;
@@ -625,13 +1003,44 @@ Placement question tests:
 - retry repeats failed action;
 - question transition renders next question;
 - existing listening/pronunciation/result tests remain covered.
+- completion fetches dedicated Placement Result data from
+  `GET /placement-test/result`;
+- Placement Result renders backend fields only;
+- Result CTA enters Goal Survey without another placement mutation.
+
+Goal Survey tests:
+
+- existing local options render;
+- selection is immediate;
+- backend mapping uses stable codes/fields;
+- production UI does not expose a functional Other/custom-text option while no
+  verified backend custom field exists;
+- production UI does not display an Other TextField that cannot be submitted;
+- custom text is never submitted into an unrelated backend field;
+- Other/custom-text blocker is documented as a backend contract gap;
+- submission failure preserves form state;
+- success re-resolves backend setup status;
+- Settings required by backend routes to Settings;
+- setup complete routes to Congratulations.
+
+Congratulations tests:
+
+- backend setup incomplete does not show Congratulations;
+- backend setup complete shows Congratulations;
+- CTA enters Home only after user acknowledgement;
+- completion cache is updated for the authenticated account.
 
 Rendered-state review:
 
-- App Intro normal/narrow/large text/tablet;
+- App Onboarding Welcome normal/narrow/large text/tablet;
+- App Onboarding slides 1-3 normal/narrow/large text/tablet;
 - placement intro normal/narrow/large text/tablet;
 - placement resume intro if supported by verified backend contract;
 - placement question submitting/failure/long content;
+- placement result normal/narrow/large text/tablet;
+- goal survey normal/failure/narrow/large text/tablet;
+- settings if backend requires;
+- congratulations normal/narrow/large text/tablet;
 - onboarding status recoverable failure;
 - logout dialog.
 
@@ -653,24 +1062,49 @@ verification must prove generated files are current.
 ## Acceptance Criteria
 
 - App launch uses one deterministic bootstrap/session flow.
-- Missing/false `hasSeenAppIntro` shows public App Intro before auth.
-- Explicit App Intro completion persists true.
+- App Onboarding, Placement Test, Goal Survey, Authentication, and account
+  setup coordination have clear ownership boundaries.
+- Missing/false `hasSeenAppIntro` shows App Onboarding Welcome before auth.
+- Welcome Start persists `hasSeenAppIntro = true` immediately and opens slide
+  1.
+- App Onboarding has exactly three localized slides with Skip on each slide.
+- Restart after Welcome Start skips App Onboarding and continues session
+  restoration.
+- App Onboarding never calls backend APIs and never clears/overwrites tokens.
 - Logout preserves `hasSeenAppIntro`.
 - Tokens remain in secure storage only through existing abstractions.
 - Router performs no storage/API/business logic.
 - No Login flash during successful refresh.
-- No Home flash before onboarding status is resolved.
-- `/onboarding/status` has one clear owner.
+- No Home flash before account setup status is resolved unless an authenticated
+  complete-cache fast path is eligible.
+- `/onboarding/status` has one clear account setup owner.
+- Account setup cache is account-scoped, non-authoritative, never bypasses
+  authentication, and is invalidated/updated after setup mutations.
 - Onboarding status failure while authenticated shows Retry, not Login.
-- `OnboardingPage` no longer auto-fetches status on entry or auto-starts
-  placement.
-- Placement not-started state shows intro and starts only on CTA.
+- Placement Test is independent from App Onboarding and Goal Survey.
+- Placement not-started UI with Start and Skip appears only when the latest
+  verified backend contract provides trustworthy not-started evidence.
+- `placementTestCompleted == false` plus `nextStep == PLACEMENT_TEST` alone
+  resolves to a recoverable unsupported/ambiguous placement state, not Start,
+  Skip, automatic `/start`, invented session id, or deprecated
+  `/next-question`.
+- Placement Skip is only available for verified not-started placement and
+  re-resolves backend status after success.
 - Placement in-progress resume is implemented only if verified backend
   contract supports it.
 - Placement start/resume does not create duplicate sessions.
 - Placement submit keeps current question visible and prevents duplicate
   submit.
-- Product docs reflect final verified startup/onboarding behavior.
+- Placement completion shows a dedicated backend-backed Result screen before
+  Goal Survey.
+- Goal Survey is independent, reuses current predefined local options, and does
+  not expose a functional Other/custom-text production option until the
+  backend exposes a verified field.
+- Settings remains respected when backend returns it as the next setup step.
+- Congratulations is shown only after backend confirms setup complete, and CTA
+  enters Home without clearing auth or App Onboarding state.
+- Product docs reflect final verified startup, App Onboarding, account setup,
+  Placement, Goal Survey, Settings, Congratulations, and Home flow.
 - Formatter, analyzer, focused tests, full tests, and diff checks pass.
 
 ## Risks / Constraints
@@ -678,7 +1112,11 @@ verification must prove generated files are current.
 - Latest backend OpenAPI may be temporarily unavailable or may not expose an
   explicit resume-safe placement contract. If so, resume behavior is a
   material blocker and must not be guessed.
-- Existing public intro copy includes progress/streak language. If reused, it
+- Latest 2026-08-30 OpenAPI does not expose an active placement session id,
+  explicit in-progress placement enum, or Goal Survey custom Other text field.
+  Implementation must treat those as contract gaps unless additional verified
+  backend evidence appears.
+- Existing intro copy includes progress/streak language. If reused, it
   must be made truthful before shipping.
 - `SessionBloc` is already the router-facing gate; expanding it must stay
   focused and delegate onboarding interpretation to the resolver.
@@ -688,14 +1126,22 @@ verification must prove generated files are current.
 - `StorageKeys.onboardingCompleted` is stale-looking. Removing or retaining it
   must be decided by reference analysis during implementation; do not delete it
   casually if tests/compatibility still require it.
+- Current code keeps App Intro, Placement, Goal Survey, Settings, and
+  completion UI in `features/onboarding`. Refactor incrementally toward the
+  approved boundaries without deleting working code before reference analysis.
 
 ## Spec Self-Review
 
 - No incomplete markers remain.
-- Scope is limited to startup, public App Intro, session/onboarding
+- Scope is limited to startup, App Onboarding, session/account setup
   orchestration, placement entry/UX stabilization, focused docs, and tests.
 - Auth/token architecture is reused, not rebuilt.
 - Backend onboarding remains source of truth.
 - Router remains state-driven.
 - Placement resume has an explicit API-contract guard and cannot be invented.
+- App Onboarding Start persistence now matches the approved immediate-persist
+  semantics.
+- Account setup cache is explicitly non-authoritative and authentication-gated.
+- Placement Result, Goal Survey, Settings, and Congratulations flows are
+  described as independent/backend-driven setup steps.
 - Product docs are updated only where final verified behavior changes.

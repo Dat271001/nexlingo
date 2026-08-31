@@ -75,7 +75,8 @@ void main() {
 
     expect(source, contains('getIt<AuthenticationRepository>()'));
     expect(source, contains('SharedPreferencesAppPreferences(preferences)'));
-    expect(source, contains('OnboardingStatusResolver('));
+    expect(source, contains('SharedPreferencesAccountSetupCache(preferences)'));
+    expect(source, contains('AccountSetupResolver('));
     expect(source, isNot(contains('DemoAuthenticationRemoteDataSource')));
   });
 
