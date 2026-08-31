@@ -224,6 +224,20 @@ Future<void> _pumpHome(
   final repository = AuthenticationRepositoryImpl.demo(FakeTokenStorage());
   final onboardingRepository = FakeOnboardingRepository();
   final accountSetupCache = SharedPreferencesAccountSetupCache(preferences);
+  final accountKey = AccountSetupCache.accountKeyFor(user);
+  if (accountKey != null) {
+    await accountSetupCache.write(
+      accountKey,
+      AccountSetupSnapshot(
+        backendOnboardingCompleted: true,
+        placementCompleted: true,
+        goalCompleted: true,
+        settingsCompleted: true,
+        completionAcknowledged: true,
+        cachedAt: DateTime.now().toUtc(),
+      ),
+    );
+  }
   final sessionBloc = SessionBloc(
     appPreferences: FakeAppPreferences(),
     restoreSession: RestoreSessionUseCase(repository),
@@ -250,7 +264,7 @@ Future<void> _pumpHome(
       ),
     ),
   );
-  await tester.pump();
+  await tester.pumpAndSettle();
 
   addTearDown(sessionBloc.close);
   addTearDown(localeCubit.close);
