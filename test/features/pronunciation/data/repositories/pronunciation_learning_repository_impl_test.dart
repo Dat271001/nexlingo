@@ -1,0 +1,375 @@
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
+import 'package:nexlingo/features/pronunciation/data/data_sources/pronunciation_learning_remote_data_source.dart';
+import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_learning_dtos.dart';
+import 'package:nexlingo/features/pronunciation/data/repositories/pronunciation_learning_repository_impl.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
+
+final class FakePronunciationLearningRemoteDataSource
+    implements PronunciationLearningRemoteDataSource {
+  FakePronunciationLearningRemoteDataSource({
+    required this.phonemes,
+    required this.bookmark,
+    this.submitResult = const IpaPracticeResultEnvelopeDto(
+      success: true,
+      data: PronunciationResultResponseDto(),
+    ),
+    this.submitFailure,
+    this.detail = const IpaPhonemeDetailEnvelopeDto(
+      success: true,
+      data: IpaPhonemeDetailResponseDto(
+        id: 1,
+        symbol: '/i:/',
+        exampleWords: <IpaExampleWordResponseDto>[],
+      ),
+    ),
+    this.history = const IpaPracticeHistoryEnvelopeDto(
+      success: true,
+      data: <IpaPracticeHistoryResponseDto>[],
+    ),
+    this.mastery = const IpaMasteryEnvelopeDto(
+      success: true,
+      data: IpaMasterySummaryResponseDto(),
+    ),
+    this.bookmarks = const IpaBookmarksEnvelopeDto(
+      success: true,
+      data: <IpaPhonemeBookmarkResponseDto>[],
+    ),
+  });
+
+  final IpaPhonemeListEnvelopeDto phonemes;
+  final BooleanMapEnvelopeDto bookmark;
+  final IpaPracticeResultEnvelopeDto submitResult;
+  final Object? submitFailure;
+  final IpaPhonemeDetailEnvelopeDto detail;
+  final IpaPracticeHistoryEnvelopeDto history;
+  final IpaMasteryEnvelopeDto mastery;
+  final IpaBookmarksEnvelopeDto bookmarks;
+  int detailCalls = 0;
+  int historyCalls = 0;
+  int masteryCalls = 0;
+  int bookmarksCalls = 0;
+
+  @override
+  Future<IpaBookmarksEnvelopeDto> getBookmarks() async {
+    bookmarksCalls++;
+    return bookmarks;
+  }
+
+  @override
+  Future<IpaMasteryEnvelopeDto> getMastery() async {
+    masteryCalls++;
+    return mastery;
+  }
+
+  @override
+  Future<IpaMinimalPairsEnvelopeDto> getMinimalPairs() async =>
+      const IpaMinimalPairsEnvelopeDto(success: true, data: []);
+
+  @override
+  Future<IpaPhonemeDetailEnvelopeDto> getPhonemeDetail(int id) async {
+    detailCalls++;
+    return detail;
+  }
+
+  @override
+  Future<IpaPhonemeListEnvelopeDto> getPhonemes({
+    String? type,
+    bool? isCommonError,
+  }) async => phonemes;
+
+  @override
+  Future<IpaPracticeHistoryEnvelopeDto> getPhonemeHistory(int id) async {
+    historyCalls++;
+    return history;
+  }
+
+  @override
+  Future<PronunciationRuleDetailEnvelopeDto> getRuleDetail(int id) async =>
+      const PronunciationRuleDetailEnvelopeDto(success: true);
+
+  @override
+  Future<PronunciationRulesEnvelopeDto> getRules({String? category}) async =>
+      const PronunciationRulesEnvelopeDto(success: true, data: []);
+
+  @override
+  Future<List<int>> getTtsStream({
+    required String text,
+    String type = 'WORD',
+    String voice = 'MALE',
+  }) async => <int>[];
+
+  @override
+  Future<IpaPracticeResultEnvelopeDto> submitPractice({
+    required int exampleWordId,
+    required MultipartFile audio,
+  }) async {
+    if (submitFailure != null) throw submitFailure!;
+    return submitResult;
+  }
+
+  @override
+  Future<BooleanMapEnvelopeDto> toggleBookmark(int id) async => bookmark;
+}
+
+void main() {
+  late File audioFile;
+  late Directory audioDirectory;
+
+  setUp(() {
+    audioDirectory = Directory.systemTemp.createTempSync('nexlingo-ipa-');
+    audioFile = File.fromUri(audioDirectory.uri.resolve('sample.wav'))
+      ..writeAsBytesSync(<int>[1, 2, 3]);
+  });
+
+  tearDown(() {
+    if (audioDirectory.existsSync()) {
+      audioDirectory.deleteSync(recursive: true);
+    }
+  });
+
+  test(
+    'maps valid phoneme list into domain entities without DTO leakage',
+    () async {
+      final remote = FakePronunciationLearningRemoteDataSource(
+        phonemes: const IpaPhonemeListEnvelopeDto(
+          success: true,
+          message: 'OK',
+          data: <IpaPhonemeResponseDto>[
+            IpaPhonemeResponseDto(
+              id: 1,
+              symbol: '/i:/',
+              phonemeType: 'VOWEL_MONO',
+              nameVi: 'Nguyen am don',
+              isCommonVnError: true,
+            ),
+          ],
+        ),
+        bookmark: const BooleanMapEnvelopeDto(),
+      );
+      final repository = PronunciationLearningRepositoryImpl(
+        remoteDataSource: remote,
+      );
+
+      final result = await repository.getPhonemes();
+
+      final phonemes = result.dataOrNull;
+      expect(phonemes, hasLength(1));
+      expect(phonemes!.single.id, 1);
+      expect(phonemes.single.symbol, '/i:/');
+      expect(phonemes.single.name.resolve('en'), 'Nguyen am don');
+    },
+  );
+
+  test('missing execution-critical phoneme id becomes AppFailure', () async {
+    final remote = FakePronunciationLearningRemoteDataSource(
+      phonemes: const IpaPhonemeListEnvelopeDto(
+        success: true,
+        message: 'OK',
+        data: <IpaPhonemeResponseDto>[IpaPhonemeResponseDto(symbol: '/i:/')],
+      ),
+      bookmark: const BooleanMapEnvelopeDto(),
+    );
+    final repository = PronunciationLearningRepositoryImpl(
+      remoteDataSource: remote,
+    );
+
+    final result = await repository.getPhonemes();
+
+    expect(result.failureOrNull, isNotNull);
+  });
+
+  test(
+    'bookmark response with one boolean key is not accepted before evidence is locked',
+    () async {
+      final remote = FakePronunciationLearningRemoteDataSource(
+        phonemes: const IpaPhonemeListEnvelopeDto(),
+        bookmark: const BooleanMapEnvelopeDto(
+          success: true,
+          message: 'OK',
+          data: <String, bool>{'bookmarked': true},
+        ),
+      );
+      final repository = PronunciationLearningRepositoryImpl(
+        remoteDataSource: remote,
+      );
+
+      final result = await repository.toggleBookmark(1);
+
+      expect(result.failureOrNull, isNotNull);
+    },
+  );
+
+  test(
+    'ambiguous bookmark boolean map fails without arbitrary boolean selection',
+    () async {
+      final remote = FakePronunciationLearningRemoteDataSource(
+        phonemes: const IpaPhonemeListEnvelopeDto(),
+        bookmark: const BooleanMapEnvelopeDto(
+          success: true,
+          message: 'OK',
+          data: <String, bool>{'bookmarked': true, 'saved': false},
+        ),
+      );
+      final repository = PronunciationLearningRepositoryImpl(
+        remoteDataSource: remote,
+      );
+
+      final result = await repository.toggleBookmark(1);
+
+      expect(result.failureOrNull, isNotNull);
+    },
+  );
+
+  test(
+    'practice upload status failures map to validation AppFailures',
+    () async {
+      for (final statusCode in <int>[400, 413, 415, 422]) {
+        final requestOptions = RequestOptions(
+          path: '/api/v1/ipa/phonemes/practice',
+        );
+        final remote = FakePronunciationLearningRemoteDataSource(
+          phonemes: const IpaPhonemeListEnvelopeDto(),
+          bookmark: const BooleanMapEnvelopeDto(),
+          submitFailure: DioException(
+            requestOptions: requestOptions,
+            response: Response<void>(
+              requestOptions: requestOptions,
+              statusCode: statusCode,
+            ),
+          ),
+        );
+
+        final result = await PronunciationLearningRepositoryImpl(
+          remoteDataSource: remote,
+        ).submitPractice(exampleWordId: 42, audio: _recordedAudio(audioFile));
+
+        expect(result.failureOrNull?.code, AppErrorCode.validation);
+      }
+    },
+  );
+
+  test('network exception becomes an AppFailure', () async {
+    final remote = FakePronunciationLearningRemoteDataSource(
+      phonemes: const IpaPhonemeListEnvelopeDto(),
+      bookmark: const BooleanMapEnvelopeDto(),
+      submitFailure: DioException(
+        requestOptions: RequestOptions(path: '/api/v1/ipa/phonemes/practice'),
+        type: DioExceptionType.connectionError,
+      ),
+    );
+
+    final result = await PronunciationLearningRepositoryImpl(
+      remoteDataSource: remote,
+    ).submitPractice(exampleWordId: 42, audio: _recordedAudio(audioFile));
+
+    expect(result.failureOrNull?.code, AppErrorCode.networkUnavailable);
+  });
+
+  test('malformed practice result envelope becomes AppFailure', () async {
+    final remote = FakePronunciationLearningRemoteDataSource(
+      phonemes: const IpaPhonemeListEnvelopeDto(),
+      bookmark: const BooleanMapEnvelopeDto(),
+      submitResult: const IpaPracticeResultEnvelopeDto(success: true),
+    );
+
+    final result = await PronunciationLearningRepositoryImpl(
+      remoteDataSource: remote,
+    ).submitPractice(exampleWordId: 42, audio: _recordedAudio(audioFile));
+
+    expect(result.failureOrNull?.code, AppErrorCode.parsing);
+  });
+
+  test(
+    'preserves unknown scoreColor without client scoring semantics',
+    () async {
+      final remote = FakePronunciationLearningRemoteDataSource(
+        phonemes: const IpaPhonemeListEnvelopeDto(),
+        bookmark: const BooleanMapEnvelopeDto(),
+        history: const IpaPracticeHistoryEnvelopeDto(
+          success: true,
+          data: <IpaPracticeHistoryResponseDto>[
+            IpaPracticeHistoryResponseDto(
+              id: 1,
+              scoreColor: 'FUTURE_BACKEND_COLOR',
+            ),
+          ],
+        ),
+      );
+
+      final result = await PronunciationLearningRepositoryImpl(
+        remoteDataSource: remote,
+      ).getPhonemeHistory(1);
+
+      expect(result.dataOrNull?.single.scoreColor, 'FUTURE_BACKEND_COLOR');
+    },
+  );
+
+  test('practice invalidation only refreshes affected caches', () async {
+    final remote = FakePronunciationLearningRemoteDataSource(
+      phonemes: const IpaPhonemeListEnvelopeDto(),
+      bookmark: const BooleanMapEnvelopeDto(),
+    );
+    final repository = PronunciationLearningRepositoryImpl(
+      remoteDataSource: remote,
+    );
+
+    await repository.getPhonemeDetail(1);
+    await repository.getPhonemeHistory(1);
+    await repository.getMastery();
+    await repository.getBookmarks();
+    repository.invalidateAfterPracticeSuccess(phonemeId: 1);
+    await repository.getPhonemeDetail(1);
+    await repository.getPhonemeHistory(1);
+    await repository.getMastery();
+    await repository.getBookmarks();
+
+    expect(remote.detailCalls, 2);
+    expect(remote.historyCalls, 2);
+    expect(remote.masteryCalls, 2);
+    expect(remote.bookmarksCalls, 1);
+  });
+
+  test(
+    'bookmark invalidation only refreshes bookmark and detail caches',
+    () async {
+      final remote = FakePronunciationLearningRemoteDataSource(
+        phonemes: const IpaPhonemeListEnvelopeDto(),
+        bookmark: const BooleanMapEnvelopeDto(),
+      );
+      final repository = PronunciationLearningRepositoryImpl(
+        remoteDataSource: remote,
+      );
+
+      await repository.getPhonemeDetail(1);
+      await repository.getPhonemeHistory(1);
+      await repository.getMastery();
+      await repository.getBookmarks();
+      repository.invalidateAfterBookmarkSuccess(phonemeId: 1);
+      await repository.getPhonemeDetail(1);
+      await repository.getPhonemeHistory(1);
+      await repository.getMastery();
+      await repository.getBookmarks();
+
+      expect(remote.detailCalls, 2);
+      expect(remote.historyCalls, 1);
+      expect(remote.masteryCalls, 1);
+      expect(remote.bookmarksCalls, 2);
+    },
+  );
+}
+
+RecordedAudio _recordedAudio(File file) => RecordedAudio(
+  filePath: file.path,
+  duration: const Duration(seconds: 2),
+  format: const AudioFormat(
+    mimeType: 'audio/wav',
+    sampleRate: 16000,
+    channels: 1,
+    bitDepth: 16,
+  ),
+);

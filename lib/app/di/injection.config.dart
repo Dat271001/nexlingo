@@ -66,6 +66,8 @@ import 'package:nexlingo/features/pronunciation/data/repositories/pronunciation_
     as _i524;
 import 'package:nexlingo/features/pronunciation/data/repositories/pronunciation_exercise_repository_impl.dart'
     as _i442;
+import 'package:nexlingo/features/pronunciation/data/repositories/pronunciation_learning_repository_impl.dart'
+    as _i52;
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart'
     as _i663;
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart'
@@ -80,6 +82,8 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciatio
     as _i260;
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_exercise_repository.dart'
     as _i410;
+import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart'
+    as _i1067;
 import 'package:nexlingo/features/pronunciation/domain/services/dialogue_partner_speech_service.dart'
     as _i560;
 import 'package:nexlingo/features/pronunciation/domain/services/pronunciation_attempt_analysis_coordinator.dart'
@@ -274,6 +278,11 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i904.PronunciationDialogueListBloc>(
       () => _i904.PronunciationDialogueListBloc(
         repository: gh<_i260.PronunciationDialogueRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i1067.PronunciationLearningRepository>(
+      () => _i52.PronunciationLearningRepositoryImpl(
+        remoteDataSource: gh<_i949.PronunciationLearningRemoteDataSource>(),
       ),
     );
     gh.factory<_i500.PronunciationPracticeBloc>(
