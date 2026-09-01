@@ -178,6 +178,7 @@ final class PronunciationLearningRepositoryImpl
         stressCorrect: dto.stressCorrect,
         phonemeScores: (dto.phonemes ?? const <PhonemeScoreDto>[])
             .map(_score)
+            .whereType<IpaPhonemeScore>()
             .toList(growable: false),
       );
     });
@@ -374,11 +375,17 @@ final class PronunciationLearningRepositoryImpl
     audio2Url: dto.audio2Url,
   );
 
-  IpaPhonemeScore _score(PhonemeScoreDto dto) => IpaPhonemeScore(
-    phoneme: _text(dto.phoneme, 'phoneme score'),
-    accuracyScore: dto.accuracyScore,
-    color: dto.color,
-  );
+  IpaPhonemeScore? _score(PhonemeScoreDto dto) {
+    final phoneme = dto.phoneme;
+    if (phoneme == null || phoneme.trim().isEmpty) {
+      return null;
+    }
+    return IpaPhonemeScore(
+      phoneme: phoneme,
+      accuracyScore: dto.accuracyScore,
+      color: dto.color,
+    );
+  }
 
   PronunciationRule _rule(PronunciationRuleResponseDto dto) =>
       PronunciationRule(

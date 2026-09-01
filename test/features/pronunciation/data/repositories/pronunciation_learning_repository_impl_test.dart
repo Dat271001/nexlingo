@@ -285,6 +285,40 @@ void main() {
   });
 
   test(
+    'skips incomplete optional phoneme scores in practice results',
+    () async {
+      final remote = FakePronunciationLearningRemoteDataSource(
+        phonemes: const IpaPhonemeListEnvelopeDto(),
+        bookmark: const BooleanMapEnvelopeDto(),
+        submitResult: const IpaPracticeResultEnvelopeDto(
+          success: true,
+          data: PronunciationResultResponseDto(
+            overallScore: 91,
+            phonemes: <PhonemeScoreDto>[
+              PhonemeScoreDto(accuracyScore: 40, color: 'UNKNOWN_COLOR'),
+              PhonemeScoreDto(
+                phoneme: '/i:/',
+                accuracyScore: 91,
+                color: 'SERVER_COLOR',
+              ),
+            ],
+          ),
+        ),
+      );
+
+      final result = await PronunciationLearningRepositoryImpl(
+        remoteDataSource: remote,
+      ).submitPractice(exampleWordId: 42, audio: _recordedAudio(audioFile));
+
+      expect(result.isSuccess, isTrue);
+      expect(result.dataOrNull?.overallScore, 91);
+      expect(result.dataOrNull?.phonemeScores, hasLength(1));
+      expect(result.dataOrNull?.phonemeScores.single.phoneme, '/i:/');
+      expect(result.dataOrNull?.phonemeScores.single.color, 'SERVER_COLOR');
+    },
+  );
+
+  test(
     'preserves unknown scoreColor without client scoring semantics',
     () async {
       final remote = FakePronunciationLearningRemoteDataSource(
