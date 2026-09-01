@@ -1001,7 +1001,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeSentencePronunciationSemantics.
   ///
   /// In en, this message translates to:
-  /// **'Start sentence pronunciation practice'**
+  /// **'Open Pronunciation Learning'**
   String get homeSentencePronunciationSemantics;
 
   /// No description provided for @homeDialogueTitle.
@@ -1849,6 +1849,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Colors come from the assessment result returned by the server.'**
   String get pronunciationStatusHelpMessage;
+
+  /// No description provided for @pronunciationHomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation Learning'**
+  String get pronunciationHomeTitle;
+
+  /// No description provided for @pronunciationHomeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore IPA sounds and choose what to practice.'**
+  String get pronunciationHomeSubtitle;
+
+  /// No description provided for @pronunciationHomeIpaLibraryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'IPA Library'**
+  String get pronunciationHomeIpaLibraryTitle;
+
+  /// No description provided for @pronunciationHomeIpaLibraryDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore English sounds and examples.'**
+  String get pronunciationHomeIpaLibraryDescription;
+
+  /// No description provided for @pronunciationHomeRulesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation Rules'**
+  String get pronunciationHomeRulesTitle;
+
+  /// No description provided for @pronunciationHomeRulesDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Review sound patterns and guidance.'**
+  String get pronunciationHomeRulesDescription;
+
+  /// No description provided for @pronunciationHomeMinimalPairsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimal Pairs'**
+  String get pronunciationHomeMinimalPairsTitle;
+
+  /// No description provided for @pronunciationHomeMinimalPairsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare sounds in similar words.'**
+  String get pronunciationHomeMinimalPairsDescription;
+
+  /// No description provided for @pronunciationHomeMasteryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mastery'**
+  String get pronunciationHomeMasteryTitle;
+
+  /// No description provided for @pronunciationHomeMasteryDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Review your backend-reported pronunciation status.'**
+  String get pronunciationHomeMasteryDescription;
+
+  /// No description provided for @pronunciationHomeBookmarksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks'**
+  String get pronunciationHomeBookmarksTitle;
+
+  /// No description provided for @pronunciationHomeBookmarksDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Return to saved IPA sounds.'**
+  String get pronunciationHomeBookmarksDescription;
+
+  /// No description provided for @pronunciationDialogueBlockedProductNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Dialogue pronunciation is temporarily unavailable.'**
+  String get pronunciationDialogueBlockedProductNote;
+
+  /// No description provided for @practicePronunciationLearningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation Learning'**
+  String get practicePronunciationLearningTitle;
+
+  /// No description provided for @practicePronunciationLearningDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore IPA sounds, rules, minimal pairs, mastery, and bookmarks.'**
+  String get practicePronunciationLearningDescription;
+
+  /// No description provided for @practicePronunciationLearningAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Pronunciation Learning'**
+  String get practicePronunciationLearningAction;
 
   /// No description provided for @pronunciationDetailedUnavailable.
   ///

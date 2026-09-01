@@ -504,7 +504,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeSentencePronunciationSemantics =>
-      'Start sentence pronunciation practice';
+      'Open Pronunciation Learning';
 
   @override
   String get homeDialogueTitle => 'Dialogue practice';
@@ -952,6 +952,63 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pronunciationStatusHelpMessage =>
       'Colors come from the assessment result returned by the server.';
+
+  @override
+  String get pronunciationHomeTitle => 'Pronunciation Learning';
+
+  @override
+  String get pronunciationHomeSubtitle =>
+      'Explore IPA sounds and choose what to practice.';
+
+  @override
+  String get pronunciationHomeIpaLibraryTitle => 'IPA Library';
+
+  @override
+  String get pronunciationHomeIpaLibraryDescription =>
+      'Explore English sounds and examples.';
+
+  @override
+  String get pronunciationHomeRulesTitle => 'Pronunciation Rules';
+
+  @override
+  String get pronunciationHomeRulesDescription =>
+      'Review sound patterns and guidance.';
+
+  @override
+  String get pronunciationHomeMinimalPairsTitle => 'Minimal Pairs';
+
+  @override
+  String get pronunciationHomeMinimalPairsDescription =>
+      'Compare sounds in similar words.';
+
+  @override
+  String get pronunciationHomeMasteryTitle => 'Mastery';
+
+  @override
+  String get pronunciationHomeMasteryDescription =>
+      'Review your backend-reported pronunciation status.';
+
+  @override
+  String get pronunciationHomeBookmarksTitle => 'Bookmarks';
+
+  @override
+  String get pronunciationHomeBookmarksDescription =>
+      'Return to saved IPA sounds.';
+
+  @override
+  String get pronunciationDialogueBlockedProductNote =>
+      'Dialogue pronunciation is temporarily unavailable.';
+
+  @override
+  String get practicePronunciationLearningTitle => 'Pronunciation Learning';
+
+  @override
+  String get practicePronunciationLearningDescription =>
+      'Explore IPA sounds, rules, minimal pairs, mastery, and bookmarks.';
+
+  @override
+  String get practicePronunciationLearningAction =>
+      'Open Pronunciation Learning';
 
   @override
   String get pronunciationDetailedUnavailable =>

@@ -37,10 +37,16 @@ void main() {
 
       expect(find.text('Hi, Mina Tran'), findsOneWidget);
       expect(find.text('What can you practice now?'), findsOneWidget);
-      expect(find.text('Record a sentence and get feedback'), findsOneWidget);
-      expect(find.text('Start sentence practice'), findsOneWidget);
-      expect(find.text('Dialogue practice'), findsOneWidget);
-      expect(find.text('View pronunciation history'), findsOneWidget);
+      expect(find.text('Pronunciation Learning'), findsOneWidget);
+      expect(
+        find.text(
+          'Explore IPA sounds, rules, minimal pairs, mastery, and bookmarks.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Open Pronunciation Learning'), findsOneWidget);
+      expect(find.textContaining('Dialogue'), findsNothing);
+      expect(find.textContaining('History'), findsNothing);
     });
 
     testWidgets('uses fullName before email before generic greeting', (
@@ -128,14 +134,6 @@ void main() {
         find.byKey(const Key('homeSentencePronunciationCta')),
         findsOneWidget,
       );
-      expect(
-        find.byKey(const Key('homeDialoguePracticeAction')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const Key('homePronunciationHistoryAction')),
-        findsOneWidget,
-      );
       expect(find.byKey(const Key('homeContentContainer')), findsOneWidget);
       expect(errors, isEmpty);
     });
@@ -165,21 +163,13 @@ void main() {
           find.bySemanticsLabel(l10n.homeSentencePronunciationSemantics),
           findsOneWidget,
         );
-        expect(
-          find.bySemanticsLabel(l10n.homeDialogueSemantics),
-          findsOneWidget,
-        );
-        expect(
-          find.bySemanticsLabel(l10n.homeHistorySemantics),
-          findsOneWidget,
-        );
       } finally {
         semantics.dispose();
       }
     });
 
     testWidgets(
-      'keeps Home action order header then sentence then dialogue then history',
+      'keeps Home action order from header to Pronunciation Learning',
       (tester) async {
         await _pumpHome(tester);
 
@@ -187,8 +177,6 @@ void main() {
         final orderedKeys = <Key>[
           const Key('homeGreetingText'),
           const Key('homeSentencePronunciationCta'),
-          const Key('homeDialoguePracticeAction'),
-          const Key('homePronunciationHistoryAction'),
         ];
 
         for (var index = 1; index < orderedKeys.length; index++) {

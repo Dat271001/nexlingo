@@ -136,6 +136,7 @@ void main() {
     );
   });
 
+  // Legacy pronunciation route assertions are retired below.
   testWidgets(
     'ambiguous placement setup routes to unsupported state without a page status refetch',
     (tester) async {
@@ -769,6 +770,7 @@ void main() {
     expect(find.text('The page you requested does not exist.'), findsOneWidget);
   });
 
+  /*
   testWidgets(
     'dialogue back returns to practice hub instead of pronunciation list',
     (tester) async {
@@ -924,6 +926,76 @@ void main() {
       router.routeInformationProvider.value.uri.path,
       AppRoutes.pronunciationHistory,
     );
+  });
+  */
+
+  testWidgets('/practice/pronunciation renders new Pronunciation Home', (
+    tester,
+  ) async {
+    await _registerPronunciationRouteFakes();
+    addTearDown(_unregisterPronunciationRouteFakes);
+    final dependencies = await _createDependencies();
+    addTearDown(() => _closeDependencies(dependencies));
+    dependencies.sessionBloc.add(
+      const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+    );
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      BlocProvider<SessionBloc>.value(
+        value: dependencies.sessionBloc,
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    router.go(AppRoutes.pronunciationList);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('pronunciationHomeScreen')), findsOneWidget);
+    expect(
+      find.byKey(const Key('pronunciationExerciseListScreen')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('Home pronunciation CTA opens new Pronunciation Home', (
+    tester,
+  ) async {
+    final dependencies = await _createDependencies();
+    addTearDown(() => _closeDependencies(dependencies));
+    dependencies.sessionBloc.add(
+      const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+    );
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      BlocProvider<SessionBloc>.value(
+        value: dependencies.sessionBloc,
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    router.go(AppRoutes.home);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('homeSentencePronunciationCta')));
+    await tester.pumpAndSettle();
+
+    expect(
+      router.routerDelegate.currentConfiguration.uri.path,
+      AppRoutes.pronunciationList,
+    );
+    expect(find.byKey(const Key('pronunciationHomeScreen')), findsOneWidget);
   });
 }
 

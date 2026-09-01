@@ -45,15 +45,6 @@ final class HomePage extends StatelessWidget {
                       _PronunciationHero(
                         onStart: () => context.go(AppRoutes.pronunciationList),
                       ),
-                      const SizedBox(height: AppSpacing.space4),
-                      _DialoguePracticeAction(
-                        onTap: () =>
-                            context.go(AppRoutes.pronunciationDialogues),
-                      ),
-                      const SizedBox(height: AppSpacing.space3),
-                      _PronunciationHistoryAction(
-                        onTap: () => context.go(AppRoutes.pronunciationHistory),
-                      ),
                     ],
                   ),
                 ),
@@ -145,7 +136,7 @@ final class _PronunciationHero extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.space4),
           Text(
-            l10n.homeHeroTitle,
+            l10n.pronunciationHomeTitle,
             style: theme.textTheme.headlineSmall?.copyWith(
               color: AppColors.white,
               fontWeight: FontWeight.w800,
@@ -153,7 +144,7 @@ final class _PronunciationHero extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.space2),
           Text(
-            l10n.homeHeroPromise,
+            l10n.pronunciationHomeSubtitle,
             style: theme.textTheme.titleMedium?.copyWith(
               color: AppColors.white,
               fontWeight: FontWeight.w700,
@@ -161,7 +152,7 @@ final class _PronunciationHero extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.space2),
           Text(
-            l10n.homeHeroDescription,
+            l10n.practicePronunciationLearningDescription,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: AppColors.white.withValues(alpha: 0.88),
             ),
@@ -178,7 +169,7 @@ final class _PronunciationHero extends StatelessWidget {
               ),
               onPressed: onStart,
               icon: const Icon(Icons.mic_rounded),
-              label: Text(l10n.homeSentencePronunciationCta),
+              label: Text(l10n.practicePronunciationLearningAction),
             ),
           ),
         ],
@@ -187,6 +178,7 @@ final class _PronunciationHero extends StatelessWidget {
   }
 }
 
+// ignore: unused_element
 final class _DialoguePracticeAction extends StatelessWidget {
   const _DialoguePracticeAction({required this.onTap});
 
@@ -272,6 +264,7 @@ final class _DialoguePracticeAction extends StatelessWidget {
   }
 }
 
+// ignore: unused_element
 final class _PronunciationHistoryAction extends StatelessWidget {
   const _PronunciationHistoryAction({required this.onTap});
 

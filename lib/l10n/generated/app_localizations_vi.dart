@@ -508,8 +508,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get homeSentencePronunciationCta => 'Luyện một câu';
 
   @override
-  String get homeSentencePronunciationSemantics =>
-      'Bắt đầu luyện phát âm theo câu';
+  String get homeSentencePronunciationSemantics => 'Mở luyện phát âm';
 
   @override
   String get homeDialogueTitle => 'Luyện hội thoại';
@@ -955,6 +954,62 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get pronunciationStatusHelpMessage =>
       'Màu sắc được lấy từ kết quả đánh giá do máy chủ trả về.';
+
+  @override
+  String get pronunciationHomeTitle => 'Luyện phát âm';
+
+  @override
+  String get pronunciationHomeSubtitle =>
+      'Khám phá các âm IPA và chọn nội dung cần luyện.';
+
+  @override
+  String get pronunciationHomeIpaLibraryTitle => 'Thư viện IPA';
+
+  @override
+  String get pronunciationHomeIpaLibraryDescription =>
+      'Khám phá các âm tiếng Anh và ví dụ.';
+
+  @override
+  String get pronunciationHomeRulesTitle => 'Quy tắc phát âm';
+
+  @override
+  String get pronunciationHomeRulesDescription =>
+      'Xem các mẫu âm và hướng dẫn.';
+
+  @override
+  String get pronunciationHomeMinimalPairsTitle => 'Cặp tối thiểu';
+
+  @override
+  String get pronunciationHomeMinimalPairsDescription =>
+      'So sánh các âm trong những từ tương tự.';
+
+  @override
+  String get pronunciationHomeMasteryTitle => 'Mức thành thạo';
+
+  @override
+  String get pronunciationHomeMasteryDescription =>
+      'Xem trạng thái phát âm do máy chủ cung cấp.';
+
+  @override
+  String get pronunciationHomeBookmarksTitle => 'Đã lưu';
+
+  @override
+  String get pronunciationHomeBookmarksDescription =>
+      'Quay lại các âm IPA đã lưu.';
+
+  @override
+  String get pronunciationDialogueBlockedProductNote =>
+      'Luyện phát âm theo hội thoại tạm thời chưa khả dụng.';
+
+  @override
+  String get practicePronunciationLearningTitle => 'Luyện phát âm';
+
+  @override
+  String get practicePronunciationLearningDescription =>
+      'Khám phá các âm IPA, quy tắc, cặp tối thiểu, mức thành thạo và nội dung đã lưu.';
+
+  @override
+  String get practicePronunciationLearningAction => 'Mở luyện phát âm';
 
   @override
   String get pronunciationDetailedUnavailable =>

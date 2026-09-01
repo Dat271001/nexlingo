@@ -25,12 +25,7 @@ import 'package:nexlingo/features/learning/presentation/learning_page.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/practice/presentation/practice_page.dart';
 import 'package:nexlingo/features/profile/presentation/profile_page.dart';
-import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_attempt_detail_screen.dart';
-import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_dialogue_detail_screen.dart';
-import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_dialogue_list_screen.dart';
-import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_exercise_list_screen.dart';
-import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_history_screen.dart';
-import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_practice_screen.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_home_screen.dart';
 import 'package:nexlingo/features/settings/presentation/settings_page.dart';
 import 'package:nexlingo/shared/system_ui/system_ui.dart';
 import 'package:nexlingo/shared/widgets/app_empty_state.dart';
@@ -45,6 +40,23 @@ abstract final class AppRoutes {
   static const String learning = '/learning';
   static const String practice = '/practice';
   static const String pronunciationList = '/practice/pronunciation';
+  static const String pronunciationIpaLibrary = '/practice/pronunciation/ipa';
+  static String pronunciationIpaDetail(int phonemeId) =>
+      '/practice/pronunciation/ipa/$phonemeId';
+  static String pronunciationIpaHistory(int phonemeId) =>
+      '/practice/pronunciation/ipa/$phonemeId/history';
+  static String pronunciationIpaPractice(int phonemeId, int exampleWordId) =>
+      '/practice/pronunciation/ipa/$phonemeId/examples/$exampleWordId/practice';
+  static const String pronunciationRules = '/practice/pronunciation/rules';
+  static String pronunciationRuleDetail(int ruleId) =>
+      '/practice/pronunciation/rules/$ruleId';
+  static const String pronunciationMinimalPairs =
+      '/practice/pronunciation/minimal-pairs';
+  static const String pronunciationMastery = '/practice/pronunciation/mastery';
+  static const String pronunciationBookmarks =
+      '/practice/pronunciation/bookmarks';
+  // Retained only while legacy runtime screens remain until Task 15. None of
+  // these paths are registered in the production router.
   static const String pronunciationDialogues =
       '/practice/pronunciation/dialogues';
   static String pronunciationDialogueDetail(String dialogueId) =>
@@ -166,52 +178,54 @@ GoRouter createAppRouter(AppDependencies dependencies) {
         },
       ),
       GoRoute(
-        path: AppRoutes.pronunciationDialogues,
-        builder: (context, state) => const PronunciationDialogueListScreen(),
+        path: AppRoutes.pronunciationList,
+        builder: (context, state) => const PronunciationHomeScreen(),
         routes: <RouteBase>[
           GoRoute(
-            path: ':dialogueId',
-            builder: (context, state) {
-              final dialogueId = state.pathParameters['dialogueId'] ?? '';
-              return PronunciationDialogueDetailScreen(dialogueId: dialogueId);
-            },
+            path: 'ipa',
+            builder: (context, state) => const _PronunciationPlaceholderPage(),
             routes: <RouteBase>[
               GoRoute(
-                path: 'turns/:turnId/practice',
-                builder: (context, state) {
-                  final dialogueId = state.pathParameters['dialogueId'] ?? '';
-                  final turnId = state.pathParameters['turnId'] ?? '';
-                  return PronunciationPracticeScreen.dialogueTurn(
-                    dialogueId: dialogueId,
-                    turnId: turnId,
-                  );
-                },
+                path: ':phonemeId',
+                builder: (context, state) =>
+                    const _PronunciationPlaceholderPage(),
+                routes: <RouteBase>[
+                  GoRoute(
+                    path: 'history',
+                    builder: (context, state) =>
+                        const _PronunciationPlaceholderPage(),
+                  ),
+                  GoRoute(
+                    path: 'examples/:exampleWordId/practice',
+                    builder: (context, state) =>
+                        const _PronunciationPlaceholderPage(),
+                  ),
+                ],
               ),
             ],
           ),
-        ],
-      ),
-      GoRoute(
-        path: AppRoutes.pronunciationList,
-        builder: (context, state) => const PronunciationExerciseListScreen(),
-        routes: <RouteBase>[
           GoRoute(
-            path: 'history',
-            builder: (context, state) => const PronunciationHistoryScreen(),
+            path: 'rules',
+            builder: (context, state) => const _PronunciationPlaceholderPage(),
+            routes: <RouteBase>[
+              GoRoute(
+                path: ':ruleId',
+                builder: (context, state) =>
+                    const _PronunciationPlaceholderPage(),
+              ),
+            ],
           ),
           GoRoute(
-            path: 'attempts/:attemptId',
-            builder: (context, state) {
-              final attemptId = state.pathParameters['attemptId'] ?? '';
-              return PronunciationAttemptDetailScreen(attemptId: attemptId);
-            },
+            path: 'minimal-pairs',
+            builder: (context, state) => const _PronunciationPlaceholderPage(),
           ),
           GoRoute(
-            path: ':exerciseId',
-            builder: (context, state) {
-              final exerciseId = state.pathParameters['exerciseId'] ?? '';
-              return PronunciationPracticeScreen(exerciseId: exerciseId);
-            },
+            path: 'mastery',
+            builder: (context, state) => const _PronunciationPlaceholderPage(),
+          ),
+          GoRoute(
+            path: 'bookmarks',
+            builder: (context, state) => const _PronunciationPlaceholderPage(),
           ),
         ],
       ),
@@ -278,6 +292,23 @@ GoRouter createAppRouter(AppDependencies dependencies) {
       ),
     ],
   );
+}
+
+final class _PronunciationPlaceholderPage extends StatelessWidget {
+  const _PronunciationPlaceholderPage();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: AppEmptyState(
+          icon: Icons.construction_rounded,
+          title: context.l10n.pronunciationTitle,
+          message: context.l10n.comingSoon,
+        ),
+      ),
+    );
+  }
 }
 
 const Duration _authFormTransitionDuration = Duration(milliseconds: 320);
