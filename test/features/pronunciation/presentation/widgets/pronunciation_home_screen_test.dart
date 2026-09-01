@@ -33,6 +33,19 @@ void main() {
         find.byKey(const Key('pronunciationHomeBookmarksAction')),
         findsOneWidget,
       );
+      expect(find.text('IPA Library'), findsOneWidget);
+      expect(find.text('Explore English sounds and examples.'), findsOneWidget);
+      expect(find.text('Pronunciation Rules'), findsOneWidget);
+      expect(find.text('Review sound patterns and guidance.'), findsOneWidget);
+      expect(find.text('Minimal Pairs'), findsOneWidget);
+      expect(find.text('Compare sounds in similar words.'), findsOneWidget);
+      expect(find.text('Mastery'), findsOneWidget);
+      expect(
+        find.text('Review your backend-reported pronunciation status.'),
+        findsOneWidget,
+      );
+      expect(find.text('Bookmarks'), findsOneWidget);
+      expect(find.text('Return to saved IPA sounds.'), findsOneWidget);
       expect(find.textContaining('Dialogue'), findsNothing);
       expect(find.textContaining('History'), findsNothing);
     },

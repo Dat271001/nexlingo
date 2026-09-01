@@ -50,8 +50,8 @@ final class PronunciationHomeScreen extends StatelessWidget {
                     _PronunciationHomeAction(
                       actionKey: const Key('pronunciationHomeIpaLibraryAction'),
                       icon: Icons.library_books_rounded,
-                      title: l10n.pronunciationExercises,
-                      description: l10n.pronunciationPractice,
+                      title: l10n.pronunciationHomeIpaLibraryTitle,
+                      description: l10n.pronunciationHomeIpaLibraryDescription,
                       onTap: () =>
                           context.go(AppRoutes.pronunciationIpaLibrary),
                     ),
@@ -59,8 +59,8 @@ final class PronunciationHomeScreen extends StatelessWidget {
                     _PronunciationHomeAction(
                       actionKey: const Key('pronunciationHomeRulesAction'),
                       icon: Icons.menu_book_rounded,
-                      title: l10n.pronunciationTitle,
-                      description: l10n.pronunciationPractice,
+                      title: l10n.pronunciationHomeRulesTitle,
+                      description: l10n.pronunciationHomeRulesDescription,
                       onTap: () => context.go(AppRoutes.pronunciationRules),
                     ),
                     const SizedBox(height: AppSpacing.space3),
@@ -69,8 +69,9 @@ final class PronunciationHomeScreen extends StatelessWidget {
                         'pronunciationHomeMinimalPairsAction',
                       ),
                       icon: Icons.compare_arrows_rounded,
-                      title: l10n.pronunciationPractice,
-                      description: l10n.pronunciationExercises,
+                      title: l10n.pronunciationHomeMinimalPairsTitle,
+                      description:
+                          l10n.pronunciationHomeMinimalPairsDescription,
                       onTap: () =>
                           context.go(AppRoutes.pronunciationMinimalPairs),
                     ),
@@ -78,16 +79,16 @@ final class PronunciationHomeScreen extends StatelessWidget {
                     _PronunciationHomeAction(
                       actionKey: const Key('pronunciationHomeMasteryAction'),
                       icon: Icons.insights_rounded,
-                      title: l10n.pronunciationTitle,
-                      description: l10n.pronunciationExercises,
+                      title: l10n.pronunciationHomeMasteryTitle,
+                      description: l10n.pronunciationHomeMasteryDescription,
                       onTap: () => context.go(AppRoutes.pronunciationMastery),
                     ),
                     const SizedBox(height: AppSpacing.space3),
                     _PronunciationHomeAction(
                       actionKey: const Key('pronunciationHomeBookmarksAction'),
                       icon: Icons.bookmark_outline_rounded,
-                      title: l10n.pronunciationPractice,
-                      description: l10n.pronunciationTitle,
+                      title: l10n.pronunciationHomeBookmarksTitle,
+                      description: l10n.pronunciationHomeBookmarksDescription,
                       onTap: () => context.go(AppRoutes.pronunciationBookmarks),
                     ),
                   ],
