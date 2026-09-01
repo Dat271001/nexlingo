@@ -8,6 +8,7 @@ import 'package:nexlingo/core/error/exception_mapper.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/pronunciation/data/data_sources/pronunciation_learning_remote_data_source.dart';
 import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_learning_dtos.dart';
+import 'package:nexlingo/features/pronunciation/data/media/pronunciation_tts_temp_file_store.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/backend_localized_text.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_audio_source.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_bookmark.dart';
@@ -27,9 +28,13 @@ final class PronunciationLearningRepositoryImpl
     implements PronunciationLearningRepository {
   PronunciationLearningRepositoryImpl({
     required PronunciationLearningRemoteDataSource remoteDataSource,
-  }) : _remoteDataSource = remoteDataSource;
+    PronunciationTtsTempFileStore ttsTempFileStore =
+        const PronunciationTtsTempFileStore(),
+  }) : _remoteDataSource = remoteDataSource,
+       _ttsTempFileStore = ttsTempFileStore;
 
   final PronunciationLearningRemoteDataSource _remoteDataSource;
+  final PronunciationTtsTempFileStore _ttsTempFileStore;
   final Map<int, IpaPhonemeDetail> _detailCache = {};
   final Map<int, List<IpaPracticeHistoryItem>> _historyCache = {};
   List<IpaBookmark>? _bookmarksCache;
@@ -225,19 +230,43 @@ final class PronunciationLearningRepositoryImpl
   Future<Result<PlayableAudioSource>> prepareAudioSource(
     PronunciationAudioRequest request,
   ) async {
-    final location = request.directUrl ?? request.ttsUrl;
-    if (location == null || location.trim().isEmpty) {
-      return Result.failure(
-        _contract('No playable audio source is available.'),
-      );
+    final directUrl = _usableUrl(request.directUrl);
+    if (directUrl != null) {
+      return Result.success(PlayableAudioSource.url(directUrl));
     }
-    return Result.success(PlayableAudioSource.url(location));
+
+    final ttsUrl = _usableUrl(request.ttsUrl);
+    if (ttsUrl != null) return Result.success(PlayableAudioSource.url(ttsUrl));
+
+    final text = request.text?.trim();
+    if (text == null || text.isEmpty) {
+      return const Result.success(PlayableAudioSource.unavailable());
+    }
+
+    return _mapCall(() async {
+      final bytes = await _remoteDataSource.getTtsStream(
+        text: text,
+        type: 'WORD',
+        voice: request.voice == PronunciationAudioVoice.male
+            ? 'MALE'
+            : 'FEMALE',
+      );
+      final result = await _ttsTempFileStore.writeMpegBytes(
+        cacheKey: '${request.targetType.name}-${request.voice.name}-$text',
+        bytes: bytes,
+      );
+      return result.fold(
+        onSuccess: (source) => source,
+        onFailure: (failure) => throw failure,
+      );
+    });
   }
 
   @override
-  Future<Result<void>> releaseTemporaryAudio(
-    PlayableAudioSource source,
-  ) async => const Result<void>.success(null);
+  Future<Result<void>> releaseTemporaryAudio(PlayableAudioSource source) async {
+    if (!source.isTemporaryFile) return const Result<void>.success(null);
+    return _ttsTempFileStore.delete(source);
+  }
 
   @override
   void invalidateAfterPracticeSuccess({required int phonemeId}) {
@@ -420,4 +449,9 @@ final class PronunciationLearningRepositoryImpl
     code: AppErrorCode.parsing,
     message: message ?? 'Response data could not be parsed.',
   );
+
+  String? _usableUrl(String? value) {
+    final trimmed = value?.trim();
+    return trimmed == null || trimmed.isEmpty ? null : trimmed;
+  }
 }

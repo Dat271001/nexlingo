@@ -7,6 +7,7 @@ import 'package:nexlingo/features/pronunciation/data/data_sources/pronunciation_
 import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_learning_dtos.dart';
 import 'package:nexlingo/features/pronunciation/data/repositories/pronunciation_learning_repository_impl.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_audio_source.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
 
 final class FakePronunciationLearningRemoteDataSource
@@ -39,6 +40,7 @@ final class FakePronunciationLearningRemoteDataSource
       success: true,
       data: <IpaPhonemeBookmarkResponseDto>[],
     ),
+    this.ttsBytes = const <int>[0x49, 0x44, 0x33],
   });
 
   final IpaPhonemeListEnvelopeDto phonemes;
@@ -49,10 +51,14 @@ final class FakePronunciationLearningRemoteDataSource
   final IpaPracticeHistoryEnvelopeDto history;
   final IpaMasteryEnvelopeDto mastery;
   final IpaBookmarksEnvelopeDto bookmarks;
+  final List<int> ttsBytes;
   int detailCalls = 0;
   int historyCalls = 0;
   int masteryCalls = 0;
   int bookmarksCalls = 0;
+  int ttsStreamCalls = 0;
+  String? lastTtsText;
+  String? lastTtsVoice;
 
   @override
   Future<IpaBookmarksEnvelopeDto> getBookmarks() async {
@@ -101,7 +107,12 @@ final class FakePronunciationLearningRemoteDataSource
     required String text,
     String type = 'WORD',
     String voice = 'MALE',
-  }) async => <int>[];
+  }) async {
+    ttsStreamCalls++;
+    lastTtsText = text;
+    lastTtsVoice = voice;
+    return ttsBytes;
+  }
 
   @override
   Future<IpaPracticeResultEnvelopeDto> submitPractice({
@@ -269,6 +280,80 @@ void main() {
 
     expect(result.failureOrNull?.code, AppErrorCode.networkUnavailable);
   });
+
+  test(
+    'prefers direct and backend TTS URLs without target text or TTS fetch',
+    () async {
+      final remote = FakePronunciationLearningRemoteDataSource(
+        phonemes: const IpaPhonemeListEnvelopeDto(),
+        bookmark: const BooleanMapEnvelopeDto(),
+      );
+      final repository = PronunciationLearningRepositoryImpl(
+        remoteDataSource: remote,
+      );
+
+      final direct = await repository.prepareAudioSource(
+        const PronunciationAudioRequest(
+          targetType: PronunciationAudioTargetType.exampleWord,
+          text: null,
+          directUrl: ' https://cdn.example/cat.mp3 ',
+        ),
+      );
+      final backendTts = await repository.prepareAudioSource(
+        const PronunciationAudioRequest(
+          targetType: PronunciationAudioTargetType.exampleWord,
+          text: null,
+          ttsUrl: 'https://backend.example/tts/cat.mp3',
+        ),
+      );
+
+      expect(direct.dataOrNull?.location, 'https://cdn.example/cat.mp3');
+      expect(
+        backendTts.dataOrNull?.location,
+        'https://backend.example/tts/cat.mp3',
+      );
+      expect(remote.ttsStreamCalls, 0);
+    },
+  );
+
+  test(
+    'fetches authenticated TTS bytes only for non-blank fallback text',
+    () async {
+      final remote = FakePronunciationLearningRemoteDataSource(
+        phonemes: const IpaPhonemeListEnvelopeDto(),
+        bookmark: const BooleanMapEnvelopeDto(),
+      );
+      final repository = PronunciationLearningRepositoryImpl(
+        remoteDataSource: remote,
+      );
+
+      final unavailable = await repository.prepareAudioSource(
+        const PronunciationAudioRequest(
+          targetType: PronunciationAudioTargetType.exampleWord,
+          text: '   ',
+        ),
+      );
+      final sourceResult = await repository.prepareAudioSource(
+        const PronunciationAudioRequest(
+          targetType: PronunciationAudioTargetType.ttsWord,
+          text: ' cat ',
+          voice: PronunciationAudioVoice.female,
+        ),
+      );
+      final source = sourceResult.dataOrNull;
+
+      expect(unavailable.dataOrNull?.isUnavailable, isTrue);
+      expect(source, isNotNull);
+      expect(source!.isTemporaryFile, isTrue);
+      expect(File(source.location).existsSync(), isTrue);
+      expect(remote.ttsStreamCalls, 1);
+      expect(remote.lastTtsText, 'cat');
+      expect(remote.lastTtsVoice, 'FEMALE');
+
+      await repository.releaseTemporaryAudio(source);
+      expect(File(source.location).existsSync(), isFalse);
+    },
+  );
 
   test('malformed practice result envelope becomes AppFailure', () async {
     final remote = FakePronunciationLearningRemoteDataSource(
