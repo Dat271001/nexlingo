@@ -46,8 +46,12 @@ import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart'
     as _i230;
 import 'package:nexlingo/features/pronunciation/data/api/pronunciation_assessment_api.dart'
     as _i633;
+import 'package:nexlingo/features/pronunciation/data/api/pronunciation_learning_api.dart'
+    as _i50;
 import 'package:nexlingo/features/pronunciation/data/data_sources/exercise_local_data_source.dart'
     as _i118;
+import 'package:nexlingo/features/pronunciation/data/data_sources/pronunciation_learning_remote_data_source.dart'
+    as _i949;
 import 'package:nexlingo/features/pronunciation/data/repositories/audio_playback_repository_impl.dart'
     as _i148;
 import 'package:nexlingo/features/pronunciation/data/repositories/audio_recording_repository_impl.dart'
@@ -219,6 +223,11 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
       ),
     );
+    gh.lazySingleton<_i50.PronunciationLearningApi>(
+      () => networkModule.pronunciationLearningApi(
+        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
+      ),
+    );
     gh.lazySingleton<_i633.PronunciationAssessmentApi>(
       () => _i633.PronunciationAssessmentApi(gh<_i361.Dio>()),
     );
@@ -230,6 +239,11 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i958.OnboardingRemoteDataSource>(
       () => networkModule.onboardingRemoteDataSource(gh<_i828.OnboardingApi>()),
+    );
+    gh.lazySingleton<_i949.PronunciationLearningRemoteDataSource>(
+      () => networkModule.pronunciationLearningRemoteDataSource(
+        gh<_i50.PronunciationLearningApi>(),
+      ),
     );
     gh.lazySingleton<_i230.OnboardingRepository>(
       () => networkModule.onboardingRepository(
