@@ -136,7 +136,7 @@ void main() {
         );
         expect(
           fixture.authenticatedAdapter.requests.map((request) => request.path),
-          <String>['/api/v1/auth/me'],
+          <String>['/api/v1/users/me'],
         );
       },
     );

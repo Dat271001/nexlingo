@@ -94,13 +94,13 @@ void main() {
     });
 
     test(
-      'me uses its versioned endpoint without public-auth metadata',
+      'me uses the current user endpoint without public-auth metadata',
       () async {
         final fixture = _ApiFixture();
 
         await fixture.api.me();
 
-        expect(fixture.singleRequest.path, '/api/v1/auth/me');
+        expect(fixture.singleRequest.path, '/api/v1/users/me');
         expect(
           fixture.singleRequest.extra.containsKey(
             RequestExtraKeys.skipAuthentication,

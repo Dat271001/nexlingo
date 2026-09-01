@@ -33,7 +33,7 @@ abstract class AuthenticationApi {
     @Extras() Map<String, dynamic> extras,
   );
 
-  @GET('/api/v1/auth/me')
+  @GET('/api/v1/users/me')
   Future<ApiResponseUserResponseDto> me();
 
   @POST('/api/v1/auth/change-password')

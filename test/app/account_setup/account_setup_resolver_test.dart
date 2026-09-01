@@ -167,6 +167,26 @@ void main() {
       expect(result.dataOrNull?.kind, AccountSetupDestinationKind.goalSurvey);
     });
 
+    test(
+      'goal survey backend state tolerates settings already complete',
+      () async {
+        final (:resolver, repository: _, cache: _) = await _fixture(
+          status: _status(
+            placement: true,
+            goal: false,
+            settings: true,
+            complete: false,
+            nextStep: 'GOAL_SURVEY',
+          ),
+        );
+
+        final result = await resolver.resolve(DemoAuthenticatedUsers.learner);
+
+        expect(result.dataOrNull?.kind, AccountSetupDestinationKind.goalSurvey);
+        expect(result.dataOrNull?.status?.settingsCompleted, true);
+      },
+    );
+
     test('settings backend state resolves to settings', () async {
       final (:resolver, repository: _, cache: _) = await _fixture(
         status: _status(
