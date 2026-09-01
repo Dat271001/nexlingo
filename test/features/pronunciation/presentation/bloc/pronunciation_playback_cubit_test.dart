@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
+import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_audio_source.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_bookmark.dart';
@@ -167,6 +171,79 @@ void main() {
     },
   );
 
+  test('releases prepared temporary B when stopping A fails', () async {
+    final pronunciationRepository = FakePronunciationLearningRepository(
+      preparedSources: <PlayableAudioSource>[
+        const PlayableAudioSource.url('https://cdn.example/a.mp3'),
+        const PlayableAudioSource.file('tmp/tts-b.mp3', isTemporaryFile: true),
+      ],
+    );
+    final playbackRepository = FakeAudioPlaybackRepository(
+      stopFailure: const AppFailure(
+        code: AppErrorCode.unknown,
+        message: 'Stop failed.',
+      ),
+    );
+    final cubit = PronunciationPlaybackCubit(
+      pronunciationRepository: pronunciationRepository,
+      playbackRepository: playbackRepository,
+    );
+
+    await cubit.play(
+      'sample-a',
+      const PronunciationAudioRequest(
+        targetType: PronunciationAudioTargetType.exampleWord,
+        text: 'a',
+      ),
+    );
+    await cubit.play(
+      'sample-b',
+      const PronunciationAudioRequest(
+        targetType: PronunciationAudioTargetType.ttsWord,
+        text: 'b',
+      ),
+    );
+
+    expect(playbackRepository.playedFiles, isEmpty);
+    expect(pronunciationRepository.releasedTemporarySources, <String>[
+      'tmp/tts-b.mp3',
+    ]);
+    expect(cubit.state.status, PronunciationPlaybackStatus.failure);
+  });
+
+  test('closing during preparation releases a late temporary source', () async {
+    final prepareCompleter = Completer<Result<PlayableAudioSource>>();
+    final pronunciationRepository = FakePronunciationLearningRepository(
+      prepareCompleter: prepareCompleter,
+    );
+    final playbackRepository = FakeAudioPlaybackRepository();
+    final cubit = PronunciationPlaybackCubit(
+      pronunciationRepository: pronunciationRepository,
+      playbackRepository: playbackRepository,
+    );
+
+    final playFuture = cubit.play(
+      'sample-late',
+      const PronunciationAudioRequest(
+        targetType: PronunciationAudioTargetType.ttsWord,
+        text: 'late',
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+    await cubit.close();
+    prepareCompleter.complete(
+      const Result.success(
+        PlayableAudioSource.file('tmp/tts-late.mp3', isTemporaryFile: true),
+      ),
+    );
+    await playFuture;
+
+    expect(playbackRepository.playedFiles, isEmpty);
+    expect(pronunciationRepository.releasedTemporarySources, <String>[
+      'tmp/tts-late.mp3',
+    ]);
+  });
+
   test('closing releases the active temporary TTS source', () async {
     final pronunciationRepository = FakePronunciationLearningRepository(
       preparedSources: <PlayableAudioSource>[
@@ -199,9 +276,11 @@ final class FakePronunciationLearningRepository
     implements PronunciationLearningRepository {
   FakePronunciationLearningRepository({
     List<PlayableAudioSource>? preparedSources,
+    this.prepareCompleter,
   }) : _preparedSources = preparedSources ?? <PlayableAudioSource>[];
 
   final List<PlayableAudioSource> _preparedSources;
+  final Completer<Result<PlayableAudioSource>>? prepareCompleter;
   final List<PronunciationAudioRequest> preparedRequests =
       <PronunciationAudioRequest>[];
   final List<String> releasedTemporarySources = <String>[];
@@ -212,6 +291,10 @@ final class FakePronunciationLearningRepository
     PronunciationAudioRequest request,
   ) async {
     preparedRequests.add(request);
+    final completer = prepareCompleter;
+    if (completer != null) {
+      return completer.future;
+    }
     if (_preparedSources.isNotEmpty) {
       return Result.success(_preparedSources.removeAt(0));
     }
@@ -288,8 +371,11 @@ final class FakePronunciationLearningRepository
 }
 
 final class FakeAudioPlaybackRepository implements AudioPlaybackRepository {
+  FakeAudioPlaybackRepository({this.stopFailure});
+
   final List<String> playedUrls = <String>[];
   final List<String> playedFiles = <String>[];
+  final AppFailure? stopFailure;
   int stopCount = 0;
 
   @override
@@ -317,6 +403,10 @@ final class FakeAudioPlaybackRepository implements AudioPlaybackRepository {
   @override
   Future<Result<void>> stop() async {
     stopCount++;
+    final failure = stopFailure;
+    if (failure != null) {
+      return Result.failure(failure);
+    }
     return const Result<void>.success(null);
   }
 }

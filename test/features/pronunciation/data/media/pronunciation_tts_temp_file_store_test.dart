@@ -19,5 +19,6 @@ void main() {
     expect(File(source.location).existsSync(), isTrue);
 
     await store.delete(source);
+    expect(File(source.location).existsSync(), isFalse);
   });
 }

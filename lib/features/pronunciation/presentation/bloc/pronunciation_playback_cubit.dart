@@ -35,8 +35,12 @@ final class PronunciationPlaybackCubit
   final PronunciationLearningRepository _pronunciationRepository;
   final AudioPlaybackRepository _playbackRepository;
   PlayableAudioSource? _currentSource;
+  int _operationGeneration = 0;
+  bool _isClosing = false;
 
   Future<void> play(String key, PronunciationAudioRequest request) async {
+    if (_isClosing || isClosed) return;
+    final generation = ++_operationGeneration;
     emit(
       PronunciationPlaybackState(
         status: PronunciationPlaybackStatus.loading,
@@ -47,28 +51,43 @@ final class PronunciationPlaybackCubit
       request,
     );
     final source = sourceResult.dataOrNull;
+    if (!_isActive(generation)) {
+      if (source != null) await _releaseTemporarySource(source);
+      return;
+    }
     if (source == null || source.isUnavailable) {
-      _emitFailure(sourceResult.failureOrNull ?? _unavailableFailure);
+      _emitFailure(
+        sourceResult.failureOrNull ?? _unavailableFailure,
+        generation,
+      );
       return;
     }
 
     if (_currentSource != null) {
       final stopResult = await _playbackRepository.stop();
       if (stopResult.isFailure) {
-        _emitFailure(stopResult.failureOrNull!);
+        await _releaseTemporarySource(source);
+        _emitFailure(stopResult.failureOrNull!, generation);
         return;
       }
       await _releaseCurrentTemporarySource();
+      if (!_isActive(generation)) {
+        await _releaseTemporarySource(source);
+        return;
+      }
     }
 
     final playbackResult = source.isTemporaryFile
         ? await _playbackRepository.playFromFile(source.location)
         : await _playbackRepository.playFromUrl(source.location);
+    if (!_isActive(generation)) {
+      if (playbackResult.isSuccess) await _playbackRepository.stop();
+      await _releaseTemporarySource(source);
+      return;
+    }
     if (playbackResult.isFailure) {
-      if (source.isTemporaryFile) {
-        await _pronunciationRepository.releaseTemporaryAudio(source);
-      }
-      _emitFailure(playbackResult.failureOrNull!);
+      await _releaseTemporarySource(source);
+      _emitFailure(playbackResult.failureOrNull!, generation);
       return;
     }
 
@@ -82,6 +101,8 @@ final class PronunciationPlaybackCubit
   }
 
   Future<void> stop() async {
+    if (_isClosing || isClosed) return;
+    final generation = ++_operationGeneration;
     if (_currentSource == null) {
       emit(
         const PronunciationPlaybackState(
@@ -92,10 +113,11 @@ final class PronunciationPlaybackCubit
     }
     final result = await _playbackRepository.stop();
     if (result.isFailure) {
-      _emitFailure(result.failureOrNull!);
+      _emitFailure(result.failureOrNull!, generation);
       return;
     }
     await _releaseCurrentTemporarySource();
+    if (!_isActive(generation)) return;
     emit(
       const PronunciationPlaybackState(
         status: PronunciationPlaybackStatus.idle,
@@ -105,6 +127,8 @@ final class PronunciationPlaybackCubit
 
   @override
   Future<void> close() async {
+    _isClosing = true;
+    _operationGeneration++;
     if (_currentSource != null) {
       await _playbackRepository.stop();
       await _releaseCurrentTemporarySource();
@@ -115,12 +139,20 @@ final class PronunciationPlaybackCubit
   Future<void> _releaseCurrentTemporarySource() async {
     final source = _currentSource;
     _currentSource = null;
-    if (source?.isTemporaryFile == true) {
-      await _pronunciationRepository.releaseTemporaryAudio(source!);
+    if (source != null) await _releaseTemporarySource(source);
+  }
+
+  Future<void> _releaseTemporarySource(PlayableAudioSource source) async {
+    if (source.isTemporaryFile) {
+      await _pronunciationRepository.releaseTemporaryAudio(source);
     }
   }
 
-  void _emitFailure(AppFailure failure) {
+  bool _isActive(int generation) =>
+      !_isClosing && !isClosed && generation == _operationGeneration;
+
+  void _emitFailure(AppFailure failure, int generation) {
+    if (!_isActive(generation)) return;
     emit(
       PronunciationPlaybackState(
         status: PronunciationPlaybackStatus.failure,
