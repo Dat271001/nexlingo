@@ -42,7 +42,10 @@ import 'package:nexlingo/features/goal_survey/domain/repositories/goal_survey_re
 import 'package:nexlingo/features/home/presentation/home_page.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/backend_localized_text.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/difficulty_level.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_enums.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_phoneme.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/playback_state.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_detail.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_summary.dart';
@@ -54,6 +57,7 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/audio_record
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_attempt_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_dialogue_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_exercise_repository.dart';
+import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_dialogue_list_bloc.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_history_bloc.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
@@ -997,6 +1001,37 @@ void main() {
     );
     expect(find.byKey(const Key('pronunciationHomeScreen')), findsOneWidget);
   });
+
+  testWidgets('/practice/pronunciation/ipa renders IPA Library', (
+    tester,
+  ) async {
+    await _registerIpaLibraryRouteFake();
+    addTearDown(_unregisterIpaLibraryRouteFake);
+    final dependencies = await _createDependencies();
+    addTearDown(() => _closeDependencies(dependencies));
+    dependencies.sessionBloc.add(
+      const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+    );
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      BlocProvider<SessionBloc>.value(
+        value: dependencies.sessionBloc,
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    router.go(AppRoutes.pronunciationIpaLibrary);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('ipaLibraryScreen')), findsOneWidget);
+    expect(find.byKey(const Key('pronunciationExerciseList')), findsNothing);
+  });
 }
 
 double _semanticsSortOrderFor(WidgetTester tester, Key key) {
@@ -1301,6 +1336,40 @@ Future<void> _unregisterPronunciationRouteFakes() async {
   }
   if (getIt.isRegistered<PronunciationHistoryBloc>()) {
     await getIt.unregister<PronunciationHistoryBloc>();
+  }
+}
+
+Future<void> _registerIpaLibraryRouteFake() async {
+  if (getIt.isRegistered<PronunciationLearningRepository>()) {
+    await getIt.unregister<PronunciationLearningRepository>();
+  }
+  getIt.registerLazySingleton<PronunciationLearningRepository>(
+    () => _FakeIpaLibraryPronunciationLearningRepository(),
+  );
+}
+
+Future<void> _unregisterIpaLibraryRouteFake() async {
+  if (getIt.isRegistered<PronunciationLearningRepository>()) {
+    await getIt.unregister<PronunciationLearningRepository>();
+  }
+}
+
+final class _FakeIpaLibraryPronunciationLearningRepository extends Fake
+    implements PronunciationLearningRepository {
+  @override
+  Future<Result<List<IpaPhoneme>>> getPhonemes({
+    IpaPhonemeTypeValue? type,
+    bool? isCommonError,
+  }) async {
+    return Result.success(<IpaPhoneme>[
+      IpaPhoneme(
+        id: 101,
+        symbol: '/i:/',
+        type: IpaPhonemeTypeValue.fromRaw('VOWEL_MONO'),
+        name: const BackendLocalizedText(en: 'Long ee'),
+        isCommonVietnameseError: false,
+      ),
+    ]);
   }
 }
 

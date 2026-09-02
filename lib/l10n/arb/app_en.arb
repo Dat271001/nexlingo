@@ -381,6 +381,27 @@
   "practicePronunciationLearningTitle": "Pronunciation Learning",
   "practicePronunciationLearningDescription": "Explore IPA sounds, rules, minimal pairs, mastery, and bookmarks.",
   "practicePronunciationLearningAction": "Open Pronunciation Learning",
+  "ipaLibraryTitle": "IPA Library",
+  "ipaLibrarySubtitle": "Browse IPA sounds, filter by type, and open details to practice.",
+  "ipaLibraryEmptyTitle": "No IPA sounds yet",
+  "ipaLibraryEmptyMessage": "Try another filter or refresh the library.",
+  "ipaLibraryErrorTitle": "Could not load IPA library",
+  "ipaLibraryFilterAll": "All",
+  "ipaLibraryFilterVowelMono": "Monophthongs",
+  "ipaLibraryFilterVowelDiph": "Diphthongs",
+  "ipaLibraryFilterConsonant": "Consonants",
+  "ipaLibraryFilterSpecial": "Special",
+  "ipaLibraryFilterCommonErrors": "Common Vietnamese errors",
+  "ipaLibraryTypeOther": "Other/Future",
+  "ipaPhonemeCommonVietnameseError": "Common Vietnamese error",
+  "ipaPhonemeOpenDetailSemantics": "Open details for {symbol}",
+  "@ipaPhonemeOpenDetailSemantics": {
+    "placeholders": {
+      "symbol": {
+        "type": "String"
+      }
+    }
+  },
   "pronunciationDetailedUnavailable": "Detailed pronunciation feedback is unavailable for this recording.",
   "pronunciationOverallStillAvailable": "Your overall result is still available.",
   "pronunciationWordScore": "Word score",

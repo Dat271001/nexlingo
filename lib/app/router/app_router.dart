@@ -25,6 +25,7 @@ import 'package:nexlingo/features/learning/presentation/learning_page.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/practice/presentation/practice_page.dart';
 import 'package:nexlingo/features/profile/presentation/profile_page.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_library_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_home_screen.dart';
 import 'package:nexlingo/features/settings/presentation/settings_page.dart';
 import 'package:nexlingo/shared/system_ui/system_ui.dart';
@@ -183,7 +184,7 @@ GoRouter createAppRouter(AppDependencies dependencies) {
         routes: <RouteBase>[
           GoRoute(
             path: 'ipa',
-            builder: (context, state) => const _PronunciationPlaceholderPage(),
+            builder: (context, state) => const IpaLibraryScreen(),
             routes: <RouteBase>[
               GoRoute(
                 path: ':phonemeId',

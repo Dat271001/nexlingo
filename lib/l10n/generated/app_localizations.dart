@@ -1946,6 +1946,90 @@ abstract class AppLocalizations {
   /// **'Open Pronunciation Learning'**
   String get practicePronunciationLearningAction;
 
+  /// No description provided for @ipaLibraryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'IPA Library'**
+  String get ipaLibraryTitle;
+
+  /// No description provided for @ipaLibrarySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse IPA sounds, filter by type, and open details to practice.'**
+  String get ipaLibrarySubtitle;
+
+  /// No description provided for @ipaLibraryEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No IPA sounds yet'**
+  String get ipaLibraryEmptyTitle;
+
+  /// No description provided for @ipaLibraryEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another filter or refresh the library.'**
+  String get ipaLibraryEmptyMessage;
+
+  /// No description provided for @ipaLibraryErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load IPA library'**
+  String get ipaLibraryErrorTitle;
+
+  /// No description provided for @ipaLibraryFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get ipaLibraryFilterAll;
+
+  /// No description provided for @ipaLibraryFilterVowelMono.
+  ///
+  /// In en, this message translates to:
+  /// **'Monophthongs'**
+  String get ipaLibraryFilterVowelMono;
+
+  /// No description provided for @ipaLibraryFilterVowelDiph.
+  ///
+  /// In en, this message translates to:
+  /// **'Diphthongs'**
+  String get ipaLibraryFilterVowelDiph;
+
+  /// No description provided for @ipaLibraryFilterConsonant.
+  ///
+  /// In en, this message translates to:
+  /// **'Consonants'**
+  String get ipaLibraryFilterConsonant;
+
+  /// No description provided for @ipaLibraryFilterSpecial.
+  ///
+  /// In en, this message translates to:
+  /// **'Special'**
+  String get ipaLibraryFilterSpecial;
+
+  /// No description provided for @ipaLibraryFilterCommonErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'Common Vietnamese errors'**
+  String get ipaLibraryFilterCommonErrors;
+
+  /// No description provided for @ipaLibraryTypeOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other/Future'**
+  String get ipaLibraryTypeOther;
+
+  /// No description provided for @ipaPhonemeCommonVietnameseError.
+  ///
+  /// In en, this message translates to:
+  /// **'Common Vietnamese error'**
+  String get ipaPhonemeCommonVietnameseError;
+
+  /// No description provided for @ipaPhonemeOpenDetailSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Open details for {symbol}'**
+  String ipaPhonemeOpenDetailSemantics(String symbol);
+
   /// No description provided for @pronunciationDetailedUnavailable.
   ///
   /// In en, this message translates to:

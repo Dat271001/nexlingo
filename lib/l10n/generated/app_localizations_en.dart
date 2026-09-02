@@ -1011,6 +1011,52 @@ class AppLocalizationsEn extends AppLocalizations {
       'Open Pronunciation Learning';
 
   @override
+  String get ipaLibraryTitle => 'IPA Library';
+
+  @override
+  String get ipaLibrarySubtitle =>
+      'Browse IPA sounds, filter by type, and open details to practice.';
+
+  @override
+  String get ipaLibraryEmptyTitle => 'No IPA sounds yet';
+
+  @override
+  String get ipaLibraryEmptyMessage =>
+      'Try another filter or refresh the library.';
+
+  @override
+  String get ipaLibraryErrorTitle => 'Could not load IPA library';
+
+  @override
+  String get ipaLibraryFilterAll => 'All';
+
+  @override
+  String get ipaLibraryFilterVowelMono => 'Monophthongs';
+
+  @override
+  String get ipaLibraryFilterVowelDiph => 'Diphthongs';
+
+  @override
+  String get ipaLibraryFilterConsonant => 'Consonants';
+
+  @override
+  String get ipaLibraryFilterSpecial => 'Special';
+
+  @override
+  String get ipaLibraryFilterCommonErrors => 'Common Vietnamese errors';
+
+  @override
+  String get ipaLibraryTypeOther => 'Other/Future';
+
+  @override
+  String get ipaPhonemeCommonVietnameseError => 'Common Vietnamese error';
+
+  @override
+  String ipaPhonemeOpenDetailSemantics(String symbol) {
+    return 'Open details for $symbol';
+  }
+
+  @override
   String get pronunciationDetailedUnavailable =>
       'Detailed pronunciation feedback is unavailable for this recording.';
 

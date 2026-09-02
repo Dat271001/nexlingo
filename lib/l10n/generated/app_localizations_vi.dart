@@ -1012,6 +1012,51 @@ class AppLocalizationsVi extends AppLocalizations {
   String get practicePronunciationLearningAction => 'Mở luyện phát âm';
 
   @override
+  String get ipaLibraryTitle => 'Thư viện IPA';
+
+  @override
+  String get ipaLibrarySubtitle =>
+      'Duyệt âm IPA, lọc theo loại và mở chi tiết để luyện tập.';
+
+  @override
+  String get ipaLibraryEmptyTitle => 'Chưa có âm IPA';
+
+  @override
+  String get ipaLibraryEmptyMessage => 'Thử bộ lọc khác hoặc tải lại thư viện.';
+
+  @override
+  String get ipaLibraryErrorTitle => 'Không thể tải thư viện IPA';
+
+  @override
+  String get ipaLibraryFilterAll => 'Tất cả';
+
+  @override
+  String get ipaLibraryFilterVowelMono => 'Nguyên âm đơn';
+
+  @override
+  String get ipaLibraryFilterVowelDiph => 'Nguyên âm đôi';
+
+  @override
+  String get ipaLibraryFilterConsonant => 'Phụ âm';
+
+  @override
+  String get ipaLibraryFilterSpecial => 'Âm đặc biệt';
+
+  @override
+  String get ipaLibraryFilterCommonErrors => 'Lỗi tiếng Việt thường gặp';
+
+  @override
+  String get ipaLibraryTypeOther => 'Khác/Tương lai';
+
+  @override
+  String get ipaPhonemeCommonVietnameseError => 'Lỗi tiếng Việt thường gặp';
+
+  @override
+  String ipaPhonemeOpenDetailSemantics(String symbol) {
+    return 'Mở chi tiết cho $symbol';
+  }
+
+  @override
   String get pronunciationDetailedUnavailable =>
       'Không thể phân tích chi tiết lần ghi âm này.';
 
