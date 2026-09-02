@@ -2030,6 +2030,96 @@ abstract class AppLocalizations {
   /// **'Open details for {symbol}'**
   String ipaPhonemeOpenDetailSemantics(String symbol);
 
+  /// No description provided for @ipaDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'IPA Detail'**
+  String get ipaDetailTitle;
+
+  /// No description provided for @ipaDetailExamplesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Examples'**
+  String get ipaDetailExamplesTitle;
+
+  /// No description provided for @ipaDetailHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent practice'**
+  String get ipaDetailHistoryTitle;
+
+  /// No description provided for @ipaDetailHistoryAction.
+  ///
+  /// In en, this message translates to:
+  /// **'View history'**
+  String get ipaDetailHistoryAction;
+
+  /// No description provided for @ipaDetailPracticeExampleAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice'**
+  String get ipaDetailPracticeExampleAction;
+
+  /// No description provided for @ipaDetailNoExamplesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No examples yet'**
+  String get ipaDetailNoExamplesTitle;
+
+  /// No description provided for @ipaDetailNoExamplesMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This sound has no practice examples yet.'**
+  String get ipaDetailNoExamplesMessage;
+
+  /// No description provided for @ipaDetailOptionalMediaUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional media is unavailable for this sound.'**
+  String get ipaDetailOptionalMediaUnavailable;
+
+  /// No description provided for @ipaDetailHistoryError.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent history could not be loaded.'**
+  String get ipaDetailHistoryError;
+
+  /// No description provided for @ipaDetailInvalidRouteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'IPA sound not found'**
+  String get ipaDetailInvalidRouteTitle;
+
+  /// No description provided for @ipaDetailInvalidRouteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This IPA sound link is not valid.'**
+  String get ipaDetailInvalidRouteMessage;
+
+  /// No description provided for @ipaAudioPlayMaleSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Play male sample'**
+  String get ipaAudioPlayMaleSample;
+
+  /// No description provided for @ipaAudioPlayFemaleSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Play female sample'**
+  String get ipaAudioPlayFemaleSample;
+
+  /// No description provided for @ipaAudioPlayExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Play example'**
+  String get ipaAudioPlayExample;
+
+  /// No description provided for @ipaAudioUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio unavailable'**
+  String get ipaAudioUnavailable;
+
   /// No description provided for @pronunciationDetailedUnavailable.
   ///
   /// In en, this message translates to:

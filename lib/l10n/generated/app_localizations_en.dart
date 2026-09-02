@@ -1057,6 +1057,54 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get ipaDetailTitle => 'IPA Detail';
+
+  @override
+  String get ipaDetailExamplesTitle => 'Examples';
+
+  @override
+  String get ipaDetailHistoryTitle => 'Recent practice';
+
+  @override
+  String get ipaDetailHistoryAction => 'View history';
+
+  @override
+  String get ipaDetailPracticeExampleAction => 'Practice';
+
+  @override
+  String get ipaDetailNoExamplesTitle => 'No examples yet';
+
+  @override
+  String get ipaDetailNoExamplesMessage =>
+      'This sound has no practice examples yet.';
+
+  @override
+  String get ipaDetailOptionalMediaUnavailable =>
+      'Optional media is unavailable for this sound.';
+
+  @override
+  String get ipaDetailHistoryError => 'Recent history could not be loaded.';
+
+  @override
+  String get ipaDetailInvalidRouteTitle => 'IPA sound not found';
+
+  @override
+  String get ipaDetailInvalidRouteMessage =>
+      'This IPA sound link is not valid.';
+
+  @override
+  String get ipaAudioPlayMaleSample => 'Play male sample';
+
+  @override
+  String get ipaAudioPlayFemaleSample => 'Play female sample';
+
+  @override
+  String get ipaAudioPlayExample => 'Play example';
+
+  @override
+  String get ipaAudioUnavailable => 'Audio unavailable';
+
+  @override
   String get pronunciationDetailedUnavailable =>
       'Detailed pronunciation feedback is unavailable for this recording.';
 

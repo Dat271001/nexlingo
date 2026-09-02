@@ -25,6 +25,7 @@ import 'package:nexlingo/features/learning/presentation/learning_page.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/practice/presentation/practice_page.dart';
 import 'package:nexlingo/features/profile/presentation/profile_page.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_detail_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_library_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_home_screen.dart';
 import 'package:nexlingo/features/settings/presentation/settings_page.dart';
@@ -188,8 +189,12 @@ GoRouter createAppRouter(AppDependencies dependencies) {
             routes: <RouteBase>[
               GoRoute(
                 path: ':phonemeId',
-                builder: (context, state) =>
-                    const _PronunciationPlaceholderPage(),
+                builder: (context, state) => IpaDetailScreen(
+                  phonemeId: _parsePositiveInt(
+                    state.pathParameters['phonemeId'],
+                  ),
+                  audioPlaybackRepository: dependencies.audioPlaybackRepository,
+                ),
                 routes: <RouteBase>[
                   GoRoute(
                     path: 'history',
@@ -293,6 +298,13 @@ GoRouter createAppRouter(AppDependencies dependencies) {
       ),
     ],
   );
+}
+
+int? _parsePositiveInt(String? value) {
+  if (value == null || !RegExp(r'^[1-9]\d*$').hasMatch(value)) {
+    return null;
+  }
+  return int.tryParse(value);
 }
 
 final class _PronunciationPlaceholderPage extends StatelessWidget {

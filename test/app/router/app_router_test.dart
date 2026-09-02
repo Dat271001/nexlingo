@@ -45,7 +45,9 @@ import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dar
 import 'package:nexlingo/features/pronunciation/domain/entities/backend_localized_text.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/difficulty_level.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_enums.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_example_word.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_phoneme.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_practice_history_item.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/playback_state.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_detail.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_summary.dart';
@@ -1032,6 +1034,74 @@ void main() {
     expect(find.byKey(const Key('ipaLibraryScreen')), findsOneWidget);
     expect(find.byKey(const Key('pronunciationExerciseList')), findsNothing);
   });
+
+  testWidgets('/practice/pronunciation/ipa/:phonemeId renders IPA Detail', (
+    tester,
+  ) async {
+    final repository = await _registerIpaLibraryRouteFake(
+      _FakeIpaLibraryPronunciationLearningRepository(
+        detail: _routerIpaDetail(id: 101),
+      ),
+    );
+    addTearDown(_unregisterIpaLibraryRouteFake);
+    final dependencies = await _createDependencies();
+    addTearDown(() => _closeDependencies(dependencies));
+    dependencies.sessionBloc.add(
+      const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+    );
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      BlocProvider<SessionBloc>.value(
+        value: dependencies.sessionBloc,
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    router.go(AppRoutes.pronunciationIpaDetail(101));
+    await tester.pumpAndSettle();
+
+    expect(repository.detailCalls, <int>[101]);
+    expect(find.byKey(const Key('ipaDetailScreen')), findsOneWidget);
+    expect(find.byKey(const Key('ipaDetailInvalidRoute')), findsNothing);
+  });
+
+  testWidgets('invalid IPA Detail route id does not call repository', (
+    tester,
+  ) async {
+    final repository = await _registerIpaLibraryRouteFake();
+    addTearDown(_unregisterIpaLibraryRouteFake);
+    final dependencies = await _createDependencies();
+    addTearDown(() => _closeDependencies(dependencies));
+    dependencies.sessionBloc.add(
+      const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+    );
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      BlocProvider<SessionBloc>.value(
+        value: dependencies.sessionBloc,
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    router.go('/practice/pronunciation/ipa/not-a-number');
+    await tester.pumpAndSettle();
+
+    expect(repository.detailCalls, isEmpty);
+    expect(repository.historyCalls, isEmpty);
+    expect(find.byKey(const Key('ipaDetailInvalidRoute')), findsOneWidget);
+  });
 }
 
 double _semanticsSortOrderFor(WidgetTester tester, Key key) {
@@ -1339,13 +1409,16 @@ Future<void> _unregisterPronunciationRouteFakes() async {
   }
 }
 
-Future<void> _registerIpaLibraryRouteFake() async {
+Future<_FakeIpaLibraryPronunciationLearningRepository>
+_registerIpaLibraryRouteFake([
+  _FakeIpaLibraryPronunciationLearningRepository? repository,
+]) async {
   if (getIt.isRegistered<PronunciationLearningRepository>()) {
     await getIt.unregister<PronunciationLearningRepository>();
   }
-  getIt.registerLazySingleton<PronunciationLearningRepository>(
-    () => _FakeIpaLibraryPronunciationLearningRepository(),
-  );
+  final fake = repository ?? _FakeIpaLibraryPronunciationLearningRepository();
+  getIt.registerLazySingleton<PronunciationLearningRepository>(() => fake);
+  return fake;
 }
 
 Future<void> _unregisterIpaLibraryRouteFake() async {
@@ -1356,6 +1429,13 @@ Future<void> _unregisterIpaLibraryRouteFake() async {
 
 final class _FakeIpaLibraryPronunciationLearningRepository extends Fake
     implements PronunciationLearningRepository {
+  _FakeIpaLibraryPronunciationLearningRepository({IpaPhonemeDetail? detail})
+    : detail = detail ?? _routerIpaDetail();
+
+  final IpaPhonemeDetail detail;
+  final List<int> detailCalls = <int>[];
+  final List<int> historyCalls = <int>[];
+
   @override
   Future<Result<List<IpaPhoneme>>> getPhonemes({
     IpaPhonemeTypeValue? type,
@@ -1371,6 +1451,38 @@ final class _FakeIpaLibraryPronunciationLearningRepository extends Fake
       ),
     ]);
   }
+
+  @override
+  Future<Result<IpaPhonemeDetail>> getPhonemeDetail(int id) async {
+    detailCalls.add(id);
+    return Result<IpaPhonemeDetail>.success(detail);
+  }
+
+  @override
+  Future<Result<List<IpaPracticeHistoryItem>>> getPhonemeHistory(
+    int phonemeId,
+  ) async {
+    historyCalls.add(phonemeId);
+    return const Result<List<IpaPracticeHistoryItem>>.success(
+      <IpaPracticeHistoryItem>[],
+    );
+  }
+}
+
+IpaPhonemeDetail _routerIpaDetail({int id = 101}) {
+  return IpaPhonemeDetail(
+    phoneme: IpaPhoneme(
+      id: id,
+      symbol: '/i:/',
+      type: IpaPhonemeTypeValue.fromRaw('VOWEL_MONO'),
+      name: const BackendLocalizedText(en: 'Long ee'),
+      isCommonVietnameseError: false,
+      audioMaleUrl: 'https://audio.example.test/i-male.mp3',
+    ),
+    examples: const <IpaExampleWord>[
+      IpaExampleWord(id: 10, word: 'sheep', ipaTranscription: '/shi:p/'),
+    ],
+  );
 }
 
 final class _FakePronunciationAttemptRepository

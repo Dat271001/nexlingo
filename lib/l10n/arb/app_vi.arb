@@ -421,5 +421,20 @@
         "type": "String"
       }
     }
-  }
+  },
+  "ipaDetailTitle": "Chi ti\u1ebft IPA",
+  "ipaDetailExamplesTitle": "V\u00ed d\u1ee5",
+  "ipaDetailHistoryTitle": "Luy\u1ec7n g\u1ea7n \u0111\u00e2y",
+  "ipaDetailHistoryAction": "Xem l\u1ecbch s\u1eed",
+  "ipaDetailPracticeExampleAction": "Luy\u1ec7n t\u1eadp",
+  "ipaDetailNoExamplesTitle": "Ch\u01b0a c\u00f3 v\u00ed d\u1ee5",
+  "ipaDetailNoExamplesMessage": "\u00c2m n\u00e0y ch\u01b0a c\u00f3 v\u00ed d\u1ee5 luy\u1ec7n t\u1eadp.",
+  "ipaDetailOptionalMediaUnavailable": "Ch\u01b0a c\u00f3 ph\u01b0\u01a1ng ti\u1ec7n b\u1ed5 sung cho \u00e2m n\u00e0y.",
+  "ipaDetailHistoryError": "Kh\u00f4ng th\u1ec3 t\u1ea3i l\u1ecbch s\u1eed g\u1ea7n \u0111\u00e2y.",
+  "ipaDetailInvalidRouteTitle": "Kh\u00f4ng t\u00ecm th\u1ea5y \u00e2m IPA",
+  "ipaDetailInvalidRouteMessage": "Li\u00ean k\u1ebft \u00e2m IPA n\u00e0y kh\u00f4ng h\u1ee3p l\u1ec7.",
+  "ipaAudioPlayMaleSample": "Nghe m\u1eabu nam",
+  "ipaAudioPlayFemaleSample": "Nghe m\u1eabu n\u1eef",
+  "ipaAudioPlayExample": "Nghe v\u00ed d\u1ee5",
+  "ipaAudioUnavailable": "Kh\u00f4ng c\u00f3 \u00e2m thanh"
 }

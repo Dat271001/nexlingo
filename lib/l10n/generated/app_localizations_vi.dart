@@ -1057,6 +1057,53 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get ipaDetailTitle => 'Chi tiết IPA';
+
+  @override
+  String get ipaDetailExamplesTitle => 'Ví dụ';
+
+  @override
+  String get ipaDetailHistoryTitle => 'Luyện gần đây';
+
+  @override
+  String get ipaDetailHistoryAction => 'Xem lịch sử';
+
+  @override
+  String get ipaDetailPracticeExampleAction => 'Luyện tập';
+
+  @override
+  String get ipaDetailNoExamplesTitle => 'Chưa có ví dụ';
+
+  @override
+  String get ipaDetailNoExamplesMessage => 'Âm này chưa có ví dụ luyện tập.';
+
+  @override
+  String get ipaDetailOptionalMediaUnavailable =>
+      'Chưa có phương tiện bổ sung cho âm này.';
+
+  @override
+  String get ipaDetailHistoryError => 'Không thể tải lịch sử gần đây.';
+
+  @override
+  String get ipaDetailInvalidRouteTitle => 'Không tìm thấy âm IPA';
+
+  @override
+  String get ipaDetailInvalidRouteMessage =>
+      'Liên kết âm IPA này không hợp lệ.';
+
+  @override
+  String get ipaAudioPlayMaleSample => 'Nghe mẫu nam';
+
+  @override
+  String get ipaAudioPlayFemaleSample => 'Nghe mẫu nữ';
+
+  @override
+  String get ipaAudioPlayExample => 'Nghe ví dụ';
+
+  @override
+  String get ipaAudioUnavailable => 'Không có âm thanh';
+
+  @override
   String get pronunciationDetailedUnavailable =>
       'Không thể phân tích chi tiết lần ghi âm này.';
 
