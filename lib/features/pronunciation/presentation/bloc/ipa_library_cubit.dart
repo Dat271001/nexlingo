@@ -35,6 +35,7 @@ final class IpaLibraryCubit extends Cubit<IpaLibraryState> {
       super(const IpaLibraryState.initial());
 
   final PronunciationLearningRepository _repository;
+  int _requestGeneration = 0;
 
   Future<void> load() {
     return _fetch(
@@ -63,6 +64,7 @@ final class IpaLibraryCubit extends Cubit<IpaLibraryState> {
     required IpaPhonemeTypeValue? selectedType,
     required bool commonErrorsOnly,
   }) async {
+    final requestGeneration = ++_requestGeneration;
     emit(
       IpaLibraryState(
         status: IpaLibraryStatus.loading,
@@ -76,6 +78,9 @@ final class IpaLibraryCubit extends Cubit<IpaLibraryState> {
       type: selectedType,
       isCommonError: commonErrorsOnly ? true : null,
     );
+    if (isClosed || requestGeneration != _requestGeneration) {
+      return;
+    }
     emit(
       result.fold(
         onSuccess: (phonemes) => IpaLibraryState(

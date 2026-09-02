@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
@@ -71,6 +73,54 @@ void main() {
     expect(cubit.state.status, IpaLibraryStatus.failure);
     expect(cubit.state.failure?.message, 'Offline');
   });
+
+  test(
+    'stale older fetch results do not overwrite a newer selection',
+    () async {
+      final firstResult = Completer<Result<List<IpaPhoneme>>>();
+      final secondResult = Completer<Result<List<IpaPhoneme>>>();
+      final repository = FakePronunciationLearningRepository(
+        queuedResults: <Future<Result<List<IpaPhoneme>>>>[
+          firstResult.future,
+          secondResult.future,
+        ],
+      );
+      final cubit = IpaLibraryCubit(repository: repository);
+
+      final firstFetch = cubit.selectType(
+        IpaPhonemeTypeValue.fromRaw('VOWEL_MONO'),
+      );
+      final secondFetch = cubit.selectType(
+        IpaPhonemeTypeValue.fromRaw('CONSONANT'),
+      );
+
+      secondResult.complete(Result.success(<IpaPhoneme>[phoneme(20)]));
+      await secondFetch;
+      expect(cubit.state.selectedType?.backendValue, 'CONSONANT');
+      expect(cubit.state.phonemes.single.id, 20);
+
+      firstResult.complete(Result.success(<IpaPhoneme>[phoneme(10)]));
+      await firstFetch;
+
+      expect(cubit.state.selectedType?.backendValue, 'CONSONANT');
+      expect(cubit.state.phonemes.single.id, 20);
+    },
+  );
+
+  test('closing during a delayed load does not emit or throw', () async {
+    final loadResult = Completer<Result<List<IpaPhoneme>>>();
+    final repository = FakePronunciationLearningRepository(
+      queuedResults: <Future<Result<List<IpaPhoneme>>>>[loadResult.future],
+    );
+    final cubit = IpaLibraryCubit(repository: repository);
+
+    final load = cubit.load();
+    await cubit.close();
+
+    loadResult.complete(Result.success(<IpaPhoneme>[phoneme(30)]));
+
+    await expectLater(load, completes);
+  });
 }
 
 final class FakePronunciationLearningRepository extends Fake
@@ -78,10 +128,12 @@ final class FakePronunciationLearningRepository extends Fake
   FakePronunciationLearningRepository({
     this.phonemes = const <IpaPhoneme>[],
     this.failure,
-  });
+    List<Future<Result<List<IpaPhoneme>>>>? queuedResults,
+  }) : _queuedResults = queuedResults ?? <Future<Result<List<IpaPhoneme>>>>[];
 
   final List<IpaPhoneme> phonemes;
   final AppFailure? failure;
+  final List<Future<Result<List<IpaPhoneme>>>> _queuedResults;
   IpaPhonemeTypeValue? lastType;
   bool? lastIsCommonError;
 
@@ -96,6 +148,19 @@ final class FakePronunciationLearningRepository extends Fake
     if (failure != null) {
       return Result.failure(failure);
     }
+    if (_queuedResults.isNotEmpty) {
+      return _queuedResults.removeAt(0);
+    }
     return Result.success(phonemes);
   }
+}
+
+IpaPhoneme phoneme(int id) {
+  return IpaPhoneme(
+    id: id,
+    symbol: '/i:/',
+    type: IpaPhonemeTypeValue.fromRaw('VOWEL_MONO'),
+    name: const BackendLocalizedText(en: 'Long ee'),
+    isCommonVietnameseError: false,
+  );
 }
