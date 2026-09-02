@@ -44,6 +44,7 @@ import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.d
 import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/backend_localized_text.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/difficulty_level.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_bookmark.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_enums.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_example_word.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_phoneme.dart';
@@ -1035,6 +1036,38 @@ void main() {
     expect(find.byKey(const Key('pronunciationExerciseList')), findsNothing);
   });
 
+  testWidgets('/practice/pronunciation/bookmarks renders IPA Bookmarks', (
+    tester,
+  ) async {
+    final repository = await _registerIpaLibraryRouteFake();
+    addTearDown(_unregisterIpaLibraryRouteFake);
+    final dependencies = await _createDependencies();
+    addTearDown(() => _closeDependencies(dependencies));
+    dependencies.sessionBloc.add(
+      const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+    );
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      BlocProvider<SessionBloc>.value(
+        value: dependencies.sessionBloc,
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    router.go(AppRoutes.pronunciationBookmarks);
+    await tester.pumpAndSettle();
+
+    expect(repository.bookmarksCalls, 1);
+    expect(find.byKey(const Key('ipaBookmarksEmpty')), findsOneWidget);
+    expect(find.text('Coming soon'), findsNothing);
+  });
+
   testWidgets('/practice/pronunciation/ipa/:phonemeId renders IPA Detail', (
     tester,
   ) async {
@@ -1435,6 +1468,7 @@ final class _FakeIpaLibraryPronunciationLearningRepository extends Fake
   final IpaPhonemeDetail detail;
   final List<int> detailCalls = <int>[];
   final List<int> historyCalls = <int>[];
+  int bookmarksCalls = 0;
 
   @override
   Future<Result<List<IpaPhoneme>>> getPhonemes({
@@ -1466,6 +1500,12 @@ final class _FakeIpaLibraryPronunciationLearningRepository extends Fake
     return const Result<List<IpaPracticeHistoryItem>>.success(
       <IpaPracticeHistoryItem>[],
     );
+  }
+
+  @override
+  Future<Result<List<IpaBookmark>>> getBookmarks() async {
+    bookmarksCalls += 1;
+    return const Result<List<IpaBookmark>>.success(<IpaBookmark>[]);
   }
 }
 

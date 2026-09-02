@@ -194,8 +194,28 @@ void main() {
     expect(result.failureOrNull, isNotNull);
   });
 
+  test('verified isBookmarked response maps bookmark mutation state', () async {
+    final remote = FakePronunciationLearningRemoteDataSource(
+      phonemes: const IpaPhonemeListEnvelopeDto(),
+      bookmark: const BooleanMapEnvelopeDto(
+        success: true,
+        message: 'OK',
+        data: <String, bool>{'isBookmarked': true},
+      ),
+    );
+    final repository = PronunciationLearningRepositoryImpl(
+      remoteDataSource: remote,
+    );
+
+    final result = await repository.toggleBookmark(1);
+
+    expect(result.isSuccess, isTrue);
+    expect(result.dataOrNull?.phonemeId, 1);
+    expect(result.dataOrNull?.isBookmarked, isTrue);
+  });
+
   test(
-    'bookmark response with one boolean key is not accepted before evidence is locked',
+    'arbitrary single boolean bookmark key remains a mapper failure',
     () async {
       final remote = FakePronunciationLearningRemoteDataSource(
         phonemes: const IpaPhonemeListEnvelopeDto(),
@@ -224,6 +244,48 @@ void main() {
           success: true,
           message: 'OK',
           data: <String, bool>{'bookmarked': true, 'saved': false},
+        ),
+      );
+      final repository = PronunciationLearningRepositoryImpl(
+        remoteDataSource: remote,
+      );
+
+      final result = await repository.toggleBookmark(1);
+
+      expect(result.failureOrNull, isNotNull);
+    },
+  );
+
+  test(
+    'bookmark response with isBookmarked plus extra booleans fails',
+    () async {
+      final remote = FakePronunciationLearningRemoteDataSource(
+        phonemes: const IpaPhonemeListEnvelopeDto(),
+        bookmark: const BooleanMapEnvelopeDto(
+          success: true,
+          message: 'OK',
+          data: <String, bool>{'isBookmarked': true, 'saved': true},
+        ),
+      );
+      final repository = PronunciationLearningRepositoryImpl(
+        remoteDataSource: remote,
+      );
+
+      final result = await repository.toggleBookmark(1);
+
+      expect(result.failureOrNull, isNotNull);
+    },
+  );
+
+  test(
+    'non-success bookmark response fails even with isBookmarked data',
+    () async {
+      final remote = FakePronunciationLearningRemoteDataSource(
+        phonemes: const IpaPhonemeListEnvelopeDto(),
+        bookmark: const BooleanMapEnvelopeDto(
+          success: false,
+          message: 'Nope',
+          data: <String, bool>{'isBookmarked': true},
         ),
       );
       final repository = PronunciationLearningRepositoryImpl(

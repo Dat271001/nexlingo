@@ -10,6 +10,10 @@ enum IpaDetailStatus { initial, loading, ready, failure, invalidRoute }
 
 enum IpaDetailHistoryStatus { initial, loading, ready, failure }
 
+enum IpaDetailBookmarkStatus { unknown, loading, ready, failure }
+
+const Object _unchanged = Object();
+
 final class IpaDetailState {
   const IpaDetailState({
     required this.status,
@@ -18,6 +22,9 @@ final class IpaDetailState {
     this.history = const <IpaPracticeHistoryItem>[],
     this.failure,
     this.historyFailure,
+    this.bookmarkStatus = IpaDetailBookmarkStatus.unknown,
+    this.isBookmarked,
+    this.bookmarkFailure,
   });
 
   const IpaDetailState.initial()
@@ -26,14 +33,20 @@ final class IpaDetailState {
       detail = null,
       history = const <IpaPracticeHistoryItem>[],
       failure = null,
-      historyFailure = null;
+      historyFailure = null,
+      bookmarkStatus = IpaDetailBookmarkStatus.unknown,
+      isBookmarked = null,
+      bookmarkFailure = null;
 
   final IpaDetailStatus status;
   final IpaDetailHistoryStatus historyStatus;
+  final IpaDetailBookmarkStatus bookmarkStatus;
   final IpaPhonemeDetail? detail;
   final List<IpaPracticeHistoryItem> history;
   final AppFailure? failure;
   final AppFailure? historyFailure;
+  final bool? isBookmarked;
+  final AppFailure? bookmarkFailure;
 
   IpaDetailState copyWith({
     IpaDetailStatus? status,
@@ -42,18 +55,29 @@ final class IpaDetailState {
     List<IpaPracticeHistoryItem>? history,
     AppFailure? failure,
     AppFailure? historyFailure,
+    IpaDetailBookmarkStatus? bookmarkStatus,
+    Object? isBookmarked = _unchanged,
+    AppFailure? bookmarkFailure,
     bool clearFailure = false,
     bool clearHistoryFailure = false,
+    bool clearBookmarkFailure = false,
   }) {
     return IpaDetailState(
       status: status ?? this.status,
       historyStatus: historyStatus ?? this.historyStatus,
+      bookmarkStatus: bookmarkStatus ?? this.bookmarkStatus,
       detail: detail ?? this.detail,
       history: history ?? this.history,
       failure: clearFailure ? null : failure ?? this.failure,
       historyFailure: clearHistoryFailure
           ? null
           : historyFailure ?? this.historyFailure,
+      isBookmarked: identical(isBookmarked, _unchanged)
+          ? this.isBookmarked
+          : isBookmarked as bool?,
+      bookmarkFailure: clearBookmarkFailure
+          ? null
+          : bookmarkFailure ?? this.bookmarkFailure,
     );
   }
 }
@@ -66,6 +90,8 @@ final class IpaDetailCubit extends Cubit<IpaDetailState> {
   final PronunciationLearningRepository _repository;
   int _loadGeneration = 0;
   int _historyGeneration = 0;
+  int _bookmarkGeneration = 0;
+  final Set<int> _pendingBookmarkPhonemeIds = <int>{};
   int? _loadedPhonemeId;
 
   Future<void> load(int phonemeId) async {
@@ -73,6 +99,8 @@ final class IpaDetailCubit extends Cubit<IpaDetailState> {
       _loadedPhonemeId = null;
       _loadGeneration += 1;
       _historyGeneration += 1;
+      _bookmarkGeneration += 1;
+      _pendingBookmarkPhonemeIds.clear();
       emit(
         const IpaDetailState(
           status: IpaDetailStatus.invalidRoute,
@@ -84,6 +112,8 @@ final class IpaDetailCubit extends Cubit<IpaDetailState> {
 
     final generation = ++_loadGeneration;
     _historyGeneration += 1;
+    _bookmarkGeneration += 1;
+    _pendingBookmarkPhonemeIds.clear();
     emit(
       const IpaDetailState(
         status: IpaDetailStatus.loading,
@@ -114,10 +144,14 @@ final class IpaDetailCubit extends Cubit<IpaDetailState> {
       IpaDetailState(
         status: IpaDetailStatus.ready,
         historyStatus: IpaDetailHistoryStatus.loading,
+        bookmarkStatus: IpaDetailBookmarkStatus.loading,
         detail: detail,
       ),
     );
-    await _loadHistory(detail.phoneme.id);
+    await Future.wait(<Future<void>>[
+      _loadHistory(detail.phoneme.id),
+      resolveBookmarkMembership(detail.phoneme.id),
+    ]);
   }
 
   Future<void> refreshHistory() async {
@@ -126,6 +160,95 @@ final class IpaDetailCubit extends Cubit<IpaDetailState> {
       return;
     }
     await _loadHistory(phonemeId);
+  }
+
+  Future<void> resolveBookmarkMembership(int phonemeId) async {
+    if (phonemeId <= 0 ||
+        _loadedPhonemeId != phonemeId ||
+        state.status != IpaDetailStatus.ready) {
+      return;
+    }
+
+    final generation = ++_bookmarkGeneration;
+    emit(
+      state.copyWith(
+        bookmarkStatus: IpaDetailBookmarkStatus.loading,
+        isBookmarked: null,
+        clearBookmarkFailure: true,
+      ),
+    );
+
+    final result = await _repository.getBookmarks();
+    if (!_isCurrentBookmark(generation)) {
+      return;
+    }
+
+    final bookmarks = result.dataOrNull;
+    if (bookmarks == null) {
+      emit(
+        state.copyWith(
+          bookmarkStatus: IpaDetailBookmarkStatus.failure,
+          isBookmarked: null,
+          bookmarkFailure: result.failureOrNull,
+        ),
+      );
+      return;
+    }
+
+    emit(
+      state.copyWith(
+        bookmarkStatus: IpaDetailBookmarkStatus.ready,
+        isBookmarked: bookmarks.any((item) => item.phonemeId == phonemeId),
+        clearBookmarkFailure: true,
+      ),
+    );
+  }
+
+  Future<void> toggleBookmark() async {
+    final phonemeId = _loadedPhonemeId;
+    final previousValue = state.isBookmarked;
+    if (phonemeId == null ||
+        previousValue == null ||
+        state.status != IpaDetailStatus.ready ||
+        _pendingBookmarkPhonemeIds.contains(phonemeId)) {
+      return;
+    }
+
+    _pendingBookmarkPhonemeIds.add(phonemeId);
+    emit(
+      state.copyWith(
+        bookmarkStatus: IpaDetailBookmarkStatus.loading,
+        clearBookmarkFailure: true,
+      ),
+    );
+
+    final result = await _repository.toggleBookmark(phonemeId);
+    if (isClosed || _loadedPhonemeId != phonemeId) {
+      _pendingBookmarkPhonemeIds.remove(phonemeId);
+      return;
+    }
+
+    _pendingBookmarkPhonemeIds.remove(phonemeId);
+    final bookmarkState = result.dataOrNull;
+    if (bookmarkState == null) {
+      emit(
+        state.copyWith(
+          bookmarkStatus: IpaDetailBookmarkStatus.ready,
+          isBookmarked: previousValue,
+          bookmarkFailure: result.failureOrNull,
+        ),
+      );
+      return;
+    }
+
+    _repository.invalidateAfterBookmarkSuccess(phonemeId: phonemeId);
+    emit(
+      state.copyWith(
+        bookmarkStatus: IpaDetailBookmarkStatus.ready,
+        isBookmarked: bookmarkState.isBookmarked,
+        clearBookmarkFailure: true,
+      ),
+    );
   }
 
   void onPracticeSucceeded(int phonemeId) {
@@ -176,4 +299,7 @@ final class IpaDetailCubit extends Cubit<IpaDetailState> {
 
   bool _isCurrentHistory(int generation) =>
       !isClosed && generation == _historyGeneration;
+
+  bool _isCurrentBookmark(int generation) =>
+      !isClosed && generation == _bookmarkGeneration;
 }

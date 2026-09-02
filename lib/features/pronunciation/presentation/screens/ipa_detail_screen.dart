@@ -21,6 +21,7 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciatio
 import 'package:nexlingo/features/pronunciation/presentation/bloc/ipa_detail_cubit.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_playback_cubit.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_audio_button.dart';
+import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_bookmark_button.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_example_word_card.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/widgets/app_empty_state.dart';
@@ -74,15 +75,28 @@ final class _IpaDetailView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return BlocListener<PronunciationPlaybackCubit, PronunciationPlaybackState>(
-      listenWhen: (previous, current) =>
-          previous.status != current.status &&
-          current.status == PronunciationPlaybackStatus.failure,
-      listener: (context, state) {
-        AppNotification.showError(
-          message: state.failure?.message ?? l10n.ipaAudioUnavailable,
-        );
-      },
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<PronunciationPlaybackCubit, PronunciationPlaybackState>(
+          listenWhen: (previous, current) =>
+              previous.status != current.status &&
+              current.status == PronunciationPlaybackStatus.failure,
+          listener: (context, state) {
+            AppNotification.showError(
+              message: state.failure?.message ?? l10n.ipaAudioUnavailable,
+            );
+          },
+        ),
+        BlocListener<IpaDetailCubit, IpaDetailState>(
+          listenWhen: (previous, current) =>
+              previous.bookmarkFailure != current.bookmarkFailure &&
+              current.bookmarkFailure != null &&
+              current.bookmarkStatus != IpaDetailBookmarkStatus.failure,
+          listener: (context, state) {
+            AppNotification.showError(message: l10n.ipaBookmarkActionFailed);
+          },
+        ),
+      ],
       child: Scaffold(
         appBar: AppBar(title: Text(l10n.ipaDetailTitle)),
         body: SafeArea(
@@ -155,7 +169,16 @@ final class _ReadyIpaDetail extends StatelessWidget {
                 slivers: <Widget>[
                   SliverList.list(
                     children: <Widget>[
-                      _IpaDetailHeader(detail: detail),
+                      _IpaDetailHeader(detail: detail, state: state),
+                      if (state.bookmarkStatus ==
+                          IpaDetailBookmarkStatus.failure) ...<Widget>[
+                        const SizedBox(height: AppSpacing.space3),
+                        _InfoPanel(
+                          key: const Key('ipaDetailBookmarkError'),
+                          icon: Icons.warning_amber_outlined,
+                          message: context.l10n.ipaBookmarkActionFailed,
+                        ),
+                      ],
                       const SizedBox(height: AppSpacing.space5),
                       _IpaSampleAudioActions(detail: detail),
                       const SizedBox(height: AppSpacing.space5),
@@ -182,9 +205,10 @@ final class _ReadyIpaDetail extends StatelessWidget {
 }
 
 final class _IpaDetailHeader extends StatelessWidget {
-  const _IpaDetailHeader({required this.detail});
+  const _IpaDetailHeader({required this.detail, required this.state});
 
   final IpaPhonemeDetail detail;
+  final IpaDetailState state;
 
   @override
   Widget build(BuildContext context) {
@@ -206,12 +230,35 @@ final class _IpaDetailHeader extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text(
-              detail.phoneme.symbol,
-              style: theme.textTheme.headlineMedium?.copyWith(
-                color: colors.title,
-                fontWeight: FontWeight.w800,
-              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    detail.phoneme.symbol,
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      color: colors.title,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.space2),
+                IpaBookmarkButton(
+                  key: const Key('ipaDetailBookmarkButton'),
+                  isBookmarked:
+                      state.bookmarkStatus == IpaDetailBookmarkStatus.failure
+                      ? null
+                      : state.isBookmarked,
+                  isPending:
+                      state.bookmarkStatus == IpaDetailBookmarkStatus.loading,
+                  addLabel: context.l10n.ipaBookmarkAdd,
+                  removeLabel: context.l10n.ipaBookmarkRemove,
+                  onPressed:
+                      state.bookmarkStatus == IpaDetailBookmarkStatus.ready
+                      ? () => context.read<IpaDetailCubit>().toggleBookmark()
+                      : null,
+                ),
+              ],
             ),
             const SizedBox(height: AppSpacing.space2),
             Text(

@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/router/app_router.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
+import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/backend_localized_text.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_audio_source.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_bookmark.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_enums.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_example_word.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_phoneme.dart';
@@ -189,6 +192,61 @@ void main() {
       PronunciationAudioVoice.female,
     );
   });
+
+  testWidgets('bookmark button resolves membership and toggles detail state', (
+    tester,
+  ) async {
+    final repository = FakePronunciationLearningRepository(
+      detail: sampleIpaDetail(),
+      bookmarks: <IpaBookmark>[sampleBookmark(phonemeId: 1)],
+      bookmarkState: const IpaBookmarkState(phonemeId: 1, isBookmarked: false),
+    );
+
+    await pumpIpaDetail(tester, repository: repository);
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Remove saved IPA sound'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('ipaDetailBookmarkButton')));
+    await tester.pumpAndSettle();
+
+    expect(repository.toggleBookmarkCalls, <int>[1]);
+    expect(repository.invalidatedBookmarkIds, <int>[1]);
+    expect(find.byTooltip('Save IPA sound'), findsOneWidget);
+  });
+
+  testWidgets('bookmark lookup failure does not block detail content', (
+    tester,
+  ) async {
+    final repository = FakePronunciationLearningRepository(
+      detail: sampleIpaDetail(),
+      bookmarksFailure: const AppFailure(
+        code: AppErrorCode.networkUnavailable,
+        message: 'offline',
+      ),
+    );
+
+    await pumpIpaDetail(tester, repository: repository);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('ipaDetailBookmarkError')), findsOneWidget);
+    expect(find.byKey(const Key('ipaExampleWordCard-10')), findsOneWidget);
+    expect(
+      find.byKey(const Key('ipaPracticeExampleButton-10')),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<IconButton>(
+            find.descendant(
+              of: find.byKey(const Key('ipaDetailBookmarkButton')),
+              matching: find.byType(IconButton),
+            ),
+          )
+          .onPressed,
+      isNull,
+    );
+  });
 }
 
 Future<GoRouter> pumpIpaDetail(
@@ -256,6 +314,13 @@ final class FakePronunciationLearningRepository extends Fake
   FakePronunciationLearningRepository({
     IpaPhonemeDetail? detail,
     this.history = const <IpaPracticeHistoryItem>[],
+    this.bookmarks = const <IpaBookmark>[],
+    this.bookmarksFailure,
+    this.bookmarkState = const IpaBookmarkState(
+      phonemeId: 1,
+      isBookmarked: false,
+    ),
+    this.bookmarkFailure,
     this.preparedSource = const PlayableAudioSource.url(
       'https://audio.example.test/prepared.mp3',
     ),
@@ -263,9 +328,15 @@ final class FakePronunciationLearningRepository extends Fake
 
   final IpaPhonemeDetail detail;
   final List<IpaPracticeHistoryItem> history;
+  final List<IpaBookmark> bookmarks;
+  final AppFailure? bookmarksFailure;
+  final IpaBookmarkState bookmarkState;
+  final AppFailure? bookmarkFailure;
   final PlayableAudioSource preparedSource;
   final List<PronunciationAudioRequest> audioRequests =
       <PronunciationAudioRequest>[];
+  final List<int> toggleBookmarkCalls = <int>[];
+  final List<int> invalidatedBookmarkIds = <int>[];
 
   @override
   Future<Result<IpaPhonemeDetail>> getPhonemeDetail(int id) async {
@@ -277,6 +348,30 @@ final class FakePronunciationLearningRepository extends Fake
     int phonemeId,
   ) async {
     return Result<List<IpaPracticeHistoryItem>>.success(history);
+  }
+
+  @override
+  Future<Result<List<IpaBookmark>>> getBookmarks() async {
+    final failure = bookmarksFailure;
+    if (failure != null) {
+      return Result<List<IpaBookmark>>.failure(failure);
+    }
+    return Result<List<IpaBookmark>>.success(bookmarks);
+  }
+
+  @override
+  Future<Result<IpaBookmarkState>> toggleBookmark(int phonemeId) async {
+    toggleBookmarkCalls.add(phonemeId);
+    final failure = bookmarkFailure;
+    if (failure != null) {
+      return Result<IpaBookmarkState>.failure(failure);
+    }
+    return Result<IpaBookmarkState>.success(bookmarkState);
+  }
+
+  @override
+  void invalidateAfterBookmarkSuccess({required int phonemeId}) {
+    invalidatedBookmarkIds.add(phonemeId);
   }
 
   @override
@@ -353,5 +448,14 @@ IpaPhonemeDetail sampleIpaDetail({
         audioUrl: 'https://audio.example.test/sheep.mp3',
       ),
     ],
+  );
+}
+
+IpaBookmark sampleBookmark({required int phonemeId}) {
+  return IpaBookmark(
+    phonemeId: phonemeId,
+    symbol: '/i:/',
+    type: IpaPhonemeTypeValue.fromRaw('VOWEL_MONO'),
+    name: const BackendLocalizedText(en: 'Long ee'),
   );
 }

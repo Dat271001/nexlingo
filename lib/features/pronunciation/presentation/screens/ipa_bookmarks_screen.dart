@@ -1,0 +1,191 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:nexlingo/app/di/injection.dart';
+import 'package:nexlingo/app/router/app_router.dart';
+import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/core/responsive/content_constraints.dart';
+import 'package:nexlingo/core/responsive/responsive_builder.dart';
+import 'package:nexlingo/design_system/foundations/app_color_scheme.dart';
+import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/backend_localized_text.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_bookmark.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_enums.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_phoneme.dart';
+import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart';
+import 'package:nexlingo/features/pronunciation/presentation/bloc/ipa_bookmarks_cubit.dart';
+import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_bookmark_button.dart';
+import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_phoneme_card.dart';
+import 'package:nexlingo/shared/notifications/app_notification.dart';
+import 'package:nexlingo/shared/widgets/app_empty_state.dart';
+import 'package:nexlingo/shared/widgets/app_error_state.dart';
+import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
+
+final class IpaBookmarksScreen extends StatelessWidget {
+  const IpaBookmarksScreen({this.repository, super.key});
+
+  final PronunciationLearningRepository? repository;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider<IpaBookmarksCubit>(
+      create: (_) => IpaBookmarksCubit(
+        repository: repository ?? getIt<PronunciationLearningRepository>(),
+      )..load(),
+      child: const _IpaBookmarksView(),
+    );
+  }
+}
+
+final class _IpaBookmarksView extends StatelessWidget {
+  const _IpaBookmarksView();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors =
+        Theme.of(context).extension<AppColorScheme>() ?? AppColorScheme.light();
+    return Scaffold(
+      backgroundColor: colors.background,
+      appBar: AppBar(title: Text(context.l10n.ipaBookmarksTitle)),
+      body: SafeArea(
+        top: false,
+        child: BlocListener<IpaBookmarksCubit, IpaBookmarksState>(
+          listenWhen: (previous, current) =>
+              previous.actionFailure != current.actionFailure &&
+              current.actionFailure != null,
+          listener: (context, state) {
+            AppNotification.showError(
+              message: context.l10n.ipaBookmarkActionFailed,
+            );
+          },
+          child: BlocBuilder<IpaBookmarksCubit, IpaBookmarksState>(
+            builder: (context, state) {
+              return switch (state.status) {
+                IpaBookmarksStatus.initial ||
+                IpaBookmarksStatus.loading => AppLoadingIndicator(
+                  key: const Key('ipaBookmarksLoading'),
+                  label: context.l10n.ipaBookmarksTitle,
+                ),
+                IpaBookmarksStatus.failure => KeyedSubtree(
+                  key: const Key('ipaBookmarksFailure'),
+                  child: AppErrorState(
+                    title: context.l10n.ipaBookmarksTitle,
+                    message:
+                        state.failure?.message ?? context.l10n.errorUnexpected,
+                    onRetry: context.read<IpaBookmarksCubit>().retry,
+                    retryLabel: context.l10n.tryAgain,
+                    retryButtonKey: const Key('ipaBookmarksRetryButton'),
+                  ),
+                ),
+                IpaBookmarksStatus.ready => _ReadyIpaBookmarks(state: state),
+              };
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+final class _ReadyIpaBookmarks extends StatelessWidget {
+  const _ReadyIpaBookmarks({required this.state});
+
+  final IpaBookmarksState state;
+
+  @override
+  Widget build(BuildContext context) {
+    if (state.items.isEmpty) {
+      return AppEmptyState(
+        key: const Key('ipaBookmarksEmpty'),
+        icon: Icons.bookmark_border_rounded,
+        title: context.l10n.ipaBookmarksEmptyTitle,
+        message: context.l10n.ipaBookmarksEmptyMessage,
+        action: FilledButton.icon(
+          key: const Key('ipaBookmarksBrowseLibraryAction'),
+          onPressed: () => context.go(AppRoutes.pronunciationIpaLibrary),
+          icon: const Icon(Icons.library_books_outlined),
+          label: Text(context.l10n.ipaBookmarksBrowseLibraryAction),
+        ),
+      );
+    }
+
+    return ResponsiveBuilder(
+      builder: (context, info) {
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: ContentConstraints.pageMaxWidth,
+            ),
+            child: Padding(
+              padding: ContentConstraints.pagePadding(info.width),
+              child: CustomScrollView(
+                key: const Key('ipaBookmarksScreen'),
+                slivers: <Widget>[
+                  SliverGrid(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: _gridColumnCount(info.width),
+                      crossAxisSpacing: AppSpacing.space3,
+                      mainAxisSpacing: AppSpacing.space3,
+                      mainAxisExtent: _cardExtent(info.textScaler),
+                    ),
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final bookmark = state.items[index];
+                      return IpaPhonemeCard(
+                        key: Key('ipaBookmarkCard-${bookmark.phonemeId}'),
+                        phoneme: _phonemeFromBookmark(bookmark),
+                        trailing: IpaBookmarkButton(
+                          key: Key('ipaBookmarkToggle-${bookmark.phonemeId}'),
+                          isBookmarked: true,
+                          isPending: state.pendingPhonemeIds.contains(
+                            bookmark.phonemeId,
+                          ),
+                          addLabel: context.l10n.ipaBookmarkAdd,
+                          removeLabel: context.l10n.ipaBookmarkRemove,
+                          onPressed: () {
+                            context.read<IpaBookmarksCubit>().toggleBookmark(
+                              bookmark.phonemeId,
+                            );
+                          },
+                        ),
+                        onTap: () => context.go(
+                          AppRoutes.pronunciationIpaDetail(bookmark.phonemeId),
+                        ),
+                      );
+                    }, childCount: state.items.length),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+IpaPhoneme _phonemeFromBookmark(IpaBookmark bookmark) {
+  return IpaPhoneme(
+    id: bookmark.phonemeId,
+    symbol: bookmark.symbol,
+    type: bookmark.type ?? IpaPhonemeTypeValue.fromRaw(null),
+    name: bookmark.name ?? BackendLocalizedText(en: bookmark.symbol),
+    isCommonVietnameseError: bookmark.isCommonVietnameseError,
+    audioMaleUrl: bookmark.audioMaleUrl,
+    audioFemaleUrl: bookmark.audioFemaleUrl,
+    cefrIntroLevel: bookmark.cefrIntroLevel,
+  );
+}
+
+int _gridColumnCount(double width) {
+  if (width >= 840) {
+    return 3;
+  }
+  if (width >= 600) {
+    return 2;
+  }
+  return 1;
+}
+
+double _cardExtent(TextScaler textScaler) {
+  return textScaler.scale(176).clamp(176.0, 260.0);
+}

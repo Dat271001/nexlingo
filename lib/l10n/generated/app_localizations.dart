@@ -1922,6 +1922,48 @@ abstract class AppLocalizations {
   /// **'Return to saved IPA sounds.'**
   String get pronunciationHomeBookmarksDescription;
 
+  /// No description provided for @ipaBookmarksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks'**
+  String get ipaBookmarksTitle;
+
+  /// No description provided for @ipaBookmarksEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved IPA sounds yet'**
+  String get ipaBookmarksEmptyTitle;
+
+  /// No description provided for @ipaBookmarksEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark IPA sounds from the library to find them here.'**
+  String get ipaBookmarksEmptyMessage;
+
+  /// No description provided for @ipaBookmarksBrowseLibraryAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse IPA Library'**
+  String get ipaBookmarksBrowseLibraryAction;
+
+  /// No description provided for @ipaBookmarkAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Save IPA sound'**
+  String get ipaBookmarkAdd;
+
+  /// No description provided for @ipaBookmarkRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove saved IPA sound'**
+  String get ipaBookmarkRemove;
+
+  /// No description provided for @ipaBookmarkActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark could not be updated. Please try again.'**
+  String get ipaBookmarkActionFailed;
+
   /// No description provided for @pronunciationDialogueBlockedProductNote.
   ///
   /// In en, this message translates to:

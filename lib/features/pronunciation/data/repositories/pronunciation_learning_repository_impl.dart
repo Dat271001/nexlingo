@@ -86,15 +86,21 @@ final class PronunciationLearningRepositoryImpl
   }
 
   @override
-  Future<Result<IpaBookmarkState>> toggleBookmark(int phonemeId) =>
-      _mapCall(() async {
-        final value = await _remoteDataSource.toggleBookmark(phonemeId);
-        if (value.success != true) throw _contract(value.message);
-        if (value.data == null || value.data!.length != 1) {
-          throw _contract('Bookmark response shape is not verified.');
-        }
+  Future<Result<IpaBookmarkState>> toggleBookmark(int phonemeId) => _mapCall(
+    () async {
+      final value = await _remoteDataSource.toggleBookmark(phonemeId);
+      if (value.success != true) throw _contract(value.message);
+      final data = value.data;
+      if (data == null || data.length != 1) {
+        throw _contract('Bookmark response shape is not verified.');
+      }
+      final isBookmarked = data['isBookmarked'];
+      if (isBookmarked == null) {
         throw _contract('Bookmark response semantics are not verified.');
-      });
+      }
+      return IpaBookmarkState(phonemeId: phonemeId, isBookmarked: isBookmarked);
+    },
+  );
 
   @override
   Future<Result<List<IpaPracticeHistoryItem>>> getPhonemeHistory(

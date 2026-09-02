@@ -996,6 +996,29 @@ class AppLocalizationsEn extends AppLocalizations {
       'Return to saved IPA sounds.';
 
   @override
+  String get ipaBookmarksTitle => 'Bookmarks';
+
+  @override
+  String get ipaBookmarksEmptyTitle => 'No saved IPA sounds yet';
+
+  @override
+  String get ipaBookmarksEmptyMessage =>
+      'Bookmark IPA sounds from the library to find them here.';
+
+  @override
+  String get ipaBookmarksBrowseLibraryAction => 'Browse IPA Library';
+
+  @override
+  String get ipaBookmarkAdd => 'Save IPA sound';
+
+  @override
+  String get ipaBookmarkRemove => 'Remove saved IPA sound';
+
+  @override
+  String get ipaBookmarkActionFailed =>
+      'Bookmark could not be updated. Please try again.';
+
+  @override
   String get pronunciationDialogueBlockedProductNote =>
       'Dialogue pronunciation is temporarily unavailable.';
 

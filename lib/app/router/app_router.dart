@@ -25,6 +25,7 @@ import 'package:nexlingo/features/learning/presentation/learning_page.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/practice/presentation/practice_page.dart';
 import 'package:nexlingo/features/profile/presentation/profile_page.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_bookmarks_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_detail_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_library_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_home_screen.dart';
@@ -231,7 +232,7 @@ GoRouter createAppRouter(AppDependencies dependencies) {
           ),
           GoRoute(
             path: 'bookmarks',
-            builder: (context, state) => const _PronunciationPlaceholderPage(),
+            builder: (context, state) => const IpaBookmarksScreen(),
           ),
         ],
       ),

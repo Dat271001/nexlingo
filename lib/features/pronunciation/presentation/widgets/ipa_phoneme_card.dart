@@ -6,10 +6,16 @@ import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_phoneme.dart';
 
 final class IpaPhonemeCard extends StatelessWidget {
-  const IpaPhonemeCard({required this.phoneme, this.onTap, super.key});
+  const IpaPhonemeCard({
+    required this.phoneme,
+    this.onTap,
+    this.trailing,
+    super.key,
+  });
 
   final IpaPhoneme phoneme;
   final VoidCallback? onTap;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +60,10 @@ final class IpaPhonemeCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: AppSpacing.space2),
+                    if (trailing case final trailing?) ...<Widget>[
+                      trailing,
+                      const SizedBox(width: AppSpacing.space1),
+                    ],
                     Icon(Icons.chevron_right_rounded, color: colors.link),
                   ],
                 ),

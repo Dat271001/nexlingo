@@ -998,6 +998,29 @@ class AppLocalizationsVi extends AppLocalizations {
       'Quay lại các âm IPA đã lưu.';
 
   @override
+  String get ipaBookmarksTitle => 'Đã lưu';
+
+  @override
+  String get ipaBookmarksEmptyTitle => 'Chưa lưu âm IPA nào';
+
+  @override
+  String get ipaBookmarksEmptyMessage =>
+      'Hãy lưu âm IPA từ thư viện để quay lại nhanh tại đây.';
+
+  @override
+  String get ipaBookmarksBrowseLibraryAction => 'Duyệt thư viện IPA';
+
+  @override
+  String get ipaBookmarkAdd => 'Lưu âm IPA';
+
+  @override
+  String get ipaBookmarkRemove => 'Bỏ lưu âm IPA';
+
+  @override
+  String get ipaBookmarkActionFailed =>
+      'Không thể cập nhật dấu lưu. Vui lòng thử lại.';
+
+  @override
   String get pronunciationDialogueBlockedProductNote =>
       'Luyện phát âm theo hội thoại tạm thời chưa khả dụng.';
 
