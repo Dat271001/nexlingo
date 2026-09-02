@@ -248,7 +248,8 @@ final class _StateContent extends StatelessWidget {
     return switch (state.status) {
       PronunciationPracticeStatus.ready ||
       PronunciationPracticeStatus.playingReference => RecordingControls(
-        status: state.status,
+        isRecording: false,
+        canRecord: state.canRecord,
         recordingDuration: state.recordingDuration,
         amplitude: state.amplitude,
         onStartRecording: () => bloc.add(const StartRecording()),
@@ -262,7 +263,8 @@ final class _StateContent extends StatelessWidget {
       PronunciationPracticeStatus.permissionPermanentlyDenied =>
         _PermissionPanel(status: state.status),
       PronunciationPracticeStatus.recording => RecordingControls(
-        status: state.status,
+        isRecording: true,
+        canRecord: false,
         recordingDuration: state.recordingDuration,
         amplitude: state.amplitude,
         onStartRecording: () => bloc.add(const StartRecording()),

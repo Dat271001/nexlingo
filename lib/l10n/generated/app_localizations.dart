@@ -2138,6 +2138,114 @@ abstract class AppLocalizations {
   /// **'This IPA sound link is not valid.'**
   String get ipaDetailInvalidRouteMessage;
 
+  /// No description provided for @ipaPracticeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'IPA Practice'**
+  String get ipaPracticeTitle;
+
+  /// No description provided for @ipaPracticeLoadingTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading practice target'**
+  String get ipaPracticeLoadingTarget;
+
+  /// No description provided for @ipaPracticeTargetUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice target unavailable'**
+  String get ipaPracticeTargetUnavailableTitle;
+
+  /// No description provided for @ipaPracticeTargetUnavailableMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This practice target could not be loaded.'**
+  String get ipaPracticeTargetUnavailableMessage;
+
+  /// No description provided for @ipaPracticeReadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Say this example'**
+  String get ipaPracticeReadyTitle;
+
+  /// No description provided for @ipaPracticeReadyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Record your version of the example word.'**
+  String get ipaPracticeReadyMessage;
+
+  /// No description provided for @ipaPracticePhonemeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'IPA sound'**
+  String get ipaPracticePhonemeLabel;
+
+  /// No description provided for @ipaPracticePhonemeFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound #{phonemeId}'**
+  String ipaPracticePhonemeFallback(int phonemeId);
+
+  /// No description provided for @ipaPracticeExampleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Example word'**
+  String get ipaPracticeExampleLabel;
+
+  /// No description provided for @ipaPracticeExampleFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Example #{exampleWordId}'**
+  String ipaPracticeExampleFallback(int exampleWordId);
+
+  /// No description provided for @ipaPracticeRecordedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording ready'**
+  String get ipaPracticeRecordedTitle;
+
+  /// No description provided for @ipaPracticeRecordedDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded {duration}'**
+  String ipaPracticeRecordedDuration(String duration);
+
+  /// No description provided for @ipaPracticePlayRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Play recording'**
+  String get ipaPracticePlayRecording;
+
+  /// No description provided for @ipaPracticeSubmitting.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing result'**
+  String get ipaPracticeSubmitting;
+
+  /// No description provided for @ipaPracticeDiscardDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard recording?'**
+  String get ipaPracticeDiscardDialogTitle;
+
+  /// No description provided for @ipaPracticeDiscardDialogMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaving now will discard this recording.'**
+  String get ipaPracticeDiscardDialogMessage;
+
+  /// No description provided for @ipaPracticeDiscardDialogKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep practicing'**
+  String get ipaPracticeDiscardDialogKeep;
+
+  /// No description provided for @ipaPracticeDiscardDialogDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get ipaPracticeDiscardDialogDiscard;
+
   /// No description provided for @ipaAudioPlayMaleSample.
   ///
   /// In en, this message translates to:

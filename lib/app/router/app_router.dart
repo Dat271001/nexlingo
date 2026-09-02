@@ -28,6 +28,7 @@ import 'package:nexlingo/features/profile/presentation/profile_page.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_bookmarks_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_detail_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_library_screen.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_practice_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_home_screen.dart';
 import 'package:nexlingo/features/settings/presentation/settings_page.dart';
 import 'package:nexlingo/shared/system_ui/system_ui.dart';
@@ -204,8 +205,17 @@ GoRouter createAppRouter(AppDependencies dependencies) {
                   ),
                   GoRoute(
                     path: 'examples/:exampleWordId/practice',
-                    builder: (context, state) =>
-                        const _PronunciationPlaceholderPage(),
+                    builder: (context, state) => IpaPracticeScreen(
+                      phonemeId: _parsePositiveInt(
+                        state.pathParameters['phonemeId'],
+                      ),
+                      exampleWordId: _parsePositiveInt(
+                        state.pathParameters['exampleWordId'],
+                      ),
+                      recordingRepository:
+                          dependencies.audioRecordingRepository,
+                      playbackRepository: dependencies.audioPlaybackRepository,
+                    ),
                   ),
                 ],
               ),

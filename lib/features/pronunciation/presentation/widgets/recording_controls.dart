@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
-import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_practice_state.dart';
 
 final class RecordingControls extends StatelessWidget {
   const RecordingControls({
-    required this.status,
+    required this.isRecording,
+    required this.canRecord,
     required this.recordingDuration,
     required this.onStartRecording,
     required this.onStopRecording,
@@ -15,7 +15,8 @@ final class RecordingControls extends StatelessWidget {
     super.key,
   });
 
-  final PronunciationPracticeStatus status;
+  final bool isRecording;
+  final bool canRecord;
   final Duration? recordingDuration;
   final double? amplitude;
   final VoidCallback onStartRecording;
@@ -26,7 +27,6 @@ final class RecordingControls extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final isRecording = status == PronunciationPracticeStatus.recording;
 
     return Card(
       margin: EdgeInsets.zero,
@@ -117,7 +117,7 @@ final class RecordingControls extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.sm),
               FilledButton.icon(
-                onPressed: _canRecord ? onStartRecording : null,
+                onPressed: canRecord ? onStartRecording : null,
                 icon: const Icon(Icons.mic_rounded),
                 label: Text(l10n.startRecording),
               ),
@@ -127,10 +127,6 @@ final class RecordingControls extends StatelessWidget {
       ),
     );
   }
-
-  bool get _canRecord =>
-      status == PronunciationPracticeStatus.ready ||
-      status == PronunciationPracticeStatus.recorded;
 }
 
 final class _AmplitudeVisualizer extends StatelessWidget {
@@ -142,6 +138,7 @@ final class _AmplitudeVisualizer extends StatelessWidget {
   Widget build(BuildContext context) {
     final normalized = amplitude.clamp(0.0, 1.0).toDouble();
     return SizedBox(
+      key: const Key('ipaPracticeAmplitude'),
       height: 40,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,

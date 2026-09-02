@@ -1116,6 +1116,69 @@ class AppLocalizationsEn extends AppLocalizations {
       'This IPA sound link is not valid.';
 
   @override
+  String get ipaPracticeTitle => 'IPA Practice';
+
+  @override
+  String get ipaPracticeLoadingTarget => 'Loading practice target';
+
+  @override
+  String get ipaPracticeTargetUnavailableTitle => 'Practice target unavailable';
+
+  @override
+  String get ipaPracticeTargetUnavailableMessage =>
+      'This practice target could not be loaded.';
+
+  @override
+  String get ipaPracticeReadyTitle => 'Say this example';
+
+  @override
+  String get ipaPracticeReadyMessage =>
+      'Record your version of the example word.';
+
+  @override
+  String get ipaPracticePhonemeLabel => 'IPA sound';
+
+  @override
+  String ipaPracticePhonemeFallback(int phonemeId) {
+    return 'Sound #$phonemeId';
+  }
+
+  @override
+  String get ipaPracticeExampleLabel => 'Example word';
+
+  @override
+  String ipaPracticeExampleFallback(int exampleWordId) {
+    return 'Example #$exampleWordId';
+  }
+
+  @override
+  String get ipaPracticeRecordedTitle => 'Recording ready';
+
+  @override
+  String ipaPracticeRecordedDuration(String duration) {
+    return 'Recorded $duration';
+  }
+
+  @override
+  String get ipaPracticePlayRecording => 'Play recording';
+
+  @override
+  String get ipaPracticeSubmitting => 'Preparing result';
+
+  @override
+  String get ipaPracticeDiscardDialogTitle => 'Discard recording?';
+
+  @override
+  String get ipaPracticeDiscardDialogMessage =>
+      'Leaving now will discard this recording.';
+
+  @override
+  String get ipaPracticeDiscardDialogKeep => 'Keep practicing';
+
+  @override
+  String get ipaPracticeDiscardDialogDiscard => 'Discard';
+
+  @override
   String get ipaAudioPlayMaleSample => 'Play male sample';
 
   @override

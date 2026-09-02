@@ -440,6 +440,45 @@
   "ipaDetailHistoryError": "Kh\u00f4ng th\u1ec3 t\u1ea3i l\u1ecbch s\u1eed g\u1ea7n \u0111\u00e2y.",
   "ipaDetailInvalidRouteTitle": "Kh\u00f4ng t\u00ecm th\u1ea5y \u00e2m IPA",
   "ipaDetailInvalidRouteMessage": "Li\u00ean k\u1ebft \u00e2m IPA n\u00e0y kh\u00f4ng h\u1ee3p l\u1ec7.",
+  "ipaPracticeTitle": "Luy\u1ec7n IPA",
+  "ipaPracticeLoadingTarget": "\u0110ang t\u1ea3i m\u1ee5c ti\u00eau luy\u1ec7n t\u1eadp",
+  "ipaPracticeTargetUnavailableTitle": "Kh\u00f4ng c\u00f3 m\u1ee5c ti\u00eau luy\u1ec7n t\u1eadp",
+  "ipaPracticeTargetUnavailableMessage": "Kh\u00f4ng th\u1ec3 t\u1ea3i m\u1ee5c ti\u00eau luy\u1ec7n t\u1eadp n\u00e0y.",
+  "ipaPracticeReadyTitle": "\u0110\u1ecdc v\u00ed d\u1ee5 n\u00e0y",
+  "ipaPracticeReadyMessage": "Ghi \u00e2m ph\u1ea7n \u0111\u1ecdc t\u1eeb v\u00ed d\u1ee5 c\u1ee7a b\u1ea1n.",
+  "ipaPracticePhonemeLabel": "\u00c2m IPA",
+  "ipaPracticePhonemeFallback": "\u00c2m #{phonemeId}",
+  "@ipaPracticePhonemeFallback": {
+    "placeholders": {
+      "phonemeId": {
+        "type": "int"
+      }
+    }
+  },
+  "ipaPracticeExampleLabel": "T\u1eeb v\u00ed d\u1ee5",
+  "ipaPracticeExampleFallback": "V\u00ed d\u1ee5 #{exampleWordId}",
+  "@ipaPracticeExampleFallback": {
+    "placeholders": {
+      "exampleWordId": {
+        "type": "int"
+      }
+    }
+  },
+  "ipaPracticeRecordedTitle": "B\u1ea3n ghi \u0111\u00e3 s\u1eb5n s\u00e0ng",
+  "ipaPracticeRecordedDuration": "\u0110\u00e3 ghi {duration}",
+  "@ipaPracticeRecordedDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "ipaPracticePlayRecording": "Ph\u00e1t b\u1ea3n ghi",
+  "ipaPracticeSubmitting": "\u0110ang chu\u1ea9n b\u1ecb k\u1ebft qu\u1ea3",
+  "ipaPracticeDiscardDialogTitle": "B\u1ecf b\u1ea3n ghi?",
+  "ipaPracticeDiscardDialogMessage": "R\u1eddi kh\u1ecfi m\u00e0n h\u00ecnh b\u00e2y gi\u1edd s\u1ebd b\u1ecf b\u1ea3n ghi n\u00e0y.",
+  "ipaPracticeDiscardDialogKeep": "Ti\u1ebfp t\u1ee5c luy\u1ec7n",
+  "ipaPracticeDiscardDialogDiscard": "B\u1ecf",
   "ipaAudioPlayMaleSample": "Nghe m\u1eabu nam",
   "ipaAudioPlayFemaleSample": "Nghe m\u1eabu n\u1eef",
   "ipaAudioPlayExample": "Nghe v\u00ed d\u1ee5",

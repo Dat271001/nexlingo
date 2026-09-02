@@ -1115,6 +1115,68 @@ class AppLocalizationsVi extends AppLocalizations {
       'Liên kết âm IPA này không hợp lệ.';
 
   @override
+  String get ipaPracticeTitle => 'Luyện IPA';
+
+  @override
+  String get ipaPracticeLoadingTarget => 'Đang tải mục tiêu luyện tập';
+
+  @override
+  String get ipaPracticeTargetUnavailableTitle => 'Không có mục tiêu luyện tập';
+
+  @override
+  String get ipaPracticeTargetUnavailableMessage =>
+      'Không thể tải mục tiêu luyện tập này.';
+
+  @override
+  String get ipaPracticeReadyTitle => 'Đọc ví dụ này';
+
+  @override
+  String get ipaPracticeReadyMessage => 'Ghi âm phần đọc từ ví dụ của bạn.';
+
+  @override
+  String get ipaPracticePhonemeLabel => 'Âm IPA';
+
+  @override
+  String ipaPracticePhonemeFallback(int phonemeId) {
+    return 'Âm #$phonemeId';
+  }
+
+  @override
+  String get ipaPracticeExampleLabel => 'Từ ví dụ';
+
+  @override
+  String ipaPracticeExampleFallback(int exampleWordId) {
+    return 'Ví dụ #$exampleWordId';
+  }
+
+  @override
+  String get ipaPracticeRecordedTitle => 'Bản ghi đã sẵn sàng';
+
+  @override
+  String ipaPracticeRecordedDuration(String duration) {
+    return 'Đã ghi $duration';
+  }
+
+  @override
+  String get ipaPracticePlayRecording => 'Phát bản ghi';
+
+  @override
+  String get ipaPracticeSubmitting => 'Đang chuẩn bị kết quả';
+
+  @override
+  String get ipaPracticeDiscardDialogTitle => 'Bỏ bản ghi?';
+
+  @override
+  String get ipaPracticeDiscardDialogMessage =>
+      'Rời khỏi màn hình bây giờ sẽ bỏ bản ghi này.';
+
+  @override
+  String get ipaPracticeDiscardDialogKeep => 'Tiếp tục luyện';
+
+  @override
+  String get ipaPracticeDiscardDialogDiscard => 'Bỏ';
+
+  @override
   String get ipaAudioPlayMaleSample => 'Nghe mẫu nam';
 
   @override
