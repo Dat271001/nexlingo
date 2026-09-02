@@ -1129,6 +1129,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'This practice target could not be loaded.';
 
   @override
+  String get ipaPracticeInvalidRouteMessage =>
+      'This practice link is not valid.';
+
+  @override
+  String get ipaPracticeTargetMismatchMessage =>
+      'This example is not available for this IPA sound.';
+
+  @override
   String get ipaPracticeReadyTitle => 'Say this example';
 
   @override

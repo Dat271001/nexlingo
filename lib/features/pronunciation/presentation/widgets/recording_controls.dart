@@ -12,6 +12,8 @@ final class RecordingControls extends StatelessWidget {
     required this.onStopRecording,
     required this.onCancelRecording,
     this.amplitude,
+    this.readyTitle,
+    this.readyMessage,
     super.key,
   });
 
@@ -22,6 +24,8 @@ final class RecordingControls extends StatelessWidget {
   final VoidCallback onStartRecording;
   final VoidCallback onStopRecording;
   final VoidCallback onCancelRecording;
+  final String? readyTitle;
+  final String? readyMessage;
 
   @override
   Widget build(BuildContext context) {
@@ -110,11 +114,21 @@ final class RecordingControls extends StatelessWidget {
               ),
             ] else ...<Widget>[
               Text(
-                l10n.targetSentence,
+                readyTitle ?? l10n.targetSentence,
                 style: theme.textTheme.labelLarge?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
+              if (readyMessage != null) ...<Widget>[
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  readyMessage!,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
               const SizedBox(height: AppSpacing.sm),
               FilledButton.icon(
                 onPressed: canRecord ? onStartRecording : null,

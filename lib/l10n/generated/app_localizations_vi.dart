@@ -1128,6 +1128,14 @@ class AppLocalizationsVi extends AppLocalizations {
       'Không thể tải mục tiêu luyện tập này.';
 
   @override
+  String get ipaPracticeInvalidRouteMessage =>
+      'Liên kết luyện tập này không hợp lệ.';
+
+  @override
+  String get ipaPracticeTargetMismatchMessage =>
+      'Ví dụ này không có sẵn cho âm IPA này.';
+
+  @override
   String get ipaPracticeReadyTitle => 'Đọc ví dụ này';
 
   @override

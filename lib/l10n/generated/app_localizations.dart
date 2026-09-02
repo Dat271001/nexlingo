@@ -2162,6 +2162,18 @@ abstract class AppLocalizations {
   /// **'This practice target could not be loaded.'**
   String get ipaPracticeTargetUnavailableMessage;
 
+  /// No description provided for @ipaPracticeInvalidRouteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This practice link is not valid.'**
+  String get ipaPracticeInvalidRouteMessage;
+
+  /// No description provided for @ipaPracticeTargetMismatchMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This example is not available for this IPA sound.'**
+  String get ipaPracticeTargetMismatchMessage;
+
   /// No description provided for @ipaPracticeReadyTitle.
   ///
   /// In en, this message translates to:

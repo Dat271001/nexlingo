@@ -44,6 +44,8 @@ void main() {
           predicate<IpaPracticeState>(
             (state) =>
                 state.status == IpaPracticeStatus.ready &&
+                state.phoneme?.symbol == '/i:/' &&
+                state.phoneme?.name.en == 'Long ee' &&
                 state.target?.exampleWord.id == 10,
           ),
         ),
@@ -71,7 +73,9 @@ void main() {
       bloc.stream,
       emitsThrough(
         predicate<IpaPracticeState>(
-          (state) => state.status == IpaPracticeStatus.failure,
+          (state) =>
+              state.status == IpaPracticeStatus.failure &&
+              state.failureReason == IpaPracticeFailureReason.targetMismatch,
         ),
       ),
     );
@@ -98,7 +102,9 @@ void main() {
       bloc.stream,
       emitsThrough(
         predicate<IpaPracticeState>(
-          (state) => state.status == IpaPracticeStatus.failure,
+          (state) =>
+              state.status == IpaPracticeStatus.failure &&
+              state.failureReason == IpaPracticeFailureReason.invalidRoute,
         ),
       ),
     );

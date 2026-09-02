@@ -157,9 +157,7 @@ final class _IpaPracticeBody extends StatelessWidget {
       IpaPracticeStatus.failure when state.target == null => AppErrorState(
         key: const Key('ipaPracticeFailure'),
         title: context.l10n.ipaPracticeTargetUnavailableTitle,
-        message:
-            state.failure?.message ??
-            context.l10n.ipaPracticeTargetUnavailableMessage,
+        message: _ipaPracticeFailureMessage(context, state),
       ),
       _ => _LoadedPracticeBody(state: state),
     };
@@ -174,13 +172,12 @@ final class _LoadedPracticeBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final target = state.target;
-    if (target == null) {
+    final phoneme = state.phoneme;
+    if (target == null || phoneme == null) {
       return AppErrorState(
         key: const Key('ipaPracticeFailure'),
         title: context.l10n.ipaPracticeTargetUnavailableTitle,
-        message:
-            state.failure?.message ??
-            context.l10n.ipaPracticeTargetUnavailableMessage,
+        message: _ipaPracticeFailureMessage(context, state),
       );
     }
 
@@ -195,7 +192,7 @@ final class _LoadedPracticeBody extends StatelessWidget {
               key: const Key('ipaPracticeLoaded'),
               padding: ContentConstraints.pagePadding(info.width),
               children: <Widget>[
-                _TargetPanel(target: target),
+                _TargetPanel(phoneme: phoneme, target: target),
                 const SizedBox(height: AppSpacing.space5),
                 _StatePanel(state: state),
               ],
@@ -208,8 +205,9 @@ final class _LoadedPracticeBody extends StatelessWidget {
 }
 
 final class _TargetPanel extends StatelessWidget {
-  const _TargetPanel({required this.target});
+  const _TargetPanel({required this.phoneme, required this.target});
 
+  final IpaPhoneme phoneme;
   final IpaPracticeTarget target;
 
   @override
@@ -219,6 +217,8 @@ final class _TargetPanel extends StatelessWidget {
     final example = target.exampleWord;
     final word = _trimmedOrNull(example.word);
     final transcription = _trimmedOrNull(example.ipaTranscription);
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final phonemeName = _trimmedOrNull(phoneme.name.resolve(languageCode));
 
     return Material(
       color: colors.surfaceRaised,
@@ -240,12 +240,22 @@ final class _TargetPanel extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.space2),
             Text(
-              context.l10n.ipaPracticePhonemeFallback(target.phonemeId),
+              phoneme.symbol,
               style: theme.textTheme.headlineMedium?.copyWith(
                 color: colors.title,
                 fontWeight: FontWeight.w900,
               ),
             ),
+            if (phonemeName != null && phonemeName != phoneme.symbol) ...[
+              const SizedBox(height: AppSpacing.space1),
+              Text(
+                phonemeName,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: colors.muted,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
             const SizedBox(height: AppSpacing.space5),
             Text(
               context.l10n.ipaPracticeExampleLabel,
@@ -316,6 +326,8 @@ final class _StatePanel extends StatelessWidget {
           canRecord: true,
           recordingDuration: state.recordingDuration,
           amplitude: state.amplitude,
+          readyTitle: context.l10n.ipaPracticeReadyTitle,
+          readyMessage: context.l10n.ipaPracticeReadyMessage,
           onStartRecording: () => bloc.add(const IpaPracticeRecordPressed()),
           onStopRecording: () =>
               bloc.add(const IpaPracticeStopRecordingPressed()),
@@ -348,9 +360,7 @@ final class _StatePanel extends StatelessWidget {
       IpaPracticeStatus.failure => AppErrorState(
         key: const Key('ipaPracticeFailure'),
         title: context.l10n.ipaPracticeTargetUnavailableTitle,
-        message:
-            state.failure?.message ??
-            context.l10n.ipaPracticeTargetUnavailableMessage,
+        message: _ipaPracticeFailureMessage(context, state),
       ),
       IpaPracticeStatus.initial || IpaPracticeStatus.loadingTarget =>
         AppLoadingIndicator(label: context.l10n.ipaPracticeLoadingTarget),
@@ -408,7 +418,7 @@ final class _PermissionPanel extends StatelessWidget {
             Align(
               child: FilledButton.icon(
                 onPressed: onPressed,
-                icon: const Icon(Icons.mic_rounded),
+                icon: Icon(icon),
                 label: Text(actionLabel),
               ),
             ),
@@ -503,6 +513,20 @@ final class _RecordedActions extends StatelessWidget {
 AppColorScheme _colors(BuildContext context) {
   return Theme.of(context).extension<AppColorScheme>() ??
       AppColorScheme.light();
+}
+
+String _ipaPracticeFailureMessage(
+  BuildContext context,
+  IpaPracticeState state,
+) {
+  return switch (state.failureReason) {
+    IpaPracticeFailureReason.invalidRoute =>
+      context.l10n.ipaPracticeInvalidRouteMessage,
+    IpaPracticeFailureReason.targetMismatch =>
+      context.l10n.ipaPracticeTargetMismatchMessage,
+    IpaPracticeFailureReason.targetUnavailable ||
+    null => context.l10n.ipaPracticeTargetUnavailableMessage,
+  };
 }
 
 String _formatDuration(Duration duration) {

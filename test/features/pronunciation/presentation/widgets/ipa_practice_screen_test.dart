@@ -62,13 +62,81 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('ipaPracticeReady')), findsOneWidget);
-    expect(find.text('Sound #1'), findsOneWidget);
+    expect(find.text('/i:/'), findsOneWidget);
+    expect(find.text('Long ee'), findsOneWidget);
+    expect(find.text('Sound #1'), findsNothing);
     expect(find.text('sheep'), findsOneWidget);
     expect(find.text('/shi:p/'), findsOneWidget);
+    expect(find.text('Say this example'), findsOneWidget);
+    expect(
+      find.text('Record your version of the example word.'),
+      findsOneWidget,
+    );
+    expect(find.text('Target sentence'), findsNothing);
     expect(
       find.widgetWithText(FilledButton, 'Start recording'),
       findsOneWidget,
     );
+  });
+
+  testWidgets(
+    'invalid route renders localized copy without hardcoded validation text',
+    (tester) async {
+      await pumpIpaPractice(tester, phonemeId: -1);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('ipaPracticeFailure')), findsOneWidget);
+      expect(find.text('This practice link is not valid.'), findsOneWidget);
+      expect(find.text('This IPA practice link is not valid.'), findsNothing);
+      expect(
+        find.text('This example does not belong to the selected IPA sound.'),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    'target mismatch renders localized copy without hardcoded validation text',
+    (tester) async {
+      await pumpIpaPractice(tester, exampleWordId: 999);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('ipaPracticeFailure')), findsOneWidget);
+      expect(
+        find.text('This example is not available for this IPA sound.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('This example does not belong to the selected IPA sound.'),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets('repository failures render generic target unavailable copy', (
+    tester,
+  ) async {
+    await pumpIpaPractice(
+      tester,
+      repository: FakePronunciationLearningRepository(
+        detailResult: Future<Result<IpaPhonemeDetail>>.value(
+          const Result<IpaPhonemeDetail>.failure(
+            AppFailure(
+              code: AppErrorCode.server,
+              message: 'raw backend timeout detail',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('ipaPracticeFailure')), findsOneWidget);
+    expect(
+      find.text('This practice target could not be loaded.'),
+      findsOneWidget,
+    );
+    expect(find.text('raw backend timeout detail'), findsNothing);
   });
 
   testWidgets('recording state renders duration and amplitude', (tester) async {
@@ -205,6 +273,8 @@ Future<void> pumpIpaPractice(
   FakeAudioRecordingRepository? recordingRepository,
   FakeAudioPlaybackRepository? playbackRepository,
   FakePermissionRepository? permissionRepository,
+  int? phonemeId = 1,
+  int? exampleWordId = 10,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -212,8 +282,8 @@ Future<void> pumpIpaPractice(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: IpaPracticeScreen(
-        phonemeId: 1,
-        exampleWordId: 10,
+        phonemeId: phonemeId,
+        exampleWordId: exampleWordId,
         repository: repository ?? FakePronunciationLearningRepository(),
         recordingRepository:
             recordingRepository ?? FakeAudioRecordingRepository(),

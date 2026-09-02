@@ -90,8 +90,9 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
           exampleWordId: event.exampleWordId,
           failure: const AppFailure(
             code: AppErrorCode.validation,
-            message: 'This IPA practice link is not valid.',
+            message: 'ipa_practice_invalid_route',
           ),
+          failureReason: IpaPracticeFailureReason.invalidRoute,
         ),
       );
       return;
@@ -115,6 +116,7 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
         state.copyWith(
           status: IpaPracticeStatus.failure,
           failure: detailResult.failureOrNull,
+          failureReason: IpaPracticeFailureReason.targetUnavailable,
         ),
       );
       return;
@@ -131,8 +133,9 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
           status: IpaPracticeStatus.failure,
           failure: const AppFailure(
             code: AppErrorCode.validation,
-            message: 'This example does not belong to the selected IPA sound.',
+            message: 'ipa_practice_target_mismatch',
           ),
+          failureReason: IpaPracticeFailureReason.targetMismatch,
         ),
       );
       return;
@@ -148,6 +151,7 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
       emit(
         state.copyWith(
           status: IpaPracticeStatus.failure,
+          phoneme: detail.phoneme,
           target: target,
           failure: permissionFailure,
         ),
@@ -161,8 +165,10 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
           permissionResult.dataOrNull ??
               MicrophonePermissionStatus.notRequested,
         ),
+        phoneme: detail.phoneme,
         target: target,
         clearFailure: true,
+        clearFailureReason: true,
       ),
     );
   }
@@ -205,6 +211,7 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
         recordingDuration: recordedAudio.duration,
         clearAmplitude: true,
         clearFailure: true,
+        clearFailureReason: true,
       ),
     );
   }
@@ -231,6 +238,7 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
         clearRecordingDuration: true,
         clearAmplitude: true,
         clearFailure: true,
+        clearFailureReason: true,
       ),
     );
   }
@@ -266,6 +274,7 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
       state.copyWith(
         status: IpaPracticeStatus.playingRecording,
         clearFailure: true,
+        clearFailureReason: true,
       ),
     );
   }
@@ -350,6 +359,7 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
         clearRecordedAudio: true,
         clearResult: true,
         clearFailure: true,
+        clearFailureReason: true,
       ),
     );
   }

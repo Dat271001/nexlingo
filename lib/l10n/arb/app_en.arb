@@ -424,6 +424,8 @@
   "ipaPracticeLoadingTarget": "Loading practice target",
   "ipaPracticeTargetUnavailableTitle": "Practice target unavailable",
   "ipaPracticeTargetUnavailableMessage": "This practice target could not be loaded.",
+  "ipaPracticeInvalidRouteMessage": "This practice link is not valid.",
+  "ipaPracticeTargetMismatchMessage": "This example is not available for this IPA sound.",
   "ipaPracticeReadyTitle": "Say this example",
   "ipaPracticeReadyMessage": "Record your version of the example word.",
   "ipaPracticePhonemeLabel": "IPA sound",
