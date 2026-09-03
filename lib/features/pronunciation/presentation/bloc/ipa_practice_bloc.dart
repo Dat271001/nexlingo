@@ -49,6 +49,7 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
   StreamSubscription<Duration>? _recordingDurationSubscription;
   StreamSubscription<double>? _amplitudeSubscription;
   StreamSubscription<PlaybackState>? _playbackStateSubscription;
+  Future<void> _audioActionQueue = Future<void>.value();
   bool _isClosing = false;
 
   Future<void> _onSequencedEvent(
@@ -57,19 +58,19 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
   ) async {
     switch (event) {
       case IpaPracticeStarted():
-        await _onStarted(event, emit);
+        await _runSerializedAudioAction(() => _onStarted(event, emit));
       case IpaPracticeRecordPressed():
-        await _onRecordPressed(emit);
+        await _runSerializedAudioAction(() => _onRecordPressed(emit));
       case IpaPracticeStopRecordingPressed():
-        await _onStopRecordingPressed(emit);
+        await _runSerializedAudioAction(() => _onStopRecordingPressed(emit));
       case IpaPracticeCancelRecordingPressed():
-        await _onCancelRecordingPressed(emit);
+        await _runSerializedAudioAction(() => _onCancelRecordingPressed(emit));
       case IpaPracticePlayRecordingPressed():
-        await _onPlayRecordingPressed(emit);
+        await _runSerializedAudioAction(() => _onPlayRecordingPressed(emit));
       case IpaPracticeRecordAgainPressed():
-        await _onRecordAgainPressed(emit);
+        await _runSerializedAudioAction(() => _onRecordAgainPressed(emit));
       case IpaPracticeTryAgainPressed():
-        await _onTryAgainPressed(emit);
+        await _runSerializedAudioAction(() => _onTryAgainPressed(emit));
       case IpaPracticeDonePressed():
         _onDonePressed();
       case IpaPracticeRecordingDurationChanged():
@@ -77,7 +78,9 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
       case IpaPracticeAmplitudeChanged():
         _onAmplitudeChanged(event, emit);
       case IpaPracticeRecordingPlaybackCompleted():
-        _onRecordingPlaybackCompleted(emit);
+        await _runSerializedAudioAction(() async {
+          _onRecordingPlaybackCompleted(emit);
+        });
     }
   }
 
@@ -296,6 +299,16 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
     IpaPracticeSubmitPressed event,
     Emitter<IpaPracticeState> emit,
   ) async {
+    await _runSerializedAudioAction(() => _submitRecordedPractice(emit));
+  }
+
+  Future<void> _runSerializedAudioAction(Future<void> Function() action) async {
+    final queuedAction = _audioActionQueue.then((_) => action());
+    _audioActionQueue = queuedAction.catchError((Object _) {});
+    await queuedAction;
+  }
+
+  Future<void> _submitRecordedPractice(Emitter<IpaPracticeState> emit) async {
     final recordedAudio = state.recordedAudio;
     if (state.status != IpaPracticeStatus.recorded || recordedAudio == null) {
       return;

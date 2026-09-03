@@ -257,6 +257,69 @@ void main() {
   });
 
   test(
+    'record again serializes before submit so stale recording is not uploaded',
+    () async {
+      final firstAudio = RecordedAudio(
+        filePath: 'first.wav',
+        duration: const Duration(seconds: 1),
+        format: AudioFormat.standard(),
+      );
+      final secondAudio = RecordedAudio(
+        filePath: 'second.wav',
+        duration: const Duration(seconds: 2),
+        format: AudioFormat.standard(),
+      );
+      final recordingRepository = GatedDeleteAudioRecordingRepository(
+        stoppedAudios: <RecordedAudio>[firstAudio, secondAudio],
+      );
+      final repository = FakePronunciationLearningRepository(
+        detail: sampleIpaDetail(),
+      );
+      final bloc = await readyPracticeBloc(
+        recordingRepository: recordingRepository,
+        repository: repository,
+      );
+      addTearDown(bloc.close);
+
+      bloc.add(const IpaPracticeRecordPressed());
+      bloc.add(const IpaPracticeStopRecordingPressed());
+      await expectLater(
+        bloc.stream,
+        emitsThrough(
+          predicate<IpaPracticeState>(
+            (state) =>
+                state.status == IpaPracticeStatus.recorded &&
+                state.recordedAudio?.filePath == 'first.wav',
+          ),
+        ),
+      );
+
+      bloc.add(const IpaPracticeRecordAgainPressed());
+      await recordingRepository.deleteStarted;
+      bloc.add(const IpaPracticeSubmitPressed());
+
+      try {
+        await pumpEventQueue(times: 5);
+        expect(repository.practiceSubmissions, isEmpty);
+      } finally {
+        recordingRepository.releaseDelete();
+      }
+
+      await expectLater(
+        bloc.stream,
+        emitsThrough(
+          predicate<IpaPracticeState>(
+            (state) => state.status == IpaPracticeStatus.recording,
+          ),
+        ),
+      );
+      await pumpEventQueue(times: 5);
+
+      expect(repository.practiceSubmissions, isEmpty);
+    },
+  );
+
+  test(
     'play recording uses learner file and returns to recorded on completion',
     () async {
       final playbackRepository = FakeAudioPlaybackRepository();
@@ -695,6 +758,32 @@ final class FakeAudioRecordingRepository implements AudioRecordingRepository {
 
   void emitAmplitude(double amplitude) {
     _amplitudeController.add(amplitude);
+  }
+}
+
+final class GatedDeleteAudioRecordingRepository
+    extends FakeAudioRecordingRepository {
+  GatedDeleteAudioRecordingRepository({required super.stoppedAudios});
+
+  final Completer<void> _deleteStarted = Completer<void>();
+  final Completer<void> _deleteReleased = Completer<void>();
+
+  Future<void> get deleteStarted => _deleteStarted.future;
+
+  @override
+  Future<Result<void>> deleteRecording(String filePath) async {
+    deletedPaths.add(filePath);
+    if (!_deleteStarted.isCompleted) {
+      _deleteStarted.complete();
+    }
+    await _deleteReleased.future;
+    return const Result<void>.success(null);
+  }
+
+  void releaseDelete() {
+    if (!_deleteReleased.isCompleted) {
+      _deleteReleased.complete();
+    }
   }
 }
 
