@@ -26,7 +26,8 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
        _playbackRepository = playbackRepository,
        _permissionRepository = permissionRepository,
        super(const IpaPracticeState.initial()) {
-    on<IpaPracticeEvent>(_onEvent, transformer: sequential());
+    on<IpaPracticeSequencedEvent>(_onSequencedEvent, transformer: sequential());
+    on<IpaPracticeSubmitPressed>(_onSubmitPressed, transformer: droppable());
     _playbackStateSubscription = _playbackRepository.playbackState.listen((
       playbackState,
     ) {
@@ -50,8 +51,8 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
   StreamSubscription<PlaybackState>? _playbackStateSubscription;
   bool _isClosing = false;
 
-  Future<void> _onEvent(
-    IpaPracticeEvent event,
+  Future<void> _onSequencedEvent(
+    IpaPracticeSequencedEvent event,
     Emitter<IpaPracticeState> emit,
   ) async {
     switch (event) {
@@ -67,6 +68,10 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
         await _onPlayRecordingPressed(emit);
       case IpaPracticeRecordAgainPressed():
         await _onRecordAgainPressed(emit);
+      case IpaPracticeTryAgainPressed():
+        await _onTryAgainPressed(emit);
+      case IpaPracticeDonePressed():
+        _onDonePressed();
       case IpaPracticeRecordingDurationChanged():
         _onRecordingDurationChanged(event, emit);
       case IpaPracticeAmplitudeChanged():
@@ -286,6 +291,99 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
     }
     await _startRecording(emit, deletePreviousRecording: true);
   }
+
+  Future<void> _onSubmitPressed(
+    IpaPracticeSubmitPressed event,
+    Emitter<IpaPracticeState> emit,
+  ) async {
+    final recordedAudio = state.recordedAudio;
+    if (state.status != IpaPracticeStatus.recorded || recordedAudio == null) {
+      return;
+    }
+    final phonemeId = state.phonemeId;
+    final exampleWordId = state.exampleWordId;
+
+    emit(
+      state.copyWith(
+        status: IpaPracticeStatus.submitting,
+        clearResult: true,
+        clearFailure: true,
+        clearFailureReason: true,
+      ),
+    );
+
+    final result = await _repository.submitPractice(
+      exampleWordId: exampleWordId,
+      audio: recordedAudio,
+    );
+    if (_isClosingOrClosed) {
+      return;
+    }
+
+    final failure = result.failureOrNull;
+    if (failure != null) {
+      emit(
+        state.copyWith(
+          status: IpaPracticeStatus.recorded,
+          recordedAudio: recordedAudio,
+          failure: failure,
+        ),
+      );
+      return;
+    }
+
+    final practiceResult = result.dataOrNull;
+    if (practiceResult == null) {
+      emit(
+        state.copyWith(
+          status: IpaPracticeStatus.recorded,
+          recordedAudio: recordedAudio,
+          failure: const AppFailure(
+            code: AppErrorCode.unknown,
+            message: 'ipa_practice_upload_failed',
+          ),
+        ),
+      );
+      return;
+    }
+
+    _repository.invalidateAfterPracticeSuccess(phonemeId: phonemeId);
+    emit(
+      state.copyWith(
+        status: IpaPracticeStatus.result,
+        recordedAudio: recordedAudio,
+        result: practiceResult,
+        clearFailure: true,
+        clearFailureReason: true,
+      ),
+    );
+  }
+
+  Future<void> _onTryAgainPressed(Emitter<IpaPracticeState> emit) async {
+    if (state.status != IpaPracticeStatus.result) {
+      return;
+    }
+    final recordedAudio = state.recordedAudio;
+    if (recordedAudio != null) {
+      await _recordingRepository.deleteRecording(recordedAudio.filePath);
+      if (_isClosingOrClosed) {
+        return;
+      }
+    }
+    emit(
+      state.copyWith(
+        status: IpaPracticeStatus.ready,
+        clearRecordedAudio: true,
+        clearRecordingDuration: true,
+        clearAmplitude: true,
+        clearResult: true,
+        clearFailure: true,
+        clearFailureReason: true,
+      ),
+    );
+  }
+
+  void _onDonePressed() {}
 
   Future<void> _startRecording(
     Emitter<IpaPracticeState> emit, {

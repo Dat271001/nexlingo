@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/di/injection.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
+import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/core/responsive/responsive_builder.dart';
@@ -18,6 +20,7 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciatio
 import 'package:nexlingo/features/pronunciation/presentation/bloc/ipa_practice_bloc.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/ipa_practice_event.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/ipa_practice_state.dart';
+import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_practice_result_panel.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/recording_controls.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
 import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
@@ -354,9 +357,7 @@ final class _StatePanel extends StatelessWidget {
       IpaPracticeStatus.submitting => AppLoadingIndicator(
         label: context.l10n.ipaPracticeSubmitting,
       ),
-      IpaPracticeStatus.result => AppLoadingIndicator(
-        label: context.l10n.ipaPracticeSubmitting,
-      ),
+      IpaPracticeStatus.result => _ResultActions(state: state),
       IpaPracticeStatus.failure => AppErrorState(
         key: const Key('ipaPracticeFailure'),
         title: context.l10n.ipaPracticeTargetUnavailableTitle,
@@ -472,6 +473,12 @@ final class _RecordedActions extends StatelessWidget {
                 ),
               ),
             ],
+            if (state.failure != null) ...<Widget>[
+              const SizedBox(height: AppSpacing.space3),
+              _RecoverableFailureBanner(
+                message: _recoverableFailure(context, state.failure),
+              ),
+            ],
             const SizedBox(height: AppSpacing.space4),
             Wrap(
               spacing: AppSpacing.space2,
@@ -497,9 +504,11 @@ final class _RecordedActions extends StatelessWidget {
                   label: Text(context.l10n.reRecord),
                 ),
                 FilledButton.icon(
-                  onPressed: null,
+                  onPressed: state.canSubmit
+                      ? () => bloc.add(const IpaPracticeSubmitPressed())
+                      : null,
                   icon: const Icon(Icons.send_rounded),
-                  label: Text(context.l10n.submitAssessment),
+                  label: Text(context.l10n.ipaPracticeSubmit),
                 ),
               ],
             ),
@@ -510,9 +519,71 @@ final class _RecordedActions extends StatelessWidget {
   }
 }
 
+final class _RecoverableFailureBanner extends StatelessWidget {
+  const _RecoverableFailureBanner({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.errorContainer,
+        borderRadius: BorderRadius.circular(AppRadius.medium),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.space3),
+        child: Text(
+          message,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: Theme.of(context).colorScheme.onErrorContainer,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+final class _ResultActions extends StatelessWidget {
+  const _ResultActions({required this.state});
+
+  final IpaPracticeState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final result = state.result;
+    if (result == null) {
+      return AppErrorState(
+        key: const Key('ipaPracticeFailure'),
+        title: context.l10n.ipaPracticeTargetUnavailableTitle,
+        message: context.l10n.ipaPracticeTargetUnavailableMessage,
+      );
+    }
+    final bloc = context.read<IpaPracticeBloc>();
+    return IpaPracticeResultPanel(
+      result: result,
+      onPracticeAgain: () => bloc.add(const IpaPracticeTryAgainPressed()),
+      onDone: () {
+        bloc.add(const IpaPracticeDonePressed());
+        if (context.canPop()) {
+          context.pop();
+        }
+      },
+    );
+  }
+}
+
 AppColorScheme _colors(BuildContext context) {
   return Theme.of(context).extension<AppColorScheme>() ??
       AppColorScheme.light();
+}
+
+String _recoverableFailure(BuildContext context, AppFailure? failure) {
+  if (failure?.code == AppErrorCode.validation) {
+    return context.l10n.ipaPracticeInvalidRecording;
+  }
+  return context.l10n.ipaPracticeUploadFailed;
 }
 
 String _ipaPracticeFailureMessage(

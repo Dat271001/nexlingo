@@ -80,30 +80,15 @@ void main() {
       await api.submitPractice(exampleWordId: 42, audio: audio);
 
       final request = adapter.requests.single;
+      expect(request.method, 'POST');
       expect(request.path, '/api/v1/ipa/phonemes/practice');
-      expect(request.queryParameters, containsPair('exampleWordId', 42));
+      expect(request.queryParameters, <String, dynamic>{'exampleWordId': 42});
       final formData = request.data as FormData;
-      expect(formData.files.map((entry) => entry.key), contains('audio'));
-      expect(
-        formData.fields.map((entry) => entry.key),
-        isNot(contains('target_text')),
-      );
-      expect(
-        formData.fields.map((entry) => entry.key),
-        isNot(contains('exercise_id')),
-      );
-      expect(
-        formData.fields.map((entry) => entry.key),
-        isNot(contains('dialogueId')),
-      );
-      expect(
-        formData.fields.map((entry) => entry.key),
-        isNot(contains('turnId')),
-      );
-      expect(
-        formData.fields.map((entry) => entry.key),
-        isNot(contains('attemptId')),
-      );
+      expect(formData.files, hasLength(1));
+      expect(formData.files.single.key, 'audio');
+      expect(formData.files.single.value.filename, 'sample.wav');
+      expect(formData.files.single.value.contentType.toString(), 'audio/wav');
+      expect(formData.fields, isEmpty);
     },
   );
 }

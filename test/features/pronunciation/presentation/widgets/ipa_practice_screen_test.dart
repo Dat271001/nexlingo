@@ -24,6 +24,7 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciatio
 import 'package:nexlingo/features/pronunciation/presentation/bloc/ipa_practice_bloc.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/ipa_practice_state.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_practice_screen.dart';
+import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_practice_result_panel.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 
 void main() {
@@ -139,6 +140,66 @@ void main() {
     expect(find.text('raw backend timeout detail'), findsNothing);
   });
 
+  testWidgets(
+    'practice result panel renders only backend-returned scoring fields',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: IpaPracticeResultPanel(
+              result: const IpaPracticeResult(
+                overallScore: 92,
+                fluencyScore: 90,
+                completenessScore: 91,
+                stressCorrect: true,
+                phonemeScores: <IpaPhonemeScore>[
+                  IpaPhonemeScore(
+                    phoneme: '/i:/',
+                    accuracyScore: 94,
+                    color: 'GREEN',
+                  ),
+                  IpaPhonemeScore(
+                    phoneme: '/s/',
+                    accuracyScore: 61,
+                    color: 'ORANGE',
+                  ),
+                ],
+              ),
+              onPracticeAgain: () {},
+              onDone: () {},
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byKey(const Key('ipaPracticeResultPanel')), findsOneWidget);
+      expect(find.text('Practice result'), findsOneWidget);
+      expect(find.text('Overall score'), findsOneWidget);
+      expect(find.text('92'), findsOneWidget);
+      expect(find.text('Fluency score'), findsOneWidget);
+      expect(find.text('90'), findsOneWidget);
+      expect(find.text('Completeness score'), findsOneWidget);
+      expect(find.text('91'), findsOneWidget);
+      expect(find.text('Stress correct'), findsOneWidget);
+      expect(find.text('Phoneme scores'), findsOneWidget);
+      expect(find.text('/i:/'), findsOneWidget);
+      expect(find.text('94'), findsOneWidget);
+      expect(find.byKey(const Key('ipaScoreColorChip-GREEN')), findsOneWidget);
+      expect(find.text('/s/'), findsOneWidget);
+      expect(find.text('61'), findsOneWidget);
+      expect(find.byKey(const Key('ipaScoreColorChip-ORANGE')), findsOneWidget);
+      expect(
+        find.textContaining(
+          RegExp('pass|fail|CEFR|mastery|correction', caseSensitive: false),
+        ),
+        findsNothing,
+      );
+    },
+  );
+
   testWidgets('recording state renders duration and amplitude', (tester) async {
     final recordingRepository = FakeAudioRecordingRepository();
 
@@ -192,9 +253,78 @@ void main() {
     );
     expect(find.widgetWithText(OutlinedButton, 'Record again'), findsOneWidget);
     expect(
-      find.widgetWithText(FilledButton, 'Submit for assessment'),
+      find.widgetWithText(FilledButton, 'Submit recording'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('submit uploads recording and renders result in practice route', (
+    tester,
+  ) async {
+    final submitCompleter = Completer<Result<IpaPracticeResult>>();
+    final repository = FakePronunciationLearningRepository(
+      submitResultFuture: submitCompleter.future,
+    );
+
+    await pumpIpaPractice(tester, repository: repository);
+    await tester.pumpAndSettle();
+    await recordAndStopPractice(tester);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Submit recording'));
+    await tester.pump();
+
+    expect(find.text('Submitting recording'), findsOneWidget);
+
+    submitCompleter.complete(
+      const Result<IpaPracticeResult>.success(
+        IpaPracticeResult(
+          overallScore: 92,
+          fluencyScore: 90,
+          completenessScore: 91,
+          stressCorrect: true,
+          phonemeScores: <IpaPhonemeScore>[],
+        ),
+      ),
+    );
+    await pumpUntilFound(
+      tester,
+      find.byKey(const Key('ipaPracticeResultPanel')),
+    );
+
+    expect(repository.practiceSubmissions, hasLength(1));
+    expect(repository.practiceSubmissions.single.exampleWordId, 10);
+    expect(repository.invalidatedPracticePhonemeIds, <int>[1]);
+    expect(find.text('Practice result'), findsOneWidget);
+    expect(find.text('Overall score'), findsOneWidget);
+    expect(find.text('92'), findsOneWidget);
+    expect(find.text('/i:/'), findsOneWidget);
+  });
+
+  testWidgets('done returns from practice result to IPA detail route', (
+    tester,
+  ) async {
+    final repository = FakePronunciationLearningRepository(
+      submitResult: const IpaPracticeResult(
+        overallScore: 92,
+        phonemeScores: <IpaPhonemeScore>[],
+      ),
+    );
+    await pumpIpaPracticeFromDetailRoute(tester, repository: repository);
+
+    await tester.tap(find.text('open practice'));
+    await tester.pumpAndSettle();
+    await recordAndStopPractice(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Submit recording'));
+    await pumpUntilFound(
+      tester,
+      find.byKey(const Key('ipaPracticeResultPanel')),
+    );
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Done'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('ipaDetailRoute')), findsOneWidget);
+    expect(repository.invalidatedPracticePhonemeIds, <int>[1]);
   });
 
   testWidgets('back while recording asks before discarding', (tester) async {
@@ -339,6 +469,76 @@ Future<GoRouter> pumpIpaPracticeRoute(
   return router;
 }
 
+Future<GoRouter> pumpIpaPracticeFromDetailRoute(
+  WidgetTester tester, {
+  FakePronunciationLearningRepository? repository,
+  FakeAudioRecordingRepository? recordingRepository,
+  FakeAudioPlaybackRepository? playbackRepository,
+  FakePermissionRepository? permissionRepository,
+}) async {
+  final router = GoRouter(
+    initialLocation: '/detail',
+    routes: <RouteBase>[
+      GoRoute(
+        path: '/detail',
+        builder: (context, state) => Scaffold(
+          body: Column(
+            children: <Widget>[
+              const SizedBox(key: Key('ipaDetailRoute')),
+              TextButton(
+                onPressed: () => context.push('/practice'),
+                child: const Text('open practice'),
+              ),
+            ],
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/practice',
+        builder: (context, state) => IpaPracticeScreen(
+          phonemeId: 1,
+          exampleWordId: 10,
+          repository: repository ?? FakePronunciationLearningRepository(),
+          recordingRepository:
+              recordingRepository ?? FakeAudioRecordingRepository(),
+          playbackRepository:
+              playbackRepository ?? FakeAudioPlaybackRepository(),
+          permissionRepository:
+              permissionRepository ?? FakePermissionRepository.granted(),
+        ),
+      ),
+    ],
+  );
+  addTearDown(router.dispose);
+
+  await tester.pumpWidget(
+    MaterialApp.router(
+      routerConfig: router,
+      theme: AppTheme.light(),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+    ),
+  );
+  return router;
+}
+
+Future<void> recordAndStopPractice(WidgetTester tester) async {
+  await tester.tap(find.widgetWithText(FilledButton, 'Start recording'));
+  await pumpUntilFound(tester, find.byKey(const Key('ipaPracticeRecording')));
+  final stopButton = find.widgetWithText(FilledButton, 'Stop recording');
+  await tester.ensureVisible(stopButton);
+  await tester.pump();
+  final hitTestableStopButton = stopButton.hitTestable();
+  expect(hitTestableStopButton, findsOneWidget);
+  final stopWidget = tester.widget<FilledButton>(hitTestableStopButton);
+  expect(stopWidget.onPressed, isNotNull);
+  await tester.runAsync(() async {
+    stopWidget.onPressed!();
+    await Future<void>.delayed(Duration.zero);
+  });
+  await pumpUntilFound(tester, find.byKey(const Key('ipaPracticeRecorded')));
+}
+
 Future<void> pumpUntilFound(
   WidgetTester tester,
   Finder finder, {
@@ -373,6 +573,12 @@ final class FakePronunciationLearningRepository extends Fake
     implements PronunciationLearningRepository {
   FakePronunciationLearningRepository({
     Future<Result<IpaPhonemeDetail>>? detailResult,
+    this.submitResultFuture,
+    this.submitFailure,
+    this.submitResult = const IpaPracticeResult(
+      overallScore: 90,
+      phonemeScores: <IpaPhonemeScore>[],
+    ),
   }) : _detailResult =
            detailResult ??
            Future<Result<IpaPhonemeDetail>>.value(
@@ -380,8 +586,12 @@ final class FakePronunciationLearningRepository extends Fake
            );
 
   final Future<Result<IpaPhonemeDetail>> _detailResult;
+  final Future<Result<IpaPracticeResult>>? submitResultFuture;
+  final AppFailure? submitFailure;
+  final IpaPracticeResult submitResult;
   final List<({int exampleWordId, RecordedAudio audio})> practiceSubmissions =
       <({int exampleWordId, RecordedAudio audio})>[];
+  final List<int> invalidatedPracticePhonemeIds = <int>[];
 
   @override
   Future<Result<IpaPhonemeDetail>> getPhonemeDetail(int id) => _detailResult;
@@ -392,12 +602,20 @@ final class FakePronunciationLearningRepository extends Fake
     required RecordedAudio audio,
   }) async {
     practiceSubmissions.add((exampleWordId: exampleWordId, audio: audio));
-    return const Result<IpaPracticeResult>.failure(
-      AppFailure(
-        code: AppErrorCode.unknown,
-        message: 'Task 10 owns practice submission.',
-      ),
-    );
+    final resultFuture = submitResultFuture;
+    if (resultFuture != null) {
+      return resultFuture;
+    }
+    final failure = submitFailure;
+    if (failure != null) {
+      return Result<IpaPracticeResult>.failure(failure);
+    }
+    return Result<IpaPracticeResult>.success(submitResult);
+  }
+
+  @override
+  void invalidateAfterPracticeSuccess({required int phonemeId}) {
+    invalidatedPracticePhonemeIds.add(phonemeId);
   }
 }
 

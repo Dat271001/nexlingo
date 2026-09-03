@@ -56,6 +56,8 @@ final class FakePronunciationLearningRemoteDataSource
   int historyCalls = 0;
   int masteryCalls = 0;
   int bookmarksCalls = 0;
+  final List<({int exampleWordId, MultipartFile audio})> practiceSubmissions =
+      <({int exampleWordId, MultipartFile audio})>[];
   int ttsStreamCalls = 0;
   String? lastTtsText;
   String? lastTtsVoice;
@@ -119,6 +121,7 @@ final class FakePronunciationLearningRemoteDataSource
     required int exampleWordId,
     required MultipartFile audio,
   }) async {
+    practiceSubmissions.add((exampleWordId: exampleWordId, audio: audio));
     if (submitFailure != null) throw submitFailure!;
     return submitResult;
   }
@@ -297,6 +300,65 @@ void main() {
       expect(result.failureOrNull, isNotNull);
     },
   );
+
+  test(
+    'practice upload builds audio part from RecordedAudio file and MIME type',
+    () async {
+      audioFile.writeAsBytesSync(<int>[8, 6, 7, 5]);
+      final remote = FakePronunciationLearningRemoteDataSource(
+        phonemes: const IpaPhonemeListEnvelopeDto(),
+        bookmark: const BooleanMapEnvelopeDto(),
+        submitResult: const IpaPracticeResultEnvelopeDto(
+          success: true,
+          data: PronunciationResultResponseDto(overallScore: 88),
+        ),
+      );
+      final repository = PronunciationLearningRepositoryImpl(
+        remoteDataSource: remote,
+      );
+
+      final result = await repository.submitPractice(
+        exampleWordId: 42,
+        audio: RecordedAudio(
+          filePath: audioFile.path,
+          duration: const Duration(seconds: 2),
+          format: const AudioFormat(
+            mimeType: 'audio/webm',
+            sampleRate: 48000,
+            channels: 1,
+            bitDepth: 16,
+          ),
+        ),
+      );
+
+      expect(result.isSuccess, isTrue);
+      expect(remote.practiceSubmissions, hasLength(1));
+      expect(remote.practiceSubmissions.single.exampleWordId, 42);
+      final multipart = remote.practiceSubmissions.single.audio;
+      expect(multipart.filename, 'sample.wav');
+      expect(multipart.contentType.toString(), 'audio/webm');
+      expect(await _multipartBytes(multipart), <int>[8, 6, 7, 5]);
+    },
+  );
+
+  test('missing practice audio file fails before API submission', () async {
+    audioFile.deleteSync();
+    final remote = FakePronunciationLearningRemoteDataSource(
+      phonemes: const IpaPhonemeListEnvelopeDto(),
+      bookmark: const BooleanMapEnvelopeDto(),
+    );
+    final repository = PronunciationLearningRepositoryImpl(
+      remoteDataSource: remote,
+    );
+
+    final result = await repository.submitPractice(
+      exampleWordId: 42,
+      audio: _recordedAudio(audioFile),
+    );
+
+    expect(result.failureOrNull?.code, AppErrorCode.validation);
+    expect(remote.practiceSubmissions, isEmpty);
+  });
 
   test(
     'practice upload status failures map to validation AppFailures',
@@ -554,3 +616,8 @@ RecordedAudio _recordedAudio(File file) => RecordedAudio(
     bitDepth: 16,
   ),
 );
+
+Future<List<int>> _multipartBytes(MultipartFile file) async {
+  final chunks = await file.finalize().toList();
+  return chunks.expand((chunk) => chunk).toList(growable: false);
+}

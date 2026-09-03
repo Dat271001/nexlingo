@@ -1171,7 +1171,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ipaPracticePlayRecording => 'Play recording';
 
   @override
-  String get ipaPracticeSubmitting => 'Preparing result';
+  String get ipaPracticeSubmit => 'Submit recording';
+
+  @override
+  String get ipaPracticeSubmitting => 'Submitting recording';
+
+  @override
+  String get ipaPracticeResultTitle => 'Practice result';
+
+  @override
+  String get ipaPracticeOverallScore => 'Overall score';
+
+  @override
+  String get ipaPracticeFluencyScore => 'Fluency score';
+
+  @override
+  String get ipaPracticeCompletenessScore => 'Completeness score';
+
+  @override
+  String get ipaPracticeStressCorrect => 'Stress correct';
+
+  @override
+  String get ipaPracticeStressNeedsWork => 'Stress needs work';
+
+  @override
+  String get ipaPracticePhonemeScores => 'Phoneme scores';
+
+  @override
+  String get ipaPracticeAgain => 'Practice again';
+
+  @override
+  String get ipaPracticeDone => 'Done';
+
+  @override
+  String get ipaPracticeUploadFailed =>
+      'Upload failed. Your recording was kept.';
+
+  @override
+  String get ipaPracticeInvalidRecording => 'Record again before submitting.';
 
   @override
   String get ipaPracticeDiscardDialogTitle => 'Discard recording?';

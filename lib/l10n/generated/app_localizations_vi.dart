@@ -1169,7 +1169,44 @@ class AppLocalizationsVi extends AppLocalizations {
   String get ipaPracticePlayRecording => 'Phát bản ghi';
 
   @override
-  String get ipaPracticeSubmitting => 'Đang chuẩn bị kết quả';
+  String get ipaPracticeSubmit => 'Gửi bản ghi';
+
+  @override
+  String get ipaPracticeSubmitting => 'Đang gửi bản ghi';
+
+  @override
+  String get ipaPracticeResultTitle => 'Kết quả luyện tập';
+
+  @override
+  String get ipaPracticeOverallScore => 'Điểm tổng thể';
+
+  @override
+  String get ipaPracticeFluencyScore => 'Điểm độ trôi chảy';
+
+  @override
+  String get ipaPracticeCompletenessScore => 'Điểm độ đầy đủ';
+
+  @override
+  String get ipaPracticeStressCorrect => 'Trọng âm đúng';
+
+  @override
+  String get ipaPracticeStressNeedsWork => 'Trọng âm cần luyện thêm';
+
+  @override
+  String get ipaPracticePhonemeScores => 'Điểm âm vị';
+
+  @override
+  String get ipaPracticeAgain => 'Luyện lại';
+
+  @override
+  String get ipaPracticeDone => 'Xong';
+
+  @override
+  String get ipaPracticeUploadFailed =>
+      'Tải lên không thành công. Bản ghi của bạn đã được giữ lại.';
+
+  @override
+  String get ipaPracticeInvalidRecording => 'Hãy ghi lại trước khi gửi.';
 
   @override
   String get ipaPracticeDiscardDialogTitle => 'Bỏ bản ghi?';

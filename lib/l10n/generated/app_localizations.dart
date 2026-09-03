@@ -2228,11 +2228,83 @@ abstract class AppLocalizations {
   /// **'Play recording'**
   String get ipaPracticePlayRecording;
 
+  /// No description provided for @ipaPracticeSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit recording'**
+  String get ipaPracticeSubmit;
+
   /// No description provided for @ipaPracticeSubmitting.
   ///
   /// In en, this message translates to:
-  /// **'Preparing result'**
+  /// **'Submitting recording'**
   String get ipaPracticeSubmitting;
+
+  /// No description provided for @ipaPracticeResultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice result'**
+  String get ipaPracticeResultTitle;
+
+  /// No description provided for @ipaPracticeOverallScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall score'**
+  String get ipaPracticeOverallScore;
+
+  /// No description provided for @ipaPracticeFluencyScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Fluency score'**
+  String get ipaPracticeFluencyScore;
+
+  /// No description provided for @ipaPracticeCompletenessScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Completeness score'**
+  String get ipaPracticeCompletenessScore;
+
+  /// No description provided for @ipaPracticeStressCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Stress correct'**
+  String get ipaPracticeStressCorrect;
+
+  /// No description provided for @ipaPracticeStressNeedsWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Stress needs work'**
+  String get ipaPracticeStressNeedsWork;
+
+  /// No description provided for @ipaPracticePhonemeScores.
+  ///
+  /// In en, this message translates to:
+  /// **'Phoneme scores'**
+  String get ipaPracticePhonemeScores;
+
+  /// No description provided for @ipaPracticeAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice again'**
+  String get ipaPracticeAgain;
+
+  /// No description provided for @ipaPracticeDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get ipaPracticeDone;
+
+  /// No description provided for @ipaPracticeUploadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload failed. Your recording was kept.'**
+  String get ipaPracticeUploadFailed;
+
+  /// No description provided for @ipaPracticeInvalidRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Record again before submitting.'**
+  String get ipaPracticeInvalidRecording;
 
   /// No description provided for @ipaPracticeDiscardDialogTitle.
   ///

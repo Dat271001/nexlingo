@@ -307,6 +307,138 @@ void main() {
     },
   );
 
+  test('rapid submit taps create one scoring request', () async {
+    final repository = SlowPronunciationLearningRepository(
+      result: const IpaPracticeResult(
+        overallScore: 92,
+        fluencyScore: 90,
+        completenessScore: 91,
+        stressCorrect: true,
+        phonemeScores: <IpaPhonemeScore>[],
+      ),
+    );
+    final bloc = await recordedPracticeBloc(repository: repository);
+    addTearDown(bloc.close);
+
+    bloc.add(const IpaPracticeSubmitPressed());
+    bloc.add(const IpaPracticeSubmitPressed());
+
+    await expectLater(
+      bloc.stream,
+      emitsThrough(
+        predicate<IpaPracticeState>(
+          (state) =>
+              state.status == IpaPracticeStatus.result &&
+              state.result?.overallScore == 92,
+        ),
+      ),
+    );
+    expect(repository.practiceSubmissions, hasLength(1));
+    expect(repository.invalidatedPracticePhonemeIds, <int>[1]);
+  });
+
+  test(
+    'upload failure preserves valid recording and allows explicit retry',
+    () async {
+      final repository = FakePronunciationLearningRepository(
+        detail: sampleIpaDetail(),
+        submitResults: const <Result<IpaPracticeResult>>[
+          Result<IpaPracticeResult>.failure(
+            AppFailure(
+              code: AppErrorCode.networkUnavailable,
+              message: 'offline',
+            ),
+          ),
+          Result<IpaPracticeResult>.success(
+            IpaPracticeResult(
+              overallScore: 81,
+              phonemeScores: <IpaPhonemeScore>[],
+            ),
+          ),
+        ],
+      );
+      final bloc = await recordedPracticeBloc(repository: repository);
+      addTearDown(bloc.close);
+
+      bloc.add(const IpaPracticeSubmitPressed());
+
+      await expectLater(
+        bloc.stream,
+        emitsThrough(
+          predicate<IpaPracticeState>(
+            (state) =>
+                state.status == IpaPracticeStatus.recorded &&
+                state.recordedAudio != null &&
+                state.failure?.code == AppErrorCode.networkUnavailable,
+          ),
+        ),
+      );
+      expect(repository.practiceSubmissions, hasLength(1));
+      final retainedPath = repository.practiceSubmissions.single.audio.filePath;
+
+      bloc.add(const IpaPracticeSubmitPressed());
+
+      await expectLater(
+        bloc.stream,
+        emitsThrough(
+          predicate<IpaPracticeState>(
+            (state) =>
+                state.status == IpaPracticeStatus.result &&
+                state.result?.overallScore == 81,
+          ),
+        ),
+      );
+      expect(repository.practiceSubmissions, hasLength(2));
+      expect(repository.practiceSubmissions.last.audio.filePath, retainedPath);
+    },
+  );
+
+  test('practice again clears result and old recording', () async {
+    final recordingRepository = FakeAudioRecordingRepository(
+      stoppedAudio: RecordedAudio(
+        filePath: 'learner.wav',
+        duration: const Duration(seconds: 2),
+        format: AudioFormat.standard(),
+      ),
+    );
+    final bloc = await recordedPracticeBloc(
+      recordingRepository: recordingRepository,
+      repository: FakePronunciationLearningRepository(
+        detail: sampleIpaDetail(),
+        submitResult: const IpaPracticeResult(
+          overallScore: 92,
+          phonemeScores: <IpaPhonemeScore>[],
+        ),
+      ),
+    );
+    addTearDown(bloc.close);
+
+    bloc.add(const IpaPracticeSubmitPressed());
+    await expectLater(
+      bloc.stream,
+      emitsThrough(
+        predicate<IpaPracticeState>(
+          (state) => state.status == IpaPracticeStatus.result,
+        ),
+      ),
+    );
+
+    bloc.add(const IpaPracticeTryAgainPressed());
+
+    await expectLater(
+      bloc.stream,
+      emitsThrough(
+        predicate<IpaPracticeState>(
+          (state) =>
+              state.status == IpaPracticeStatus.ready &&
+              state.recordedAudio == null &&
+              state.result == null,
+        ),
+      ),
+    );
+    expect(recordingRepository.deletedPaths, contains('learner.wav'));
+  });
+
   test(
     'close cancels active recording and deletes retained recording',
     () async {
@@ -381,15 +513,62 @@ Future<IpaPracticeBloc> readyPracticeBloc({
   return bloc;
 }
 
+Future<IpaPracticeBloc> recordedPracticeBloc({
+  FakeAudioRecordingRepository? recordingRepository,
+  FakeAudioPlaybackRepository? playbackRepository,
+  FakePermissionRepository? permissionRepository,
+  FakePronunciationLearningRepository? repository,
+}) async {
+  final bloc = await readyPracticeBloc(
+    recordingRepository: recordingRepository,
+    playbackRepository: playbackRepository,
+    permissionRepository: permissionRepository,
+    repository: repository,
+  );
+  bloc.add(const IpaPracticeRecordPressed());
+  await expectLater(
+    bloc.stream,
+    emitsThrough(
+      predicate<IpaPracticeState>(
+        (state) => state.status == IpaPracticeStatus.recording,
+      ),
+    ),
+  );
+  bloc.add(const IpaPracticeStopRecordingPressed());
+  await expectLater(
+    bloc.stream,
+    emitsThrough(
+      predicate<IpaPracticeState>(
+        (state) => state.status == IpaPracticeStatus.recorded,
+      ),
+    ),
+  );
+  return bloc;
+}
+
 final class FakePronunciationLearningRepository extends Fake
     implements PronunciationLearningRepository {
-  FakePronunciationLearningRepository({required this.detail, this.failure});
+  FakePronunciationLearningRepository({
+    required this.detail,
+    this.failure,
+    this.submitFailure,
+    this.submitResult = const IpaPracticeResult(
+      overallScore: 90,
+      phonemeScores: <IpaPhonemeScore>[],
+    ),
+    List<Result<IpaPracticeResult>>? submitResults,
+  }) : _submitResults = submitResults;
 
   final IpaPhonemeDetail detail;
   final AppFailure? failure;
+  final AppFailure? submitFailure;
+  final IpaPracticeResult submitResult;
+  final List<Result<IpaPracticeResult>>? _submitResults;
   final List<int> detailCalls = <int>[];
   final List<({int exampleWordId, RecordedAudio audio})> practiceSubmissions =
       <({int exampleWordId, RecordedAudio audio})>[];
+  final List<int> invalidatedPracticePhonemeIds = <int>[];
+  int _submitIndex = 0;
 
   @override
   Future<Result<IpaPhonemeDetail>> getPhonemeDetail(int id) async {
@@ -407,12 +586,48 @@ final class FakePronunciationLearningRepository extends Fake
     required RecordedAudio audio,
   }) async {
     practiceSubmissions.add((exampleWordId: exampleWordId, audio: audio));
-    return const Result<IpaPracticeResult>.failure(
-      AppFailure(
-        code: AppErrorCode.unknown,
-        message: 'Task 10 owns practice submission.',
-      ),
-    );
+    final scriptedResult = _nextSubmitResult();
+    if (scriptedResult != null) {
+      return scriptedResult;
+    }
+    final failure = submitFailure;
+    if (failure != null) {
+      return Result<IpaPracticeResult>.failure(failure);
+    }
+    return Result<IpaPracticeResult>.success(submitResult);
+  }
+
+  @override
+  void invalidateAfterPracticeSuccess({required int phonemeId}) {
+    invalidatedPracticePhonemeIds.add(phonemeId);
+  }
+
+  Result<IpaPracticeResult>? _nextSubmitResult() {
+    final submitResults = _submitResults;
+    if (submitResults == null || submitResults.isEmpty) {
+      return null;
+    }
+    final index = _submitIndex < submitResults.length
+        ? _submitIndex
+        : submitResults.length - 1;
+    _submitIndex += 1;
+    return submitResults[index];
+  }
+}
+
+final class SlowPronunciationLearningRepository
+    extends FakePronunciationLearningRepository {
+  SlowPronunciationLearningRepository({required IpaPracticeResult result})
+    : super(detail: sampleIpaDetail(), submitResult: result);
+
+  @override
+  Future<Result<IpaPracticeResult>> submitPractice({
+    required int exampleWordId,
+    required RecordedAudio audio,
+  }) async {
+    practiceSubmissions.add((exampleWordId: exampleWordId, audio: audio));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    return Result<IpaPracticeResult>.success(submitResult);
   }
 }
 
