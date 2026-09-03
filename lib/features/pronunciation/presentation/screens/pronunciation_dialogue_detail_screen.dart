@@ -593,7 +593,7 @@ final class _DialogueSessionContent extends StatelessWidget {
     context.read<PronunciationDialogueSessionBloc>().add(
       const QuickFeedbackDetailsRequested(),
     );
-    context.push(AppRoutes.pronunciationAttemptDetail(attemptId));
+    context.push(_legacyPronunciationAttemptDetail(attemptId));
   }
 
   void _retryCurrentTurn(
@@ -2220,9 +2220,7 @@ final class _AssessmentSummarySheet extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: () {
                     Navigator.of(context).pop();
-                    context.push(
-                      AppRoutes.pronunciationAttemptDetail(attemptId!),
-                    );
+                    context.push(_legacyPronunciationAttemptDetail(attemptId!));
                   },
                   icon: const Icon(Icons.analytics_outlined),
                   label: const Text('Xem chi tiết đầy đủ'),
@@ -3478,4 +3476,8 @@ String _formatDuration(Duration duration) {
   final minutes = duration.inMinutes.remainder(60).toString().padLeft(2, '0');
   final seconds = duration.inSeconds.remainder(60).toString().padLeft(2, '0');
   return '$minutes:$seconds';
+}
+
+String _legacyPronunciationAttemptDetail(String attemptId) {
+  return '/practice/pronunciation/attempts/$attemptId';
 }

@@ -50,7 +50,7 @@ final class _DialogueListView extends StatelessWidget {
           title: const Text('Luyện theo hội thoại'),
           actions: <Widget>[
             IconButton(
-              onPressed: () => context.push(AppRoutes.pronunciationHistory),
+              onPressed: () => context.push(_legacyPronunciationHistoryRoute),
               icon: const Icon(Icons.history_rounded),
               tooltip: 'Lịch sử',
             ),
@@ -240,3 +240,6 @@ final class _Chip extends StatelessWidget {
     );
   }
 }
+
+const String _legacyPronunciationHistoryRoute =
+    '/practice/pronunciation/history';

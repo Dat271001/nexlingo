@@ -1135,6 +1135,98 @@ void main() {
     expect(repository.historyCalls, isEmpty);
     expect(find.byKey(const Key('ipaDetailInvalidRoute')), findsOneWidget);
   });
+
+  testWidgets(
+    '/practice/pronunciation/ipa/:phonemeId/history renders IPA History',
+    (tester) async {
+      final repository = await _registerIpaLibraryRouteFake();
+      addTearDown(_unregisterIpaLibraryRouteFake);
+      final dependencies = await _createDependencies();
+      addTearDown(() => _closeDependencies(dependencies));
+      dependencies.sessionBloc.add(
+        const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+      );
+      final router = createAppRouter(dependencies);
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        BlocProvider<SessionBloc>.value(
+          value: dependencies.sessionBloc,
+          child: MaterialApp.router(
+            routerConfig: router,
+            theme: AppTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        ),
+      );
+      router.go(AppRoutes.pronunciationIpaHistory(101));
+      await tester.pumpAndSettle();
+
+      expect(repository.historyCalls, <int>[101]);
+      expect(find.byKey(const Key('ipaHistoryEmpty')), findsOneWidget);
+    },
+  );
+
+  testWidgets('invalid IPA History route id does not call repository', (
+    tester,
+  ) async {
+    final repository = await _registerIpaLibraryRouteFake();
+    addTearDown(_unregisterIpaLibraryRouteFake);
+    final dependencies = await _createDependencies();
+    addTearDown(() => _closeDependencies(dependencies));
+    dependencies.sessionBloc.add(
+      const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+    );
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      BlocProvider<SessionBloc>.value(
+        value: dependencies.sessionBloc,
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    router.go('/practice/pronunciation/ipa/not-a-number/history');
+    await tester.pumpAndSettle();
+
+    expect(repository.historyCalls, isEmpty);
+    expect(find.byKey(const Key('ipaHistoryInvalidRoute')), findsOneWidget);
+  });
+
+  testWidgets('old global pronunciation history route is not registered', (
+    tester,
+  ) async {
+    final dependencies = await _createDependencies();
+    addTearDown(() => _closeDependencies(dependencies));
+    dependencies.sessionBloc.add(
+      const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+    );
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      BlocProvider<SessionBloc>.value(
+        value: dependencies.sessionBloc,
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    router.go('/practice/pronunciation/history');
+    await tester.pumpAndSettle();
+
+    expect(find.byType(NotFoundPage), findsOneWidget);
+    expect(find.byKey(const Key('ipaHistoryLoaded')), findsNothing);
+  });
 }
 
 double _semanticsSortOrderFor(WidgetTester tester, Key key) {

@@ -1116,6 +1116,33 @@ class AppLocalizationsEn extends AppLocalizations {
       'This IPA sound link is not valid.';
 
   @override
+  String get ipaHistoryTitle => 'IPA History';
+
+  @override
+  String get ipaHistoryEmptyTitle => 'No practice history yet';
+
+  @override
+  String get ipaHistoryEmptyMessage =>
+      'Practice results for this IPA sound will appear here.';
+
+  @override
+  String get ipaHistoryBackToDetail => 'Back to IPA detail';
+
+  @override
+  String get ipaHistoryErrorTitle => 'Could not load IPA history';
+
+  @override
+  String get ipaHistoryStressCorrect => 'Stress correct';
+
+  @override
+  String get ipaHistoryStressNeedsPractice => 'Stress needs practice';
+
+  @override
+  String ipaHistoryPracticedAt(String date) {
+    return 'Practiced $date';
+  }
+
+  @override
   String get ipaPracticeTitle => 'IPA Practice';
 
   @override

@@ -27,6 +27,7 @@ import 'package:nexlingo/features/practice/presentation/practice_page.dart';
 import 'package:nexlingo/features/profile/presentation/profile_page.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_bookmarks_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_detail_screen.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_history_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_library_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_practice_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_home_screen.dart';
@@ -69,9 +70,6 @@ abstract final class AppRoutes {
     String dialogueId,
     String turnId,
   ) => '/practice/pronunciation/dialogues/$dialogueId/turns/$turnId/practice';
-  static const String pronunciationHistory = '/practice/pronunciation/history';
-  static String pronunciationAttemptDetail(String attemptId) =>
-      '/practice/pronunciation/attempts/$attemptId';
   static String pronunciationPractice(String exerciseId) =>
       '/practice/pronunciation/$exerciseId';
   static const String profile = '/profile';
@@ -190,6 +188,14 @@ GoRouter createAppRouter(AppDependencies dependencies) {
             builder: (context, state) => const IpaLibraryScreen(),
             routes: <RouteBase>[
               GoRoute(
+                path: ':phonemeId/history',
+                builder: (context, state) => IpaHistoryScreen(
+                  phonemeId: _parsePositiveInt(
+                    state.pathParameters['phonemeId'],
+                  ),
+                ),
+              ),
+              GoRoute(
                 path: ':phonemeId',
                 builder: (context, state) => IpaDetailScreen(
                   phonemeId: _parsePositiveInt(
@@ -198,11 +204,6 @@ GoRouter createAppRouter(AppDependencies dependencies) {
                   audioPlaybackRepository: dependencies.audioPlaybackRepository,
                 ),
                 routes: <RouteBase>[
-                  GoRoute(
-                    path: 'history',
-                    builder: (context, state) =>
-                        const _PronunciationPlaceholderPage(),
-                  ),
                   GoRoute(
                     path: 'examples/:exampleWordId/practice',
                     builder: (context, state) => IpaPracticeScreen(

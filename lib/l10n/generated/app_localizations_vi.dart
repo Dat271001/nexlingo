@@ -1115,6 +1115,33 @@ class AppLocalizationsVi extends AppLocalizations {
       'Liên kết âm IPA này không hợp lệ.';
 
   @override
+  String get ipaHistoryTitle => 'Lịch sử IPA';
+
+  @override
+  String get ipaHistoryEmptyTitle => 'Chưa có lịch sử luyện tập';
+
+  @override
+  String get ipaHistoryEmptyMessage =>
+      'Kết quả luyện tập cho âm IPA này sẽ xuất hiện tại đây.';
+
+  @override
+  String get ipaHistoryBackToDetail => 'Quay lại chi tiết IPA';
+
+  @override
+  String get ipaHistoryErrorTitle => 'Không thể tải lịch sử IPA';
+
+  @override
+  String get ipaHistoryStressCorrect => 'Trọng âm đúng';
+
+  @override
+  String get ipaHistoryStressNeedsPractice => 'Trọng âm cần luyện thêm';
+
+  @override
+  String ipaHistoryPracticedAt(String date) {
+    return 'Luyện lúc $date';
+  }
+
+  @override
   String get ipaPracticeTitle => 'Luyện IPA';
 
   @override

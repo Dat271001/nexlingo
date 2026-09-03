@@ -440,6 +440,21 @@
   "ipaDetailHistoryError": "Kh\u00f4ng th\u1ec3 t\u1ea3i l\u1ecbch s\u1eed g\u1ea7n \u0111\u00e2y.",
   "ipaDetailInvalidRouteTitle": "Kh\u00f4ng t\u00ecm th\u1ea5y \u00e2m IPA",
   "ipaDetailInvalidRouteMessage": "Li\u00ean k\u1ebft \u00e2m IPA n\u00e0y kh\u00f4ng h\u1ee3p l\u1ec7.",
+  "ipaHistoryTitle": "L\u1ecbch s\u1eed IPA",
+  "ipaHistoryEmptyTitle": "Ch\u01b0a c\u00f3 l\u1ecbch s\u1eed luy\u1ec7n t\u1eadp",
+  "ipaHistoryEmptyMessage": "K\u1ebft qu\u1ea3 luy\u1ec7n t\u1eadp cho \u00e2m IPA n\u00e0y s\u1ebd xu\u1ea5t hi\u1ec7n t\u1ea1i \u0111\u00e2y.",
+  "ipaHistoryBackToDetail": "Quay l\u1ea1i chi ti\u1ebft IPA",
+  "ipaHistoryErrorTitle": "Kh\u00f4ng th\u1ec3 t\u1ea3i l\u1ecbch s\u1eed IPA",
+  "ipaHistoryStressCorrect": "Tr\u1ecdng \u00e2m \u0111\u00fang",
+  "ipaHistoryStressNeedsPractice": "Tr\u1ecdng \u00e2m c\u1ea7n luy\u1ec7n th\u00eam",
+  "ipaHistoryPracticedAt": "Luy\u1ec7n l\u00fac {date}",
+  "@ipaHistoryPracticedAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "ipaPracticeTitle": "Luy\u1ec7n IPA",
   "ipaPracticeLoadingTarget": "\u0110ang t\u1ea3i m\u1ee5c ti\u00eau luy\u1ec7n t\u1eadp",
   "ipaPracticeTargetUnavailableTitle": "Kh\u00f4ng c\u00f3 m\u1ee5c ti\u00eau luy\u1ec7n t\u1eadp",

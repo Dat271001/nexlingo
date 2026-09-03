@@ -66,7 +66,7 @@ final class PronunciationExerciseListScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(right: AppSpacing.space3),
             child: IconButton.filledTonal(
-              onPressed: () => context.push(AppRoutes.pronunciationHistory),
+              onPressed: () => context.push(_legacyPronunciationHistoryRoute),
               icon: const Icon(Icons.history_rounded),
               tooltip: context.l10n.viewHistory,
             ),
@@ -340,3 +340,6 @@ final class _SkeletonBox extends StatelessWidget {
     );
   }
 }
+
+const String _legacyPronunciationHistoryRoute =
+    '/practice/pronunciation/history';

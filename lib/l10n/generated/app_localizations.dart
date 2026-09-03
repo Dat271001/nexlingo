@@ -2138,6 +2138,54 @@ abstract class AppLocalizations {
   /// **'This IPA sound link is not valid.'**
   String get ipaDetailInvalidRouteMessage;
 
+  /// No description provided for @ipaHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'IPA History'**
+  String get ipaHistoryTitle;
+
+  /// No description provided for @ipaHistoryEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No practice history yet'**
+  String get ipaHistoryEmptyTitle;
+
+  /// No description provided for @ipaHistoryEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice results for this IPA sound will appear here.'**
+  String get ipaHistoryEmptyMessage;
+
+  /// No description provided for @ipaHistoryBackToDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to IPA detail'**
+  String get ipaHistoryBackToDetail;
+
+  /// No description provided for @ipaHistoryErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load IPA history'**
+  String get ipaHistoryErrorTitle;
+
+  /// No description provided for @ipaHistoryStressCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Stress correct'**
+  String get ipaHistoryStressCorrect;
+
+  /// No description provided for @ipaHistoryStressNeedsPractice.
+  ///
+  /// In en, this message translates to:
+  /// **'Stress needs practice'**
+  String get ipaHistoryStressNeedsPractice;
+
+  /// No description provided for @ipaHistoryPracticedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Practiced {date}'**
+  String ipaHistoryPracticedAt(String date);
+
   /// No description provided for @ipaPracticeTitle.
   ///
   /// In en, this message translates to:

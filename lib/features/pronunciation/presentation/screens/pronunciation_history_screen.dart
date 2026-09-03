@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/di/injection.dart';
-import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_history_bloc.dart';
@@ -25,6 +24,10 @@ final class PronunciationHistoryScreen extends StatelessWidget {
       child: const _PronunciationHistoryView(),
     );
   }
+}
+
+String _legacyPronunciationAttemptDetail(String attemptId) {
+  return '/practice/pronunciation/attempts/$attemptId';
 }
 
 final class _PronunciationHistoryView extends StatelessWidget {
@@ -84,7 +87,7 @@ final class _PronunciationHistoryView extends StatelessWidget {
                   return PronunciationHistoryCard(
                     attempt: attempt,
                     onTap: () => context.push(
-                      AppRoutes.pronunciationAttemptDetail(attempt.attemptId),
+                      _legacyPronunciationAttemptDetail(attempt.attemptId),
                     ),
                   );
                 },

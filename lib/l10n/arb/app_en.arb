@@ -420,6 +420,21 @@
   "ipaDetailHistoryError": "Recent history could not be loaded.",
   "ipaDetailInvalidRouteTitle": "IPA sound not found",
   "ipaDetailInvalidRouteMessage": "This IPA sound link is not valid.",
+  "ipaHistoryTitle": "IPA History",
+  "ipaHistoryEmptyTitle": "No practice history yet",
+  "ipaHistoryEmptyMessage": "Practice results for this IPA sound will appear here.",
+  "ipaHistoryBackToDetail": "Back to IPA detail",
+  "ipaHistoryErrorTitle": "Could not load IPA history",
+  "ipaHistoryStressCorrect": "Stress correct",
+  "ipaHistoryStressNeedsPractice": "Stress needs practice",
+  "ipaHistoryPracticedAt": "Practiced {date}",
+  "@ipaHistoryPracticedAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "ipaPracticeTitle": "IPA Practice",
   "ipaPracticeLoadingTarget": "Loading practice target",
   "ipaPracticeTargetUnavailableTitle": "Practice target unavailable",
