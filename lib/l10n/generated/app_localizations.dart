@@ -1886,6 +1886,90 @@ abstract class AppLocalizations {
   /// **'Review sound patterns and guidance.'**
   String get pronunciationHomeRulesDescription;
 
+  /// No description provided for @pronunciationRulesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation Rules'**
+  String get pronunciationRulesTitle;
+
+  /// No description provided for @pronunciationRulesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse pronunciation guidance.'**
+  String get pronunciationRulesSubtitle;
+
+  /// No description provided for @pronunciationRulesEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No pronunciation rules yet'**
+  String get pronunciationRulesEmptyTitle;
+
+  /// No description provided for @pronunciationRulesEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another category or refresh the rules list.'**
+  String get pronunciationRulesEmptyMessage;
+
+  /// No description provided for @pronunciationRulesErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load pronunciation rules'**
+  String get pronunciationRulesErrorTitle;
+
+  /// No description provided for @pronunciationRuleDetailErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load pronunciation rule'**
+  String get pronunciationRuleDetailErrorTitle;
+
+  /// No description provided for @pronunciationRuleInvalidRouteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation rule unavailable'**
+  String get pronunciationRuleInvalidRouteTitle;
+
+  /// No description provided for @pronunciationRuleExamplesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Examples'**
+  String get pronunciationRuleExamplesTitle;
+
+  /// No description provided for @pronunciationRuleCategoryOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get pronunciationRuleCategoryOther;
+
+  /// No description provided for @pronunciationRuleCategoryWordStress.
+  ///
+  /// In en, this message translates to:
+  /// **'Word stress'**
+  String get pronunciationRuleCategoryWordStress;
+
+  /// No description provided for @pronunciationRuleCategoryLinkingSounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Linking sounds'**
+  String get pronunciationRuleCategoryLinkingSounds;
+
+  /// No description provided for @pronunciationRuleCategoryEndingSounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending sounds'**
+  String get pronunciationRuleCategoryEndingSounds;
+
+  /// No description provided for @pronunciationRuleCategoryConsonantClusters.
+  ///
+  /// In en, this message translates to:
+  /// **'Consonant clusters'**
+  String get pronunciationRuleCategoryConsonantClusters;
+
+  /// No description provided for @pronunciationRuleCategoryIntonation.
+  ///
+  /// In en, this message translates to:
+  /// **'Intonation'**
+  String get pronunciationRuleCategoryIntonation;
+
   /// No description provided for @pronunciationHomeMinimalPairsTitle.
   ///
   /// In en, this message translates to:

@@ -31,6 +31,8 @@ import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_history
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_library_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_practice_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_home_screen.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_rule_detail_screen.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_rules_screen.dart';
 import 'package:nexlingo/features/settings/presentation/settings_page.dart';
 import 'package:nexlingo/shared/system_ui/system_ui.dart';
 import 'package:nexlingo/shared/widgets/app_empty_state.dart';
@@ -224,12 +226,14 @@ GoRouter createAppRouter(AppDependencies dependencies) {
           ),
           GoRoute(
             path: 'rules',
-            builder: (context, state) => const _PronunciationPlaceholderPage(),
+            builder: (context, state) => const PronunciationRulesScreen(),
             routes: <RouteBase>[
               GoRoute(
                 path: ':ruleId',
-                builder: (context, state) =>
-                    const _PronunciationPlaceholderPage(),
+                builder: (context, state) => PronunciationRuleDetailScreen(
+                  ruleId: _parsePositiveInt(state.pathParameters['ruleId']),
+                  audioPlaybackRepository: dependencies.audioPlaybackRepository,
+                ),
               ),
             ],
           ),

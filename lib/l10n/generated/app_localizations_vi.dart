@@ -977,6 +977,51 @@ class AppLocalizationsVi extends AppLocalizations {
       'Xem các mẫu âm và hướng dẫn.';
 
   @override
+  String get pronunciationRulesTitle => 'Quy tắc phát âm';
+
+  @override
+  String get pronunciationRulesSubtitle => 'Duyệt hướng dẫn phát âm.';
+
+  @override
+  String get pronunciationRulesEmptyTitle => 'Chưa có quy tắc phát âm';
+
+  @override
+  String get pronunciationRulesEmptyMessage =>
+      'Thử danh mục khác hoặc tải lại danh sách quy tắc.';
+
+  @override
+  String get pronunciationRulesErrorTitle => 'Không thể tải quy tắc phát âm';
+
+  @override
+  String get pronunciationRuleDetailErrorTitle =>
+      'Không thể tải quy tắc phát âm';
+
+  @override
+  String get pronunciationRuleInvalidRouteTitle =>
+      'Quy tắc phát âm không khả dụng';
+
+  @override
+  String get pronunciationRuleExamplesTitle => 'Ví dụ';
+
+  @override
+  String get pronunciationRuleCategoryOther => 'Khác';
+
+  @override
+  String get pronunciationRuleCategoryWordStress => 'Trọng âm từ';
+
+  @override
+  String get pronunciationRuleCategoryLinkingSounds => 'Nối âm';
+
+  @override
+  String get pronunciationRuleCategoryEndingSounds => 'Âm cuối';
+
+  @override
+  String get pronunciationRuleCategoryConsonantClusters => 'Cụm phụ âm';
+
+  @override
+  String get pronunciationRuleCategoryIntonation => 'Ngữ điệu';
+
+  @override
   String get pronunciationHomeMinimalPairsTitle => 'Cặp tối thiểu';
 
   @override

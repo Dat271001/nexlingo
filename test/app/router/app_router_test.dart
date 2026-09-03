@@ -54,6 +54,7 @@ import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_at
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_summary.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_dialogue.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_exercise.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_rule.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
@@ -1068,6 +1069,116 @@ void main() {
     expect(find.text('Coming soon'), findsNothing);
   });
 
+  testWidgets('/practice/pronunciation/rules renders rules list', (
+    tester,
+  ) async {
+    final repository = await _registerIpaLibraryRouteFake(
+      _FakeIpaLibraryPronunciationLearningRepository(
+        rules: <PronunciationRule>[_routerRule(id: 70)],
+      ),
+    );
+    addTearDown(_unregisterIpaLibraryRouteFake);
+    final dependencies = await _createDependencies();
+    addTearDown(() => _closeDependencies(dependencies));
+    dependencies.sessionBloc.add(
+      const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+    );
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      BlocProvider<SessionBloc>.value(
+        value: dependencies.sessionBloc,
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    router.go(AppRoutes.pronunciationRules);
+    await tester.pumpAndSettle();
+
+    expect(repository.rulesCalls, hasLength(1));
+    expect(find.byKey(const Key('pronunciationRulesScreen')), findsOneWidget);
+    expect(find.text('Coming soon'), findsNothing);
+  });
+
+  testWidgets('/practice/pronunciation/rules/:ruleId renders rule detail', (
+    tester,
+  ) async {
+    final repository = await _registerIpaLibraryRouteFake(
+      _FakeIpaLibraryPronunciationLearningRepository(
+        ruleDetail: _routerRuleDetail(id: 70),
+      ),
+    );
+    addTearDown(_unregisterIpaLibraryRouteFake);
+    final dependencies = await _createDependencies();
+    addTearDown(() => _closeDependencies(dependencies));
+    dependencies.sessionBloc.add(
+      const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+    );
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      BlocProvider<SessionBloc>.value(
+        value: dependencies.sessionBloc,
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    router.go(AppRoutes.pronunciationRuleDetail(70));
+    await tester.pumpAndSettle();
+
+    expect(repository.ruleDetailCalls, <int>[70]);
+    expect(
+      find.byKey(const Key('pronunciationRuleDetailScreen')),
+      findsOneWidget,
+    );
+    expect(find.text('Coming soon'), findsNothing);
+  });
+
+  testWidgets(
+    'invalid pronunciation rule detail route id does not call repository',
+    (tester) async {
+      final repository = await _registerIpaLibraryRouteFake();
+      addTearDown(_unregisterIpaLibraryRouteFake);
+      final dependencies = await _createDependencies();
+      addTearDown(() => _closeDependencies(dependencies));
+      dependencies.sessionBloc.add(
+        const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+      );
+      final router = createAppRouter(dependencies);
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        BlocProvider<SessionBloc>.value(
+          value: dependencies.sessionBloc,
+          child: MaterialApp.router(
+            routerConfig: router,
+            theme: AppTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        ),
+      );
+      router.go('/practice/pronunciation/rules/not-a-number');
+      await tester.pumpAndSettle();
+
+      expect(repository.ruleDetailCalls, isEmpty);
+      expect(
+        find.byKey(const Key('pronunciationRuleDetailInvalidRoute')),
+        findsOneWidget,
+      );
+    },
+  );
+
   testWidgets('/practice/pronunciation/ipa/:phonemeId renders IPA Detail', (
     tester,
   ) async {
@@ -1554,12 +1665,21 @@ Future<void> _unregisterIpaLibraryRouteFake() async {
 
 final class _FakeIpaLibraryPronunciationLearningRepository extends Fake
     implements PronunciationLearningRepository {
-  _FakeIpaLibraryPronunciationLearningRepository({IpaPhonemeDetail? detail})
-    : detail = detail ?? _routerIpaDetail();
+  _FakeIpaLibraryPronunciationLearningRepository({
+    IpaPhonemeDetail? detail,
+    this.rules = const <PronunciationRule>[],
+    PronunciationRuleDetail? ruleDetail,
+  }) : detail = detail ?? _routerIpaDetail(),
+       ruleDetail = ruleDetail ?? _routerRuleDetail();
 
   final IpaPhonemeDetail detail;
+  final List<PronunciationRule> rules;
+  final PronunciationRuleDetail ruleDetail;
   final List<int> detailCalls = <int>[];
   final List<int> historyCalls = <int>[];
+  final List<PronunciationRuleCategoryValue?> rulesCalls =
+      <PronunciationRuleCategoryValue?>[];
+  final List<int> ruleDetailCalls = <int>[];
   int bookmarksCalls = 0;
 
   @override
@@ -1599,6 +1719,20 @@ final class _FakeIpaLibraryPronunciationLearningRepository extends Fake
     bookmarksCalls += 1;
     return const Result<List<IpaBookmark>>.success(<IpaBookmark>[]);
   }
+
+  @override
+  Future<Result<List<PronunciationRule>>> getRules({
+    PronunciationRuleCategoryValue? category,
+  }) async {
+    rulesCalls.add(category);
+    return Result<List<PronunciationRule>>.success(rules);
+  }
+
+  @override
+  Future<Result<PronunciationRuleDetail>> getRuleDetail(int id) async {
+    ruleDetailCalls.add(id);
+    return Result<PronunciationRuleDetail>.success(ruleDetail);
+  }
 }
 
 IpaPhonemeDetail _routerIpaDetail({int id = 101}) {
@@ -1614,6 +1748,25 @@ IpaPhonemeDetail _routerIpaDetail({int id = 101}) {
     examples: const <IpaExampleWord>[
       IpaExampleWord(id: 10, word: 'sheep', ipaTranscription: '/shi:p/'),
     ],
+  );
+}
+
+PronunciationRule _routerRule({int id = 70}) {
+  return PronunciationRule(
+    id: id,
+    category: PronunciationRuleCategoryValue.fromRaw('WORD_STRESS'),
+    title: const BackendLocalizedText(en: 'Word stress'),
+    summary: const BackendLocalizedText(en: 'Backend rule summary'),
+  );
+}
+
+PronunciationRuleDetail _routerRuleDetail({int id = 70}) {
+  return PronunciationRuleDetail(
+    id: id,
+    category: PronunciationRuleCategoryValue.fromRaw('WORD_STRESS'),
+    title: const BackendLocalizedText(en: 'Word stress'),
+    summary: const BackendLocalizedText(en: 'Backend rule summary'),
+    contentMarkdown: 'Backend rule markdown',
   );
 }
 

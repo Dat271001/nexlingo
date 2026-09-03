@@ -975,6 +975,52 @@ class AppLocalizationsEn extends AppLocalizations {
       'Review sound patterns and guidance.';
 
   @override
+  String get pronunciationRulesTitle => 'Pronunciation Rules';
+
+  @override
+  String get pronunciationRulesSubtitle => 'Browse pronunciation guidance.';
+
+  @override
+  String get pronunciationRulesEmptyTitle => 'No pronunciation rules yet';
+
+  @override
+  String get pronunciationRulesEmptyMessage =>
+      'Try another category or refresh the rules list.';
+
+  @override
+  String get pronunciationRulesErrorTitle =>
+      'Could not load pronunciation rules';
+
+  @override
+  String get pronunciationRuleDetailErrorTitle =>
+      'Could not load pronunciation rule';
+
+  @override
+  String get pronunciationRuleInvalidRouteTitle =>
+      'Pronunciation rule unavailable';
+
+  @override
+  String get pronunciationRuleExamplesTitle => 'Examples';
+
+  @override
+  String get pronunciationRuleCategoryOther => 'Other';
+
+  @override
+  String get pronunciationRuleCategoryWordStress => 'Word stress';
+
+  @override
+  String get pronunciationRuleCategoryLinkingSounds => 'Linking sounds';
+
+  @override
+  String get pronunciationRuleCategoryEndingSounds => 'Ending sounds';
+
+  @override
+  String get pronunciationRuleCategoryConsonantClusters => 'Consonant clusters';
+
+  @override
+  String get pronunciationRuleCategoryIntonation => 'Intonation';
+
+  @override
   String get pronunciationHomeMinimalPairsTitle => 'Minimal Pairs';
 
   @override
