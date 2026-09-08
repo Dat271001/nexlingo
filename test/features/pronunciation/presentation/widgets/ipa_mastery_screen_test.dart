@@ -14,6 +14,8 @@ import 'package:nexlingo/features/pronunciation/domain/entities/ipa_mastery.dart
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_mastery_screen.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
+import 'package:nexlingo/l10n/generated/app_localizations_en.dart';
+import 'package:nexlingo/l10n/generated/app_localizations_vi.dart';
 
 void main() {
   testWidgets('renders loading while mastery is being fetched', (tester) async {
@@ -34,6 +36,8 @@ void main() {
   testWidgets('loaded mastery renders backend counts and percentage', (
     tester,
   ) async {
+    final l10n = AppLocalizationsEn();
+
     await pumpIpaMastery(
       tester,
       repository: FakePronunciationLearningRepository(mastery: _summary()),
@@ -41,24 +45,26 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('ipaMasteryScreen')), findsOneWidget);
-    expect(find.text('Mastery'), findsWidgets);
-    expect(find.text('Backend-reported IPA mastery status.'), findsOneWidget);
-    expect(find.text('Total phonemes'), findsOneWidget);
+    expect(find.text(l10n.ipaMasteryTitle), findsWidgets);
+    expect(find.text(l10n.ipaMasterySubtitle), findsOneWidget);
+    expect(find.text(l10n.ipaMasteryTotalPhonemes), findsOneWidget);
     expect(find.text('12'), findsOneWidget);
-    expect(find.text('Mastered'), findsOneWidget);
+    expect(find.text(l10n.ipaMasteryMastered), findsOneWidget);
     expect(find.text('3'), findsNWidgets(2));
-    expect(find.text('Learning'), findsOneWidget);
+    expect(find.text(l10n.ipaMasteryLearning), findsOneWidget);
     expect(find.text('4'), findsOneWidget);
-    expect(find.text('Needs practice'), findsOneWidget);
+    expect(find.text(l10n.ipaMasteryNeedsPractice), findsOneWidget);
     expect(find.text('2'), findsOneWidget);
-    expect(find.text('Unlearned'), findsOneWidget);
-    expect(find.text('Overall mastery'), findsOneWidget);
+    expect(find.text(l10n.ipaMasteryUnlearned), findsOneWidget);
+    expect(find.text(l10n.ipaMasteryOverallPercent), findsOneWidget);
     expect(find.text('42.5%'), findsOneWidget);
   });
 
   testWidgets(
     'per-phoneme rows show localized known status and returned row fields',
     (tester) async {
+      final l10n = AppLocalizationsEn();
+
       await pumpIpaMastery(
         tester,
         repository: FakePronunciationLearningRepository(
@@ -88,18 +94,58 @@ void main() {
       expect(find.byKey(const Key('ipaMasteryRow-7')), findsOneWidget);
       expect(find.text('/i:/'), findsOneWidget);
       expect(find.text('Long ee'), findsOneWidget);
-      expect(find.text('Mastered'), findsWidgets);
-      expect(find.text('Average 81.25'), findsOneWidget);
-      expect(find.text('Max 95'), findsOneWidget);
-      expect(find.text('Practice 6'), findsOneWidget);
+      expect(find.text(l10n.ipaMasteryMastered), findsWidgets);
+      expect(find.text(l10n.ipaMasteryAverageScore('81.25')), findsOneWidget);
+      expect(find.text(l10n.ipaMasteryMaxScore('95')), findsOneWidget);
+      expect(find.text(l10n.ipaMasteryPracticeCount(6)), findsOneWidget);
       expect(find.text('Correct'), findsNothing);
       expect(find.text('Passed'), findsNothing);
     },
   );
 
+  testWidgets('row metrics use Vietnamese localized labels', (tester) async {
+    final l10n = AppLocalizationsVi();
+
+    await pumpIpaMastery(
+      tester,
+      locale: const Locale('vi'),
+      repository: FakePronunciationLearningRepository(
+        mastery: _summary(
+          phonemes: <IpaPhonemeMastery>[
+            IpaPhonemeMastery(
+              id: 10,
+              symbol: '/a/',
+              status: IpaMasteryStatusValue.fromRaw('LEARNING'),
+              averageScore: 81.25,
+              maxScore: 95,
+              practiceCount: 6,
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.drag(
+      find.byKey(const Key('ipaMasteryScreen')),
+      const Offset(0, -600),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.ipaMasteryAverageScore('81.25')), findsOneWidget);
+    expect(find.text(l10n.ipaMasteryMaxScore('95')), findsOneWidget);
+    expect(find.text(l10n.ipaMasteryPracticeCount(6)), findsOneWidget);
+    expect(
+      find.text(AppLocalizationsEn().ipaMasteryAverageScore('81.25')),
+      findsNothing,
+    );
+  });
+
   testWidgets('unknown status renders generic label without raw UI leakage', (
     tester,
   ) async {
+    final l10n = AppLocalizationsEn();
+
     await pumpIpaMastery(
       tester,
       repository: FakePronunciationLearningRepository(
@@ -123,7 +169,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('ipaMasteryRow-8')), findsOneWidget);
-    expect(find.text('Unknown status'), findsOneWidget);
+    expect(find.text(l10n.ipaMasteryUnknownStatus), findsOneWidget);
     expect(find.text('EXPERIMENTAL'), findsNothing);
   });
 
@@ -178,6 +224,8 @@ void main() {
   testWidgets('empty phonemes list still renders summary counts', (
     tester,
   ) async {
+    final l10n = AppLocalizationsEn();
+
     await pumpIpaMastery(
       tester,
       repository: FakePronunciationLearningRepository(
@@ -187,7 +235,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('ipaMasteryScreen')), findsOneWidget);
-    expect(find.text('Total phonemes'), findsOneWidget);
+    expect(find.text(l10n.ipaMasteryTotalPhonemes), findsOneWidget);
     expect(find.text('12'), findsOneWidget);
     expect(find.byKey(const Key('ipaMasteryRow-7')), findsNothing);
   });
@@ -195,6 +243,8 @@ void main() {
   testWidgets('renders failure state and retries loading mastery', (
     tester,
   ) async {
+    final l10n = AppLocalizationsEn();
+
     final repository = FakePronunciationLearningRepository(
       queuedResults: <Result<IpaMasterySummary>>[
         const Result<IpaMasterySummary>.failure(
@@ -211,7 +261,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('ipaMasteryFailure')), findsOneWidget);
-    expect(find.text('Could not load mastery'), findsOneWidget);
+    expect(find.text(l10n.ipaMasteryErrorTitle), findsOneWidget);
     expect(find.text('Network down'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('ipaMasteryRetryButton')));

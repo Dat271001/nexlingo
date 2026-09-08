@@ -407,6 +407,30 @@
   "ipaMasteryOverallPercent": "Overall mastery",
   "ipaMasteryUnknownStatus": "Unknown status",
   "ipaMasteryOpenDetail": "Open detail",
+  "ipaMasteryAverageScore": "Average {value}",
+  "@ipaMasteryAverageScore": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ipaMasteryMaxScore": "Max {value}",
+  "@ipaMasteryMaxScore": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ipaMasteryPracticeCount": "Practice {count}",
+  "@ipaMasteryPracticeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "pronunciationHomeBookmarksTitle": "Bookmarks",
   "pronunciationHomeBookmarksDescription": "Return to saved IPA sounds.",
   "ipaBookmarksTitle": "Bookmarks",

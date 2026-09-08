@@ -427,6 +427,30 @@
   "ipaMasteryOverallPercent": "M\u1ee9c th\u00e0nh th\u1ea1o t\u1ed5ng th\u1ec3",
   "ipaMasteryUnknownStatus": "Tr\u1ea1ng th\u00e1i kh\u00f4ng x\u00e1c \u0111\u1ecbnh",
   "ipaMasteryOpenDetail": "M\u1edf chi ti\u1ebft",
+  "ipaMasteryAverageScore": "Trung b\u00ecnh {value}",
+  "@ipaMasteryAverageScore": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ipaMasteryMaxScore": "Cao nh\u1ea5t {value}",
+  "@ipaMasteryMaxScore": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ipaMasteryPracticeCount": "L\u01b0\u1ee3t luy\u1ec7n {count}",
+  "@ipaMasteryPracticeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "pronunciationHomeBookmarksTitle": "\u0110\u00e3 l\u01b0u",
   "pronunciationHomeBookmarksDescription": "Quay l\u1ea1i c\u00e1c \u00e2m IPA \u0111\u00e3 l\u01b0u.",
   "ipaBookmarksTitle": "\u0110\u00e3 l\u01b0u",

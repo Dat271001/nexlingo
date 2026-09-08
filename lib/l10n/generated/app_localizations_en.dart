@@ -1091,6 +1091,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ipaMasteryOpenDetail => 'Open detail';
 
   @override
+  String ipaMasteryAverageScore(String value) {
+    return 'Average $value';
+  }
+
+  @override
+  String ipaMasteryMaxScore(String value) {
+    return 'Max $value';
+  }
+
+  @override
+  String ipaMasteryPracticeCount(int count) {
+    return 'Practice $count';
+  }
+
+  @override
   String get pronunciationHomeBookmarksTitle => 'Bookmarks';
 
   @override

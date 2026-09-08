@@ -275,18 +275,21 @@ final class _IpaMasteryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.extension<AppColorScheme>() ?? AppColorScheme.light();
+    final l10n = context.l10n;
     final locale = Localizations.localeOf(context);
     final name = phoneme.name?.resolve(locale.languageCode);
     final metrics = <String>[
       if (phoneme.averageScore != null)
-        'Average ${_formatNumber(phoneme.averageScore!)}',
-      if (phoneme.maxScore != null) 'Max ${_formatNumber(phoneme.maxScore!)}',
-      if (phoneme.practiceCount != null) 'Practice ${phoneme.practiceCount}',
+        l10n.ipaMasteryAverageScore(_formatNumber(phoneme.averageScore!)),
+      if (phoneme.maxScore != null)
+        l10n.ipaMasteryMaxScore(_formatNumber(phoneme.maxScore!)),
+      if (phoneme.practiceCount != null)
+        l10n.ipaMasteryPracticeCount(phoneme.practiceCount!),
     ];
 
     return Semantics(
       button: true,
-      label: '${context.l10n.ipaMasteryOpenDetail} ${phoneme.symbol}',
+      label: '${l10n.ipaMasteryOpenDetail} ${phoneme.symbol}',
       child: Material(
         color: colors.surfaceRaised,
         borderRadius: BorderRadius.circular(AppRadius.medium),

@@ -1093,6 +1093,21 @@ class AppLocalizationsVi extends AppLocalizations {
   String get ipaMasteryOpenDetail => 'Mở chi tiết';
 
   @override
+  String ipaMasteryAverageScore(String value) {
+    return 'Trung bình $value';
+  }
+
+  @override
+  String ipaMasteryMaxScore(String value) {
+    return 'Cao nhất $value';
+  }
+
+  @override
+  String ipaMasteryPracticeCount(int count) {
+    return 'Lượt luyện $count';
+  }
+
+  @override
   String get pronunciationHomeBookmarksTitle => 'Đã lưu';
 
   @override

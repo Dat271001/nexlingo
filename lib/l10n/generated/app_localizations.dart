@@ -2102,6 +2102,24 @@ abstract class AppLocalizations {
   /// **'Open detail'**
   String get ipaMasteryOpenDetail;
 
+  /// No description provided for @ipaMasteryAverageScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Average {value}'**
+  String ipaMasteryAverageScore(String value);
+
+  /// No description provided for @ipaMasteryMaxScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Max {value}'**
+  String ipaMasteryMaxScore(String value);
+
+  /// No description provided for @ipaMasteryPracticeCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice {count}'**
+  String ipaMasteryPracticeCount(int count);
+
   /// No description provided for @pronunciationHomeBookmarksTitle.
   ///
   /// In en, this message translates to:
