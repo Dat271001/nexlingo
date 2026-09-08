@@ -10,14 +10,20 @@ final class StatusBarRegion extends StatelessWidget {
     this.backgroundColor,
     this.iconBrightness,
     this.transparent = true,
+    this.navigationBarColor = Colors.transparent,
+    this.navigationBarIconBrightness = Brightness.dark,
     super.key,
   });
 
   final Widget child;
+
   final StatusBarStyle style;
   final Color? backgroundColor;
   final Brightness? iconBrightness;
   final bool transparent;
+
+  final Color navigationBarColor;
+  final Brightness navigationBarIconBrightness;
 
   @override
   Widget build(BuildContext context) {
@@ -27,6 +33,11 @@ final class StatusBarRegion extends StatelessWidget {
         backgroundColor: backgroundColor,
         iconBrightness: iconBrightness,
         transparent: transparent,
+
+        // Navigation / gesture area
+        navigationBarColor: navigationBarColor,
+        navigationBarIconBrightness:
+        navigationBarIconBrightness,
       ),
       child: child,
     );

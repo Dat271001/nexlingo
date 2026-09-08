@@ -8,7 +8,6 @@ import 'package:nexlingo/app/app_dependencies.dart';
 import 'package:nexlingo/app/router/router_refresh_notifier.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_colors.dart';
-import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/app_onboarding/presentation/app_onboarding_page.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/change_password/change_password_bloc.dart';
@@ -24,6 +23,7 @@ import 'package:nexlingo/features/home/presentation/home_page.dart';
 import 'package:nexlingo/features/learning/presentation/learning_page.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/practice/presentation/practice_page.dart';
+import 'package:nexlingo/features/premium/presentation/premium_page.dart';
 import 'package:nexlingo/features/profile/presentation/profile_page.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_attempt_detail_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_dialogue_detail_screen.dart';
@@ -61,6 +61,7 @@ abstract final class AppRoutes {
   static const String profile = '/profile';
   static const String settings = '/settings';
   static const String changePassword = '/settings/change-password';
+  static const String premium = '/premium';
 }
 
 GoRouter createAppRouter(AppDependencies dependencies) {
@@ -214,6 +215,10 @@ GoRouter createAppRouter(AppDependencies dependencies) {
             },
           ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.premium,
+        builder: (context, state) => const PremiumPage(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -564,12 +569,19 @@ final class _AppBottomNavigationItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+
     final activeColor = theme.colorScheme.primary;
     final inactiveColor = AppColors.ink500;
-    final contentColor = selected ? activeColor : inactiveColor;
+
+    final contentColor = selected
+        ? activeColor
+        : inactiveColor;
+
     final labelStyle = theme.textTheme.labelMedium?.copyWith(
       color: contentColor,
-      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+      fontWeight: selected
+          ? FontWeight.w800
+          : FontWeight.w600,
       height: 1.1,
     );
 
@@ -580,47 +592,57 @@ final class _AppBottomNavigationItem extends StatelessWidget {
         button: true,
         selected: selected,
         label: label,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(AppRadius.x3Large),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.xs,
-                vertical: AppSpacing.xs,
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 140),
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeOutCubic,
-                    child: Icon(
-                      key: ValueKey<IconData>(selected ? selectedIcon : icon),
-                      selected ? selectedIcon : icon,
-                      color: contentColor,
-                      size: 25,
+        onTap: onTap,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.xs,
+              vertical: AppSpacing.xs,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                AnimatedSwitcher(
+                  duration: const Duration(
+                    milliseconds: 140,
+                  ),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeOutCubic,
+                  child: Icon(
+                    key: ValueKey<IconData>(
+                      selected
+                          ? selectedIcon
+                          : icon,
                     ),
+                    selected
+                        ? selectedIcon
+                        : icon,
+                    color: contentColor,
+                    size: 25,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    label,
-                    style: labelStyle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
+                ),
+
+                const SizedBox(height: 4),
+
+                Text(
+                  label,
+                  style: labelStyle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                ),
+              ],
             ),
           ),
         ),
       ),
     );
 
-    return Expanded(child: item);
+    return Expanded(
+      child: item,
+    );
   }
 }
 
