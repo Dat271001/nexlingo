@@ -30,6 +30,7 @@ import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_detail_
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_history_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_library_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_practice_screen.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/minimal_pairs_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_home_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_rule_detail_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_rules_screen.dart';
@@ -239,7 +240,9 @@ GoRouter createAppRouter(AppDependencies dependencies) {
           ),
           GoRoute(
             path: 'minimal-pairs',
-            builder: (context, state) => const _PronunciationPlaceholderPage(),
+            builder: (context, state) => MinimalPairsScreen(
+              audioPlaybackRepository: dependencies.audioPlaybackRepository,
+            ),
           ),
           GoRoute(
             path: 'mastery',

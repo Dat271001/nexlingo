@@ -1029,6 +1029,29 @@ class AppLocalizationsVi extends AppLocalizations {
       'So sánh các âm trong những từ tương tự.';
 
   @override
+  String get minimalPairsTitle => 'Cặp tối thiểu';
+
+  @override
+  String get minimalPairsSubtitle =>
+      'So sánh các từ tương tự qua những âm IPA khác nhau.';
+
+  @override
+  String get minimalPairsEmptyTitle => 'Chưa có cặp tối thiểu';
+
+  @override
+  String get minimalPairsEmptyMessage =>
+      'Các cặp tối thiểu từ dịch vụ phát âm sẽ xuất hiện tại đây.';
+
+  @override
+  String get minimalPairsErrorTitle => 'Không thể tải cặp tối thiểu';
+
+  @override
+  String get minimalPairsListenFirst => 'Nghe từ 1';
+
+  @override
+  String get minimalPairsListenSecond => 'Nghe từ 2';
+
+  @override
   String get pronunciationHomeMasteryTitle => 'Mức thành thạo';
 
   @override

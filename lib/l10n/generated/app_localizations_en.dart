@@ -1028,6 +1028,29 @@ class AppLocalizationsEn extends AppLocalizations {
       'Compare sounds in similar words.';
 
   @override
+  String get minimalPairsTitle => 'Minimal Pairs';
+
+  @override
+  String get minimalPairsSubtitle =>
+      'Compare similar words by their contrasting IPA sounds.';
+
+  @override
+  String get minimalPairsEmptyTitle => 'No minimal pairs yet';
+
+  @override
+  String get minimalPairsEmptyMessage =>
+      'Minimal pair comparisons from the pronunciation service will appear here.';
+
+  @override
+  String get minimalPairsErrorTitle => 'Could not load minimal pairs';
+
+  @override
+  String get minimalPairsListenFirst => 'First word';
+
+  @override
+  String get minimalPairsListenSecond => 'Second word';
+
+  @override
   String get pronunciationHomeMasteryTitle => 'Mastery';
 
   @override

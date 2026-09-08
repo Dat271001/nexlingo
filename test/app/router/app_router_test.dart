@@ -47,6 +47,7 @@ import 'package:nexlingo/features/pronunciation/domain/entities/difficulty_level
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_bookmark.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_enums.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_example_word.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_minimal_pair.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_phoneme.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_practice_history_item.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/playback_state.dart';
@@ -1105,6 +1106,43 @@ void main() {
     expect(find.text('Coming soon'), findsNothing);
   });
 
+  testWidgets('/practice/pronunciation/minimal-pairs renders Minimal Pairs', (
+    tester,
+  ) async {
+    final repository = await _registerIpaLibraryRouteFake(
+      _FakeIpaLibraryPronunciationLearningRepository(
+        minimalPairs: <IpaMinimalPair>[_routerMinimalPair(id: 80)],
+      ),
+    );
+    addTearDown(_unregisterIpaLibraryRouteFake);
+    final dependencies = await _createDependencies();
+    addTearDown(() => _closeDependencies(dependencies));
+    dependencies.sessionBloc.add(
+      const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+    );
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      BlocProvider<SessionBloc>.value(
+        value: dependencies.sessionBloc,
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    router.go(AppRoutes.pronunciationMinimalPairs);
+    await tester.pumpAndSettle();
+
+    expect(repository.minimalPairsCalls, 1);
+    expect(find.byKey(const Key('minimalPairsScreen')), findsOneWidget);
+    expect(find.text('Seal versus zeal'), findsOneWidget);
+    expect(find.text('Coming soon'), findsNothing);
+  });
+
   testWidgets('/practice/pronunciation/rules/:ruleId renders rule detail', (
     tester,
   ) async {
@@ -1668,18 +1706,21 @@ final class _FakeIpaLibraryPronunciationLearningRepository extends Fake
   _FakeIpaLibraryPronunciationLearningRepository({
     IpaPhonemeDetail? detail,
     this.rules = const <PronunciationRule>[],
+    this.minimalPairs = const <IpaMinimalPair>[],
     PronunciationRuleDetail? ruleDetail,
   }) : detail = detail ?? _routerIpaDetail(),
        ruleDetail = ruleDetail ?? _routerRuleDetail();
 
   final IpaPhonemeDetail detail;
   final List<PronunciationRule> rules;
+  final List<IpaMinimalPair> minimalPairs;
   final PronunciationRuleDetail ruleDetail;
   final List<int> detailCalls = <int>[];
   final List<int> historyCalls = <int>[];
   final List<PronunciationRuleCategoryValue?> rulesCalls =
       <PronunciationRuleCategoryValue?>[];
   final List<int> ruleDetailCalls = <int>[];
+  int minimalPairsCalls = 0;
   int bookmarksCalls = 0;
 
   @override
@@ -1729,6 +1770,12 @@ final class _FakeIpaLibraryPronunciationLearningRepository extends Fake
   }
 
   @override
+  Future<Result<List<IpaMinimalPair>>> getMinimalPairs() async {
+    minimalPairsCalls += 1;
+    return Result<List<IpaMinimalPair>>.success(minimalPairs);
+  }
+
+  @override
   Future<Result<PronunciationRuleDetail>> getRuleDetail(int id) async {
     ruleDetailCalls.add(id);
     return Result<PronunciationRuleDetail>.success(ruleDetail);
@@ -1767,6 +1814,24 @@ PronunciationRuleDetail _routerRuleDetail({int id = 70}) {
     title: const BackendLocalizedText(en: 'Word stress'),
     summary: const BackendLocalizedText(en: 'Backend rule summary'),
     contentMarkdown: 'Backend rule markdown',
+  );
+}
+
+IpaMinimalPair _routerMinimalPair({int id = 80}) {
+  return IpaMinimalPair(
+    id: id,
+    title: 'Seal versus zeal',
+    description: 'Backend supplied contrast.',
+    phoneme1Id: 201,
+    phoneme1Symbol: '/s/',
+    word1: 'seal',
+    ipa1: '/si:l/',
+    audio1Url: 'https://audio.example.test/seal.mp3',
+    phoneme2Id: 202,
+    phoneme2Symbol: '/z/',
+    word2: 'zeal',
+    ipa2: '/zi:l/',
+    audio2Url: 'https://audio.example.test/zeal.mp3',
   );
 }
 

@@ -1982,6 +1982,48 @@ abstract class AppLocalizations {
   /// **'Compare sounds in similar words.'**
   String get pronunciationHomeMinimalPairsDescription;
 
+  /// No description provided for @minimalPairsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimal Pairs'**
+  String get minimalPairsTitle;
+
+  /// No description provided for @minimalPairsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare similar words by their contrasting IPA sounds.'**
+  String get minimalPairsSubtitle;
+
+  /// No description provided for @minimalPairsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No minimal pairs yet'**
+  String get minimalPairsEmptyTitle;
+
+  /// No description provided for @minimalPairsEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimal pair comparisons from the pronunciation service will appear here.'**
+  String get minimalPairsEmptyMessage;
+
+  /// No description provided for @minimalPairsErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load minimal pairs'**
+  String get minimalPairsErrorTitle;
+
+  /// No description provided for @minimalPairsListenFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'First word'**
+  String get minimalPairsListenFirst;
+
+  /// No description provided for @minimalPairsListenSecond.
+  ///
+  /// In en, this message translates to:
+  /// **'Second word'**
+  String get minimalPairsListenSecond;
+
   /// No description provided for @pronunciationHomeMasteryTitle.
   ///
   /// In en, this message translates to:
