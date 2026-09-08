@@ -1058,6 +1058,39 @@ class AppLocalizationsEn extends AppLocalizations {
       'Review your backend-reported pronunciation status.';
 
   @override
+  String get ipaMasteryTitle => 'Mastery';
+
+  @override
+  String get ipaMasterySubtitle => 'Backend-reported IPA mastery status.';
+
+  @override
+  String get ipaMasteryErrorTitle => 'Could not load mastery';
+
+  @override
+  String get ipaMasteryTotalPhonemes => 'Total phonemes';
+
+  @override
+  String get ipaMasteryMastered => 'Mastered';
+
+  @override
+  String get ipaMasteryLearning => 'Learning';
+
+  @override
+  String get ipaMasteryNeedsPractice => 'Needs practice';
+
+  @override
+  String get ipaMasteryUnlearned => 'Unlearned';
+
+  @override
+  String get ipaMasteryOverallPercent => 'Overall mastery';
+
+  @override
+  String get ipaMasteryUnknownStatus => 'Unknown status';
+
+  @override
+  String get ipaMasteryOpenDetail => 'Open detail';
+
+  @override
   String get pronunciationHomeBookmarksTitle => 'Bookmarks';
 
   @override

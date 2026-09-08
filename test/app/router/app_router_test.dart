@@ -47,6 +47,7 @@ import 'package:nexlingo/features/pronunciation/domain/entities/difficulty_level
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_bookmark.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_enums.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_example_word.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_mastery.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_minimal_pair.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_phoneme.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_practice_history_item.dart';
@@ -1143,6 +1144,41 @@ void main() {
     expect(find.text('Coming soon'), findsNothing);
   });
 
+  testWidgets('/practice/pronunciation/mastery renders IPA Mastery', (
+    tester,
+  ) async {
+    final repository = await _registerIpaLibraryRouteFake(
+      _FakeIpaLibraryPronunciationLearningRepository(mastery: _routerMastery()),
+    );
+    addTearDown(_unregisterIpaLibraryRouteFake);
+    final dependencies = await _createDependencies();
+    addTearDown(() => _closeDependencies(dependencies));
+    dependencies.sessionBloc.add(
+      const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+    );
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      BlocProvider<SessionBloc>.value(
+        value: dependencies.sessionBloc,
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    router.go(AppRoutes.pronunciationMastery);
+    await tester.pumpAndSettle();
+
+    expect(repository.masteryCalls, 1);
+    expect(find.byKey(const Key('ipaMasteryScreen')), findsOneWidget);
+    expect(find.text('Mastery'), findsWidgets);
+    expect(find.text('Coming soon'), findsNothing);
+  });
+
   testWidgets('/practice/pronunciation/rules/:ruleId renders rule detail', (
     tester,
   ) async {
@@ -1707,13 +1743,16 @@ final class _FakeIpaLibraryPronunciationLearningRepository extends Fake
     IpaPhonemeDetail? detail,
     this.rules = const <PronunciationRule>[],
     this.minimalPairs = const <IpaMinimalPair>[],
+    IpaMasterySummary? mastery,
     PronunciationRuleDetail? ruleDetail,
   }) : detail = detail ?? _routerIpaDetail(),
+       mastery = mastery ?? _routerMastery(),
        ruleDetail = ruleDetail ?? _routerRuleDetail();
 
   final IpaPhonemeDetail detail;
   final List<PronunciationRule> rules;
   final List<IpaMinimalPair> minimalPairs;
+  final IpaMasterySummary mastery;
   final PronunciationRuleDetail ruleDetail;
   final List<int> detailCalls = <int>[];
   final List<int> historyCalls = <int>[];
@@ -1722,6 +1761,7 @@ final class _FakeIpaLibraryPronunciationLearningRepository extends Fake
   final List<int> ruleDetailCalls = <int>[];
   int minimalPairsCalls = 0;
   int bookmarksCalls = 0;
+  int masteryCalls = 0;
 
   @override
   Future<Result<List<IpaPhoneme>>> getPhonemes({
@@ -1773,6 +1813,12 @@ final class _FakeIpaLibraryPronunciationLearningRepository extends Fake
   Future<Result<List<IpaMinimalPair>>> getMinimalPairs() async {
     minimalPairsCalls += 1;
     return Result<List<IpaMinimalPair>>.success(minimalPairs);
+  }
+
+  @override
+  Future<Result<IpaMasterySummary>> getMastery() async {
+    masteryCalls += 1;
+    return Result<IpaMasterySummary>.success(mastery);
   }
 
   @override
@@ -1832,6 +1878,24 @@ IpaMinimalPair _routerMinimalPair({int id = 80}) {
     word2: 'zeal',
     ipa2: '/zi:l/',
     audio2Url: 'https://audio.example.test/zeal.mp3',
+  );
+}
+
+IpaMasterySummary _routerMastery() {
+  return IpaMasterySummary(
+    totalPhonemes: 1,
+    masteredCount: 0,
+    learningCount: 1,
+    needsPracticeCount: 0,
+    unlearnedCount: 0,
+    overallMasteryPercent: 25,
+    phonemes: <IpaPhonemeMastery>[
+      IpaPhonemeMastery(
+        id: 101,
+        symbol: '/i:/',
+        status: IpaMasteryStatusValue.fromRaw('LEARNING'),
+      ),
+    ],
   );
 }
 

@@ -1059,6 +1059,40 @@ class AppLocalizationsVi extends AppLocalizations {
       'Xem trạng thái phát âm do máy chủ cung cấp.';
 
   @override
+  String get ipaMasteryTitle => 'Mức thành thạo';
+
+  @override
+  String get ipaMasterySubtitle =>
+      'Trạng thái thành thạo IPA do máy chủ cung cấp.';
+
+  @override
+  String get ipaMasteryErrorTitle => 'Không thể tải mức thành thạo';
+
+  @override
+  String get ipaMasteryTotalPhonemes => 'Tổng âm vị';
+
+  @override
+  String get ipaMasteryMastered => 'Đã thành thạo';
+
+  @override
+  String get ipaMasteryLearning => 'Đang học';
+
+  @override
+  String get ipaMasteryNeedsPractice => 'Cần luyện tập';
+
+  @override
+  String get ipaMasteryUnlearned => 'Chưa học';
+
+  @override
+  String get ipaMasteryOverallPercent => 'Mức thành thạo tổng thể';
+
+  @override
+  String get ipaMasteryUnknownStatus => 'Trạng thái không xác định';
+
+  @override
+  String get ipaMasteryOpenDetail => 'Mở chi tiết';
+
+  @override
   String get pronunciationHomeBookmarksTitle => 'Đã lưu';
 
   @override

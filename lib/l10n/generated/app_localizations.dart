@@ -2036,6 +2036,72 @@ abstract class AppLocalizations {
   /// **'Review your backend-reported pronunciation status.'**
   String get pronunciationHomeMasteryDescription;
 
+  /// No description provided for @ipaMasteryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mastery'**
+  String get ipaMasteryTitle;
+
+  /// No description provided for @ipaMasterySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backend-reported IPA mastery status.'**
+  String get ipaMasterySubtitle;
+
+  /// No description provided for @ipaMasteryErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load mastery'**
+  String get ipaMasteryErrorTitle;
+
+  /// No description provided for @ipaMasteryTotalPhonemes.
+  ///
+  /// In en, this message translates to:
+  /// **'Total phonemes'**
+  String get ipaMasteryTotalPhonemes;
+
+  /// No description provided for @ipaMasteryMastered.
+  ///
+  /// In en, this message translates to:
+  /// **'Mastered'**
+  String get ipaMasteryMastered;
+
+  /// No description provided for @ipaMasteryLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning'**
+  String get ipaMasteryLearning;
+
+  /// No description provided for @ipaMasteryNeedsPractice.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs practice'**
+  String get ipaMasteryNeedsPractice;
+
+  /// No description provided for @ipaMasteryUnlearned.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlearned'**
+  String get ipaMasteryUnlearned;
+
+  /// No description provided for @ipaMasteryOverallPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall mastery'**
+  String get ipaMasteryOverallPercent;
+
+  /// No description provided for @ipaMasteryUnknownStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown status'**
+  String get ipaMasteryUnknownStatus;
+
+  /// No description provided for @ipaMasteryOpenDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Open detail'**
+  String get ipaMasteryOpenDetail;
+
   /// No description provided for @pronunciationHomeBookmarksTitle.
   ///
   /// In en, this message translates to:

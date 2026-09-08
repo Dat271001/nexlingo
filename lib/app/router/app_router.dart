@@ -29,6 +29,7 @@ import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_bookmar
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_detail_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_history_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_library_screen.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_mastery_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_practice_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/minimal_pairs_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_home_screen.dart';
@@ -246,7 +247,7 @@ GoRouter createAppRouter(AppDependencies dependencies) {
           ),
           GoRoute(
             path: 'mastery',
-            builder: (context, state) => const _PronunciationPlaceholderPage(),
+            builder: (context, state) => const IpaMasteryScreen(),
           ),
           GoRoute(
             path: 'bookmarks',
@@ -324,23 +325,6 @@ int? _parsePositiveInt(String? value) {
     return null;
   }
   return int.tryParse(value);
-}
-
-final class _PronunciationPlaceholderPage extends StatelessWidget {
-  const _PronunciationPlaceholderPage();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: AppEmptyState(
-          icon: Icons.construction_rounded,
-          title: context.l10n.pronunciationTitle,
-          message: context.l10n.comingSoon,
-        ),
-      ),
-    );
-  }
 }
 
 const Duration _authFormTransitionDuration = Duration(milliseconds: 320);
