@@ -439,7 +439,7 @@ void _playMinimalPairSide(
 }
 
 int _gridColumnCount(double width) {
-  if (width >= 760) {
+  if (width >= 900) {
     return 2;
   }
   return 1;

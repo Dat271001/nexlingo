@@ -5,6 +5,7 @@ import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/backend_localized_text.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_bookmark.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_enums.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_example_word.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_phoneme.dart';
@@ -137,6 +138,11 @@ final class FakePronunciationLearningRepository extends Fake
       return _queuedHistoryResults.removeAt(0);
     }
     return Result<List<IpaPracticeHistoryItem>>.success(history);
+  }
+
+  @override
+  Future<Result<List<IpaBookmark>>> getBookmarks() async {
+    return const Result<List<IpaBookmark>>.success(<IpaBookmark>[]);
   }
 
   @override
