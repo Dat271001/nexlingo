@@ -358,7 +358,6 @@ final class _OnboardingPager extends StatelessWidget {
     required this.onBackPressed,
     required this.onSkipPressed,
     required this.onNextPressed,
-    super.key,
   });
 
   final PageController controller;
