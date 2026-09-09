@@ -64,18 +64,6 @@ abstract final class AppRoutes {
   static const String pronunciationMastery = '/practice/pronunciation/mastery';
   static const String pronunciationBookmarks =
       '/practice/pronunciation/bookmarks';
-  // Retained only while legacy runtime screens remain until Task 15. None of
-  // these paths are registered in the production router.
-  static const String pronunciationDialogues =
-      '/practice/pronunciation/dialogues';
-  static String pronunciationDialogueDetail(String dialogueId) =>
-      '/practice/pronunciation/dialogues/$dialogueId';
-  static String pronunciationDialogueTurnPractice(
-    String dialogueId,
-    String turnId,
-  ) => '/practice/pronunciation/dialogues/$dialogueId/turns/$turnId/practice';
-  static String pronunciationPractice(String exerciseId) =>
-      '/practice/pronunciation/$exerciseId';
   static const String profile = '/profile';
   static const String settings = '/settings';
   static const String changePassword = '/settings/change-password';
@@ -252,6 +240,30 @@ GoRouter createAppRouter(AppDependencies dependencies) {
           GoRoute(
             path: 'bookmarks',
             builder: (context, state) => const IpaBookmarksScreen(),
+          ),
+          GoRoute(
+            path: 'dialogues',
+            builder: (context, state) =>
+                const _UnsupportedPronunciationRoutePage(),
+            routes: <RouteBase>[
+              GoRoute(
+                path: ':dialogueId',
+                builder: (context, state) =>
+                    const _UnsupportedPronunciationRoutePage(),
+                routes: <RouteBase>[
+                  GoRoute(
+                    path: 'turns/:turnId/practice',
+                    builder: (context, state) =>
+                        const _UnsupportedPronunciationRoutePage(),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'history',
+            builder: (context, state) =>
+                const _UnsupportedPronunciationRoutePage(),
           ),
         ],
       ),
@@ -668,6 +680,29 @@ final class _AppBottomNavigationItem extends StatelessWidget {
     );
 
     return Expanded(child: item);
+  }
+}
+
+final class _UnsupportedPronunciationRoutePage extends StatelessWidget {
+  const _UnsupportedPronunciationRoutePage();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.pronunciationTitle)),
+      body: AppEmptyState(
+        key: const Key('pronunciationUnsupportedRouteState'),
+        icon: Icons.mic_off_outlined,
+        title: l10n.notFoundTitle,
+        message: l10n.notFoundMessage,
+        action: FilledButton.icon(
+          onPressed: () => context.go(AppRoutes.pronunciationList),
+          icon: const Icon(Icons.mic_outlined),
+          label: Text(l10n.practicePronunciationLearningAction),
+        ),
+      ),
+    );
   }
 }
 

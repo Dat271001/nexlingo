@@ -1,9 +1,11 @@
 import 'dart:io';
 
+import 'package:injectable/injectable.dart';
 import 'package:nexlingo/core/error/exception_mapper.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_audio_source.dart';
 
+@lazySingleton
 final class PronunciationTtsTempFileStore {
   const PronunciationTtsTempFileStore();
 

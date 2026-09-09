@@ -14,8 +14,6 @@ import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/auth/token_pair.dart';
 import 'package:nexlingo/core/constants/storage_keys.dart';
-import 'package:nexlingo/core/error/app_error_code.dart';
-import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/core/localization/locale_cubit.dart';
 import 'package:nexlingo/core/localization/locale_storage.dart';
@@ -43,7 +41,6 @@ import 'package:nexlingo/features/home/presentation/home_page.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/backend_localized_text.dart';
-import 'package:nexlingo/features/pronunciation/domain/entities/difficulty_level.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_bookmark.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_enums.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_example_word.dart';
@@ -52,20 +49,11 @@ import 'package:nexlingo/features/pronunciation/domain/entities/ipa_minimal_pair
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_phoneme.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_practice_history_item.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/playback_state.dart';
-import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_detail.dart';
-import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_attempt_summary.dart';
-import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_dialogue.dart';
-import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_exercise.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_rule.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
-import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_attempt_repository.dart';
-import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_dialogue_repository.dart';
-import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_exercise_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart';
-import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_dialogue_list_bloc.dart';
-import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_history_bloc.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -942,8 +930,6 @@ void main() {
   testWidgets('/practice/pronunciation renders new Pronunciation Home', (
     tester,
   ) async {
-    await _registerPronunciationRouteFakes();
-    addTearDown(_unregisterPronunciationRouteFakes);
     final dependencies = await _createDependencies();
     addTearDown(() => _closeDependencies(dependencies));
     dependencies.sessionBloc.add(
@@ -1384,7 +1370,7 @@ void main() {
     expect(find.byKey(const Key('ipaHistoryInvalidRoute')), findsOneWidget);
   });
 
-  testWidgets('old global pronunciation history route is not registered', (
+  testWidgets('old global pronunciation history route is unsupported', (
     tester,
   ) async {
     final dependencies = await _createDependencies();
@@ -1409,9 +1395,68 @@ void main() {
     router.go('/practice/pronunciation/history');
     await tester.pumpAndSettle();
 
-    expect(find.byType(NotFoundPage), findsOneWidget);
+    expect(
+      find.byKey(const Key('pronunciationUnsupportedRouteState')),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('ipaHistoryLoaded')), findsNothing);
   });
+
+  testWidgets(
+    'legacy dialogue route does not instantiate old dialogue screen',
+    (tester) async {
+      final dependencies = await _createDependencies();
+      addTearDown(() => _closeDependencies(dependencies));
+      dependencies.sessionBloc.add(
+        const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+      );
+      final router = createAppRouter(dependencies);
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        _RouterTestApp(dependencies: dependencies, router: router),
+      );
+      router.go('/practice/pronunciation/dialogues');
+      await tester.pumpAndSettle();
+
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        '/practice/pronunciation/dialogues',
+      );
+      expect(
+        find.byKey(const Key('pronunciationUnsupportedRouteState')),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'legacy global history route does not instantiate old global history',
+    (tester) async {
+      final dependencies = await _createDependencies();
+      addTearDown(() => _closeDependencies(dependencies));
+      dependencies.sessionBloc.add(
+        const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+      );
+      final router = createAppRouter(dependencies);
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        _RouterTestApp(dependencies: dependencies, router: router),
+      );
+      router.go('/practice/pronunciation/history');
+      await tester.pumpAndSettle();
+
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        '/practice/pronunciation/history',
+      );
+      expect(
+        find.byKey(const Key('pronunciationUnsupportedRouteState')),
+        findsOneWidget,
+      );
+    },
+  );
 }
 
 double _semanticsSortOrderFor(WidgetTester tester, Key key) {
@@ -1682,43 +1727,6 @@ final class _RouterAuthenticationRemoteDataSource
   }
 }
 
-Future<void> _registerPronunciationRouteFakes() async {
-  if (getIt.isRegistered<PronunciationExerciseRepository>()) {
-    await getIt.unregister<PronunciationExerciseRepository>();
-  }
-  if (getIt.isRegistered<PronunciationDialogueListBloc>()) {
-    await getIt.unregister<PronunciationDialogueListBloc>();
-  }
-  if (getIt.isRegistered<PronunciationHistoryBloc>()) {
-    await getIt.unregister<PronunciationHistoryBloc>();
-  }
-  getIt.registerLazySingleton<PronunciationExerciseRepository>(
-    _FakePronunciationExerciseRepository.new,
-  );
-  getIt.registerFactory<PronunciationDialogueListBloc>(
-    () => PronunciationDialogueListBloc(
-      repository: const _FakePronunciationDialogueRepository(),
-    ),
-  );
-  getIt.registerFactory<PronunciationHistoryBloc>(
-    () => PronunciationHistoryBloc(
-      repository: const _FakePronunciationAttemptRepository(),
-    ),
-  );
-}
-
-Future<void> _unregisterPronunciationRouteFakes() async {
-  if (getIt.isRegistered<PronunciationExerciseRepository>()) {
-    await getIt.unregister<PronunciationExerciseRepository>();
-  }
-  if (getIt.isRegistered<PronunciationDialogueListBloc>()) {
-    await getIt.unregister<PronunciationDialogueListBloc>();
-  }
-  if (getIt.isRegistered<PronunciationHistoryBloc>()) {
-    await getIt.unregister<PronunciationHistoryBloc>();
-  }
-}
-
 Future<_FakeIpaLibraryPronunciationLearningRepository>
 _registerIpaLibraryRouteFake([
   _FakeIpaLibraryPronunciationLearningRepository? repository,
@@ -1897,117 +1905,4 @@ IpaMasterySummary _routerMastery() {
       ),
     ],
   );
-}
-
-final class _FakePronunciationAttemptRepository
-    implements PronunciationAttemptRepository {
-  const _FakePronunciationAttemptRepository();
-
-  @override
-  Future<Result<PronunciationAttemptDetail>> getAttempt(String attemptId) {
-    return Future<Result<PronunciationAttemptDetail>>.value(
-      const Result<PronunciationAttemptDetail>.failure(
-        AppFailure(code: AppErrorCode.unknown, message: 'Attempt not found.'),
-      ),
-    );
-  }
-
-  @override
-  Future<Result<PronunciationAttemptPage>> listAttempts(
-    PronunciationAttemptQuery query,
-  ) async {
-    return const Result<PronunciationAttemptPage>.success(
-      PronunciationAttemptPage(
-        items: <PronunciationAttemptSummary>[],
-        page: 1,
-        pageSize: 20,
-        totalItems: 0,
-        totalPages: 0,
-      ),
-    );
-  }
-}
-
-final class _FakePronunciationExerciseRepository
-    implements PronunciationExerciseRepository {
-  @override
-  Future<Result<List<PronunciationExercise>>> getExercises() async {
-    return const Result<List<PronunciationExercise>>.success(
-      <PronunciationExercise>[
-        PronunciationExercise(
-          id: 'hello',
-          targetText: 'Hello, how are you today?',
-          translation: 'Xin chào, hôm nay bạn thế nào?',
-          difficulty: DifficultyLevel.beginner,
-        ),
-      ],
-    );
-  }
-
-  @override
-  Future<Result<PronunciationExercise>> getExerciseById(String id) async {
-    return const Result<PronunciationExercise>.success(
-      PronunciationExercise(
-        id: 'hello',
-        targetText: 'Hello, how are you today?',
-        translation: 'Xin chào, hôm nay bạn thế nào?',
-        difficulty: DifficultyLevel.beginner,
-      ),
-    );
-  }
-}
-
-final class _FakePronunciationDialogueRepository
-    implements PronunciationDialogueRepository {
-  const _FakePronunciationDialogueRepository();
-
-  @override
-  Future<Result<PronunciationDialoguePage>> getDialogues(
-    DialogueQuery query,
-  ) async {
-    return const Result<PronunciationDialoguePage>.success(
-      PronunciationDialoguePage(
-        items: <PronunciationDialogue>[
-          PronunciationDialogue(
-            id: 'dialogue-1',
-            slug: 'hotel-check-in',
-            title: 'Hotel check-in',
-            description: 'Practice checking in at a hotel.',
-            topic: 'TRAVEL',
-            difficulty: 'BEGINNER',
-            estimatedMinutes: 5,
-            turnCount: 2,
-            completedTurnCount: 0,
-            progressPercent: 0,
-            isCompleted: false,
-          ),
-        ],
-        page: 1,
-        pageSize: 20,
-        total: 1,
-      ),
-    );
-  }
-
-  @override
-  Future<Result<PronunciationDialogueDetail>> getDialogueDetail(
-    String dialogueId,
-  ) async {
-    return const Result<PronunciationDialogueDetail>.success(
-      PronunciationDialogueDetail(
-        id: 'dialogue-1',
-        slug: 'hotel-check-in',
-        title: 'Hotel check-in',
-        description: 'Practice checking in at a hotel.',
-        topic: 'TRAVEL',
-        difficulty: 'BEGINNER',
-        estimatedMinutes: 5,
-        completedTurnCount: 0,
-        totalTurnCount: 0,
-        progressPercent: 0,
-        isCompleted: false,
-        turns: <PronunciationDialogueTurn>[],
-      ),
-    );
-  }
 }
