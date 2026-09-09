@@ -62,9 +62,11 @@ Inspect before auth-related UI changes: `AuthBackground`, `AuthCard`, `AuthHeade
 
 Inspect before pronunciation-related UI changes:
 
-- result/detail/history cards;
-- recording controls;
-- feedback chips and word/phoneme feedback widgets;
-- upload progress and recoverable error panels.
+- IPA phoneme/list cards;
+- recording/practice controls, including upload progress and recoverable recording/submission panels;
+- IPA result/history cards and score chips;
+- audio action controls for reference media and TTS fallback;
+- bookmark action controls;
+- feedback chips and word/phoneme feedback widgets.
 
 These are feature-local references unless a future approved plan extracts shared patterns.

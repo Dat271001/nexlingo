@@ -17,9 +17,9 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
 - Auth/session: local App Onboarding, login/register, token-backed session restoration, logout, protected routes, and authenticated change password.
 - Backend account setup: status-gated Placement Test, backend-scored result, Goal Survey, supported daily XP goal setting, and onboarding completion.
 - Main navigation: Home, Learning, Practice, Profile, Settings shell destinations.
-- Pronunciation exercises: exercise list, difficulty filtering, recording, assessment submission, result display.
-- Dialogue pronunciation practice: dialogue list/detail, scenario framing, learner turns, recording, quick feedback, completion.
-- Pronunciation history/detail: assessment list and attempt detail.
+- Pronunciation Learning: IPA-backed Pronunciation Home, IPA Library, IPA Detail, Listen/TTS fallback, Practice recording, server-scored Result, per-phoneme History, Rules, Minimal Pairs, Mastery, and Bookmarks.
+- Dialogue Pronunciation Practice is temporarily unavailable in the migrated Pronunciation Learning module because the current IPA OpenAPI exposes no verified dialogue contract.
+- Old global pronunciation history is no longer a production capability; pronunciation history is scoped to the selected IPA phoneme.
 - Settings: theme mode and language selection.
 
 ## Product Principles
@@ -39,10 +39,11 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
 
 ## Terminology
 
-- Exercise: a single pronunciation target sentence.
-- Attempt: a submitted recording and its assessment result.
-- Dialogue: a multi-turn speaking practice scenario.
-- Turn: one partner or learner line in a dialogue.
+- IPA Phoneme: a pronunciation sound target shown in IPA Library and IPA Detail.
+- Example Word: an IPA-backed word target associated with a phoneme.
+- Attempt: a submitted IPA Practice recording and its server-scored assessment result.
+- Per-phoneme History: IPA Practice attempts scoped to one IPA phoneme.
+- Dialogue Pronunciation Practice: a previously documented multi-turn speaking practice concept that is temporarily unavailable in the migrated Pronunciation Learning module because the current IPA OpenAPI exposes no verified dialogue contract.
 - Assessment: backend-generated pronunciation evaluation for an attempt.
 - Session: authenticated app state and route access state.
 - App Onboarding: local installation-level introduction controlled by `hasSeenAppIntro`.
@@ -81,6 +82,7 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
 - Offline cache or persistence semantics.
 - Additional roles or permissions.
 - New AI behavior beyond current pronunciation assessment flows.
+- Verified dialogue contract for migrated IPA Pronunciation Learning.
 - Production authentication policy beyond the verified backend auth behavior remains unresolved.
 
 ## Follow-Up Backlog
@@ -102,12 +104,12 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
 
 ### Architecture/Maintainability
 
-- `PronunciationDialogueDetailScreen` is large and may need focused decomposition.
 - Mature feature-local pronunciation widgets may be documented as families before extraction.
 
 ### Product Ambiguity
 
 - Do not add offline persistence, learning progression, XP/streak rules, subscriptions, analytics, password recovery, social login, OTP/email verification, or new auth behavior without approved requirements.
+- Keep Dialogue Pronunciation Practice blocked until a verified migrated IPA dialogue contract exists.
 - Treat demo authentication code as test/development fixture behavior, not production runtime or permanent product policy.
 
 ### Testing/Visual Verification
