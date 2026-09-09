@@ -125,77 +125,76 @@ void main() {
     expect(find.byKey(const Key('minimalPairsRetryButton')), findsOneWidget);
   });
 
-  testWidgets(
-    'rendered minimal pair states stay stable across viewports',
-    (tester) async {
-      final errors = await captureFlutterErrors(tester, () async {
-        await _pumpMinimalPairs(
-          tester,
-          repository: _FakePronunciationLearningRepository(
-            result: const Result<List<IpaMinimalPair>>.success(
-              <IpaMinimalPair>[],
+  testWidgets('rendered minimal pair states stay stable across viewports', (
+    tester,
+  ) async {
+    final errors = await captureFlutterErrors(tester, () async {
+      await _pumpMinimalPairs(
+        tester,
+        repository: _FakePronunciationLearningRepository(
+          result: const Result<List<IpaMinimalPair>>.success(
+            <IpaMinimalPair>[],
+          ),
+        ),
+        size: const Size(320, 568),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('minimalPairsEmpty')), findsOneWidget);
+
+      await resetPronunciationLearningWidgetTree(tester);
+      await _pumpMinimalPairs(
+        tester,
+        repository: _FakePronunciationLearningRepository(
+          result: const Result<List<IpaMinimalPair>>.failure(
+            AppFailure(
+              code: AppErrorCode.networkUnavailable,
+              message: 'Backend unavailable',
             ),
           ),
-          size: const Size(320, 568),
-        );
-        await tester.pumpAndSettle();
-        expect(find.byKey(const Key('minimalPairsEmpty')), findsOneWidget);
+        ),
+        textScaler: const TextScaler.linear(1.6),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('minimalPairsFailure')), findsOneWidget);
+      expect(find.byKey(const Key('minimalPairsRetryButton')), findsOneWidget);
 
+      for (final configuration in <(Size, TextScaler)>[
+        (const Size(320, 568), TextScaler.noScaling),
+        (const Size(390, 844), TextScaler.noScaling),
+        (const Size(390, 844), const TextScaler.linear(1.6)),
+        (const Size(1024, 768), TextScaler.noScaling),
+      ]) {
         await resetPronunciationLearningWidgetTree(tester);
         await _pumpMinimalPairs(
           tester,
           repository: _FakePronunciationLearningRepository(
-            result: const Result<List<IpaMinimalPair>>.failure(
-              AppFailure(
-                code: AppErrorCode.networkUnavailable,
-                message: 'Backend unavailable',
+            result: Result<List<IpaMinimalPair>>.success(<IpaMinimalPair>[
+              minimalPair(
+                audio1Url: null,
+                audio2Url: 'https://audio.example.test/ship.mp3',
               ),
-            ),
+            ]),
           ),
-          textScaler: const TextScaler.linear(1.6),
+          size: configuration.$1,
+          textScaler: configuration.$2,
         );
         await tester.pumpAndSettle();
-        expect(find.byKey(const Key('minimalPairsFailure')), findsOneWidget);
-        expect(find.byKey(const Key('minimalPairsRetryButton')), findsOneWidget);
 
-        for (final configuration in <(Size, TextScaler)>[
-          (const Size(320, 568), TextScaler.noScaling),
-          (const Size(390, 844), TextScaler.noScaling),
-          (const Size(390, 844), const TextScaler.linear(1.6)),
-          (const Size(1024, 768), TextScaler.noScaling),
-        ]) {
-          await resetPronunciationLearningWidgetTree(tester);
-          await _pumpMinimalPairs(
-            tester,
-            repository: _FakePronunciationLearningRepository(
-              result: Result<List<IpaMinimalPair>>.success(<IpaMinimalPair>[
-                minimalPair(
-                  audio1Url: null,
-                  audio2Url: 'https://audio.example.test/ship.mp3',
-                ),
-              ]),
-            ),
-            size: configuration.$1,
-            textScaler: configuration.$2,
-          );
-          await tester.pumpAndSettle();
+        expect(find.byKey(const Key('minimalPairsScreen')), findsOneWidget);
+        expect(find.byKey(const Key('minimalPairCard-7')), findsOneWidget);
+        expect(
+          find.byKey(const Key('minimalPairAudioButton-7-1')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('minimalPairAudioButton-7-2')),
+          findsOneWidget,
+        );
+      }
+    });
 
-          expect(find.byKey(const Key('minimalPairsScreen')), findsOneWidget);
-          expect(find.byKey(const Key('minimalPairCard-7')), findsOneWidget);
-          expect(
-            find.byKey(const Key('minimalPairAudioButton-7-1')),
-            findsOneWidget,
-          );
-          expect(
-            find.byKey(const Key('minimalPairAudioButton-7-2')),
-            findsOneWidget,
-          );
-        }
-      });
-
-      expect(errors, isEmpty);
-    },
-  );
+    expect(errors, isEmpty);
+  });
 }
 
 Future<void> _pumpMinimalPairs(
