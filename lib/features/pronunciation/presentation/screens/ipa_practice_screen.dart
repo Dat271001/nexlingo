@@ -486,6 +486,7 @@ final class _RecordedActions extends StatelessWidget {
               runSpacing: AppSpacing.space2,
               children: <Widget>[
                 OutlinedButton.icon(
+                  key: const Key('ipaPracticePlayRecordingButton'),
                   onPressed: state.canPlayRecording
                       ? () => bloc.add(const IpaPracticePlayRecordingPressed())
                       : null,
@@ -499,12 +500,14 @@ final class _RecordedActions extends StatelessWidget {
                   ),
                 ),
                 OutlinedButton.icon(
+                  key: const Key('ipaPracticeRecordAgainButton'),
                   onPressed: () =>
                       bloc.add(const IpaPracticeRecordAgainPressed()),
                   icon: const Icon(Icons.refresh_rounded),
                   label: Text(context.l10n.reRecord),
                 ),
                 FilledButton.icon(
+                  key: const Key('ipaPracticeSubmitButton'),
                   onPressed: state.canSubmit
                       ? () => bloc.add(const IpaPracticeSubmitPressed())
                       : null,

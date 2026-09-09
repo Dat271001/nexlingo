@@ -90,11 +90,13 @@ final class IpaPracticeResultPanel extends StatelessWidget {
               runSpacing: AppSpacing.space2,
               children: <Widget>[
                 OutlinedButton.icon(
+                  key: const Key('ipaPracticeAgainButton'),
                   onPressed: onPracticeAgain,
                   icon: const Icon(Icons.refresh_rounded),
                   label: Text(l10n.ipaPracticeAgain),
                 ),
                 FilledButton.icon(
+                  key: const Key('ipaPracticeDoneButton'),
                   onPressed: onDone,
                   icon: const Icon(Icons.check_rounded),
                   label: Text(l10n.ipaPracticeDone),

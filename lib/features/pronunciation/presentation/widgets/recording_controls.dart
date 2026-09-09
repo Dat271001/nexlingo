@@ -87,6 +87,7 @@ final class RecordingControls extends StatelessWidget {
                 children: <Widget>[
                   Expanded(
                     child: FilledButton.icon(
+                      key: const Key('ipaPracticeStopRecordingButton'),
                       onPressed: onStopRecording,
                       icon: const Icon(Icons.stop_rounded),
                       label: Text(l10n.stopRecording),
@@ -96,6 +97,7 @@ final class RecordingControls extends StatelessWidget {
                   SizedBox.square(
                     dimension: 56,
                     child: IconButton.outlined(
+                      key: const Key('ipaPracticeCancelRecordingButton'),
                       onPressed: onCancelRecording,
                       tooltip: l10n.discardRecording,
                       icon: const Icon(Icons.delete_outline_rounded),
@@ -131,6 +133,7 @@ final class RecordingControls extends StatelessWidget {
               ],
               const SizedBox(height: AppSpacing.sm),
               FilledButton.icon(
+                key: const Key('ipaPracticeStartRecordingButton'),
                 onPressed: canRecord ? onStartRecording : null,
                 icon: const Icon(Icons.mic_rounded),
                 label: Text(l10n.startRecording),

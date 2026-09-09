@@ -77,6 +77,10 @@ void main() {
     );
     expect(find.text('Target sentence'), findsNothing);
     expect(
+      find.byKey(const Key('ipaPracticeStartRecordingButton')),
+      findsOneWidget,
+    );
+    expect(
       find.widgetWithText(FilledButton, 'Start recording'),
       findsOneWidget,
     );
@@ -208,8 +212,7 @@ void main() {
     await pumpIpaPractice(tester, recordingRepository: recordingRepository);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Start recording'));
-    await tester.pump();
+    await startActiveRecording(tester);
     recordingRepository.emitDuration(const Duration(seconds: 3));
     recordingRepository.emitAmplitude(0.65);
     await tester.pump();
@@ -227,33 +230,30 @@ void main() {
     await pumpIpaPractice(tester, recordingRepository: recordingRepository);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Start recording'));
-    await pumpUntilFound(tester, find.byKey(const Key('ipaPracticeRecording')));
+    await startActiveRecording(tester);
     expect(find.byKey(const Key('ipaPracticeRecording')), findsOneWidget);
     final bloc = BlocProvider.of<IpaPracticeBloc>(
       tester.element(find.byKey(const Key('ipaPracticeRecording'))),
     );
     expect(bloc.state.status, IpaPracticeStatus.recording);
-    final stopButton = find.widgetWithText(FilledButton, 'Stop recording');
-    await tester.ensureVisible(stopButton);
-    await tester.pump();
-    final hitTestableStopButton = stopButton.hitTestable();
-    expect(hitTestableStopButton, findsOneWidget);
-    final stopWidget = tester.widget<FilledButton>(hitTestableStopButton);
-    expect(stopWidget.onPressed, isNotNull);
-    await tester.runAsync(() async {
-      stopWidget.onPressed!();
-      await Future<void>.delayed(Duration.zero);
-    });
-    await pumpUntilFound(tester, find.byKey(const Key('ipaPracticeRecorded')));
+    await stopActiveRecording(tester);
 
     expect(recordingRepository.stopCalls, 1);
     expect(find.byKey(const Key('ipaPracticeRecorded')), findsOneWidget);
     expect(
+      find.byKey(const Key('ipaPracticePlayRecordingButton')),
+      findsOneWidget,
+    );
+    expect(
       find.widgetWithText(OutlinedButton, 'Play recording'),
       findsOneWidget,
     );
+    expect(
+      find.byKey(const Key('ipaPracticeRecordAgainButton')),
+      findsOneWidget,
+    );
     expect(find.widgetWithText(OutlinedButton, 'Record again'), findsOneWidget);
+    expect(find.byKey(const Key('ipaPracticeSubmitButton')), findsOneWidget);
     expect(
       find.widgetWithText(FilledButton, 'Submit recording'),
       findsOneWidget,
@@ -272,7 +272,7 @@ void main() {
     await tester.pumpAndSettle();
     await recordAndStopPractice(tester);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Submit recording'));
+    await tester.tap(find.byKey(const Key('ipaPracticeSubmitButton')));
     await tester.pump();
 
     expect(find.text('Submitting recording'), findsOneWidget);
@@ -328,9 +328,8 @@ void main() {
 
           expect(find.byKey(const Key('ipaPracticeLoaded')), findsOneWidget);
           expect(find.byKey(const Key('ipaPracticeReady')), findsOneWidget);
-          final startButton = find.widgetWithText(
-            FilledButton,
-            'Start recording',
+          final startButton = find.byKey(
+            const Key('ipaPracticeStartRecordingButton'),
           );
           await tester.ensureVisible(startButton);
           await tester.pump();
@@ -340,17 +339,35 @@ void main() {
             find.byKey(const Key('ipaPracticeRecording')),
           );
           expect(find.byKey(const Key('ipaPracticeRecording')), findsOneWidget);
+          expect(
+            find.byKey(const Key('ipaPracticeStopRecordingButton')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const Key('ipaPracticeCancelRecordingButton')),
+            findsOneWidget,
+          );
 
           await stopActiveRecording(tester);
           expect(find.byKey(const Key('ipaPracticeRecorded')), findsOneWidget);
           expect(
-            find.widgetWithText(FilledButton, 'Submit recording'),
+            find.byKey(const Key('ipaPracticePlayRecordingButton')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const Key('ipaPracticeRecordAgainButton')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const Key('ipaPracticeSubmitButton')),
             findsOneWidget,
           );
 
-          await tester.tap(
-            find.widgetWithText(FilledButton, 'Submit recording'),
+          await tester.ensureVisible(
+            find.byKey(const Key('ipaPracticeSubmitButton')),
           );
+          await tester.pump();
+          await tester.tap(find.byKey(const Key('ipaPracticeSubmitButton')));
           await pumpUntilFound(
             tester,
             find.byKey(const Key('ipaPracticeSubmitting')),
@@ -382,6 +399,14 @@ void main() {
             find.byKey(const Key('ipaPracticeResultPanel')),
           );
           expect(
+            find.byKey(const Key('ipaPracticeAgainButton')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const Key('ipaPracticeDoneButton')),
+            findsOneWidget,
+          );
+          expect(
             find.byKey(const Key('ipaScoreColorChip-GREEN')),
             findsOneWidget,
           );
@@ -406,13 +431,13 @@ void main() {
     await tester.tap(find.text('open practice'));
     await tester.pumpAndSettle();
     await recordAndStopPractice(tester);
-    await tester.tap(find.widgetWithText(FilledButton, 'Submit recording'));
+    await tester.tap(find.byKey(const Key('ipaPracticeSubmitButton')));
     await pumpUntilFound(
       tester,
       find.byKey(const Key('ipaPracticeResultPanel')),
     );
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Done'));
+    await tester.tap(find.byKey(const Key('ipaPracticeDoneButton')));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('ipaDetailRoute')), findsOneWidget);
@@ -427,8 +452,7 @@ void main() {
       recordingRepository: recordingRepository,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Start recording'));
-    await tester.pumpAndSettle();
+    await startActiveRecording(tester);
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
@@ -453,24 +477,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Start recording'));
-    await pumpUntilFound(tester, find.byKey(const Key('ipaPracticeRecording')));
+    await startActiveRecording(tester);
     expect(find.byKey(const Key('ipaPracticeRecording')), findsOneWidget);
     final bloc = BlocProvider.of<IpaPracticeBloc>(
       tester.element(find.byKey(const Key('ipaPracticeRecording'))),
     );
     expect(bloc.state.status, IpaPracticeStatus.recording);
-    final stopButton = find.widgetWithText(FilledButton, 'Stop recording');
-    await tester.ensureVisible(stopButton);
-    await tester.pump();
-    final hitTestableStopButton = stopButton.hitTestable();
-    expect(hitTestableStopButton, findsOneWidget);
-    final stopWidget = tester.widget<FilledButton>(hitTestableStopButton);
-    expect(stopWidget.onPressed, isNotNull);
-    await tester.runAsync(() async {
-      stopWidget.onPressed!();
-      await Future<void>.delayed(Duration.zero);
-    });
+    await stopActiveRecording(tester);
     await pumpUntilFound(tester, find.byKey(const Key('ipaPracticeRecorded')));
 
     expect(recordingRepository.stopCalls, 1);
@@ -628,13 +641,20 @@ Future<GoRouter> pumpIpaPracticeFromDetailRoute(
 }
 
 Future<void> recordAndStopPractice(WidgetTester tester) async {
-  await tester.tap(find.widgetWithText(FilledButton, 'Start recording'));
-  await pumpUntilFound(tester, find.byKey(const Key('ipaPracticeRecording')));
+  await startActiveRecording(tester);
   await stopActiveRecording(tester);
 }
 
+Future<void> startActiveRecording(WidgetTester tester) async {
+  final startButton = find.byKey(const Key('ipaPracticeStartRecordingButton'));
+  await tester.ensureVisible(startButton);
+  await tester.pump();
+  await tester.tap(startButton.hitTestable());
+  await pumpUntilFound(tester, find.byKey(const Key('ipaPracticeRecording')));
+}
+
 Future<void> stopActiveRecording(WidgetTester tester) async {
-  final stopButton = find.widgetWithText(FilledButton, 'Stop recording');
+  final stopButton = find.byKey(const Key('ipaPracticeStopRecordingButton'));
   await tester.ensureVisible(stopButton);
   await tester.pump();
   final hitTestableStopButton = stopButton.hitTestable();
