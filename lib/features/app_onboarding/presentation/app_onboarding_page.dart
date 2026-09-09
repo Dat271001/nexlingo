@@ -158,6 +158,7 @@ final class _AppOnboardingPageState extends State<AppOnboardingPage> {
               builder: (context, constraints) {
                 return Center(
                   child: ConstrainedBox(
+                    key: const Key('appOnboardingContent'),
                     constraints: const BoxConstraints(
                       maxWidth: SharedConstraints.compactFormMaxWidth,
                     ),
@@ -167,7 +168,6 @@ final class _AppOnboardingPageState extends State<AppOnboardingPage> {
                         duration: const Duration(milliseconds: 250),
                         child: _showPager
                             ? _OnboardingPager(
-                                key: const ValueKey('onboarding-pager'),
                                 controller: _pageController,
                                 currentPage: _currentPage,
                                 slides: _slides(context),
@@ -179,7 +179,7 @@ final class _AppOnboardingPageState extends State<AppOnboardingPage> {
                                 onNextPressed: _onNextPressed,
                               )
                             : _WelcomePage(
-                                key: const ValueKey('onboarding-welcome'),
+                                key: const ValueKey('appOnboardingWelcome'),
                                 isStarting: widget.isStarting,
                                 onStartPressed: _onStartPressed,
                               ),
@@ -240,22 +240,38 @@ final class _WelcomePage extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        final compactHeight = constraints.maxHeight < 680;
+        final logoSize = compactHeight ? 84.0 : 112.0;
+        final illustrationHeight = compactHeight ? 132.0 : 230.0;
+        final verticalPadding = compactHeight
+            ? AppSpacing.space3
+            : AppSpacing.space6;
+        final topSpacing = compactHeight
+            ? AppSpacing.space2
+            : AppSpacing.space5;
+        final titleSpacing = compactHeight
+            ? AppSpacing.space2
+            : AppSpacing.space4;
+        final illustrationSpacing = compactHeight
+            ? AppSpacing.space4
+            : AppSpacing.space8;
+
         return SingleChildScrollView(
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.space6),
+              padding: EdgeInsets.symmetric(vertical: verticalPadding),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: AppSpacing.space5),
+                  SizedBox(height: topSpacing),
 
                   //
                   // LOGO
                   //
-                  const _BrandLogo(size: 112, showBackground: false),
+                  _BrandLogo(size: logoSize, showBackground: false),
 
-                  const SizedBox(height: AppSpacing.space4),
+                  SizedBox(height: titleSpacing),
 
                   //
                   // WELCOME TITLE
@@ -282,14 +298,14 @@ final class _WelcomePage extends StatelessWidget {
                     ),
                   ),
 
-                  const SizedBox(height: AppSpacing.space8),
+                  SizedBox(height: illustrationSpacing),
 
                   //
                   // HERO ILLUSTRATION
                   //
-                  const _WelcomeIllustration(),
+                  _WelcomeIllustration(height: illustrationHeight),
 
-                  const SizedBox(height: AppSpacing.space8),
+                  SizedBox(height: illustrationSpacing),
 
                   //
                   // START BUTTON
@@ -382,21 +398,16 @@ final class _OnboardingPager extends StatelessWidget {
 
               const Spacer(),
 
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
-                child: isFinalPage
-                    ? const SizedBox(key: ValueKey('skip-hidden'), width: 64)
-                    : TextButton(
-                        key: const ValueKey('skip-button'),
-                        onPressed: isCompleting ? null : onSkipPressed,
-                        child: Text(
-                          l10n.onboardingSkip,
-                          style: TextStyle(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
+              TextButton(
+                key: const Key('appOnboardingSkipButton'),
+                onPressed: isCompleting ? null : onSkipPressed,
+                child: Text(
+                  l10n.onboardingSkip,
+                  style: TextStyle(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
             ],
           ),
@@ -508,55 +519,80 @@ final class _IntroSlide extends StatelessWidget {
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space2),
-      child: Column(
-        children: [
-          const SizedBox(height: AppSpacing.space4),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compactHeight = constraints.maxHeight < 440;
+        final illustrationSize = compactHeight ? 144.0 : 240.0;
+        final topSpacing = compactHeight
+            ? AppSpacing.space2
+            : AppSpacing.space4;
+        final contentSpacing = compactHeight
+            ? AppSpacing.space3
+            : AppSpacing.space5;
 
-          //
-          // IMAGE / ILLUSTRATION
-          //
-          Expanded(
-            flex: 6,
-            child: Center(child: _SlideIllustration(icon: data.icon)),
-          ),
+        return SingleChildScrollView(
+          key: Key('appOnboardingSlide-$index'),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.space2,
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(height: topSpacing),
 
-          const SizedBox(height: AppSpacing.space5),
+                  //
+                  // IMAGE / ILLUSTRATION
+                  //
+                  SizedBox(
+                    height: illustrationSize,
+                    child: FittedBox(
+                      fit: BoxFit.contain,
+                      child: _SlideIllustration(icon: data.icon),
+                    ),
+                  ),
 
-          //
-          // TITLE
-          //
-          Text(
-            data.title,
-            key: Key('appOnboardingSlideTitle-$index'),
-            textAlign: TextAlign.center,
-            style: textTheme.headlineSmall?.copyWith(
-              fontSize: 26,
-              height: 1.2,
-              fontWeight: FontWeight.w800,
-              color: theme.colorScheme.primary,
+                  SizedBox(height: contentSpacing),
+
+                  //
+                  // TITLE
+                  //
+                  Text(
+                    data.title,
+                    key: Key('appOnboardingSlideTitle-$index'),
+                    textAlign: TextAlign.center,
+                    style: textTheme.headlineSmall?.copyWith(
+                      fontSize: 26,
+                      height: 1.2,
+                      fontWeight: FontWeight.w800,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+
+                  const SizedBox(height: AppSpacing.space3),
+
+                  //
+                  // DESCRIPTION
+                  //
+                  Text(
+                    data.description,
+                    key: Key('appOnboardingSlideDescription-$index'),
+                    textAlign: TextAlign.center,
+                    style: textTheme.bodyLarge?.copyWith(
+                      height: 1.5,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+
+                  SizedBox(height: topSpacing),
+                ],
+              ),
             ),
           ),
-
-          const SizedBox(height: AppSpacing.space3),
-
-          //
-          // DESCRIPTION
-          //
-          Text(
-            data.description,
-            key: Key('appOnboardingSlideDescription-$index'),
-            textAlign: TextAlign.center,
-            style: textTheme.bodyLarge?.copyWith(
-              height: 1.5,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-
-          const Spacer(flex: 2),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -566,14 +602,16 @@ final class _IntroSlide extends StatelessWidget {
 /// Có thể thay bằng asset PNG/SVG thật sau
 /// ===============================================================
 final class _WelcomeIllustration extends StatelessWidget {
-  const _WelcomeIllustration();
+  const _WelcomeIllustration({required this.height});
+
+  final double height;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
     return SizedBox(
-      height: 230,
+      height: height,
       child: Stack(
         alignment: Alignment.center,
         children: [
@@ -586,7 +624,13 @@ final class _WelcomeIllustration extends StatelessWidget {
             ),
           ),
 
-          Icon(Icons.school_rounded, size: 112, color: colorScheme.primary),
+          Image.asset(
+            _brandLogoAsset,
+            width: 112,
+            height: 112,
+            fit: BoxFit.contain,
+            semanticLabel: context.l10n.appName,
+          ),
 
           Positioned(
             bottom: 0,
