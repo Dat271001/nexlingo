@@ -81,10 +81,11 @@ final class _IpaPracticeViewState extends State<_IpaPracticeView> {
     return BlocBuilder<IpaPracticeBloc, IpaPracticeState>(
       builder: (context, state) {
         final confirmLeave = _shouldConfirmLeave(state);
+        final blockLeave = _shouldBlockLeave(state);
         return PopScope<void>(
-          canPop: _leaveConfirmed || !confirmLeave,
+          canPop: _leaveConfirmed || (!confirmLeave && !blockLeave),
           onPopInvokedWithResult: (didPop, _) async {
-            if (didPop || !confirmLeave || _leaveConfirmed) {
+            if (didPop || blockLeave || !confirmLeave || _leaveConfirmed) {
               return;
             }
             final leave = await _confirmDiscard(context);
@@ -112,10 +113,13 @@ final class _IpaPracticeViewState extends State<_IpaPracticeView> {
     return switch (state.status) {
       IpaPracticeStatus.recording ||
       IpaPracticeStatus.recorded ||
-      IpaPracticeStatus.playingRecording ||
-      IpaPracticeStatus.submitting => true,
+      IpaPracticeStatus.playingRecording => true,
       _ => false,
     };
+  }
+
+  bool _shouldBlockLeave(IpaPracticeState state) {
+    return state.status == IpaPracticeStatus.submitting;
   }
 
   Future<bool> _confirmDiscard(BuildContext context) async {

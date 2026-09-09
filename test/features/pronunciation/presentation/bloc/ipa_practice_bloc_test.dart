@@ -401,6 +401,65 @@ void main() {
   });
 
   test(
+    'close waits for pending submit before deleting retained recording',
+    () async {
+      final submitCompleter = Completer<Result<IpaPracticeResult>>();
+      final recordingRepository = FakeAudioRecordingRepository(
+        stoppedAudio: RecordedAudio(
+          filePath: 'retained-upload.wav',
+          duration: const Duration(seconds: 2),
+          format: AudioFormat.standard(),
+        ),
+      );
+      final repository = FakePronunciationLearningRepository(
+        detail: sampleIpaDetail(),
+        submitResultFuture: submitCompleter.future,
+      );
+      final bloc = await recordedPracticeBloc(
+        recordingRepository: recordingRepository,
+        repository: repository,
+      );
+
+      bloc.add(const IpaPracticeSubmitPressed());
+      await expectLater(
+        bloc.stream,
+        emitsThrough(
+          predicate<IpaPracticeState>(
+            (state) => state.status == IpaPracticeStatus.submitting,
+          ),
+        ),
+      );
+      expect(repository.practiceSubmissions, hasLength(1));
+
+      var closeCompleted = false;
+      final closeFuture = bloc.close().then((_) {
+        closeCompleted = true;
+      });
+      await pumpEventQueue(times: 5);
+
+      try {
+        expect(recordingRepository.deletedPaths, isEmpty);
+        expect(closeCompleted, isFalse);
+      } finally {
+        if (!submitCompleter.isCompleted) {
+          submitCompleter.complete(
+            const Result<IpaPracticeResult>.success(
+              IpaPracticeResult(
+                overallScore: 92,
+                phonemeScores: <IpaPhonemeScore>[],
+              ),
+            ),
+          );
+        }
+        await closeFuture;
+      }
+
+      expect(recordingRepository.deletedPaths, <String>['retained-upload.wav']);
+      expect(closeCompleted, isTrue);
+    },
+  );
+
+  test(
     'upload failure preserves valid recording and allows explicit retry',
     () async {
       final repository = FakePronunciationLearningRepository(
@@ -615,6 +674,7 @@ final class FakePronunciationLearningRepository extends Fake
     required this.detail,
     this.failure,
     this.submitFailure,
+    this.submitResultFuture,
     this.submitResult = const IpaPracticeResult(
       overallScore: 90,
       phonemeScores: <IpaPhonemeScore>[],
@@ -625,6 +685,7 @@ final class FakePronunciationLearningRepository extends Fake
   final IpaPhonemeDetail detail;
   final AppFailure? failure;
   final AppFailure? submitFailure;
+  final Future<Result<IpaPracticeResult>>? submitResultFuture;
   final IpaPracticeResult submitResult;
   final List<Result<IpaPracticeResult>>? _submitResults;
   final List<int> detailCalls = <int>[];
@@ -649,6 +710,10 @@ final class FakePronunciationLearningRepository extends Fake
     required RecordedAudio audio,
   }) async {
     practiceSubmissions.add((exampleWordId: exampleWordId, audio: audio));
+    final submitResultFuture = this.submitResultFuture;
+    if (submitResultFuture != null) {
+      return submitResultFuture;
+    }
     final scriptedResult = _nextSubmitResult();
     if (scriptedResult != null) {
       return scriptedResult;

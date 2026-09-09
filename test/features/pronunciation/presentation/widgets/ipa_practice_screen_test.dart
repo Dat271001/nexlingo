@@ -303,6 +303,67 @@ void main() {
   });
 
   testWidgets(
+    'back during pending submit stays on practice without discard dialog',
+    (tester) async {
+      final submitCompleter = Completer<Result<IpaPracticeResult>>();
+      final repository = FakePronunciationLearningRepository(
+        submitResultFuture: submitCompleter.future,
+      );
+      await pumpIpaPracticeFromDetailRoute(tester, repository: repository);
+
+      await tester.tap(find.text('open practice'));
+      await tester.pumpAndSettle();
+      await recordAndStopPractice(tester);
+
+      await tester.ensureVisible(
+        find.byKey(const Key('ipaPracticeSubmitButton')),
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('ipaPracticeSubmitButton')));
+      await pumpUntilFound(
+        tester,
+        find.byKey(const Key('ipaPracticeSubmitting')),
+      );
+
+      try {
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(repository.practiceSubmissions, hasLength(1));
+        expect(find.byKey(const Key('ipaPracticeDiscardDialog')), findsNothing);
+        expect(find.byKey(const Key('ipaPracticeSubmitting')), findsOneWidget);
+        expect(find.byKey(const Key('ipaDetailRoute')), findsNothing);
+      } finally {
+        if (find
+            .byKey(const Key('ipaPracticeDiscardDialog'))
+            .evaluate()
+            .isNotEmpty) {
+          await tester.tap(
+            find.byKey(const Key('ipaPracticeKeepPracticingButton')),
+          );
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+        if (!submitCompleter.isCompleted) {
+          submitCompleter.complete(
+            const Result<IpaPracticeResult>.success(
+              IpaPracticeResult(
+                overallScore: 92,
+                phonemeScores: <IpaPhonemeScore>[],
+              ),
+            ),
+          );
+        }
+        await pumpUntilFound(
+          tester,
+          find.byKey(const Key('ipaPracticeResultPanel')),
+        );
+      }
+    },
+  );
+
+  testWidgets(
     'rendered practice lifecycle states stay stable across viewports',
     (tester) async {
       final errors = await captureFlutterErrors(tester, () async {

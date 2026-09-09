@@ -568,6 +568,9 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
     if (state.status == IpaPracticeStatus.recording) {
       await _runCleanup(_recordingRepository.cancelRecording);
     }
+    if (state.status == IpaPracticeStatus.submitting) {
+      await _waitForAudioActionQueue();
+    }
     final recordedAudio = state.recordedAudio;
     if (recordedAudio != null) {
       await _runCleanup(
@@ -603,6 +606,14 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
       await cleanup();
     } catch (_) {
       // Best-effort lifecycle cleanup should not block Bloc disposal.
+    }
+  }
+
+  Future<void> _waitForAudioActionQueue() async {
+    try {
+      await _audioActionQueue;
+    } catch (_) {
+      // Serialized audio actions already report through state where possible.
     }
   }
 
