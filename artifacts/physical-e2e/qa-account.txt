@@ -1,0 +1,3 @@
+email=bcd0831164546@bbb.com
+password=BcdBcd12
+fullName=Bcd Bcd
