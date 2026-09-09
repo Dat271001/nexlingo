@@ -632,15 +632,11 @@ final class _AppBottomNavigationItem extends StatelessWidget {
     final activeColor = theme.colorScheme.primary;
     final inactiveColor = AppColors.ink500;
 
-    final contentColor = selected
-        ? activeColor
-        : inactiveColor;
+    final contentColor = selected ? activeColor : inactiveColor;
 
     final labelStyle = theme.textTheme.labelMedium?.copyWith(
       color: contentColor,
-      fontWeight: selected
-          ? FontWeight.w800
-          : FontWeight.w600,
+      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
       height: 1.1,
     );
 
@@ -664,20 +660,12 @@ final class _AppBottomNavigationItem extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
                 AnimatedSwitcher(
-                  duration: const Duration(
-                    milliseconds: 140,
-                  ),
+                  duration: const Duration(milliseconds: 140),
                   switchInCurve: Curves.easeOutCubic,
                   switchOutCurve: Curves.easeOutCubic,
                   child: Icon(
-                    key: ValueKey<IconData>(
-                      selected
-                          ? selectedIcon
-                          : icon,
-                    ),
-                    selected
-                        ? selectedIcon
-                        : icon,
+                    key: ValueKey<IconData>(selected ? selectedIcon : icon),
+                    selected ? selectedIcon : icon,
                     color: contentColor,
                     size: 25,
                   ),
@@ -699,9 +687,7 @@ final class _AppBottomNavigationItem extends StatelessWidget {
       ),
     );
 
-    return Expanded(
-      child: item,
-    );
+    return Expanded(child: item);
   }
 }
 

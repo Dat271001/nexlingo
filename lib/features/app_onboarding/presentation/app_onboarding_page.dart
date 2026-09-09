@@ -44,8 +44,7 @@ final class _AppOnboardingPageState extends State<AppOnboardingPage> {
 
   bool get _isBusy => widget.isStarting || widget.isCompleting;
 
-  bool get _showPager =>
-      widget.hasStarted && !_showWelcomeOverride;
+  bool get _showPager => widget.hasStarted && !_showWelcomeOverride;
 
   bool get _isFirstPage => _currentPage == 0;
 
@@ -168,22 +167,22 @@ final class _AppOnboardingPageState extends State<AppOnboardingPage> {
                         duration: const Duration(milliseconds: 250),
                         child: _showPager
                             ? _OnboardingPager(
-                          key: const ValueKey('onboarding-pager'),
-                          controller: _pageController,
-                          currentPage: _currentPage,
-                          slides: _slides(context),
-                          isBusy: _isBusy,
-                          isCompleting: widget.isCompleting,
-                          onPageChanged: _onPageChanged,
-                          onBackPressed: _onBackPressed,
-                          onSkipPressed: _onSkipPressed,
-                          onNextPressed: _onNextPressed,
-                        )
+                                key: const ValueKey('onboarding-pager'),
+                                controller: _pageController,
+                                currentPage: _currentPage,
+                                slides: _slides(context),
+                                isBusy: _isBusy,
+                                isCompleting: widget.isCompleting,
+                                onPageChanged: _onPageChanged,
+                                onBackPressed: _onBackPressed,
+                                onSkipPressed: _onSkipPressed,
+                                onNextPressed: _onNextPressed,
+                              )
                             : _WelcomePage(
-                          key: const ValueKey('onboarding-welcome'),
-                          isStarting: widget.isStarting,
-                          onStartPressed: _onStartPressed,
-                        ),
+                                key: const ValueKey('onboarding-welcome'),
+                                isStarting: widget.isStarting,
+                                onStartPressed: _onStartPressed,
+                              ),
                       ),
                     ),
                   ),
@@ -243,13 +242,9 @@ final class _WelcomePage extends StatelessWidget {
       builder: (context, constraints) {
         return SingleChildScrollView(
           child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: constraints.maxHeight,
-            ),
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: AppSpacing.space6,
-              ),
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.space6),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -258,10 +253,7 @@ final class _WelcomePage extends StatelessWidget {
                   //
                   // LOGO
                   //
-                  const _BrandLogo(
-                    size: 112,
-                    showBackground: false,
-                  ),
+                  const _BrandLogo(size: 112, showBackground: false),
 
                   const SizedBox(height: AppSpacing.space4),
 
@@ -308,24 +300,21 @@ final class _WelcomePage extends StatelessWidget {
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(52),
                       shape: RoundedRectangleBorder(
-                        borderRadius:
-                        BorderRadius.circular(AppRadius.large),
+                        borderRadius: BorderRadius.circular(AppRadius.large),
                       ),
                     ),
                     child: isStarting
                         ? const SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                      ),
-                    )
+                            dimension: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
                         : Text(
-                      l10n.appOnboardingStart,
-                      style: textTheme.titleMedium?.copyWith(
-                        color: theme.colorScheme.onPrimary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                            l10n.appOnboardingStart,
+                            style: textTheme.titleMedium?.copyWith(
+                              color: theme.colorScheme.onPrimary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                   ),
 
                   const SizedBox(height: AppSpacing.space4),
@@ -388,10 +377,7 @@ final class _OnboardingPager extends StatelessWidget {
               IconButton(
                 key: const Key('appOnboardingBackButton'),
                 onPressed: isBusy ? null : onBackPressed,
-                icon: const Icon(
-                  Icons.arrow_back_ios_new_rounded,
-                  size: 20,
-                ),
+                icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
               ),
 
               const Spacer(),
@@ -399,23 +385,18 @@ final class _OnboardingPager extends StatelessWidget {
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 200),
                 child: isFinalPage
-                    ? const SizedBox(
-                  key: ValueKey('skip-hidden'),
-                  width: 64,
-                )
+                    ? const SizedBox(key: ValueKey('skip-hidden'), width: 64)
                     : TextButton(
-                  key: const ValueKey('skip-button'),
-                  onPressed:
-                  isCompleting ? null : onSkipPressed,
-                  child: Text(
-                    l10n.onboardingSkip,
-                    style: TextStyle(
-                      color:
-                      theme.colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
+                        key: const ValueKey('skip-button'),
+                        onPressed: isCompleting ? null : onSkipPressed,
+                        child: Text(
+                          l10n.onboardingSkip,
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
               ),
             ],
           ),
@@ -434,10 +415,7 @@ final class _OnboardingPager extends StatelessWidget {
             itemCount: slides.length,
             onPageChanged: onPageChanged,
             itemBuilder: (context, index) {
-              return _IntroSlide(
-                index: index,
-                data: slides[index],
-              );
+              return _IntroSlide(index: index, data: slides[index]);
             },
           ),
         ),
@@ -483,37 +461,29 @@ final class _OnboardingPager extends StatelessWidget {
                     horizontal: AppSpacing.space5,
                   ),
                   shape: RoundedRectangleBorder(
-                    borderRadius:
-                    BorderRadius.circular(AppRadius.large),
+                    borderRadius: BorderRadius.circular(AppRadius.large),
                   ),
                 ),
                 child: isCompleting && isFinalPage
                     ? const SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                  ),
-                )
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
                     : Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      isFinalPage
-                          ? l10n.onboardingGetStarted
-                          : l10n.onboardingNext,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            isFinalPage
+                                ? l10n.onboardingGetStarted
+                                : l10n.onboardingNext,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          if (!isFinalPage) ...[
+                            const SizedBox(width: AppSpacing.space2),
+                            const Icon(Icons.arrow_forward_rounded, size: 20),
+                          ],
+                        ],
                       ),
-                    ),
-                    if (!isFinalPage) ...[
-                      const SizedBox(width: AppSpacing.space2),
-                      const Icon(
-                        Icons.arrow_forward_rounded,
-                        size: 20,
-                      ),
-                    ],
-                  ],
-                ),
               ),
             ],
           ),
@@ -528,10 +498,7 @@ final class _OnboardingPager extends StatelessWidget {
 /// Tương đương OnboardingPagerView bên Plant Buddy
 /// ===============================================================
 final class _IntroSlide extends StatelessWidget {
-  const _IntroSlide({
-    required this.index,
-    required this.data,
-  });
+  const _IntroSlide({required this.index, required this.data});
 
   final int index;
   final _SlideData data;
@@ -542,9 +509,7 @@ final class _IntroSlide extends StatelessWidget {
     final textTheme = theme.textTheme;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.space2,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space2),
       child: Column(
         children: [
           const SizedBox(height: AppSpacing.space4),
@@ -554,11 +519,7 @@ final class _IntroSlide extends StatelessWidget {
           //
           Expanded(
             flex: 6,
-            child: Center(
-              child: _SlideIllustration(
-                icon: data.icon,
-              ),
-            ),
+            child: Center(child: _SlideIllustration(icon: data.icon)),
           ),
 
           const SizedBox(height: AppSpacing.space5),
@@ -625,11 +586,7 @@ final class _WelcomeIllustration extends StatelessWidget {
             ),
           ),
 
-          Icon(
-            Icons.school_rounded,
-            size: 112,
-            color: colorScheme.primary,
-          ),
+          Icon(Icons.school_rounded, size: 112, color: colorScheme.primary),
 
           Positioned(
             bottom: 0,
@@ -637,8 +594,7 @@ final class _WelcomeIllustration extends StatelessWidget {
               width: 150,
               height: 16,
               decoration: BoxDecoration(
-                color:
-                colorScheme.shadow.withValues(alpha: 0.08),
+                color: colorScheme.shadow.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(100),
               ),
             ),
@@ -653,9 +609,7 @@ final class _WelcomeIllustration extends StatelessWidget {
 /// ILLUSTRATION PAGE
 /// ===============================================================
 final class _SlideIllustration extends StatelessWidget {
-  const _SlideIllustration({
-    required this.icon,
-  });
+  const _SlideIllustration({required this.icon});
 
   final IconData icon;
 
@@ -677,11 +631,7 @@ final class _SlideIllustration extends StatelessWidget {
               borderRadius: BorderRadius.circular(80),
             ),
             child: Center(
-              child: Icon(
-                icon,
-                size: 112,
-                color: colorScheme.primary,
-              ),
+              child: Icon(icon, size: 112, color: colorScheme.primary),
             ),
           ),
 
@@ -694,8 +644,7 @@ final class _SlideIllustration extends StatelessWidget {
               width: 170,
               height: 18,
               decoration: BoxDecoration(
-                color:
-                colorScheme.shadow.withValues(alpha: 0.08),
+                color: colorScheme.shadow.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(100),
               ),
             ),
@@ -710,10 +659,7 @@ final class _SlideIllustration extends StatelessWidget {
 /// EXPANDING DOT INDICATOR
 /// ===============================================================
 final class _PageIndicator extends StatelessWidget {
-  const _PageIndicator({
-    required this.count,
-    required this.currentPage,
-  });
+  const _PageIndicator({required this.count, required this.currentPage});
 
   final int count;
   final int currentPage;
@@ -724,39 +670,31 @@ final class _PageIndicator extends StatelessWidget {
 
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: List.generate(
-        count,
-            (index) {
-          final isActive = index == currentPage;
+      children: List.generate(count, (index) {
+        final isActive = index == currentPage;
 
-          return AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeInOut,
-            width: isActive ? 26 : 8,
-            height: 8,
-            margin: EdgeInsets.only(
-              right: index == count - 1
-                  ? 0
-                  : AppSpacing.space2,
-            ),
-            decoration: BoxDecoration(
-              color: isActive
-                  ? colorScheme.primary
-                  : colorScheme.primary.withValues(alpha: 0.25),
-              borderRadius: BorderRadius.circular(100),
-            ),
-          );
-        },
-      ),
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeInOut,
+          width: isActive ? 26 : 8,
+          height: 8,
+          margin: EdgeInsets.only(
+            right: index == count - 1 ? 0 : AppSpacing.space2,
+          ),
+          decoration: BoxDecoration(
+            color: isActive
+                ? colorScheme.primary
+                : colorScheme.primary.withValues(alpha: 0.25),
+            borderRadius: BorderRadius.circular(100),
+          ),
+        );
+      }),
     );
   }
 }
 
 final class _BrandLogo extends StatelessWidget {
-  const _BrandLogo({
-    this.size = 72,
-    this.showBackground = true,
-  });
+  const _BrandLogo({this.size = 72, this.showBackground = true});
 
   final double size;
   final bool showBackground;
@@ -775,10 +713,7 @@ final class _BrandLogo extends StatelessWidget {
     );
 
     if (!showBackground) {
-      return Align(
-        alignment: Alignment.center,
-        child: image,
-      );
+      return Align(alignment: Alignment.center, child: image);
     }
 
     return Align(
@@ -786,8 +721,7 @@ final class _BrandLogo extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: colorScheme.primaryContainer,
-          borderRadius:
-          BorderRadius.circular(AppRadius.xLarge),
+          borderRadius: BorderRadius.circular(AppRadius.xLarge),
         ),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.space4),

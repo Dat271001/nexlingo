@@ -37,10 +37,7 @@ final class AuthCard extends StatelessWidget {
         return Opacity(
           opacity: animation.value,
           child: Transform.translate(
-            offset: Offset(
-              0,
-              (1 - animation.value) * 56,
-            ),
+            offset: Offset(0, (1 - animation.value) * 56),
             child: child,
           ),
         );
@@ -79,15 +76,11 @@ final class _AuthCardContent extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(
-            AppRadius.x2Large,
-          ),
+          top: Radius.circular(AppRadius.x2Large),
         ),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: AppColors.neutral900.withValues(
-              alpha: 0.08,
-            ),
+            color: AppColors.neutral900.withValues(alpha: 0.08),
             blurRadius: 16,
             offset: const Offset(0, -4),
           ),
@@ -95,9 +88,7 @@ final class _AuthCardContent extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(
-            AppRadius.x2Large,
-          ),
+          top: Radius.circular(AppRadius.x2Large),
         ),
         child: LayoutBuilder(
           builder: (context, cardConstraints) {
@@ -108,11 +99,7 @@ final class _AuthCardContent extends StatelessWidget {
             final availableHeight = cardConstraints.maxHeight;
 
             final effectiveBottomInset = bottomInset
-                .clamp(
-              0.0,
-              (availableHeight - 80)
-                  .clamp(0.0, double.infinity),
-            )
+                .clamp(0.0, (availableHeight - 80).clamp(0.0, double.infinity))
                 .toDouble();
 
             return Stack(
@@ -165,7 +152,7 @@ final class _AuthCardContent extends StatelessWidget {
 
                       return SingleChildScrollView(
                         keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.onDrag,
+                            ScrollViewKeyboardDismissBehavior.onDrag,
 
                         /*
                          * Không cộng keyboardInset vào padding nữa.
@@ -183,9 +170,7 @@ final class _AuthCardContent extends StatelessWidget {
                         child: Align(
                           alignment: Alignment.topCenter,
                           child: ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              maxWidth: 520,
-                            ),
+                            constraints: const BoxConstraints(maxWidth: 520),
                             child: child,
                           ),
                         ),
@@ -201,18 +186,11 @@ final class _AuthCardContent extends StatelessWidget {
     );
   }
 
-  double _verticalPadding({
-    required bool compact,
-    required bool isShort,
-  }) {
+  double _verticalPadding({required bool compact, required bool isShort}) {
     if (compact) {
-      return isShort
-          ? AppSpacing.space4
-          : AppSpacing.space5;
+      return isShort ? AppSpacing.space4 : AppSpacing.space5;
     }
 
-    return isShort
-        ? AppSpacing.space5
-        : AppSpacing.space8;
+    return isShort ? AppSpacing.space5 : AppSpacing.space8;
   }
 }

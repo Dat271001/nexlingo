@@ -35,21 +35,19 @@ final class AppBottomNavigationBar extends StatelessWidget {
   /// Khoảng page cần chừa nếu bottom bar đang được overlay
   /// phía trên page content.
   static double contentClearance(BuildContext context) {
-    return barHeight +
-        MediaQuery.paddingOf(context).bottom +
-        AppSpacing.space3;
+    return barHeight + MediaQuery.paddingOf(context).bottom + AppSpacing.space3;
   }
 
   @override
   Widget build(BuildContext context) {
     assert(
-    items.isNotEmpty,
-    'AppBottomNavigationBar requires at least one item.',
+      items.isNotEmpty,
+      'AppBottomNavigationBar requires at least one item.',
     );
 
     assert(
-    selectedIndex >= 0 && selectedIndex < items.length,
-    'selectedIndex must be inside items range.',
+      selectedIndex >= 0 && selectedIndex < items.length,
+      'selectedIndex must be inside items range.',
     );
 
     final theme = Theme.of(context);
@@ -68,33 +66,26 @@ final class AppBottomNavigationBar extends StatelessWidget {
            */
           Container(
             height: 1,
-            color: theme.colorScheme.outlineVariant.withValues(
-              alpha: 0.45,
-            ),
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
           ),
 
           SizedBox(
             height: barHeight,
             child: Row(
-              children: List<Widget>.generate(
-                items.length,
-                    (index) {
-                  final item = items[index];
+              children: List<Widget>.generate(items.length, (index) {
+                final item = items[index];
 
-                  return Expanded(
-                    child: _BottomNavigationItem(
-                      key: ValueKey<String>(
-                        'bottomNavigationItem-$index',
-                      ),
-                      item: item,
-                      selected: index == selectedIndex,
-                      onTap: () {
-                        onSelected(index);
-                      },
-                    ),
-                  );
-                },
-              ),
+                return Expanded(
+                  child: _BottomNavigationItem(
+                    key: ValueKey<String>('bottomNavigationItem-$index'),
+                    item: item,
+                    selected: index == selectedIndex,
+                    onTap: () {
+                      onSelected(index);
+                    },
+                  ),
+                );
+              }),
             ),
           ),
 
@@ -104,10 +95,7 @@ final class AppBottomNavigationBar extends StatelessWidget {
            * Chỉ là background surface,
            * hoàn toàn không có effect.
            */
-          if (bottomInset > 0)
-            SizedBox(
-              height: bottomInset,
-            ),
+          if (bottomInset > 0) SizedBox(height: bottomInset),
         ],
       ),
     );
@@ -132,15 +120,12 @@ final class _BottomNavigationItem extends StatelessWidget {
 
     final Color foregroundColor = selected
         ? AppColors.primary
-        : theme.colorScheme.onSurfaceVariant.withValues(
-      alpha: 0.72,
-    );
+        : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.72);
 
     return Semantics(
       button: true,
       selected: selected,
       label: item.semanticLabel ?? item.label,
-
 
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -149,9 +134,7 @@ final class _BottomNavigationItem extends StatelessWidget {
 
         child: SizedBox.expand(
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.space1,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space1),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
@@ -162,9 +145,7 @@ final class _BottomNavigationItem extends StatelessWidget {
                  * không background/pill phía sau.
                  */
                 Icon(
-                  selected
-                      ? item.selectedIcon ?? item.icon
-                      : item.icon,
+                  selected ? item.selectedIcon ?? item.icon : item.icon,
                   size: 25,
                   color: foregroundColor,
                 ),
@@ -178,9 +159,7 @@ final class _BottomNavigationItem extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: foregroundColor,
-                    fontWeight: selected
-                        ? FontWeight.w700
-                        : FontWeight.w500,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   ),
                 ),
               ],

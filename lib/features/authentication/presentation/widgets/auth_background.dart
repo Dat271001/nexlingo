@@ -50,9 +50,7 @@ final class AuthBackground extends StatelessWidget {
 
         body: Stack(
           children: <Widget>[
-            const Positioned.fill(
-              child: _AuthHeaderBackground(),
-            ),
+            const Positioned.fill(child: _AuthHeaderBackground()),
 
             SafeArea(
               bottom: false,
@@ -74,14 +72,8 @@ final class AuthBackground extends StatelessWidget {
                    * BOTTOM của card vẫn luôn = 0.
                    */
                   final cardTop = keyboardVisible
-                      ? _keyboardCardTop(
-                    height,
-                    isShort,
-                  )
-                      : _cardTop(
-                    height,
-                    isShort,
-                  );
+                      ? _keyboardCardTop(height, isShort)
+                      : _cardTop(height, isShort);
 
                   final headerTop = _headerTop(
                     isShort: isShort,
@@ -160,38 +152,22 @@ final class AuthBackground extends StatelessWidget {
   }
 
   /// Card khi keyboard đóng.
-  double _cardTop(
-      double height,
-      bool isShort,
-      ) {
+  double _cardTop(double height, bool isShort) {
     if (compact) {
       return (isShort ? height * 0.16 : height * 0.18)
-          .clamp(
-        100.0,
-        144.0,
-      )
+          .clamp(100.0, 144.0)
           .toDouble();
     }
 
-    final headerHeight = isShort
-        ? height * 0.26
-        : height * 0.32;
+    final headerHeight = isShort ? height * 0.26 : height * 0.32;
 
-    return headerHeight
-        .clamp(
-      124.0,
-      320.0,
-    )
-        .toDouble();
+    return headerHeight.clamp(124.0, 320.0).toDouble();
   }
 
   /// Khi keyboard mở, chỉ đưa TOP card lên.
   ///
   /// Phần bottom card KHÔNG thay đổi.
-  double _keyboardCardTop(
-      double height,
-      bool isShort,
-      ) {
+  double _keyboardCardTop(double height, bool isShort) {
     if (compact) {
       return isShort ? 82 : 92;
     }
@@ -207,29 +183,20 @@ final class AuthBackground extends StatelessWidget {
     return 118;
   }
 
-  double _headerTop({
-    required bool isShort,
-    required bool keyboardVisible,
-  }) {
+  double _headerTop({required bool isShort, required bool keyboardVisible}) {
     if (keyboardVisible) {
       if (compact) {
         return AppSpacing.space2;
       }
 
-      return isShort
-          ? AppSpacing.space2
-          : AppSpacing.space3;
+      return isShort ? AppSpacing.space2 : AppSpacing.space3;
     }
 
     if (compact) {
-      return isShort
-          ? AppSpacing.space3
-          : AppSpacing.space6;
+      return isShort ? AppSpacing.space3 : AppSpacing.space6;
     }
 
-    return isShort
-        ? AppSpacing.space4
-        : AppSpacing.space8;
+    return isShort ? AppSpacing.space4 : AppSpacing.space8;
   }
 }
 
@@ -243,10 +210,7 @@ final class _AuthHeaderBackground extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: <Color>[
-            AppColors.primary,
-            AppColors.primaryDark,
-          ],
+          colors: <Color>[AppColors.primary, AppColors.primaryDark],
         ),
       ),
       child: Stack(
@@ -254,26 +218,17 @@ final class _AuthHeaderBackground extends StatelessWidget {
           Positioned(
             top: 48,
             right: -36,
-            child: _DecorativeCircle(
-              size: 132,
-              opacity: 0.12,
-            ),
+            child: _DecorativeCircle(size: 132, opacity: 0.12),
           ),
           Positioned(
             top: 180,
             left: -28,
-            child: _DecorativeCircle(
-              size: 76,
-              opacity: 0.1,
-            ),
+            child: _DecorativeCircle(size: 76, opacity: 0.1),
           ),
           Positioned(
             top: 112,
             right: 92,
-            child: _DecorativeCircle(
-              size: 34,
-              opacity: 0.08,
-            ),
+            child: _DecorativeCircle(size: 34, opacity: 0.08),
           ),
         ],
       ),
@@ -282,10 +237,7 @@ final class _AuthHeaderBackground extends StatelessWidget {
 }
 
 final class _DecorativeCircle extends StatelessWidget {
-  const _DecorativeCircle({
-    required this.size,
-    required this.opacity,
-  });
+  const _DecorativeCircle({required this.size, required this.opacity});
 
   final double size;
   final double opacity;
@@ -294,14 +246,10 @@ final class _DecorativeCircle extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.onPrimary.withValues(
-          alpha: opacity,
-        ),
+        color: AppColors.onPrimary.withValues(alpha: opacity),
         shape: BoxShape.circle,
       ),
-      child: SizedBox.square(
-        dimension: size,
-      ),
+      child: SizedBox.square(dimension: size),
     );
   }
 }
