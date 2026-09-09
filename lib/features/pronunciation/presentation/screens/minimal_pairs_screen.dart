@@ -118,6 +118,9 @@ final class _ReadyMinimalPairs extends StatelessWidget {
   Widget build(BuildContext context) {
     return ResponsiveBuilder(
       builder: (context, info) {
+        final columns = _gridColumnCount(info.width);
+        final useList = columns == 1 || info.textScaler.scale(1) > 1.2;
+
         return Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(
@@ -144,10 +147,23 @@ final class _ReadyMinimalPairs extends StatelessWidget {
                         ),
                       ),
                     )
+                  else if (useList)
+                    SliverList.separated(
+                      itemBuilder: (context, index) {
+                        final pair = pairs[index];
+                        return _MinimalPairCard(
+                          key: Key('minimalPairCard-${pair.id}'),
+                          pair: pair,
+                        );
+                      },
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(height: AppSpacing.space3),
+                      itemCount: pairs.length,
+                    )
                   else
                     SliverGrid(
                       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: _gridColumnCount(info.width),
+                        crossAxisCount: columns,
                         crossAxisSpacing: AppSpacing.space3,
                         mainAxisSpacing: AppSpacing.space3,
                         mainAxisExtent: _cardExtent(info.textScaler),
@@ -219,6 +235,7 @@ final class _MinimalPairCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.space4),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             if (title != null)
@@ -241,23 +258,37 @@ final class _MinimalPairCard extends StatelessWidget {
               ),
             ],
             const SizedBox(height: AppSpacing.space4),
-            Expanded(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Expanded(
-                    child: _MinimalPairSidePanel(
-                      side: _MinimalPairSide.first(pair),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.space3),
-                  Expanded(
-                    child: _MinimalPairSidePanel(
-                      side: _MinimalPairSide.second(pair),
-                    ),
-                  ),
-                ],
-              ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final stackPanels =
+                    constraints.maxWidth < 360 ||
+                    MediaQuery.textScalerOf(context).scale(1) > 1.2;
+                final firstPanel = _MinimalPairSidePanel(
+                  side: _MinimalPairSide.first(pair),
+                );
+                final secondPanel = _MinimalPairSidePanel(
+                  side: _MinimalPairSide.second(pair),
+                );
+
+                if (stackPanels) {
+                  return Column(
+                    children: <Widget>[
+                      firstPanel,
+                      const SizedBox(height: AppSpacing.space3),
+                      secondPanel,
+                    ],
+                  );
+                }
+
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Expanded(child: firstPanel),
+                    const SizedBox(width: AppSpacing.space3),
+                    Expanded(child: secondPanel),
+                  ],
+                );
+              },
             ),
           ],
         ),
@@ -279,6 +310,7 @@ final class _MinimalPairSidePanel extends StatelessWidget {
     final word = _trimmedOrNull(side.word);
     final ipa = _trimmedOrNull(side.ipa);
     final audioUrl = _trimmedOrNull(side.audioUrl);
+    final hasText = phoneme != null || word != null || ipa != null;
     final listenLabel = side.isFirst
         ? context.l10n.minimalPairsListenFirst
         : context.l10n.minimalPairsListenSecond;
@@ -326,7 +358,7 @@ final class _MinimalPairSidePanel extends StatelessWidget {
                 ),
               ),
             ],
-            const Spacer(),
+            if (hasText) const SizedBox(height: AppSpacing.space3),
             IpaAudioButton(
               key: Key(
                 'minimalPairAudioButton-${side.pair.id}-${side.position}',

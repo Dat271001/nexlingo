@@ -17,6 +17,8 @@ import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/l10n/generated/app_localizations_en.dart';
 import 'package:nexlingo/l10n/generated/app_localizations_vi.dart';
 
+import 'pronunciation_learning_widget_test_app.dart';
+
 void main() {
   testWidgets('renders loading while mastery is being fetched', (tester) async {
     final completer = Completer<Result<IpaMasterySummary>>();
@@ -270,6 +272,102 @@ void main() {
     expect(repository.getMasteryCallCount, 2);
     expect(find.byKey(const Key('ipaMasteryScreen')), findsOneWidget);
   });
+
+  testWidgets(
+    'rendered mastery states stay stable across viewports and text scale',
+    (tester) async {
+      final errors = await captureFlutterErrors(tester, () async {
+        final completer = Completer<Result<IpaMasterySummary>>();
+        await pumpIpaMastery(
+          tester,
+          repository: FakePronunciationLearningRepository(
+            masteryCompleter: completer,
+          ),
+        );
+        await tester.pump();
+        expect(find.byKey(const Key('ipaMasteryLoading')), findsOneWidget);
+        completer.complete(Result<IpaMasterySummary>.success(_summary()));
+        await tester.pumpAndSettle();
+
+        await resetPronunciationLearningWidgetTree(tester);
+        await pumpIpaMastery(
+          tester,
+          repository: FakePronunciationLearningRepository(
+            queuedResults: const <Result<IpaMasterySummary>>[
+              Result<IpaMasterySummary>.failure(
+                AppFailure(
+                  code: AppErrorCode.networkUnavailable,
+                  message: 'Network down',
+                ),
+              ),
+            ],
+          ),
+          textScaler: const TextScaler.linear(1.6),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('ipaMasteryFailure')), findsOneWidget);
+        expect(find.byKey(const Key('ipaMasteryRetryButton')), findsOneWidget);
+
+        for (final configuration in <(Size, TextScaler)>[
+          (const Size(320, 568), TextScaler.noScaling),
+          (const Size(390, 844), TextScaler.noScaling),
+          (const Size(390, 844), const TextScaler.linear(1.6)),
+          (const Size(1024, 768), TextScaler.noScaling),
+        ]) {
+          await resetPronunciationLearningWidgetTree(tester);
+          await pumpIpaMastery(
+            tester,
+            repository: FakePronunciationLearningRepository(
+              mastery: _summary(
+                phonemes: <IpaPhonemeMastery>[
+                  IpaPhonemeMastery(
+                    id: 8,
+                    symbol: '/future/',
+                    status: IpaMasteryStatusValue.fromRaw('EXPERIMENTAL'),
+                    name: const BackendLocalizedText(
+                      en: 'Future long backend mastery name',
+                    ),
+                    averageScore: 81.25,
+                    maxScore: 95,
+                    practiceCount: 6,
+                  ),
+                ],
+              ),
+            ),
+            size: configuration.$1,
+            textScaler: configuration.$2,
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.byKey(const Key('ipaMasteryScreen')), findsOneWidget);
+          await tester.drag(
+            find.byKey(const Key('ipaMasteryScreen')),
+            const Offset(0, -600),
+          );
+          await tester.pumpAndSettle();
+          expect(find.byKey(const Key('ipaMasteryRow-8')), findsOneWidget);
+          expect(
+            find.text(AppLocalizationsEn().ipaMasteryUnknownStatus),
+            findsOneWidget,
+          );
+        }
+
+        await resetPronunciationLearningWidgetTree(tester);
+        await pumpIpaMastery(
+          tester,
+          repository: FakePronunciationLearningRepository(
+            mastery: _summary(phonemes: const <IpaPhonemeMastery>[]),
+          ),
+          size: const Size(320, 568),
+          textScaler: const TextScaler.linear(1.6),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('ipaMasteryScreen')), findsOneWidget);
+      });
+
+      expect(errors, isEmpty);
+    },
+  );
 }
 
 Future<void> pumpIpaMastery(
@@ -277,19 +375,24 @@ Future<void> pumpIpaMastery(
   required FakePronunciationLearningRepository repository,
   Locale locale = const Locale('en'),
   Size size = const Size(390, 844),
+  TextScaler textScaler = TextScaler.noScaling,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
 
+  final screenKey = UniqueKey();
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light(),
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: IpaMasteryScreen(repository: repository),
+      home: MediaQuery(
+        data: MediaQueryData(size: size, textScaler: textScaler),
+        child: IpaMasteryScreen(key: screenKey, repository: repository),
+      ),
     ),
   );
 }
@@ -321,7 +424,9 @@ final class FakePronunciationLearningRepository extends Fake
     this.masteryCompleter,
     List<Result<IpaMasterySummary>>? queuedResults,
   }) : mastery = mastery ?? _summary(),
-       _queuedResults = queuedResults ?? <Result<IpaMasterySummary>>[];
+       _queuedResults = List<Result<IpaMasterySummary>>.of(
+         queuedResults ?? <Result<IpaMasterySummary>>[],
+       );
 
   final IpaMasterySummary mastery;
   final Completer<Result<IpaMasterySummary>>? masteryCompleter;

@@ -54,34 +54,43 @@ void main() {
   testWidgets('renders without overflow at supported viewport extremes', (
     tester,
   ) async {
-    final errors = <FlutterErrorDetails>[];
-    final previousOnError = FlutterError.onError;
-    FlutterError.onError = errors.add;
-    addTearDown(() => FlutterError.onError = previousOnError);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    for (final configuration in <(Size, TextScaler)>[
-      (const Size(320, 568), TextScaler.noScaling),
-      (const Size(390, 844), const TextScaler.linear(1.6)),
-      (const Size(1024, 768), TextScaler.noScaling),
-    ]) {
-      tester.view.physicalSize = configuration.$1;
-      tester.view.devicePixelRatio = 1;
-      await pumpPronunciationLearningWidget(
-        tester,
-        child: MediaQuery(
-          data: MediaQueryData(
-            size: configuration.$1,
-            textScaler: configuration.$2,
+    final errors = await captureFlutterErrors(tester, () async {
+      for (final configuration in <(Size, TextScaler)>[
+        (const Size(320, 568), TextScaler.noScaling),
+        (const Size(390, 844), TextScaler.noScaling),
+        (const Size(390, 844), const TextScaler.linear(1.6)),
+        (const Size(1024, 768), TextScaler.noScaling),
+      ]) {
+        tester.view.physicalSize = configuration.$1;
+        tester.view.devicePixelRatio = 1;
+        await pumpPronunciationLearningWidget(
+          tester,
+          child: MediaQuery(
+            data: MediaQueryData(
+              size: configuration.$1,
+              textScaler: configuration.$2,
+            ),
+            child: const PronunciationHomeScreen(),
           ),
-          child: const PronunciationHomeScreen(),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('pronunciationHomeScreen')), findsOneWidget);
-    }
+        expect(
+          find.byKey(const Key('pronunciationHomeIpaLibraryAction')),
+          findsOneWidget,
+        );
+        await tester.ensureVisible(
+          find.byKey(const Key('pronunciationHomeBookmarksAction')),
+        );
+        expect(
+          find.byKey(const Key('pronunciationHomeBookmarksAction')),
+          findsOneWidget,
+        );
+      }
+    });
 
     expect(errors, isEmpty);
   });

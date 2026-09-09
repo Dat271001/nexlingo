@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -18,6 +20,8 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playba
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_detail_screen.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
+
+import 'pronunciation_learning_widget_test_app.dart';
 
 void main() {
   testWidgets('missing optional male audio disables only that action', (
@@ -247,6 +251,88 @@ void main() {
       isNull,
     );
   });
+
+  testWidgets(
+    'rendered detail states stay stable across viewports and text scale',
+    (tester) async {
+      final errors = await captureFlutterErrors(tester, () async {
+        final completer = Completer<Result<IpaPhonemeDetail>>();
+        await pumpIpaDetail(
+          tester,
+          repository: FakePronunciationLearningRepository(
+            detailCompleter: completer,
+          ),
+        );
+        await tester.pump();
+        expect(find.byKey(const Key('ipaDetailLoading')), findsOneWidget);
+        completer.complete(Result<IpaPhonemeDetail>.success(sampleIpaDetail()));
+        await tester.pumpAndSettle();
+
+        await resetPronunciationLearningWidgetTree(tester);
+        await pumpIpaDetail(
+          tester,
+          repository: FakePronunciationLearningRepository(
+            detailFailure: const AppFailure(
+              code: AppErrorCode.networkUnavailable,
+              message: 'Backend unavailable',
+            ),
+          ),
+          textScaler: const TextScaler.linear(1.6),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('ipaDetailFailure')), findsOneWidget);
+        expect(find.byKey(const Key('ipaDetailRetryButton')), findsOneWidget);
+
+        for (final configuration in <(Size, TextScaler)>[
+          (const Size(320, 568), TextScaler.noScaling),
+          (const Size(390, 844), TextScaler.noScaling),
+          (const Size(390, 844), const TextScaler.linear(1.6)),
+          (const Size(1024, 768), TextScaler.noScaling),
+        ]) {
+          await resetPronunciationLearningWidgetTree(tester);
+          await pumpIpaDetail(
+            tester,
+            repository: FakePronunciationLearningRepository(
+              detail: sampleIpaDetail(
+                audioMaleUrl: null,
+                audioFemaleUrl: null,
+                videoMouthUrl: null,
+                pronunciationTip: null,
+              ),
+              bookmarksFailure: const AppFailure(
+                code: AppErrorCode.networkUnavailable,
+                message: 'offline',
+              ),
+            ),
+            size: configuration.$1,
+            textScaler: configuration.$2,
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.byKey(const Key('ipaDetailScreen')), findsOneWidget);
+          expect(find.byKey(const Key('ipaAudioButton-male')), findsOneWidget);
+          expect(
+            find.byKey(const Key('ipaDetailBookmarkError')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const Key('ipaDetailOptionalMediaUnavailable')),
+            findsOneWidget,
+          );
+          await tester.scrollUntilVisible(
+            find.byKey(const Key('ipaPracticeExampleButton-10')),
+            120,
+          );
+          expect(
+            find.byKey(const Key('ipaPracticeExampleButton-10')),
+            findsOneWidget,
+          );
+        }
+      });
+
+      expect(errors, isEmpty);
+    },
+  );
 }
 
 Future<GoRouter> pumpIpaDetail(
@@ -254,6 +340,7 @@ Future<GoRouter> pumpIpaDetail(
   required FakePronunciationLearningRepository repository,
   Locale locale = const Locale('en'),
   Size size = const Size(390, 844),
+  TextScaler textScaler = TextScaler.noScaling,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -261,6 +348,7 @@ Future<GoRouter> pumpIpaDetail(
   addTearDown(tester.view.resetDevicePixelRatio);
 
   final audioPlaybackRepository = FakeAudioPlaybackRepository();
+  final screenKey = UniqueKey();
   final router = GoRouter(
     initialLocation: AppRoutes.pronunciationIpaDetail(1),
     routes: <RouteBase>[
@@ -271,10 +359,16 @@ Future<GoRouter> pumpIpaDetail(
         routes: <RouteBase>[
           GoRoute(
             path: ':phonemeId',
-            builder: (context, state) => IpaDetailScreen(
-              phonemeId: int.tryParse(state.pathParameters['phonemeId'] ?? ''),
-              repository: repository,
-              audioPlaybackRepository: audioPlaybackRepository,
+            builder: (context, state) => MediaQuery(
+              data: MediaQueryData(size: size, textScaler: textScaler),
+              child: IpaDetailScreen(
+                key: screenKey,
+                phonemeId: int.tryParse(
+                  state.pathParameters['phonemeId'] ?? '',
+                ),
+                repository: repository,
+                audioPlaybackRepository: audioPlaybackRepository,
+              ),
             ),
             routes: <RouteBase>[
               GoRoute(
@@ -313,6 +407,8 @@ final class FakePronunciationLearningRepository extends Fake
     implements PronunciationLearningRepository {
   FakePronunciationLearningRepository({
     IpaPhonemeDetail? detail,
+    this.detailCompleter,
+    this.detailFailure,
     this.history = const <IpaPracticeHistoryItem>[],
     this.bookmarks = const <IpaBookmark>[],
     this.bookmarksFailure,
@@ -327,6 +423,8 @@ final class FakePronunciationLearningRepository extends Fake
   }) : detail = detail ?? sampleIpaDetail();
 
   final IpaPhonemeDetail detail;
+  final Completer<Result<IpaPhonemeDetail>>? detailCompleter;
+  final AppFailure? detailFailure;
   final List<IpaPracticeHistoryItem> history;
   final List<IpaBookmark> bookmarks;
   final AppFailure? bookmarksFailure;
@@ -340,6 +438,14 @@ final class FakePronunciationLearningRepository extends Fake
 
   @override
   Future<Result<IpaPhonemeDetail>> getPhonemeDetail(int id) async {
+    final completer = detailCompleter;
+    if (completer != null) {
+      return completer.future;
+    }
+    final failure = detailFailure;
+    if (failure != null) {
+      return Result<IpaPhonemeDetail>.failure(failure);
+    }
     return Result<IpaPhonemeDetail>.success(detail);
   }
 

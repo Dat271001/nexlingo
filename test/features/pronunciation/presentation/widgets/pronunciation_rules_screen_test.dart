@@ -15,6 +15,8 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciatio
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_rules_screen.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 
+import 'pronunciation_learning_widget_test_app.dart';
+
 void main() {
   testWidgets('renders loading while rules are being fetched', (tester) async {
     final completer = Completer<Result<List<PronunciationRule>>>();
@@ -131,6 +133,124 @@ void main() {
     expect(find.byKey(const Key('pronunciationRuleCard-4')), findsOneWidget);
   });
 
+  testWidgets(
+    'rendered rules states stay stable across viewports and text scale',
+    (tester) async {
+      final errors = await captureFlutterErrors(tester, () async {
+        final completer = Completer<Result<List<PronunciationRule>>>();
+        await pumpRules(
+          tester,
+          repository: FakePronunciationLearningRepository(
+            rulesCompleter: completer,
+          ),
+        );
+        await tester.pump();
+        expect(
+          find.byKey(const Key('pronunciationRulesLoading')),
+          findsOneWidget,
+        );
+        completer.complete(const Result.success(<PronunciationRule>[]));
+        await tester.pumpAndSettle();
+
+        await resetPronunciationLearningWidgetTree(tester);
+        await pumpRules(
+          tester,
+          repository: FakePronunciationLearningRepository(),
+          size: const Size(320, 568),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('pronunciationRulesScreen')),
+          findsOneWidget,
+        );
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('pronunciationRulesEmpty')),
+          80,
+        );
+        expect(
+          find.byKey(const Key('pronunciationRulesEmpty')),
+          findsOneWidget,
+        );
+
+        await resetPronunciationLearningWidgetTree(tester);
+        await pumpRules(
+          tester,
+          repository: FakePronunciationLearningRepository(
+            queuedResults: const <Result<List<PronunciationRule>>>[
+              Result<List<PronunciationRule>>.failure(
+                AppFailure(
+                  code: AppErrorCode.networkUnavailable,
+                  message: 'Network down',
+                ),
+              ),
+            ],
+          ),
+          textScaler: const TextScaler.linear(1.6),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('pronunciationRulesError')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('pronunciationRulesRetryButton')),
+          findsOneWidget,
+        );
+
+        for (final configuration in <(Size, TextScaler)>[
+          (const Size(320, 568), TextScaler.noScaling),
+          (const Size(390, 844), TextScaler.noScaling),
+          (const Size(390, 844), const TextScaler.linear(1.6)),
+          (const Size(1024, 768), TextScaler.noScaling),
+        ]) {
+          await resetPronunciationLearningWidgetTree(tester);
+          await pumpRules(
+            tester,
+            repository: FakePronunciationLearningRepository(
+              rules: <PronunciationRule>[
+                rule(
+                  id: 9,
+                  category: PronunciationRuleCategoryValue.fromRaw(
+                    'FUTURE_CATEGORY',
+                  ),
+                  title: const BackendLocalizedText(
+                    en: 'Future backend pronunciation rule title',
+                  ),
+                  summary: const BackendLocalizedText(
+                    en: 'Long backend rule summary that should wrap cleanly.',
+                  ),
+                ),
+              ],
+            ),
+            size: configuration.$1,
+            textScaler: configuration.$2,
+          );
+          await tester.pumpAndSettle();
+
+          expect(
+            find.byKey(const Key('pronunciationRulesScreen')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const Key('pronunciationRulesFilter-all')),
+            findsOneWidget,
+          );
+          await tester.scrollUntilVisible(
+            find.byKey(const Key('pronunciationRuleCard-9')),
+            120,
+          );
+          expect(
+            find.byKey(const Key('pronunciationRuleCard-9')),
+            findsOneWidget,
+          );
+          expect(find.text('Other'), findsOneWidget);
+        }
+      });
+
+      expect(errors, isEmpty);
+    },
+  );
+
   testWidgets('tapping rule item routes to detail', (tester) async {
     final repository = FakePronunciationLearningRepository(
       rules: <PronunciationRule>[rule(id: 42)],
@@ -188,6 +308,7 @@ Future<void> pumpRules(
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
 
+  final screenKey = UniqueKey();
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light(),
@@ -196,7 +317,7 @@ Future<void> pumpRules(
       supportedLocales: AppLocalizations.supportedLocales,
       home: MediaQuery(
         data: MediaQueryData(size: size, textScaler: textScaler),
-        child: PronunciationRulesScreen(repository: repository),
+        child: PronunciationRulesScreen(key: screenKey, repository: repository),
       ),
     ),
   );
@@ -208,7 +329,9 @@ final class FakePronunciationLearningRepository extends Fake
     this.rules = const <PronunciationRule>[],
     this.rulesCompleter,
     List<Result<List<PronunciationRule>>>? queuedResults,
-  }) : _queuedResults = queuedResults ?? <Result<List<PronunciationRule>>>[];
+  }) : _queuedResults = List<Result<List<PronunciationRule>>>.of(
+         queuedResults ?? <Result<List<PronunciationRule>>>[],
+       );
 
   final List<PronunciationRule> rules;
   final Completer<Result<List<PronunciationRule>>>? rulesCompleter;

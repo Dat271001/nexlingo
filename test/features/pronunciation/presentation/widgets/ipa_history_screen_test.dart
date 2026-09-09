@@ -14,6 +14,8 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciatio
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_history_screen.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 
+import 'pronunciation_learning_widget_test_app.dart';
+
 void main() {
   testWidgets('invalid ID renders invalid route and makes no repository call', (
     tester,
@@ -127,21 +129,103 @@ void main() {
     expect(repository.historyCalls, <int>[42, 42]);
     expect(find.text('sheep'), findsOneWidget);
   });
+
+  testWidgets(
+    'rendered history states stay stable across viewports and text scale',
+    (tester) async {
+      final errors = await captureFlutterErrors(tester, () async {
+        await _pumpHistoryRoute(
+          tester,
+          repository: _FakePronunciationLearningRepository(),
+          initialLocation: AppRoutes.pronunciationIpaHistory(42),
+          size: const Size(320, 568),
+        );
+        expect(find.byKey(const Key('ipaHistoryEmpty')), findsOneWidget);
+        expect(find.byKey(const Key('ipaHistoryBackToDetail')), findsOneWidget);
+
+        await resetPronunciationLearningWidgetTree(tester);
+        await _pumpHistoryRoute(
+          tester,
+          repository: _FakePronunciationLearningRepository(
+            failure: const AppFailure(
+              code: AppErrorCode.networkUnavailable,
+              message: 'Network unavailable.',
+            ),
+          ),
+          initialLocation: AppRoutes.pronunciationIpaHistory(42),
+          textScaler: const TextScaler.linear(1.6),
+        );
+        expect(find.byKey(const Key('ipaHistoryFailure')), findsOneWidget);
+        expect(find.byKey(const Key('ipaHistoryRetryButton')), findsOneWidget);
+
+        for (final configuration in <(Size, TextScaler)>[
+          (const Size(320, 568), TextScaler.noScaling),
+          (const Size(390, 844), TextScaler.noScaling),
+          (const Size(390, 844), const TextScaler.linear(1.6)),
+          (const Size(1024, 768), TextScaler.noScaling),
+        ]) {
+          await resetPronunciationLearningWidgetTree(tester);
+          await _pumpHistoryRoute(
+            tester,
+            repository: _FakePronunciationLearningRepository(
+              items: <IpaPracticeHistoryItem>[
+                IpaPracticeHistoryItem(
+                  id: 7,
+                  word: 'a very long backend supplied practice word',
+                  ipaTranscription: '/backend-transcription/',
+                  overallScore: 86,
+                  fluencyScore: 75.5,
+                  completenessScore: 92,
+                  stressCorrect: false,
+                  scoreColor: 'MAGENTA',
+                  practicedAt: DateTime(2026, 9, 1, 14, 5),
+                ),
+              ],
+            ),
+            initialLocation: AppRoutes.pronunciationIpaHistory(42),
+            size: configuration.$1,
+            textScaler: configuration.$2,
+          );
+
+          expect(find.byKey(const Key('ipaHistoryLoaded')), findsOneWidget);
+          expect(find.byKey(const Key('ipaHistoryItem-7')), findsOneWidget);
+          expect(
+            find.byKey(const Key('ipaScoreColorChip-MAGENTA')),
+            findsOneWidget,
+          );
+        }
+      });
+
+      expect(errors, isEmpty);
+    },
+  );
 }
 
 Future<GoRouter> _pumpHistoryRoute(
   WidgetTester tester, {
   required _FakePronunciationLearningRepository repository,
   required String initialLocation,
+  Size size = const Size(390, 844),
+  TextScaler textScaler = TextScaler.noScaling,
 }) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+
+  final screenKey = UniqueKey();
   final router = GoRouter(
     initialLocation: initialLocation,
     routes: <RouteBase>[
       GoRoute(
         path: '/practice/pronunciation/ipa/:phonemeId/history',
-        builder: (context, state) => IpaHistoryScreen(
-          phonemeId: _strictPositiveInt(state.pathParameters['phonemeId']),
-          repository: repository,
+        builder: (context, state) => MediaQuery(
+          data: MediaQueryData(size: size, textScaler: textScaler),
+          child: IpaHistoryScreen(
+            key: screenKey,
+            phonemeId: _strictPositiveInt(state.pathParameters['phonemeId']),
+            repository: repository,
+          ),
         ),
       ),
       GoRoute(

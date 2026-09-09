@@ -27,6 +27,8 @@ import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_practic
 import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_practice_result_panel.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 
+import 'pronunciation_learning_widget_test_app.dart';
+
 void main() {
   testWidgets('renders loading target while detail is pending', (tester) async {
     final detailCompleter = Completer<Result<IpaPhonemeDetail>>();
@@ -300,6 +302,96 @@ void main() {
     expect(find.text('/i:/'), findsOneWidget);
   });
 
+  testWidgets(
+    'rendered practice lifecycle states stay stable across viewports',
+    (tester) async {
+      final errors = await captureFlutterErrors(tester, () async {
+        for (final configuration in <(Size, TextScaler)>[
+          (const Size(320, 568), TextScaler.noScaling),
+          (const Size(390, 844), TextScaler.noScaling),
+          (const Size(390, 844), const TextScaler.linear(1.6)),
+          (const Size(1024, 768), TextScaler.noScaling),
+        ]) {
+          final submitCompleter = Completer<Result<IpaPracticeResult>>();
+          final repository = FakePronunciationLearningRepository(
+            submitResultFuture: submitCompleter.future,
+          );
+
+          await resetPronunciationLearningWidgetTree(tester);
+          await pumpIpaPractice(
+            tester,
+            repository: repository,
+            size: configuration.$1,
+            textScaler: configuration.$2,
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.byKey(const Key('ipaPracticeLoaded')), findsOneWidget);
+          expect(find.byKey(const Key('ipaPracticeReady')), findsOneWidget);
+          final startButton = find.widgetWithText(
+            FilledButton,
+            'Start recording',
+          );
+          await tester.ensureVisible(startButton);
+          await tester.pump();
+          await tester.tap(startButton.hitTestable());
+          await pumpUntilFound(
+            tester,
+            find.byKey(const Key('ipaPracticeRecording')),
+          );
+          expect(find.byKey(const Key('ipaPracticeRecording')), findsOneWidget);
+
+          await stopActiveRecording(tester);
+          expect(find.byKey(const Key('ipaPracticeRecorded')), findsOneWidget);
+          expect(
+            find.widgetWithText(FilledButton, 'Submit recording'),
+            findsOneWidget,
+          );
+
+          await tester.tap(
+            find.widgetWithText(FilledButton, 'Submit recording'),
+          );
+          await pumpUntilFound(
+            tester,
+            find.byKey(const Key('ipaPracticeSubmitting')),
+          );
+          expect(
+            find.byKey(const Key('ipaPracticeSubmitting')),
+            findsOneWidget,
+          );
+
+          submitCompleter.complete(
+            const Result<IpaPracticeResult>.success(
+              IpaPracticeResult(
+                overallScore: 92,
+                fluencyScore: 90,
+                completenessScore: 91,
+                stressCorrect: true,
+                phonemeScores: <IpaPhonemeScore>[
+                  IpaPhonemeScore(
+                    phoneme: '/i:/',
+                    accuracyScore: 94,
+                    color: 'GREEN',
+                  ),
+                ],
+              ),
+            ),
+          );
+          await pumpUntilFound(
+            tester,
+            find.byKey(const Key('ipaPracticeResultPanel')),
+          );
+          expect(
+            find.byKey(const Key('ipaScoreColorChip-GREEN')),
+            findsOneWidget,
+          );
+        }
+      });
+
+      expect(errors, isEmpty);
+    },
+  );
+
   testWidgets('done returns from practice result to IPA detail route', (
     tester,
   ) async {
@@ -405,21 +497,34 @@ Future<void> pumpIpaPractice(
   FakePermissionRepository? permissionRepository,
   int? phonemeId = 1,
   int? exampleWordId = 10,
+  Size size = const Size(390, 844),
+  TextScaler textScaler = TextScaler.noScaling,
 }) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+
+  final screenKey = UniqueKey();
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light(),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: IpaPracticeScreen(
-        phonemeId: phonemeId,
-        exampleWordId: exampleWordId,
-        repository: repository ?? FakePronunciationLearningRepository(),
-        recordingRepository:
-            recordingRepository ?? FakeAudioRecordingRepository(),
-        playbackRepository: playbackRepository ?? FakeAudioPlaybackRepository(),
-        permissionRepository:
-            permissionRepository ?? FakePermissionRepository.granted(),
+      home: MediaQuery(
+        data: MediaQueryData(size: size, textScaler: textScaler),
+        child: IpaPracticeScreen(
+          key: screenKey,
+          phonemeId: phonemeId,
+          exampleWordId: exampleWordId,
+          repository: repository ?? FakePronunciationLearningRepository(),
+          recordingRepository:
+              recordingRepository ?? FakeAudioRecordingRepository(),
+          playbackRepository:
+              playbackRepository ?? FakeAudioPlaybackRepository(),
+          permissionRepository:
+              permissionRepository ?? FakePermissionRepository.granted(),
+        ),
       ),
     ),
   );
@@ -525,6 +630,10 @@ Future<GoRouter> pumpIpaPracticeFromDetailRoute(
 Future<void> recordAndStopPractice(WidgetTester tester) async {
   await tester.tap(find.widgetWithText(FilledButton, 'Start recording'));
   await pumpUntilFound(tester, find.byKey(const Key('ipaPracticeRecording')));
+  await stopActiveRecording(tester);
+}
+
+Future<void> stopActiveRecording(WidgetTester tester) async {
   final stopButton = find.widgetWithText(FilledButton, 'Stop recording');
   await tester.ensureVisible(stopButton);
   await tester.pump();

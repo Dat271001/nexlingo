@@ -16,6 +16,8 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciatio
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_rule_detail_screen.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 
+import 'pronunciation_learning_widget_test_app.dart';
+
 void main() {
   testWidgets('invalid rule ID makes no repository call', (tester) async {
     final repository = FakePronunciationLearningRepository();
@@ -153,6 +155,98 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets(
+    'rendered rule detail states stay stable across viewports and text scale',
+    (tester) async {
+      final errors = await captureFlutterErrors(tester, () async {
+        final completer = Completer<Result<PronunciationRuleDetail>>();
+        await pumpRuleDetail(
+          tester,
+          repository: FakePronunciationLearningRepository(
+            detailCompleter: completer,
+          ),
+        );
+        await tester.pump();
+        expect(
+          find.byKey(const Key('pronunciationRuleDetailLoading')),
+          findsOneWidget,
+        );
+        completer.complete(Result.success(ruleDetail()));
+        await tester.pumpAndSettle();
+
+        await resetPronunciationLearningWidgetTree(tester);
+        await pumpRuleDetail(
+          tester,
+          repository: FakePronunciationLearningRepository(
+            queuedResults: const <Result<PronunciationRuleDetail>>[
+              Result<PronunciationRuleDetail>.failure(
+                AppFailure(code: AppErrorCode.server, message: 'Backend down'),
+              ),
+            ],
+          ),
+          textScaler: const TextScaler.linear(1.6),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('pronunciationRuleDetailError')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('pronunciationRuleDetailRetryButton')),
+          findsOneWidget,
+        );
+
+        for (final configuration in <(Size, TextScaler)>[
+          (const Size(320, 568), TextScaler.noScaling),
+          (const Size(390, 844), TextScaler.noScaling),
+          (const Size(390, 844), const TextScaler.linear(1.6)),
+          (const Size(1024, 768), TextScaler.noScaling),
+        ]) {
+          await resetPronunciationLearningWidgetTree(tester);
+          await pumpRuleDetail(
+            tester,
+            repository: FakePronunciationLearningRepository(
+              detail: ruleDetail(
+                category: PronunciationRuleCategoryValue.fromRaw(
+                  'FUTURE_CATEGORY',
+                ),
+                contentMarkdown:
+                    'Backend markdown body with a longer paragraph.',
+                examples: const <PronunciationRuleExample>[
+                  PronunciationRuleExample(
+                    word: 'asked',
+                    ipa: '/aeskt/',
+                    meaning: 'past form',
+                    audioUrl: 'https://audio.example.test/asked.mp3',
+                  ),
+                ],
+              ),
+            ),
+            size: configuration.$1,
+            textScaler: configuration.$2,
+          );
+          await tester.pumpAndSettle();
+
+          expect(
+            find.byKey(const Key('pronunciationRuleDetailScreen')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const Key('pronunciationRuleDetailContent')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const Key('pronunciationRuleExampleAudio-0')),
+            findsOneWidget,
+          );
+          expect(find.text('Other'), findsOneWidget);
+        }
+      });
+
+      expect(errors, isEmpty);
+    },
+  );
 }
 
 Future<void> pumpRuleDetail(
@@ -161,22 +255,28 @@ Future<void> pumpRuleDetail(
   int? ruleId = 12,
   Locale locale = const Locale('en'),
   Size size = const Size(390, 844),
+  TextScaler textScaler = TextScaler.noScaling,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
 
+  final screenKey = UniqueKey();
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light(),
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: PronunciationRuleDetailScreen(
-        ruleId: ruleId,
-        repository: repository,
-        audioPlaybackRepository: FakeAudioPlaybackRepository(),
+      home: MediaQuery(
+        data: MediaQueryData(size: size, textScaler: textScaler),
+        child: PronunciationRuleDetailScreen(
+          key: screenKey,
+          ruleId: ruleId,
+          repository: repository,
+          audioPlaybackRepository: FakeAudioPlaybackRepository(),
+        ),
       ),
     ),
   );
@@ -192,7 +292,9 @@ final class FakePronunciationLearningRepository extends Fake
       'https://audio.example.test/prepared.mp3',
     ),
   }) : detail = detail ?? ruleDetail(),
-       _queuedResults = queuedResults ?? <Result<PronunciationRuleDetail>>[];
+       _queuedResults = List<Result<PronunciationRuleDetail>>.of(
+         queuedResults ?? <Result<PronunciationRuleDetail>>[],
+       );
 
   final PronunciationRuleDetail detail;
   final Completer<Result<PronunciationRuleDetail>>? detailCompleter;

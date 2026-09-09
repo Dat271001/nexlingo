@@ -25,3 +25,23 @@ Future<void> pumpPronunciationLearningWidget(
 }) {
   return tester.pumpWidget(PronunciationLearningWidgetTestApp(child: child));
 }
+
+Future<List<FlutterErrorDetails>> captureFlutterErrors(
+  WidgetTester tester,
+  Future<void> Function() body,
+) async {
+  final errors = <FlutterErrorDetails>[];
+  final previous = FlutterError.onError;
+  FlutterError.onError = errors.add;
+  try {
+    await body();
+  } finally {
+    FlutterError.onError = previous;
+  }
+  return errors;
+}
+
+Future<void> resetPronunciationLearningWidgetTree(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox.shrink());
+  await tester.pump();
+}

@@ -19,6 +19,8 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciatio
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_bookmarks_screen.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 
+import 'pronunciation_learning_widget_test_app.dart';
+
 void main() {
   testWidgets('renders loading while bookmarks are being fetched', (
     tester,
@@ -100,12 +102,103 @@ void main() {
     expect(repository.bookmarkListCalls, 2);
     expect(find.byKey(const Key('ipaBookmarkCard-9')), findsOneWidget);
   });
+
+  testWidgets(
+    'rendered bookmark states stay stable across viewports and text scale',
+    (tester) async {
+      final errors = await captureFlutterErrors(tester, () async {
+        final completer = Completer<Result<List<IpaBookmark>>>();
+        await pumpIpaBookmarks(
+          tester,
+          repository: FakePronunciationLearningRepository(
+            bookmarksCompleter: completer,
+          ),
+        );
+        await tester.pump();
+        expect(find.byKey(const Key('ipaBookmarksLoading')), findsOneWidget);
+        completer.complete(const Result.success(<IpaBookmark>[]));
+        await tester.pumpAndSettle();
+
+        await resetPronunciationLearningWidgetTree(tester);
+        await pumpIpaBookmarks(
+          tester,
+          repository: FakePronunciationLearningRepository(),
+          size: const Size(320, 568),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('ipaBookmarksEmpty')), findsOneWidget);
+        expect(
+          find.byKey(const Key('ipaBookmarksBrowseLibraryAction')),
+          findsOneWidget,
+        );
+
+        await resetPronunciationLearningWidgetTree(tester);
+        await pumpIpaBookmarks(
+          tester,
+          repository: FakePronunciationLearningRepository(
+            queuedBookmarkResults: const <Result<List<IpaBookmark>>>[
+              Result<List<IpaBookmark>>.failure(
+                AppFailure(
+                  code: AppErrorCode.networkUnavailable,
+                  message: 'Network down',
+                ),
+              ),
+            ],
+          ),
+          textScaler: const TextScaler.linear(1.6),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('ipaBookmarksFailure')), findsOneWidget);
+        expect(
+          find.byKey(const Key('ipaBookmarksRetryButton')),
+          findsOneWidget,
+        );
+
+        for (final configuration in <(Size, TextScaler)>[
+          (const Size(320, 568), TextScaler.noScaling),
+          (const Size(390, 844), TextScaler.noScaling),
+          (const Size(390, 844), const TextScaler.linear(1.6)),
+          (const Size(1024, 768), TextScaler.noScaling),
+        ]) {
+          await resetPronunciationLearningWidgetTree(tester);
+          await pumpIpaBookmarks(
+            tester,
+            repository: FakePronunciationLearningRepository(
+              bookmarks: <IpaBookmark>[
+                sampleBookmark(
+                  phonemeId: 7,
+                  symbol: '/future-long-backend-symbol/',
+                ),
+              ],
+            ),
+            size: configuration.$1,
+            textScaler: configuration.$2,
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.byKey(const Key('ipaBookmarksScreen')), findsOneWidget);
+          expect(find.byKey(const Key('ipaBookmarkCard-7')), findsOneWidget);
+          expect(find.byKey(const Key('ipaBookmarkToggle-7')), findsOneWidget);
+        }
+      });
+
+      expect(errors, isEmpty);
+    },
+  );
 }
 
 Future<GoRouter> pumpIpaBookmarks(
   WidgetTester tester, {
   required FakePronunciationLearningRepository repository,
+  Size size = const Size(390, 844),
+  TextScaler textScaler = TextScaler.noScaling,
 }) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+
+  final screenKey = UniqueKey();
   final router = GoRouter(
     initialLocation: AppRoutes.pronunciationBookmarks,
     routes: <RouteBase>[
@@ -124,7 +217,10 @@ Future<GoRouter> pumpIpaBookmarks(
       ),
       GoRoute(
         path: AppRoutes.pronunciationBookmarks,
-        builder: (context, state) => IpaBookmarksScreen(repository: repository),
+        builder: (context, state) => MediaQuery(
+          data: MediaQueryData(size: size, textScaler: textScaler),
+          child: IpaBookmarksScreen(key: screenKey, repository: repository),
+        ),
       ),
     ],
   );
@@ -147,8 +243,9 @@ final class FakePronunciationLearningRepository extends Fake
     this.bookmarks = const <IpaBookmark>[],
     this.bookmarksCompleter,
     List<Result<List<IpaBookmark>>>? queuedBookmarkResults,
-  }) : _queuedBookmarkResults =
-           queuedBookmarkResults ?? <Result<List<IpaBookmark>>>[];
+  }) : _queuedBookmarkResults = List<Result<List<IpaBookmark>>>.of(
+         queuedBookmarkResults ?? <Result<List<IpaBookmark>>>[],
+       );
 
   final List<IpaBookmark> bookmarks;
   final Completer<Result<List<IpaBookmark>>>? bookmarksCompleter;

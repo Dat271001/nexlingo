@@ -12,6 +12,8 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciatio
 import 'package:nexlingo/features/pronunciation/presentation/screens/minimal_pairs_screen.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 
+import 'pronunciation_learning_widget_test_app.dart';
+
 void main() {
   testWidgets('loads minimal pairs and renders both sides', (tester) async {
     final repository = _FakePronunciationLearningRepository(
@@ -122,6 +124,78 @@ void main() {
     expect(find.text('Backend unavailable'), findsOneWidget);
     expect(find.byKey(const Key('minimalPairsRetryButton')), findsOneWidget);
   });
+
+  testWidgets(
+    'rendered minimal pair states stay stable across viewports',
+    (tester) async {
+      final errors = await captureFlutterErrors(tester, () async {
+        await _pumpMinimalPairs(
+          tester,
+          repository: _FakePronunciationLearningRepository(
+            result: const Result<List<IpaMinimalPair>>.success(
+              <IpaMinimalPair>[],
+            ),
+          ),
+          size: const Size(320, 568),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('minimalPairsEmpty')), findsOneWidget);
+
+        await resetPronunciationLearningWidgetTree(tester);
+        await _pumpMinimalPairs(
+          tester,
+          repository: _FakePronunciationLearningRepository(
+            result: const Result<List<IpaMinimalPair>>.failure(
+              AppFailure(
+                code: AppErrorCode.networkUnavailable,
+                message: 'Backend unavailable',
+              ),
+            ),
+          ),
+          textScaler: const TextScaler.linear(1.6),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('minimalPairsFailure')), findsOneWidget);
+        expect(find.byKey(const Key('minimalPairsRetryButton')), findsOneWidget);
+
+        for (final configuration in <(Size, TextScaler)>[
+          (const Size(320, 568), TextScaler.noScaling),
+          (const Size(390, 844), TextScaler.noScaling),
+          (const Size(390, 844), const TextScaler.linear(1.6)),
+          (const Size(1024, 768), TextScaler.noScaling),
+        ]) {
+          await resetPronunciationLearningWidgetTree(tester);
+          await _pumpMinimalPairs(
+            tester,
+            repository: _FakePronunciationLearningRepository(
+              result: Result<List<IpaMinimalPair>>.success(<IpaMinimalPair>[
+                minimalPair(
+                  audio1Url: null,
+                  audio2Url: 'https://audio.example.test/ship.mp3',
+                ),
+              ]),
+            ),
+            size: configuration.$1,
+            textScaler: configuration.$2,
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.byKey(const Key('minimalPairsScreen')), findsOneWidget);
+          expect(find.byKey(const Key('minimalPairCard-7')), findsOneWidget);
+          expect(
+            find.byKey(const Key('minimalPairAudioButton-7-1')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const Key('minimalPairAudioButton-7-2')),
+            findsOneWidget,
+          );
+        }
+      });
+
+      expect(errors, isEmpty);
+    },
+  );
 }
 
 Future<void> _pumpMinimalPairs(
@@ -129,21 +203,27 @@ Future<void> _pumpMinimalPairs(
   required _FakePronunciationLearningRepository repository,
   _FakeAudioPlaybackRepository? playbackRepository,
   Size size = const Size(900, 760),
+  TextScaler textScaler = TextScaler.noScaling,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
 
+  final screenKey = UniqueKey();
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light(),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: MinimalPairsScreen(
-        repository: repository,
-        audioPlaybackRepository:
-            playbackRepository ?? _FakeAudioPlaybackRepository(),
+      home: MediaQuery(
+        data: MediaQueryData(size: size, textScaler: textScaler),
+        child: MinimalPairsScreen(
+          key: screenKey,
+          repository: repository,
+          audioPlaybackRepository:
+              playbackRepository ?? _FakeAudioPlaybackRepository(),
+        ),
       ),
     ),
   );

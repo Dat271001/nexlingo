@@ -355,6 +355,7 @@ final class _StatePanel extends StatelessWidget {
       IpaPracticeStatus.recorded ||
       IpaPracticeStatus.playingRecording => _RecordedActions(state: state),
       IpaPracticeStatus.submitting => AppLoadingIndicator(
+        key: const Key('ipaPracticeSubmitting'),
         label: context.l10n.ipaPracticeSubmitting,
       ),
       IpaPracticeStatus.result => _ResultActions(state: state),

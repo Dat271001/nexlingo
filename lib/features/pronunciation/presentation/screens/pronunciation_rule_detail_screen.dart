@@ -284,6 +284,45 @@ final class _PronunciationRuleExampleTile extends StatelessWidget {
     final ipa = _trimmedOrNull(example.ipa);
     final meaning = _trimmedOrNull(example.meaning);
     final audioUrl = _trimmedOrNull(example.audioUrl);
+    final textColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        if (word != null)
+          Text(
+            word,
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: colors.title,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        if (ipa != null) ...<Widget>[
+          if (word != null) const SizedBox(height: AppSpacing.space1),
+          Text(
+            ipa,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colors.body,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+        if (meaning != null) ...<Widget>[
+          if (word != null || ipa != null)
+            const SizedBox(height: AppSpacing.space2),
+          Text(
+            meaning,
+            style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
+          ),
+        ],
+      ],
+    );
+    final audioButton = audioUrl == null
+        ? null
+        : IpaAudioButton(
+            key: Key('pronunciationRuleExampleAudio-$index'),
+            label: context.l10n.ipaAudioPlayExample,
+            onPressed: () =>
+                _playExampleAudio(context, example, index, audioUrl),
+          );
 
     return Material(
       color: colors.surfaceRaised,
@@ -293,54 +332,33 @@ final class _PronunciationRuleExampleTile extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.space4),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Expanded(
-              child: Column(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final stackAction =
+                constraints.maxWidth < 420 ||
+                MediaQuery.textScalerOf(context).scale(1) > 1.2;
+            if (audioButton == null) {
+              return textColumn;
+            }
+            if (stackAction) {
+              return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  if (word != null)
-                    Text(
-                      word,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: colors.title,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  if (ipa != null) ...<Widget>[
-                    if (word != null) const SizedBox(height: AppSpacing.space1),
-                    Text(
-                      ipa,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colors.body,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                  if (meaning != null) ...<Widget>[
-                    if (word != null || ipa != null)
-                      const SizedBox(height: AppSpacing.space2),
-                    Text(
-                      meaning,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colors.muted,
-                      ),
-                    ),
-                  ],
+                  textColumn,
+                  const SizedBox(height: AppSpacing.space3),
+                  audioButton,
                 ],
-              ),
-            ),
-            if (audioUrl != null) ...<Widget>[
-              const SizedBox(width: AppSpacing.space3),
-              IpaAudioButton(
-                key: Key('pronunciationRuleExampleAudio-$index'),
-                label: context.l10n.ipaAudioPlayExample,
-                onPressed: () =>
-                    _playExampleAudio(context, example, index, audioUrl),
-              ),
-            ],
-          ],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(child: textColumn),
+                const SizedBox(width: AppSpacing.space3),
+                audioButton,
+              ],
+            );
+          },
         ),
       ),
     );

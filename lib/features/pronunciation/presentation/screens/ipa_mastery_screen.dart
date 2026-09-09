@@ -192,6 +192,7 @@ final class _SummaryGrid extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        final textScaler = MediaQuery.textScalerOf(context);
         final columns = constraints.maxWidth >= 840
             ? 3
             : constraints.maxWidth >= 560
@@ -205,7 +206,7 @@ final class _SummaryGrid extends StatelessWidget {
             crossAxisCount: columns,
             crossAxisSpacing: AppSpacing.space3,
             mainAxisSpacing: AppSpacing.space3,
-            mainAxisExtent: 96,
+            mainAxisExtent: textScaler.scale(96).clamp(96.0, 144.0),
           ),
           itemBuilder: (context, index) {
             final item = items[index];

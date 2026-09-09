@@ -15,6 +15,8 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciatio
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_library_screen.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 
+import 'pronunciation_learning_widget_test_app.dart';
+
 void main() {
   testWidgets('renders loading while phonemes are being fetched', (
     tester,
@@ -132,6 +134,71 @@ void main() {
     expect(find.byKey(const Key('ipaPhonemeCard-4')), findsOneWidget);
   });
 
+  testWidgets('rendered loading state reports no errors', (tester) async {
+    final errors = await captureFlutterErrors(tester, () async {
+      final completer = Completer<Result<List<IpaPhoneme>>>();
+      await pumpIpaLibrary(
+        tester,
+        repository: FakePronunciationLearningRepository(
+          phonemesCompleter: completer,
+        ),
+      );
+      await tester.pump();
+      expect(find.byKey(const Key('ipaLibraryLoading')), findsOneWidget);
+      completer.complete(const Result.success(<IpaPhoneme>[]));
+      await tester.pumpAndSettle();
+    });
+
+    expect(errors, isEmpty);
+  });
+
+  testWidgets('rendered empty state reports no errors at narrow width', (
+    tester,
+  ) async {
+    final errors = await captureFlutterErrors(tester, () async {
+      await pumpIpaLibrary(
+        tester,
+        repository: FakePronunciationLearningRepository(),
+        size: const Size(320, 568),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('ipaLibraryScreen')), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('ipaLibraryEmpty')),
+        80,
+      );
+      expect(find.byKey(const Key('ipaLibraryEmpty')), findsOneWidget);
+    });
+
+    expect(errors, isEmpty);
+  });
+
+  testWidgets('rendered failure state reports no errors with retry control', (
+    tester,
+  ) async {
+    final errors = await captureFlutterErrors(tester, () async {
+      await pumpIpaLibrary(
+        tester,
+        repository: FakePronunciationLearningRepository(
+          queuedResults: const <Result<List<IpaPhoneme>>>[
+            Result<List<IpaPhoneme>>.failure(
+              AppFailure(
+                code: AppErrorCode.networkUnavailable,
+                message: 'Network down',
+              ),
+            ),
+          ],
+        ),
+        textScaler: const TextScaler.linear(1.6),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('ipaLibraryFailure')), findsOneWidget);
+      expect(find.byKey(const Key('ipaLibraryRetryButton')), findsOneWidget);
+    });
+
+    expect(errors, isEmpty);
+  });
+
   testWidgets('filter controls use Vietnamese localized labels', (
     tester,
   ) async {
@@ -158,42 +225,58 @@ void main() {
   testWidgets('renders without overflow at supported viewport extremes', (
     tester,
   ) async {
-    final errors = <FlutterErrorDetails>[];
-    final previousOnError = FlutterError.onError;
-    FlutterError.onError = errors.add;
-    addTearDown(() => FlutterError.onError = previousOnError);
-
-    for (final configuration in <(Size, TextScaler)>[
-      (const Size(320, 568), TextScaler.noScaling),
-      (const Size(390, 844), const TextScaler.linear(1.6)),
-      (const Size(1024, 768), TextScaler.noScaling),
-    ]) {
-      await pumpIpaLibrary(
-        tester,
-        repository: FakePronunciationLearningRepository(
-          phonemes: <IpaPhoneme>[
-            IpaPhoneme(
-              id: 6,
-              symbol: '/i:/',
-              type: IpaPhonemeTypeValue.fromRaw('VOWEL_MONO'),
-              name: const BackendLocalizedText(
-                en: 'Long close front unrounded vowel',
-                vi: 'Nguyen am don',
+    final errors = await captureFlutterErrors(tester, () async {
+      for (final configuration in <(Size, TextScaler)>[
+        (const Size(320, 568), TextScaler.noScaling),
+        (const Size(390, 844), TextScaler.noScaling),
+        (const Size(390, 844), const TextScaler.linear(1.6)),
+        (const Size(1024, 768), TextScaler.noScaling),
+      ]) {
+        await resetPronunciationLearningWidgetTree(tester);
+        await pumpIpaLibrary(
+          tester,
+          repository: FakePronunciationLearningRepository(
+            phonemes: <IpaPhoneme>[
+              IpaPhoneme(
+                id: 6,
+                symbol: '/i:/',
+                type: IpaPhonemeTypeValue.fromRaw('VOWEL_MONO'),
+                name: const BackendLocalizedText(
+                  en: 'Long close front unrounded vowel',
+                  vi: 'Nguyen am don',
+                ),
+                isCommonVietnameseError: true,
+                cefrIntroLevel: IpaCefrLevelValue.fromRaw('A1'),
               ),
-              isCommonVietnameseError: true,
-              cefrIntroLevel: IpaCefrLevelValue.fromRaw('A1'),
-            ),
-          ],
-        ),
-        size: configuration.$1,
-        textScaler: configuration.$2,
-      );
-      await tester.pumpAndSettle();
+              IpaPhoneme(
+                id: 7,
+                symbol: '/future/',
+                type: IpaPhonemeTypeValue.fromRaw('FUTURE_TYPE'),
+                name: const BackendLocalizedText(en: 'Future sound'),
+                isCommonVietnameseError: false,
+              ),
+            ],
+          ),
+          size: configuration.$1,
+          textScaler: configuration.$2,
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('ipaLibraryScreen')), findsOneWidget);
-    }
+        expect(find.byKey(const Key('ipaLibraryScreen')), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('ipaPhonemeCard-6')),
+          80,
+        );
+        expect(find.byKey(const Key('ipaPhonemeCard-6')), findsOneWidget);
+        expect(find.byKey(const Key('ipaLibraryFilter-all')), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('ipaLibraryGroup-other')),
+          80,
+        );
+        expect(find.byKey(const Key('ipaLibraryGroup-other')), findsOneWidget);
+      }
+    });
 
-    FlutterError.onError = previousOnError;
     expect(errors, isEmpty);
   });
 
@@ -255,6 +338,7 @@ Future<void> pumpIpaLibrary(
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
 
+  final screenKey = UniqueKey();
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light(),
@@ -263,7 +347,7 @@ Future<void> pumpIpaLibrary(
       supportedLocales: AppLocalizations.supportedLocales,
       home: MediaQuery(
         data: MediaQueryData(size: size, textScaler: textScaler),
-        child: IpaLibraryScreen(repository: repository),
+        child: IpaLibraryScreen(key: screenKey, repository: repository),
       ),
     ),
   );
@@ -285,7 +369,9 @@ final class FakePronunciationLearningRepository extends Fake
     this.phonemes = const <IpaPhoneme>[],
     this.phonemesCompleter,
     List<Result<List<IpaPhoneme>>>? queuedResults,
-  }) : _queuedResults = queuedResults ?? <Result<List<IpaPhoneme>>>[];
+  }) : _queuedResults = List<Result<List<IpaPhoneme>>>.of(
+         queuedResults ?? <Result<List<IpaPhoneme>>>[],
+       );
 
   final List<IpaPhoneme> phonemes;
   final Completer<Result<List<IpaPhoneme>>>? phonemesCompleter;
