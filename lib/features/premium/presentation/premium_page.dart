@@ -328,15 +328,11 @@ abstract final class _PremiumColors {
   static const Color background = Color(0xFF03122C);
   static const Color backgroundDark = Color(0xFF01091A);
 
-  static const Color surface = Color(0xFF0C2244);
-  static const Color surfaceSelected = Color(0xFF0C2F60);
-
   static const Color primary = Color(0xFF2563EB);
   static const Color primaryBright = Color(0xFF20BFFF);
 
   static const Color cyan = Color(0xFF28D7FF);
 
-  static const Color textPrimary = Colors.white;
   static const Color textSecondary = Color(0xFFA8B8D2);
 
   static const Color border = Color(0xFF294873);
