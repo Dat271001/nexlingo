@@ -42,14 +42,16 @@ PlacementQuestionResponseDto _$PlacementQuestionResponseDtoFromJson(
   Map<String, dynamic> json,
 ) => PlacementQuestionResponseDto(
   sessionId: (json['sessionId'] as num).toInt(),
-  questionId: (json['questionId'] as num).toInt(),
-  questionIndex: (json['questionIndex'] as num).toInt(),
-  totalQuestions: (json['totalQuestions'] as num).toInt(),
+  submittedQuestionId: (json['submittedQuestionId'] as num?)?.toInt(),
+  sessionStatus: json['sessionStatus'] as String?,
+  questionId: (json['questionId'] as num?)?.toInt(),
+  questionIndex: (json['questionIndex'] as num?)?.toInt(),
+  totalQuestions: (json['totalQuestions'] as num?)?.toInt(),
   cefrLevel: json['cefrLevel'] as String?,
   skill: json['skill'] as String?,
-  questionType: json['questionType'] as String,
+  questionType: json['questionType'] as String?,
   timeoutSeconds: (json['timeoutSeconds'] as num?)?.toInt(),
-  content: json['content'] as Map<String, dynamic>,
+  content: json['content'] as Map<String, dynamic>?,
   placementResult: json['placementResult'] == null
       ? null
       : PlacementResultResponseDto.fromJson(
@@ -65,6 +67,8 @@ Map<String, dynamic> _$PlacementQuestionResponseDtoToJson(
   PlacementQuestionResponseDto instance,
 ) => <String, dynamic>{
   'sessionId': instance.sessionId,
+  'submittedQuestionId': instance.submittedQuestionId,
+  'sessionStatus': instance.sessionStatus,
   'questionId': instance.questionId,
   'questionIndex': instance.questionIndex,
   'totalQuestions': instance.totalQuestions,

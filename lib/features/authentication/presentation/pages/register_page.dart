@@ -9,6 +9,7 @@ import 'package:nexlingo/features/authentication/presentation/widgets/auth_backg
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_navigation_prompt.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_primary_button.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_text_field.dart';
+import 'package:nexlingo/shared/notifications/notifications.dart';
 
 final class RegisterPage extends StatefulWidget {
   const RegisterPage({
@@ -76,9 +77,7 @@ final class _RegisterPageState extends State<RegisterPage>
         listenWhen: (previous, current) => previous.status != current.status,
         listener: (context, state) {
           if (state.status == RegisterStatus.success) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(l10n.registerSuccessMessage)),
-            );
+            AppNotification.showSuccess(message: l10n.registerSuccessMessage);
             widget.onRegistrationSucceeded();
           }
         },

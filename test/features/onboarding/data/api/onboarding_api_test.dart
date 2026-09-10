@@ -84,6 +84,54 @@ void main() {
     });
 
     test(
+      'submits a final answer and parses the completed session result',
+      () async {
+        final fixture = _ApiFixture.response(<String, Object?>{
+          'success': true,
+          'message': 'Thành công',
+          'data': <String, Object?>{
+            'sessionId': 91,
+            'submittedQuestionId': 68,
+            'sessionStatus': 'COMPLETED',
+            'questionId': null,
+            'questionIndex': 0,
+            'totalQuestions': 0,
+            'cefrLevel': null,
+            'skill': null,
+            'questionType': null,
+            'timeoutSeconds': null,
+            'content': null,
+            'nextQuestion': null,
+            'placementResult': _resultJson(
+              cefrLevel: 'A1',
+              totalQuestions: 14,
+              correctAnswers: 5,
+            ),
+          },
+          'timestamp': '2026-09-10T00:00:00Z',
+        });
+
+        final response = await fixture.api.submitAnswer(
+          const PlacementAnswerRequestDto(
+            sessionId: 91,
+            questionId: 68,
+            answerGiven: 'fastest',
+            timeSpentMs: 1324,
+          ),
+        );
+
+        final completed = response.requireData();
+        expect(completed.sessionId, 91);
+        expect(completed.questionId, isNull);
+        expect(completed.questionType, isNull);
+        expect(completed.content, isNull);
+        expect(completed.placementResult!.cefrLevel, 'A1');
+        expect(completed.placementResult!.totalQuestions, 14);
+        expect(completed.placementResult!.correctAnswers, 5);
+      },
+    );
+
+    test(
       'completes placement test with the sessionId query parameter',
       () async {
         final fixture = _ApiFixture.response(<String, Object?>{
@@ -262,11 +310,15 @@ Map<String, Object?> _questionJson({
   };
 }
 
-Map<String, Object?> _resultJson() {
+Map<String, Object?> _resultJson({
+  String cefrLevel = 'B1',
+  int totalQuestions = 12,
+  int correctAnswers = 8,
+}) {
   return <String, Object?>{
-    'cefrLevel': 'B1',
-    'totalQuestions': 12,
-    'correctAnswers': 8,
+    'cefrLevel': cefrLevel,
+    'totalQuestions': totalQuestions,
+    'correctAnswers': correctAnswers,
     'vocabScore': 2,
     'grammarScore': 3,
     'readingScore': 2,

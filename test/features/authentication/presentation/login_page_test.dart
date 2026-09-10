@@ -69,7 +69,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('This field is required.'), findsOneWidget);
           expect(find.text('Password is required.'), findsOneWidget);
-          expect(find.byType(MaterialBanner), findsNothing);
+          expect(find.byKey(const Key('appNotificationBanner')), findsNothing);
 
           await tester.enterText(
             find.byKey(const Key('loginEmailField')),
@@ -82,7 +82,10 @@ void main() {
           await tester.tap(find.byKey(const Key('loginSubmitButton')));
           await tester.pumpAndSettle();
 
-          expect(find.byType(MaterialBanner), findsOneWidget);
+          expect(
+            find.byKey(const Key('appNotificationBanner')),
+            findsOneWidget,
+          );
           expect(
             find.text('Login failed. Check your credentials and try again.'),
             findsOneWidget,
@@ -310,7 +313,7 @@ void main() {
           find.text('Login failed. Check your credentials and try again.'),
           findsOneWidget,
         );
-        expect(find.byType(MaterialBanner), findsOneWidget);
+        expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
         expect(find.textContaining('Invalid credentials'), findsNothing);
 
         await tester.enterText(
@@ -323,7 +326,7 @@ void main() {
           find.text('Login failed. Check your credentials and try again.'),
           findsNothing,
         );
-        expect(find.byType(MaterialBanner), findsNothing);
+        expect(find.byKey(const Key('appNotificationBanner')), findsNothing);
       },
     );
 
@@ -346,7 +349,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(fixture.remoteDataSource.loginCount, 2);
-      expect(find.byType(MaterialBanner), findsOneWidget);
+      expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
       expect(
         find.text('Login failed. Check your credentials and try again.'),
         findsOneWidget,
@@ -440,7 +443,7 @@ void main() {
       expect(fixture.remoteDataSource.loginCount, 1);
       expect(fixture.storage.writeCount, 1);
       expect(fixture.sessionBloc.state, isA<SessionOnboardingRequired>());
-      expect(find.byType(MaterialBanner), findsNothing);
+      expect(find.byKey(const Key('appNotificationBanner')), findsNothing);
       final state = fixture.sessionBloc.state as SessionOnboardingRequired;
       expect(state.user.email, _validEmail);
       expect(

@@ -40,14 +40,16 @@ final class OnboardingStatusResponseDto {
 final class PlacementQuestionResponseDto {
   const PlacementQuestionResponseDto({
     required this.sessionId,
-    required this.questionId,
-    required this.questionIndex,
-    required this.totalQuestions,
+    this.submittedQuestionId,
+    this.sessionStatus,
+    this.questionId,
+    this.questionIndex,
+    this.totalQuestions,
     required this.cefrLevel,
     required this.skill,
-    required this.questionType,
+    this.questionType,
     required this.timeoutSeconds,
-    required this.content,
+    this.content,
     this.placementResult,
     this.previousAnswerCorrect,
     this.previousCorrectAnswer,
@@ -56,14 +58,16 @@ final class PlacementQuestionResponseDto {
   });
 
   final int sessionId;
-  final int questionId;
-  final int questionIndex;
-  final int totalQuestions;
+  final int? submittedQuestionId;
+  final String? sessionStatus;
+  final int? questionId;
+  final int? questionIndex;
+  final int? totalQuestions;
   final String? cefrLevel;
   final String? skill;
-  final String questionType;
+  final String? questionType;
   final int? timeoutSeconds;
-  final Map<String, dynamic> content;
+  final Map<String, dynamic>? content;
   final PlacementResultResponseDto? placementResult;
   final bool? previousAnswerCorrect;
   final String? previousCorrectAnswer;

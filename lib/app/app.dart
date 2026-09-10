@@ -52,6 +52,8 @@ final class _NexlingoAppState extends State<NexlingoApp> {
                 debugShowCheckedModeBanner: false,
                 scaffoldMessengerKey: AppNotification.scaffoldMessengerKey,
                 routerConfig: _router,
+                builder: (context, child) =>
+                    AppNotificationHost(child: child ?? const SizedBox()),
                 theme: AppTheme.light(),
                 darkTheme: AppTheme.dark(),
                 themeMode: themeState.themeMode,

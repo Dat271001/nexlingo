@@ -6,40 +6,32 @@ import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/notifications/app_notification_data.dart';
 
-final class AppNotificationBanner extends MaterialBanner {
-  AppNotificationBanner({
+final class AppNotificationBanner extends StatelessWidget {
+  const AppNotificationBanner({
     required this.data,
     required this.onDismissed,
     this.onAction,
     Key? key,
-  }) : super(
-         key: key ?? const Key('appNotificationBanner'),
-         content: Builder(
-           builder: (context) {
-             final variant = _AppNotificationVariant.from(context, data.type);
-             return _AppNotificationCard(
-               data: data,
-               variant: variant,
-               onDismissed: onDismissed,
-               onAction: onAction,
-             );
-           },
-         ),
-         actions: const <Widget>[SizedBox.shrink()],
-         margin: EdgeInsets.zero,
-         padding: EdgeInsets.zero,
-         leadingPadding: EdgeInsets.zero,
-         backgroundColor: Colors.transparent,
-         surfaceTintColor: Colors.transparent,
-         shadowColor: Colors.transparent,
-         dividerColor: Colors.transparent,
-         elevation: 0,
-         minActionBarHeight: 0,
-       );
+  }) : super(key: key ?? const Key('appNotificationBanner'));
 
   final AppNotificationData data;
   final VoidCallback onDismissed;
   final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final variant = _AppNotificationVariant.from(context, data.type);
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      child: _AppNotificationCard(
+        data: data,
+        variant: variant,
+        onDismissed: onDismissed,
+        onAction: onAction,
+      ),
+    );
+  }
 }
 
 final class _AppNotificationCard extends StatelessWidget {
@@ -113,13 +105,16 @@ final class _AppNotificationCard extends StatelessWidget {
                     ),
                     if (data.dismissible) ...<Widget>[
                       const SizedBox(width: AppSpacing.space2),
-                      IconButton(
-                        key: const Key('appNotificationCloseButton'),
-                        tooltip: MaterialLocalizations.of(
+                      Semantics(
+                        label: MaterialLocalizations.of(
                           context,
                         ).closeButtonTooltip,
-                        onPressed: onDismissed,
-                        icon: Icon(Icons.close_rounded, color: variant.muted),
+                        button: true,
+                        child: IconButton(
+                          key: const Key('appNotificationCloseButton'),
+                          onPressed: onDismissed,
+                          icon: Icon(Icons.close_rounded, color: variant.muted),
+                        ),
                       ),
                     ],
                   ],
@@ -220,11 +215,17 @@ final class _AppNotificationVariant {
       AppNotificationType.error => _AppNotificationVariant(
         icon: Icons.error_outline_rounded,
         semanticLabel: context.l10n.notificationErrorLabel,
-        background: colorScheme.errorContainer,
+        background: theme.brightness == Brightness.dark
+            ? colorScheme.errorContainer
+            : AppColors.errorBackground,
         border: colorScheme.error.withValues(alpha: 0.25),
         accent: colorScheme.error,
-        foreground: colorScheme.onErrorContainer,
-        muted: colorScheme.onErrorContainer.withValues(alpha: 0.72),
+        foreground: theme.brightness == Brightness.dark
+            ? colorScheme.onErrorContainer
+            : colorScheme.error,
+        muted: theme.brightness == Brightness.dark
+            ? colorScheme.onErrorContainer.withValues(alpha: 0.72)
+            : colorScheme.error.withValues(alpha: 0.72),
       ),
       AppNotificationType.success => _AppNotificationVariant(
         icon: Icons.check_circle_outline_rounded,

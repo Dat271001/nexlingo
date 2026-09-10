@@ -50,7 +50,7 @@ Use for simple section headings with optional trailing action.
 
 ### `AppNotification`
 
-Use the shared MaterialBanner-based notification presenter for global operation feedback from presentation listeners. Supported variants are error, success, and warning. Keep field validation inline, keep data/domain layers unaware of UI notifications, and migrate existing SnackBar/error text patterns incrementally when a feature is touched.
+Use the shared overlay notification presenter for global operation feedback from presentation listeners. Supported variants are error, success, and warning. Keep field validation inline, keep data/domain layers unaware of UI notifications, and route success/error/warning surface feedback through `AppNotification` instead of feature-local SnackBars.
 
 ## Feature-Local Families To Inspect
 

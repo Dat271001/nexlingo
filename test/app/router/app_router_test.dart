@@ -55,6 +55,7 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playba
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
+import 'package:nexlingo/shared/notifications/notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fakes/fake_app_preferences.dart';
@@ -455,6 +456,8 @@ void main() {
             theme: AppTheme.light(),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
+            builder: (context, child) =>
+                AppNotificationHost(child: child ?? const SizedBox()),
           ),
         ),
       );
@@ -486,6 +489,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(router.routeInformationProvider.value.uri.path, AppRoutes.login);
+      expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
       expect(find.text('Account created. Log in to continue.'), findsOneWidget);
       expect(dependencies.sessionBloc.state, isA<SessionUnauthenticated>());
     },
@@ -614,6 +618,7 @@ void main() {
         router.routeInformationProvider.value.uri.path,
         AppRoutes.settings,
       );
+      expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
       expect(find.text('Password updated.'), findsOneWidget);
       expect(dependencies.sessionBloc.state, isA<SessionAuthenticated>());
     },
@@ -1347,6 +1352,8 @@ final class _RouterTestApp extends StatelessWidget {
         theme: AppTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) =>
+            AppNotificationHost(child: child ?? const SizedBox()),
       ),
     );
   }
