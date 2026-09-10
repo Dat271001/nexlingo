@@ -179,7 +179,7 @@
   "homeHeroPromise": "Ghi âm một câu và nhận phản hồi",
   "homeHeroDescription": "Chọn một bài luyện câu, ghi âm và xem phản hồi phát âm.",
   "homeSentencePronunciationCta": "Luyện một câu",
-  "homeSentencePronunciationSemantics": "Bắt đầu luyện phát âm theo câu",
+  "homeSentencePronunciationSemantics": "Mở luyện phát âm",
   "homeDialogueTitle": "Luyện hội thoại",
   "homeDialogueDescription": "Luyện các lượt nói trong tình huống hội thoại.",
   "homeDialogueAction": "Mở hội thoại",
@@ -384,5 +384,188 @@
   "exerciseDifficultyAll": "T\u1ea5t c\u1ea3",
   "pronunciationStatusHelpTitle": "Ch\u00fa gi\u1ea3i m\u00e0u",
   "pronunciationStatusHelpTooltip": "Gi\u1ea3i th\u00edch m\u00e0u ph\u00e1t \u00e2m",
-  "pronunciationStatusHelpMessage": "M\u00e0u s\u1eafc \u0111\u01b0\u1ee3c l\u1ea5y t\u1eeb k\u1ebft qu\u1ea3 \u0111\u00e1nh gi\u00e1 do m\u00e1y ch\u1ee7 tr\u1ea3 v\u1ec1."
+  "pronunciationStatusHelpMessage": "M\u00e0u s\u1eafc \u0111\u01b0\u1ee3c l\u1ea5y t\u1eeb k\u1ebft qu\u1ea3 \u0111\u00e1nh gi\u00e1 do m\u00e1y ch\u1ee7 tr\u1ea3 v\u1ec1.",
+  "pronunciationHomeTitle": "Luy\u1ec7n ph\u00e1t \u00e2m",
+  "pronunciationHomeSubtitle": "Kh\u00e1m ph\u00e1 c\u00e1c \u00e2m IPA v\u00e0 ch\u1ecdn n\u1ed9i dung c\u1ea7n luy\u1ec7n.",
+  "pronunciationHomeIpaLibraryTitle": "Th\u01b0 vi\u1ec7n IPA",
+  "pronunciationHomeIpaLibraryDescription": "Kh\u00e1m ph\u00e1 c\u00e1c \u00e2m ti\u1ebfng Anh v\u00e0 v\u00ed d\u1ee5.",
+  "pronunciationHomeRulesTitle": "Quy t\u1eafc ph\u00e1t \u00e2m",
+  "pronunciationHomeRulesDescription": "Xem c\u00e1c m\u1eabu \u00e2m v\u00e0 h\u01b0\u1edbng d\u1eabn.",
+  "pronunciationRulesTitle": "Quy t\u1eafc ph\u00e1t \u00e2m",
+  "pronunciationRulesSubtitle": "Duy\u1ec7t h\u01b0\u1edbng d\u1eabn ph\u00e1t \u00e2m.",
+  "pronunciationRulesEmptyTitle": "Ch\u01b0a c\u00f3 quy t\u1eafc ph\u00e1t \u00e2m",
+  "pronunciationRulesEmptyMessage": "Th\u1eed danh m\u1ee5c kh\u00e1c ho\u1eb7c t\u1ea3i l\u1ea1i danh s\u00e1ch quy t\u1eafc.",
+  "pronunciationRulesErrorTitle": "Kh\u00f4ng th\u1ec3 t\u1ea3i quy t\u1eafc ph\u00e1t \u00e2m",
+  "pronunciationRuleDetailErrorTitle": "Kh\u00f4ng th\u1ec3 t\u1ea3i quy t\u1eafc ph\u00e1t \u00e2m",
+  "pronunciationRuleInvalidRouteTitle": "Quy t\u1eafc ph\u00e1t \u00e2m kh\u00f4ng kh\u1ea3 d\u1ee5ng",
+  "pronunciationRuleExamplesTitle": "V\u00ed d\u1ee5",
+  "pronunciationRuleCategoryOther": "Kh\u00e1c",
+  "pronunciationRuleCategoryWordStress": "Tr\u1ecdng \u00e2m t\u1eeb",
+  "pronunciationRuleCategoryLinkingSounds": "N\u1ed1i \u00e2m",
+  "pronunciationRuleCategoryEndingSounds": "\u00c2m cu\u1ed1i",
+  "pronunciationRuleCategoryConsonantClusters": "C\u1ee5m ph\u1ee5 \u00e2m",
+  "pronunciationRuleCategoryIntonation": "Ng\u1eef \u0111i\u1ec7u",
+  "pronunciationHomeMinimalPairsTitle": "C\u1eb7p t\u1ed1i thi\u1ec3u",
+  "pronunciationHomeMinimalPairsDescription": "So s\u00e1nh c\u00e1c \u00e2m trong nh\u1eefng t\u1eeb t\u01b0\u01a1ng t\u1ef1.",
+  "minimalPairsTitle": "C\u1eb7p t\u1ed1i thi\u1ec3u",
+  "minimalPairsSubtitle": "So s\u00e1nh c\u00e1c t\u1eeb t\u01b0\u01a1ng t\u1ef1 qua nh\u1eefng \u00e2m IPA kh\u00e1c nhau.",
+  "minimalPairsEmptyTitle": "Ch\u01b0a c\u00f3 c\u1eb7p t\u1ed1i thi\u1ec3u",
+  "minimalPairsEmptyMessage": "C\u00e1c c\u1eb7p t\u1ed1i thi\u1ec3u t\u1eeb d\u1ecbch v\u1ee5 ph\u00e1t \u00e2m s\u1ebd xu\u1ea5t hi\u1ec7n t\u1ea1i \u0111\u00e2y.",
+  "minimalPairsErrorTitle": "Kh\u00f4ng th\u1ec3 t\u1ea3i c\u1eb7p t\u1ed1i thi\u1ec3u",
+  "minimalPairsListenFirst": "Nghe t\u1eeb 1",
+  "minimalPairsListenSecond": "Nghe t\u1eeb 2",
+  "pronunciationHomeMasteryTitle": "M\u1ee9c th\u00e0nh th\u1ea1o",
+  "pronunciationHomeMasteryDescription": "Xem tr\u1ea1ng th\u00e1i ph\u00e1t \u00e2m do m\u00e1y ch\u1ee7 cung c\u1ea5p.",
+  "ipaMasteryTitle": "M\u1ee9c th\u00e0nh th\u1ea1o",
+  "ipaMasterySubtitle": "Tr\u1ea1ng th\u00e1i th\u00e0nh th\u1ea1o IPA do m\u00e1y ch\u1ee7 cung c\u1ea5p.",
+  "ipaMasteryErrorTitle": "Kh\u00f4ng th\u1ec3 t\u1ea3i m\u1ee9c th\u00e0nh th\u1ea1o",
+  "ipaMasteryTotalPhonemes": "T\u1ed5ng \u00e2m v\u1ecb",
+  "ipaMasteryMastered": "\u0110\u00e3 th\u00e0nh th\u1ea1o",
+  "ipaMasteryLearning": "\u0110ang h\u1ecdc",
+  "ipaMasteryNeedsPractice": "C\u1ea7n luy\u1ec7n t\u1eadp",
+  "ipaMasteryUnlearned": "Ch\u01b0a h\u1ecdc",
+  "ipaMasteryOverallPercent": "M\u1ee9c th\u00e0nh th\u1ea1o t\u1ed5ng th\u1ec3",
+  "ipaMasteryUnknownStatus": "Tr\u1ea1ng th\u00e1i kh\u00f4ng x\u00e1c \u0111\u1ecbnh",
+  "ipaMasteryOpenDetail": "M\u1edf chi ti\u1ebft",
+  "ipaMasteryAverageScore": "Trung b\u00ecnh {value}",
+  "@ipaMasteryAverageScore": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ipaMasteryMaxScore": "Cao nh\u1ea5t {value}",
+  "@ipaMasteryMaxScore": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ipaMasteryPracticeCount": "L\u01b0\u1ee3t luy\u1ec7n {count}",
+  "@ipaMasteryPracticeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pronunciationHomeBookmarksTitle": "\u0110\u00e3 l\u01b0u",
+  "pronunciationHomeBookmarksDescription": "Quay l\u1ea1i c\u00e1c \u00e2m IPA \u0111\u00e3 l\u01b0u.",
+  "ipaBookmarksTitle": "\u0110\u00e3 l\u01b0u",
+  "ipaBookmarksEmptyTitle": "Ch\u01b0a l\u01b0u \u00e2m IPA n\u00e0o",
+  "ipaBookmarksEmptyMessage": "H\u00e3y l\u01b0u \u00e2m IPA t\u1eeb th\u01b0 vi\u1ec7n \u0111\u1ec3 quay l\u1ea1i nhanh t\u1ea1i \u0111\u00e2y.",
+  "ipaBookmarksBrowseLibraryAction": "Duy\u1ec7t th\u01b0 vi\u1ec7n IPA",
+  "ipaBookmarkAdd": "L\u01b0u \u00e2m IPA",
+  "ipaBookmarkRemove": "B\u1ecf l\u01b0u \u00e2m IPA",
+  "ipaBookmarkActionFailed": "Kh\u00f4ng th\u1ec3 c\u1eadp nh\u1eadt d\u1ea5u l\u01b0u. Vui l\u00f2ng th\u1eed l\u1ea1i.",
+  "pronunciationDialogueBlockedProductNote": "Luy\u1ec7n ph\u00e1t \u00e2m theo h\u1ed9i tho\u1ea1i t\u1ea1m th\u1eddi ch\u01b0a kh\u1ea3 d\u1ee5ng.",
+  "practicePronunciationLearningTitle": "Luy\u1ec7n ph\u00e1t \u00e2m",
+  "practicePronunciationLearningDescription": "Kh\u00e1m ph\u00e1 c\u00e1c \u00e2m IPA, quy t\u1eafc, c\u1eb7p t\u1ed1i thi\u1ec3u, m\u1ee9c th\u00e0nh th\u1ea1o v\u00e0 n\u1ed9i dung \u0111\u00e3 l\u01b0u.",
+  "practicePronunciationLearningAction": "M\u1edf luy\u1ec7n ph\u00e1t \u00e2m",
+  "ipaLibraryTitle": "Th\u01b0 vi\u1ec7n IPA",
+  "ipaLibrarySubtitle": "Duy\u1ec7t \u00e2m IPA, l\u1ecdc theo lo\u1ea1i v\u00e0 m\u1edf chi ti\u1ebft \u0111\u1ec3 luy\u1ec7n t\u1eadp.",
+  "ipaLibraryEmptyTitle": "Ch\u01b0a c\u00f3 \u00e2m IPA",
+  "ipaLibraryEmptyMessage": "Th\u1eed b\u1ed9 l\u1ecdc kh\u00e1c ho\u1eb7c t\u1ea3i l\u1ea1i th\u01b0 vi\u1ec7n.",
+  "ipaLibraryErrorTitle": "Kh\u00f4ng th\u1ec3 t\u1ea3i th\u01b0 vi\u1ec7n IPA",
+  "ipaLibraryFilterAll": "T\u1ea5t c\u1ea3",
+  "ipaLibraryFilterVowelMono": "Nguy\u00ean \u00e2m \u0111\u01a1n",
+  "ipaLibraryFilterVowelDiph": "Nguy\u00ean \u00e2m \u0111\u00f4i",
+  "ipaLibraryFilterConsonant": "Ph\u1ee5 \u00e2m",
+  "ipaLibraryFilterSpecial": "\u00c2m \u0111\u1eb7c bi\u1ec7t",
+  "ipaLibraryFilterCommonErrors": "L\u1ed7i ti\u1ebfng Vi\u1ec7t th\u01b0\u1eddng g\u1eb7p",
+  "ipaLibraryTypeOther": "Kh\u00e1c/T\u01b0\u01a1ng lai",
+  "ipaPhonemeCommonVietnameseError": "L\u1ed7i ti\u1ebfng Vi\u1ec7t th\u01b0\u1eddng g\u1eb7p",
+  "ipaPhonemeOpenDetailSemantics": "M\u1edf chi ti\u1ebft cho {symbol}",
+  "@ipaPhonemeOpenDetailSemantics": {
+    "placeholders": {
+      "symbol": {
+        "type": "String"
+      }
+    }
+  },
+  "ipaDetailTitle": "Chi ti\u1ebft IPA",
+  "ipaDetailExamplesTitle": "V\u00ed d\u1ee5",
+  "ipaDetailHistoryTitle": "Luy\u1ec7n g\u1ea7n \u0111\u00e2y",
+  "ipaDetailHistoryAction": "Xem l\u1ecbch s\u1eed",
+  "ipaDetailPracticeExampleAction": "Luy\u1ec7n t\u1eadp",
+  "ipaDetailNoExamplesTitle": "Ch\u01b0a c\u00f3 v\u00ed d\u1ee5",
+  "ipaDetailNoExamplesMessage": "\u00c2m n\u00e0y ch\u01b0a c\u00f3 v\u00ed d\u1ee5 luy\u1ec7n t\u1eadp.",
+  "ipaDetailOptionalMediaUnavailable": "Ch\u01b0a c\u00f3 ph\u01b0\u01a1ng ti\u1ec7n b\u1ed5 sung cho \u00e2m n\u00e0y.",
+  "ipaDetailHistoryError": "Kh\u00f4ng th\u1ec3 t\u1ea3i l\u1ecbch s\u1eed g\u1ea7n \u0111\u00e2y.",
+  "ipaDetailInvalidRouteTitle": "Kh\u00f4ng t\u00ecm th\u1ea5y \u00e2m IPA",
+  "ipaDetailInvalidRouteMessage": "Li\u00ean k\u1ebft \u00e2m IPA n\u00e0y kh\u00f4ng h\u1ee3p l\u1ec7.",
+  "ipaHistoryTitle": "L\u1ecbch s\u1eed IPA",
+  "ipaHistoryEmptyTitle": "Ch\u01b0a c\u00f3 l\u1ecbch s\u1eed luy\u1ec7n t\u1eadp",
+  "ipaHistoryEmptyMessage": "K\u1ebft qu\u1ea3 luy\u1ec7n t\u1eadp cho \u00e2m IPA n\u00e0y s\u1ebd xu\u1ea5t hi\u1ec7n t\u1ea1i \u0111\u00e2y.",
+  "ipaHistoryBackToDetail": "Quay l\u1ea1i chi ti\u1ebft IPA",
+  "ipaHistoryErrorTitle": "Kh\u00f4ng th\u1ec3 t\u1ea3i l\u1ecbch s\u1eed IPA",
+  "ipaHistoryStressCorrect": "Tr\u1ecdng \u00e2m \u0111\u00fang",
+  "ipaHistoryStressNeedsPractice": "Tr\u1ecdng \u00e2m c\u1ea7n luy\u1ec7n th\u00eam",
+  "ipaHistoryPracticedAt": "Luy\u1ec7n l\u00fac {date}",
+  "@ipaHistoryPracticedAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "ipaPracticeTitle": "Luy\u1ec7n IPA",
+  "ipaPracticeLoadingTarget": "\u0110ang t\u1ea3i m\u1ee5c ti\u00eau luy\u1ec7n t\u1eadp",
+  "ipaPracticeTargetUnavailableTitle": "Kh\u00f4ng c\u00f3 m\u1ee5c ti\u00eau luy\u1ec7n t\u1eadp",
+  "ipaPracticeTargetUnavailableMessage": "Kh\u00f4ng th\u1ec3 t\u1ea3i m\u1ee5c ti\u00eau luy\u1ec7n t\u1eadp n\u00e0y.",
+  "ipaPracticeInvalidRouteMessage": "Li\u00ean k\u1ebft luy\u1ec7n t\u1eadp n\u00e0y kh\u00f4ng h\u1ee3p l\u1ec7.",
+  "ipaPracticeTargetMismatchMessage": "V\u00ed d\u1ee5 n\u00e0y kh\u00f4ng c\u00f3 s\u1eb5n cho \u00e2m IPA n\u00e0y.",
+  "ipaPracticeReadyTitle": "\u0110\u1ecdc v\u00ed d\u1ee5 n\u00e0y",
+  "ipaPracticeReadyMessage": "Ghi \u00e2m ph\u1ea7n \u0111\u1ecdc t\u1eeb v\u00ed d\u1ee5 c\u1ee7a b\u1ea1n.",
+  "ipaPracticePhonemeLabel": "\u00c2m IPA",
+  "ipaPracticePhonemeFallback": "\u00c2m #{phonemeId}",
+  "@ipaPracticePhonemeFallback": {
+    "placeholders": {
+      "phonemeId": {
+        "type": "int"
+      }
+    }
+  },
+  "ipaPracticeExampleLabel": "T\u1eeb v\u00ed d\u1ee5",
+  "ipaPracticeExampleFallback": "V\u00ed d\u1ee5 #{exampleWordId}",
+  "@ipaPracticeExampleFallback": {
+    "placeholders": {
+      "exampleWordId": {
+        "type": "int"
+      }
+    }
+  },
+  "ipaPracticeRecordedTitle": "B\u1ea3n ghi \u0111\u00e3 s\u1eb5n s\u00e0ng",
+  "ipaPracticeRecordedDuration": "\u0110\u00e3 ghi {duration}",
+  "@ipaPracticeRecordedDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "ipaPracticePlayRecording": "Ph\u00e1t b\u1ea3n ghi",
+  "ipaPracticeSubmit": "G\u1eedi b\u1ea3n ghi",
+  "ipaPracticeSubmitting": "\u0110ang g\u1eedi b\u1ea3n ghi",
+  "ipaPracticeResultTitle": "K\u1ebft qu\u1ea3 luy\u1ec7n t\u1eadp",
+  "ipaPracticeOverallScore": "\u0110i\u1ec3m t\u1ed5ng th\u1ec3",
+  "ipaPracticeFluencyScore": "\u0110i\u1ec3m \u0111\u1ed9 tr\u00f4i ch\u1ea3y",
+  "ipaPracticeCompletenessScore": "\u0110i\u1ec3m \u0111\u1ed9 \u0111\u1ea7y \u0111\u1ee7",
+  "ipaPracticeStressCorrect": "Tr\u1ecdng \u00e2m \u0111\u00fang",
+  "ipaPracticeStressNeedsWork": "Tr\u1ecdng \u00e2m c\u1ea7n luy\u1ec7n th\u00eam",
+  "ipaPracticePhonemeScores": "\u0110i\u1ec3m \u00e2m v\u1ecb",
+  "ipaPracticeAgain": "Luy\u1ec7n l\u1ea1i",
+  "ipaPracticeDone": "Xong",
+  "ipaPracticeUploadFailed": "T\u1ea3i l\u00ean kh\u00f4ng th\u00e0nh c\u00f4ng. B\u1ea3n ghi c\u1ee7a b\u1ea1n \u0111\u00e3 \u0111\u01b0\u1ee3c gi\u1eef l\u1ea1i.",
+  "ipaPracticeInvalidRecording": "H\u00e3y ghi l\u1ea1i tr\u01b0\u1edbc khi g\u1eedi.",
+  "ipaPracticeDiscardDialogTitle": "B\u1ecf b\u1ea3n ghi?",
+  "ipaPracticeDiscardDialogMessage": "R\u1eddi kh\u1ecfi m\u00e0n h\u00ecnh b\u00e2y gi\u1edd s\u1ebd b\u1ecf b\u1ea3n ghi n\u00e0y.",
+  "ipaPracticeDiscardDialogKeep": "Ti\u1ebfp t\u1ee5c luy\u1ec7n",
+  "ipaPracticeDiscardDialogDiscard": "B\u1ecf",
+  "ipaAudioPlayMaleSample": "Nghe m\u1eabu nam",
+  "ipaAudioPlayFemaleSample": "Nghe m\u1eabu n\u1eef",
+  "ipaAudioPlayExample": "Nghe v\u00ed d\u1ee5",
+  "ipaAudioUnavailable": "Kh\u00f4ng c\u00f3 \u00e2m thanh"
 }

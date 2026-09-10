@@ -60,50 +60,26 @@ Authenticated shell -> Home, Learning, Practice, Profile, or Settings tab -> bra
 
 Applicable alternatives: compact bottom bar, medium/expanded navigation rail.
 
-### Pronunciation Exercise Selection
+### Pronunciation Learning IPA Runtime
 
-Evidence: `AppRoutes.pronunciationList`, `PronunciationExerciseListScreen`, `PronunciationExerciseRepository`, exercise list widget tests.
-
-Flow:
-Practice -> pronunciation exercise list -> optional difficulty filter -> exercise card -> pronunciation practice screen.
-
-Applicable alternatives: loading exercises, empty exercises, load failure with retry.
-
-### Recording -> Assessment Submission -> Result
-
-Evidence: `PronunciationPracticeScreen`, `PronunciationPracticeBloc`, recording/playback repositories, assessment repository, practice BLoC/widget tests.
+Evidence: migrated pronunciation screens, BLoCs, repositories, and automated pronunciation implementation/widget/BLoC tests. Task 18 physical-device E2E did not run because the only Android serial was offline, so live device media playback, recording, upload acceptance, backend runtime fields, bookmark persistence, result fields, and visible history refresh remain unverified by physical-device evidence.
 
 Flow:
-Practice target loads -> user records -> recording is available for playback/retake/discard -> submit assessment -> upload progress -> assessment result -> continue/back path.
+Pronunciation Home -> IPA Library -> IPA Detail -> Practice -> Result -> Done -> IPA Detail -> per-phoneme History.
 
-Applicable alternatives: microphone permission denied, upload cancellation, submission failure, retake, missing target.
+Related IPA surfaces:
+Rules, Minimal Pairs, Mastery, and Bookmarks are part of the migrated Pronunciation Learning runtime.
 
-### Pronunciation Failure / Retry Paths
+Listen behavior:
+IPA Detail and related example-word surfaces use available reference media when present and TTS fallback when prepared media is unavailable.
 
-Evidence: `PronunciationPracticeStatus`, `RecoverableErrorPanel`, `UploadProgressPanel`, `test/features/pronunciation/presentation/bloc/pronunciation_practice_bloc_test.dart`.
+History boundary:
+Old global pronunciation history is no longer a production capability; History is scoped per phoneme from IPA Detail.
 
-Flow:
-Submission or load operation fails -> user sees understandable failure -> retry same operation when supported or retake/reload when needed -> returns to recording or result flow.
+Dialogue boundary:
+Dialogue Pronunciation Practice is temporarily unavailable in the migrated Pronunciation Learning module because the current IPA OpenAPI exposes no verified dialogue contract.
 
-Applicable alternatives: network unavailable, model not ready, request in progress, terminal failure, preserved recording availability.
-
-### Dialogue Pronunciation Practice
-
-Evidence: `AppRoutes.pronunciationDialogues`, `PronunciationDialogueListScreen`, `PronunciationDialogueDetailScreen`, `PronunciationDialogueSessionBloc`, dialogue widget/BLoC tests.
-
-Flow:
-Practice -> dialogue list -> dialogue detail/lesson intro -> optional phrase bank -> start session -> partner turn -> learner turn recording/assessment -> quick feedback -> continue/retry -> completion.
-
-Applicable alternatives: dialogue list loading/empty/failure, permission denied, retry current turn, completion summary.
-
-### Pronunciation History -> Detail
-
-Evidence: `PronunciationHistoryScreen`, `PronunciationAttemptDetailScreen`, history/detail BLoCs, attempt repository, widget tests.
-
-Flow:
-Practice or pronunciation routes -> history list -> attempt item -> attempt detail -> review result/feedback.
-
-Applicable alternatives: history loading, empty history, paginated load more, detail not found, load failure with retry.
+Applicable alternatives: loading, empty, blocking error, optional media unavailable, TTS unavailable, permission denied, recording discarded, upload failure with recording preserved, result missing optional metrics, bookmark failure, unknown backend enum, invalid route ID.
 
 ### Theme / Language Settings
 
@@ -116,7 +92,7 @@ Applicable alternatives: system theme, system locale, logout action.
 
 ## Inferred From Current Implementation
 
-- Home quick actions suggest pronunciation and dialogue practice are currently the strongest product entry points.
+- Home quick actions suggest pronunciation practice is currently one of the strongest product entry points.
 - Home intentionally avoids XP/streak/course-progress claims; backend onboarding supports a daily XP goal setting, but real progress semantics are not confirmed.
 - Profile currently exposes minimal authenticated-user information and does not confirm a full profile product model.
 - Learning currently exists as a shell destination, but real lesson progression is not confirmed.
@@ -132,3 +108,4 @@ Applicable alternatives: system theme, system locale, logout action.
 - Analytics/audit events.
 - Production password recovery, social login, and OTP/email verification policy.
 - New AI capabilities beyond current pronunciation assessment behavior.
+- Dialogue Pronunciation Practice is temporarily unavailable in the migrated Pronunciation Learning module because the current IPA OpenAPI exposes no verified dialogue contract.

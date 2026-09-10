@@ -1001,7 +1001,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeSentencePronunciationSemantics.
   ///
   /// In en, this message translates to:
-  /// **'Start sentence pronunciation practice'**
+  /// **'Open Pronunciation Learning'**
   String get homeSentencePronunciationSemantics;
 
   /// No description provided for @homeDialogueTitle.
@@ -1849,6 +1849,768 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Colors come from the assessment result returned by the server.'**
   String get pronunciationStatusHelpMessage;
+
+  /// No description provided for @pronunciationHomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation Learning'**
+  String get pronunciationHomeTitle;
+
+  /// No description provided for @pronunciationHomeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore IPA sounds and choose what to practice.'**
+  String get pronunciationHomeSubtitle;
+
+  /// No description provided for @pronunciationHomeIpaLibraryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'IPA Library'**
+  String get pronunciationHomeIpaLibraryTitle;
+
+  /// No description provided for @pronunciationHomeIpaLibraryDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore English sounds and examples.'**
+  String get pronunciationHomeIpaLibraryDescription;
+
+  /// No description provided for @pronunciationHomeRulesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation Rules'**
+  String get pronunciationHomeRulesTitle;
+
+  /// No description provided for @pronunciationHomeRulesDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Review sound patterns and guidance.'**
+  String get pronunciationHomeRulesDescription;
+
+  /// No description provided for @pronunciationRulesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation Rules'**
+  String get pronunciationRulesTitle;
+
+  /// No description provided for @pronunciationRulesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse pronunciation guidance.'**
+  String get pronunciationRulesSubtitle;
+
+  /// No description provided for @pronunciationRulesEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No pronunciation rules yet'**
+  String get pronunciationRulesEmptyTitle;
+
+  /// No description provided for @pronunciationRulesEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another category or refresh the rules list.'**
+  String get pronunciationRulesEmptyMessage;
+
+  /// No description provided for @pronunciationRulesErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load pronunciation rules'**
+  String get pronunciationRulesErrorTitle;
+
+  /// No description provided for @pronunciationRuleDetailErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load pronunciation rule'**
+  String get pronunciationRuleDetailErrorTitle;
+
+  /// No description provided for @pronunciationRuleInvalidRouteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation rule unavailable'**
+  String get pronunciationRuleInvalidRouteTitle;
+
+  /// No description provided for @pronunciationRuleExamplesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Examples'**
+  String get pronunciationRuleExamplesTitle;
+
+  /// No description provided for @pronunciationRuleCategoryOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get pronunciationRuleCategoryOther;
+
+  /// No description provided for @pronunciationRuleCategoryWordStress.
+  ///
+  /// In en, this message translates to:
+  /// **'Word stress'**
+  String get pronunciationRuleCategoryWordStress;
+
+  /// No description provided for @pronunciationRuleCategoryLinkingSounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Linking sounds'**
+  String get pronunciationRuleCategoryLinkingSounds;
+
+  /// No description provided for @pronunciationRuleCategoryEndingSounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending sounds'**
+  String get pronunciationRuleCategoryEndingSounds;
+
+  /// No description provided for @pronunciationRuleCategoryConsonantClusters.
+  ///
+  /// In en, this message translates to:
+  /// **'Consonant clusters'**
+  String get pronunciationRuleCategoryConsonantClusters;
+
+  /// No description provided for @pronunciationRuleCategoryIntonation.
+  ///
+  /// In en, this message translates to:
+  /// **'Intonation'**
+  String get pronunciationRuleCategoryIntonation;
+
+  /// No description provided for @pronunciationHomeMinimalPairsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimal Pairs'**
+  String get pronunciationHomeMinimalPairsTitle;
+
+  /// No description provided for @pronunciationHomeMinimalPairsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare sounds in similar words.'**
+  String get pronunciationHomeMinimalPairsDescription;
+
+  /// No description provided for @minimalPairsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimal Pairs'**
+  String get minimalPairsTitle;
+
+  /// No description provided for @minimalPairsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare similar words by their contrasting IPA sounds.'**
+  String get minimalPairsSubtitle;
+
+  /// No description provided for @minimalPairsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No minimal pairs yet'**
+  String get minimalPairsEmptyTitle;
+
+  /// No description provided for @minimalPairsEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimal pair comparisons from the pronunciation service will appear here.'**
+  String get minimalPairsEmptyMessage;
+
+  /// No description provided for @minimalPairsErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load minimal pairs'**
+  String get minimalPairsErrorTitle;
+
+  /// No description provided for @minimalPairsListenFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'First word'**
+  String get minimalPairsListenFirst;
+
+  /// No description provided for @minimalPairsListenSecond.
+  ///
+  /// In en, this message translates to:
+  /// **'Second word'**
+  String get minimalPairsListenSecond;
+
+  /// No description provided for @pronunciationHomeMasteryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mastery'**
+  String get pronunciationHomeMasteryTitle;
+
+  /// No description provided for @pronunciationHomeMasteryDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Review your backend-reported pronunciation status.'**
+  String get pronunciationHomeMasteryDescription;
+
+  /// No description provided for @ipaMasteryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mastery'**
+  String get ipaMasteryTitle;
+
+  /// No description provided for @ipaMasterySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backend-reported IPA mastery status.'**
+  String get ipaMasterySubtitle;
+
+  /// No description provided for @ipaMasteryErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load mastery'**
+  String get ipaMasteryErrorTitle;
+
+  /// No description provided for @ipaMasteryTotalPhonemes.
+  ///
+  /// In en, this message translates to:
+  /// **'Total phonemes'**
+  String get ipaMasteryTotalPhonemes;
+
+  /// No description provided for @ipaMasteryMastered.
+  ///
+  /// In en, this message translates to:
+  /// **'Mastered'**
+  String get ipaMasteryMastered;
+
+  /// No description provided for @ipaMasteryLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning'**
+  String get ipaMasteryLearning;
+
+  /// No description provided for @ipaMasteryNeedsPractice.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs practice'**
+  String get ipaMasteryNeedsPractice;
+
+  /// No description provided for @ipaMasteryUnlearned.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlearned'**
+  String get ipaMasteryUnlearned;
+
+  /// No description provided for @ipaMasteryOverallPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall mastery'**
+  String get ipaMasteryOverallPercent;
+
+  /// No description provided for @ipaMasteryUnknownStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown status'**
+  String get ipaMasteryUnknownStatus;
+
+  /// No description provided for @ipaMasteryOpenDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Open detail'**
+  String get ipaMasteryOpenDetail;
+
+  /// No description provided for @ipaMasteryAverageScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Average {value}'**
+  String ipaMasteryAverageScore(String value);
+
+  /// No description provided for @ipaMasteryMaxScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Max {value}'**
+  String ipaMasteryMaxScore(String value);
+
+  /// No description provided for @ipaMasteryPracticeCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice {count}'**
+  String ipaMasteryPracticeCount(int count);
+
+  /// No description provided for @pronunciationHomeBookmarksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks'**
+  String get pronunciationHomeBookmarksTitle;
+
+  /// No description provided for @pronunciationHomeBookmarksDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Return to saved IPA sounds.'**
+  String get pronunciationHomeBookmarksDescription;
+
+  /// No description provided for @ipaBookmarksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks'**
+  String get ipaBookmarksTitle;
+
+  /// No description provided for @ipaBookmarksEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved IPA sounds yet'**
+  String get ipaBookmarksEmptyTitle;
+
+  /// No description provided for @ipaBookmarksEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark IPA sounds from the library to find them here.'**
+  String get ipaBookmarksEmptyMessage;
+
+  /// No description provided for @ipaBookmarksBrowseLibraryAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse IPA Library'**
+  String get ipaBookmarksBrowseLibraryAction;
+
+  /// No description provided for @ipaBookmarkAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Save IPA sound'**
+  String get ipaBookmarkAdd;
+
+  /// No description provided for @ipaBookmarkRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove saved IPA sound'**
+  String get ipaBookmarkRemove;
+
+  /// No description provided for @ipaBookmarkActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark could not be updated. Please try again.'**
+  String get ipaBookmarkActionFailed;
+
+  /// No description provided for @pronunciationDialogueBlockedProductNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Dialogue pronunciation is temporarily unavailable.'**
+  String get pronunciationDialogueBlockedProductNote;
+
+  /// No description provided for @practicePronunciationLearningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation Learning'**
+  String get practicePronunciationLearningTitle;
+
+  /// No description provided for @practicePronunciationLearningDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore IPA sounds, rules, minimal pairs, mastery, and bookmarks.'**
+  String get practicePronunciationLearningDescription;
+
+  /// No description provided for @practicePronunciationLearningAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Pronunciation Learning'**
+  String get practicePronunciationLearningAction;
+
+  /// No description provided for @ipaLibraryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'IPA Library'**
+  String get ipaLibraryTitle;
+
+  /// No description provided for @ipaLibrarySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse IPA sounds, filter by type, and open details to practice.'**
+  String get ipaLibrarySubtitle;
+
+  /// No description provided for @ipaLibraryEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No IPA sounds yet'**
+  String get ipaLibraryEmptyTitle;
+
+  /// No description provided for @ipaLibraryEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another filter or refresh the library.'**
+  String get ipaLibraryEmptyMessage;
+
+  /// No description provided for @ipaLibraryErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load IPA library'**
+  String get ipaLibraryErrorTitle;
+
+  /// No description provided for @ipaLibraryFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get ipaLibraryFilterAll;
+
+  /// No description provided for @ipaLibraryFilterVowelMono.
+  ///
+  /// In en, this message translates to:
+  /// **'Monophthongs'**
+  String get ipaLibraryFilterVowelMono;
+
+  /// No description provided for @ipaLibraryFilterVowelDiph.
+  ///
+  /// In en, this message translates to:
+  /// **'Diphthongs'**
+  String get ipaLibraryFilterVowelDiph;
+
+  /// No description provided for @ipaLibraryFilterConsonant.
+  ///
+  /// In en, this message translates to:
+  /// **'Consonants'**
+  String get ipaLibraryFilterConsonant;
+
+  /// No description provided for @ipaLibraryFilterSpecial.
+  ///
+  /// In en, this message translates to:
+  /// **'Special'**
+  String get ipaLibraryFilterSpecial;
+
+  /// No description provided for @ipaLibraryFilterCommonErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'Common Vietnamese errors'**
+  String get ipaLibraryFilterCommonErrors;
+
+  /// No description provided for @ipaLibraryTypeOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other/Future'**
+  String get ipaLibraryTypeOther;
+
+  /// No description provided for @ipaPhonemeCommonVietnameseError.
+  ///
+  /// In en, this message translates to:
+  /// **'Common Vietnamese error'**
+  String get ipaPhonemeCommonVietnameseError;
+
+  /// No description provided for @ipaPhonemeOpenDetailSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Open details for {symbol}'**
+  String ipaPhonemeOpenDetailSemantics(String symbol);
+
+  /// No description provided for @ipaDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'IPA Detail'**
+  String get ipaDetailTitle;
+
+  /// No description provided for @ipaDetailExamplesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Examples'**
+  String get ipaDetailExamplesTitle;
+
+  /// No description provided for @ipaDetailHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent practice'**
+  String get ipaDetailHistoryTitle;
+
+  /// No description provided for @ipaDetailHistoryAction.
+  ///
+  /// In en, this message translates to:
+  /// **'View history'**
+  String get ipaDetailHistoryAction;
+
+  /// No description provided for @ipaDetailPracticeExampleAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice'**
+  String get ipaDetailPracticeExampleAction;
+
+  /// No description provided for @ipaDetailNoExamplesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No examples yet'**
+  String get ipaDetailNoExamplesTitle;
+
+  /// No description provided for @ipaDetailNoExamplesMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This sound has no practice examples yet.'**
+  String get ipaDetailNoExamplesMessage;
+
+  /// No description provided for @ipaDetailOptionalMediaUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional media is unavailable for this sound.'**
+  String get ipaDetailOptionalMediaUnavailable;
+
+  /// No description provided for @ipaDetailHistoryError.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent history could not be loaded.'**
+  String get ipaDetailHistoryError;
+
+  /// No description provided for @ipaDetailInvalidRouteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'IPA sound not found'**
+  String get ipaDetailInvalidRouteTitle;
+
+  /// No description provided for @ipaDetailInvalidRouteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This IPA sound link is not valid.'**
+  String get ipaDetailInvalidRouteMessage;
+
+  /// No description provided for @ipaHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'IPA History'**
+  String get ipaHistoryTitle;
+
+  /// No description provided for @ipaHistoryEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No practice history yet'**
+  String get ipaHistoryEmptyTitle;
+
+  /// No description provided for @ipaHistoryEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice results for this IPA sound will appear here.'**
+  String get ipaHistoryEmptyMessage;
+
+  /// No description provided for @ipaHistoryBackToDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to IPA detail'**
+  String get ipaHistoryBackToDetail;
+
+  /// No description provided for @ipaHistoryErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load IPA history'**
+  String get ipaHistoryErrorTitle;
+
+  /// No description provided for @ipaHistoryStressCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Stress correct'**
+  String get ipaHistoryStressCorrect;
+
+  /// No description provided for @ipaHistoryStressNeedsPractice.
+  ///
+  /// In en, this message translates to:
+  /// **'Stress needs practice'**
+  String get ipaHistoryStressNeedsPractice;
+
+  /// No description provided for @ipaHistoryPracticedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Practiced {date}'**
+  String ipaHistoryPracticedAt(String date);
+
+  /// No description provided for @ipaPracticeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'IPA Practice'**
+  String get ipaPracticeTitle;
+
+  /// No description provided for @ipaPracticeLoadingTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading practice target'**
+  String get ipaPracticeLoadingTarget;
+
+  /// No description provided for @ipaPracticeTargetUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice target unavailable'**
+  String get ipaPracticeTargetUnavailableTitle;
+
+  /// No description provided for @ipaPracticeTargetUnavailableMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This practice target could not be loaded.'**
+  String get ipaPracticeTargetUnavailableMessage;
+
+  /// No description provided for @ipaPracticeInvalidRouteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This practice link is not valid.'**
+  String get ipaPracticeInvalidRouteMessage;
+
+  /// No description provided for @ipaPracticeTargetMismatchMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This example is not available for this IPA sound.'**
+  String get ipaPracticeTargetMismatchMessage;
+
+  /// No description provided for @ipaPracticeReadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Say this example'**
+  String get ipaPracticeReadyTitle;
+
+  /// No description provided for @ipaPracticeReadyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Record your version of the example word.'**
+  String get ipaPracticeReadyMessage;
+
+  /// No description provided for @ipaPracticePhonemeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'IPA sound'**
+  String get ipaPracticePhonemeLabel;
+
+  /// No description provided for @ipaPracticePhonemeFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound #{phonemeId}'**
+  String ipaPracticePhonemeFallback(int phonemeId);
+
+  /// No description provided for @ipaPracticeExampleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Example word'**
+  String get ipaPracticeExampleLabel;
+
+  /// No description provided for @ipaPracticeExampleFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Example #{exampleWordId}'**
+  String ipaPracticeExampleFallback(int exampleWordId);
+
+  /// No description provided for @ipaPracticeRecordedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording ready'**
+  String get ipaPracticeRecordedTitle;
+
+  /// No description provided for @ipaPracticeRecordedDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded {duration}'**
+  String ipaPracticeRecordedDuration(String duration);
+
+  /// No description provided for @ipaPracticePlayRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Play recording'**
+  String get ipaPracticePlayRecording;
+
+  /// No description provided for @ipaPracticeSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit recording'**
+  String get ipaPracticeSubmit;
+
+  /// No description provided for @ipaPracticeSubmitting.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitting recording'**
+  String get ipaPracticeSubmitting;
+
+  /// No description provided for @ipaPracticeResultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice result'**
+  String get ipaPracticeResultTitle;
+
+  /// No description provided for @ipaPracticeOverallScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall score'**
+  String get ipaPracticeOverallScore;
+
+  /// No description provided for @ipaPracticeFluencyScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Fluency score'**
+  String get ipaPracticeFluencyScore;
+
+  /// No description provided for @ipaPracticeCompletenessScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Completeness score'**
+  String get ipaPracticeCompletenessScore;
+
+  /// No description provided for @ipaPracticeStressCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Stress correct'**
+  String get ipaPracticeStressCorrect;
+
+  /// No description provided for @ipaPracticeStressNeedsWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Stress needs work'**
+  String get ipaPracticeStressNeedsWork;
+
+  /// No description provided for @ipaPracticePhonemeScores.
+  ///
+  /// In en, this message translates to:
+  /// **'Phoneme scores'**
+  String get ipaPracticePhonemeScores;
+
+  /// No description provided for @ipaPracticeAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice again'**
+  String get ipaPracticeAgain;
+
+  /// No description provided for @ipaPracticeDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get ipaPracticeDone;
+
+  /// No description provided for @ipaPracticeUploadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload failed. Your recording was kept.'**
+  String get ipaPracticeUploadFailed;
+
+  /// No description provided for @ipaPracticeInvalidRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Record again before submitting.'**
+  String get ipaPracticeInvalidRecording;
+
+  /// No description provided for @ipaPracticeDiscardDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard recording?'**
+  String get ipaPracticeDiscardDialogTitle;
+
+  /// No description provided for @ipaPracticeDiscardDialogMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaving now will discard this recording.'**
+  String get ipaPracticeDiscardDialogMessage;
+
+  /// No description provided for @ipaPracticeDiscardDialogKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep practicing'**
+  String get ipaPracticeDiscardDialogKeep;
+
+  /// No description provided for @ipaPracticeDiscardDialogDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get ipaPracticeDiscardDialogDiscard;
+
+  /// No description provided for @ipaAudioPlayMaleSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Play male sample'**
+  String get ipaAudioPlayMaleSample;
+
+  /// No description provided for @ipaAudioPlayFemaleSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Play female sample'**
+  String get ipaAudioPlayFemaleSample;
+
+  /// No description provided for @ipaAudioPlayExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Play example'**
+  String get ipaAudioPlayExample;
+
+  /// No description provided for @ipaAudioUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio unavailable'**
+  String get ipaAudioUnavailable;
 
   /// No description provided for @pronunciationDetailedUnavailable.
   ///

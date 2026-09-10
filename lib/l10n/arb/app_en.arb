@@ -213,7 +213,7 @@
   "homeHeroPromise": "Record a sentence and get feedback",
   "homeHeroDescription": "Choose a sentence exercise, record it, and review pronunciation feedback.",
   "homeSentencePronunciationCta": "Start sentence practice",
-  "homeSentencePronunciationSemantics": "Start sentence pronunciation practice",
+  "homeSentencePronunciationSemantics": "Open Pronunciation Learning",
   "homeDialogueTitle": "Dialogue practice",
   "homeDialogueDescription": "Practice speaking turns in dialogue scenarios.",
   "homeDialogueAction": "Open dialogues",
@@ -365,6 +365,189 @@
   "pronunciationStatusHelpTitle": "Color guide",
   "pronunciationStatusHelpTooltip": "Explain pronunciation colors",
   "pronunciationStatusHelpMessage": "Colors come from the assessment result returned by the server.",
+  "pronunciationHomeTitle": "Pronunciation Learning",
+  "pronunciationHomeSubtitle": "Explore IPA sounds and choose what to practice.",
+  "pronunciationHomeIpaLibraryTitle": "IPA Library",
+  "pronunciationHomeIpaLibraryDescription": "Explore English sounds and examples.",
+  "pronunciationHomeRulesTitle": "Pronunciation Rules",
+  "pronunciationHomeRulesDescription": "Review sound patterns and guidance.",
+  "pronunciationRulesTitle": "Pronunciation Rules",
+  "pronunciationRulesSubtitle": "Browse pronunciation guidance.",
+  "pronunciationRulesEmptyTitle": "No pronunciation rules yet",
+  "pronunciationRulesEmptyMessage": "Try another category or refresh the rules list.",
+  "pronunciationRulesErrorTitle": "Could not load pronunciation rules",
+  "pronunciationRuleDetailErrorTitle": "Could not load pronunciation rule",
+  "pronunciationRuleInvalidRouteTitle": "Pronunciation rule unavailable",
+  "pronunciationRuleExamplesTitle": "Examples",
+  "pronunciationRuleCategoryOther": "Other",
+  "pronunciationRuleCategoryWordStress": "Word stress",
+  "pronunciationRuleCategoryLinkingSounds": "Linking sounds",
+  "pronunciationRuleCategoryEndingSounds": "Ending sounds",
+  "pronunciationRuleCategoryConsonantClusters": "Consonant clusters",
+  "pronunciationRuleCategoryIntonation": "Intonation",
+  "pronunciationHomeMinimalPairsTitle": "Minimal Pairs",
+  "pronunciationHomeMinimalPairsDescription": "Compare sounds in similar words.",
+  "minimalPairsTitle": "Minimal Pairs",
+  "minimalPairsSubtitle": "Compare similar words by their contrasting IPA sounds.",
+  "minimalPairsEmptyTitle": "No minimal pairs yet",
+  "minimalPairsEmptyMessage": "Minimal pair comparisons from the pronunciation service will appear here.",
+  "minimalPairsErrorTitle": "Could not load minimal pairs",
+  "minimalPairsListenFirst": "First word",
+  "minimalPairsListenSecond": "Second word",
+  "pronunciationHomeMasteryTitle": "Mastery",
+  "pronunciationHomeMasteryDescription": "Review your backend-reported pronunciation status.",
+  "ipaMasteryTitle": "Mastery",
+  "ipaMasterySubtitle": "Backend-reported IPA mastery status.",
+  "ipaMasteryErrorTitle": "Could not load mastery",
+  "ipaMasteryTotalPhonemes": "Total phonemes",
+  "ipaMasteryMastered": "Mastered",
+  "ipaMasteryLearning": "Learning",
+  "ipaMasteryNeedsPractice": "Needs practice",
+  "ipaMasteryUnlearned": "Unlearned",
+  "ipaMasteryOverallPercent": "Overall mastery",
+  "ipaMasteryUnknownStatus": "Unknown status",
+  "ipaMasteryOpenDetail": "Open detail",
+  "ipaMasteryAverageScore": "Average {value}",
+  "@ipaMasteryAverageScore": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ipaMasteryMaxScore": "Max {value}",
+  "@ipaMasteryMaxScore": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ipaMasteryPracticeCount": "Practice {count}",
+  "@ipaMasteryPracticeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pronunciationHomeBookmarksTitle": "Bookmarks",
+  "pronunciationHomeBookmarksDescription": "Return to saved IPA sounds.",
+  "ipaBookmarksTitle": "Bookmarks",
+  "ipaBookmarksEmptyTitle": "No saved IPA sounds yet",
+  "ipaBookmarksEmptyMessage": "Bookmark IPA sounds from the library to find them here.",
+  "ipaBookmarksBrowseLibraryAction": "Browse IPA Library",
+  "ipaBookmarkAdd": "Save IPA sound",
+  "ipaBookmarkRemove": "Remove saved IPA sound",
+  "ipaBookmarkActionFailed": "Bookmark could not be updated. Please try again.",
+  "pronunciationDialogueBlockedProductNote": "Dialogue pronunciation is temporarily unavailable.",
+  "practicePronunciationLearningTitle": "Pronunciation Learning",
+  "practicePronunciationLearningDescription": "Explore IPA sounds, rules, minimal pairs, mastery, and bookmarks.",
+  "practicePronunciationLearningAction": "Open Pronunciation Learning",
+  "ipaLibraryTitle": "IPA Library",
+  "ipaLibrarySubtitle": "Browse IPA sounds, filter by type, and open details to practice.",
+  "ipaLibraryEmptyTitle": "No IPA sounds yet",
+  "ipaLibraryEmptyMessage": "Try another filter or refresh the library.",
+  "ipaLibraryErrorTitle": "Could not load IPA library",
+  "ipaLibraryFilterAll": "All",
+  "ipaLibraryFilterVowelMono": "Monophthongs",
+  "ipaLibraryFilterVowelDiph": "Diphthongs",
+  "ipaLibraryFilterConsonant": "Consonants",
+  "ipaLibraryFilterSpecial": "Special",
+  "ipaLibraryFilterCommonErrors": "Common Vietnamese errors",
+  "ipaLibraryTypeOther": "Other/Future",
+  "ipaPhonemeCommonVietnameseError": "Common Vietnamese error",
+  "ipaPhonemeOpenDetailSemantics": "Open details for {symbol}",
+  "@ipaPhonemeOpenDetailSemantics": {
+    "placeholders": {
+      "symbol": {
+        "type": "String"
+      }
+    }
+  },
+  "ipaDetailTitle": "IPA Detail",
+  "ipaDetailExamplesTitle": "Examples",
+  "ipaDetailHistoryTitle": "Recent practice",
+  "ipaDetailHistoryAction": "View history",
+  "ipaDetailPracticeExampleAction": "Practice",
+  "ipaDetailNoExamplesTitle": "No examples yet",
+  "ipaDetailNoExamplesMessage": "This sound has no practice examples yet.",
+  "ipaDetailOptionalMediaUnavailable": "Optional media is unavailable for this sound.",
+  "ipaDetailHistoryError": "Recent history could not be loaded.",
+  "ipaDetailInvalidRouteTitle": "IPA sound not found",
+  "ipaDetailInvalidRouteMessage": "This IPA sound link is not valid.",
+  "ipaHistoryTitle": "IPA History",
+  "ipaHistoryEmptyTitle": "No practice history yet",
+  "ipaHistoryEmptyMessage": "Practice results for this IPA sound will appear here.",
+  "ipaHistoryBackToDetail": "Back to IPA detail",
+  "ipaHistoryErrorTitle": "Could not load IPA history",
+  "ipaHistoryStressCorrect": "Stress correct",
+  "ipaHistoryStressNeedsPractice": "Stress needs practice",
+  "ipaHistoryPracticedAt": "Practiced {date}",
+  "@ipaHistoryPracticedAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "ipaPracticeTitle": "IPA Practice",
+  "ipaPracticeLoadingTarget": "Loading practice target",
+  "ipaPracticeTargetUnavailableTitle": "Practice target unavailable",
+  "ipaPracticeTargetUnavailableMessage": "This practice target could not be loaded.",
+  "ipaPracticeInvalidRouteMessage": "This practice link is not valid.",
+  "ipaPracticeTargetMismatchMessage": "This example is not available for this IPA sound.",
+  "ipaPracticeReadyTitle": "Say this example",
+  "ipaPracticeReadyMessage": "Record your version of the example word.",
+  "ipaPracticePhonemeLabel": "IPA sound",
+  "ipaPracticePhonemeFallback": "Sound #{phonemeId}",
+  "@ipaPracticePhonemeFallback": {
+    "placeholders": {
+      "phonemeId": {
+        "type": "int"
+      }
+    }
+  },
+  "ipaPracticeExampleLabel": "Example word",
+  "ipaPracticeExampleFallback": "Example #{exampleWordId}",
+  "@ipaPracticeExampleFallback": {
+    "placeholders": {
+      "exampleWordId": {
+        "type": "int"
+      }
+    }
+  },
+  "ipaPracticeRecordedTitle": "Recording ready",
+  "ipaPracticeRecordedDuration": "Recorded {duration}",
+  "@ipaPracticeRecordedDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "ipaPracticePlayRecording": "Play recording",
+  "ipaPracticeSubmit": "Submit recording",
+  "ipaPracticeSubmitting": "Submitting recording",
+  "ipaPracticeResultTitle": "Practice result",
+  "ipaPracticeOverallScore": "Overall score",
+  "ipaPracticeFluencyScore": "Fluency score",
+  "ipaPracticeCompletenessScore": "Completeness score",
+  "ipaPracticeStressCorrect": "Stress correct",
+  "ipaPracticeStressNeedsWork": "Stress needs work",
+  "ipaPracticePhonemeScores": "Phoneme scores",
+  "ipaPracticeAgain": "Practice again",
+  "ipaPracticeDone": "Done",
+  "ipaPracticeUploadFailed": "Upload failed. Your recording was kept.",
+  "ipaPracticeInvalidRecording": "Record again before submitting.",
+  "ipaPracticeDiscardDialogTitle": "Discard recording?",
+  "ipaPracticeDiscardDialogMessage": "Leaving now will discard this recording.",
+  "ipaPracticeDiscardDialogKeep": "Keep practicing",
+  "ipaPracticeDiscardDialogDiscard": "Discard",
+  "ipaAudioPlayMaleSample": "Play male sample",
+  "ipaAudioPlayFemaleSample": "Play female sample",
+  "ipaAudioPlayExample": "Play example",
+  "ipaAudioUnavailable": "Audio unavailable",
   "pronunciationDetailedUnavailable": "Detailed pronunciation feedback is unavailable for this recording.",
   "pronunciationOverallStillAvailable": "Your overall result is still available.",
   "pronunciationWordScore": "Word score",

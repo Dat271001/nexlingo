@@ -26,8 +26,7 @@ abstract final class AppSystemUiOverlay {
 
       statusBarIconBrightness: effectiveIconBrightness,
 
-      statusBarBrightness:
-      _statusBarBrightnessFor(effectiveIconBrightness),
+      statusBarBrightness: _statusBarBrightnessFor(effectiveIconBrightness),
 
       systemStatusBarContrastEnforced: false,
 
@@ -42,8 +41,7 @@ abstract final class AppSystemUiOverlay {
       systemNavigationBarDividerColor: Colors.transparent,
 
       /// Với keyboard/card sáng thì icon navigation nên dark.
-      systemNavigationBarIconBrightness:
-      navigationBarIconBrightness,
+      systemNavigationBarIconBrightness: navigationBarIconBrightness,
 
       /// QUAN TRỌNG:
       /// Android không tự thêm lớp scrim/contrast phía sau
@@ -53,26 +51,22 @@ abstract final class AppSystemUiOverlay {
   }
 
   static Brightness _iconBrightnessFor(
-      StatusBarStyle style,
-      Color? backgroundColor,
-      ) {
+    StatusBarStyle style,
+    Color? backgroundColor,
+  ) {
     return switch (style) {
       StatusBarStyle.light => Brightness.light,
       StatusBarStyle.dark => Brightness.dark,
-      StatusBarStyle.auto =>
-          _autoIconBrightness(backgroundColor),
+      StatusBarStyle.auto => _autoIconBrightness(backgroundColor),
     };
   }
 
-  static Brightness _autoIconBrightness(
-      Color? backgroundColor,
-      ) {
+  static Brightness _autoIconBrightness(Color? backgroundColor) {
     if (backgroundColor == null) {
       return Brightness.dark;
     }
 
-    final backgroundBrightness =
-    ThemeData.estimateBrightnessForColor(
+    final backgroundBrightness = ThemeData.estimateBrightnessForColor(
       backgroundColor,
     );
 
@@ -81,9 +75,7 @@ abstract final class AppSystemUiOverlay {
         : Brightness.light;
   }
 
-  static Brightness _statusBarBrightnessFor(
-      Brightness iconBrightness,
-      ) {
+  static Brightness _statusBarBrightnessFor(Brightness iconBrightness) {
     return iconBrightness == Brightness.dark
         ? Brightness.light
         : Brightness.dark;

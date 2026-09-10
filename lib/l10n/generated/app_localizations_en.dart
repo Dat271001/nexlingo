@@ -504,7 +504,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeSentencePronunciationSemantics =>
-      'Start sentence pronunciation practice';
+      'Open Pronunciation Learning';
 
   @override
   String get homeDialogueTitle => 'Dialogue practice';
@@ -952,6 +952,432 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pronunciationStatusHelpMessage =>
       'Colors come from the assessment result returned by the server.';
+
+  @override
+  String get pronunciationHomeTitle => 'Pronunciation Learning';
+
+  @override
+  String get pronunciationHomeSubtitle =>
+      'Explore IPA sounds and choose what to practice.';
+
+  @override
+  String get pronunciationHomeIpaLibraryTitle => 'IPA Library';
+
+  @override
+  String get pronunciationHomeIpaLibraryDescription =>
+      'Explore English sounds and examples.';
+
+  @override
+  String get pronunciationHomeRulesTitle => 'Pronunciation Rules';
+
+  @override
+  String get pronunciationHomeRulesDescription =>
+      'Review sound patterns and guidance.';
+
+  @override
+  String get pronunciationRulesTitle => 'Pronunciation Rules';
+
+  @override
+  String get pronunciationRulesSubtitle => 'Browse pronunciation guidance.';
+
+  @override
+  String get pronunciationRulesEmptyTitle => 'No pronunciation rules yet';
+
+  @override
+  String get pronunciationRulesEmptyMessage =>
+      'Try another category or refresh the rules list.';
+
+  @override
+  String get pronunciationRulesErrorTitle =>
+      'Could not load pronunciation rules';
+
+  @override
+  String get pronunciationRuleDetailErrorTitle =>
+      'Could not load pronunciation rule';
+
+  @override
+  String get pronunciationRuleInvalidRouteTitle =>
+      'Pronunciation rule unavailable';
+
+  @override
+  String get pronunciationRuleExamplesTitle => 'Examples';
+
+  @override
+  String get pronunciationRuleCategoryOther => 'Other';
+
+  @override
+  String get pronunciationRuleCategoryWordStress => 'Word stress';
+
+  @override
+  String get pronunciationRuleCategoryLinkingSounds => 'Linking sounds';
+
+  @override
+  String get pronunciationRuleCategoryEndingSounds => 'Ending sounds';
+
+  @override
+  String get pronunciationRuleCategoryConsonantClusters => 'Consonant clusters';
+
+  @override
+  String get pronunciationRuleCategoryIntonation => 'Intonation';
+
+  @override
+  String get pronunciationHomeMinimalPairsTitle => 'Minimal Pairs';
+
+  @override
+  String get pronunciationHomeMinimalPairsDescription =>
+      'Compare sounds in similar words.';
+
+  @override
+  String get minimalPairsTitle => 'Minimal Pairs';
+
+  @override
+  String get minimalPairsSubtitle =>
+      'Compare similar words by their contrasting IPA sounds.';
+
+  @override
+  String get minimalPairsEmptyTitle => 'No minimal pairs yet';
+
+  @override
+  String get minimalPairsEmptyMessage =>
+      'Minimal pair comparisons from the pronunciation service will appear here.';
+
+  @override
+  String get minimalPairsErrorTitle => 'Could not load minimal pairs';
+
+  @override
+  String get minimalPairsListenFirst => 'First word';
+
+  @override
+  String get minimalPairsListenSecond => 'Second word';
+
+  @override
+  String get pronunciationHomeMasteryTitle => 'Mastery';
+
+  @override
+  String get pronunciationHomeMasteryDescription =>
+      'Review your backend-reported pronunciation status.';
+
+  @override
+  String get ipaMasteryTitle => 'Mastery';
+
+  @override
+  String get ipaMasterySubtitle => 'Backend-reported IPA mastery status.';
+
+  @override
+  String get ipaMasteryErrorTitle => 'Could not load mastery';
+
+  @override
+  String get ipaMasteryTotalPhonemes => 'Total phonemes';
+
+  @override
+  String get ipaMasteryMastered => 'Mastered';
+
+  @override
+  String get ipaMasteryLearning => 'Learning';
+
+  @override
+  String get ipaMasteryNeedsPractice => 'Needs practice';
+
+  @override
+  String get ipaMasteryUnlearned => 'Unlearned';
+
+  @override
+  String get ipaMasteryOverallPercent => 'Overall mastery';
+
+  @override
+  String get ipaMasteryUnknownStatus => 'Unknown status';
+
+  @override
+  String get ipaMasteryOpenDetail => 'Open detail';
+
+  @override
+  String ipaMasteryAverageScore(String value) {
+    return 'Average $value';
+  }
+
+  @override
+  String ipaMasteryMaxScore(String value) {
+    return 'Max $value';
+  }
+
+  @override
+  String ipaMasteryPracticeCount(int count) {
+    return 'Practice $count';
+  }
+
+  @override
+  String get pronunciationHomeBookmarksTitle => 'Bookmarks';
+
+  @override
+  String get pronunciationHomeBookmarksDescription =>
+      'Return to saved IPA sounds.';
+
+  @override
+  String get ipaBookmarksTitle => 'Bookmarks';
+
+  @override
+  String get ipaBookmarksEmptyTitle => 'No saved IPA sounds yet';
+
+  @override
+  String get ipaBookmarksEmptyMessage =>
+      'Bookmark IPA sounds from the library to find them here.';
+
+  @override
+  String get ipaBookmarksBrowseLibraryAction => 'Browse IPA Library';
+
+  @override
+  String get ipaBookmarkAdd => 'Save IPA sound';
+
+  @override
+  String get ipaBookmarkRemove => 'Remove saved IPA sound';
+
+  @override
+  String get ipaBookmarkActionFailed =>
+      'Bookmark could not be updated. Please try again.';
+
+  @override
+  String get pronunciationDialogueBlockedProductNote =>
+      'Dialogue pronunciation is temporarily unavailable.';
+
+  @override
+  String get practicePronunciationLearningTitle => 'Pronunciation Learning';
+
+  @override
+  String get practicePronunciationLearningDescription =>
+      'Explore IPA sounds, rules, minimal pairs, mastery, and bookmarks.';
+
+  @override
+  String get practicePronunciationLearningAction =>
+      'Open Pronunciation Learning';
+
+  @override
+  String get ipaLibraryTitle => 'IPA Library';
+
+  @override
+  String get ipaLibrarySubtitle =>
+      'Browse IPA sounds, filter by type, and open details to practice.';
+
+  @override
+  String get ipaLibraryEmptyTitle => 'No IPA sounds yet';
+
+  @override
+  String get ipaLibraryEmptyMessage =>
+      'Try another filter or refresh the library.';
+
+  @override
+  String get ipaLibraryErrorTitle => 'Could not load IPA library';
+
+  @override
+  String get ipaLibraryFilterAll => 'All';
+
+  @override
+  String get ipaLibraryFilterVowelMono => 'Monophthongs';
+
+  @override
+  String get ipaLibraryFilterVowelDiph => 'Diphthongs';
+
+  @override
+  String get ipaLibraryFilterConsonant => 'Consonants';
+
+  @override
+  String get ipaLibraryFilterSpecial => 'Special';
+
+  @override
+  String get ipaLibraryFilterCommonErrors => 'Common Vietnamese errors';
+
+  @override
+  String get ipaLibraryTypeOther => 'Other/Future';
+
+  @override
+  String get ipaPhonemeCommonVietnameseError => 'Common Vietnamese error';
+
+  @override
+  String ipaPhonemeOpenDetailSemantics(String symbol) {
+    return 'Open details for $symbol';
+  }
+
+  @override
+  String get ipaDetailTitle => 'IPA Detail';
+
+  @override
+  String get ipaDetailExamplesTitle => 'Examples';
+
+  @override
+  String get ipaDetailHistoryTitle => 'Recent practice';
+
+  @override
+  String get ipaDetailHistoryAction => 'View history';
+
+  @override
+  String get ipaDetailPracticeExampleAction => 'Practice';
+
+  @override
+  String get ipaDetailNoExamplesTitle => 'No examples yet';
+
+  @override
+  String get ipaDetailNoExamplesMessage =>
+      'This sound has no practice examples yet.';
+
+  @override
+  String get ipaDetailOptionalMediaUnavailable =>
+      'Optional media is unavailable for this sound.';
+
+  @override
+  String get ipaDetailHistoryError => 'Recent history could not be loaded.';
+
+  @override
+  String get ipaDetailInvalidRouteTitle => 'IPA sound not found';
+
+  @override
+  String get ipaDetailInvalidRouteMessage =>
+      'This IPA sound link is not valid.';
+
+  @override
+  String get ipaHistoryTitle => 'IPA History';
+
+  @override
+  String get ipaHistoryEmptyTitle => 'No practice history yet';
+
+  @override
+  String get ipaHistoryEmptyMessage =>
+      'Practice results for this IPA sound will appear here.';
+
+  @override
+  String get ipaHistoryBackToDetail => 'Back to IPA detail';
+
+  @override
+  String get ipaHistoryErrorTitle => 'Could not load IPA history';
+
+  @override
+  String get ipaHistoryStressCorrect => 'Stress correct';
+
+  @override
+  String get ipaHistoryStressNeedsPractice => 'Stress needs practice';
+
+  @override
+  String ipaHistoryPracticedAt(String date) {
+    return 'Practiced $date';
+  }
+
+  @override
+  String get ipaPracticeTitle => 'IPA Practice';
+
+  @override
+  String get ipaPracticeLoadingTarget => 'Loading practice target';
+
+  @override
+  String get ipaPracticeTargetUnavailableTitle => 'Practice target unavailable';
+
+  @override
+  String get ipaPracticeTargetUnavailableMessage =>
+      'This practice target could not be loaded.';
+
+  @override
+  String get ipaPracticeInvalidRouteMessage =>
+      'This practice link is not valid.';
+
+  @override
+  String get ipaPracticeTargetMismatchMessage =>
+      'This example is not available for this IPA sound.';
+
+  @override
+  String get ipaPracticeReadyTitle => 'Say this example';
+
+  @override
+  String get ipaPracticeReadyMessage =>
+      'Record your version of the example word.';
+
+  @override
+  String get ipaPracticePhonemeLabel => 'IPA sound';
+
+  @override
+  String ipaPracticePhonemeFallback(int phonemeId) {
+    return 'Sound #$phonemeId';
+  }
+
+  @override
+  String get ipaPracticeExampleLabel => 'Example word';
+
+  @override
+  String ipaPracticeExampleFallback(int exampleWordId) {
+    return 'Example #$exampleWordId';
+  }
+
+  @override
+  String get ipaPracticeRecordedTitle => 'Recording ready';
+
+  @override
+  String ipaPracticeRecordedDuration(String duration) {
+    return 'Recorded $duration';
+  }
+
+  @override
+  String get ipaPracticePlayRecording => 'Play recording';
+
+  @override
+  String get ipaPracticeSubmit => 'Submit recording';
+
+  @override
+  String get ipaPracticeSubmitting => 'Submitting recording';
+
+  @override
+  String get ipaPracticeResultTitle => 'Practice result';
+
+  @override
+  String get ipaPracticeOverallScore => 'Overall score';
+
+  @override
+  String get ipaPracticeFluencyScore => 'Fluency score';
+
+  @override
+  String get ipaPracticeCompletenessScore => 'Completeness score';
+
+  @override
+  String get ipaPracticeStressCorrect => 'Stress correct';
+
+  @override
+  String get ipaPracticeStressNeedsWork => 'Stress needs work';
+
+  @override
+  String get ipaPracticePhonemeScores => 'Phoneme scores';
+
+  @override
+  String get ipaPracticeAgain => 'Practice again';
+
+  @override
+  String get ipaPracticeDone => 'Done';
+
+  @override
+  String get ipaPracticeUploadFailed =>
+      'Upload failed. Your recording was kept.';
+
+  @override
+  String get ipaPracticeInvalidRecording => 'Record again before submitting.';
+
+  @override
+  String get ipaPracticeDiscardDialogTitle => 'Discard recording?';
+
+  @override
+  String get ipaPracticeDiscardDialogMessage =>
+      'Leaving now will discard this recording.';
+
+  @override
+  String get ipaPracticeDiscardDialogKeep => 'Keep practicing';
+
+  @override
+  String get ipaPracticeDiscardDialogDiscard => 'Discard';
+
+  @override
+  String get ipaAudioPlayMaleSample => 'Play male sample';
+
+  @override
+  String get ipaAudioPlayFemaleSample => 'Play female sample';
+
+  @override
+  String get ipaAudioPlayExample => 'Play example';
+
+  @override
+  String get ipaAudioUnavailable => 'Audio unavailable';
 
   @override
   String get pronunciationDetailedUnavailable =>

@@ -1,10 +1,6 @@
 import 'package:flutter/material.dart';
 
-enum PremiumPlan {
-  sixMonths,
-  oneYear,
-  lifetime,
-}
+enum PremiumPlan { sixMonths, oneYear, lifetime }
 
 final class PremiumPage extends StatefulWidget {
   const PremiumPage({
@@ -32,9 +28,7 @@ final class _PremiumPageState extends State<PremiumPage> {
       resizeToAvoidBottomInset: false,
       body: Stack(
         children: <Widget>[
-          const Positioned.fill(
-            child: _PremiumBackground(),
-          ),
+          const Positioned.fill(child: _PremiumBackground()),
 
           SafeArea(
             bottom: false,
@@ -72,48 +66,36 @@ final class _PremiumPageState extends State<PremiumPage> {
                               child: _CloseButton(
                                 size: metrics.closeButtonSize,
                                 onPressed:
-                                widget.onClose ??
-                                        () {
-                                      Navigator.of(
-                                        context,
-                                      ).maybePop();
+                                    widget.onClose ??
+                                    () {
+                                      Navigator.of(context).maybePop();
                                     },
                               ),
                             ),
 
-                            SizedBox(
-                              height: metrics.afterCloseSpacing,
-                            ),
+                            SizedBox(height: metrics.afterCloseSpacing),
 
                             /*
                              * =========================================
                              * HERO IMAGE
                              * =========================================
                              */
-                            _PremiumHeroArtwork(
-                              height: metrics.heroHeight,
-                            ),
+                            _PremiumHeroArtwork(height: metrics.heroHeight),
 
-                            SizedBox(
-                              height: metrics.heroTitleSpacing,
-                            ),
+                            SizedBox(height: metrics.heroTitleSpacing),
 
                             /*
                              * =========================================
                              * TITLE
                              * =========================================
                              */
-                            _PremiumTitle(
-                              fontSize: metrics.titleSize,
-                            ),
+                            _PremiumTitle(fontSize: metrics.titleSize),
 
-                            SizedBox(
-                              height: metrics.subtitleTopSpacing,
-                            ),
+                            SizedBox(height: metrics.subtitleTopSpacing),
 
                             Text(
                               'Mở khóa toàn bộ lộ trình học,\n'
-                                  'luyện phát âm và nội dung nâng cao.',
+                              'luyện phát âm và nội dung nâng cao.',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: Colors.white,
@@ -123,9 +105,7 @@ final class _PremiumPageState extends State<PremiumPage> {
                               ),
                             ),
 
-                            SizedBox(
-                              height: metrics.beforePlansSpacing,
-                            ),
+                            SizedBox(height: metrics.beforePlansSpacing),
 
                             /*
                              * =========================================
@@ -134,26 +114,20 @@ final class _PremiumPageState extends State<PremiumPage> {
                              */
                             _PlanCard(
                               height: metrics.planHeight,
-                              selected:
-                              _selectedPlan ==
-                                  PremiumPlan.sixMonths,
+                              selected: _selectedPlan == PremiumPlan.sixMonths,
                               title: '6 tháng',
-                              description:
-                              'Truy cập đầy đủ tính năng',
+                              description: 'Truy cập đầy đủ tính năng',
                               oldPrice: '1.099.000đ',
                               price: '690.000đ',
                               discount: '-38%',
                               onTap: () {
                                 setState(() {
-                                  _selectedPlan =
-                                      PremiumPlan.sixMonths;
+                                  _selectedPlan = PremiumPlan.sixMonths;
                                 });
                               },
                             ),
 
-                            SizedBox(
-                              height: metrics.planSpacing,
-                            ),
+                            SizedBox(height: metrics.planSpacing),
 
                             /*
                              * =========================================
@@ -162,28 +136,23 @@ final class _PremiumPageState extends State<PremiumPage> {
                              */
                             _PlanCard(
                               height: metrics.planHeight,
-                              selected:
-                              _selectedPlan ==
-                                  PremiumPlan.oneYear,
+                              selected: _selectedPlan == PremiumPlan.oneYear,
                               title: '1 năm',
                               badge: 'Gói phổ biến nhất',
                               description:
-                              'Truy cập đầy đủ tính năng\n'
+                                  'Truy cập đầy đủ tính năng\n'
                                   '+ Nội dung nâng cao',
                               oldPrice: '2.299.000đ',
                               price: '1.090.000đ',
                               discount: '-47%',
                               onTap: () {
                                 setState(() {
-                                  _selectedPlan =
-                                      PremiumPlan.oneYear;
+                                  _selectedPlan = PremiumPlan.oneYear;
                                 });
                               },
                             ),
 
-                            SizedBox(
-                              height: metrics.planSpacing,
-                            ),
+                            SizedBox(height: metrics.planSpacing),
 
                             /*
                              * =========================================
@@ -192,27 +161,22 @@ final class _PremiumPageState extends State<PremiumPage> {
                              */
                             _PlanCard(
                               height: metrics.planHeight,
-                              selected:
-                              _selectedPlan ==
-                                  PremiumPlan.lifetime,
+                              selected: _selectedPlan == PremiumPlan.lifetime,
                               title: 'Trọn đời',
                               description:
-                              'Truy cập vĩnh viễn\n'
+                                  'Truy cập vĩnh viễn\n'
                                   'Mua 1 lần – Dùng mãi mãi',
                               oldPrice: '3.499.000đ',
                               price: '1.490.000đ',
                               discount: '-42%',
                               onTap: () {
                                 setState(() {
-                                  _selectedPlan =
-                                      PremiumPlan.lifetime;
+                                  _selectedPlan = PremiumPlan.lifetime;
                                 });
                               },
                             ),
 
-                            SizedBox(
-                              height: metrics.supportSpacing,
-                            ),
+                            SizedBox(height: metrics.supportSpacing),
 
                             /*
                              * =========================================
@@ -221,9 +185,7 @@ final class _PremiumPageState extends State<PremiumPage> {
                              */
                             _SupportCard(
                               height: metrics.supportHeight,
-                              onPressed:
-                              widget.onSupportPressed ??
-                                      () {},
+                              onPressed: widget.onSupportPressed ?? () {},
                             ),
                           ],
                         ),
@@ -238,9 +200,7 @@ final class _PremiumPageState extends State<PremiumPage> {
                     _PremiumBottomArea(
                       compact: metrics.compact,
                       onUpgradePressed: () {
-                        widget.onUpgradePressed?.call(
-                          _selectedPlan,
-                        );
+                        widget.onUpgradePressed?.call(_selectedPlan);
                       },
                     ),
                   ],
@@ -277,9 +237,7 @@ final class _PremiumLayoutMetrics {
     required this.contentBottomPadding,
   });
 
-  factory _PremiumLayoutMetrics.fromHeight(
-      double height,
-      ) {
+  factory _PremiumLayoutMetrics.fromHeight(double height) {
     /*
      * Các máy khoảng 700-760 logical pixels
      * phải compact mạnh để nhìn được gần như full screen.
@@ -370,15 +328,11 @@ abstract final class _PremiumColors {
   static const Color background = Color(0xFF03122C);
   static const Color backgroundDark = Color(0xFF01091A);
 
-  static const Color surface = Color(0xFF0C2244);
-  static const Color surfaceSelected = Color(0xFF0C2F60);
-
   static const Color primary = Color(0xFF2563EB);
   static const Color primaryBright = Color(0xFF20BFFF);
 
   static const Color cyan = Color(0xFF28D7FF);
 
-  static const Color textPrimary = Colors.white;
   static const Color textSecondary = Color(0xFFA8B8D2);
 
   static const Color border = Color(0xFF294873);
@@ -405,12 +359,7 @@ final class _PremiumBackground extends StatelessWidget {
             _PremiumColors.background,
             _PremiumColors.backgroundDark,
           ],
-          stops: <double>[
-            0,
-            0.30,
-            0.67,
-            1,
-          ],
+          stops: <double>[0, 0.30, 0.67, 1],
         ),
       ),
     );
@@ -423,10 +372,7 @@ final class _PremiumBackground extends StatelessWidget {
  */
 
 final class _CloseButton extends StatelessWidget {
-  const _CloseButton({
-    required this.size,
-    required this.onPressed,
-  });
+  const _CloseButton({required this.size, required this.onPressed});
 
   final double size;
   final VoidCallback onPressed;
@@ -440,20 +386,10 @@ final class _CloseButton extends StatelessWidget {
         padding: EdgeInsets.zero,
         onPressed: onPressed,
         style: IconButton.styleFrom(
-          backgroundColor: Colors.white.withValues(
-            alpha: 0.07,
-          ),
-          side: BorderSide(
-            color: Colors.white.withValues(
-              alpha: 0.27,
-            ),
-          ),
+          backgroundColor: Colors.white.withValues(alpha: 0.07),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.27)),
         ),
-        icon: Icon(
-          Icons.close_rounded,
-          color: Colors.white,
-          size: size * 0.5,
-        ),
+        icon: Icon(Icons.close_rounded, color: Colors.white, size: size * 0.5),
       ),
     );
   }
@@ -464,11 +400,8 @@ final class _CloseButton extends StatelessWidget {
  * =============================================================================
  */
 
-final class _PremiumHeroArtwork
-    extends StatelessWidget {
-  const _PremiumHeroArtwork({
-    required this.height,
-  });
+final class _PremiumHeroArtwork extends StatelessWidget {
+  const _PremiumHeroArtwork({required this.height});
 
   final double height;
 
@@ -490,11 +423,7 @@ final class _PremiumHeroArtwork
               shape: BoxShape.circle,
               boxShadow: <BoxShadow>[
                 BoxShadow(
-                  color: const Color(
-                    0xFF22AEFF,
-                  ).withValues(
-                    alpha: 0.24,
-                  ),
+                  color: const Color(0xFF22AEFF).withValues(alpha: 0.24),
                   blurRadius: 70,
                   spreadRadius: 12,
                 ),
@@ -502,22 +431,14 @@ final class _PremiumHeroArtwork
             ),
           ),
 
-
           Image.asset(
             'assets/images/premium/premium_hero.png',
             width: double.infinity,
             height: height,
             fit: BoxFit.contain,
             filterQuality: FilterQuality.high,
-            errorBuilder: (
-                context,
-                error,
-                stackTrace,
-                ) {
-
-              return _HeroFallback(
-                height: height,
-              );
+            errorBuilder: (context, error, stackTrace) {
+              return _HeroFallback(height: height);
             },
           ),
         ],
@@ -527,9 +448,7 @@ final class _PremiumHeroArtwork
 }
 
 final class _HeroFallback extends StatelessWidget {
-  const _HeroFallback({
-    required this.height,
-  });
+  const _HeroFallback({required this.height});
 
   final double height;
 
@@ -540,9 +459,7 @@ final class _HeroFallback extends StatelessWidget {
         width: height * 0.70,
         height: height * 0.70,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(
-            34,
-          ),
+          borderRadius: BorderRadius.circular(34),
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -552,16 +469,10 @@ final class _HeroFallback extends StatelessWidget {
               Color(0xFF0D3E9E),
             ],
           ),
-          border: Border.all(
-            color: Colors.white54,
-            width: 2,
-          ),
+          border: Border.all(color: Colors.white54, width: 2),
           boxShadow: <BoxShadow>[
             BoxShadow(
-              color: _PremiumColors.primaryBright
-                  .withValues(
-                alpha: 0.40,
-              ),
+              color: _PremiumColors.primaryBright.withValues(alpha: 0.40),
               blurRadius: 40,
             ),
           ],
@@ -582,9 +493,7 @@ final class _HeroFallback extends StatelessWidget {
  */
 
 final class _PremiumTitle extends StatelessWidget {
-  const _PremiumTitle({
-    required this.fontSize,
-  });
+  const _PremiumTitle({required this.fontSize});
 
   final double fontSize;
 
@@ -595,11 +504,7 @@ final class _PremiumTitle extends StatelessWidget {
       child: ShaderMask(
         shaderCallback: (bounds) {
           return const LinearGradient(
-            colors: <Color>[
-              Colors.white,
-              Color(0xFFCCF2FF),
-              Color(0xFF38BDFF),
-            ],
+            colors: <Color>[Colors.white, Color(0xFFCCF2FF), Color(0xFF38BDFF)],
           ).createShader(bounds);
         },
         child: Text(
@@ -660,9 +565,7 @@ final class _PlanCard extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(
-            milliseconds: 180,
-          ),
+          duration: const Duration(milliseconds: 180),
           curve: Curves.easeOutCubic,
           height: height,
           decoration: BoxDecoration(
@@ -670,46 +573,28 @@ final class _PlanCard extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: selected
-                  ? const <Color>[
-                Color(0xFF10396F),
-                Color(0xFF0A234A),
-              ]
-                  : const <Color>[
-                Color(0xFF102A51),
-                Color(0xFF0A1E3D),
-              ],
+                  ? const <Color>[Color(0xFF10396F), Color(0xFF0A234A)]
+                  : const <Color>[Color(0xFF102A51), Color(0xFF0A1E3D)],
             ),
-            borderRadius: BorderRadius.circular(
-              20,
-            ),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: selected
-                  ? _PremiumColors.cyan
-                  : _PremiumColors.border,
+              color: selected ? _PremiumColors.cyan : _PremiumColors.border,
               width: selected ? 1.8 : 1,
             ),
             boxShadow: selected
                 ? <BoxShadow>[
-              BoxShadow(
-                color: _PremiumColors.cyan
-                    .withValues(
-                  alpha: 0.17,
-                ),
-                blurRadius: 18,
-              ),
-            ]
+                    BoxShadow(
+                      color: _PremiumColors.cyan.withValues(alpha: 0.17),
+                      blurRadius: 18,
+                    ),
+                  ]
                 : null,
           ),
           child: Stack(
             clipBehavior: Clip.none,
             children: <Widget>[
               Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  15,
-                  11,
-                  13,
-                  10,
-                ),
+                padding: const EdgeInsets.fromLTRB(15, 11, 13, 10),
                 child: Row(
                   children: <Widget>[
                     /*
@@ -717,9 +602,7 @@ final class _PlanCard extends StatelessWidget {
                      * RADIO
                      * ===============================================
                      */
-                    _PlanRadio(
-                      selected: selected,
-                    ),
+                    _PlanRadio(selected: selected),
 
                     const SizedBox(width: 12),
 
@@ -731,10 +614,8 @@ final class _PlanCard extends StatelessWidget {
                     Expanded(
                       flex: 55,
                       child: Column(
-                        mainAxisAlignment:
-                        MainAxisAlignment.center,
-                        crossAxisAlignment:
-                        CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Row(
                             children: <Widget>[
@@ -746,8 +627,7 @@ final class _PlanCard extends StatelessWidget {
                                     color: Colors.white,
                                     fontSize: 19,
                                     height: 1,
-                                    fontWeight:
-                                    FontWeight.w800,
+                                    fontWeight: FontWeight.w800,
                                   ),
                                 ),
                               ),
@@ -757,24 +637,16 @@ final class _PlanCard extends StatelessWidget {
 
                                 Flexible(
                                   child: Container(
-                                    padding:
-                                    const EdgeInsets.symmetric(
+                                    padding: const EdgeInsets.symmetric(
                                       horizontal: 7,
                                       vertical: 3,
                                     ),
-                                    decoration:
-                                    BoxDecoration(
-                                      color:
-                                      _PremiumColors
-                                          .primary,
-                                      borderRadius:
-                                      BorderRadius.circular(
-                                        100,
-                                      ),
+                                    decoration: BoxDecoration(
+                                      color: _PremiumColors.primary,
+                                      borderRadius: BorderRadius.circular(100),
                                     ),
                                     child: Row(
-                                      mainAxisSize:
-                                      MainAxisSize.min,
+                                      mainAxisSize: MainAxisSize.min,
                                       children: <Widget>[
                                         const Icon(
                                           Icons.star_rounded,
@@ -782,26 +654,18 @@ final class _PlanCard extends StatelessWidget {
                                           size: 11,
                                         ),
 
-                                        const SizedBox(
-                                          width: 3,
-                                        ),
+                                        const SizedBox(width: 3),
 
                                         Flexible(
                                           child: Text(
                                             badge!,
                                             maxLines: 1,
-                                            overflow:
-                                            TextOverflow
-                                                .ellipsis,
-                                            style:
-                                            const TextStyle(
-                                              color:
-                                              Colors.white,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Colors.white,
                                               fontSize: 9.5,
                                               height: 1,
-                                              fontWeight:
-                                              FontWeight
-                                                  .w700,
+                                              fontWeight: FontWeight.w700,
                                             ),
                                           ),
                                         ),
@@ -816,29 +680,21 @@ final class _PlanCard extends StatelessWidget {
                           const SizedBox(height: 7),
 
                           Row(
-                            crossAxisAlignment:
-                            CrossAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: <Widget>[
                               Container(
                                 width: 24,
                                 height: 24,
-                                alignment:
-                                Alignment.center,
-                                decoration:
-                                BoxDecoration(
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                    color:
-                                    _PremiumColors
-                                        .primaryBright
-                                        .withValues(
-                                      alpha: 0.55,
-                                    ),
+                                    color: _PremiumColors.primaryBright
+                                        .withValues(alpha: 0.55),
                                   ),
                                 ),
                                 child: const Icon(
-                                  Icons
-                                      .workspace_premium_rounded,
+                                  Icons.workspace_premium_rounded,
                                   size: 13,
                                   color: Colors.white,
                                 ),
@@ -850,15 +706,12 @@ final class _PlanCard extends StatelessWidget {
                                 child: Text(
                                   description,
                                   maxLines: 2,
-                                  overflow:
-                                  TextOverflow.ellipsis,
+                                  overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                    color: _PremiumColors
-                                        .textSecondary,
+                                    color: _PremiumColors.textSecondary,
                                     fontSize: 11.5,
                                     height: 1.23,
-                                    fontWeight:
-                                    FontWeight.w500,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
                               ),
@@ -878,25 +731,18 @@ final class _PlanCard extends StatelessWidget {
                     Expanded(
                       flex: 35,
                       child: Column(
-                        mainAxisAlignment:
-                        MainAxisAlignment.center,
-                        crossAxisAlignment:
-                        CrossAxisAlignment.end,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: <Widget>[
                           Text(
                             oldPrice,
                             maxLines: 1,
                             style: TextStyle(
-                              color: Colors.white
-                                  .withValues(
-                                alpha: 0.62,
-                              ),
+                              color: Colors.white.withValues(alpha: 0.62),
                               fontSize: 12,
                               height: 1.1,
-                              decoration:
-                              TextDecoration.lineThrough,
-                              decorationColor:
-                              Colors.white70,
+                              decoration: TextDecoration.lineThrough,
+                              decorationColor: Colors.white70,
                               decorationThickness: 1.5,
                             ),
                           ),
@@ -905,8 +751,7 @@ final class _PlanCard extends StatelessWidget {
 
                           FittedBox(
                             fit: BoxFit.scaleDown,
-                            alignment:
-                            Alignment.centerRight,
+                            alignment: Alignment.centerRight,
                             child: Text(
                               price,
                               maxLines: 1,
@@ -914,8 +759,7 @@ final class _PlanCard extends StatelessWidget {
                                 color: Colors.white,
                                 fontSize: 18,
                                 height: 1,
-                                fontWeight:
-                                FontWeight.w900,
+                                fontWeight: FontWeight.w900,
                               ),
                             ),
                           ),
@@ -934,9 +778,7 @@ final class _PlanCard extends StatelessWidget {
               Positioned(
                 top: -10,
                 right: 8,
-                child: _DiscountBadge(
-                  text: discount,
-                ),
+                child: _DiscountBadge(text: discount),
               ),
             ],
           ),
@@ -952,18 +794,14 @@ final class _PlanCard extends StatelessWidget {
  */
 
 final class _PlanRadio extends StatelessWidget {
-  const _PlanRadio({
-    required this.selected,
-  });
+  const _PlanRadio({required this.selected});
 
   final bool selected;
 
   @override
   Widget build(BuildContext context) {
     return AnimatedContainer(
-      duration: const Duration(
-        milliseconds: 160,
-      ),
+      duration: const Duration(milliseconds: 160),
       width: 28,
       height: 28,
       padding: const EdgeInsets.all(4),
@@ -972,31 +810,22 @@ final class _PlanRadio extends StatelessWidget {
         border: Border.all(
           color: selected
               ? _PremiumColors.cyan
-              : Colors.white.withValues(
-            alpha: 0.92,
-          ),
+              : Colors.white.withValues(alpha: 0.92),
           width: 1.8,
         ),
       ),
       child: AnimatedContainer(
-        duration: const Duration(
-          milliseconds: 160,
-        ),
+        duration: const Duration(milliseconds: 160),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: selected
-              ? _PremiumColors.cyan
-              : Colors.transparent,
+          color: selected ? _PremiumColors.cyan : Colors.transparent,
           boxShadow: selected
               ? <BoxShadow>[
-            BoxShadow(
-              color: _PremiumColors.cyan
-                  .withValues(
-                alpha: 0.55,
-              ),
-              blurRadius: 8,
-            ),
-          ]
+                  BoxShadow(
+                    color: _PremiumColors.cyan.withValues(alpha: 0.55),
+                    blurRadius: 8,
+                  ),
+                ]
               : null,
         ),
       ),
@@ -1010,27 +839,19 @@ final class _PlanRadio extends StatelessWidget {
  */
 
 final class _DiscountBadge extends StatelessWidget {
-  const _DiscountBadge({
-    required this.text,
-  });
+  const _DiscountBadge({required this.text});
 
   final String text;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 9,
-        vertical: 6,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: <Color>[
-            Color(0xFF39C6FF),
-            Color(0xFF0874F2),
-          ],
+          colors: <Color>[Color(0xFF39C6FF), Color(0xFF0874F2)],
         ),
         borderRadius: const BorderRadius.only(
           topLeft: Radius.circular(7),
@@ -1040,10 +861,7 @@ final class _DiscountBadge extends StatelessWidget {
         ),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: _PremiumColors.primary
-                .withValues(
-              alpha: 0.22,
-            ),
+            color: _PremiumColors.primary.withValues(alpha: 0.22),
             blurRadius: 8,
           ),
         ],
@@ -1066,10 +884,7 @@ final class _DiscountBadge extends StatelessWidget {
  */
 
 final class _SupportCard extends StatelessWidget {
-  const _SupportCard({
-    required this.height,
-    required this.onPressed,
-  });
+  const _SupportCard({required this.height, required this.onPressed});
 
   final double height;
   final VoidCallback onPressed;
@@ -1078,17 +893,11 @@ final class _SupportCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: height,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
         color: const Color(0xFF082042),
-        borderRadius: BorderRadius.circular(
-          18,
-        ),
-        border: Border.all(
-          color: _PremiumColors.border,
-        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _PremiumColors.border),
       ),
       child: Row(
         children: <Widget>[
@@ -1100,10 +909,7 @@ final class _SupportCard extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: <Color>[
-                  Color(0xFF28B8FF),
-                  Color(0xFF1856DF),
-                ],
+                colors: <Color>[Color(0xFF28B8FF), Color(0xFF1856DF)],
               ),
             ),
             child: const Icon(
@@ -1117,14 +923,12 @@ final class _SupportCard extends StatelessWidget {
 
           const Expanded(
             child: Column(
-              mainAxisAlignment:
-              MainAxisAlignment.center,
-              crossAxisAlignment:
-              CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
                   'Bạn cần tư vấn lộ trình học\n'
-                      'hoặc hỗ trợ?',
+                  'hoặc hỗ trợ?',
                   maxLines: 2,
                   style: TextStyle(
                     color: Colors.white,
@@ -1141,8 +945,7 @@ final class _SupportCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color:
-                    _PremiumColors.textSecondary,
+                    color: _PremiumColors.textSecondary,
                     fontSize: 9.5,
                   ),
                 ),
@@ -1158,32 +961,20 @@ final class _SupportCard extends StatelessWidget {
               onPressed: onPressed,
               style: OutlinedButton.styleFrom(
                 foregroundColor: Colors.white,
-                side: const BorderSide(
-                  color:
-                  _PremiumColors.primaryBright,
-                ),
-                padding:
-                const EdgeInsets.symmetric(
-                  horizontal: 15,
-                ),
+                side: const BorderSide(color: _PremiumColors.primaryBright),
+                padding: const EdgeInsets.symmetric(horizontal: 15),
               ),
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   Text(
                     'Hỗ trợ',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                   ),
 
                   SizedBox(width: 2),
 
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    size: 18,
-                  ),
+                  Icon(Icons.chevron_right_rounded, size: 18),
                 ],
               ),
             ),
@@ -1210,8 +1001,7 @@ final class _PremiumBottomArea extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bottom =
-        MediaQuery.paddingOf(context).bottom;
+    final bottom = MediaQuery.paddingOf(context).bottom;
 
     return Container(
       width: double.infinity,
@@ -1223,18 +1013,14 @@ final class _PremiumBottomArea extends StatelessWidget {
       ),
       decoration: const BoxDecoration(
         color: Color(0xFFF5F9FF),
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(28),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           const _PremiumBenefits(),
 
-          SizedBox(
-            height: compact ? 8 : 10,
-          ),
+          SizedBox(height: compact ? 8 : 10),
 
           /*
            * =========================================================
@@ -1247,16 +1033,12 @@ final class _PremiumBottomArea extends StatelessWidget {
             child: FilledButton.icon(
               onPressed: onUpgradePressed,
               style: FilledButton.styleFrom(
-                backgroundColor:
-                _PremiumColors.primary,
+                backgroundColor: _PremiumColors.primary,
                 foregroundColor: Colors.white,
                 padding: EdgeInsets.zero,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
-                  borderRadius:
-                  BorderRadius.circular(
-                    16,
-                  ),
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 textStyle: TextStyle(
                   fontSize: compact ? 16 : 17,
@@ -1267,23 +1049,16 @@ final class _PremiumBottomArea extends StatelessWidget {
                 Icons.workspace_premium_rounded,
                 size: compact ? 20 : 22,
               ),
-              label: const Text(
-                'Nâng cấp ngay',
-              ),
+              label: const Text('Nâng cấp ngay'),
             ),
           ),
 
           const SizedBox(height: 6),
 
           const Row(
-            mainAxisAlignment:
-            MainAxisAlignment.center,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              Icon(
-                Icons.lock_rounded,
-                color: Color(0xFF9AAAC2),
-                size: 13,
-              ),
+              Icon(Icons.lock_rounded, color: Color(0xFF9AAAC2), size: 13),
 
               SizedBox(width: 5),
 
@@ -1368,24 +1143,16 @@ final class _BenefitItem extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: _PremiumColors.primary
-                .withValues(
-              alpha: 0.10,
-            ),
+            color: _PremiumColors.primary.withValues(alpha: 0.10),
           ),
-          child: Icon(
-            icon,
-            color: _PremiumColors.primary,
-            size: 16,
-          ),
+          child: Icon(icon, color: _PremiumColors.primary, size: 16),
         ),
 
         const SizedBox(width: 6),
 
         Expanded(
           child: Column(
-            crossAxisAlignment:
-            CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text(
                 title,

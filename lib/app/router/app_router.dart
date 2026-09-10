@@ -25,12 +25,16 @@ import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.d
 import 'package:nexlingo/features/practice/presentation/practice_page.dart';
 import 'package:nexlingo/features/premium/presentation/premium_page.dart';
 import 'package:nexlingo/features/profile/presentation/profile_page.dart';
-import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_attempt_detail_screen.dart';
-import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_dialogue_detail_screen.dart';
-import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_dialogue_list_screen.dart';
-import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_exercise_list_screen.dart';
-import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_history_screen.dart';
-import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_practice_screen.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_bookmarks_screen.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_detail_screen.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_history_screen.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_library_screen.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_mastery_screen.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_practice_screen.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/minimal_pairs_screen.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_home_screen.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_rule_detail_screen.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_rules_screen.dart';
 import 'package:nexlingo/features/settings/presentation/settings_page.dart';
 import 'package:nexlingo/shared/system_ui/system_ui.dart';
 import 'package:nexlingo/shared/widgets/app_empty_state.dart';
@@ -45,19 +49,21 @@ abstract final class AppRoutes {
   static const String learning = '/learning';
   static const String practice = '/practice';
   static const String pronunciationList = '/practice/pronunciation';
-  static const String pronunciationDialogues =
-      '/practice/pronunciation/dialogues';
-  static String pronunciationDialogueDetail(String dialogueId) =>
-      '/practice/pronunciation/dialogues/$dialogueId';
-  static String pronunciationDialogueTurnPractice(
-    String dialogueId,
-    String turnId,
-  ) => '/practice/pronunciation/dialogues/$dialogueId/turns/$turnId/practice';
-  static const String pronunciationHistory = '/practice/pronunciation/history';
-  static String pronunciationAttemptDetail(String attemptId) =>
-      '/practice/pronunciation/attempts/$attemptId';
-  static String pronunciationPractice(String exerciseId) =>
-      '/practice/pronunciation/$exerciseId';
+  static const String pronunciationIpaLibrary = '/practice/pronunciation/ipa';
+  static String pronunciationIpaDetail(int phonemeId) =>
+      '/practice/pronunciation/ipa/$phonemeId';
+  static String pronunciationIpaHistory(int phonemeId) =>
+      '/practice/pronunciation/ipa/$phonemeId/history';
+  static String pronunciationIpaPractice(int phonemeId, int exampleWordId) =>
+      '/practice/pronunciation/ipa/$phonemeId/examples/$exampleWordId/practice';
+  static const String pronunciationRules = '/practice/pronunciation/rules';
+  static String pronunciationRuleDetail(int ruleId) =>
+      '/practice/pronunciation/rules/$ruleId';
+  static const String pronunciationMinimalPairs =
+      '/practice/pronunciation/minimal-pairs';
+  static const String pronunciationMastery = '/practice/pronunciation/mastery';
+  static const String pronunciationBookmarks =
+      '/practice/pronunciation/bookmarks';
   static const String profile = '/profile';
   static const String settings = '/settings';
   static const String changePassword = '/settings/change-password';
@@ -167,52 +173,98 @@ GoRouter createAppRouter(AppDependencies dependencies) {
         },
       ),
       GoRoute(
-        path: AppRoutes.pronunciationDialogues,
-        builder: (context, state) => const PronunciationDialogueListScreen(),
+        path: AppRoutes.pronunciationList,
+        builder: (context, state) => const PronunciationHomeScreen(),
         routes: <RouteBase>[
           GoRoute(
-            path: ':dialogueId',
-            builder: (context, state) {
-              final dialogueId = state.pathParameters['dialogueId'] ?? '';
-              return PronunciationDialogueDetailScreen(dialogueId: dialogueId);
-            },
+            path: 'ipa',
+            builder: (context, state) => const IpaLibraryScreen(),
             routes: <RouteBase>[
               GoRoute(
-                path: 'turns/:turnId/practice',
-                builder: (context, state) {
-                  final dialogueId = state.pathParameters['dialogueId'] ?? '';
-                  final turnId = state.pathParameters['turnId'] ?? '';
-                  return PronunciationPracticeScreen.dialogueTurn(
-                    dialogueId: dialogueId,
-                    turnId: turnId,
-                  );
-                },
+                path: ':phonemeId/history',
+                builder: (context, state) => IpaHistoryScreen(
+                  phonemeId: _parsePositiveInt(
+                    state.pathParameters['phonemeId'],
+                  ),
+                ),
+              ),
+              GoRoute(
+                path: ':phonemeId',
+                builder: (context, state) => IpaDetailScreen(
+                  phonemeId: _parsePositiveInt(
+                    state.pathParameters['phonemeId'],
+                  ),
+                  audioPlaybackRepository: dependencies.audioPlaybackRepository,
+                ),
+                routes: <RouteBase>[
+                  GoRoute(
+                    path: 'examples/:exampleWordId/practice',
+                    builder: (context, state) => IpaPracticeScreen(
+                      phonemeId: _parsePositiveInt(
+                        state.pathParameters['phonemeId'],
+                      ),
+                      exampleWordId: _parsePositiveInt(
+                        state.pathParameters['exampleWordId'],
+                      ),
+                      recordingRepository:
+                          dependencies.audioRecordingRepository,
+                      playbackRepository: dependencies.audioPlaybackRepository,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
-        ],
-      ),
-      GoRoute(
-        path: AppRoutes.pronunciationList,
-        builder: (context, state) => const PronunciationExerciseListScreen(),
-        routes: <RouteBase>[
+          GoRoute(
+            path: 'rules',
+            builder: (context, state) => const PronunciationRulesScreen(),
+            routes: <RouteBase>[
+              GoRoute(
+                path: ':ruleId',
+                builder: (context, state) => PronunciationRuleDetailScreen(
+                  ruleId: _parsePositiveInt(state.pathParameters['ruleId']),
+                  audioPlaybackRepository: dependencies.audioPlaybackRepository,
+                ),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'minimal-pairs',
+            builder: (context, state) => MinimalPairsScreen(
+              audioPlaybackRepository: dependencies.audioPlaybackRepository,
+            ),
+          ),
+          GoRoute(
+            path: 'mastery',
+            builder: (context, state) => const IpaMasteryScreen(),
+          ),
+          GoRoute(
+            path: 'bookmarks',
+            builder: (context, state) => const IpaBookmarksScreen(),
+          ),
+          GoRoute(
+            path: 'dialogues',
+            builder: (context, state) =>
+                const _UnsupportedPronunciationRoutePage(),
+            routes: <RouteBase>[
+              GoRoute(
+                path: ':dialogueId',
+                builder: (context, state) =>
+                    const _UnsupportedPronunciationRoutePage(),
+                routes: <RouteBase>[
+                  GoRoute(
+                    path: 'turns/:turnId/practice',
+                    builder: (context, state) =>
+                        const _UnsupportedPronunciationRoutePage(),
+                  ),
+                ],
+              ),
+            ],
+          ),
           GoRoute(
             path: 'history',
-            builder: (context, state) => const PronunciationHistoryScreen(),
-          ),
-          GoRoute(
-            path: 'attempts/:attemptId',
-            builder: (context, state) {
-              final attemptId = state.pathParameters['attemptId'] ?? '';
-              return PronunciationAttemptDetailScreen(attemptId: attemptId);
-            },
-          ),
-          GoRoute(
-            path: ':exerciseId',
-            builder: (context, state) {
-              final exerciseId = state.pathParameters['exerciseId'] ?? '';
-              return PronunciationPracticeScreen(exerciseId: exerciseId);
-            },
+            builder: (context, state) =>
+                const _UnsupportedPronunciationRoutePage(),
           ),
         ],
       ),
@@ -283,6 +335,13 @@ GoRouter createAppRouter(AppDependencies dependencies) {
       ),
     ],
   );
+}
+
+int? _parsePositiveInt(String? value) {
+  if (value == null || !RegExp(r'^[1-9]\d*$').hasMatch(value)) {
+    return null;
+  }
+  return int.tryParse(value);
 }
 
 const Duration _authFormTransitionDuration = Duration(milliseconds: 320);
@@ -573,15 +632,11 @@ final class _AppBottomNavigationItem extends StatelessWidget {
     final activeColor = theme.colorScheme.primary;
     final inactiveColor = AppColors.ink500;
 
-    final contentColor = selected
-        ? activeColor
-        : inactiveColor;
+    final contentColor = selected ? activeColor : inactiveColor;
 
     final labelStyle = theme.textTheme.labelMedium?.copyWith(
       color: contentColor,
-      fontWeight: selected
-          ? FontWeight.w800
-          : FontWeight.w600,
+      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
       height: 1.1,
     );
 
@@ -605,20 +660,12 @@ final class _AppBottomNavigationItem extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
                 AnimatedSwitcher(
-                  duration: const Duration(
-                    milliseconds: 140,
-                  ),
+                  duration: const Duration(milliseconds: 140),
                   switchInCurve: Curves.easeOutCubic,
                   switchOutCurve: Curves.easeOutCubic,
                   child: Icon(
-                    key: ValueKey<IconData>(
-                      selected
-                          ? selectedIcon
-                          : icon,
-                    ),
-                    selected
-                        ? selectedIcon
-                        : icon,
+                    key: ValueKey<IconData>(selected ? selectedIcon : icon),
+                    selected ? selectedIcon : icon,
                     color: contentColor,
                     size: 25,
                   ),
@@ -640,8 +687,29 @@ final class _AppBottomNavigationItem extends StatelessWidget {
       ),
     );
 
-    return Expanded(
-      child: item,
+    return Expanded(child: item);
+  }
+}
+
+final class _UnsupportedPronunciationRoutePage extends StatelessWidget {
+  const _UnsupportedPronunciationRoutePage();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.pronunciationTitle)),
+      body: AppEmptyState(
+        key: const Key('pronunciationUnsupportedRouteState'),
+        icon: Icons.mic_off_outlined,
+        title: l10n.notFoundTitle,
+        message: l10n.notFoundMessage,
+        action: FilledButton.icon(
+          onPressed: () => context.go(AppRoutes.pronunciationList),
+          icon: const Icon(Icons.mic_outlined),
+          label: Text(l10n.practicePronunciationLearningAction),
+        ),
+      ),
     );
   }
 }

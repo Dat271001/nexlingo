@@ -1,0 +1,463 @@
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:injectable/injectable.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
+import 'package:nexlingo/core/error/app_failure.dart';
+import 'package:nexlingo/core/error/exception_mapper.dart';
+import 'package:nexlingo/core/error/result.dart';
+import 'package:nexlingo/features/pronunciation/data/data_sources/pronunciation_learning_remote_data_source.dart';
+import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_learning_dtos.dart';
+import 'package:nexlingo/features/pronunciation/data/media/pronunciation_tts_temp_file_store.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/backend_localized_text.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_audio_source.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_bookmark.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_enums.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_example_word.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_mastery.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_minimal_pair.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_phoneme.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_practice_history_item.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_practice_result.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_rule.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
+import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart';
+
+@LazySingleton(as: PronunciationLearningRepository)
+final class PronunciationLearningRepositoryImpl
+    implements PronunciationLearningRepository {
+  PronunciationLearningRepositoryImpl({
+    required PronunciationLearningRemoteDataSource remoteDataSource,
+    PronunciationTtsTempFileStore ttsTempFileStore =
+        const PronunciationTtsTempFileStore(),
+  }) : _remoteDataSource = remoteDataSource,
+       _ttsTempFileStore = ttsTempFileStore;
+
+  final PronunciationLearningRemoteDataSource _remoteDataSource;
+  final PronunciationTtsTempFileStore _ttsTempFileStore;
+  final Map<int, IpaPhonemeDetail> _detailCache = {};
+  final Map<int, List<IpaPracticeHistoryItem>> _historyCache = {};
+  List<IpaBookmark>? _bookmarksCache;
+  IpaMasterySummary? _masteryCache;
+
+  @override
+  Future<Result<List<IpaPhoneme>>> getPhonemes({
+    IpaPhonemeTypeValue? type,
+    bool? isCommonError,
+  }) => _mapCall(() async {
+    final value = await _remoteDataSource.getPhonemes(
+      type: type?.backendValue,
+      isCommonError: isCommonError,
+    );
+    return _list(value.success, value.data, value.message, _phoneme);
+  });
+
+  @override
+  Future<Result<IpaPhonemeDetail>> getPhonemeDetail(int id) {
+    final cached = _detailCache[id];
+    if (cached != null) return Future.value(Result.success(cached));
+    return _mapCall(() async {
+      final value = await _remoteDataSource.getPhonemeDetail(id);
+      final dto = _data(value.success, value.data, value.message);
+      final result = IpaPhonemeDetail(
+        phoneme: _phoneme(
+          IpaPhonemeResponseDto(
+            id: dto.id,
+            symbol: dto.symbol,
+            phonemeType: dto.phonemeType,
+            nameVi: dto.nameVi,
+            audioMaleUrl: dto.audioMaleUrl,
+            audioFemaleUrl: dto.audioFemaleUrl,
+            isCommonVnError: dto.isCommonVnError,
+            cefrIntroLevel: dto.cefrIntroLevel,
+          ),
+        ),
+        examples: (dto.exampleWords ?? const <IpaExampleWordResponseDto>[])
+            .map(_exampleWord)
+            .toList(growable: false),
+        videoMouthUrl: dto.videoMouthUrl,
+        pronunciationTip: dto.pronunciationTipVi == null
+            ? null
+            : BackendLocalizedText(vi: dto.pronunciationTipVi),
+      );
+      _detailCache[id] = result;
+      return result;
+    });
+  }
+
+  @override
+  Future<Result<IpaBookmarkState>> toggleBookmark(int phonemeId) => _mapCall(
+    () async {
+      final value = await _remoteDataSource.toggleBookmark(phonemeId);
+      if (value.success != true) throw _contract(value.message);
+      final data = value.data;
+      if (data == null || data.length != 1) {
+        throw _contract('Bookmark response shape is not verified.');
+      }
+      final isBookmarked = data['isBookmarked'];
+      if (isBookmarked == null) {
+        throw _contract('Bookmark response semantics are not verified.');
+      }
+      return IpaBookmarkState(phonemeId: phonemeId, isBookmarked: isBookmarked);
+    },
+  );
+
+  @override
+  Future<Result<List<IpaPracticeHistoryItem>>> getPhonemeHistory(
+    int phonemeId,
+  ) {
+    final cached = _historyCache[phonemeId];
+    if (cached != null) return Future.value(Result.success(cached));
+    return _mapCall(() async {
+      final value = await _remoteDataSource.getPhonemeHistory(phonemeId);
+      final result = _list(value.success, value.data, value.message, _history);
+      _historyCache[phonemeId] = result;
+      return result;
+    });
+  }
+
+  @override
+  Future<Result<List<IpaBookmark>>> getBookmarks() {
+    final cached = _bookmarksCache;
+    if (cached != null) return Future.value(Result.success(cached));
+    return _mapCall(() async {
+      final value = await _remoteDataSource.getBookmarks();
+      final result = _list(value.success, value.data, value.message, _bookmark);
+      _bookmarksCache = result;
+      return result;
+    });
+  }
+
+  @override
+  Future<Result<IpaMasterySummary>> getMastery() {
+    final cached = _masteryCache;
+    if (cached != null) return Future.value(Result.success(cached));
+    return _mapCall(() async {
+      final value = await _remoteDataSource.getMastery();
+      final dto = _data(value.success, value.data, value.message);
+      final result = IpaMasterySummary(
+        totalPhonemes: dto.totalPhonemes,
+        masteredCount: dto.masteredCount,
+        learningCount: dto.learningCount,
+        needsPracticeCount: dto.needsPracticeCount,
+        unlearnedCount: dto.unlearnedCount,
+        overallMasteryPercent: dto.overallMasteryPercent,
+        phonemes: (dto.phonemes ?? const <IpaPhonemeMasteryDto>[])
+            .map(_mastery)
+            .toList(growable: false),
+      );
+      _masteryCache = result;
+      return result;
+    });
+  }
+
+  @override
+  Future<Result<List<IpaMinimalPair>>> getMinimalPairs() => _mapCall(() async {
+    final value = await _remoteDataSource.getMinimalPairs();
+    return _list(value.success, value.data, value.message, _minimalPair);
+  });
+
+  @override
+  Future<Result<IpaPracticeResult>> submitPractice({
+    required int exampleWordId,
+    required RecordedAudio audio,
+  }) {
+    if (exampleWordId <= 0) {
+      return Future.value(
+        Result.failure(_validation('A valid example word is required.')),
+      );
+    }
+    return _mapCall(() async {
+      final file = File(audio.filePath);
+      if (audio.filePath.trim().isEmpty || !await file.exists()) {
+        throw _validation('A valid recorded audio file is required.');
+      }
+      final multipart = await MultipartFile.fromFile(
+        audio.filePath,
+        filename: file.uri.pathSegments.last,
+        contentType: DioMediaType.parse(audio.format.mimeType),
+      );
+      final value = await _remoteDataSource.submitPractice(
+        exampleWordId: exampleWordId,
+        audio: multipart,
+      );
+      final dto = _data(value.success, value.data, value.message);
+      return IpaPracticeResult(
+        overallScore: dto.overallScore,
+        fluencyScore: dto.fluencyScore,
+        completenessScore: dto.completenessScore,
+        stressCorrect: dto.stressCorrect,
+        phonemeScores: (dto.phonemes ?? const <PhonemeScoreDto>[])
+            .map(_score)
+            .whereType<IpaPhonemeScore>()
+            .toList(growable: false),
+      );
+    });
+  }
+
+  @override
+  Future<Result<List<PronunciationRule>>> getRules({
+    PronunciationRuleCategoryValue? category,
+  }) => _mapCall(() async {
+    final value = await _remoteDataSource.getRules(
+      category: category?.backendValue,
+    );
+    return _list(value.success, value.data, value.message, _rule);
+  });
+
+  @override
+  Future<Result<PronunciationRuleDetail>> getRuleDetail(int id) =>
+      _mapCall(() async {
+        final value = await _remoteDataSource.getRuleDetail(id);
+        final dto = _data(value.success, value.data, value.message);
+        return PronunciationRuleDetail(
+          id: _id(dto.id, 'pronunciation rule'),
+          category: PronunciationRuleCategoryValue.fromRaw(dto.category),
+          title: BackendLocalizedText(vi: dto.titleVi),
+          summary: dto.summaryVi == null
+              ? null
+              : BackendLocalizedText(vi: dto.summaryVi),
+          contentMarkdown: dto.contentMarkdown,
+          examples: (dto.examples ?? const <PronunciationRuleExampleDto>[])
+              .map(
+                (example) => PronunciationRuleExample(
+                  word: example.word,
+                  ipa: example.ipa,
+                  meaning: example.meaning,
+                  audioUrl: example.audioUrl,
+                ),
+              )
+              .toList(growable: false),
+          orderIndex: dto.orderIndex,
+        );
+      });
+
+  @override
+  Future<Result<PlayableAudioSource>> prepareAudioSource(
+    PronunciationAudioRequest request,
+  ) async {
+    final directUrl = _usableUrl(request.directUrl);
+    if (directUrl != null) {
+      return Result.success(PlayableAudioSource.url(directUrl));
+    }
+
+    final ttsUrl = _usableUrl(request.ttsUrl);
+    if (ttsUrl != null) return Result.success(PlayableAudioSource.url(ttsUrl));
+
+    final text = request.text?.trim();
+    if (text == null || text.isEmpty) {
+      return const Result.success(PlayableAudioSource.unavailable());
+    }
+
+    return _mapCall(() async {
+      final bytes = await _remoteDataSource.getTtsStream(
+        text: text,
+        type: 'WORD',
+        voice: request.voice == PronunciationAudioVoice.male
+            ? 'MALE'
+            : 'FEMALE',
+      );
+      final result = await _ttsTempFileStore.writeMpegBytes(
+        cacheKey: '${request.targetType.name}-${request.voice.name}-$text',
+        bytes: bytes,
+      );
+      return result.fold(
+        onSuccess: (source) => source,
+        onFailure: (failure) => throw failure,
+      );
+    });
+  }
+
+  @override
+  Future<Result<void>> releaseTemporaryAudio(PlayableAudioSource source) async {
+    if (!source.isTemporaryFile) return const Result<void>.success(null);
+    return _ttsTempFileStore.delete(source);
+  }
+
+  @override
+  void invalidateAfterPracticeSuccess({required int phonemeId}) {
+    _historyCache.remove(phonemeId);
+    _masteryCache = null;
+    _detailCache.remove(phonemeId);
+  }
+
+  @override
+  void invalidateAfterBookmarkSuccess({required int phonemeId}) {
+    _bookmarksCache = null;
+    _detailCache.remove(phonemeId);
+  }
+
+  Future<Result<T>> _mapCall<T>(Future<T> Function() action) async {
+    try {
+      return Result.success(await action());
+    } on AppFailure catch (failure) {
+      return Result.failure(failure);
+    } on DioException catch (error) {
+      final statusCode = error.response?.statusCode;
+      if (statusCode == 400 ||
+          statusCode == 413 ||
+          statusCode == 415 ||
+          statusCode == 422) {
+        return Result.failure(
+          AppFailure(
+            code: AppErrorCode.validation,
+            message: 'The request could not be validated.',
+            cause: error,
+          ),
+        );
+      }
+      return Result.failure(ExceptionMapper.toFailure(error));
+    } catch (error) {
+      return Result.failure(ExceptionMapper.toFailure(error));
+    }
+  }
+
+  T _data<T>(bool? success, T? data, String? message) {
+    if (success != true || data == null) throw _contract(message);
+    return data;
+  }
+
+  List<T> _list<T, D>(
+    bool? success,
+    List<D>? data,
+    String? message,
+    T Function(D) mapper,
+  ) {
+    if (success != true || data == null) throw _contract(message);
+    return data.map(mapper).toList(growable: false);
+  }
+
+  IpaPhoneme _phoneme(IpaPhonemeResponseDto dto) => IpaPhoneme(
+    id: _id(dto.id, 'phoneme'),
+    symbol: _text(dto.symbol, 'phoneme symbol'),
+    type: IpaPhonemeTypeValue.fromRaw(dto.phonemeType),
+    name: BackendLocalizedText(vi: dto.nameVi),
+    isCommonVietnameseError: dto.isCommonVnError,
+    audioMaleUrl: dto.audioMaleUrl,
+    audioFemaleUrl: dto.audioFemaleUrl,
+    cefrIntroLevel: dto.cefrIntroLevel == null
+        ? null
+        : IpaCefrLevelValue.fromRaw(dto.cefrIntroLevel),
+  );
+
+  IpaExampleWord _exampleWord(IpaExampleWordResponseDto dto) => IpaExampleWord(
+    id: _id(dto.id, 'example word'),
+    word: dto.word,
+    ipaTranscription: dto.ipaTranscription,
+    audioUrl: dto.audioUrl,
+    ttsUrl: dto.ttsUrl,
+  );
+
+  IpaPracticeHistoryItem _history(IpaPracticeHistoryResponseDto dto) =>
+      IpaPracticeHistoryItem(
+        id: _id(dto.id, 'practice history'),
+        word: dto.word,
+        ipaTranscription: dto.ipaTranscription,
+        overallScore: dto.overallScore,
+        fluencyScore: dto.fluencyScore,
+        completenessScore: dto.completenessScore,
+        stressCorrect: dto.stressCorrect,
+        scoreColor: dto.scoreColor,
+        practicedAt: _date(dto.practicedAt),
+      );
+
+  IpaBookmark _bookmark(IpaPhonemeBookmarkResponseDto dto) => IpaBookmark(
+    phonemeId: _id(dto.phonemeId, 'bookmark phoneme'),
+    symbol: _text(dto.symbol, 'bookmark phoneme symbol'),
+    type: dto.phonemeType == null
+        ? null
+        : IpaPhonemeTypeValue.fromRaw(dto.phonemeType),
+    name: dto.nameVi == null ? null : BackendLocalizedText(vi: dto.nameVi),
+    audioMaleUrl: dto.audioMaleUrl,
+    audioFemaleUrl: dto.audioFemaleUrl,
+    isCommonVietnameseError: dto.isCommonVnError,
+    cefrIntroLevel: dto.cefrIntroLevel == null
+        ? null
+        : IpaCefrLevelValue.fromRaw(dto.cefrIntroLevel),
+    pronunciationTip: dto.pronunciationTipVi == null
+        ? null
+        : BackendLocalizedText(vi: dto.pronunciationTipVi),
+    bookmarkedAt: _date(dto.bookmarkedAt),
+  );
+
+  IpaPhonemeMastery _mastery(IpaPhonemeMasteryDto dto) => IpaPhonemeMastery(
+    id: _id(dto.id, 'mastery phoneme'),
+    symbol: _text(dto.symbol, 'mastery phoneme symbol'),
+    status: IpaMasteryStatusValue.fromRaw(dto.masteryStatus),
+    name: dto.nameVi == null ? null : BackendLocalizedText(vi: dto.nameVi),
+    type: dto.phonemeType == null
+        ? null
+        : IpaPhonemeTypeValue.fromRaw(dto.phonemeType),
+    averageScore: dto.averageScore,
+    maxScore: dto.maxScore,
+    practiceCount: dto.practiceCount,
+    isCommonVietnameseError: dto.isCommonVnError,
+  );
+
+  IpaMinimalPair _minimalPair(IpaMinimalPairResponseDto dto) => IpaMinimalPair(
+    id: _id(dto.id, 'minimal pair'),
+    title: dto.title,
+    description: dto.description,
+    phoneme1Id: dto.phoneme1Id,
+    phoneme1Symbol: dto.phoneme1Symbol,
+    word1: dto.word1,
+    ipa1: dto.ipa1,
+    audio1Url: dto.audio1Url,
+    phoneme2Id: dto.phoneme2Id,
+    phoneme2Symbol: dto.phoneme2Symbol,
+    word2: dto.word2,
+    ipa2: dto.ipa2,
+    audio2Url: dto.audio2Url,
+  );
+
+  IpaPhonemeScore? _score(PhonemeScoreDto dto) {
+    final phoneme = dto.phoneme;
+    if (phoneme == null || phoneme.trim().isEmpty) {
+      return null;
+    }
+    return IpaPhonemeScore(
+      phoneme: phoneme,
+      accuracyScore: dto.accuracyScore,
+      color: dto.color,
+    );
+  }
+
+  PronunciationRule _rule(PronunciationRuleResponseDto dto) =>
+      PronunciationRule(
+        id: _id(dto.id, 'pronunciation rule'),
+        category: PronunciationRuleCategoryValue.fromRaw(dto.category),
+        title: BackendLocalizedText(vi: dto.titleVi),
+        summary: dto.summaryVi == null
+            ? null
+            : BackendLocalizedText(vi: dto.summaryVi),
+        orderIndex: dto.orderIndex,
+      );
+
+  int _id(int? value, String label) {
+    if (value == null || value <= 0) throw _contract('Missing $label ID.');
+    return value;
+  }
+
+  String _text(String? value, String label) {
+    if (value == null || value.trim().isEmpty) {
+      throw _contract('Missing $label.');
+    }
+    return value;
+  }
+
+  DateTime? _date(String? value) =>
+      value == null ? null : DateTime.tryParse(value);
+
+  AppFailure _validation(String message) =>
+      AppFailure(code: AppErrorCode.validation, message: message);
+
+  AppFailure _contract([String? message]) => AppFailure(
+    code: AppErrorCode.parsing,
+    message: message ?? 'Response data could not be parsed.',
+  );
+
+  String? _usableUrl(String? value) {
+    final trimmed = value?.trim();
+    return trimmed == null || trimmed.isEmpty ? null : trimmed;
+  }
+}

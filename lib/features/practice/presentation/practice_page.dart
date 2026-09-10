@@ -29,30 +29,15 @@ final class PracticePage extends StatelessWidget {
                     ),
                   ),
                 ),
-                IconButton.filledTonal(
-                  onPressed: () => context.go(AppRoutes.pronunciationHistory),
-                  icon: const Icon(Icons.history_rounded),
-                  tooltip: l10n.viewHistory,
-                ),
               ],
             ),
             const SizedBox(height: AppSpacing.lg),
             _PracticeModeCard(
               icon: Icons.short_text_rounded,
-              title: 'Luyện theo câu',
-              description:
-                  'Chọn một câu có sẵn, ghi âm và nhận phản hồi chi tiết.',
-              buttonLabel: 'Câu đơn',
+              title: l10n.practicePronunciationLearningTitle,
+              description: l10n.practicePronunciationLearningDescription,
+              buttonLabel: l10n.practicePronunciationLearningAction,
               onTap: () => context.go(AppRoutes.pronunciationList),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            _PracticeModeCard(
-              icon: Icons.forum_rounded,
-              title: 'Luyện theo hội thoại',
-              description:
-                  'Luyện từng lượt nói trong các tình huống giao tiếp thực tế.',
-              buttonLabel: 'Hội thoại',
-              onTap: () => context.go(AppRoutes.pronunciationDialogues),
             ),
           ],
         ),

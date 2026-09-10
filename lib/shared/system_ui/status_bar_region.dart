@@ -36,8 +36,7 @@ final class StatusBarRegion extends StatelessWidget {
 
         // Navigation / gesture area
         navigationBarColor: navigationBarColor,
-        navigationBarIconBrightness:
-        navigationBarIconBrightness,
+        navigationBarIconBrightness: navigationBarIconBrightness,
       ),
       child: child,
     );

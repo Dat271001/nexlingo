@@ -508,8 +508,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get homeSentencePronunciationCta => 'Luyện một câu';
 
   @override
-  String get homeSentencePronunciationSemantics =>
-      'Bắt đầu luyện phát âm theo câu';
+  String get homeSentencePronunciationSemantics => 'Mở luyện phát âm';
 
   @override
   String get homeDialogueTitle => 'Luyện hội thoại';
@@ -955,6 +954,428 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get pronunciationStatusHelpMessage =>
       'Màu sắc được lấy từ kết quả đánh giá do máy chủ trả về.';
+
+  @override
+  String get pronunciationHomeTitle => 'Luyện phát âm';
+
+  @override
+  String get pronunciationHomeSubtitle =>
+      'Khám phá các âm IPA và chọn nội dung cần luyện.';
+
+  @override
+  String get pronunciationHomeIpaLibraryTitle => 'Thư viện IPA';
+
+  @override
+  String get pronunciationHomeIpaLibraryDescription =>
+      'Khám phá các âm tiếng Anh và ví dụ.';
+
+  @override
+  String get pronunciationHomeRulesTitle => 'Quy tắc phát âm';
+
+  @override
+  String get pronunciationHomeRulesDescription =>
+      'Xem các mẫu âm và hướng dẫn.';
+
+  @override
+  String get pronunciationRulesTitle => 'Quy tắc phát âm';
+
+  @override
+  String get pronunciationRulesSubtitle => 'Duyệt hướng dẫn phát âm.';
+
+  @override
+  String get pronunciationRulesEmptyTitle => 'Chưa có quy tắc phát âm';
+
+  @override
+  String get pronunciationRulesEmptyMessage =>
+      'Thử danh mục khác hoặc tải lại danh sách quy tắc.';
+
+  @override
+  String get pronunciationRulesErrorTitle => 'Không thể tải quy tắc phát âm';
+
+  @override
+  String get pronunciationRuleDetailErrorTitle =>
+      'Không thể tải quy tắc phát âm';
+
+  @override
+  String get pronunciationRuleInvalidRouteTitle =>
+      'Quy tắc phát âm không khả dụng';
+
+  @override
+  String get pronunciationRuleExamplesTitle => 'Ví dụ';
+
+  @override
+  String get pronunciationRuleCategoryOther => 'Khác';
+
+  @override
+  String get pronunciationRuleCategoryWordStress => 'Trọng âm từ';
+
+  @override
+  String get pronunciationRuleCategoryLinkingSounds => 'Nối âm';
+
+  @override
+  String get pronunciationRuleCategoryEndingSounds => 'Âm cuối';
+
+  @override
+  String get pronunciationRuleCategoryConsonantClusters => 'Cụm phụ âm';
+
+  @override
+  String get pronunciationRuleCategoryIntonation => 'Ngữ điệu';
+
+  @override
+  String get pronunciationHomeMinimalPairsTitle => 'Cặp tối thiểu';
+
+  @override
+  String get pronunciationHomeMinimalPairsDescription =>
+      'So sánh các âm trong những từ tương tự.';
+
+  @override
+  String get minimalPairsTitle => 'Cặp tối thiểu';
+
+  @override
+  String get minimalPairsSubtitle =>
+      'So sánh các từ tương tự qua những âm IPA khác nhau.';
+
+  @override
+  String get minimalPairsEmptyTitle => 'Chưa có cặp tối thiểu';
+
+  @override
+  String get minimalPairsEmptyMessage =>
+      'Các cặp tối thiểu từ dịch vụ phát âm sẽ xuất hiện tại đây.';
+
+  @override
+  String get minimalPairsErrorTitle => 'Không thể tải cặp tối thiểu';
+
+  @override
+  String get minimalPairsListenFirst => 'Nghe từ 1';
+
+  @override
+  String get minimalPairsListenSecond => 'Nghe từ 2';
+
+  @override
+  String get pronunciationHomeMasteryTitle => 'Mức thành thạo';
+
+  @override
+  String get pronunciationHomeMasteryDescription =>
+      'Xem trạng thái phát âm do máy chủ cung cấp.';
+
+  @override
+  String get ipaMasteryTitle => 'Mức thành thạo';
+
+  @override
+  String get ipaMasterySubtitle =>
+      'Trạng thái thành thạo IPA do máy chủ cung cấp.';
+
+  @override
+  String get ipaMasteryErrorTitle => 'Không thể tải mức thành thạo';
+
+  @override
+  String get ipaMasteryTotalPhonemes => 'Tổng âm vị';
+
+  @override
+  String get ipaMasteryMastered => 'Đã thành thạo';
+
+  @override
+  String get ipaMasteryLearning => 'Đang học';
+
+  @override
+  String get ipaMasteryNeedsPractice => 'Cần luyện tập';
+
+  @override
+  String get ipaMasteryUnlearned => 'Chưa học';
+
+  @override
+  String get ipaMasteryOverallPercent => 'Mức thành thạo tổng thể';
+
+  @override
+  String get ipaMasteryUnknownStatus => 'Trạng thái không xác định';
+
+  @override
+  String get ipaMasteryOpenDetail => 'Mở chi tiết';
+
+  @override
+  String ipaMasteryAverageScore(String value) {
+    return 'Trung bình $value';
+  }
+
+  @override
+  String ipaMasteryMaxScore(String value) {
+    return 'Cao nhất $value';
+  }
+
+  @override
+  String ipaMasteryPracticeCount(int count) {
+    return 'Lượt luyện $count';
+  }
+
+  @override
+  String get pronunciationHomeBookmarksTitle => 'Đã lưu';
+
+  @override
+  String get pronunciationHomeBookmarksDescription =>
+      'Quay lại các âm IPA đã lưu.';
+
+  @override
+  String get ipaBookmarksTitle => 'Đã lưu';
+
+  @override
+  String get ipaBookmarksEmptyTitle => 'Chưa lưu âm IPA nào';
+
+  @override
+  String get ipaBookmarksEmptyMessage =>
+      'Hãy lưu âm IPA từ thư viện để quay lại nhanh tại đây.';
+
+  @override
+  String get ipaBookmarksBrowseLibraryAction => 'Duyệt thư viện IPA';
+
+  @override
+  String get ipaBookmarkAdd => 'Lưu âm IPA';
+
+  @override
+  String get ipaBookmarkRemove => 'Bỏ lưu âm IPA';
+
+  @override
+  String get ipaBookmarkActionFailed =>
+      'Không thể cập nhật dấu lưu. Vui lòng thử lại.';
+
+  @override
+  String get pronunciationDialogueBlockedProductNote =>
+      'Luyện phát âm theo hội thoại tạm thời chưa khả dụng.';
+
+  @override
+  String get practicePronunciationLearningTitle => 'Luyện phát âm';
+
+  @override
+  String get practicePronunciationLearningDescription =>
+      'Khám phá các âm IPA, quy tắc, cặp tối thiểu, mức thành thạo và nội dung đã lưu.';
+
+  @override
+  String get practicePronunciationLearningAction => 'Mở luyện phát âm';
+
+  @override
+  String get ipaLibraryTitle => 'Thư viện IPA';
+
+  @override
+  String get ipaLibrarySubtitle =>
+      'Duyệt âm IPA, lọc theo loại và mở chi tiết để luyện tập.';
+
+  @override
+  String get ipaLibraryEmptyTitle => 'Chưa có âm IPA';
+
+  @override
+  String get ipaLibraryEmptyMessage => 'Thử bộ lọc khác hoặc tải lại thư viện.';
+
+  @override
+  String get ipaLibraryErrorTitle => 'Không thể tải thư viện IPA';
+
+  @override
+  String get ipaLibraryFilterAll => 'Tất cả';
+
+  @override
+  String get ipaLibraryFilterVowelMono => 'Nguyên âm đơn';
+
+  @override
+  String get ipaLibraryFilterVowelDiph => 'Nguyên âm đôi';
+
+  @override
+  String get ipaLibraryFilterConsonant => 'Phụ âm';
+
+  @override
+  String get ipaLibraryFilterSpecial => 'Âm đặc biệt';
+
+  @override
+  String get ipaLibraryFilterCommonErrors => 'Lỗi tiếng Việt thường gặp';
+
+  @override
+  String get ipaLibraryTypeOther => 'Khác/Tương lai';
+
+  @override
+  String get ipaPhonemeCommonVietnameseError => 'Lỗi tiếng Việt thường gặp';
+
+  @override
+  String ipaPhonemeOpenDetailSemantics(String symbol) {
+    return 'Mở chi tiết cho $symbol';
+  }
+
+  @override
+  String get ipaDetailTitle => 'Chi tiết IPA';
+
+  @override
+  String get ipaDetailExamplesTitle => 'Ví dụ';
+
+  @override
+  String get ipaDetailHistoryTitle => 'Luyện gần đây';
+
+  @override
+  String get ipaDetailHistoryAction => 'Xem lịch sử';
+
+  @override
+  String get ipaDetailPracticeExampleAction => 'Luyện tập';
+
+  @override
+  String get ipaDetailNoExamplesTitle => 'Chưa có ví dụ';
+
+  @override
+  String get ipaDetailNoExamplesMessage => 'Âm này chưa có ví dụ luyện tập.';
+
+  @override
+  String get ipaDetailOptionalMediaUnavailable =>
+      'Chưa có phương tiện bổ sung cho âm này.';
+
+  @override
+  String get ipaDetailHistoryError => 'Không thể tải lịch sử gần đây.';
+
+  @override
+  String get ipaDetailInvalidRouteTitle => 'Không tìm thấy âm IPA';
+
+  @override
+  String get ipaDetailInvalidRouteMessage =>
+      'Liên kết âm IPA này không hợp lệ.';
+
+  @override
+  String get ipaHistoryTitle => 'Lịch sử IPA';
+
+  @override
+  String get ipaHistoryEmptyTitle => 'Chưa có lịch sử luyện tập';
+
+  @override
+  String get ipaHistoryEmptyMessage =>
+      'Kết quả luyện tập cho âm IPA này sẽ xuất hiện tại đây.';
+
+  @override
+  String get ipaHistoryBackToDetail => 'Quay lại chi tiết IPA';
+
+  @override
+  String get ipaHistoryErrorTitle => 'Không thể tải lịch sử IPA';
+
+  @override
+  String get ipaHistoryStressCorrect => 'Trọng âm đúng';
+
+  @override
+  String get ipaHistoryStressNeedsPractice => 'Trọng âm cần luyện thêm';
+
+  @override
+  String ipaHistoryPracticedAt(String date) {
+    return 'Luyện lúc $date';
+  }
+
+  @override
+  String get ipaPracticeTitle => 'Luyện IPA';
+
+  @override
+  String get ipaPracticeLoadingTarget => 'Đang tải mục tiêu luyện tập';
+
+  @override
+  String get ipaPracticeTargetUnavailableTitle => 'Không có mục tiêu luyện tập';
+
+  @override
+  String get ipaPracticeTargetUnavailableMessage =>
+      'Không thể tải mục tiêu luyện tập này.';
+
+  @override
+  String get ipaPracticeInvalidRouteMessage =>
+      'Liên kết luyện tập này không hợp lệ.';
+
+  @override
+  String get ipaPracticeTargetMismatchMessage =>
+      'Ví dụ này không có sẵn cho âm IPA này.';
+
+  @override
+  String get ipaPracticeReadyTitle => 'Đọc ví dụ này';
+
+  @override
+  String get ipaPracticeReadyMessage => 'Ghi âm phần đọc từ ví dụ của bạn.';
+
+  @override
+  String get ipaPracticePhonemeLabel => 'Âm IPA';
+
+  @override
+  String ipaPracticePhonemeFallback(int phonemeId) {
+    return 'Âm #$phonemeId';
+  }
+
+  @override
+  String get ipaPracticeExampleLabel => 'Từ ví dụ';
+
+  @override
+  String ipaPracticeExampleFallback(int exampleWordId) {
+    return 'Ví dụ #$exampleWordId';
+  }
+
+  @override
+  String get ipaPracticeRecordedTitle => 'Bản ghi đã sẵn sàng';
+
+  @override
+  String ipaPracticeRecordedDuration(String duration) {
+    return 'Đã ghi $duration';
+  }
+
+  @override
+  String get ipaPracticePlayRecording => 'Phát bản ghi';
+
+  @override
+  String get ipaPracticeSubmit => 'Gửi bản ghi';
+
+  @override
+  String get ipaPracticeSubmitting => 'Đang gửi bản ghi';
+
+  @override
+  String get ipaPracticeResultTitle => 'Kết quả luyện tập';
+
+  @override
+  String get ipaPracticeOverallScore => 'Điểm tổng thể';
+
+  @override
+  String get ipaPracticeFluencyScore => 'Điểm độ trôi chảy';
+
+  @override
+  String get ipaPracticeCompletenessScore => 'Điểm độ đầy đủ';
+
+  @override
+  String get ipaPracticeStressCorrect => 'Trọng âm đúng';
+
+  @override
+  String get ipaPracticeStressNeedsWork => 'Trọng âm cần luyện thêm';
+
+  @override
+  String get ipaPracticePhonemeScores => 'Điểm âm vị';
+
+  @override
+  String get ipaPracticeAgain => 'Luyện lại';
+
+  @override
+  String get ipaPracticeDone => 'Xong';
+
+  @override
+  String get ipaPracticeUploadFailed =>
+      'Tải lên không thành công. Bản ghi của bạn đã được giữ lại.';
+
+  @override
+  String get ipaPracticeInvalidRecording => 'Hãy ghi lại trước khi gửi.';
+
+  @override
+  String get ipaPracticeDiscardDialogTitle => 'Bỏ bản ghi?';
+
+  @override
+  String get ipaPracticeDiscardDialogMessage =>
+      'Rời khỏi màn hình bây giờ sẽ bỏ bản ghi này.';
+
+  @override
+  String get ipaPracticeDiscardDialogKeep => 'Tiếp tục luyện';
+
+  @override
+  String get ipaPracticeDiscardDialogDiscard => 'Bỏ';
+
+  @override
+  String get ipaAudioPlayMaleSample => 'Nghe mẫu nam';
+
+  @override
+  String get ipaAudioPlayFemaleSample => 'Nghe mẫu nữ';
+
+  @override
+  String get ipaAudioPlayExample => 'Nghe ví dụ';
+
+  @override
+  String get ipaAudioUnavailable => 'Không có âm thanh';
 
   @override
   String get pronunciationDetailedUnavailable =>

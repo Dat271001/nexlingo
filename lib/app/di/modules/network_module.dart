@@ -25,6 +25,8 @@ import 'package:nexlingo/features/onboarding/data/api/onboarding_api.dart';
 import 'package:nexlingo/features/onboarding/data/data_sources/onboarding_remote_data_source.dart';
 import 'package:nexlingo/features/onboarding/data/onboarding_repository_impl.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
+import 'package:nexlingo/features/pronunciation/data/api/pronunciation_learning_api.dart';
+import 'package:nexlingo/features/pronunciation/data/data_sources/pronunciation_learning_remote_data_source.dart';
 
 @module
 abstract class NetworkModule {
@@ -172,6 +174,20 @@ abstract class NetworkModule {
   @lazySingleton
   OnboardingRemoteDataSource onboardingRemoteDataSource(OnboardingApi api) {
     return ApiOnboardingRemoteDataSource(api);
+  }
+
+  @lazySingleton
+  PronunciationLearningApi pronunciationLearningApi(
+    @Named(BackendDioQualifiers.authenticatedBackendDio) Dio dio,
+  ) {
+    return PronunciationLearningApi(dio);
+  }
+
+  @lazySingleton
+  PronunciationLearningRemoteDataSource pronunciationLearningRemoteDataSource(
+    PronunciationLearningApi api,
+  ) {
+    return ApiPronunciationLearningRemoteDataSource(api);
   }
 
   @lazySingleton
