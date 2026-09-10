@@ -167,29 +167,66 @@ OnboardingStatus _mapOnboardingStatus(OnboardingStatusResponseDto dto) {
 }
 
 PlacementQuestion _mapPlacementQuestion(PlacementQuestionResponseDto dto) {
-  final content = _mapPlacementContent(dto.content);
+  final result = dto.placementResult == null
+      ? null
+      : _mapPlacementResult(dto.placementResult!);
+  final isCompleted =
+      dto.testCompleted == true ||
+      _isCompletedSession(dto.sessionStatus) ||
+      result != null;
+  final questionId =
+      dto.questionId ?? (isCompleted ? dto.submittedQuestionId : null);
+  if (questionId == null) {
+    throw const OnboardingApiResponseContractException(
+      'Placement question response omitted question identity',
+    );
+  }
+  final rawType = dto.questionType ?? (isCompleted ? 'COMPLETED' : null);
+  if (rawType == null) {
+    throw const OnboardingApiResponseContractException(
+      'Placement question response omitted question type',
+    );
+  }
+  final contentJson = dto.content;
+  if (!isCompleted && contentJson == null) {
+    throw const OnboardingApiResponseContractException(
+      'Placement question response omitted question content',
+    );
+  }
+  if (!isCompleted &&
+      (dto.questionIndex == null || dto.totalQuestions == null)) {
+    throw const OnboardingApiResponseContractException(
+      'Placement question response omitted question progress',
+    );
+  }
+  final content = _mapPlacementContent(
+    contentJson ?? const <String, dynamic>{},
+  );
+  final progressTotal = isCompleted && result?.totalQuestions != null
+      ? result!.totalQuestions!
+      : dto.totalQuestions ?? 0;
+  final progressCurrent = isCompleted ? progressTotal : dto.questionIndex ?? 0;
   return PlacementQuestion(
     sessionId: dto.sessionId,
-    id: dto.questionId,
-    type: placementQuestionTypeFromRaw(dto.questionType),
-    rawType: dto.questionType,
+    id: questionId,
+    type: placementQuestionTypeFromRaw(rawType),
+    rawType: rawType,
     cefrLevel: dto.cefrLevel,
     skill: dto.skill,
     timeoutSeconds: dto.timeoutSeconds,
     content: content,
-    answers: _mapAnswers(dto.content),
-    progress: PlacementProgress(
-      current: dto.questionIndex,
-      total: dto.totalQuestions,
-    ),
+    answers: _mapAnswers(contentJson ?? const <String, dynamic>{}),
+    progress: PlacementProgress(current: progressCurrent, total: progressTotal),
     previousAnswerCorrect: dto.previousAnswerCorrect,
     previousCorrectAnswer: dto.previousCorrectAnswer,
     previousExplanation: dto.previousExplanation,
-    isCompleted: dto.testCompleted ?? false,
-    result: dto.placementResult == null
-        ? null
-        : _mapPlacementResult(dto.placementResult!),
+    isCompleted: isCompleted,
+    result: result,
   );
+}
+
+bool _isCompletedSession(String? sessionStatus) {
+  return sessionStatus?.trim().toUpperCase() == 'COMPLETED';
 }
 
 PlacementQuestionContent _mapPlacementContent(Map<String, dynamic> content) {

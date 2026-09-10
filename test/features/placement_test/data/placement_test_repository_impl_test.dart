@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/onboarding/data/data_sources/onboarding_remote_data_source.dart';
 import 'package:nexlingo/features/onboarding/data/dto/onboarding_dtos.dart';
+import 'package:nexlingo/features/onboarding/data/onboarding_api_envelopes.dart';
 import 'package:nexlingo/features/placement_test/data/placement_test_repository_impl.dart';
 import 'package:nexlingo/features/placement_test/domain/entities/placement_question.dart';
 import 'package:nexlingo/features/placement_test/domain/entities/placement_result.dart';
@@ -80,6 +81,38 @@ void main() {
         expect(remote.resultCalls, 1);
       },
     );
+
+    test(
+      'submitPlacementAnswer maps completed backend response with inline result',
+      () async {
+        final remote = _FakePlacementRemoteDataSource(
+          submitQuestionEnvelopeJson: _completedSessionEnvelopeJson(),
+        );
+        final repository = PlacementTestRepositoryImpl(
+          remoteDataSource: remote,
+        );
+
+        final result = await repository.submitPlacementAnswer(
+          const PlacementAnswerSubmission(
+            sessionId: 91,
+            questionId: 68,
+            answer: 'fastest',
+            timeSpentMs: 1324,
+          ),
+        );
+
+        final completed = result.dataOrNull;
+        expect(result, isA<Success<PlacementQuestion>>());
+        expect(completed!.sessionId, 91);
+        expect(completed.id, 68);
+        expect(completed.isCompleted, true);
+        expect(completed.type, PlacementQuestionType.unknown);
+        expect(completed.result!.cefrLevel, 'A1');
+        expect(completed.result!.totalQuestions, 14);
+        expect(completed.result!.correctAnswers, 5);
+        expect(remote.resultCalls, 0);
+      },
+    );
   });
 }
 
@@ -88,13 +121,16 @@ final class _FakePlacementRemoteDataSource
   _FakePlacementRemoteDataSource({
     PlacementQuestionResponseDto? startQuestion,
     PlacementQuestionResponseDto? submitQuestion,
+    Map<String, Object?>? submitQuestionEnvelopeJson,
     PlacementResultResponseDto? result,
   }) : startQuestion = startQuestion ?? _questionDto(),
        submitQuestion = submitQuestion ?? _questionDto(questionId: 24),
+       submitQuestionEnvelopeJson = submitQuestionEnvelopeJson,
        result = result ?? _resultDto();
 
   final PlacementQuestionResponseDto startQuestion;
   final PlacementQuestionResponseDto submitQuestion;
+  final Map<String, Object?>? submitQuestionEnvelopeJson;
   final PlacementResultResponseDto result;
 
   int startCalls = 0;
@@ -160,6 +196,12 @@ final class _FakePlacementRemoteDataSource
   Future<PlacementQuestionResponseDto> submitPlacementAnswer(
     PlacementAnswerRequestDto request,
   ) async {
+    final envelopeJson = submitQuestionEnvelopeJson;
+    if (envelopeJson != null) {
+      return ApiResponsePlacementQuestionResponseDto.fromJson(
+        Map<String, dynamic>.from(envelopeJson),
+      ).requireData();
+    }
     return submitQuestion;
   }
 
@@ -223,4 +265,44 @@ PlacementResultResponseDto _resultDto({
     suggestedModules: const <String>['Listening basics'],
     diagnosticTips: const <String>['Practice listening daily'],
   );
+}
+
+Map<String, Object?> _completedSessionEnvelopeJson() {
+  return <String, Object?>{
+    'success': true,
+    'message': 'Thành công',
+    'data': <String, Object?>{
+      'sessionId': 91,
+      'submittedQuestionId': 68,
+      'sessionStatus': 'COMPLETED',
+      'questionId': null,
+      'questionIndex': 0,
+      'totalQuestions': 0,
+      'cefrLevel': null,
+      'skill': null,
+      'questionType': null,
+      'timeoutSeconds': null,
+      'content': null,
+      'nextQuestion': null,
+      'placementResult': <String, Object?>{
+        'cefrLevel': 'A1',
+        'totalQuestions': 14,
+        'correctAnswers': 5,
+        'vocabScore': 0,
+        'grammarScore': 50,
+        'readingScore': 0,
+        'listeningScore': 0,
+        'pronunciationScore': 0,
+        'radarChartData': <String, Object?>{'grammar': 50},
+        'message': 'Nice work',
+        'cefrDescription': 'Beginner',
+        'strengths': <String>['Grammar'],
+        'weaknesses': <String>['Listening'],
+        'roadmapGenerated': true,
+        'suggestedModules': <String>['Basics'],
+        'diagnosticTips': <String>['Keep practicing'],
+      },
+    },
+    'timestamp': '2026-09-10T00:00:00Z',
+  };
 }
