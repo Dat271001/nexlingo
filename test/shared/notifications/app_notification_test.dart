@@ -23,7 +23,7 @@ void main() {
 
       final semantics = tester.ensureSemantics();
       try {
-        expect(find.byType(MaterialBanner), findsOneWidget);
+        expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
         expect(find.text('Could not log in'), findsOneWidget);
         expect(
           find.text('Login failed. Check your credentials and try again.'),
@@ -31,7 +31,7 @@ void main() {
         );
         expect(find.byIcon(Icons.error_outline_rounded), findsOneWidget);
         expect(find.bySemanticsLabel('Error'), findsOneWidget);
-        expect(find.byTooltip('Close'), findsOneWidget);
+        expect(find.bySemanticsLabel('Close'), findsOneWidget);
         expect(
           tester
               .widget<Material>(find.byKey(const Key('appNotificationSurface')))
@@ -56,7 +56,7 @@ void main() {
 
       final semantics = tester.ensureSemantics();
       try {
-        expect(find.byType(MaterialBanner), findsOneWidget);
+        expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
         expect(find.text('Settings updated.'), findsOneWidget);
         expect(find.byIcon(Icons.check_circle_outline_rounded), findsOneWidget);
         expect(find.bySemanticsLabel('Success'), findsOneWidget);
@@ -84,7 +84,7 @@ void main() {
 
       final semantics = tester.ensureSemantics();
       try {
-        expect(find.byType(MaterialBanner), findsOneWidget);
+        expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
         expect(find.text('Connection is unstable.'), findsOneWidget);
         expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
         expect(find.bySemanticsLabel('Warning'), findsOneWidget);
@@ -113,7 +113,7 @@ void main() {
       await tester.tap(find.byKey(const Key('appNotificationCloseButton')));
       await tester.pumpAndSettle();
 
-      expect(find.byType(MaterialBanner), findsNothing);
+      expect(find.byKey(const Key('appNotificationBanner')), findsNothing);
     });
 
     testWidgets('auto dismisses after the configured duration', (tester) async {
@@ -124,12 +124,12 @@ void main() {
         duration: const Duration(seconds: 1),
       );
       await _pumpBannerAnimation(tester);
-      expect(find.byType(MaterialBanner), findsOneWidget);
+      expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
 
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
 
-      expect(find.byType(MaterialBanner), findsNothing);
+      expect(find.byKey(const Key('appNotificationBanner')), findsNothing);
     });
 
     testWidgets('new notification replaces the current banner', (tester) async {
@@ -146,7 +146,7 @@ void main() {
       );
       await _pumpBannerAnimation(tester);
 
-      expect(find.byType(MaterialBanner), findsOneWidget);
+      expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
       expect(find.text('First message.'), findsNothing);
       expect(find.text('Second message.'), findsOneWidget);
     });
@@ -169,7 +169,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(actionCount, 1);
-      expect(find.byType(MaterialBanner), findsNothing);
+      expect(find.byKey(const Key('appNotificationBanner')), findsNothing);
     });
 
     testWidgets(
@@ -199,7 +199,7 @@ void main() {
           FlutterError.onError = previousOnError;
         }
 
-        expect(find.byType(MaterialBanner), findsOneWidget);
+        expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
         expect(find.text('Attention'), findsOneWidget);
         expect(find.textContaining('intentionally long'), findsOneWidget);
         expect(
@@ -250,6 +250,8 @@ Future<void> _pumpNotificationHost(
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: themeMode,
+      builder: (context, child) =>
+          AppNotificationHost(child: child ?? const SizedBox()),
       home: MediaQuery(
         data: MediaQueryData(textScaler: textScaler ?? TextScaler.noScaling),
         child: const Scaffold(body: SizedBox.shrink()),

@@ -21,6 +21,7 @@ import 'package:nexlingo/features/placement_test/domain/repositories/placement_t
 import 'package:nexlingo/features/placement_test/presentation/bloc/placement_test_bloc.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
+import 'package:nexlingo/shared/notifications/notifications.dart';
 import 'package:nexlingo/shared/system_ui/system_ui.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
 import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
@@ -255,9 +256,7 @@ final class _OnboardingPageState extends State<OnboardingPage> {
     if (!mounted) return;
     result.fold(
       onSuccess: (_) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10n.onboardingGoalSaved)));
+        AppNotification.showSuccess(message: l10n.onboardingGoalSaved);
         setState(() {
           _step = _OnboardingStep.settings;
           _formSubmitting = false;
@@ -285,9 +284,7 @@ final class _OnboardingPageState extends State<OnboardingPage> {
     if (!mounted) return;
     result.fold(
       onSuccess: (_) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10n.onboardingSettingsSaved)));
+        AppNotification.showSuccess(message: l10n.onboardingSettingsSaved);
         setState(() {
           _formSubmitting = false;
         });

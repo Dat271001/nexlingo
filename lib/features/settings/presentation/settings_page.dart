@@ -9,6 +9,7 @@ import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
+import 'package:nexlingo/shared/notifications/notifications.dart';
 
 final class SettingsPage extends StatelessWidget {
   const SettingsPage({
@@ -93,8 +94,8 @@ final class SettingsPage extends StatelessWidget {
             onTap: () async {
               final changed = await onChangePasswordPressed?.call();
               if (changed == true && context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(l10n.changePasswordSuccessMessage)),
+                AppNotification.showSuccess(
+                  message: l10n.changePasswordSuccessMessage,
                 );
               }
             },

@@ -6,6 +6,7 @@ import 'package:nexlingo/core/theme/theme_cubit.dart';
 import 'package:nexlingo/core/theme/theme_state.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
+import 'package:nexlingo/shared/notifications/notifications.dart';
 
 final class WidgetTestApp extends StatelessWidget {
   const WidgetTestApp({
@@ -43,6 +44,8 @@ final class WidgetTestApp extends StatelessWidget {
                 theme: ThemeData.light(),
                 darkTheme: ThemeData.dark(),
                 themeMode: themeState.themeMode,
+                builder: (context, child) =>
+                    AppNotificationHost(child: child ?? const SizedBox()),
                 home: child,
               );
             },
