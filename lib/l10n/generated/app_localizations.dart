@@ -2929,6 +2929,708 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Speech detected'**
   String get audioSpeechDetected;
+
+  /// No description provided for @vocabTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocabulary'**
+  String get vocabTitle;
+
+  /// No description provided for @vocabReviewToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Review today'**
+  String get vocabReviewToday;
+
+  /// No description provided for @vocabReviewNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Review now'**
+  String get vocabReviewNow;
+
+  /// No description provided for @vocabReviewClear.
+  ///
+  /// In en, this message translates to:
+  /// **'No words are due for review'**
+  String get vocabReviewClear;
+
+  /// No description provided for @vocabContinueLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue learning'**
+  String get vocabContinueLearning;
+
+  /// No description provided for @vocabLearnWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn words'**
+  String get vocabLearnWords;
+
+  /// No description provided for @vocabLearnByTopic.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn by topic'**
+  String get vocabLearnByTopic;
+
+  /// No description provided for @vocabAllTopics.
+  ///
+  /// In en, this message translates to:
+  /// **'All topics'**
+  String get vocabAllTopics;
+
+  /// No description provided for @vocabBrowseWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore words'**
+  String get vocabBrowseWords;
+
+  /// No description provided for @vocabQuickPractice.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick practice'**
+  String get vocabQuickPractice;
+
+  /// No description provided for @vocabProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning progress'**
+  String get vocabProgress;
+
+  /// No description provided for @vocabHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Game history'**
+  String get vocabHistory;
+
+  /// No description provided for @vocabTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Words started'**
+  String get vocabTotal;
+
+  /// No description provided for @vocabNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get vocabNew;
+
+  /// No description provided for @vocabLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning'**
+  String get vocabLearning;
+
+  /// No description provided for @vocabReviewing.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviewing'**
+  String get vocabReviewing;
+
+  /// No description provided for @vocabMastered.
+  ///
+  /// In en, this message translates to:
+  /// **'Mastered'**
+  String get vocabMastered;
+
+  /// No description provided for @vocabUnknownStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status unavailable'**
+  String get vocabUnknownStatus;
+
+  /// No description provided for @vocabDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due for review'**
+  String get vocabDue;
+
+  /// No description provided for @vocabXp.
+  ///
+  /// In en, this message translates to:
+  /// **'XP'**
+  String get vocabXp;
+
+  /// No description provided for @vocabStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Day streak'**
+  String get vocabStreak;
+
+  /// No description provided for @vocabSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search vocabulary'**
+  String get vocabSearch;
+
+  /// No description provided for @vocabSearchTopics.
+  ///
+  /// In en, this message translates to:
+  /// **'Search topics'**
+  String get vocabSearchTopics;
+
+  /// No description provided for @vocabClearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get vocabClearSearch;
+
+  /// No description provided for @vocabAllLevels.
+  ///
+  /// In en, this message translates to:
+  /// **'All levels'**
+  String get vocabAllLevels;
+
+  /// No description provided for @vocabAllStatuses.
+  ///
+  /// In en, this message translates to:
+  /// **'All statuses'**
+  String get vocabAllStatuses;
+
+  /// No description provided for @vocabDueOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Due only'**
+  String get vocabDueOnly;
+
+  /// No description provided for @vocabLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get vocabLoadMore;
+
+  /// No description provided for @vocabRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get vocabRefresh;
+
+  /// No description provided for @vocabRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get vocabRetry;
+
+  /// No description provided for @vocabLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load this content. Please try again.'**
+  String get vocabLoadError;
+
+  /// No description provided for @vocabSubmitError.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer has not been confirmed. Retry to continue.'**
+  String get vocabSubmitError;
+
+  /// No description provided for @vocabAudioError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to play this audio. Please try again.'**
+  String get vocabAudioError;
+
+  /// No description provided for @vocabAudioUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio unavailable'**
+  String get vocabAudioUnavailable;
+
+  /// No description provided for @vocabImageUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Image unavailable'**
+  String get vocabImageUnavailable;
+
+  /// No description provided for @vocabEmptyTopics.
+  ///
+  /// In en, this message translates to:
+  /// **'No vocabulary topics are available yet.'**
+  String get vocabEmptyTopics;
+
+  /// No description provided for @vocabEmptyWords.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching vocabulary found.'**
+  String get vocabEmptyWords;
+
+  /// No description provided for @vocabEmptyProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'You haven\'t started learning any words yet.'**
+  String get vocabEmptyProgress;
+
+  /// No description provided for @vocabEmptyHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'No game results yet.'**
+  String get vocabEmptyHistory;
+
+  /// No description provided for @vocabEmptyReview.
+  ///
+  /// In en, this message translates to:
+  /// **'No words are due for review.'**
+  String get vocabEmptyReview;
+
+  /// No description provided for @vocabEmptyGame.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough suitable vocabulary is available for this game.'**
+  String get vocabEmptyGame;
+
+  /// No description provided for @vocabNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This word is unavailable.'**
+  String get vocabNotFound;
+
+  /// No description provided for @vocabExamples.
+  ///
+  /// In en, this message translates to:
+  /// **'In a sentence'**
+  String get vocabExamples;
+
+  /// No description provided for @vocabCollocations.
+  ///
+  /// In en, this message translates to:
+  /// **'Common combinations'**
+  String get vocabCollocations;
+
+  /// No description provided for @vocabNuance.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage notes'**
+  String get vocabNuance;
+
+  /// No description provided for @vocabDialogue.
+  ///
+  /// In en, this message translates to:
+  /// **'In context'**
+  String get vocabDialogue;
+
+  /// No description provided for @vocabShowMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get vocabShowMore;
+
+  /// No description provided for @vocabShowLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get vocabShowLess;
+
+  /// No description provided for @vocabPracticeWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice this word'**
+  String get vocabPracticeWord;
+
+  /// No description provided for @vocabFlashcards.
+  ///
+  /// In en, this message translates to:
+  /// **'Flashcards'**
+  String get vocabFlashcards;
+
+  /// No description provided for @vocabReviewFlashcards.
+  ///
+  /// In en, this message translates to:
+  /// **'Review with flashcards'**
+  String get vocabReviewFlashcards;
+
+  /// No description provided for @vocabAudioUs.
+  ///
+  /// In en, this message translates to:
+  /// **'US pronunciation'**
+  String get vocabAudioUs;
+
+  /// No description provided for @vocabAudioUk.
+  ///
+  /// In en, this message translates to:
+  /// **'UK pronunciation'**
+  String get vocabAudioUk;
+
+  /// No description provided for @vocabPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play audio'**
+  String get vocabPlay;
+
+  /// No description provided for @vocabReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay'**
+  String get vocabReplay;
+
+  /// No description provided for @vocabStopAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop audio'**
+  String get vocabStopAudio;
+
+  /// No description provided for @vocabReveal.
+  ///
+  /// In en, this message translates to:
+  /// **'Reveal meaning'**
+  String get vocabReveal;
+
+  /// No description provided for @vocabNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get vocabNext;
+
+  /// No description provided for @vocabPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get vocabPrevious;
+
+  /// No description provided for @vocabDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get vocabDone;
+
+  /// No description provided for @vocabClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get vocabClose;
+
+  /// No description provided for @vocabStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get vocabStart;
+
+  /// No description provided for @vocabAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot'**
+  String get vocabAgain;
+
+  /// No description provided for @vocabHard.
+  ///
+  /// In en, this message translates to:
+  /// **'Hard'**
+  String get vocabHard;
+
+  /// No description provided for @vocabFair.
+  ///
+  /// In en, this message translates to:
+  /// **'Fair'**
+  String get vocabFair;
+
+  /// No description provided for @vocabGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get vocabGood;
+
+  /// No description provided for @vocabEasy.
+  ///
+  /// In en, this message translates to:
+  /// **'Easy'**
+  String get vocabEasy;
+
+  /// No description provided for @vocabReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocabulary review'**
+  String get vocabReviewTitle;
+
+  /// No description provided for @vocabSessionComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Session complete'**
+  String get vocabSessionComplete;
+
+  /// No description provided for @vocabReviewBatchComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Review batch complete'**
+  String get vocabReviewBatchComplete;
+
+  /// No description provided for @vocabCheckMoreReviews.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for more reviews'**
+  String get vocabCheckMoreReviews;
+
+  /// No description provided for @vocabPlayAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Play again'**
+  String get vocabPlayAgain;
+
+  /// No description provided for @vocabBackToVocabulary.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to vocabulary'**
+  String get vocabBackToVocabulary;
+
+  /// No description provided for @vocabCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct!'**
+  String get vocabCorrect;
+
+  /// No description provided for @vocabIncorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Not quite'**
+  String get vocabIncorrect;
+
+  /// No description provided for @vocabCorrectAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct answer'**
+  String get vocabCorrectAnswer;
+
+  /// No description provided for @vocabCheckAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Check answer'**
+  String get vocabCheckAnswer;
+
+  /// No description provided for @vocabReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset letters'**
+  String get vocabReset;
+
+  /// No description provided for @vocabGames.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick games'**
+  String get vocabGames;
+
+  /// No description provided for @vocabListenChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen & choose'**
+  String get vocabListenChoose;
+
+  /// No description provided for @vocabListenChooseDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the word you hear.'**
+  String get vocabListenChooseDescription;
+
+  /// No description provided for @vocabWordScramble.
+  ///
+  /// In en, this message translates to:
+  /// **'Word scramble'**
+  String get vocabWordScramble;
+
+  /// No description provided for @vocabWordScrambleDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrange the letters to form the word.'**
+  String get vocabWordScrambleDescription;
+
+  /// No description provided for @vocabFillContext.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill the sentence'**
+  String get vocabFillContext;
+
+  /// No description provided for @vocabFillContextDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the word that fits the sentence.'**
+  String get vocabFillContextDescription;
+
+  /// No description provided for @vocabMatchingFlash.
+  ///
+  /// In en, this message translates to:
+  /// **'Match words'**
+  String get vocabMatchingFlash;
+
+  /// No description provided for @vocabMatchingFlashDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Match each word with its meaning.'**
+  String get vocabMatchingFlashDescription;
+
+  /// No description provided for @vocabWordColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Words'**
+  String get vocabWordColumn;
+
+  /// No description provided for @vocabMeaningColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Meanings'**
+  String get vocabMeaningColumn;
+
+  /// No description provided for @vocabMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Matched'**
+  String get vocabMatched;
+
+  /// No description provided for @vocabSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected'**
+  String get vocabSelected;
+
+  /// No description provided for @vocabSubmitting.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving answer'**
+  String get vocabSubmitting;
+
+  /// No description provided for @vocabSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer saved'**
+  String get vocabSaved;
+
+  /// No description provided for @vocabXpEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'XP earned'**
+  String get vocabXpEarned;
+
+  /// No description provided for @vocabAccuracy.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct answers'**
+  String get vocabAccuracy;
+
+  /// No description provided for @vocabDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Time practiced'**
+  String get vocabDuration;
+
+  /// No description provided for @vocabLevelUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Level up!'**
+  String get vocabLevelUp;
+
+  /// No description provided for @vocabLevelUpMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your learning level has increased.'**
+  String get vocabLevelUpMessage;
+
+  /// No description provided for @vocabExitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this session?'**
+  String get vocabExitTitle;
+
+  /// No description provided for @vocabExitMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your saved answers are kept. Remaining questions won\'t be submitted.'**
+  String get vocabExitMessage;
+
+  /// No description provided for @vocabStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep practicing'**
+  String get vocabStay;
+
+  /// No description provided for @vocabLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave session'**
+  String get vocabLeave;
+
+  /// No description provided for @vocabPendingExitMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'An answer is awaiting confirmation. Retry before continuing, or leave and check your progress later.'**
+  String get vocabPendingExitMessage;
+
+  /// No description provided for @vocabFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get vocabFilters;
+
+  /// No description provided for @vocabNextReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Next review'**
+  String get vocabNextReview;
+
+  /// No description provided for @vocabNoDefinition.
+  ///
+  /// In en, this message translates to:
+  /// **'Meaning unavailable'**
+  String get vocabNoDefinition;
+
+  /// No description provided for @vocabSessionProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} / {total}'**
+  String vocabSessionProgress(int current, int total);
+
+  /// No description provided for @vocabDueCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} words due for review'**
+  String vocabDueCount(int count);
+
+  /// No description provided for @vocabWordCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} words'**
+  String vocabWordCount(int count);
+
+  /// No description provided for @vocabAnswerCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} answers'**
+  String vocabAnswerCount(int count);
+
+  /// No description provided for @vocabMasteryCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{mastered} / {total} mastered'**
+  String vocabMasteryCount(int mastered, int total);
+
+  /// No description provided for @vocabPlayWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Play pronunciation for {word}'**
+  String vocabPlayWord(String word);
+
+  /// No description provided for @vocabEarnedXp.
+  ///
+  /// In en, this message translates to:
+  /// **'+{count} XP'**
+  String vocabEarnedXp(int count);
+
+  /// No description provided for @vocabStreakDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} day streak'**
+  String vocabStreakDays(int count);
+
+  /// No description provided for @vocabSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} seconds'**
+  String vocabSeconds(int count);
+
+  /// No description provided for @vocabSelectLetter.
+  ///
+  /// In en, this message translates to:
+  /// **'Select letter {letter}'**
+  String vocabSelectLetter(String letter);
+
+  /// No description provided for @vocabRemoveLetter.
+  ///
+  /// In en, this message translates to:
+  /// **'Return letter {letter}'**
+  String vocabRemoveLetter(String letter);
 }
 
 class _AppLocalizationsDelegate

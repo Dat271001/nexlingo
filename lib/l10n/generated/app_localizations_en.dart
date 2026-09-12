@@ -1547,4 +1547,385 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get audioSpeechDetected => 'Speech detected';
+
+  @override
+  String get vocabTitle => 'Vocabulary';
+
+  @override
+  String get vocabReviewToday => 'Review today';
+
+  @override
+  String get vocabReviewNow => 'Review now';
+
+  @override
+  String get vocabReviewClear => 'No words are due for review';
+
+  @override
+  String get vocabContinueLearning => 'Continue learning';
+
+  @override
+  String get vocabLearnWords => 'Learn words';
+
+  @override
+  String get vocabLearnByTopic => 'Learn by topic';
+
+  @override
+  String get vocabAllTopics => 'All topics';
+
+  @override
+  String get vocabBrowseWords => 'Explore words';
+
+  @override
+  String get vocabQuickPractice => 'Quick practice';
+
+  @override
+  String get vocabProgress => 'Learning progress';
+
+  @override
+  String get vocabHistory => 'Game history';
+
+  @override
+  String get vocabTotal => 'Words started';
+
+  @override
+  String get vocabNew => 'New';
+
+  @override
+  String get vocabLearning => 'Learning';
+
+  @override
+  String get vocabReviewing => 'Reviewing';
+
+  @override
+  String get vocabMastered => 'Mastered';
+
+  @override
+  String get vocabUnknownStatus => 'Status unavailable';
+
+  @override
+  String get vocabDue => 'Due for review';
+
+  @override
+  String get vocabXp => 'XP';
+
+  @override
+  String get vocabStreak => 'Day streak';
+
+  @override
+  String get vocabSearch => 'Search vocabulary';
+
+  @override
+  String get vocabSearchTopics => 'Search topics';
+
+  @override
+  String get vocabClearSearch => 'Clear search';
+
+  @override
+  String get vocabAllLevels => 'All levels';
+
+  @override
+  String get vocabAllStatuses => 'All statuses';
+
+  @override
+  String get vocabDueOnly => 'Due only';
+
+  @override
+  String get vocabLoadMore => 'Load more';
+
+  @override
+  String get vocabRefresh => 'Refresh';
+
+  @override
+  String get vocabRetry => 'Try again';
+
+  @override
+  String get vocabLoadError => 'Unable to load this content. Please try again.';
+
+  @override
+  String get vocabSubmitError =>
+      'Your answer has not been confirmed. Retry to continue.';
+
+  @override
+  String get vocabAudioError => 'Unable to play this audio. Please try again.';
+
+  @override
+  String get vocabAudioUnavailable => 'Audio unavailable';
+
+  @override
+  String get vocabImageUnavailable => 'Image unavailable';
+
+  @override
+  String get vocabEmptyTopics => 'No vocabulary topics are available yet.';
+
+  @override
+  String get vocabEmptyWords => 'No matching vocabulary found.';
+
+  @override
+  String get vocabEmptyProgress =>
+      'You haven\'t started learning any words yet.';
+
+  @override
+  String get vocabEmptyHistory => 'No game results yet.';
+
+  @override
+  String get vocabEmptyReview => 'No words are due for review.';
+
+  @override
+  String get vocabEmptyGame =>
+      'Not enough suitable vocabulary is available for this game.';
+
+  @override
+  String get vocabNotFound => 'This word is unavailable.';
+
+  @override
+  String get vocabExamples => 'In a sentence';
+
+  @override
+  String get vocabCollocations => 'Common combinations';
+
+  @override
+  String get vocabNuance => 'Usage notes';
+
+  @override
+  String get vocabDialogue => 'In context';
+
+  @override
+  String get vocabShowMore => 'Show more';
+
+  @override
+  String get vocabShowLess => 'Show less';
+
+  @override
+  String get vocabPracticeWord => 'Practice this word';
+
+  @override
+  String get vocabFlashcards => 'Flashcards';
+
+  @override
+  String get vocabReviewFlashcards => 'Review with flashcards';
+
+  @override
+  String get vocabAudioUs => 'US pronunciation';
+
+  @override
+  String get vocabAudioUk => 'UK pronunciation';
+
+  @override
+  String get vocabPlay => 'Play audio';
+
+  @override
+  String get vocabReplay => 'Replay';
+
+  @override
+  String get vocabStopAudio => 'Stop audio';
+
+  @override
+  String get vocabReveal => 'Reveal meaning';
+
+  @override
+  String get vocabNext => 'Next';
+
+  @override
+  String get vocabPrevious => 'Previous';
+
+  @override
+  String get vocabDone => 'Done';
+
+  @override
+  String get vocabClose => 'Close';
+
+  @override
+  String get vocabStart => 'Start';
+
+  @override
+  String get vocabAgain => 'Forgot';
+
+  @override
+  String get vocabHard => 'Hard';
+
+  @override
+  String get vocabFair => 'Fair';
+
+  @override
+  String get vocabGood => 'Good';
+
+  @override
+  String get vocabEasy => 'Easy';
+
+  @override
+  String get vocabReviewTitle => 'Vocabulary review';
+
+  @override
+  String get vocabSessionComplete => 'Session complete';
+
+  @override
+  String get vocabReviewBatchComplete => 'Review batch complete';
+
+  @override
+  String get vocabCheckMoreReviews => 'Check for more reviews';
+
+  @override
+  String get vocabPlayAgain => 'Play again';
+
+  @override
+  String get vocabBackToVocabulary => 'Back to vocabulary';
+
+  @override
+  String get vocabCorrect => 'Correct!';
+
+  @override
+  String get vocabIncorrect => 'Not quite';
+
+  @override
+  String get vocabCorrectAnswer => 'Correct answer';
+
+  @override
+  String get vocabCheckAnswer => 'Check answer';
+
+  @override
+  String get vocabReset => 'Reset letters';
+
+  @override
+  String get vocabGames => 'Quick games';
+
+  @override
+  String get vocabListenChoose => 'Listen & choose';
+
+  @override
+  String get vocabListenChooseDescription => 'Choose the word you hear.';
+
+  @override
+  String get vocabWordScramble => 'Word scramble';
+
+  @override
+  String get vocabWordScrambleDescription =>
+      'Arrange the letters to form the word.';
+
+  @override
+  String get vocabFillContext => 'Fill the sentence';
+
+  @override
+  String get vocabFillContextDescription =>
+      'Choose the word that fits the sentence.';
+
+  @override
+  String get vocabMatchingFlash => 'Match words';
+
+  @override
+  String get vocabMatchingFlashDescription =>
+      'Match each word with its meaning.';
+
+  @override
+  String get vocabWordColumn => 'Words';
+
+  @override
+  String get vocabMeaningColumn => 'Meanings';
+
+  @override
+  String get vocabMatched => 'Matched';
+
+  @override
+  String get vocabSelected => 'Selected';
+
+  @override
+  String get vocabSubmitting => 'Saving answer';
+
+  @override
+  String get vocabSaved => 'Answer saved';
+
+  @override
+  String get vocabXpEarned => 'XP earned';
+
+  @override
+  String get vocabAccuracy => 'Correct answers';
+
+  @override
+  String get vocabDuration => 'Time practiced';
+
+  @override
+  String get vocabLevelUp => 'Level up!';
+
+  @override
+  String get vocabLevelUpMessage => 'Your learning level has increased.';
+
+  @override
+  String get vocabExitTitle => 'Leave this session?';
+
+  @override
+  String get vocabExitMessage =>
+      'Your saved answers are kept. Remaining questions won\'t be submitted.';
+
+  @override
+  String get vocabStay => 'Keep practicing';
+
+  @override
+  String get vocabLeave => 'Leave session';
+
+  @override
+  String get vocabPendingExitMessage =>
+      'An answer is awaiting confirmation. Retry before continuing, or leave and check your progress later.';
+
+  @override
+  String get vocabFilters => 'Filters';
+
+  @override
+  String get vocabNextReview => 'Next review';
+
+  @override
+  String get vocabNoDefinition => 'Meaning unavailable';
+
+  @override
+  String vocabSessionProgress(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String vocabDueCount(int count) {
+    return '$count words due for review';
+  }
+
+  @override
+  String vocabWordCount(int count) {
+    return '$count words';
+  }
+
+  @override
+  String vocabAnswerCount(int count) {
+    return '$count answers';
+  }
+
+  @override
+  String vocabMasteryCount(int mastered, int total) {
+    return '$mastered / $total mastered';
+  }
+
+  @override
+  String vocabPlayWord(String word) {
+    return 'Play pronunciation for $word';
+  }
+
+  @override
+  String vocabEarnedXp(int count) {
+    return '+$count XP';
+  }
+
+  @override
+  String vocabStreakDays(int count) {
+    return '$count day streak';
+  }
+
+  @override
+  String vocabSeconds(int count) {
+    return '$count seconds';
+  }
+
+  @override
+  String vocabSelectLetter(String letter) {
+    return 'Select letter $letter';
+  }
+
+  @override
+  String vocabRemoveLetter(String letter) {
+    return 'Return letter $letter';
+  }
 }
