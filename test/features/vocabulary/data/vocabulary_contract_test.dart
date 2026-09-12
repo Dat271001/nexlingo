@@ -1,0 +1,289 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
+import 'package:nexlingo/features/vocabulary/data/api/vocabulary_api.dart';
+import 'package:nexlingo/features/vocabulary/data/data_sources/vocabulary_remote_data_source.dart';
+import 'package:nexlingo/features/vocabulary/data/repositories/vocabulary_repository_impl.dart';
+import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
+
+void main() {
+  late Dio dio;
+  late VocabularyRepositoryImpl repository;
+  late List<RequestOptions> requests;
+  Object? response;
+  DioExceptionType? failure;
+  setUp(() {
+    requests = [];
+    response = {'success': true, 'data': <String, Object?>{}};
+    failure = null;
+    dio = Dio(BaseOptions(baseUrl: 'https://api.example.test'));
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          requests.add(options);
+          if (failure != null) {
+            handler.reject(
+              DioException(requestOptions: options, type: failure!),
+            );
+          } else {
+            handler.resolve(
+              Response(
+                requestOptions: options,
+                statusCode: 200,
+                data: response,
+              ),
+            );
+          }
+        },
+      ),
+    );
+    repository = VocabularyRepositoryImpl(
+      remoteDataSource: ApiVocabularyRemoteDataSource(VocabularyApi(dio)),
+    );
+  });
+  tearDown(() => dio.close());
+
+  test(
+    'word page maps typed context and preserves unknown status without inventing NEW',
+    () async {
+      response = {
+        'success': true,
+        'data': _page([
+          {
+            'id': 8,
+            'word': ' run ',
+            'topic': {'id': 2, 'nameEn': 'Sport'},
+            'cefrLevel': 'A2',
+            'userProgress': {'status': 'FUTURE_STATUS'},
+            'exampleSentences': [
+              {'sentence': 'I run.', 'translationVi': 'Toi chay.'},
+            ],
+            'collocations': [
+              {'phrase': 'run fast'},
+            ],
+            'dialogue': [
+              {'speaker': 'A', 'text': 'Run!'},
+            ],
+          },
+        ]),
+      };
+      final result = await repository.getWords(
+        topicId: 2,
+        cefrLevel: CefrLevel.a2,
+        wordSearch: 'run',
+      );
+      expect(result.isSuccess, isTrue);
+      final word = result.dataOrNull!.items.single;
+      expect(word.word, 'run');
+      expect(word.topicId, 2);
+      expect(word.progress!.status, VocabularyStatus.unknown);
+      expect(word.imageUrl, isNull);
+      expect(word.audioUsUrl, isNull);
+      expect(word.exampleSentences.single.sentence, 'I run.');
+      expect(word.collocations.single.phrase, 'run fast');
+      expect(word.dialogue.single.text, 'Run!');
+      expect(requests.single.path, '/api/v1/vocabulary');
+      expect(requests.single.queryParameters, {
+        'page': 0,
+        'size': 20,
+        'topicId': 2,
+        'cefrLevel': 'A2',
+        'wordSearch': 'run',
+      });
+    },
+  );
+  test(
+    'topic query requests only active topics and accepts missing counters',
+    () async {
+      response = {
+        'success': true,
+        'data': _page([
+          {'id': 1, 'nameEn': 'Food'},
+        ]),
+      };
+      final result = await repository.getTopics(nameSearch: 'Food');
+      expect(result.dataOrNull!.items.single.masteredCount, isNull);
+      expect(requests.single.path, '/api/v1/topic');
+      expect(requests.single.queryParameters['isActive'], isTrue);
+    },
+  );
+  test(
+    'due queue maps flattened item with separate pagination contract',
+    () async {
+      response = {
+        'success': true,
+        'data': {
+          'items': [
+            {
+              'vocabularyId': 4,
+              'word': 'tea',
+              'progressId': 9,
+              'status': 'REVIEWING',
+              'nextReviewAt': '2026-09-11T10:00:00Z',
+            },
+          ],
+          'dueCount': 5,
+          'page': 0,
+          'size': 20,
+          'totalElements': 1,
+          'totalPages': 1,
+        },
+      };
+      final result = await repository.getDueReviews();
+      expect(result.dataOrNull!.dueCount, 5);
+      expect(result.dataOrNull!.items.single.id, 4);
+      expect(
+        result.dataOrNull!.items.single.progress!.status,
+        VocabularyStatus.reviewing,
+      );
+      expect(
+        requests.single.path,
+        '/api/v1/gamification/vocabulary-reviews/due',
+      );
+    },
+  );
+  test(
+    'review serializes FAIR and immutable attempt payload; awards come from receipt',
+    () async {
+      response = {
+        'success': true,
+        'data': {
+          'vocabularyId': 4,
+          'newStatus': 'REVIEWING',
+          'xpEarned': 7,
+          'totalXp': 113,
+          'currentStreak': 2,
+        },
+      };
+      final result = await repository.submitReview(
+        vocabularyId: 4,
+        rating: ReviewRating.fair,
+        attemptId: _attempt,
+        durationSeconds: 3,
+      );
+      expect(requests.single.method, 'POST');
+      expect(
+        requests.single.path,
+        '/api/v1/gamification/vocabulary-reviews/submit',
+      );
+      expect(requests.single.data, {
+        'vocabularyId': 4,
+        'rating': 'FAIR',
+        'attemptId': _attempt,
+        'durationSeconds': 3,
+      });
+      expect(result.dataOrNull!.xpEarned, 7);
+      expect(result.dataOrNull!.totalXp, 113);
+    },
+  );
+  test(
+    'game serializes exact backend type without automatic retry flags',
+    () async {
+      response = {
+        'success': true,
+        'data': {'xpEarned': 0, 'levelUp': false},
+      };
+      final result = await repository.submitGame(
+        vocabularyId: 4,
+        gameType: MiniGameType.fillContext,
+        isCorrect: false,
+        attemptId: _attempt,
+        durationSeconds: 5,
+      );
+      expect(requests.single.path, '/api/v1/vocabularies/minigames/submit');
+      expect(requests.single.data, {
+        'vocabularyId': 4,
+        'gameType': 'FILL_CONTEXT',
+        'isCorrect': false,
+        'attemptId': _attempt,
+        'durationSeconds': 5,
+      });
+      expect(requests.single.extra, isEmpty);
+      expect(result.dataOrNull!.xpEarned, 0);
+      expect(result.dataOrNull!.levelUp, isFalse);
+    },
+  );
+  test('malformed UUID is rejected before any network request', () async {
+    final result = await repository.submitReview(
+      vocabularyId: 4,
+      rating: ReviewRating.good,
+      attemptId: 'not-an-id',
+      durationSeconds: 1,
+    );
+    expect(result.failureOrNull!.code, AppErrorCode.validation);
+    expect(requests, isEmpty);
+  });
+  test('null summary metrics stay null, not fake zero', () async {
+    final result = await repository.getSummary();
+    expect(result.dataOrNull!.total, isNull);
+    expect(result.dataOrNull!.dueTodayCount, isNull);
+  });
+  test('success false is a server failure even on HTTP 200', () async {
+    response = {'success': false, 'data': null};
+    expect(
+      (await repository.getSummary()).failureOrNull!.code,
+      AppErrorCode.server,
+    );
+  });
+  test(
+    'fractional identity is parsing failure instead of truncated ID',
+    () async {
+      response = {
+        'success': true,
+        'data': {'id': 4.5, 'word': 'tea'},
+      };
+      expect(
+        (await repository.getWord(4)).failureOrNull!.code,
+        AppErrorCode.parsing,
+      );
+    },
+  );
+  test(
+    'missing word identity and mismatched word identity are rejected',
+    () async {
+      for (final id in [null, 5]) {
+        response = {
+          'success': true,
+          'data': {'id': id, 'word': 'tea'},
+        };
+        expect(
+          (await repository.getWord(4)).failureOrNull!.code,
+          AppErrorCode.parsing,
+        );
+      }
+    },
+  );
+  test(
+    'connection failure returns AppFailure without a hidden retry',
+    () async {
+      failure = DioExceptionType.connectionError;
+      expect(
+        (await repository.getSummary()).failureOrNull!.code,
+        AppErrorCode.networkUnavailable,
+      );
+      expect(requests, hasLength(1));
+    },
+  );
+  test(
+    'invalid page metadata is not treated as an empty completed list',
+    () async {
+      response = {
+        'success': true,
+        'data': {'content': <Object>[], 'currentPage': 0, 'pageSize': 20},
+      };
+      expect(
+        (await repository.getWords()).failureOrNull!.code,
+        AppErrorCode.parsing,
+      );
+    },
+  );
+}
+
+const _attempt = 'ba043b8c-40e1-4b87-9f52-a116b42bb15e';
+Map<String, Object?> _page(List<Object> content) => {
+  'content': content,
+  'currentPage': 0,
+  'pageSize': 20,
+  'totalPages': 1,
+  'totalElements': content.length,
+};
