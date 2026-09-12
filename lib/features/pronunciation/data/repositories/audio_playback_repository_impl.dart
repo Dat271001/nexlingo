@@ -15,17 +15,21 @@ final class AudioPlaybackRepositoryImpl implements AudioPlaybackRepository {
   }
 
   final just_audio.AudioPlayer _player;
+  int _generation = 0;
   final StreamController<PlaybackState> _stateController =
       StreamController<PlaybackState>.broadcast();
 
   @override
   Future<Result<void>> playFromUrl(String url) async {
+    final generation = ++_generation;
     try {
       _stateController.add(PlaybackState.loading);
       await _player.setUrl(url);
+      if (generation != _generation) return const Result.success(null);
       await _player.play();
       return const Result.success(null);
     } catch (error) {
+      if (generation != _generation) return const Result.success(null);
       _stateController.add(PlaybackState.error);
       return Result.failure(
         AppFailureExtensions.playbackFailed(error.toString()),
@@ -35,12 +39,15 @@ final class AudioPlaybackRepositoryImpl implements AudioPlaybackRepository {
 
   @override
   Future<Result<void>> playFromFile(String filePath) async {
+    final generation = ++_generation;
     try {
       _stateController.add(PlaybackState.loading);
       await _player.setFilePath(filePath);
+      if (generation != _generation) return const Result.success(null);
       await _player.play();
       return const Result.success(null);
     } catch (error) {
+      if (generation != _generation) return const Result.success(null);
       _stateController.add(PlaybackState.error);
       return Result.failure(
         AppFailureExtensions.playbackFailed(error.toString()),
@@ -50,6 +57,7 @@ final class AudioPlaybackRepositoryImpl implements AudioPlaybackRepository {
 
   @override
   Future<Result<void>> stop() async {
+    _generation++;
     try {
       await _player.stop();
       return const Result.success(null);
@@ -93,6 +101,7 @@ final class AudioPlaybackRepositoryImpl implements AudioPlaybackRepository {
   }
 
   void dispose() {
+    _generation++;
     _player.dispose();
     _stateController.close();
   }

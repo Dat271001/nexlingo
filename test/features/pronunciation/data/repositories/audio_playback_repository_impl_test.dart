@@ -38,6 +38,29 @@ void main() {
   });
 
   group('AudioPlaybackRepositoryImpl', () {
+    for (final fromFile in [false, true]) {
+      test(
+        'stop during ${fromFile ? 'file' : 'URL'} load prevents late playback',
+        () async {
+          final ready = Completer<Duration?>();
+          when(
+            () => mockPlayer.setUrl('https://example.test/a.mp3'),
+          ).thenAnswer((_) => ready.future);
+          when(
+            () => mockPlayer.setFilePath('/a.mp3'),
+          ).thenAnswer((_) => ready.future);
+          when(() => mockPlayer.play()).thenAnswer((_) async {});
+          when(() => mockPlayer.stop()).thenAnswer((_) async {});
+          final pending = fromFile
+              ? repository.playFromFile('/a.mp3')
+              : repository.playFromUrl('https://example.test/a.mp3');
+          await repository.stop();
+          ready.complete(null);
+          await pending;
+          verifyNever(() => mockPlayer.play());
+        },
+      );
+    }
     group('playFromUrl', () {
       test('loads and plays audio from URL successfully', () async {
         // Arrange

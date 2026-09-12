@@ -1,3 +1,6 @@
+import 'package:dio/dio.dart';
+import 'package:nexlingo/core/auth/token_manager.dart';
+import 'package:nexlingo/core/auth/token_refresh_coordinator.dart';
 import 'package:nexlingo/features/vocabulary/data/api/vocabulary_api.dart';
 import 'package:nexlingo/features/vocabulary/data/dto/vocabulary_dtos.dart';
 
@@ -40,8 +43,38 @@ abstract interface class VocabularyRemoteDataSource {
 
 final class ApiVocabularyRemoteDataSource
     implements VocabularyRemoteDataSource {
-  const ApiVocabularyRemoteDataSource(this._api);
+  const ApiVocabularyRemoteDataSource(
+    this._api, {
+    required TokenManager tokenManager,
+    required TokenRefreshCoordinator refreshCoordinator,
+  }) : _tokenManager = tokenManager,
+       _refreshCoordinator = refreshCoordinator;
   final VocabularyApi _api;
+  final TokenManager _tokenManager;
+  final TokenRefreshCoordinator _refreshCoordinator;
+
+  Future<T> _submit<T>(Future<T> Function() operation) async {
+    final revision = _tokenManager.sessionRevision;
+    final accessToken = _tokenManager.accessToken;
+    try {
+      return await operation();
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 401 &&
+          revision == _tokenManager.sessionRevision &&
+          accessToken == _tokenManager.accessToken) {
+        // Recover credentials only. The learner explicitly retries the frozen
+        // attempt; a POST must never be replayed by this data source.
+        try {
+          await _refreshCoordinator.refreshOnce();
+        } catch (_) {
+          // The existing coordinator owns session expiration. Preserve the
+          // original request failure for the repository's error mapping.
+        }
+      }
+      rethrow;
+    }
+  }
+
   @override
   Future<VocabularyEnvelopeDto<VocabularyPageDto<VocabularyTopicDto>>>
   getTopics({int page = 0, int size = 20, String? nameSearch}) =>
@@ -100,11 +133,11 @@ final class ApiVocabularyRemoteDataSource
   @override
   Future<VocabularyEnvelopeDto<VocabularyReviewReceiptDto>> submitReview(
     VocabularyReviewRequestDto request,
-  ) => _api.submitReview(request);
+  ) => _submit(() => _api.submitReview(request));
   @override
   Future<VocabularyEnvelopeDto<VocabularyMiniGameReceiptDto>> submitGame(
     VocabularyMiniGameRequestDto request,
-  ) => _api.submitGame(request);
+  ) => _submit(() => _api.submitGame(request));
   @override
   Future<VocabularyEnvelopeDto<VocabularyPageDto<VocabularyMiniGameHistoryDto>>>
   getGameHistory({int page = 0, int size = 20}) =>

@@ -1,10 +1,14 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
+import 'package:nexlingo/core/auth/token_manager.dart';
+import 'package:nexlingo/core/auth/token_refresh_coordinator.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/features/vocabulary/data/api/vocabulary_api.dart';
 import 'package:nexlingo/features/vocabulary/data/data_sources/vocabulary_remote_data_source.dart';
 import 'package:nexlingo/features/vocabulary/data/repositories/vocabulary_repository_impl.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
+import '../../../helpers/fakes/fake_token_storage.dart';
 
 void main() {
   late Dio dio;
@@ -37,8 +41,19 @@ void main() {
         },
       ),
     );
+    final manager = TokenManager(FakeTokenStorage());
+    final notifier = SessionExpirationNotifier();
+    addTearDown(notifier.dispose);
     repository = VocabularyRepositoryImpl(
-      remoteDataSource: ApiVocabularyRemoteDataSource(VocabularyApi(dio)),
+      remoteDataSource: ApiVocabularyRemoteDataSource(
+        VocabularyApi(dio),
+        tokenManager: manager,
+        refreshCoordinator: TokenRefreshCoordinator(
+          tokenManager: manager,
+          sessionExpirationNotifier: notifier,
+          refresh: (_) async => throw StateError('Unexpected refresh'),
+        ),
+      ),
     );
   });
   tearDown(() => dio.close());

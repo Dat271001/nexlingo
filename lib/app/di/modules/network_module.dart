@@ -27,6 +27,10 @@ import 'package:nexlingo/features/onboarding/data/onboarding_repository_impl.dar
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
 import 'package:nexlingo/features/pronunciation/data/api/pronunciation_learning_api.dart';
 import 'package:nexlingo/features/pronunciation/data/data_sources/pronunciation_learning_remote_data_source.dart';
+import 'package:nexlingo/features/vocabulary/data/api/vocabulary_api.dart';
+import 'package:nexlingo/features/vocabulary/data/data_sources/vocabulary_remote_data_source.dart';
+import 'package:nexlingo/features/vocabulary/data/repositories/vocabulary_repository_impl.dart';
+import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 
 @module
 abstract class NetworkModule {
@@ -196,4 +200,25 @@ abstract class NetworkModule {
   ) {
     return OnboardingRepositoryImpl(remoteDataSource: remoteDataSource);
   }
+
+  @lazySingleton
+  VocabularyApi vocabularyApi(
+    @Named(BackendDioQualifiers.authenticatedBackendDio) Dio dio,
+  ) => VocabularyApi(dio);
+
+  @lazySingleton
+  VocabularyRemoteDataSource vocabularyRemoteDataSource(
+    VocabularyApi api,
+    TokenManager tokenManager,
+    TokenRefreshCoordinator refreshCoordinator,
+  ) => ApiVocabularyRemoteDataSource(
+    api,
+    tokenManager: tokenManager,
+    refreshCoordinator: refreshCoordinator,
+  );
+
+  @lazySingleton
+  VocabularyRepository vocabularyRepository(
+    VocabularyRemoteDataSource remoteDataSource,
+  ) => VocabularyRepositoryImpl(remoteDataSource: remoteDataSource);
 }
