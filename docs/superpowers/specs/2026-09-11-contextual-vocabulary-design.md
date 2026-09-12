@@ -6,7 +6,7 @@ Implement the user's Module 3 brief dated 2026-09-11. The user authorizes
 planning followed immediately by implementation, verification, commits and PR.
 The supplied brief is the approved product direction; no additional design
 approval cycle is required. Existing Module 1 auth/setup and Module 2 IPA
-remain unchanged. AI Camera is explicitly excluded.
+product behavior and contracts remain unchanged. AI Camera is explicitly excluded.
 
 ## Verified Backend
 
@@ -49,6 +49,13 @@ and question generation are domain use cases, not widget business logic.
 Use the existing authenticated Dio, token refresh, logger and AppFailure.
 Do not introduce a second session/network stack or new persistence.
 
+For a vocabulary submission rejected with 401, the data source may invoke the
+existing single-flight refresh coordinator for the same session/token. It still
+returns the original failure and never replays the POST. The learner's explicit
+Retry sends the frozen attempt using current credentials. Refresh failure uses
+the existing session-expiration path; stale-account failures cannot refresh a
+new account. No global interceptor retry policy is changed.
+
 Repositories do not retain account data. Route-owned Cubits retain loaded
 pages. A vocabulary invalidation revision marks successful writes and causes
 visible owners to refresh on return, not every endpoint after every answer.
@@ -56,6 +63,10 @@ Account changes reset feature owners and revision; stale completions cannot
 display data from a previous account. Audio reuses the existing shared player,
 with one route-owned controller, stop-before-play, serialized source changes,
 route/background cleanup and generation guards. No player per row/card.
+Stopping or replacing a loading source must release vocabulary source ownership
+without waiting for playback readiness. The shared playback implementation must
+also suppress a late play/error after stop, source replacement, or disposal;
+URL/file playback signatures and Placement/IPA behavior remain unchanged.
 
 ## UX And Navigation
 

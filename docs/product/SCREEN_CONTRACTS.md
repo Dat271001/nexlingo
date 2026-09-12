@@ -4,6 +4,12 @@ Screen contracts are task-local reasoning tools. For meaningful feature/UI work,
 
 ## When A Contract Is Required
 
+Current Contextual Vocabulary contracts and applicable state matrix:
+[Module 3 design](../superpowers/specs/2026-09-11-contextual-vocabulary-design.md).
+The Learning shell slot is its production entry; results stay inside their
+learning/game route. No new auth, placement, or pronunciation screen contract is
+introduced by Module 3.
+
 Create or derive a contract before implementing a new screen, substantially changing an existing screen, changing navigation, or adding a new user-facing state.
 
 For very small UI changes, the contract may be short, but the user goal, entry/exit path, primary action, and applicable states must still be understood.

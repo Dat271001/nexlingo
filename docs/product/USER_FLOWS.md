@@ -60,6 +60,18 @@ Authenticated shell -> Home, Learning, Practice, Profile, or Settings tab -> bra
 
 Applicable alternatives: compact bottom bar, medium/expanded navigation rail.
 
+### Contextual Vocabulary
+
+Evidence: `lib/features/vocabulary/`, vocabulary contract/domain/state/widget tests, and Learning-shell router coverage. Declared contracts were inspected against the production Azure OpenAPI on 2026-09-11. Authenticated vocabulary writes and media playback have not been verified on a physical device for this increment.
+
+Learning -> Vocabulary Home -> topics or searchable A1-C2 word catalog -> word detail -> explicit flashcard reveal. Detail exposes available US/UK audio and typed example/collocation/nuance/dialogue content. Missing optional media/content is not invented.
+
+Due review -> bounded server queue -> reveal -> AGAIN/HARD/FAIR/GOOD/EASY -> server acknowledgement -> next card -> batch result. Flashcard exploration alone never writes SRS progress. Completing a batch does not claim that all daily review is complete.
+
+Mini-games -> Listen & Choose, Word Scramble, Fill in Context, or Matching -> local answer feedback and locked input -> explicit server submission -> confirmed XP/status -> next question -> in-session result. Questions use only real vocabulary records. Retry reuses the answer, duration and UUID; no automatic POST retries or local XP/SRS rules.
+
+Applicable alternatives: section-level load/retry, empty queue/catalog, missing audio, paginated footer retry, stale-search suppression, protected routes, explicit exit confirmation, account-owned state reset, and stopping audio on navigation/background. A 401 submission recovers credentials through the existing refresh coordinator but still requires explicit Retry; it never automatically replays the POST. AI Camera and admin endpoints are excluded.
+
 ### Pronunciation Learning IPA Runtime
 
 Evidence: migrated pronunciation screens, BLoCs, repositories, and automated pronunciation implementation/widget/BLoC tests. Task 18 physical-device E2E did not run because the only Android serial was offline, so live device media playback, recording, upload acceptance, backend runtime fields, bookmark persistence, result fields, and visible history refresh remain unverified by physical-device evidence.
@@ -93,15 +105,15 @@ Applicable alternatives: system theme, system locale, logout action.
 ## Inferred From Current Implementation
 
 - Home quick actions suggest pronunciation practice is currently one of the strongest product entry points.
-- Home intentionally avoids XP/streak/course-progress claims; backend onboarding supports a daily XP goal setting, but real progress semantics are not confirmed.
+- Home intentionally avoids XP/streak/course-progress claims. Vocabulary surfaces display only their backend-provided metrics; they do not establish app-wide course progression rules.
 - Profile currently exposes minimal authenticated-user information and does not confirm a full profile product model.
-- Learning currently exists as a shell destination, but real lesson progression is not confirmed.
+- Learning opens Contextual Vocabulary; a curriculum or lesson-map progression is still not confirmed.
 - Demo authentication remains available as test/development fixture behavior only; it is not production runtime behavior.
 
 ## Unknown / Unresolved
 
 - Real lesson map, curriculum, or progression logic.
-- XP, streak, achievement, and progress rules beyond the backend-supported onboarding daily XP goal setting.
+- XP, streak, achievement, and progress rules beyond the verified vocabulary response fields and onboarding daily XP goal setting.
 - Profile editing, avatar, learner level, or account management depth.
 - Subscription/payment/premium behavior.
 - Offline learning or cache semantics.

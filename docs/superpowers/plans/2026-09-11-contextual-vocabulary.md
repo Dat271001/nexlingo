@@ -102,7 +102,7 @@ Create the two domain files above plus:
 `data/data_sources/vocabulary_remote_data_source.dart`,
 `data/repositories/vocabulary_repository_impl.dart` under the feature.
 Tests: `test/features/vocabulary/data/vocabulary_repository_test.dart` and
-`test/features/vocabulary/data/vocabulary_api_test.dart`.
+`test/features/vocabulary/data/vocabulary_contract_test.dart`.
 
 - [ ] Write adapter-driven tests for typed optional context, C2, all page
   formats, failed success envelope, malformed identity, 5xx and submit payloads.
@@ -242,6 +242,44 @@ static const vocabularyGameHistory = '/learning/vocabulary/game-history';
 
 ## Execution Record
 
-Implementation has not yet started. Task completion and evidence are recorded
-here as work finishes. Skill execution is adapted to the user's existing-folder
-workflow and explicit permission to continue after the plan.
+### 2026-09-12 Delivery Review
+
+Implementation base: `4bbdeb1b423888481138af51412f5fd0cd05b174`.
+Branch: `feat/contextual-vocabulary`, in the original checkout (no new worktree).
+
+| Task | Execution status |
+| --- | --- |
+| 1 | Implemented; typed API/DTO/repository tests cover request/response boundaries and malformed data. Data and domain committed as `c6328bd`. |
+| 2 | Implemented; four generators, bounded sessions, stable attempts, explicit retry, acknowledgement-only advancement and stale/account guards tested. |
+| 3 | Implemented; catalog/progress/media and route-owned state, debounce/paging and responsive widget tests pass. |
+| 4 | Implemented; flashcard/SRS and four game surfaces, real tap tests and render review completed. |
+| 5 | Implemented; localized English/Vietnamese, generated DI, Learning-shell entry and existing router regressions pass. |
+| 6 | Local verification complete: analyzer, focused 116/116, full 636/636, generation freshness, source formatter, profile APK and diff checks pass. Push/PR delivery is tracked separately; authenticated PR creation is currently unavailable. |
+
+The task checklists above describe the planned steps; this dated execution
+record records actual implementation and verification rather than claiming
+every provisional filename or example test was used verbatim.
+
+Scoped file grouping choices: SRS and flashcards share `flashcard_page.dart`;
+game hub and session share `mini_game_page.dart`; progress and history share
+`vocabulary_progress_page.dart`; result lives in `vocabulary_session_frame.dart`.
+The Learning route now renders Vocabulary Home; the unused existing Learning
+page file was not rewritten. Widgets remain feature-local.
+
+Final review found two Important issues, reproduced with six compiling
+behavioral RED failures, then fixed with focused GREEN verification:
+
+- Vocabulary POST 401 recovery reuses the existing TokenManager and refresh
+  coordinator without replaying a write. Explicit Retry retains its payload.
+- A stalled audio source no longer blocks stop/close/handover. A nine-line
+  generation guard in the shared playback repository prevents late URL/file
+  playback after cancellation; no shared interface or feature behavior changes.
+
+The first read-only review completed. Its follow-up review could not finish
+because the reviewer quota was exhausted; the coordinator performed the final
+code review and regression verification. No independent post-fix approval is
+claimed. Authenticated vocabulary backend writes, physical-device media playback
+and measured frame performance remain unverified without a live account/device.
+
+Full evidence and remaining checks:
+[delivery verification](../../verification/2026-09-12-contextual-vocabulary.md).
