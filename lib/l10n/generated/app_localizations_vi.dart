@@ -1544,4 +1544,381 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get audioSpeechDetected => 'Phát hiện giọng nói';
+
+  @override
+  String get vocabTitle => 'Từ vựng';
+
+  @override
+  String get vocabReviewToday => 'Ôn tập hôm nay';
+
+  @override
+  String get vocabReviewNow => 'Ôn tập ngay';
+
+  @override
+  String get vocabReviewClear => 'Chưa có từ cần ôn';
+
+  @override
+  String get vocabContinueLearning => 'Tiếp tục học';
+
+  @override
+  String get vocabLearnWords => 'Học từ vựng';
+
+  @override
+  String get vocabLearnByTopic => 'Học theo chủ đề';
+
+  @override
+  String get vocabAllTopics => 'Tất cả chủ đề';
+
+  @override
+  String get vocabBrowseWords => 'Khám phá từ vựng';
+
+  @override
+  String get vocabQuickPractice => 'Luyện tập nhanh';
+
+  @override
+  String get vocabProgress => 'Tiến trình học';
+
+  @override
+  String get vocabHistory => 'Lịch sử trò chơi';
+
+  @override
+  String get vocabTotal => 'Từ đã học';
+
+  @override
+  String get vocabNew => 'Chưa học';
+
+  @override
+  String get vocabLearning => 'Đang học';
+
+  @override
+  String get vocabReviewing => 'Đang ôn';
+
+  @override
+  String get vocabMastered => 'Đã thành thạo';
+
+  @override
+  String get vocabUnknownStatus => 'Chưa có trạng thái';
+
+  @override
+  String get vocabDue => 'Đến hạn ôn';
+
+  @override
+  String get vocabXp => 'XP';
+
+  @override
+  String get vocabStreak => 'Chuỗi ngày học';
+
+  @override
+  String get vocabSearch => 'Tìm từ vựng';
+
+  @override
+  String get vocabSearchTopics => 'Tìm chủ đề';
+
+  @override
+  String get vocabClearSearch => 'Xóa tìm kiếm';
+
+  @override
+  String get vocabAllLevels => 'Tất cả trình độ';
+
+  @override
+  String get vocabAllStatuses => 'Tất cả trạng thái';
+
+  @override
+  String get vocabDueOnly => 'Chỉ từ đến hạn';
+
+  @override
+  String get vocabLoadMore => 'Xem thêm';
+
+  @override
+  String get vocabRefresh => 'Làm mới';
+
+  @override
+  String get vocabRetry => 'Thử lại';
+
+  @override
+  String get vocabLoadError => 'Chưa thể tải nội dung. Vui lòng thử lại.';
+
+  @override
+  String get vocabSubmitError =>
+      'Câu trả lời chưa được xác nhận. Thử gửi lại để tiếp tục.';
+
+  @override
+  String get vocabAudioError => 'Chưa thể phát âm thanh. Vui lòng thử lại.';
+
+  @override
+  String get vocabAudioUnavailable => 'Chưa có âm thanh';
+
+  @override
+  String get vocabImageUnavailable => 'Chưa có hình ảnh';
+
+  @override
+  String get vocabEmptyTopics => 'Chưa có chủ đề từ vựng.';
+
+  @override
+  String get vocabEmptyWords => 'Không tìm thấy từ phù hợp.';
+
+  @override
+  String get vocabEmptyProgress => 'Bạn chưa bắt đầu học từ nào.';
+
+  @override
+  String get vocabEmptyHistory => 'Chưa có kết quả trò chơi.';
+
+  @override
+  String get vocabEmptyReview => 'Hiện chưa có từ đến hạn ôn tập.';
+
+  @override
+  String get vocabEmptyGame =>
+      'Chưa đủ từ vựng phù hợp để bắt đầu trò chơi này.';
+
+  @override
+  String get vocabNotFound => 'Từ vựng này hiện không có sẵn.';
+
+  @override
+  String get vocabExamples => 'Trong câu ví dụ';
+
+  @override
+  String get vocabCollocations => 'Cụm từ thường gặp';
+
+  @override
+  String get vocabNuance => 'Lưu ý cách dùng';
+
+  @override
+  String get vocabDialogue => 'Trong hội thoại';
+
+  @override
+  String get vocabShowMore => 'Xem thêm';
+
+  @override
+  String get vocabShowLess => 'Thu gọn';
+
+  @override
+  String get vocabPracticeWord => 'Luyện tập từ này';
+
+  @override
+  String get vocabFlashcards => 'Thẻ từ vựng';
+
+  @override
+  String get vocabReviewFlashcards => 'Học bằng thẻ từ';
+
+  @override
+  String get vocabAudioUs => 'Phát âm giọng Mỹ';
+
+  @override
+  String get vocabAudioUk => 'Phát âm giọng Anh';
+
+  @override
+  String get vocabPlay => 'Nghe phát âm';
+
+  @override
+  String get vocabReplay => 'Nghe lại';
+
+  @override
+  String get vocabStopAudio => 'Dừng âm thanh';
+
+  @override
+  String get vocabReveal => 'Xem nghĩa';
+
+  @override
+  String get vocabNext => 'Tiếp theo';
+
+  @override
+  String get vocabPrevious => 'Trước';
+
+  @override
+  String get vocabDone => 'Hoàn tất';
+
+  @override
+  String get vocabClose => 'Đóng';
+
+  @override
+  String get vocabStart => 'Bắt đầu';
+
+  @override
+  String get vocabAgain => 'Chưa nhớ';
+
+  @override
+  String get vocabHard => 'Khó';
+
+  @override
+  String get vocabFair => 'Tạm nhớ';
+
+  @override
+  String get vocabGood => 'Nhớ tốt';
+
+  @override
+  String get vocabEasy => 'Dễ';
+
+  @override
+  String get vocabReviewTitle => 'Ôn tập từ vựng';
+
+  @override
+  String get vocabSessionComplete => 'Hoàn thành lượt học';
+
+  @override
+  String get vocabReviewBatchComplete => 'Đã ôn xong lượt này';
+
+  @override
+  String get vocabCheckMoreReviews => 'Kiểm tra từ cần ôn tiếp';
+
+  @override
+  String get vocabPlayAgain => 'Chơi lại';
+
+  @override
+  String get vocabBackToVocabulary => 'Về từ vựng';
+
+  @override
+  String get vocabCorrect => 'Chính xác!';
+
+  @override
+  String get vocabIncorrect => 'Chưa đúng';
+
+  @override
+  String get vocabCorrectAnswer => 'Đáp án đúng';
+
+  @override
+  String get vocabCheckAnswer => 'Kiểm tra đáp án';
+
+  @override
+  String get vocabReset => 'Xếp lại';
+
+  @override
+  String get vocabGames => 'Trò chơi từ vựng';
+
+  @override
+  String get vocabListenChoose => 'Nghe và chọn';
+
+  @override
+  String get vocabListenChooseDescription => 'Chọn từ bạn nghe được.';
+
+  @override
+  String get vocabWordScramble => 'Xếp chữ';
+
+  @override
+  String get vocabWordScrambleDescription => 'Xếp các chữ cái thành từ.';
+
+  @override
+  String get vocabFillContext => 'Điền từ vào câu';
+
+  @override
+  String get vocabFillContextDescription => 'Chọn từ phù hợp với câu.';
+
+  @override
+  String get vocabMatchingFlash => 'Ghép từ';
+
+  @override
+  String get vocabMatchingFlashDescription => 'Ghép từ với nghĩa phù hợp.';
+
+  @override
+  String get vocabWordColumn => 'Từ';
+
+  @override
+  String get vocabMeaningColumn => 'Nghĩa';
+
+  @override
+  String get vocabMatched => 'Đã ghép';
+
+  @override
+  String get vocabSelected => 'Đã chọn';
+
+  @override
+  String get vocabSubmitting => 'Đang lưu câu trả lời';
+
+  @override
+  String get vocabSaved => 'Đã lưu câu trả lời';
+
+  @override
+  String get vocabXpEarned => 'XP nhận được';
+
+  @override
+  String get vocabAccuracy => 'Câu trả lời đúng';
+
+  @override
+  String get vocabDuration => 'Thời gian luyện';
+
+  @override
+  String get vocabLevelUp => 'Bạn đã lên cấp!';
+
+  @override
+  String get vocabLevelUpMessage => 'Bạn đã đạt cấp độ học tập mới.';
+
+  @override
+  String get vocabExitTitle => 'Rời lượt học này?';
+
+  @override
+  String get vocabExitMessage =>
+      'Các câu trả lời đã lưu vẫn được giữ. Câu chưa làm sẽ không được gửi.';
+
+  @override
+  String get vocabStay => 'Tiếp tục luyện';
+
+  @override
+  String get vocabLeave => 'Rời lượt học';
+
+  @override
+  String get vocabPendingExitMessage =>
+      'Một câu trả lời đang chờ xác nhận. Bạn có thể thử gửi lại hoặc rời lượt học và kiểm tra tiến trình sau.';
+
+  @override
+  String get vocabFilters => 'Bộ lọc';
+
+  @override
+  String get vocabNextReview => 'Lần ôn tiếp theo';
+
+  @override
+  String get vocabNoDefinition => 'Chưa có nghĩa';
+
+  @override
+  String vocabSessionProgress(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String vocabDueCount(int count) {
+    return '$count từ đến hạn ôn';
+  }
+
+  @override
+  String vocabWordCount(int count) {
+    return '$count từ';
+  }
+
+  @override
+  String vocabAnswerCount(int count) {
+    return '$count câu trả lời';
+  }
+
+  @override
+  String vocabMasteryCount(int mastered, int total) {
+    return '$mastered / $total từ đã thành thạo';
+  }
+
+  @override
+  String vocabPlayWord(String word) {
+    return 'Nghe phát âm từ $word';
+  }
+
+  @override
+  String vocabEarnedXp(int count) {
+    return '+$count XP';
+  }
+
+  @override
+  String vocabStreakDays(int count) {
+    return 'Chuỗi $count ngày';
+  }
+
+  @override
+  String vocabSeconds(int count) {
+    return '$count giây';
+  }
+
+  @override
+  String vocabSelectLetter(String letter) {
+    return 'Chọn chữ $letter';
+  }
+
+  @override
+  String vocabRemoveLetter(String letter) {
+    return 'Trả lại chữ $letter';
+  }
 }

@@ -70,3 +70,12 @@ Inspect before pronunciation-related UI changes:
 - feedback chips and word/phoneme feedback widgets.
 
 These are feature-local references unless a future approved plan extracts shared patterns.
+
+### Vocabulary UI Family
+
+`lib/features/vocabulary/presentation/widgets/` owns catalog tiles, media
+fallbacks, localized retry/empty presentation, flashcard reveal, typed game
+questions, and the learning-session frame/result. These are feature-local,
+not additions to the shared design system. Audio uses the existing shared
+playback repository with one active owner. Session failures remain next to
+the retained answer and its retry control; server awards remain session data.

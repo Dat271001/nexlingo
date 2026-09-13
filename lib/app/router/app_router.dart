@@ -20,7 +20,6 @@ import 'package:nexlingo/features/authentication/presentation/pages/change_passw
 import 'package:nexlingo/features/authentication/presentation/pages/login_page.dart';
 import 'package:nexlingo/features/authentication/presentation/pages/register_page.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
-import 'package:nexlingo/features/learning/presentation/learning_page.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/practice/presentation/practice_page.dart';
 import 'package:nexlingo/features/premium/presentation/premium_page.dart';
@@ -36,6 +35,9 @@ import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciati
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_rule_detail_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_rules_screen.dart';
 import 'package:nexlingo/features/settings/presentation/settings_page.dart';
+import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_home_page.dart';
+import 'package:nexlingo/features/vocabulary/presentation/vocabulary_routes.dart';
+import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
 import 'package:nexlingo/shared/system_ui/system_ui.dart';
 import 'package:nexlingo/shared/widgets/app_empty_state.dart';
 
@@ -47,6 +49,19 @@ abstract final class AppRoutes {
   static const String register = '/register';
   static const String home = '/home';
   static const String learning = '/learning';
+  static const String vocabulary = '/learning/vocabulary';
+  static const String vocabularyTopics = '/learning/vocabulary/topics';
+  static const String vocabularyWords = '/learning/vocabulary/words';
+  static String vocabularyTopic(int id) => '/learning/vocabulary/topics/$id';
+  static String vocabularyDetail(int id) => '/learning/vocabulary/words/$id';
+  static const String vocabularyProgress = '/learning/vocabulary/progress';
+  static const String vocabularyFlashcards = '/learning/vocabulary/flashcards';
+  static const String vocabularyReview = '/learning/vocabulary/review';
+  static const String vocabularyGames = '/learning/vocabulary/games';
+  static String vocabularyGame(String type) =>
+      '/learning/vocabulary/games/$type';
+  static const String vocabularyGameHistory =
+      '/learning/vocabulary/game-history';
   static const String practice = '/practice';
   static const String pronunciationList = '/practice/pronunciation';
   static const String pronunciationIpaLibrary = '/practice/pronunciation/ipa';
@@ -72,12 +87,14 @@ abstract final class AppRoutes {
 
 GoRouter createAppRouter(AppDependencies dependencies) {
   return GoRouter(
+    observers: [vocabularyRouteObserver],
     initialLocation: AppRoutes.splash,
     refreshListenable: RouterRefreshNotifier(dependencies.sessionBloc.stream),
     redirect: (context, state) =>
         _redirect(dependencies.sessionBloc.state, state.uri.path),
     errorBuilder: (context, state) => const NotFoundPage(),
     routes: <RouteBase>[
+      vocabularyRoutes(dependencies),
       GoRoute(
         path: AppRoutes.splash,
         builder: (context, state) => const SplashPage(),
@@ -289,7 +306,9 @@ GoRouter createAppRouter(AppDependencies dependencies) {
             routes: <RouteBase>[
               GoRoute(
                 path: AppRoutes.learning,
-                builder: (context, state) => const LearningPage(),
+                builder: (context, state) => VocabularyEntry(
+                  builder: (repo) => VocabularyHomePage(repository: repo),
+                ),
               ),
             ],
           ),

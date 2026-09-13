@@ -54,10 +54,12 @@ import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.d
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart';
+import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/notifications/notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../features/vocabulary/helpers/vocabulary_fakes.dart';
 import '../../helpers/fakes/fake_app_preferences.dart';
 import '../../helpers/fakes/fake_authentication_repository.dart';
 import '../../helpers/fakes/fake_onboarding_repository.dart';
@@ -68,6 +70,14 @@ const String _routerLoginEmail = 'learner@example.test';
 const String _routerLoginPassword = 'English1';
 
 void main() {
+  setUp(() {
+    getIt.registerSingleton<VocabularyRepository>(VocabularyFakeRepository());
+  });
+  tearDown(() async {
+    if (getIt.isRegistered<VocabularyRepository>()) {
+      await getIt.unregister<VocabularyRepository>();
+    }
+  });
   testWidgets('first launch shows App Intro before Login', (tester) async {
     final dependencies = await _createDependencies(
       hasSeenAppIntro: false,
@@ -623,6 +633,31 @@ void main() {
       expect(dependencies.sessionBloc.state, isA<SessionAuthenticated>());
     },
   );
+
+  testWidgets('Learning tab opens the vocabulary learning hub', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final dependencies = await _createDependencies();
+    addTearDown(() => _closeDependencies(dependencies));
+    dependencies.sessionBloc.add(
+      const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+    );
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      _RouterTestApp(router: router, dependencies: dependencies),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('appShellNavItem-1')));
+    await tester.pumpAndSettle();
+
+    expect(router.routeInformationProvider.value.uri.path, AppRoutes.learning);
+    expect(find.text('Vocabulary'), findsWidgets);
+    expect(find.text('Coming soon'), findsNothing);
+  });
 
   testWidgets('mobile AppShell uses a flat five item bottom bar', (
     tester,

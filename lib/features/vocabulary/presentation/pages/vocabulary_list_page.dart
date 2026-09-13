@@ -1,0 +1,192 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:nexlingo/app/router/app_router.dart';
+import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
+import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
+import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
+import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_audio_cubit.dart';
+import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_list_cubit.dart';
+import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_revision.dart';
+import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
+import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_widgets.dart';
+
+final class VocabularyListPage extends StatefulWidget {
+  const VocabularyListPage({
+    required this.repository,
+    required this.playbackRepository,
+    this.topicId,
+    super.key,
+  });
+  final VocabularyRepository repository;
+  final AudioPlaybackRepository playbackRepository;
+  final int? topicId;
+  @override
+  State<VocabularyListPage> createState() => _VocabularyListPageState();
+}
+
+final class _VocabularyListPageState extends State<VocabularyListPage> {
+  late final cubit = VocabularyListCubit(
+    repository: widget.repository,
+    topicId: widget.topicId,
+  )..load();
+  late final audio = VocabularyAudioCubit(
+    playbackRepository: widget.playbackRepository,
+  );
+  final search = TextEditingController();
+  VocabularyTopic? topic;
+  bool topicFailed = false;
+  int revision = VocabularyRevision.shared.state;
+  void _onReturn() {
+    if (revision == VocabularyRevision.shared.state) return;
+    revision = VocabularyRevision.shared.state;
+    unawaited(cubit.load());
+    if (widget.topicId != null) unawaited(_loadTopic());
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.topicId != null) unawaited(_loadTopic());
+  }
+
+  Future<void> _loadTopic() async {
+    final result = await widget.repository.getTopic(widget.topicId!);
+    if (mounted) {
+      setState(() {
+        topic = result.dataOrNull;
+        topicFailed = result.isFailure;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    unawaited(cubit.close());
+    unawaited(audio.close());
+    search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => VocabularyRouteScope(
+    audio: audio,
+    onReturn: _onReturn,
+    child: Scaffold(
+      appBar: AppBar(
+        title: Text(
+          (Localizations.localeOf(context).languageCode == 'vi'
+                  ? topic?.nameVi
+                  : topic?.nameEn) ??
+              context.l10n.vocabTitle,
+        ),
+      ),
+      body: VocabularyPagedBody<VocabularyWord>(
+        cubit: cubit,
+        emptyMessage: context.l10n.vocabEmptyWords,
+        header: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (topic != null) ...[
+              Text(
+                topic!.nameEn,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              if (topic!.vocabularyCount != null)
+                Text(context.l10n.vocabWordCount(topic!.vocabularyCount!)),
+              if (topic!.masteredCount != null &&
+                  (topic!.vocabularyCount ?? 0) > 0) ...[
+                const SizedBox(height: AppSpacing.space2),
+                LinearProgressIndicator(
+                  value: (topic!.masteredCount! / topic!.vocabularyCount!)
+                      .clamp(0, 1),
+                ),
+                Text(
+                  context.l10n.vocabMasteryCount(
+                    topic!.masteredCount!,
+                    topic!.vocabularyCount!,
+                  ),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.space4),
+            ],
+            if (topicFailed)
+              VocabularyNotice(
+                message: context.l10n.vocabLoadError,
+                error: true,
+                onRetry: _loadTopic,
+              ),
+            VocabularySearchField(
+              controller: search,
+              onChanged: cubit.search,
+              label: context.l10n.vocabSearch,
+            ),
+            BlocBuilder<
+              VocabularyListCubit,
+              VocabularyPageState<VocabularyWord>
+            >(
+              bloc: cubit,
+              builder: (context, _) => Wrap(
+                spacing: AppSpacing.space2,
+                runSpacing: AppSpacing.space1,
+                children: [
+                  ChoiceChip(
+                    label: Text(context.l10n.vocabAllLevels),
+                    selected: cubit.level == null,
+                    onSelected: (_) => cubit.selectLevel(null),
+                  ),
+                  for (final level in CefrLevel.values)
+                    ChoiceChip(
+                      label: Text(level.backendValue),
+                      selected: cubit.level == level,
+                      onSelected: (_) => cubit.selectLevel(level),
+                    ),
+                ],
+              ),
+            ),
+            Wrap(
+              spacing: AppSpacing.space2,
+              children: [
+                TextButton.icon(
+                  onPressed: () => context.push(
+                    Uri(
+                      path: AppRoutes.vocabularyFlashcards,
+                      queryParameters: {
+                        if (widget.topicId != null)
+                          'topicId': '${widget.topicId}',
+                      },
+                    ).toString(),
+                  ),
+                  icon: const Icon(Icons.style_outlined),
+                  label: Text(context.l10n.vocabFlashcards),
+                ),
+                TextButton.icon(
+                  onPressed: () => context.push(
+                    Uri(
+                      path: AppRoutes.vocabularyGames,
+                      queryParameters: {
+                        if (widget.topicId != null)
+                          'topicId': '${widget.topicId}',
+                      },
+                    ).toString(),
+                  ),
+                  icon: const Icon(Icons.sports_esports_outlined),
+                  label: Text(context.l10n.vocabGames),
+                ),
+              ],
+            ),
+            VocabularyAudioFailure(audio: audio),
+          ],
+        ),
+        itemBuilder: (context, word) => VocabularyWordTile(
+          word: word,
+          audio: audio,
+          onTap: () => context.push(AppRoutes.vocabularyDetail(word.id)),
+        ),
+      ),
+    ),
+  );
+}
