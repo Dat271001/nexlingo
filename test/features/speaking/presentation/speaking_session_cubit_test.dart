@@ -1,0 +1,384 @@
+import 'dart:async';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
+import 'package:nexlingo/core/error/app_failure.dart';
+import 'package:nexlingo/core/error/result.dart';
+import 'package:nexlingo/features/speaking/domain/entities/speaking_event.dart';
+import 'package:nexlingo/features/speaking/domain/entities/speaking_models.dart';
+import 'package:nexlingo/features/speaking/domain/repositories/speaking_journal.dart';
+import 'package:nexlingo/features/speaking/presentation/bloc/speaking_session_cubit.dart';
+import '../speaking_fakes.dart';
+
+Future<void> tick() => Future<void>.delayed(const Duration(milliseconds: 5));
+void main() {
+  late SpeakingFakeRepository repo;
+  late SpeakingFakeJournal journal;
+  late SpeakingSessionCubit cubit;
+  setUp(() async {
+    repo = SpeakingFakeRepository();
+    journal = SpeakingFakeJournal();
+    var n = 0;
+    cubit = SpeakingSessionCubit(
+      repository: repo,
+      journal: journal,
+      newKey: () => 'action-key-${++n}',
+      reconnectDelay: const Duration(milliseconds: 1),
+    );
+    await cubit.initialize();
+  });
+  tearDown(() async {
+    await cubit.close();
+    await repo.dispose();
+  });
+  Future<void> greet() async {
+    await cubit.start(1);
+    repo.send(SpeakingTurnEvent(testTurn()));
+    repo.send(const SpeakingDoneEvent(42, 10));
+    await tick();
+    expect(cubit.state.canRecord, true);
+  }
+
+  test(
+    'Start persisted before one POST; double tap does not duplicate',
+    () async {
+      repo.startPending = Completer();
+      final first = cubit.start(1);
+      await tick();
+      await cubit.start(1);
+      expect(journal.writes.single.startKey, 'action-key-1');
+      expect(repo.starts, hasLength(1));
+      repo.startPending!.complete(Result.success(testSession([])));
+      await first;
+      expect(journal.entry!.sessionId, 42);
+    },
+  );
+  test(
+    'greeting and two complete turns, snapshot replacement, done is not End',
+    () async {
+      await greet();
+      var turns = [testTurn()];
+      for (var i = 0; i < 2; i++) {
+        repo.nextInput = 102 + i * 100;
+        await cubit.submitRecording('original.wav');
+        final student = testTurn(
+          id: repo.nextInput,
+          index: 2 + i * 2,
+          speaker: 'STUDENT',
+          text: 'A real fixture reply',
+        );
+        final ai = testTurn(
+          id: 987 + i,
+          index: 3 + i * 2,
+          text: 'A',
+          status: 'PENDING',
+        );
+        repo.send(SpeakingTurnEvent(student));
+        repo.send(SpeakingTurnEvent(ai));
+        final shorter = testTurn(
+          id: 987 + i,
+          index: 3 + i * 2,
+          text: '',
+          status: 'PENDING',
+        );
+        repo.send(SpeakingTurnEvent(shorter, textFinal: true));
+        expect(cubit.targetAi!.id, 987 + i);
+        expect(cubit.targetAi!.transcriptText, '');
+        expect(cubit.state.finalTextIds, contains(987 + i));
+        final complete = testTurn(id: 987 + i, index: 3 + i * 2, text: 'Reply');
+        turns = [...turns, student, complete];
+        repo.snapshot = testSession(turns);
+        repo.send(SpeakingTurnEvent(complete));
+        repo.send(SpeakingAudioEvent(987 + i, '/audio'));
+        repo.send(SpeakingDoneEvent(42, 987 + i));
+        await tick();
+        expect(cubit.state.canRecord, true);
+      }
+      expect(repo.uploads, hasLength(2));
+      expect(repo.streams, hasLength(3));
+      expect(repo.uploads.map((e) => e.$2).toSet(), hasLength(2));
+      expect(cubit.state.session!.status, SpeakingSessionStatus.ongoing);
+    },
+  );
+  test(
+    'EOF reconciles report and reconnects without another mutation',
+    () async {
+      await cubit.start(1);
+      repo.snapshot = testSession([testTurn(status: 'PENDING')]);
+      await repo.streams.last.close();
+      await tick();
+      await tick();
+      expect(repo.order, contains('report'));
+      expect(repo.streams.length, greaterThan(1));
+      expect(repo.starts, hasLength(1));
+      expect(repo.uploads, isEmpty);
+    },
+  );
+  test(
+    'upload timeout Retry reads report and keeps key and retained path',
+    () async {
+      await greet();
+      repo.uploadResult = const Result.failure(
+        AppFailure(code: AppErrorCode.timeout, message: 'timeout'),
+      );
+      await cubit.submitRecording('original.wav');
+      expect(cubit.state.phase, SpeakingPhase.failure);
+      expect(journal.released, isEmpty);
+      repo.uploadResult = null;
+      await cubit.retryMutation();
+      expect(repo.uploads, hasLength(2));
+      expect(repo.uploads[0], repo.uploads[1]);
+      final lastUpload = repo.order.lastIndexOf('upload');
+      expect(repo.order[lastUpload - 1], 'report');
+      expect(journal.released, hasLength(1));
+    },
+  );
+  test('rapid second Stop/submit while upload pending is ignored', () async {
+    await greet();
+    repo.uploadPending = Completer();
+    final pending = cubit.submitRecording('original.wav');
+    await tick();
+    await cubit.submitRecording('other.wav');
+    expect(repo.uploads, hasLength(1));
+    repo.uploadPending!.complete(
+      const Result.success(
+        SpeakingInputAccepted(
+          turnId: 102,
+          status: SpeakingTurnStatus.pending,
+          transcript: '',
+        ),
+      ),
+    );
+    await pending;
+  });
+  test('8104 conflict cannot mint a key or retry around conflict', () async {
+    await greet();
+    repo.uploadResult = const Result.failure(
+      AppFailure(
+        code: AppErrorCode.validation,
+        message: 'conflict',
+        cause: SpeakingError(code: 8104),
+      ),
+    );
+    await cubit.submitRecording('original.wav');
+    await cubit.retryMutation();
+    expect(repo.uploads, hasLength(1));
+    expect(journal.entry!.unresolvedInput, true);
+  });
+  test(
+    'close during recording copy releases only unjournaled copy, no POST',
+    () async {
+      await greet();
+      journal.retainedPending = Completer();
+      final pending = cubit.submitRecording('original.wav');
+      await tick();
+      await cubit.close();
+      journal.retainedPending!.complete(const Result.success('retained.wav'));
+      await pending;
+      expect(journal.released, ['retained.wav']);
+      expect(journal.entry!.inputKey, isNull);
+      expect(repo.uploads, isEmpty);
+    },
+  );
+  test('unknown session or failed turn cannot enable new recording', () async {
+    await cubit.start(1);
+    repo.snapshot = testSession([testTurn(status: 'FAILED')]);
+    await cubit.reconcile();
+    expect(cubit.state.canRecord, false);
+    await cubit.submitRecording('blocked.wav');
+    expect(repo.uploads, isEmpty);
+  });
+  test(
+    'app recovery uses original Start key, no automatic new Start',
+    () async {
+      await cubit.close();
+      journal.entry = const SpeakingJournalEntry(
+        scenarioId: 1,
+        startKey: 'persisted-key',
+      );
+      cubit = SpeakingSessionCubit(repository: repo, journal: journal);
+      await cubit.initialize();
+      await cubit.resume();
+      expect(repo.starts, isEmpty);
+      expect(repo.order, contains('recover'));
+      expect(journal.entry!.startKey, 'persisted-key');
+    },
+  );
+  test(
+    'close cancels subscription and ignores late previous response',
+    () async {
+      await cubit.start(1);
+      final old = repo.streams.last;
+      await cubit.close();
+      expect(old.hasListener, false);
+      old.add(Success(SpeakingTurnEvent(testTurn())));
+      expect(cubit.state.session!.turns, isEmpty);
+    },
+  );
+
+  Future<void> failedGreeting() async {
+    await cubit.start(1);
+    repo.snapshot = testSession([
+      testTurn(status: 'FAILED', text: 'Retained final greeting'),
+    ]);
+    await cubit.reconcile();
+    expect(cubit.canRetryGreeting, true);
+  }
+
+  test(
+    'retry locks duplicates, keeps IDs/text, and 202 is not completion',
+    () async {
+      await failedGreeting();
+      repo.retryPending = Completer();
+      repo.reportPending = Completer();
+      final retry = cubit.retryGreetingProcessing();
+      await tick();
+      expect(cubit.state.phase, SpeakingPhase.retrying);
+      expect(cubit.state.canRecord, false);
+      expect(
+        cubit.state.session!.turns.single.transcriptText,
+        'Retained final greeting',
+      );
+      await cubit.retryGreetingProcessing();
+      await cubit.retryMutation();
+      await cubit.submitRecording('blocked.wav');
+      expect(repo.processingRetries, [(42, 10)]);
+      repo.retryPending!.complete(const Result.success(null));
+      await tick();
+      expect(cubit.state.phase, SpeakingPhase.recovering);
+      expect(cubit.state.canRecord, false);
+      expect(
+        cubit.state.session!.turns.single.status,
+        SpeakingTurnStatus.failed,
+      );
+      repo.reportPending!.complete(
+        Result.success(
+          testSession([
+            testTurn(status: 'PENDING', text: 'Retained final greeting'),
+          ]),
+        ),
+      );
+      await retry;
+      await tick();
+      expect(cubit.state.canRecord, false);
+      expect(cubit.state.session!.id, 42);
+      expect(cubit.targetAi!.id, 10);
+      final complete = testTurn(text: 'Retained final greeting');
+      repo.reportPending = null;
+      repo.snapshot = testSession([complete]);
+      repo.send(SpeakingTurnEvent(complete, textFinal: true));
+      repo.send(const SpeakingAudioEvent(10, '/audio'));
+      repo.send(const SpeakingDoneEvent(42, 10));
+      await tick();
+      expect(cubit.state.canRecord, true);
+      expect(cubit.state.session!.turns, hasLength(1));
+      expect(cubit.state.session!.status, SpeakingSessionStatus.ongoing);
+      expect(repo.starts, hasLength(1));
+      expect(repo.uploads, isEmpty);
+      expect(repo.processingRetries, [(42, 10)]);
+      expect(journal.entry!.sessionId, 42);
+      expect(journal.entry!.greetingTurnId, 10);
+    },
+  );
+
+  test(
+    'HTTP retry failure retains failed greeting and never retries itself',
+    () async {
+      await failedGreeting();
+      repo.retryResult = const Result.failure(
+        AppFailure(code: AppErrorCode.server, message: 'Retry not accepted'),
+      );
+      await cubit.retryGreetingProcessing();
+      expect(cubit.state.phase, SpeakingPhase.failure);
+      expect(cubit.targetAi!.status, SpeakingTurnStatus.failed);
+      expect(cubit.targetAi!.transcriptText, 'Retained final greeting');
+      expect(cubit.state.canRecord, false);
+      await cubit.foreground();
+      expect(repo.processingRetries, [(42, 10)]);
+      expect(repo.uploads, isEmpty);
+    },
+  );
+
+  test('accepted retry followed by failed report is not resubmitted', () async {
+    await failedGreeting();
+    await cubit.retryGreetingProcessing();
+    expect(cubit.state.phase, SpeakingPhase.failure);
+    expect(cubit.state.canRecord, false);
+    await cubit.retryMutation(); // Read-only Check status.
+    await tick();
+    expect(repo.processingRetries, [(42, 10)]);
+    expect(cubit.state.session!.turns, hasLength(1));
+    expect(repo.uploads, isEmpty);
+  });
+
+  test(
+    'retry recovery SSE reconnect never re-POSTs processing retry',
+    () async {
+      await failedGreeting();
+      repo.snapshot = testSession([testTurn(status: 'PENDING')]);
+      await cubit.retryGreetingProcessing();
+      await tick();
+      final first = repo.streams.last;
+      await first.close();
+      await tick();
+      await tick();
+      expect(repo.streams.last, isNot(same(first)));
+      expect(repo.processingRetries, [(42, 10)]);
+      repo.send(SpeakingTurnEvent(testTurn(status: 'FAILED')));
+      repo.send(
+        const SpeakingErrorEvent(42, 10, 'PROVIDER_OR_PROCESSING_ERROR'),
+      );
+      expect(cubit.state.phase, SpeakingPhase.failure);
+      expect(cubit.targetAi!.id, 10);
+      expect(cubit.state.canRecord, false);
+      expect(repo.processingRetries, [(42, 10)]);
+    },
+  );
+
+  test(
+    'close during retry does not start another stream or mutation',
+    () async {
+      await failedGreeting();
+      repo.retryPending = Completer();
+      final retry = cubit.retryGreetingProcessing();
+      await tick();
+      final streamCount = repo.streams.length;
+      await cubit.close();
+      repo.retryPending!.complete(const Result.success(null));
+      await retry;
+      expect(repo.streams, hasLength(streamCount));
+      expect(repo.processingRetries, [(42, 10)]);
+    },
+  );
+
+  test('paused retry reconciles on foreground without another POST', () async {
+    await failedGreeting();
+    repo.retryPending = Completer();
+    final retry = cubit.retryGreetingProcessing();
+    await tick();
+    await cubit.suspend();
+    repo.snapshot = testSession([testTurn()]);
+    repo.retryPending!.complete(const Result.success(null));
+    await retry;
+    expect(cubit.state.canRecord, false);
+    await cubit.foreground();
+    expect(cubit.state.canRecord, true);
+    expect(repo.processingRetries, [(42, 10)]);
+  });
+
+  test(
+    'greeting-only retry rejects completed greeting and failed later reply',
+    () async {
+      await greet();
+      await cubit.retryGreetingProcessing();
+      repo.snapshot = testSession([
+        testTurn(),
+        testTurn(id: 102, index: 2, speaker: 'STUDENT'),
+        testTurn(id: 103, index: 3, status: 'FAILED'),
+      ]);
+      await cubit.reconcile();
+      await cubit.retryGreetingProcessing();
+      expect(cubit.canRetryGreeting, false);
+      expect(repo.processingRetries, isEmpty);
+    },
+  );
+}

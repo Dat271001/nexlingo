@@ -7,6 +7,85 @@ import 'package:nexlingo/core/logging/app_logger.dart';
 import 'package:nexlingo/core/network/interceptors/safe_logging_interceptor.dart';
 
 void main() {
+  for (final endpoint in [
+    '/api/v1/speaking-session/42/text-input',
+    '/api/v1/speaking-session/42/audio-input',
+    '/api/v1/speaking-session/42/stream-response',
+    '/api/v1/speaking-session/42/turns/8/audio',
+    '/api/v1/speaking-session/42/turns/8/retry',
+    '/api/v1/speaking-scenarios',
+  ]) {
+    test(
+      'Speaking suppresses request response and error bodies: $endpoint',
+      () async {
+        const secret = 'private-conversation-content';
+        for (final code in [202, 500]) {
+          final logger = _RecordingLogger();
+          final dio = _dio(
+            logger,
+            statusCode: code,
+            responseData: {
+              'data': {'transcriptText': secret, 'aiSystemPrompt': secret},
+            },
+          );
+          try {
+            await dio.post<void>(
+              endpoint,
+              data: {'transcript': secret},
+              options: Options(
+                headers: {
+                  'Authorization': 'Bearer $secret',
+                  'Idempotency-Key': secret,
+                  'X-Request-ID': 'req-safe-123',
+                },
+              ),
+            );
+          } on DioException {
+            expect(code, 500);
+          }
+          expect(logger.messages.join(), isNot(contains(secret)));
+          expect(logger.messages.join(), contains('req-safe-123'));
+          expect(logger.messages.join(), contains('[REDACTED]'));
+          dio.close();
+        }
+      },
+    );
+  }
+
+  test(
+    'Speaking multipart filenames and byte responses are never serialized',
+    () async {
+      const secret = 'private-recording-name';
+      final logger = _RecordingLogger();
+      final dio = _dio(logger, responseData: 'private-response');
+      await dio.post<List<int>>(
+        '/api/v1/speaking-session/42/audio-input',
+        data: FormData.fromMap({
+          'transcript': secret,
+          'file': MultipartFile.fromBytes([91, 82, 83, 84], filename: secret),
+        }),
+        options: Options(responseType: ResponseType.bytes),
+      );
+      expect(logger.messages.join(), isNot(contains(secret)));
+      expect(logger.messages.join(), isNot(contains('private-response')));
+      expect(logger.messages.join(), isNot(contains('91,82')));
+      dio.close();
+    },
+  );
+
+  test('Speaking SSE response remains unread by logging', () async {
+    final logger = _RecordingLogger();
+    final dio = _dio(logger, responseData: 'private-stream-content');
+    final response = await dio.get<ResponseBody>(
+      '/api/v1/speaking-session/42/stream-response',
+      options: Options(responseType: ResponseType.stream),
+    );
+    final bytes = await response.data!.stream.expand((e) => e).toList();
+    expect(utf8.decode(bytes), contains('private-stream-content'));
+    expect(logger.messages.join(), isNot(contains('private-stream-content')));
+    dio.close();
+  });
+
   test(
     'redacts authorization headers and strips request query values',
     () async {

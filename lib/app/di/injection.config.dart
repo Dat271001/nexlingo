@@ -66,6 +66,8 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/permission_r
     as _i204;
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart'
     as _i1067;
+import 'package:nexlingo/features/speaking/domain/repositories/speaking_repository.dart'
+    as _i234;
 import 'package:nexlingo/features/vocabulary/data/api/vocabulary_api.dart'
     as _i802;
 import 'package:nexlingo/features/vocabulary/data/data_sources/vocabulary_remote_data_source.dart'
@@ -166,6 +168,14 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i590.TokenRefreshCoordinator>(),
       ),
       instanceName: 'AuthenticatedBackendDio',
+    );
+    gh.lazySingleton<_i234.SpeakingRepository>(
+      () => networkModule.speakingRepository(
+        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
+        gh<_i920.TokenManager>(),
+        gh<_i590.TokenRefreshCoordinator>(),
+        gh<_i989.AppLogger>(),
+      ),
     );
     gh.lazySingleton<_i753.AuthenticationApi>(
       () => networkModule.authenticatedAuthenticationApi(

@@ -9,6 +9,240 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get speakingTitle => 'AI Speaking Coach';
+
+  @override
+  String get speakingTextInput => 'Type a reply';
+
+  @override
+  String get speakingTextLabel => 'Your reply';
+
+  @override
+  String get speakingTextValidation =>
+      'Enter a reply of 1 to 4,000 characters.';
+
+  @override
+  String get speakingSend => 'Send';
+
+  @override
+  String get speakingHints => 'Hints';
+
+  @override
+  String get speakingRequestHints => 'Get hints';
+
+  @override
+  String get speakingHintsEmpty => 'No hints available.';
+
+  @override
+  String get speakingEnd => 'End conversation';
+
+  @override
+  String get speakingEndConfirm =>
+      'End this conversation? You cannot add replies afterwards. Pending answers will continue processing.';
+
+  @override
+  String get speakingEnding => 'Ending conversation...';
+
+  @override
+  String get speakingReport => 'Conversation report';
+
+  @override
+  String get speakingEvaluating => 'Your report is being prepared.';
+
+  @override
+  String get speakingEvaluationFailed => 'Your report could not be prepared.';
+
+  @override
+  String get speakingRetrySession => 'Retry session processing';
+
+  @override
+  String get speakingNotAssessed => 'Not assessed';
+
+  @override
+  String get speakingTaskScore => 'Task completion';
+
+  @override
+  String get speakingFluencyScore => 'Fluency score';
+
+  @override
+  String get speakingIntonationScore => 'Intonation score';
+
+  @override
+  String get speakingXp => 'XP earned';
+
+  @override
+  String get speakingStrengths => 'Strengths';
+
+  @override
+  String get speakingWeaknesses => 'Areas to improve';
+
+  @override
+  String get speakingFeedback => 'Feedback';
+
+  @override
+  String get speakingCorrections => 'Answer feedback';
+
+  @override
+  String get speakingNoCorrections => 'No corrections returned.';
+
+  @override
+  String get speakingEvaluationPending => 'Feedback is being prepared.';
+
+  @override
+  String get speakingActive => 'Unfinished conversations';
+
+  @override
+  String get speakingActiveEmpty => 'No unfinished conversations.';
+
+  @override
+  String get speakingDone => 'Back to scenarios';
+
+  @override
+  String get speakingChooseAnother => 'Choose another scenario';
+
+  @override
+  String get speakingAbandonConfirm =>
+      'Leave this conversation and choose another? The current conversation will not be ended or deleted.';
+
+  @override
+  String get speakingWpm => 'Words per minute';
+
+  @override
+  String get speakingDuration => 'Duration (seconds)';
+
+  @override
+  String get speakingScenarios => 'Choose a situation';
+
+  @override
+  String get speakingStart => 'Start conversation';
+
+  @override
+  String get speakingResume => 'Continue conversation';
+
+  @override
+  String get speakingStarting => 'Starting conversation...';
+
+  @override
+  String get speakingWaiting => 'AI is responding...';
+
+  @override
+  String get speakingProcessing => 'Recognizing your speech...';
+
+  @override
+  String get speakingUploading => 'Sending your answer...';
+
+  @override
+  String get speakingRecovering => 'Restoring conversation...';
+
+  @override
+  String get speakingAudioPending => 'Preparing voice...';
+
+  @override
+  String get speakingReady => 'Your turn';
+
+  @override
+  String get speakingMic => 'Record your reply';
+
+  @override
+  String get speakingPreparing => 'Preparing microphone...';
+
+  @override
+  String get speakingListening => 'Listening...';
+
+  @override
+  String get speakingStop => 'Stop and send';
+
+  @override
+  String get speakingCancel => 'Cancel recording';
+
+  @override
+  String get speakingReplay => 'Replay response';
+
+  @override
+  String get speakingStopAudio => 'Stop audio';
+
+  @override
+  String get speakingCoach => 'Coach';
+
+  @override
+  String get speakingYou => 'You';
+
+  @override
+  String get speakingRetry => 'Try again';
+
+  @override
+  String get speakingCheckStatus => 'Check status';
+
+  @override
+  String get speakingRetryProcessing => 'Retry processing';
+
+  @override
+  String get speakingRetrying => 'Requesting processing retry...';
+
+  @override
+  String get speakingTurnFailed =>
+      'This conversation turn could not be processed.';
+
+  @override
+  String get speakingLoadMore => 'Load more';
+
+  @override
+  String get speakingEmpty => 'No situations available yet.';
+
+  @override
+  String get speakingError =>
+      'Unable to complete this action. Your conversation is retained.';
+
+  @override
+  String get speakingAudioUnavailable =>
+      'This audio is unavailable. You can still read the response.';
+
+  @override
+  String get speakingPermission =>
+      'Allow microphone access to record your reply.';
+
+  @override
+  String get speakingSettings => 'Open settings';
+
+  @override
+  String get speakingShort => 'Record at least one second before sending.';
+
+  @override
+  String get speakingSilence =>
+      'No speech was detected. Please record in a quiet place.';
+
+  @override
+  String get speakingFormat =>
+      'The recording cannot be used. Please record again.';
+
+  @override
+  String get speakingSize => 'The recording is too large or too long.';
+
+  @override
+  String get speakingConflict =>
+      'This reply could not be matched safely. Restore the conversation before continuing.';
+
+  @override
+  String get speakingQuota =>
+      'Your speaking allowance is currently unavailable.';
+
+  @override
+  String get speakingLeaveTitle => 'Leave this conversation?';
+
+  @override
+  String get speakingLeaveMessage =>
+      'An unfinished recording will be discarded. Sent replies may continue processing.';
+
+  @override
+  String get speakingStay => 'Keep practicing';
+
+  @override
+  String get speakingLeave => 'Leave';
+
+  @override
+  String get speakingNewResponse => 'New response';
+
+  @override
   String get appName => 'Nexlingo';
 
   @override

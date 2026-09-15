@@ -555,6 +555,24 @@ void main() {
     expect(find.text('Change password'), findsNothing);
   });
 
+  testWidgets('Speaking entry preserves the existing Login guard', (
+    tester,
+  ) async {
+    final dependencies = await _createDependencies();
+    addTearDown(() => _closeDependencies(dependencies));
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      _RouterTestApp(dependencies: dependencies, router: router),
+    );
+    dependencies.sessionBloc.add(const SessionRestorationRequested());
+    await tester.pumpAndSettle();
+    router.go(AppRoutes.speaking);
+    await tester.pumpAndSettle();
+    expect(router.routeInformationProvider.value.uri.path, AppRoutes.login);
+    expect(find.byKey(const Key('speakingStart')), findsNothing);
+  });
+
   testWidgets('Settings action opens Change Password route', (tester) async {
     final dependencies = await _createDependencies();
     addTearDown(() => _closeDependencies(dependencies));
