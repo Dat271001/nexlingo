@@ -22,6 +22,11 @@ final class SafeLoggingInterceptor extends Interceptor {
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    if (_isSpeaking(options)) {
+      _logger.debug('-> ${_speakingMetadata(options)}');
+      handler.next(options);
+      return;
+    }
     _logger.debug(
       '-> ${options.method} ${_sanitizeUri(options.uri)} '
       'headers=${_summarizeData(options.headers)} '
@@ -35,6 +40,13 @@ final class SafeLoggingInterceptor extends Interceptor {
     Response<dynamic> response,
     ResponseInterceptorHandler handler,
   ) {
+    if (_isSpeaking(response.requestOptions)) {
+      _logger.debug(
+        '<- ${_speakingMetadata(response.requestOptions)} ${response.statusCode}',
+      );
+      handler.next(response);
+      return;
+    }
     _logger.debug(
       '<- ${response.requestOptions.method} '
       '${_sanitizeUri(response.requestOptions.uri)} '
@@ -46,6 +58,14 @@ final class SafeLoggingInterceptor extends Interceptor {
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
+    if (_isSpeaking(err.requestOptions)) {
+      _logger.warning(
+        '!! ${_speakingMetadata(err.requestOptions)} '
+        '${err.response?.statusCode ?? 'network-error'} error=${err.type.name}',
+      );
+      handler.next(err);
+      return;
+    }
     _logger.warning(
       '!! ${err.requestOptions.method} '
       '${_sanitizeUri(err.requestOptions.uri)} '
@@ -63,6 +83,22 @@ final class SafeLoggingInterceptor extends Interceptor {
       return uri.toString();
     }
     return uri.replace(queryParameters: <String, String>{}).toString();
+  }
+
+  // Speaking bodies can contain learner speech even on an error response.
+  // Do not inspect/serialize them, including multipart, bytes and SSE streams.
+  bool _isSpeaking(RequestOptions options) => RegExp(
+    r'^/api/v1/speaking-(session|scenarios)(/|$)',
+  ).hasMatch(options.uri.path);
+
+  String _speakingMetadata(RequestOptions options) {
+    final id = options.headers['X-Request-ID'];
+    final safeId =
+        id is String && RegExp(r'^[A-Za-z0-9_-]{1,100}$').hasMatch(id)
+        ? id
+        : 'unavailable';
+    return '${options.method} ${_sanitizeUri(options.uri)} '
+        'requestId=$safeId body=[REDACTED]';
   }
 
   String _summarizeData(Object? data) {

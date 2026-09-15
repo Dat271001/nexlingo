@@ -35,6 +35,7 @@ import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciati
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_rule_detail_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_rules_screen.dart';
 import 'package:nexlingo/features/settings/presentation/settings_page.dart';
+import 'package:nexlingo/features/speaking/presentation/speaking_entry.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_home_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/vocabulary_routes.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
@@ -49,6 +50,7 @@ abstract final class AppRoutes {
   static const String register = '/register';
   static const String home = '/home';
   static const String learning = '/learning';
+  static const String speaking = '/learning/speaking';
   static const String vocabulary = '/learning/vocabulary';
   static const String vocabularyTopics = '/learning/vocabulary/topics';
   static const String vocabularyWords = '/learning/vocabulary/words';
@@ -95,6 +97,10 @@ GoRouter createAppRouter(AppDependencies dependencies) {
     errorBuilder: (context, state) => const NotFoundPage(),
     routes: <RouteBase>[
       vocabularyRoutes(dependencies),
+      GoRoute(
+        path: AppRoutes.speaking,
+        builder: (context, state) => SpeakingEntry(dependencies: dependencies),
+      ),
       GoRoute(
         path: AppRoutes.splash,
         builder: (context, state) => const SplashPage(),

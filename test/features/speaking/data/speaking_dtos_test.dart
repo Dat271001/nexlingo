@@ -1,0 +1,96 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/features/speaking/data/dto/speaking_dtos.dart';
+import 'package:nexlingo/features/speaking/domain/entities/speaking_event.dart';
+import 'package:nexlingo/features/speaking/domain/entities/speaking_models.dart';
+import '../speaking_fixtures.dart';
+
+void main() {
+  test('start, report and input use their own identity field', () {
+    expect(
+      SpeakingStartDto.fromJson({'id': 42, 'status': 'ONGOING'}).toDomain().id,
+      42,
+    );
+    expect(
+      SpeakingReportDto.fromJson({
+        'sessionId': 42,
+        'status': 'EVALUATING',
+      }).toDomain().status,
+      SpeakingSessionStatus.evaluating,
+    );
+    expect(
+      SpeakingInputDto.fromJson({
+        'turnId': 102,
+        'status': 'PENDING',
+        'transcript': '',
+      }).toDomain().status,
+      SpeakingTurnStatus.pending,
+    );
+    expect(
+      () => SpeakingReportDto.fromJson({'id': 42}).toDomain(),
+      throwsFormatException,
+    );
+  });
+  test('future enum, null metrics, offset-free time and legacy object', () {
+    final turn = SpeakingTurnDto.fromJson({
+      ...speakingTurnJson(),
+      'status': 'FUTURE',
+      'audioMetrics': 'legacy provider text',
+    }).toDomain();
+    expect(turn.status, SpeakingTurnStatus.unknown);
+    expect(turn.audioMetrics, isNull);
+    expect(turn.unsupportedContent, true);
+    expect(turn.createdAt, '2026-09-13T10:00:01');
+    final report = SpeakingReportDto.fromJson({
+      'sessionId': 42,
+      'evaluation': null,
+    }).toDomain();
+    expect(report.fluencyScore, isNull);
+    expect(report.evaluation, isNull);
+  });
+  test('fractional identities are rejected instead of silently truncated', () {
+    expect(
+      () => SpeakingTurnDto.fromJson({...speakingTurnJson(), 'id': 1.5}),
+      throwsA(anything),
+    );
+  });
+  test(
+    'snapshot upsert replaces shorter text, preserves one bubble and sorts',
+    () {
+      final long = SpeakingTurnDto.fromJson(
+        speakingTurnJson(text: 'A long answer'),
+      ).toDomain();
+      final short = SpeakingTurnDto.fromJson(
+        speakingTurnJson(text: 'A'),
+      ).toDomain();
+      final student = SpeakingTurnDto.fromJson(
+        speakingTurnJson(id: 502, index: 2, speaker: 'STUDENT'),
+      ).toDomain();
+      final turns = upsertSpeakingTurns([long], [short, short, student]);
+      expect(turns.map((t) => t.id), [502, 103]);
+      expect(turns.last.transcriptText, 'A');
+    },
+  );
+  test(
+    'typed evaluation preserves missing metrics and criterion null turn',
+    () {
+      final report = SpeakingReportDto.fromJson({
+        'sessionId': 42,
+        'status': 'COMPLETED',
+        'evaluation': {
+          'criteria': [
+            {'goal_index': 0, 'achieved': false, 'turn_id': null},
+          ],
+          'general_feedback': {'overall_feedback': 'Keep practicing'},
+          'task_completion_score': 0,
+          'fluency': {'scoreStatus': 'RUBRIC_NOT_CALIBRATED'},
+        },
+      }).toDomain();
+      expect(report.evaluation!.criteria!.single.turnId, isNull);
+      expect(report.evaluation!.fluency!.wpm, isNull);
+      expect(
+        report.evaluation!.generalFeedback!.overallFeedback,
+        'Keep practicing',
+      );
+    },
+  );
+}

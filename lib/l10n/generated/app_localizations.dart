@@ -98,6 +98,450 @@ abstract class AppLocalizations {
     Locale('vi'),
   ];
 
+  /// No description provided for @speakingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Speaking Coach'**
+  String get speakingTitle;
+
+  /// No description provided for @speakingTextInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a reply'**
+  String get speakingTextInput;
+
+  /// No description provided for @speakingTextLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reply'**
+  String get speakingTextLabel;
+
+  /// No description provided for @speakingTextValidation.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a reply of 1 to 4,000 characters.'**
+  String get speakingTextValidation;
+
+  /// No description provided for @speakingSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get speakingSend;
+
+  /// No description provided for @speakingHints.
+  ///
+  /// In en, this message translates to:
+  /// **'Hints'**
+  String get speakingHints;
+
+  /// No description provided for @speakingRequestHints.
+  ///
+  /// In en, this message translates to:
+  /// **'Get hints'**
+  String get speakingRequestHints;
+
+  /// No description provided for @speakingHintsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No hints available.'**
+  String get speakingHintsEmpty;
+
+  /// No description provided for @speakingEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End conversation'**
+  String get speakingEnd;
+
+  /// No description provided for @speakingEndConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'End this conversation? You cannot add replies afterwards. Pending answers will continue processing.'**
+  String get speakingEndConfirm;
+
+  /// No description provided for @speakingEnding.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending conversation...'**
+  String get speakingEnding;
+
+  /// No description provided for @speakingReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation report'**
+  String get speakingReport;
+
+  /// No description provided for @speakingEvaluating.
+  ///
+  /// In en, this message translates to:
+  /// **'Your report is being prepared.'**
+  String get speakingEvaluating;
+
+  /// No description provided for @speakingEvaluationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your report could not be prepared.'**
+  String get speakingEvaluationFailed;
+
+  /// No description provided for @speakingRetrySession.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry session processing'**
+  String get speakingRetrySession;
+
+  /// No description provided for @speakingNotAssessed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not assessed'**
+  String get speakingNotAssessed;
+
+  /// No description provided for @speakingTaskScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Task completion'**
+  String get speakingTaskScore;
+
+  /// No description provided for @speakingFluencyScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Fluency score'**
+  String get speakingFluencyScore;
+
+  /// No description provided for @speakingIntonationScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Intonation score'**
+  String get speakingIntonationScore;
+
+  /// No description provided for @speakingXp.
+  ///
+  /// In en, this message translates to:
+  /// **'XP earned'**
+  String get speakingXp;
+
+  /// No description provided for @speakingStrengths.
+  ///
+  /// In en, this message translates to:
+  /// **'Strengths'**
+  String get speakingStrengths;
+
+  /// No description provided for @speakingWeaknesses.
+  ///
+  /// In en, this message translates to:
+  /// **'Areas to improve'**
+  String get speakingWeaknesses;
+
+  /// No description provided for @speakingFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback'**
+  String get speakingFeedback;
+
+  /// No description provided for @speakingCorrections.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer feedback'**
+  String get speakingCorrections;
+
+  /// No description provided for @speakingNoCorrections.
+  ///
+  /// In en, this message translates to:
+  /// **'No corrections returned.'**
+  String get speakingNoCorrections;
+
+  /// No description provided for @speakingEvaluationPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback is being prepared.'**
+  String get speakingEvaluationPending;
+
+  /// No description provided for @speakingActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfinished conversations'**
+  String get speakingActive;
+
+  /// No description provided for @speakingActiveEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No unfinished conversations.'**
+  String get speakingActiveEmpty;
+
+  /// No description provided for @speakingDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to scenarios'**
+  String get speakingDone;
+
+  /// No description provided for @speakingChooseAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another scenario'**
+  String get speakingChooseAnother;
+
+  /// No description provided for @speakingAbandonConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this conversation and choose another? The current conversation will not be ended or deleted.'**
+  String get speakingAbandonConfirm;
+
+  /// No description provided for @speakingWpm.
+  ///
+  /// In en, this message translates to:
+  /// **'Words per minute'**
+  String get speakingWpm;
+
+  /// No description provided for @speakingDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration (seconds)'**
+  String get speakingDuration;
+
+  /// No description provided for @speakingScenarios.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a situation'**
+  String get speakingScenarios;
+
+  /// No description provided for @speakingStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start conversation'**
+  String get speakingStart;
+
+  /// No description provided for @speakingResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue conversation'**
+  String get speakingResume;
+
+  /// No description provided for @speakingStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting conversation...'**
+  String get speakingStarting;
+
+  /// No description provided for @speakingWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'AI is responding...'**
+  String get speakingWaiting;
+
+  /// No description provided for @speakingProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognizing your speech...'**
+  String get speakingProcessing;
+
+  /// No description provided for @speakingUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending your answer...'**
+  String get speakingUploading;
+
+  /// No description provided for @speakingRecovering.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring conversation...'**
+  String get speakingRecovering;
+
+  /// No description provided for @speakingAudioPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing voice...'**
+  String get speakingAudioPending;
+
+  /// No description provided for @speakingReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Your turn'**
+  String get speakingReady;
+
+  /// No description provided for @speakingMic.
+  ///
+  /// In en, this message translates to:
+  /// **'Record your reply'**
+  String get speakingMic;
+
+  /// No description provided for @speakingPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing microphone...'**
+  String get speakingPreparing;
+
+  /// No description provided for @speakingListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening...'**
+  String get speakingListening;
+
+  /// No description provided for @speakingStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop and send'**
+  String get speakingStop;
+
+  /// No description provided for @speakingCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel recording'**
+  String get speakingCancel;
+
+  /// No description provided for @speakingReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay response'**
+  String get speakingReplay;
+
+  /// No description provided for @speakingStopAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop audio'**
+  String get speakingStopAudio;
+
+  /// No description provided for @speakingCoach.
+  ///
+  /// In en, this message translates to:
+  /// **'Coach'**
+  String get speakingCoach;
+
+  /// No description provided for @speakingYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get speakingYou;
+
+  /// No description provided for @speakingRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get speakingRetry;
+
+  /// No description provided for @speakingCheckStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Check status'**
+  String get speakingCheckStatus;
+
+  /// No description provided for @speakingRetryProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry processing'**
+  String get speakingRetryProcessing;
+
+  /// No description provided for @speakingRetrying.
+  ///
+  /// In en, this message translates to:
+  /// **'Requesting processing retry...'**
+  String get speakingRetrying;
+
+  /// No description provided for @speakingTurnFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This conversation turn could not be processed.'**
+  String get speakingTurnFailed;
+
+  /// No description provided for @speakingLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get speakingLoadMore;
+
+  /// No description provided for @speakingEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No situations available yet.'**
+  String get speakingEmpty;
+
+  /// No description provided for @speakingError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to complete this action. Your conversation is retained.'**
+  String get speakingError;
+
+  /// No description provided for @speakingAudioUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This audio is unavailable. You can still read the response.'**
+  String get speakingAudioUnavailable;
+
+  /// No description provided for @speakingPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow microphone access to record your reply.'**
+  String get speakingPermission;
+
+  /// No description provided for @speakingSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get speakingSettings;
+
+  /// No description provided for @speakingShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Record at least one second before sending.'**
+  String get speakingShort;
+
+  /// No description provided for @speakingSilence.
+  ///
+  /// In en, this message translates to:
+  /// **'No speech was detected. Please record in a quiet place.'**
+  String get speakingSilence;
+
+  /// No description provided for @speakingFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording cannot be used. Please record again.'**
+  String get speakingFormat;
+
+  /// No description provided for @speakingSize.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording is too large or too long.'**
+  String get speakingSize;
+
+  /// No description provided for @speakingConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This reply could not be matched safely. Restore the conversation before continuing.'**
+  String get speakingConflict;
+
+  /// No description provided for @speakingQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'Your speaking allowance is currently unavailable.'**
+  String get speakingQuota;
+
+  /// No description provided for @speakingLeaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this conversation?'**
+  String get speakingLeaveTitle;
+
+  /// No description provided for @speakingLeaveMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'An unfinished recording will be discarded. Sent replies may continue processing.'**
+  String get speakingLeaveMessage;
+
+  /// No description provided for @speakingStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep practicing'**
+  String get speakingStay;
+
+  /// No description provided for @speakingLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get speakingLeave;
+
+  /// No description provided for @speakingNewResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'New response'**
+  String get speakingNewResponse;
+
   /// No description provided for @appName.
   ///
   /// In en, this message translates to:

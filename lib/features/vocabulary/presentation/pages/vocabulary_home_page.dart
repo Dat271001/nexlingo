@@ -49,6 +49,11 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
         title: Text(context.l10n.vocabTitle),
         actions: [
           IconButton(
+            tooltip: context.l10n.speakingTitle,
+            onPressed: () => _open(AppRoutes.speaking),
+            icon: const Icon(Icons.record_voice_over_outlined),
+          ),
+          IconButton(
             tooltip: context.l10n.vocabHistory,
             onPressed: () => _open(AppRoutes.vocabularyGameHistory),
             icon: const Icon(Icons.history),

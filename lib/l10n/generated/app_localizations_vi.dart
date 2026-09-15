@@ -9,6 +9,236 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get speakingTitle => 'Luyện nói với AI';
+
+  @override
+  String get speakingTextInput => 'Nhập câu trả lời';
+
+  @override
+  String get speakingTextLabel => 'Câu trả lời của bạn';
+
+  @override
+  String get speakingTextValidation => 'Nhập câu trả lời từ 1 đến 4.000 ký tự.';
+
+  @override
+  String get speakingSend => 'Gửi';
+
+  @override
+  String get speakingHints => 'Gợi ý';
+
+  @override
+  String get speakingRequestHints => 'Lấy gợi ý';
+
+  @override
+  String get speakingHintsEmpty => 'Chưa có gợi ý.';
+
+  @override
+  String get speakingEnd => 'Kết thúc hội thoại';
+
+  @override
+  String get speakingEndConfirm =>
+      'Kết thúc hội thoại này? Bạn sẽ không thể thêm câu trả lời. Các câu đang chờ vẫn tiếp tục được xử lý.';
+
+  @override
+  String get speakingEnding => 'Đang kết thúc hội thoại...';
+
+  @override
+  String get speakingReport => 'Báo cáo hội thoại';
+
+  @override
+  String get speakingEvaluating => 'Báo cáo của bạn đang được chuẩn bị.';
+
+  @override
+  String get speakingEvaluationFailed => 'Chưa thể tạo báo cáo của bạn.';
+
+  @override
+  String get speakingRetrySession => 'Thử xử lý lại hội thoại';
+
+  @override
+  String get speakingNotAssessed => 'Chưa đánh giá';
+
+  @override
+  String get speakingTaskScore => 'Hoàn thành mục tiêu';
+
+  @override
+  String get speakingFluencyScore => 'Điểm lưu loát';
+
+  @override
+  String get speakingIntonationScore => 'Điểm ngữ điệu';
+
+  @override
+  String get speakingXp => 'XP nhận được';
+
+  @override
+  String get speakingStrengths => 'Điểm mạnh';
+
+  @override
+  String get speakingWeaknesses => 'Điểm cần cải thiện';
+
+  @override
+  String get speakingFeedback => 'Nhận xét';
+
+  @override
+  String get speakingCorrections => 'Nhận xét câu trả lời';
+
+  @override
+  String get speakingNoCorrections => 'Không có chỉnh sửa được trả về.';
+
+  @override
+  String get speakingEvaluationPending => 'Đang chuẩn bị nhận xét.';
+
+  @override
+  String get speakingActive => 'Hội thoại chưa hoàn tất';
+
+  @override
+  String get speakingActiveEmpty => 'Không có hội thoại chưa hoàn tất.';
+
+  @override
+  String get speakingDone => 'Về danh sách tình huống';
+
+  @override
+  String get speakingChooseAnother => 'Chọn tình huống khác';
+
+  @override
+  String get speakingAbandonConfirm =>
+      'Rời hội thoại để chọn tình huống khác? Hội thoại hiện tại sẽ không bị kết thúc hay xóa.';
+
+  @override
+  String get speakingWpm => 'Số từ mỗi phút';
+
+  @override
+  String get speakingDuration => 'Thời lượng (giây)';
+
+  @override
+  String get speakingScenarios => 'Chọn tình huống';
+
+  @override
+  String get speakingStart => 'Bắt đầu hội thoại';
+
+  @override
+  String get speakingResume => 'Tiếp tục hội thoại';
+
+  @override
+  String get speakingStarting => 'Đang bắt đầu hội thoại...';
+
+  @override
+  String get speakingWaiting => 'AI đang phản hồi...';
+
+  @override
+  String get speakingProcessing => 'Đang nhận dạng lời nói...';
+
+  @override
+  String get speakingUploading => 'Đang gửi câu trả lời...';
+
+  @override
+  String get speakingRecovering => 'Đang khôi phục hội thoại...';
+
+  @override
+  String get speakingAudioPending => 'Đang chuẩn bị giọng nói...';
+
+  @override
+  String get speakingReady => 'Đến lượt bạn';
+
+  @override
+  String get speakingMic => 'Ghi âm câu trả lời';
+
+  @override
+  String get speakingPreparing => 'Đang chuẩn bị microphone...';
+
+  @override
+  String get speakingListening => 'Đang ghi âm...';
+
+  @override
+  String get speakingStop => 'Dừng và gửi';
+
+  @override
+  String get speakingCancel => 'Hủy ghi âm';
+
+  @override
+  String get speakingReplay => 'Nghe lại phản hồi';
+
+  @override
+  String get speakingStopAudio => 'Dừng phát';
+
+  @override
+  String get speakingCoach => 'Người hướng dẫn';
+
+  @override
+  String get speakingYou => 'Bạn';
+
+  @override
+  String get speakingRetry => 'Thử lại';
+
+  @override
+  String get speakingCheckStatus => 'Kiểm tra trạng thái';
+
+  @override
+  String get speakingRetryProcessing => 'Thử xử lý lại';
+
+  @override
+  String get speakingRetrying => 'Đang yêu cầu xử lý lại...';
+
+  @override
+  String get speakingTurnFailed => 'Không thể xử lý lượt hội thoại này.';
+
+  @override
+  String get speakingLoadMore => 'Xem thêm';
+
+  @override
+  String get speakingEmpty => 'Chưa có tình huống luyện nói.';
+
+  @override
+  String get speakingError =>
+      'Chưa thể hoàn tất thao tác. Hội thoại vẫn được giữ lại.';
+
+  @override
+  String get speakingAudioUnavailable =>
+      'Âm thanh chưa khả dụng. Bạn vẫn có thể đọc phản hồi.';
+
+  @override
+  String get speakingPermission =>
+      'Cho phép truy cập microphone để ghi âm câu trả lời.';
+
+  @override
+  String get speakingSettings => 'Mở cài đặt';
+
+  @override
+  String get speakingShort => 'Hãy ghi âm ít nhất một giây trước khi gửi.';
+
+  @override
+  String get speakingSilence =>
+      'Chưa nhận được giọng nói. Hãy ghi âm ở nơi yên tĩnh.';
+
+  @override
+  String get speakingFormat => 'Bản ghi chưa hợp lệ. Vui lòng ghi âm lại.';
+
+  @override
+  String get speakingSize => 'Bản ghi quá lớn hoặc quá dài.';
+
+  @override
+  String get speakingConflict =>
+      'Chưa thể xác định câu trả lời an toàn. Hãy khôi phục hội thoại trước khi tiếp tục.';
+
+  @override
+  String get speakingQuota => 'Hiện chưa thể sử dụng thêm lượt luyện nói.';
+
+  @override
+  String get speakingLeaveTitle => 'Rời hội thoại?';
+
+  @override
+  String get speakingLeaveMessage =>
+      'Bản ghi chưa gửi sẽ bị hủy. Câu trả lời đã gửi có thể vẫn đang được xử lý.';
+
+  @override
+  String get speakingStay => 'Tiếp tục luyện tập';
+
+  @override
+  String get speakingLeave => 'Rời màn hình';
+
+  @override
+  String get speakingNewResponse => 'Phản hồi mới';
+
+  @override
   String get appName => 'Nexlingo';
 
   @override
