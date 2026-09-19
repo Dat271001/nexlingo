@@ -1,6 +1,6 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:nexlingo/design_system/foundations/app_colors.dart';
-import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:flutter/semantics.dart';
 
 final class AppBottomNavigationItem {
   const AppBottomNavigationItem({
@@ -9,7 +9,6 @@ final class AppBottomNavigationItem {
     this.selectedIcon,
     this.semanticLabel,
   });
-
   final String label;
   final IconData icon;
   final IconData? selectedIcon;
@@ -22,149 +21,142 @@ final class AppBottomNavigationBar extends StatelessWidget {
     required this.selectedIndex,
     required this.onSelected,
     super.key,
-  });
-
+  }) : assert(items.length > 1),
+       assert(selectedIndex >= 0 && selectedIndex < items.length);
   final List<AppBottomNavigationItem> items;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
 
-  /// Chiều cao thực của phần bottom navigation,
-  /// chưa tính system navigation inset.
-  static const double barHeight = 64;
-
-  /// Khoảng page cần chừa nếu bottom bar đang được overlay
-  /// phía trên page content.
-  static double contentClearance(BuildContext context) {
-    return barHeight + MediaQuery.paddingOf(context).bottom + AppSpacing.space3;
-  }
-
   @override
   Widget build(BuildContext context) {
-    assert(
-      items.isNotEmpty,
-      'AppBottomNavigationBar requires at least one item.',
-    );
-
-    assert(
-      selectedIndex >= 0 && selectedIndex < items.length,
-      'selectedIndex must be inside items range.',
-    );
-
     final theme = Theme.of(context);
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
-
-    return Container(
-      color: theme.colorScheme.surface,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          /*
-           * Chỉ có đường phân cách nhẹ phía trên.
-           *
-           * Không boxShadow để tránh cảm giác
-           * "bóng mờ" ở bottom bar.
-           */
-          Container(
-            height: 1,
-            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
-          ),
-
-          SizedBox(
-            height: barHeight,
-            child: Row(
-              children: List<Widget>.generate(items.length, (index) {
-                final item = items[index];
-
-                return Expanded(
-                  child: _BottomNavigationItem(
-                    key: ValueKey<String>('bottomNavigationItem-$index'),
-                    item: item,
-                    selected: index == selectedIndex,
-                    onTap: () {
-                      onSelected(index);
-                    },
-                  ),
-                );
-              }),
-            ),
-          ),
-
-          /*
-           * Android gesture/navigation inset.
-           *
-           * Chỉ là background surface,
-           * hoàn toàn không có effect.
-           */
-          if (bottomInset > 0) SizedBox(height: bottomInset),
-        ],
+    final labelStyle = theme.textTheme.labelSmall!.copyWith(
+      fontWeight: FontWeight.w800,
+      height: 1.15,
+    );
+    return DecoratedBox(
+      key: const Key('appShellBottomBar'),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+        border: Border(
+          top: BorderSide(color: theme.colorScheme.outlineVariant),
+        ),
       ),
-    );
-  }
-}
-
-final class _BottomNavigationItem extends StatelessWidget {
-  const _BottomNavigationItem({
-    required this.item,
-    required this.selected,
-    required this.onTap,
-    super.key,
-  });
-
-  final AppBottomNavigationItem item;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    final Color foregroundColor = selected
-        ? AppColors.primary
-        : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.72);
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: item.semanticLabel ?? item.label,
-
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-
-        onTap: onTap,
-
-        child: SizedBox.expand(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space1),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                /*
-                 * Chỉ đổi icon khi selected.
-                 *
-                 * Không AnimatedContainer,
-                 * không background/pill phía sau.
-                 */
-                Icon(
-                  selected ? item.selectedIcon ?? item.icon : item.icon,
-                  size: 25,
-                  color: foregroundColor,
+      child: SafeArea(
+        top: false,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth / items.length;
+            var labelHeight = 0.0;
+            for (final item in items) {
+              final painter = TextPainter(
+                text: TextSpan(text: item.label, style: labelStyle),
+                textDirection: Directionality.of(context),
+                textScaler: MediaQuery.textScalerOf(context),
+              )..layout(maxWidth: math.max(1, width - 8));
+              labelHeight = math.max(labelHeight, painter.height);
+              painter.dispose();
+            }
+            return SizedBox(
+              height: math.max(72, 44 + labelHeight),
+              child: FocusTraversalGroup(
+                policy: OrderedTraversalPolicy(),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var index = 0; index < items.length; index++)
+                      Expanded(
+                        child: KeyedSubtree(
+                          key: Key('appShellNavItem-$index'),
+                          child: FocusTraversalOrder(
+                            order: NumericFocusOrder(index.toDouble()),
+                            child: Semantics(
+                              sortKey: OrdinalSortKey(index.toDouble()),
+                              button: true,
+                              selected: selectedIndex == index,
+                              label:
+                                  items[index].semanticLabel ??
+                                  items[index].label,
+                              onTap: () => onSelected(index),
+                              excludeSemantics: true,
+                              child: Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  onTap: () => onSelected(index),
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                      vertical: 6,
+                                    ),
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        AnimatedContainer(
+                                          duration:
+                                              MediaQuery.disableAnimationsOf(
+                                                context,
+                                              )
+                                              ? Duration.zero
+                                              : const Duration(
+                                                  milliseconds: 140,
+                                                ),
+                                          width: 48,
+                                          height: 28,
+                                          decoration: BoxDecoration(
+                                            color: selectedIndex == index
+                                                ? theme
+                                                      .colorScheme
+                                                      .primaryContainer
+                                                : Colors.transparent,
+                                            borderRadius: BorderRadius.circular(
+                                              14,
+                                            ),
+                                          ),
+                                          child: Icon(
+                                            selectedIndex == index
+                                                ? items[index].selectedIcon ??
+                                                      items[index].icon
+                                                : items[index].icon,
+                                            size: 24,
+                                            color: selectedIndex == index
+                                                ? theme.colorScheme.primary
+                                                : theme
+                                                      .colorScheme
+                                                      .onSurfaceVariant,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          items[index].label,
+                                          textAlign: TextAlign.center,
+                                          style: labelStyle.copyWith(
+                                            fontWeight: selectedIndex == index
+                                                ? FontWeight.w800
+                                                : FontWeight.w600,
+                                            color: selectedIndex == index
+                                                ? theme.colorScheme.primary
+                                                : theme
+                                                      .colorScheme
+                                                      .onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-
-                const SizedBox(height: 4),
-
-                Text(
-                  item.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: foregroundColor,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         ),
       ),
     );

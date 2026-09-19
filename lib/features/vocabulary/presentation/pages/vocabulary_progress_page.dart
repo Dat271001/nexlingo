@@ -82,8 +82,7 @@ final class _VocabularyProgressPageState extends State<VocabularyProgressPage> {
           ],
         ),
         trailing: const Icon(Icons.chevron_right),
-        onTap: () =>
-            context.push(AppRoutes.vocabularyDetail(item.vocabularyId)),
+        onTap: () => context.go(AppRoutes.vocabularyDetail(item.vocabularyId)),
       ),
     ),
   );

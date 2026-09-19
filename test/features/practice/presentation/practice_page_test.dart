@@ -50,11 +50,11 @@ void main() {
       find.text(l10n.practicePronunciationLearningDescription),
       findsOneWidget,
     );
-    expect(find.text(l10n.practicePronunciationLearningAction), findsOneWidget);
+    expect(find.byKey(const Key('practiceSpeaking')), findsOneWidget);
     expect(find.textContaining('Dialogue'), findsNothing);
     expect(find.textContaining('History'), findsNothing);
 
-    await tester.tap(find.text(l10n.practicePronunciationLearningAction));
+    await tester.tap(find.byKey(const Key('practicePronunciation')));
     await tester.pumpAndSettle();
 
     expect(find.text('Pronunciation destination'), findsOneWidget);

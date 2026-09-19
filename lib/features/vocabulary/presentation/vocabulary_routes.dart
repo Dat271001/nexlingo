@@ -12,10 +12,9 @@ import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_revisi
 import 'package:nexlingo/features/vocabulary/presentation/pages/flashcard_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/mini_game_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_detail_page.dart';
-import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_home_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_list_page.dart';
-import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_progress_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_topics_page.dart';
+import 'package:nexlingo/shared/widgets/focused_learning_surface.dart';
 
 /// Removing the account-keyed subtree closes every route-owned request/session.
 final class VocabularyEntry extends StatelessWidget {
@@ -35,78 +34,74 @@ final class VocabularyEntry extends StatelessWidget {
   );
 }
 
-GoRoute vocabularyRoutes(AppDependencies dependencies) => GoRoute(
-  path: AppRoutes.vocabulary,
-  builder: (context, state) =>
-      VocabularyEntry(builder: (repo) => VocabularyHomePage(repository: repo)),
-  routes: [
-    GoRoute(
-      path: 'topics',
-      builder: (context, state) => VocabularyEntry(
-        builder: (repo) => VocabularyTopicsPage(repository: repo),
-      ),
-      routes: [
-        GoRoute(
-          path: ':id',
-          builder: (context, state) {
-            final id = _id(state.pathParameters['id']);
-            return id == null
-                ? const NotFoundPage()
-                : VocabularyEntry(
-                    builder: (repo) => VocabularyListPage(
-                      repository: repo,
-                      playbackRepository: dependencies.audioPlaybackRepository,
-                      topicId: id,
-                    ),
-                  );
-          },
-        ),
-      ],
+List<RouteBase> vocabularyRoutes(AppDependencies dependencies) => [
+  GoRoute(path: 'vocabulary', redirect: (context, state) => AppRoutes.learning),
+  GoRoute(
+    path: 'vocabulary/topics',
+    builder: (context, state) => VocabularyEntry(
+      builder: (repo) => VocabularyTopicsPage(repository: repo),
     ),
-    GoRoute(
-      path: 'words',
-      builder: (context, state) => VocabularyEntry(
-        builder: (repo) => VocabularyListPage(
-          repository: repo,
-          playbackRepository: dependencies.audioPlaybackRepository,
-        ),
+    routes: [
+      GoRoute(
+        path: ':id',
+        builder: (context, state) {
+          final id = _id(state.pathParameters['id']);
+          return id == null
+              ? const NotFoundPage()
+              : VocabularyEntry(
+                  builder: (repo) => VocabularyListPage(
+                    repository: repo,
+                    playbackRepository: dependencies.audioPlaybackRepository,
+                    topicId: id,
+                  ),
+                );
+        },
       ),
-      routes: [
-        GoRoute(
-          path: ':id',
-          builder: (context, state) {
-            final id = _id(state.pathParameters['id']);
-            return id == null
-                ? const NotFoundPage()
-                : VocabularyEntry(
-                    builder: (repo) => VocabularyDetailPage(
-                      repository: repo,
-                      playbackRepository: dependencies.audioPlaybackRepository,
-                      wordId: id,
-                    ),
-                  );
-          },
-        ),
-      ],
-    ),
-    GoRoute(
-      path: 'progress',
-      builder: (context, state) => VocabularyEntry(
-        builder: (repo) => VocabularyProgressPage(repository: repo),
+    ],
+  ),
+  GoRoute(
+    path: 'vocabulary/words',
+    builder: (context, state) => VocabularyEntry(
+      builder: (repo) => VocabularyListPage(
+        repository: repo,
+        playbackRepository: dependencies.audioPlaybackRepository,
       ),
     ),
-    GoRoute(
-      path: 'game-history',
-      builder: (context, state) => VocabularyEntry(
-        builder: (repo) => VocabularyGameHistoryPage(repository: repo),
+    routes: [
+      GoRoute(
+        path: ':id',
+        builder: (context, state) {
+          final id = _id(state.pathParameters['id']);
+          return id == null
+              ? const NotFoundPage()
+              : VocabularyEntry(
+                  builder: (repo) => VocabularyDetailPage(
+                    repository: repo,
+                    playbackRepository: dependencies.audioPlaybackRepository,
+                    wordId: id,
+                  ),
+                );
+        },
       ),
-    ),
-    GoRoute(
-      path: 'flashcards',
-      builder: (context, state) => _withIds(
-        state,
-        (topic, word) => VocabularyEntry(
-          builder: (repo) => FlashcardPage(
+    ],
+  ),
+  GoRoute(
+    path: 'vocabulary/progress',
+    redirect: (context, state) =>
+        state.uri.replace(path: AppRoutes.progressVocabulary).toString(),
+  ),
+  GoRoute(
+    path: 'vocabulary/game-history',
+    redirect: (context, state) =>
+        state.uri.replace(path: AppRoutes.progressHistory).toString(),
+  ),
+  GoRoute(
+    path: 'vocabulary/flashcards',
+    builder: (context, state) => _withIds(
+      state,
+      (topic, word) => VocabularyEntry(
+        builder: (repo) => FocusedLearningSurface(
+          child: FlashcardPage(
             repository: repo,
             playbackRepository: dependencies.audioPlaybackRepository,
             topicId: topic,
@@ -115,12 +110,14 @@ GoRoute vocabularyRoutes(AppDependencies dependencies) => GoRoute(
         ),
       ),
     ),
-    GoRoute(
-      path: 'review',
-      builder: (context, state) => _withIds(
-        state,
-        (topic, word) => VocabularyEntry(
-          builder: (repo) => FlashcardPage(
+  ),
+  GoRoute(
+    path: 'vocabulary/review',
+    builder: (context, state) => _withIds(
+      state,
+      (topic, word) => VocabularyEntry(
+        builder: (repo) => FocusedLearningSurface(
+          child: FlashcardPage(
             repository: repo,
             playbackRepository: dependencies.audioPlaybackRepository,
             topicId: topic,
@@ -129,24 +126,26 @@ GoRoute vocabularyRoutes(AppDependencies dependencies) => GoRoute(
         ),
       ),
     ),
-    GoRoute(
-      path: 'games',
-      builder: (context, state) =>
-          _withIds(state, (topic, word) => VocabularyGamesPage(topicId: topic)),
-      routes: [
-        GoRoute(
-          path: ':type',
-          builder: (context, state) {
-            final type = MiniGameType.values
-                .where(
-                  (type) => type.backendValue == state.pathParameters['type'],
-                )
-                .firstOrNull;
-            if (type == null) return const NotFoundPage();
-            return _withIds(
-              state,
-              (topic, word) => VocabularyEntry(
-                builder: (repo) => MiniGamePage(
+  ),
+  GoRoute(
+    path: 'vocabulary/games',
+    builder: (context, state) =>
+        _withIds(state, (topic, word) => VocabularyGamesPage(topicId: topic)),
+    routes: [
+      GoRoute(
+        path: ':type',
+        builder: (context, state) {
+          final type = MiniGameType.values
+              .where(
+                (type) => type.backendValue == state.pathParameters['type'],
+              )
+              .firstOrNull;
+          if (type == null) return const NotFoundPage();
+          return _withIds(
+            state,
+            (topic, word) => VocabularyEntry(
+              builder: (repo) => FocusedLearningSurface(
+                child: MiniGamePage(
                   repository: repo,
                   playbackRepository: dependencies.audioPlaybackRepository,
                   gameType: type,
@@ -154,13 +153,13 @@ GoRoute vocabularyRoutes(AppDependencies dependencies) => GoRoute(
                   wordId: word,
                 ),
               ),
-            );
-          },
-        ),
-      ],
-    ),
-  ],
-);
+            ),
+          );
+        },
+      ),
+    ],
+  ),
+];
 
 int? _id(String? raw) {
   final value = int.tryParse(raw ?? '');

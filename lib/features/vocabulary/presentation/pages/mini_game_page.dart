@@ -44,7 +44,7 @@ final class VocabularyGamesPage extends StatelessWidget {
               ),
             ),
           TextButton.icon(
-            onPressed: () => context.push(AppRoutes.vocabularyGameHistory),
+            onPressed: () => context.go(AppRoutes.vocabularyGameHistory),
             icon: const Icon(Icons.history),
             label: Text(context.l10n.vocabHistory),
           ),

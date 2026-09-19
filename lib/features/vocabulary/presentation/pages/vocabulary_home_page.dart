@@ -24,6 +24,11 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
   late final cubit = VocabularyHomeCubit(repository: widget.repository)..load();
   int revision = VocabularyRevision.shared.state;
   Future<void> _open(String path) async {
+    if (path == AppRoutes.vocabularyProgress ||
+        path == AppRoutes.vocabularyGameHistory) {
+      context.go(path);
+      return;
+    }
     await context.push<void>(path);
     if (mounted) _onReturn();
   }
@@ -48,11 +53,6 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
       appBar: AppBar(
         title: Text(context.l10n.vocabTitle),
         actions: [
-          IconButton(
-            tooltip: context.l10n.speakingTitle,
-            onPressed: () => _open(AppRoutes.speaking),
-            icon: const Icon(Icons.record_voice_over_outlined),
-          ),
           IconButton(
             tooltip: context.l10n.vocabHistory,
             onPressed: () => _open(AppRoutes.vocabularyGameHistory),

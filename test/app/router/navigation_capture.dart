@@ -1,0 +1,109 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const _enabled = bool.fromEnvironment('NAVIGATION_CAPTURE');
+
+Future<void> loadNavigationCaptureFonts() async {
+  if (!_enabled) return;
+  final config =
+      jsonDecode(File('.dart_tool/package_config.json').readAsStringSync())
+          as Map<String, dynamic>;
+  final packages = config['packages'] as List<dynamic>;
+  final root = Uri.file(File('.dart_tool/package_config.json').absolute.path)
+      .resolve(
+        (packages.cast<Map<String, dynamic>>().firstWhere(
+              (p) => p['name'] == 'flutter',
+            ))['rootUri']
+            as String,
+      );
+  final fonts = root
+      .replace(path: '${root.path}/')
+      .resolve('../../bin/cache/artifacts/material_fonts/');
+  final roboto = FontLoader('Roboto');
+  for (final name in [
+    'roboto-regular.ttf',
+    'roboto-medium.ttf',
+    'roboto-bold.ttf',
+  ]) {
+    roboto.addFont(
+      Future.value(
+        ByteData.sublistView(
+          File.fromUri(fonts.resolve(name)).readAsBytesSync(),
+        ),
+      ),
+    );
+  }
+  await roboto.load();
+  await (FontLoader('MaterialIcons')..addFont(
+        Future.value(
+          ByteData.sublistView(
+            File.fromUri(
+              fonts.resolve('materialicons-regular.otf'),
+            ).readAsBytesSync(),
+          ),
+        ),
+      ))
+      .load();
+}
+
+ThemeData navigationCaptureTheme(ThemeData theme) {
+  if (!_enabled) return theme;
+  final text = theme.textTheme.apply(fontFamily: 'Roboto');
+  return theme.copyWith(
+    textTheme: text,
+    primaryTextTheme: text,
+    appBarTheme: theme.appBarTheme.copyWith(
+      titleTextStyle: theme.appBarTheme.titleTextStyle?.copyWith(
+        fontFamily: 'Roboto',
+      ),
+      toolbarTextStyle: theme.appBarTheme.toolbarTextStyle?.copyWith(
+        fontFamily: 'Roboto',
+      ),
+    ),
+    navigationRailTheme: theme.navigationRailTheme.copyWith(
+      selectedLabelTextStyle: theme.navigationRailTheme.selectedLabelTextStyle
+          ?.copyWith(fontFamily: 'Roboto'),
+      unselectedLabelTextStyle: theme
+          .navigationRailTheme
+          .unselectedLabelTextStyle
+          ?.copyWith(fontFamily: 'Roboto'),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: theme.filledButtonTheme.style?.copyWith(
+        textStyle: WidgetStatePropertyAll(text.labelLarge),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: theme.textButtonTheme.style?.copyWith(
+        textStyle: WidgetStatePropertyAll(text.labelLarge),
+      ),
+    ),
+  );
+}
+
+Future<void> captureNavigation(
+  WidgetTester tester,
+  GlobalKey key,
+  String name,
+) async {
+  if (!_enabled) return;
+  await tester.runAsync(() async {
+    final image =
+        await (key.currentContext!.findRenderObject()! as RenderRepaintBoundary)
+            .toImage();
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    final directory = Directory(
+      'artifacts/ui-review/bottom-navigation-2026-09-19/rendered',
+    )..createSync(recursive: true);
+    File(
+      '${directory.path}/$name.png',
+    ).writeAsBytesSync(data!.buffer.asUint8List());
+    image.dispose();
+  });
+}

@@ -11,6 +11,7 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playba
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/permission_repository.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
+import 'package:nexlingo/shared/widgets/focused_learning_surface.dart';
 import '../../domain/entities/speaking_feedback.dart';
 import '../../domain/entities/speaking_models.dart';
 import '../../domain/repositories/speaking_journal.dart';
@@ -19,8 +20,24 @@ import '../bloc/speaking_audio_cubit.dart';
 import '../bloc/speaking_home_cubit.dart';
 import '../bloc/speaking_recorder_cubit.dart';
 import '../bloc/speaking_session_cubit.dart';
+import '../widgets/speaking_mascot.dart';
 import 'speaking_report_view.dart';
 import 'speaking_text_sheet.dart';
+
+final class _SpeakingNavigationFocus extends StatelessWidget {
+  const _SpeakingNavigationFocus({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) =>
+      BlocSelector<SpeakingSessionCubit, SpeakingSessionState, bool>(
+        selector: (state) =>
+            state.session != null ||
+            state.hasRecovery ||
+            state.phase == SpeakingPhase.starting,
+        builder: (context, focused) =>
+            FocusedLearningSurface(active: focused, child: child),
+      );
+}
 
 final class SpeakingPage extends StatefulWidget {
   const SpeakingPage({
@@ -340,83 +357,102 @@ final class _SpeakingPageState extends State<SpeakingPage>
           },
         ),
       ],
-      child: PopScope(
-        canPop: _leaving,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) unawaited(_leave());
-        },
-        child: Scaffold(
-          appBar: AppBar(
-            leading: BackButton(onPressed: _leave),
-            title: Text(context.l10n.speakingTitle),
-            actions: [
-              BlocBuilder<SpeakingSessionCubit, SpeakingSessionState>(
-                builder: (context, state) {
-                  final record = context
-                      .watch<SpeakingRecorderCubit>()
-                      .state
-                      .phase;
-                  return IconButton(
-                    tooltip: context.l10n.speakingEnd,
-                    onPressed:
-                        _session.canEnd &&
-                            record != SpeakingRecordPhase.recording &&
-                            record != SpeakingRecordPhase.preparing
-                        ? _end
-                        : null,
-                    icon: const Icon(Icons.stop_circle_outlined),
-                  );
-                },
+      child: _SpeakingNavigationFocus(
+        child: PopScope(
+          canPop: _leaving,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) unawaited(_leave());
+          },
+          child: Scaffold(
+            appBar: AppBar(
+              leading: BackButton(onPressed: _leave),
+              title: Row(
+                children: [
+                  const SpeakingMascot(),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(context.l10n.speakingTitle, maxLines: 2),
+                  ),
+                ],
               ),
-            ],
-          ),
-          body: SafeArea(
-            top: false,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
-                child: BlocBuilder<SpeakingSessionCubit, SpeakingSessionState>(
-                  buildWhen: (a, b) =>
-                      a.phase != b.phase ||
-                      a.hasRecovery != b.hasRecovery ||
-                      a.failure != b.failure ||
-                      a.pendingInput != b.pendingInput ||
-                      a.hintsLoading != b.hintsLoading ||
-                      a.activeLoading != b.activeLoading ||
-                      a.activeFailure != b.activeFailure ||
-                      a.activeSessions != b.activeSessions ||
-                      (b.phase == SpeakingPhase.report &&
-                          a.session != b.session) ||
-                      a.session?.status != b.session?.status ||
-                      !listEquals(
-                        a.session?.turns.map((e) => e.id).toList(),
-                        b.session?.turns.map((e) => e.id).toList(),
-                      ),
-                  builder: (context, state) => state.session == null
-                      ? _selection(context, state)
-                      : state.phase == SpeakingPhase.report
-                      ? SpeakingReportView(
-                          session: state.session!,
-                          onRefresh: _session.reconcile,
-                          onRetry: _session.canRetrySession
-                              ? () => _session.retryProcessing()
-                              : null,
-                          onDone: () => _finishSelection(),
-                        )
-                      : LayoutBuilder(
-                          builder: (context, constraints) => Column(
-                            children: [
-                              Expanded(child: _conversation(context, state)),
-                              if (_newResponse)
-                                TextButton.icon(
-                                  onPressed: _scrollLatest,
-                                  icon: const Icon(Icons.arrow_downward),
-                                  label: Text(context.l10n.speakingNewResponse),
+              actions: [
+                BlocBuilder<SpeakingSessionCubit, SpeakingSessionState>(
+                  builder: (context, state) {
+                    final record = context
+                        .watch<SpeakingRecorderCubit>()
+                        .state
+                        .phase;
+                    return IconButton(
+                      tooltip: context.l10n.speakingEnd,
+                      onPressed:
+                          _session.canEnd &&
+                              record != SpeakingRecordPhase.recording &&
+                              record != SpeakingRecordPhase.preparing
+                          ? _end
+                          : null,
+                      icon: const Icon(Icons.stop_circle_outlined),
+                    );
+                  },
+                ),
+              ],
+            ),
+            body: SafeArea(
+              top: false,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child:
+                      BlocBuilder<SpeakingSessionCubit, SpeakingSessionState>(
+                        buildWhen: (a, b) =>
+                            a.phase != b.phase ||
+                            a.hasRecovery != b.hasRecovery ||
+                            a.failure != b.failure ||
+                            a.pendingInput != b.pendingInput ||
+                            a.hintsLoading != b.hintsLoading ||
+                            a.activeLoading != b.activeLoading ||
+                            a.activeFailure != b.activeFailure ||
+                            a.activeSessions != b.activeSessions ||
+                            (b.phase == SpeakingPhase.report &&
+                                a.session != b.session) ||
+                            a.session?.status != b.session?.status ||
+                            !listEquals(
+                              a.session?.turns.map((e) => e.id).toList(),
+                              b.session?.turns.map((e) => e.id).toList(),
+                            ),
+                        builder: (context, state) => state.session == null
+                            ? _selection(context, state)
+                            : state.phase == SpeakingPhase.report
+                            ? SpeakingReportView(
+                                session: state.session!,
+                                onRefresh: _session.reconcile,
+                                onRetry: _session.canRetrySession
+                                    ? () => _session.retryProcessing()
+                                    : null,
+                                onDone: () => _finishSelection(),
+                              )
+                            : LayoutBuilder(
+                                builder: (context, constraints) => Column(
+                                  children: [
+                                    Expanded(
+                                      child: _conversation(context, state),
+                                    ),
+                                    if (_newResponse)
+                                      TextButton.icon(
+                                        onPressed: _scrollLatest,
+                                        icon: const Icon(Icons.arrow_downward),
+                                        label: Text(
+                                          context.l10n.speakingNewResponse,
+                                        ),
+                                      ),
+                                    _composer(
+                                      context,
+                                      state,
+                                      constraints.maxHeight,
+                                    ),
+                                  ],
                                 ),
-                              _composer(context, state, constraints.maxHeight),
-                            ],
-                          ),
-                        ),
+                              ),
+                      ),
                 ),
               ),
             ),

@@ -1,221 +1,832 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/account_setup/account_setup_cache.dart';
 import 'package:nexlingo/app/account_setup/account_setup_resolver.dart';
+import 'package:nexlingo/app/di/injection.dart';
+import 'package:nexlingo/app/router/app_router.dart';
+import 'package:nexlingo/app/router/app_shell.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
-import 'package:nexlingo/core/localization/locale_cubit.dart';
-import 'package:nexlingo/core/localization/locale_storage.dart';
-import 'package:nexlingo/core/theme/theme_cubit.dart';
-import 'package:nexlingo/core/theme/theme_mode_storage.dart';
-import 'package:nexlingo/features/authentication/data/repositories/authentication_repository_impl.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
+import 'package:nexlingo/core/error/app_failure.dart';
+import 'package:nexlingo/core/error/result.dart';
+import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
+import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
+import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
+import 'package:nexlingo/features/vocabulary/presentation/vocabulary_routes.dart';
+import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
+import 'package:nexlingo/shared/mascot/nexlingo_mascot.dart';
+import 'package:nexlingo/shared/mascot/src/mascot_controller.dart';
+import 'package:rive/rive.dart' as rive;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../helpers/fakes/fake_app_preferences.dart';
+import '../../../helpers/fakes/fake_authentication_repository.dart';
 import '../../../helpers/fakes/fake_onboarding_repository.dart';
-import '../../../helpers/fakes/fake_token_storage.dart';
-import '../../../helpers/widget_test_app.dart';
+import '../../vocabulary/helpers/vocabulary_fakes.dart';
+
+class _Repository extends VocabularyFakeRepository {
+  VocabularyStats stats = const VocabularyStats(totalXp: 770, currentStreak: 7);
+  VocabularySummary summary = const VocabularySummary(
+    total: 40,
+    masteredCount: 12,
+    dueTodayCount: 5,
+  );
+  bool failStats = false, failSummary = false;
+  int statsCalls = 0, summaryCalls = 0;
+  Completer<Result<VocabularyStats>>? pendingStats;
+  Completer<Result<VocabularySummary>>? pendingSummary;
+
+  @override
+  Future<Result<VocabularyStats>> getStats() async {
+    statsCalls++;
+    if (pendingStats != null) return pendingStats!.future;
+    return failStats
+        ? const Result.failure(
+            AppFailure(
+              code: AppErrorCode.networkUnavailable,
+              message: 'fixture',
+            ),
+          )
+        : Result.success(stats);
+  }
+
+  @override
+  Future<Result<VocabularySummary>> getSummary() async {
+    summaryCalls++;
+    if (pendingSummary != null) return pendingSummary!.future;
+    return failSummary
+        ? const Result.failure(
+            AppFailure(
+              code: AppErrorCode.networkUnavailable,
+              message: 'fixture',
+            ),
+          )
+        : Result.success(summary);
+  }
+}
 
 void main() {
-  group('HomePage', () {
-    testWidgets('renders truthful practice-first English copy', (tester) async {
-      await _pumpHome(
-        tester,
-        locale: const Locale('en'),
-        user: const AuthenticatedUser(
-          id: 'u1',
-          fullName: 'Mina Tran',
-          email: 'mina@nexlingo.test',
-        ),
+  for (final (width, height) in [
+    (320.0, 568.0),
+    (360.0, 780.0),
+    (390.0, 844.0),
+    (430.0, 932.0),
+    (1024.0, 768.0),
+  ]) {
+    for (final scale in [1.0, 1.3, 1.6]) {
+      testWidgets(
+        'real Home Rive $width/$scale remains separate from text and CTA',
+        (tester) async {
+          final boundary = GlobalKey();
+          final repo = _Repository();
+          await _pump(
+            tester,
+            repo: repo,
+            size: Size(width, height),
+            scale: scale,
+            boundary: boundary,
+            settle: false,
+            reducedMotion: false,
+            dark: width == 430 && scale == 1.3,
+          );
+          for (
+            var i = 0;
+            i < 100 && find.byType(rive.RiveArtboardWidget).evaluate().isEmpty;
+            i++
+          ) {
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 20)),
+            );
+            await tester.pump();
+          }
+          expect(find.byType(rive.RiveArtboardWidget), findsOneWidget);
+          final c =
+              tester
+                      .widget<rive.RiveArtboardWidget>(
+                        find.byType(rive.RiveArtboardWidget),
+                      )
+                      .painter
+                  as MascotController;
+          for (var i = 0; i < 24; i++) {
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+          c.active = false;
+          await tester.pump();
+          final art = tester.getRect(find.byKey(const Key('homeHeroArt')));
+          for (final key in [
+            'homeHeroTitle',
+            'homeHeroSubtitle',
+            'homeContinueAction',
+          ]) {
+            expect(
+              art.overlaps(tester.getRect(find.byKey(ValueKey(key)))),
+              isFalse,
+            );
+          }
+          expect(find.byType(NexLingoMascot), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await _capture(tester, boundary, 'rive-${width.toInt()}-$scale');
+          if (width == 360 && scale == 1) {
+            await tester.tap(find.byKey(const Key('appShellNavItem-2')));
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 180));
+            expect(c.active, isFalse);
+            await tester.tap(find.byKey(const Key('appShellNavItem-0')));
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 180));
+            expect(
+              tester
+                  .widget<rive.RiveArtboardWidget>(
+                    find.byType(rive.RiveArtboardWidget),
+                  )
+                  .painter,
+              same(c),
+            );
+            expect(find.byType(rive.RiveArtboardWidget), findsOneWidget);
+          }
+          // The shared instance survives unrelated statistics and Home rebuilds.
+          repo.stats = const VocabularyStats(totalXp: 771, currentStreak: 7);
+          await tester
+              .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+              .onRefresh();
+          await tester.pump();
+          expect(
+            tester
+                .widget<rive.RiveArtboardWidget>(
+                  find.byType(rive.RiveArtboardWidget),
+                )
+                .painter,
+            same(c),
+          );
+          c.active = false;
+          await tester.ensureVisible(
+            find.byKey(const Key('homeContinueAction')),
+          );
+          await tester.tap(find.byKey(const Key('homeContinueAction')));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(find.text(AppRoutes.vocabularyReview), findsOneWidget);
+          expect(c.active, isFalse);
+          await tester.pumpWidget(const SizedBox());
+        },
       );
-
-      expect(find.text('Hi, Mina Tran'), findsOneWidget);
-      expect(find.text('What can you practice now?'), findsOneWidget);
-      expect(find.text('Pronunciation Learning'), findsOneWidget);
-      expect(
-        find.text(
-          'Explore IPA sounds, rules, minimal pairs, mastery, and bookmarks.',
-        ),
-        findsOneWidget,
+    }
+  }
+  setUpAll(() async {
+    if (!const bool.fromEnvironment('HOME_CAPTURE')) return;
+    final config =
+        jsonDecode(File('.dart_tool/package_config.json').readAsStringSync())
+            as Map<String, dynamic>;
+    final packages = (config['packages'] as List).cast<Map<String, dynamic>>();
+    final root = Uri.parse(
+      packages.firstWhere((p) => p['name'] == 'flutter')['rootUri'] as String,
+    );
+    final fonts = root
+        .replace(path: '${root.path}/')
+        .resolve('../../bin/cache/artifacts/material_fonts/');
+    final roboto = FontLoader('Roboto');
+    for (final name in [
+      'roboto-regular.ttf',
+      'roboto-medium.ttf',
+      'roboto-bold.ttf',
+    ]) {
+      roboto.addFont(
+        File.fromUri(
+          fonts.resolve(name),
+        ).readAsBytes().then(ByteData.sublistView),
       );
-      expect(find.text('Open Pronunciation Learning'), findsOneWidget);
-      expect(find.textContaining('Dialogue'), findsNothing);
-      expect(find.textContaining('History'), findsNothing);
-    });
+    }
+    await roboto.load();
+    await (FontLoader('MaterialIcons')..addFont(
+          File.fromUri(
+            fonts.resolve('materialicons-regular.otf'),
+          ).readAsBytes().then(ByteData.sublistView),
+        ))
+        .load();
+  });
 
-    testWidgets('uses fullName before email before generic greeting', (
-      tester,
-    ) async {
-      await _pumpHome(
-        tester,
-        locale: const Locale('en'),
-        user: const AuthenticatedUser(
-          id: 'u1',
-          fullName: 'Mina Tran',
-          email: 'mina@nexlingo.test',
-        ),
-      );
-      expect(find.text('Hi, Mina Tran'), findsOneWidget);
+  testWidgets('normal Home uses real optional values and supplied background', (
+    tester,
+  ) async {
+    final repo = _Repository();
+    await _pump(tester, repo: repo);
+    expect(find.text('Hi, Mina Tran'), findsOneWidget);
+    expect(find.text('770'), findsOneWidget);
+    expect(find.text('7'), findsOneWidget);
+    expect(find.text('12'), findsOneWidget);
+    expect(repo.statsCalls, 1);
+    expect(repo.summaryCalls, 1);
+    expect(repo.searches, isEmpty);
+    expect(repo.games, isEmpty);
+    final image = tester.widget<Image>(find.byKey(const Key('homeBackground')));
+    expect(image.fit, BoxFit.cover);
+    expect(image.image, isA<ResizeImage>());
+    final character = tester.widget<NexLingoMascot>(
+      find.byKey(const Key('homeHeroArt')),
+    );
+    expect(character.state, NexLingoMascotState.greeting);
+    expect(find.byType(NexLingoMascot), findsOneWidget);
+    expect(find.byKey(const Key('homeRecommendationArt')), findsOneWidget);
+    final tint = tester.widget<ColoredBox>(
+      find.byKey(const Key('homeHeroTint')),
+    );
+    final brightestBackground = Color.alphaBlend(tint.color, Colors.white);
+    expect(
+      1.05 / (brightestBackground.computeLuminance() + .05),
+      greaterThanOrEqualTo(4.5),
+      reason: 'Small white hero text must contrast even over a white pixel.',
+    );
+    expect(find.textContaining('Premium'), findsNothing);
+    expect(find.byType(Badge), findsNothing);
+    final notification = tester.widget<IconButton>(
+      find.byKey(const Key('homeNotificationsUnavailable')),
+    );
+    expect(notification.onPressed, isNull);
+    expect(notification.tooltip, 'Notifications are not available yet');
+    final progress = tester.widget<LinearProgressIndicator>(
+      find.byKey(const Key('homeMasteryProgress')),
+    );
+    expect(progress.value, 12 / 40);
+    expect(progress.semanticsLabel, 'Overall vocabulary progress');
+  });
 
-      await _pumpHome(
-        tester,
-        locale: const Locale('en'),
-        user: const AuthenticatedUser(
-          id: 'u2',
-          fullName: '   ',
-          email: 'learner@nexlingo.test',
-        ),
-      );
-      expect(find.text('Hi, learner@nexlingo.test'), findsOneWidget);
-
-      await _pumpHome(
-        tester,
-        locale: const Locale('en'),
-        user: const AuthenticatedUser(id: 'u3', fullName: '', email: ''),
-      );
-      expect(find.text('Hi there'), findsOneWidget);
-    });
-
-    testWidgets('removes Vietnamese legacy unsupported Home claims', (
-      tester,
-    ) async {
-      await _pumpHome(tester, locale: const Locale('vi'));
-
-      for (final legacyText in <String>[
-        'Từ vựng',
-        'Ôn nhanh 10 từ hôm nay',
-        'Mục tiêu hôm nay',
-        '4/6',
-        'Hoàn thành thêm 2 lượt hội thoại để giữ streak 7 ngày.',
-        '2 phút/lượt',
-        'AI Pronunciation Coach',
-      ]) {
-        expect(find.text(legacyText), findsNothing);
-      }
-      expect(find.byIcon(Icons.school_rounded), findsNothing);
-      expect(find.text('Learning'), findsNothing);
-    });
-
-    testWidgets('does not emit Flutter errors on narrow phone', (tester) async {
-      final errors = <FlutterErrorDetails>[];
-      final previousOnError = FlutterError.onError;
-      FlutterError.onError = errors.add;
-      addTearDown(() => FlutterError.onError = previousOnError);
-
-      await _pumpHome(tester, size: const Size(320, 568));
-
-      expect(
-        find.byKey(const Key('homeSentencePronunciationCta')),
-        findsOneWidget,
-      );
-      expect(find.byKey(const Key('homeContentContainer')), findsOneWidget);
-      expect(errors, isEmpty);
-    });
-
-    testWidgets('remains usable with large text scale', (tester) async {
-      final errors = <FlutterErrorDetails>[];
-      final previousOnError = FlutterError.onError;
-      FlutterError.onError = errors.add;
-      addTearDown(() => FlutterError.onError = previousOnError);
-
-      await _pumpHome(
-        tester,
-        size: const Size(390, 844),
-        textScaler: const TextScaler.linear(1.6),
-      );
-
-      expect(
-        find.byKey(const Key('homeSentencePronunciationCta')),
-        findsOneWidget,
-      );
-      expect(find.byKey(const Key('homeContentContainer')), findsOneWidget);
-      expect(errors, isEmpty);
-    });
-
-    testWidgets('uses centered constrained single column on tablet width', (
-      tester,
-    ) async {
-      await _pumpHome(tester, size: const Size(1024, 768));
-
-      final contentFinder = find.byKey(const Key('homeContentContainer'));
-      expect(contentFinder, findsOneWidget);
-      final contentSize = tester.getSize(contentFinder);
-      final left = tester.getTopLeft(contentFinder).dx;
-      final right = 1024 - tester.getTopRight(contentFinder).dx;
-
-      expect(contentSize.width, lessThanOrEqualTo(560));
-      expect((left - right).abs(), lessThanOrEqualTo(1));
-    });
-
-    testWidgets('exposes clear semantics for Home actions', (tester) async {
-      final semantics = tester.ensureSemantics();
-      try {
-        await _pumpHome(tester);
-        final l10n = AppLocalizations.of(tester.element(find.byType(HomePage)));
-
-        expect(
-          find.bySemanticsLabel(l10n.homeSentencePronunciationSemantics),
-          findsOneWidget,
-        );
-      } finally {
-        semantics.dispose();
-      }
-    });
-
+  for (final count in [0, 1, 2, 3]) {
     testWidgets(
-      'keeps Home action order from header to Pronunciation Learning',
+      'renders exactly $count available stats without invented fields',
       (tester) async {
-        await _pumpHome(tester);
-
-        expect(find.byKey(const Key('homeContentContainer')), findsOneWidget);
-        final orderedKeys = <Key>[
-          const Key('homeGreetingText'),
-          const Key('homeSentencePronunciationCta'),
-        ];
-
-        for (var index = 1; index < orderedKeys.length; index++) {
-          final previousY = tester
-              .getTopLeft(find.byKey(orderedKeys[index - 1]))
-              .dy;
-          final currentY = tester.getTopLeft(find.byKey(orderedKeys[index])).dy;
-          expect(currentY, greaterThan(previousY));
-        }
+        final repo = _Repository()
+          ..stats = VocabularyStats(
+            totalXp: count >= 1 ? 0 : null,
+            currentStreak: count >= 2 ? 3 : null,
+          )
+          ..summary = VocabularySummary(masteredCount: count >= 3 ? 1 : null);
+        await _pump(tester, repo: repo);
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w.key is ValueKey<String> &&
+                (w.key! as ValueKey<String>).value.startsWith('homeMetric-'),
+          ),
+          findsNWidgets(count),
+        );
+        expect(find.byKey(const Key('homeMasteryProgress')), findsNothing);
+        expect(find.text('A2'), findsNothing);
+        expect(find.textContaining('lesson'), findsNothing);
       },
     );
+  }
+
+  testWidgets('empty and inconsistent summary never create progress percent', (
+    tester,
+  ) async {
+    for (final summary in [
+      const VocabularySummary(total: 0, masteredCount: 0, dueTodayCount: 0),
+      const VocabularySummary(total: 2, masteredCount: 3),
+    ]) {
+      await _pump(tester, repo: _Repository()..summary = summary);
+      expect(find.byKey(const Key('homeMasteryProgress')), findsNothing);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('long names and large returned numbers fit narrow Home', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      size: const Size(320, 568),
+      scale: 1.6,
+      user: const AuthenticatedUser(
+        id: 'long-name',
+        fullName: 'Alexanderthelongestname Nguyen Minh Anh',
+        email: 'long@example.test',
+      ),
+      repo: _Repository()
+        ..stats = const VocabularyStats(totalXp: 9999999, currentStreak: 1234),
+    );
+    await tester.ensureVisible(find.text('9,999,999'));
+    await tester.pumpAndSettle();
+    expect(find.text('9,999,999').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('name falls back to email then generic without remote avatar', (
+    tester,
+  ) async {
+    for (final (name, email, expected) in [
+      ('', 'learner@example.test', 'Hi, learner@example.test'),
+      ('', '', 'Hi there'),
+    ]) {
+      await _pump(
+        tester,
+        user: AuthenticatedUser(id: 'u', fullName: name, email: email),
+      );
+      expect(find.text(expected), findsOneWidget);
+      expect(
+        tester.widget<CircleAvatar>(find.byType(CircleAvatar)).backgroundImage,
+        isNull,
+      );
+    }
+  });
+
+  testWidgets('loading is local and retains usable learning actions', (
+    tester,
+  ) async {
+    final repo = _Repository()
+      ..pendingStats = Completer()
+      ..pendingSummary = Completer();
+    final key = GlobalKey();
+    await _pump(tester, repo: repo, settle: false, boundary: key);
+    expect(find.text('Loading your progress...'), findsOneWidget);
+    expect(find.text('Checking your review queue...'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('homeContinueAction')))
+          .onPressed,
+      isNotNull,
+    );
+    await _capture(tester, key, 'loading');
+    await tester.pumpWidget(const SizedBox());
+    repo.pendingStats!.complete(Result.success(repo.stats));
+    repo.pendingSummary!.complete(Result.success(repo.summary));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'partial failure keeps summary and scoped retry reads only stats',
+    (tester) async {
+      final repo = _Repository()..failStats = true;
+      final key = GlobalKey();
+      await _pump(tester, repo: repo, boundary: key);
+      expect(find.text('12'), findsOneWidget);
+      expect(find.byKey(const Key('homeQuick-speaking')), findsOneWidget);
+      await _capture(tester, key, 'partial-error');
+      repo.failStats = false;
+      await _tap(tester, 'homeRetry-stats');
+      expect(find.text('770'), findsOneWidget);
+      expect(repo.statsCalls, 2);
+      expect(repo.summaryCalls, 1);
+    },
+  );
+
+  testWidgets('summary error offers retry and stable Speaking recommendation', (
+    tester,
+  ) async {
+    final repo = _Repository()..failSummary = true;
+    await _pump(tester, repo: repo);
+    expect(find.text('770'), findsOneWidget);
+    expect(find.byKey(const Key('homeMasteryProgress')), findsNothing);
+    await _tap(tester, 'homeRecommendationAction');
+    expect(find.text(AppRoutes.speaking), findsOneWidget);
+  });
+
+  for (final (key, path) in [
+    ('homeQuick-vocabulary', AppRoutes.vocabularyWords),
+    ('homeQuick-pronunciation', AppRoutes.pronunciationList),
+    ('homeQuick-speaking', AppRoutes.speaking),
+    ('homeQuick-games', AppRoutes.vocabularyGames),
+    ('homeProfileAction', AppRoutes.profile),
+    ('homeProgressAction', AppRoutes.vocabularyProgress),
+    ('homeHistoryAction', AppRoutes.vocabularyGameHistory),
+    ('homeContinueAction', AppRoutes.vocabularyReview),
+    ('homeRecommendationAction', AppRoutes.vocabularyReview),
+    ('homePath-0', AppRoutes.vocabularyWords),
+    ('homePath-1', AppRoutes.pronunciationList),
+    ('homePath-2', AppRoutes.speaking),
+    ('homePath-3', AppRoutes.vocabularyReview),
+  ]) {
+    testWidgets('$key navigates to $path', (tester) async {
+      await _pump(tester);
+      await _tap(tester, key);
+      expect(find.text(path), findsOneWidget);
+    });
+  }
+
+  testWidgets(
+    'no due data: hero chooses Learning, recommendation chooses Speaking',
+    (tester) async {
+      for (final due in <int?>[0, null]) {
+        final repo = _Repository()
+          ..summary = VocabularySummary(dueTodayCount: due);
+        final router = await _pump(tester, repo: repo);
+        await _tap(tester, 'homeContinueAction');
+        expect(
+          router.routerDelegate.currentConfiguration.uri.path,
+          AppRoutes.learning,
+        );
+        router.go(AppRoutes.home);
+        await tester.pumpAndSettle();
+        await _tap(tester, 'homeRecommendationAction');
+        expect(find.text(AppRoutes.speaking), findsOneWidget);
+      }
+    },
+  );
+
+  testWidgets('return refreshes server stats without any mutation', (
+    tester,
+  ) async {
+    final repo = _Repository();
+    final router = await _pump(tester, repo: repo);
+    await _tap(tester, 'homeQuick-speaking');
+    repo.stats = const VocabularyStats(totalXp: 800);
+    router.go(AppRoutes.home);
+    await tester.pumpAndSettle();
+    expect(find.text('800'), findsOneWidget);
+    expect(repo.statsCalls, 2);
+    expect(repo.games, isEmpty);
+    expect(repo.reviews, isEmpty);
+  });
+
+  testWidgets('repeat refresh shares in-flight section reads', (tester) async {
+    final repo = _Repository();
+    await _pump(tester, repo: repo);
+    repo.pendingStats = Completer();
+    repo.pendingSummary = Completer();
+    final refresh = tester.widget<RefreshIndicator>(
+      find.byType(RefreshIndicator),
+    );
+    final first = refresh.onRefresh();
+    final second = refresh.onRefresh();
+    expect(repo.statsCalls, 2);
+    expect(repo.summaryCalls, 2);
+    repo.pendingStats!.complete(Result.success(repo.stats));
+    repo.pendingSummary!.complete(Result.success(repo.summary));
+    await first;
+    await second;
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('retry and pull refresh share an in-flight stats read', (
+    tester,
+  ) async {
+    final repo = _Repository()..failStats = true;
+    await _pump(tester, repo: repo);
+    repo.pendingStats = Completer();
+    final retry = tester.widget<TextButton>(
+      find.byKey(const Key('homeRetry-stats')),
+    );
+    retry.onPressed!();
+    retry.onPressed!();
+    final refresh = tester.widget<RefreshIndicator>(
+      find.byType(RefreshIndicator),
+    );
+    final pending = refresh.onRefresh();
+    expect(repo.statsCalls, 2);
+    repo.pendingStats!.complete(Result.success(repo.stats));
+    await pending;
+    await tester.pumpAndSettle();
+    expect(find.text('770'), findsOneWidget);
+  });
+
+  testWidgets('resume reads only when Home is visible', (tester) async {
+    final repo = _Repository();
+    final router = await _pump(tester, repo: repo);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(repo.statsCalls, 2);
+    await _tap(tester, 'homeQuick-speaking');
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(repo.statsCalls, 2);
+    router.go(AppRoutes.home);
+    await tester.pumpAndSettle();
+    expect(repo.statsCalls, 3);
+  });
+
+  testWidgets('account-keyed Home ignores previous account delayed stats', (
+    tester,
+  ) async {
+    final oldStats = Completer<Result<VocabularyStats>>();
+    final repo = _Repository()..pendingStats = oldStats;
+    late SessionBloc session;
+    await _pump(
+      tester,
+      repo: repo,
+      settle: false,
+      onSession: (value) => session = value,
+    );
+    const nextUser = AuthenticatedUser(
+      id: 'u2',
+      fullName: 'Next Learner',
+      email: 'next@example.test',
+    );
+    final cache = SharedPreferencesAccountSetupCache(
+      await SharedPreferences.getInstance(),
+    );
+    await _acknowledge(cache, nextUser);
+    repo.pendingStats = null;
+    repo.stats = const VocabularyStats(totalXp: 123);
+    session.add(const SessionAuthenticatedDetected(nextUser));
+    await tester.pumpAndSettle();
+    expect(find.text('Hi, Next Learner'), findsOneWidget);
+    expect(find.text('123'), findsOneWidget);
+    oldStats.complete(const Result.success(VocabularyStats(totalXp: 999)));
+    await tester.pumpAndSettle();
+    expect(find.text('999'), findsNothing);
+    expect(find.text('123'), findsOneWidget);
+  });
+
+  testWidgets('quick action semantics identify a named button', (tester) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      await _pump(tester);
+      await tester.ensureVisible(find.byKey(const Key('homeQuick-speaking')));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSemantics(find.byKey(const Key('homeQuick-speaking'))),
+        matchesSemantics(
+          label: 'AI Speaking\nA conversation to try',
+          isButton: true,
+          isFocusable: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+        ),
+      );
+    } finally {
+      semantics.dispose();
+    }
+  });
+
+  for (final (width, height, scale) in [
+    (320.0, 568.0, 1.0),
+    (320.0, 568.0, 1.6),
+    (360.0, 780.0, 1.0),
+    (360.0, 780.0, 1.3),
+    (390.0, 844.0, 1.0),
+    (430.0, 932.0, 1.0),
+    (1024.0, 768.0, 1.0),
+  ]) {
+    for (final language in ['en', 'vi']) {
+      testWidgets('rendered Home $width/$scale/$language scroll and text fit', (
+        tester,
+      ) async {
+        final key = GlobalKey();
+        await _pump(
+          tester,
+          size: Size(width, height),
+          scale: scale,
+          locale: Locale(language),
+          boundary: key,
+        );
+        final suffix = '${width.toInt()}-$scale-$language';
+        final art = tester.getRect(find.byKey(const Key('homeHeroArt')));
+        for (final copy in ['homeHeroTitle', 'homeHeroSubtitle']) {
+          expect(
+            art.overlaps(tester.getRect(find.byKey(ValueKey(copy)))),
+            isFalse,
+            reason: '$suffix: illustration must not cover $copy',
+          );
+        }
+        expect(
+          art.overlaps(
+            tester.getRect(find.byKey(const Key('homeContinueAction'))),
+          ),
+          isFalse,
+        );
+        await _capture(tester, key, '$suffix-top');
+        expect(
+          tester
+              .getSize(find.byKey(const Key('homeProfileAction')))
+              .shortestSide,
+          greaterThanOrEqualTo(48),
+        );
+        await tester.ensureVisible(find.byKey(const Key('homeContinueAction')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('homeContinueAction')).hitTestable(),
+          findsOneWidget,
+        );
+        await _capture(tester, key, '$suffix-hero');
+        await tester.ensureVisible(
+          find.byKey(const Key('homeQuick-vocabulary')),
+        );
+        await tester.pumpAndSettle();
+        await _capture(tester, key, '$suffix-actions');
+        await tester.ensureVisible(
+          find.byKey(const Key('homeRecommendationAction')),
+        );
+        await tester.pumpAndSettle();
+        await _capture(tester, key, '$suffix-recommendation');
+        await tester.ensureVisible(find.byKey(const Key('homeHistoryAction')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('homeHistoryAction')).hitTestable(),
+          findsOneWidget,
+        );
+        await _capture(tester, key, '$suffix-progress');
+        for (var i = 0; i < 4; i++) {
+          final paragraph = tester.renderObject<RenderParagraph>(
+            find.byKey(ValueKey('homePathLabel-$i')),
+          );
+          expect(
+            paragraph.getMinIntrinsicWidth(double.infinity),
+            lessThanOrEqualTo(paragraph.size.width + .01),
+            reason: '$suffix: path labels must not break inside words',
+          );
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('dark large-text Home remains usable', (tester) async {
+    final key = GlobalKey();
+    await _pump(tester, dark: true, scale: 1.6, boundary: key);
+    await _capture(tester, key, 'dark-top');
+    await tester.ensureVisible(
+      find.byKey(const Key('homeRecommendationAction')),
+    );
+    await tester.pumpAndSettle();
+    await _capture(tester, key, 'dark-recommendation');
+    expect(tester.takeException(), isNull);
   });
 }
 
-Future<void> _pumpHome(
+Future<void> _tap(WidgetTester tester, String key) async {
+  final finder = find.byKey(ValueKey(key));
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Future<GoRouter> _pump(
   WidgetTester tester, {
+  _Repository? repo,
+  Size size = const Size(390, 844),
+  double scale = 1,
   Locale locale = const Locale('en'),
+  bool dark = false,
+  bool settle = true,
+  bool reducedMotion = true,
+  GlobalKey? boundary,
+  ValueChanged<SessionBloc>? onSession,
   AuthenticatedUser user = const AuthenticatedUser(
     id: 'u1',
     fullName: 'Mina Tran',
-    email: 'mina@nexlingo.test',
+    email: 'mina@example.test',
   ),
-  Size size = const Size(390, 844),
-  TextScaler textScaler = TextScaler.noScaling,
 }) async {
+  await tester.pumpWidget(const SizedBox());
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
+  SharedPreferences.setMockInitialValues({});
+  final cache = SharedPreferencesAccountSetupCache(
+    await SharedPreferences.getInstance(),
+  );
+  await _acknowledge(cache, user);
+  final auth = FakeAuthenticationRepository();
+  final session = SessionBloc(
+    appPreferences: FakeAppPreferences(),
+    restoreSession: RestoreSessionUseCase(auth),
+    logout: LogoutUseCase(auth),
+    accountSetupResolver: AccountSetupResolver(
+      repository: FakeOnboardingRepository(),
+      cache: cache,
+    ),
+    accountSetupCache: cache,
+    sessionExpirationNotifier: SessionExpirationNotifier(),
+  )..add(SessionAuthenticatedDetected(user));
+  onSession?.call(session);
+  addTearDown(session.close);
+  final repository = repo ?? _Repository();
+  if (getIt.isRegistered<VocabularyRepository>()) {
+    await getIt.unregister<VocabularyRepository>();
+  }
+  getIt.registerSingleton<VocabularyRepository>(repository);
+  addTearDown(() async {
+    if (getIt.isRegistered<VocabularyRepository>()) {
+      await getIt.unregister<VocabularyRepository>();
+    }
+  });
+  final router = GoRouter(
+    initialLocation: AppRoutes.home,
+    observers: [vocabularyRouteObserver],
+    routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, shell) => AppShell(
+          navigationShell: shell,
+          onBranchChanging: () async => null,
+        ),
+        branches: [
+          for (final path in [
+            AppRoutes.home,
+            AppRoutes.learning,
+            AppRoutes.practice,
+            AppRoutes.progress,
+            AppRoutes.profile,
+          ])
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: path,
+                  builder: (_, _) => path == AppRoutes.home
+                      ? VocabularyEntry(
+                          builder: (repo) => HomePage(repository: repo),
+                        )
+                      : Scaffold(body: Text(path)),
+                ),
+              ],
+            ),
+        ],
+      ),
+      for (final path in {
+        AppRoutes.vocabularyWords,
+        AppRoutes.pronunciationList,
+        AppRoutes.speaking,
+        AppRoutes.vocabularyGames,
+        AppRoutes.vocabularyReview,
+        AppRoutes.vocabularyProgress,
+        AppRoutes.vocabularyGameHistory,
+      })
+        GoRoute(
+          path: path,
+          builder: (_, _) => Scaffold(body: Text(path)),
+        ),
+    ],
+  );
+  addTearDown(router.dispose);
+  var theme = dark ? AppTheme.dark() : AppTheme.light();
+  if (const bool.fromEnvironment('HOME_CAPTURE')) {
+    final texts = theme.textTheme.apply(fontFamily: 'Roboto');
+    theme = theme.copyWith(
+      textTheme: texts,
+      primaryTextTheme: texts,
+      navigationRailTheme: theme.navigationRailTheme.copyWith(
+        selectedLabelTextStyle: theme.navigationRailTheme.selectedLabelTextStyle
+            ?.copyWith(fontFamily: 'Roboto'),
+        unselectedLabelTextStyle: theme
+            .navigationRailTheme
+            .unselectedLabelTextStyle
+            ?.copyWith(fontFamily: 'Roboto'),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: theme.filledButtonTheme.style?.copyWith(
+          textStyle: WidgetStatePropertyAll(texts.labelLarge),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: theme.textButtonTheme.style?.copyWith(
+          textStyle: WidgetStatePropertyAll(texts.labelLarge),
+        ),
+      ),
+    );
+  }
+  await tester.pumpWidget(
+    BlocProvider<SessionBloc>.value(
+      value: session,
+      child: RepaintBoundary(
+        key: boundary,
+        child: MaterialApp.router(
+          debugShowCheckedModeBanner: false,
+          routerConfig: router,
+          theme: theme,
+          locale: locale,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(scale),
+              disableAnimations: reducedMotion,
+            ),
+            child: child!,
+          ),
+        ),
+      ),
+    ),
+  );
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  return router;
+}
 
-  SharedPreferences.setMockInitialValues(<String, Object>{});
-  final preferences = await SharedPreferences.getInstance();
-  final repository = AuthenticationRepositoryImpl.demo(FakeTokenStorage());
-  final onboardingRepository = FakeOnboardingRepository();
-  final accountSetupCache = SharedPreferencesAccountSetupCache(preferences);
-  final accountKey = AccountSetupCache.accountKeyFor(user);
-  if (accountKey != null) {
-    await accountSetupCache.write(
-      accountKey,
+Future<void> _acknowledge(AccountSetupCache cache, AuthenticatedUser user) =>
+    cache.write(
+      AccountSetupCache.accountKeyFor(user)!,
       AccountSetupSnapshot(
         backendOnboardingCompleted: true,
         placementCompleted: true,
@@ -225,36 +836,21 @@ Future<void> _pumpHome(
         cachedAt: DateTime.now().toUtc(),
       ),
     );
-  }
-  final sessionBloc = SessionBloc(
-    appPreferences: FakeAppPreferences(),
-    restoreSession: RestoreSessionUseCase(repository),
-    logout: LogoutUseCase(repository),
-    accountSetupResolver: AccountSetupResolver(
-      repository: onboardingRepository,
-      cache: accountSetupCache,
-    ),
-    accountSetupCache: accountSetupCache,
-    sessionExpirationNotifier: SessionExpirationNotifier(),
-  )..add(SessionAuthenticatedDetected(user));
-  final localeCubit = LocaleCubit(LocaleStorage(preferences));
-  await localeCubit.setLocale(locale);
-  final themeCubit = ThemeCubit(ThemeModeStorage(preferences));
 
-  await tester.pumpWidget(
-    WidgetTestApp(
-      sessionBloc: sessionBloc,
-      themeCubit: themeCubit,
-      localeCubit: localeCubit,
-      child: MediaQuery(
-        data: MediaQueryData(size: size, textScaler: textScaler),
-        child: const HomePage(),
+Future<void> _capture(WidgetTester tester, GlobalKey key, String name) async {
+  if (!const bool.fromEnvironment('HOME_CAPTURE')) return;
+  await tester.runAsync(() async {
+    final image =
+        await (key.currentContext!.findRenderObject()! as RenderRepaintBoundary)
+            .toImage();
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    final dir = Directory(
+      const String.fromEnvironment(
+        'HOME_CAPTURE_DIR',
+        defaultValue: 'artifacts/ui-review/home-ui-ux-2026-09-17/rendered',
       ),
-    ),
-  );
-  await tester.pumpAndSettle();
-
-  addTearDown(sessionBloc.close);
-  addTearDown(localeCubit.close);
-  addTearDown(themeCubit.close);
+    )..createSync(recursive: true);
+    File('${dir.path}/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+    image.dispose();
+  });
 }

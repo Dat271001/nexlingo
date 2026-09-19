@@ -29,9 +29,14 @@ final class SettingsPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.xl),
         children: <Widget>[
+          Text(l10n.themeTitle, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: AppSpacing.sm),
           BlocBuilder<ThemeCubit, ThemeState>(
             builder: (context, state) {
               return SegmentedButton<ThemeMode>(
+                direction: MediaQuery.textScalerOf(context).scale(14) > 18
+                    ? Axis.vertical
+                    : Axis.horizontal,
                 segments: <ButtonSegment<ThemeMode>>[
                   ButtonSegment<ThemeMode>(
                     value: ThemeMode.system,
@@ -54,10 +59,18 @@ final class SettingsPage extends StatelessWidget {
             },
           ),
           const SizedBox(height: AppSpacing.xl),
+          Text(
+            l10n.languageTitle,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: AppSpacing.sm),
           BlocBuilder<LocaleCubit, LocaleState>(
             builder: (context, state) {
               final selected = state.locale?.languageCode ?? 'system';
               return SegmentedButton<String>(
+                direction: MediaQuery.textScalerOf(context).scale(14) > 18
+                    ? Axis.vertical
+                    : Axis.horizontal,
                 segments: <ButtonSegment<String>>[
                   ButtonSegment<String>(
                     value: 'system',

@@ -98,6 +98,162 @@ abstract class AppLocalizations {
     Locale('vi'),
   ];
 
+  /// No description provided for @homeDailyEncouragement.
+  ///
+  /// In en, this message translates to:
+  /// **'Small steps. Big progress.'**
+  String get homeDailyEncouragement;
+
+  /// No description provided for @homeContinueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let\'s keep learning!'**
+  String get homeContinueTitle;
+
+  /// No description provided for @homeContinueSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A better you is closer than you think.'**
+  String get homeContinueSubtitle;
+
+  /// No description provided for @homeStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Day streak'**
+  String get homeStreak;
+
+  /// No description provided for @homeStatsLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your progress...'**
+  String get homeStatsLoading;
+
+  /// No description provided for @homeStatsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Your stats could not be updated.'**
+  String get homeStatsError;
+
+  /// No description provided for @homeStatsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your learning stats aren\'t available yet.'**
+  String get homeStatsEmpty;
+
+  /// No description provided for @homeReviewLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your review queue...'**
+  String get homeReviewLoading;
+
+  /// No description provided for @homeReviewError.
+  ///
+  /// In en, this message translates to:
+  /// **'Your review queue could not be updated.'**
+  String get homeReviewError;
+
+  /// No description provided for @homeReviewUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore a learning activity at your own pace.'**
+  String get homeReviewUnknown;
+
+  /// No description provided for @homeToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get homeToday;
+
+  /// No description provided for @homeQuickActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick actions'**
+  String get homeQuickActions;
+
+  /// No description provided for @homeRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended for you'**
+  String get homeRecommended;
+
+  /// No description provided for @homeJourney.
+  ///
+  /// In en, this message translates to:
+  /// **'Your journey'**
+  String get homeJourney;
+
+  /// No description provided for @homeNotificationsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are not available yet'**
+  String get homeNotificationsUnavailable;
+
+  /// No description provided for @homeVocabularySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Words in context'**
+  String get homeVocabularySubtitle;
+
+  /// No description provided for @homePronunciationSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen. Say it clearly.'**
+  String get homePronunciationSubtitle;
+
+  /// No description provided for @homeSpeakingAction.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Speaking'**
+  String get homeSpeakingAction;
+
+  /// No description provided for @homeSpeakingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A conversation to try'**
+  String get homeSpeakingSubtitle;
+
+  /// No description provided for @homeGamesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Play with words'**
+  String get homeGamesSubtitle;
+
+  /// No description provided for @homeConversationSuggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Make room for a conversation'**
+  String get homeConversationSuggestion;
+
+  /// No description provided for @homeConversationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a scenario and practise with your AI speaking coach.'**
+  String get homeConversationHint;
+
+  /// No description provided for @homeReviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Revisit the words in your review queue, one at a time.'**
+  String get homeReviewHint;
+
+  /// No description provided for @homeBegin.
+  ///
+  /// In en, this message translates to:
+  /// **'Get started'**
+  String get homeBegin;
+
+  /// No description provided for @homeOverallVocabulary.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall vocabulary progress'**
+  String get homeOverallVocabulary;
+
+  /// No description provided for @homeViewProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'View your vocabulary progress'**
+  String get homeViewProgress;
+
   /// No description provided for @speakingTitle.
   ///
   /// In en, this message translates to:
@@ -1367,8 +1523,68 @@ abstract class AppLocalizations {
   /// No description provided for @learningTab.
   ///
   /// In en, this message translates to:
-  /// **'Learning'**
+  /// **'Learn'**
   String get learningTab;
+
+  /// No description provided for @progressTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress'**
+  String get progressTab;
+
+  /// No description provided for @progressSnapshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Your progress'**
+  String get progressSnapshot;
+
+  /// No description provided for @progressLongestStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest streak'**
+  String get progressLongestStreak;
+
+  /// No description provided for @progressHistorySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice history'**
+  String get progressHistorySection;
+
+  /// No description provided for @progressLoadFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress could not be updated.'**
+  String get progressLoadFailure;
+
+  /// No description provided for @progressNoMetrics.
+  ///
+  /// In en, this message translates to:
+  /// **'No progress available yet.'**
+  String get progressNoMetrics;
+
+  /// No description provided for @practiceSpeakingDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation practice with your AI coach'**
+  String get practiceSpeakingDescription;
+
+  /// No description provided for @profileAccountSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get profileAccountSection;
+
+  /// No description provided for @profileApplicationSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Application'**
+  String get profileApplicationSection;
+
+  /// No description provided for @profileSettingsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Language and appearance'**
+  String get profileSettingsSummary;
 
   /// No description provided for @practiceTab.
   ///

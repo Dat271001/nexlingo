@@ -9,6 +9,88 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get homeDailyEncouragement => 'Từng bước nhỏ. Tiến bộ lớn.';
+
+  @override
+  String get homeContinueTitle => 'Tiếp tục học nhé!';
+
+  @override
+  String get homeContinueSubtitle =>
+      'Mỗi bước nhỏ đưa bạn đến gần mục tiêu hơn.';
+
+  @override
+  String get homeStreak => 'Ngày liên tiếp';
+
+  @override
+  String get homeStatsLoading => 'Đang tải tiến độ...';
+
+  @override
+  String get homeStatsError => 'Chưa cập nhật được thống kê.';
+
+  @override
+  String get homeStatsEmpty => 'Chưa có thống kê học tập.';
+
+  @override
+  String get homeReviewLoading => 'Đang kiểm tra từ cần ôn...';
+
+  @override
+  String get homeReviewError => 'Chưa cập nhật được danh sách ôn tập.';
+
+  @override
+  String get homeReviewUnknown =>
+      'Chọn hoạt động phù hợp với nhịp học của bạn.';
+
+  @override
+  String get homeToday => 'Hôm nay';
+
+  @override
+  String get homeQuickActions => 'Bạn muốn học gì?';
+
+  @override
+  String get homeRecommended => 'Gợi ý cho bạn';
+
+  @override
+  String get homeJourney => 'Hành trình của bạn';
+
+  @override
+  String get homeNotificationsUnavailable => 'Thông báo chưa khả dụng';
+
+  @override
+  String get homeVocabularySubtitle => 'Học từ qua ngữ cảnh';
+
+  @override
+  String get homePronunciationSubtitle => 'Nghe và nói rõ hơn';
+
+  @override
+  String get homeSpeakingAction => 'Luyện nói AI';
+
+  @override
+  String get homeSpeakingSubtitle => 'Thử một cuộc hội thoại';
+
+  @override
+  String get homeGamesSubtitle => 'Chơi cùng từ vựng';
+
+  @override
+  String get homeConversationSuggestion => 'Cùng luyện hội thoại nhé';
+
+  @override
+  String get homeConversationHint =>
+      'Chọn một tình huống và luyện nói cùng trợ lý AI.';
+
+  @override
+  String get homeReviewHint =>
+      'Ôn lại từng từ trong danh sách đến hạn của bạn.';
+
+  @override
+  String get homeBegin => 'Bắt đầu';
+
+  @override
+  String get homeOverallVocabulary => 'Tổng tiến độ từ vựng';
+
+  @override
+  String get homeViewProgress => 'Xem tiến độ từ vựng';
+
+  @override
   String get speakingTitle => 'Luyện nói với AI';
 
   @override
@@ -696,13 +778,43 @@ class AppLocalizationsVi extends AppLocalizations {
   String get homeTab => 'Trang chủ';
 
   @override
-  String get learningTab => 'Học tập';
+  String get learningTab => 'Học';
+
+  @override
+  String get progressTab => 'Tiến độ';
+
+  @override
+  String get progressSnapshot => 'Tiến độ của bạn';
+
+  @override
+  String get progressLongestStreak => 'Chuỗi ngày dài nhất';
+
+  @override
+  String get progressHistorySection => 'Lịch sử luyện tập';
+
+  @override
+  String get progressLoadFailure => 'Chưa thể cập nhật tiến độ.';
+
+  @override
+  String get progressNoMetrics => 'Chưa có dữ liệu tiến độ.';
+
+  @override
+  String get practiceSpeakingDescription => 'Thực hành hội thoại với trợ lý AI';
+
+  @override
+  String get profileAccountSection => 'Tài khoản';
+
+  @override
+  String get profileApplicationSection => 'Ứng dụng';
+
+  @override
+  String get profileSettingsSummary => 'Ngôn ngữ và giao diện';
 
   @override
   String get practiceTab => 'Luyện tập';
 
   @override
-  String get profileTab => 'Hồ sơ';
+  String get profileTab => 'Cá nhân';
 
   @override
   String get settingsTab => 'Cài đặt';

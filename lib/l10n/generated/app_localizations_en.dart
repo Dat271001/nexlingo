@@ -9,6 +9,88 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get homeDailyEncouragement => 'Small steps. Big progress.';
+
+  @override
+  String get homeContinueTitle => 'Let\'s keep learning!';
+
+  @override
+  String get homeContinueSubtitle => 'A better you is closer than you think.';
+
+  @override
+  String get homeStreak => 'Day streak';
+
+  @override
+  String get homeStatsLoading => 'Loading your progress...';
+
+  @override
+  String get homeStatsError => 'Your stats could not be updated.';
+
+  @override
+  String get homeStatsEmpty => 'Your learning stats aren\'t available yet.';
+
+  @override
+  String get homeReviewLoading => 'Checking your review queue...';
+
+  @override
+  String get homeReviewError => 'Your review queue could not be updated.';
+
+  @override
+  String get homeReviewUnknown =>
+      'Explore a learning activity at your own pace.';
+
+  @override
+  String get homeToday => 'Today';
+
+  @override
+  String get homeQuickActions => 'Quick actions';
+
+  @override
+  String get homeRecommended => 'Recommended for you';
+
+  @override
+  String get homeJourney => 'Your journey';
+
+  @override
+  String get homeNotificationsUnavailable =>
+      'Notifications are not available yet';
+
+  @override
+  String get homeVocabularySubtitle => 'Words in context';
+
+  @override
+  String get homePronunciationSubtitle => 'Listen. Say it clearly.';
+
+  @override
+  String get homeSpeakingAction => 'AI Speaking';
+
+  @override
+  String get homeSpeakingSubtitle => 'A conversation to try';
+
+  @override
+  String get homeGamesSubtitle => 'Play with words';
+
+  @override
+  String get homeConversationSuggestion => 'Make room for a conversation';
+
+  @override
+  String get homeConversationHint =>
+      'Choose a scenario and practise with your AI speaking coach.';
+
+  @override
+  String get homeReviewHint =>
+      'Revisit the words in your review queue, one at a time.';
+
+  @override
+  String get homeBegin => 'Get started';
+
+  @override
+  String get homeOverallVocabulary => 'Overall vocabulary progress';
+
+  @override
+  String get homeViewProgress => 'View your vocabulary progress';
+
+  @override
   String get speakingTitle => 'AI Speaking Coach';
 
   @override
@@ -695,7 +777,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeTab => 'Home';
 
   @override
-  String get learningTab => 'Learning';
+  String get learningTab => 'Learn';
+
+  @override
+  String get progressTab => 'Progress';
+
+  @override
+  String get progressSnapshot => 'Your progress';
+
+  @override
+  String get progressLongestStreak => 'Longest streak';
+
+  @override
+  String get progressHistorySection => 'Practice history';
+
+  @override
+  String get progressLoadFailure => 'Progress could not be updated.';
+
+  @override
+  String get progressNoMetrics => 'No progress available yet.';
+
+  @override
+  String get practiceSpeakingDescription =>
+      'Conversation practice with your AI coach';
+
+  @override
+  String get profileAccountSection => 'Account';
+
+  @override
+  String get profileApplicationSection => 'Application';
+
+  @override
+  String get profileSettingsSummary => 'Language and appearance';
 
   @override
   String get practiceTab => 'Practice';

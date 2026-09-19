@@ -2,42 +2,38 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
-import 'package:nexlingo/design_system/foundations/app_colors.dart';
-import 'package:nexlingo/design_system/foundations/app_radius.dart';
+import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 
 final class PracticePage extends StatelessWidget {
   const PracticePage({super.key});
-
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final l10n = context.l10n;
+    final l = context.l10n;
     return Scaffold(
+      appBar: AppBar(title: Text(l.practiceTitle)),
       body: SafeArea(
+        top: false,
         child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    l10n.practiceTitle,
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      color: AppColors.ink900,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
-              ],
+          key: const PageStorageKey('practiceOverview'),
+          padding: ContentConstraints.pagePadding(
+            MediaQuery.sizeOf(context).width,
+          ),
+          children: [
+            _PracticeChoice(
+              key: const Key('practicePronunciation'),
+              icon: Icons.mic_rounded,
+              title: l.practicePronunciationLearningTitle,
+              description: l.practicePronunciationLearningDescription,
+              onTap: () => context.go(AppRoutes.pronunciationList),
             ),
             const SizedBox(height: AppSpacing.lg),
-            _PracticeModeCard(
-              icon: Icons.short_text_rounded,
-              title: l10n.practicePronunciationLearningTitle,
-              description: l10n.practicePronunciationLearningDescription,
-              buttonLabel: l10n.practicePronunciationLearningAction,
-              onTap: () => context.go(AppRoutes.pronunciationList),
+            _PracticeChoice(
+              key: const Key('practiceSpeaking'),
+              icon: Icons.record_voice_over_rounded,
+              title: l.speakingTitle,
+              description: l.practiceSpeakingDescription,
+              onTap: () => context.go(AppRoutes.speaking),
             ),
           ],
         ),
@@ -46,93 +42,54 @@ final class PracticePage extends StatelessWidget {
   }
 }
 
-final class _PracticeModeCard extends StatelessWidget {
-  const _PracticeModeCard({
+final class _PracticeChoice extends StatelessWidget {
+  const _PracticeChoice({
     required this.icon,
     required this.title,
     required this.description,
-    required this.buttonLabel,
     required this.onTap,
+    super.key,
   });
-
   final IconData icon;
-  final String title;
-  final String description;
-  final String buttonLabel;
+  final String title, description;
   final VoidCallback onTap;
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: <Color>[
-            theme.colorScheme.primaryContainer,
-            AppColors.primaryLight,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(AppRadius.x2Large),
-        border: Border.all(
-          color: theme.colorScheme.primary.withValues(alpha: 0.12),
-        ),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: AppColors.ink900.withValues(alpha: 0.06),
-            blurRadius: 22,
-            offset: const Offset(0, 12),
-          ),
-        ],
+    return Card(
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
       ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadius.x2Large),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.xl),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primary,
-                    borderRadius: BorderRadius.circular(AppRadius.large),
-                  ),
-                  child: Icon(
-                    icon,
-                    color: theme.colorScheme.onPrimary,
-                    size: 30,
-                  ),
+      elevation: 0,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Row(
+            children: [
+              Icon(icon, size: 32, color: theme.colorScheme.primary),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: theme.textTheme.titleMedium),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      description,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: AppSpacing.lg),
-                Text(
-                  title,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    color: AppColors.ink900,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  description,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: AppColors.ink700,
-                    height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                FilledButton.icon(
-                  onPressed: onTap,
-                  icon: const Icon(Icons.arrow_forward_rounded),
-                  label: Text(buttonLabel),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              const Icon(Icons.chevron_right_rounded),
+            ],
           ),
         ),
       ),

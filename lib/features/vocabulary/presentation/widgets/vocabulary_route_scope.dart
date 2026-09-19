@@ -24,6 +24,7 @@ final class VocabularyRouteScope extends StatefulWidget {
 final class _VocabularyRouteScopeState extends State<VocabularyRouteScope>
     with WidgetsBindingObserver, RouteAware {
   ModalRoute<dynamic>? _route;
+  RouteObserver<ModalRoute<dynamic>>? _observer;
   bool _visible = true;
 
   @override
@@ -36,10 +37,16 @@ final class _VocabularyRouteScopeState extends State<VocabularyRouteScope>
   void didChangeDependencies() {
     super.didChangeDependencies();
     final route = ModalRoute.of(context);
-    if (route != _route) {
-      vocabularyRouteObserver.unsubscribe(this);
+    final observer =
+        Navigator.of(context).widget.observers
+            .whereType<RouteObserver<ModalRoute<dynamic>>>()
+            .firstOrNull ??
+        vocabularyRouteObserver;
+    if (route != _route || observer != _observer) {
+      _observer?.unsubscribe(this);
       _route = route;
-      if (route != null) vocabularyRouteObserver.subscribe(this, route);
+      _observer = observer;
+      if (route != null) observer.subscribe(this, route);
     }
     final visible =
         TickerMode.valuesOf(context).enabled && (route?.isCurrent ?? true);
@@ -67,7 +74,7 @@ final class _VocabularyRouteScopeState extends State<VocabularyRouteScope>
 
   @override
   void dispose() {
-    vocabularyRouteObserver.unsubscribe(this);
+    _observer?.unsubscribe(this);
     WidgetsBinding.instance.removeObserver(this);
     unawaited(widget.audio?.stop());
     super.dispose();
