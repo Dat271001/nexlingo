@@ -21,7 +21,9 @@ import 'package:nexlingo/features/speaking/domain/entities/speaking_models.dart'
 import 'package:nexlingo/features/speaking/presentation/bloc/speaking_session_cubit.dart';
 import 'package:nexlingo/features/speaking/presentation/pages/speaking_page.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
+import 'package:nexlingo/shared/mascot/nexlingo_mascot.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
+import 'package:nexlingo/shared/widgets/focused_learning_surface.dart';
 
 import '../speaking_fakes.dart';
 import 'speaking_audio_recorder_test.dart' show TestSpeakingPlayer;
@@ -115,6 +117,8 @@ void main() {
       final player = TestSpeakingPlayer();
       final recorder = _Recorder();
       final key = GlobalKey();
+      final focus = LearningFocusController();
+      addTearDown(focus.dispose);
       await tester.pumpWidget(
         RepaintBoundary(
           key: key,
@@ -125,23 +129,28 @@ void main() {
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(
-                context,
-              ).copyWith(textScaler: TextScaler.linear(scale)),
+              data: MediaQuery.of(context).copyWith(
+                textScaler: TextScaler.linear(scale),
+                disableAnimations: true,
+              ),
               child: child!,
             ),
-            home: SpeakingPage(
-              repository: repo,
-              journal: journal,
-              recorder: recorder,
-              player: player,
-              permissions: _Permission(),
+            home: LearningFocusScope(
+              controller: focus,
+              child: SpeakingPage(
+                repository: repo,
+                journal: journal,
+                recorder: recorder,
+                player: player,
+                permissions: _Permission(),
+              ),
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      expect(focus.focused, isFalse);
       await tester.tap(find.text('Nhan phong khach san'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
@@ -152,6 +161,7 @@ void main() {
       await _capture(tester, key, '${width.toInt()}-$scale-setup');
       await tester.tap(find.byKey(const Key('speakingStart')));
       await tester.pumpAndSettle();
+      expect(focus.focused, isTrue);
       final greeting = testTurn(
         text:
             'Welcome to the hotel. How can I help you with your reservation today?',
@@ -174,6 +184,10 @@ void main() {
       await tester.tap(retryButton);
       await tester.pumpAndSettle();
       expect(session.state.phase, SpeakingPhase.retrying);
+      expect(
+        tester.widget<NexLingoMascot>(find.byType(NexLingoMascot)).state,
+        NexLingoMascotState.thinking,
+      );
       expect(tester.widget<TextButton>(retryButton).onPressed, isNull);
       await tester.tap(retryButton);
       tester.element(find.byType(SpeakingPage)).markNeedsBuild();
@@ -216,6 +230,11 @@ void main() {
       await tester.pump();
       expect(find.text('0:03'), findsOneWidget);
       expect(recorder.starts, 1);
+      expect(find.byType(NexLingoMascot), findsOneWidget);
+      expect(
+        tester.widget<NexLingoMascot>(find.byType(NexLingoMascot)).state,
+        NexLingoMascotState.listening,
+      );
       expect(tester.takeException(), isNull);
       await _capture(tester, key, '${width.toInt()}-$scale-recording');
       await tester.ensureVisible(find.byKey(const Key('speakingMic')));
@@ -240,6 +259,10 @@ void main() {
       repo.send(SpeakingTurnEvent(student));
       repo.send(SpeakingTurnEvent(answer, textFinal: true));
       await tester.pumpAndSettle();
+      expect(
+        tester.widget<NexLingoMascot>(find.byType(NexLingoMascot)).state,
+        NexLingoMascotState.thinking,
+      );
       expect(tester.takeException(), isNull);
       await _capture(tester, key, '${width.toInt()}-$scale-streaming');
       for (final text in ['', 'The final AI text is still available.']) {
@@ -414,6 +437,7 @@ void main() {
       await tester.tap(find.text(l10n.speakingDone));
       await tester.pumpAndSettle();
       expect(journal.entry, isNull);
+      expect(focus.focused, isFalse);
       expect(repo.starts, hasLength(1));
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());

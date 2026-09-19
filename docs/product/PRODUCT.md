@@ -16,7 +16,7 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
 
 - Auth/session: local App Onboarding, login/register, token-backed session restoration, logout, protected routes, and authenticated change password.
 - Backend account setup: status-gated Placement Test, backend-scored result, Goal Survey, supported daily XP goal setting, and onboarding completion.
-- Main navigation: Home, Learning, Practice, Profile, Settings shell destinations.
+- Main navigation: Home, Learn, Practice, Progress, Profile shell destinations. Settings belongs under Profile; active learning/recording retains focused full-screen exits.
 - Contextual Vocabulary: Learning opens the live topic/word catalog, contextual word detail, flashcards, due SRS review, progress, and four mini-games. Summary, XP, streak, status, and SRS scheduling come from the existing backend; only immediate mini-game correctness is evaluated locally.
 - Pronunciation Learning: IPA-backed Pronunciation Home, IPA Library, IPA Detail, Listen/TTS fallback, Practice recording, server-scored Result, per-phoneme History, Rules, Minimal Pairs, Mastery, and Bookmarks.
 - Dialogue Pronunciation Practice is temporarily unavailable in the migrated Pronunciation Learning module because the current IPA OpenAPI exposes no verified dialogue contract.

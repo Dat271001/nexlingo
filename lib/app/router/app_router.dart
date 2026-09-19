@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/account_setup/account_setup_destination.dart';
 import 'package:nexlingo/app/account_setup/account_setup_page.dart';
 import 'package:nexlingo/app/app_dependencies.dart';
+import 'package:nexlingo/app/router/app_shell.dart';
 import 'package:nexlingo/app/router/router_refresh_notifier.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
-import 'package:nexlingo/design_system/foundations/app_colors.dart';
-import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/app_onboarding/presentation/app_onboarding_page.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/change_password/change_password_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/login/login_bloc.dart';
@@ -24,6 +22,7 @@ import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.d
 import 'package:nexlingo/features/practice/presentation/practice_page.dart';
 import 'package:nexlingo/features/premium/presentation/premium_page.dart';
 import 'package:nexlingo/features/profile/presentation/profile_page.dart';
+import 'package:nexlingo/features/progress/presentation/progress_page.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_bookmarks_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_detail_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_history_screen.dart';
@@ -37,10 +36,11 @@ import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciati
 import 'package:nexlingo/features/settings/presentation/settings_page.dart';
 import 'package:nexlingo/features/speaking/presentation/speaking_entry.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_home_page.dart';
+import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_progress_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/vocabulary_routes.dart';
-import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
 import 'package:nexlingo/shared/system_ui/system_ui.dart';
 import 'package:nexlingo/shared/widgets/app_empty_state.dart';
+import 'package:nexlingo/shared/widgets/focused_learning_surface.dart';
 
 abstract final class AppRoutes {
   static const String splash = '/splash';
@@ -50,7 +50,7 @@ abstract final class AppRoutes {
   static const String register = '/register';
   static const String home = '/home';
   static const String learning = '/learning';
-  static const String speaking = '/learning/speaking';
+  static const String speaking = '/practice/speaking';
   static const String vocabulary = '/learning/vocabulary';
   static const String vocabularyTopics = '/learning/vocabulary/topics';
   static const String vocabularyWords = '/learning/vocabulary/words';
@@ -82,24 +82,37 @@ abstract final class AppRoutes {
   static const String pronunciationBookmarks =
       '/practice/pronunciation/bookmarks';
   static const String profile = '/profile';
-  static const String settings = '/settings';
-  static const String changePassword = '/settings/change-password';
+  static const String progress = '/progress';
+  static const String progressVocabulary = '/progress/vocabulary';
+  static const String progressHistory = '/progress/history';
+  static const String progressPronunciation = '/progress/pronunciation';
+  static const String settings = '/profile/settings';
+  static const String changePassword = '/profile/settings/change-password';
   static const String premium = '/premium';
 }
 
 GoRouter createAppRouter(AppDependencies dependencies) {
   return GoRouter(
-    observers: [vocabularyRouteObserver],
     initialLocation: AppRoutes.splash,
     refreshListenable: RouterRefreshNotifier(dependencies.sessionBloc.stream),
     redirect: (context, state) =>
         _redirect(dependencies.sessionBloc.state, state.uri.path),
     errorBuilder: (context, state) => const NotFoundPage(),
     routes: <RouteBase>[
-      vocabularyRoutes(dependencies),
       GoRoute(
-        path: AppRoutes.speaking,
-        builder: (context, state) => SpeakingEntry(dependencies: dependencies),
+        path: '/learning/speaking',
+        redirect: (context, state) =>
+            state.uri.replace(path: AppRoutes.speaking).toString(),
+      ),
+      GoRoute(
+        path: '/settings',
+        redirect: (context, state) =>
+            state.uri.replace(path: AppRoutes.settings).toString(),
+      ),
+      GoRoute(
+        path: '/settings/change-password',
+        redirect: (context, state) =>
+            state.uri.replace(path: AppRoutes.changePassword).toString(),
       ),
       GoRoute(
         path: AppRoutes.splash,
@@ -196,161 +209,112 @@ GoRouter createAppRouter(AppDependencies dependencies) {
         },
       ),
       GoRoute(
-        path: AppRoutes.pronunciationList,
-        builder: (context, state) => const PronunciationHomeScreen(),
-        routes: <RouteBase>[
-          GoRoute(
-            path: 'ipa',
-            builder: (context, state) => const IpaLibraryScreen(),
-            routes: <RouteBase>[
-              GoRoute(
-                path: ':phonemeId/history',
-                builder: (context, state) => IpaHistoryScreen(
-                  phonemeId: _parsePositiveInt(
-                    state.pathParameters['phonemeId'],
-                  ),
-                ),
-              ),
-              GoRoute(
-                path: ':phonemeId',
-                builder: (context, state) => IpaDetailScreen(
-                  phonemeId: _parsePositiveInt(
-                    state.pathParameters['phonemeId'],
-                  ),
-                  audioPlaybackRepository: dependencies.audioPlaybackRepository,
-                ),
-                routes: <RouteBase>[
-                  GoRoute(
-                    path: 'examples/:exampleWordId/practice',
-                    builder: (context, state) => IpaPracticeScreen(
-                      phonemeId: _parsePositiveInt(
-                        state.pathParameters['phonemeId'],
-                      ),
-                      exampleWordId: _parsePositiveInt(
-                        state.pathParameters['exampleWordId'],
-                      ),
-                      recordingRepository:
-                          dependencies.audioRecordingRepository,
-                      playbackRepository: dependencies.audioPlaybackRepository,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          GoRoute(
-            path: 'rules',
-            builder: (context, state) => const PronunciationRulesScreen(),
-            routes: <RouteBase>[
-              GoRoute(
-                path: ':ruleId',
-                builder: (context, state) => PronunciationRuleDetailScreen(
-                  ruleId: _parsePositiveInt(state.pathParameters['ruleId']),
-                  audioPlaybackRepository: dependencies.audioPlaybackRepository,
-                ),
-              ),
-            ],
-          ),
-          GoRoute(
-            path: 'minimal-pairs',
-            builder: (context, state) => MinimalPairsScreen(
-              audioPlaybackRepository: dependencies.audioPlaybackRepository,
-            ),
-          ),
-          GoRoute(
-            path: 'mastery',
-            builder: (context, state) => const IpaMasteryScreen(),
-          ),
-          GoRoute(
-            path: 'bookmarks',
-            builder: (context, state) => const IpaBookmarksScreen(),
-          ),
-          GoRoute(
-            path: 'dialogues',
-            builder: (context, state) =>
-                const _UnsupportedPronunciationRoutePage(),
-            routes: <RouteBase>[
-              GoRoute(
-                path: ':dialogueId',
-                builder: (context, state) =>
-                    const _UnsupportedPronunciationRoutePage(),
-                routes: <RouteBase>[
-                  GoRoute(
-                    path: 'turns/:turnId/practice',
-                    builder: (context, state) =>
-                        const _UnsupportedPronunciationRoutePage(),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          GoRoute(
-            path: 'history',
-            builder: (context, state) =>
-                const _UnsupportedPronunciationRoutePage(),
-          ),
-        ],
-      ),
-      GoRoute(
         path: AppRoutes.premium,
         builder: (context, state) => const PremiumPage(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
-          return AppShell(navigationShell: navigationShell);
+          return AppShell(
+            navigationShell: navigationShell,
+            onBranchChanging: dependencies.audioPlaybackRepository.stop,
+          );
         },
         branches: <StatefulShellBranch>[
           StatefulShellBranch(
+            observers: [RouteObserver<ModalRoute<dynamic>>()],
             routes: <RouteBase>[
               GoRoute(
                 path: AppRoutes.home,
-                builder: (context, state) => const HomePage(),
+                builder: (context, state) => VocabularyEntry(
+                  builder: (repo) => HomePage(repository: repo),
+                ),
               ),
             ],
           ),
           StatefulShellBranch(
+            observers: [RouteObserver<ModalRoute<dynamic>>()],
             routes: <RouteBase>[
               GoRoute(
                 path: AppRoutes.learning,
                 builder: (context, state) => VocabularyEntry(
                   builder: (repo) => VocabularyHomePage(repository: repo),
                 ),
+                routes: vocabularyRoutes(dependencies),
               ),
             ],
           ),
           StatefulShellBranch(
+            observers: [RouteObserver<ModalRoute<dynamic>>()],
             routes: <RouteBase>[
               GoRoute(
                 path: AppRoutes.practice,
                 builder: (context, state) => const PracticePage(),
+                routes: [
+                  _pronunciationRoutes(dependencies),
+                  GoRoute(
+                    path: 'speaking',
+                    builder: (context, state) =>
+                        SpeakingEntry(dependencies: dependencies),
+                  ),
+                ],
               ),
             ],
           ),
           StatefulShellBranch(
-            routes: <RouteBase>[
+            observers: [RouteObserver<ModalRoute<dynamic>>()],
+            routes: [
+              GoRoute(
+                path: AppRoutes.progress,
+                builder: (context, state) => VocabularyEntry(
+                  builder: (repo) => ProgressPage(repository: repo),
+                ),
+                routes: [
+                  GoRoute(
+                    path: 'vocabulary',
+                    builder: (context, state) => VocabularyEntry(
+                      builder: (repo) =>
+                          VocabularyProgressPage(repository: repo),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'history',
+                    builder: (context, state) => VocabularyEntry(
+                      builder: (repo) =>
+                          VocabularyGameHistoryPage(repository: repo),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'pronunciation',
+                    builder: (context, state) => const IpaMasteryScreen(),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            observers: [RouteObserver<ModalRoute<dynamic>>()],
+            routes: [
               GoRoute(
                 path: AppRoutes.profile,
                 builder: (context, state) => const ProfilePage(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: <RouteBase>[
-              GoRoute(
-                path: AppRoutes.settings,
-                builder: (context, state) => SettingsPage(
-                  logoutUseCase: dependencies.logoutUseCase,
-                  onChangePasswordPressed: () =>
-                      context.push<bool>(AppRoutes.changePassword),
-                ),
-                routes: <RouteBase>[
+                routes: [
                   GoRoute(
-                    path: 'change-password',
-                    builder: (context, state) => ChangePasswordPage(
-                      changePasswordBloc: ChangePasswordBloc(
-                        changePassword: dependencies.changePasswordUseCase,
-                      ),
+                    path: 'settings',
+                    builder: (context, state) => SettingsPage(
+                      logoutUseCase: dependencies.logoutUseCase,
+                      onChangePasswordPressed: () =>
+                          context.push<bool>(AppRoutes.changePassword),
                     ),
+                    routes: [
+                      GoRoute(
+                        path: 'change-password',
+                        builder: (context, state) => ChangePasswordPage(
+                          changePasswordBloc: ChangePasswordBloc(
+                            changePassword: dependencies.changePasswordUseCase,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -498,223 +462,97 @@ final class SplashPage extends StatelessWidget {
   }
 }
 
-final class AppShell extends StatelessWidget {
-  const AppShell({required this.navigationShell, super.key});
-
-  final StatefulNavigationShell navigationShell;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final labels = <String>[
-      l10n.homeTab,
-      l10n.learningTab,
-      l10n.practiceTab,
-      l10n.profileTab,
-      l10n.settingsTab,
-    ];
-    final icons = <IconData>[
-      Icons.home_outlined,
-      Icons.school_outlined,
-      Icons.mic_outlined,
-      Icons.person_outline,
-      Icons.settings_outlined,
-    ];
-    final selectedIcons = <IconData>[
-      Icons.home_rounded,
-      Icons.school_rounded,
-      Icons.mic_rounded,
-      Icons.person_rounded,
-      Icons.settings_rounded,
-    ];
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth >= 600) {
-          return Scaffold(
-            body: Row(
-              children: <Widget>[
-                NavigationRail(
-                  selectedIndex: navigationShell.currentIndex,
-                  onDestinationSelected: _goBranch,
-                  labelType: NavigationRailLabelType.all,
-                  destinations: List<NavigationRailDestination>.generate(
-                    labels.length,
-                    (index) => NavigationRailDestination(
-                      icon: Icon(icons[index]),
-                      selectedIcon: Icon(selectedIcons[index]),
-                      label: Text(labels[index]),
-                    ),
-                  ),
-                ),
-                const VerticalDivider(width: 1),
-                Expanded(child: navigationShell),
-              ],
-            ),
-          );
-        }
-        return Scaffold(
-          body: navigationShell,
-          bottomNavigationBar: _AppBottomNavigationBar(
-            selectedIndex: navigationShell.currentIndex,
-            onDestinationSelected: _goBranch,
-            labels: labels,
-            icons: icons,
-            selectedIcons: selectedIcons,
-          ),
-        );
-      },
-    );
-  }
-
-  void _goBranch(int index) {
-    navigationShell.goBranch(
-      index,
-      initialLocation: index == navigationShell.currentIndex,
-    );
-  }
-}
-
-final class _AppBottomNavigationBar extends StatelessWidget {
-  const _AppBottomNavigationBar({
-    required this.selectedIndex,
-    required this.onDestinationSelected,
-    required this.labels,
-    required this.icons,
-    required this.selectedIcons,
-  });
-
-  static const double _barHeight = 72;
-
-  final int selectedIndex;
-  final ValueChanged<int> onDestinationSelected;
-  final List<String> labels;
-  final List<IconData> icons;
-  final List<IconData> selectedIcons;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return DecoratedBox(
-      key: const Key('appShellBottomBar'),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        border: Border(
-          top: BorderSide(
-            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.72),
+GoRoute _pronunciationRoutes(AppDependencies dependencies) => GoRoute(
+  path: 'pronunciation',
+  builder: (context, state) => const PronunciationHomeScreen(),
+  routes: <RouteBase>[
+    GoRoute(
+      path: 'ipa',
+      builder: (context, state) => const IpaLibraryScreen(),
+      routes: <RouteBase>[
+        GoRoute(
+          path: ':phonemeId/history',
+          builder: (context, state) => IpaHistoryScreen(
+            phonemeId: _parsePositiveInt(state.pathParameters['phonemeId']),
           ),
         ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: _barHeight,
-          child: FocusTraversalGroup(
-            policy: OrderedTraversalPolicy(),
-            child: Row(
-              children: <Widget>[
-                for (var index = 0; index < labels.length; index += 1)
-                  _AppBottomNavigationItem(
-                    key: Key('appShellNavItem-$index'),
-                    order: index.toDouble(),
-                    label: labels[index],
-                    icon: icons[index],
-                    selectedIcon: selectedIcons[index],
-                    selected: index == selectedIndex,
-                    onTap: () => onDestinationSelected(index),
+        GoRoute(
+          path: ':phonemeId',
+          builder: (context, state) => IpaDetailScreen(
+            phonemeId: _parsePositiveInt(state.pathParameters['phonemeId']),
+            audioPlaybackRepository: dependencies.audioPlaybackRepository,
+          ),
+          routes: <RouteBase>[
+            GoRoute(
+              path: 'examples/:exampleWordId/practice',
+              builder: (context, state) => FocusedLearningSurface(
+                child: IpaPracticeScreen(
+                  phonemeId: _parsePositiveInt(
+                    state.pathParameters['phonemeId'],
                   ),
-              ],
+                  exampleWordId: _parsePositiveInt(
+                    state.pathParameters['exampleWordId'],
+                  ),
+                  recordingRepository: dependencies.audioRecordingRepository,
+                  playbackRepository: dependencies.audioPlaybackRepository,
+                ),
+              ),
             ),
+          ],
+        ),
+      ],
+    ),
+    GoRoute(
+      path: 'rules',
+      builder: (context, state) => const PronunciationRulesScreen(),
+      routes: <RouteBase>[
+        GoRoute(
+          path: ':ruleId',
+          builder: (context, state) => PronunciationRuleDetailScreen(
+            ruleId: _parsePositiveInt(state.pathParameters['ruleId']),
+            audioPlaybackRepository: dependencies.audioPlaybackRepository,
           ),
         ),
+      ],
+    ),
+    GoRoute(
+      path: 'minimal-pairs',
+      builder: (context, state) => MinimalPairsScreen(
+        audioPlaybackRepository: dependencies.audioPlaybackRepository,
       ),
-    );
-  }
-}
-
-final class _AppBottomNavigationItem extends StatelessWidget {
-  const _AppBottomNavigationItem({
-    required this.order,
-    required this.label,
-    required this.icon,
-    required this.selectedIcon,
-    required this.selected,
-    required this.onTap,
-    super.key,
-  });
-
-  final double order;
-  final String label;
-  final IconData icon;
-  final IconData selectedIcon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    final activeColor = theme.colorScheme.primary;
-    final inactiveColor = AppColors.ink500;
-
-    final contentColor = selected ? activeColor : inactiveColor;
-
-    final labelStyle = theme.textTheme.labelMedium?.copyWith(
-      color: contentColor,
-      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-      height: 1.1,
-    );
-
-    final item = FocusTraversalOrder(
-      order: NumericFocusOrder(order),
-      child: Semantics(
-        sortKey: OrdinalSortKey(order),
-        button: true,
-        selected: selected,
-        label: label,
-        onTap: onTap,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.xs,
-              vertical: AppSpacing.xs,
+    ),
+    GoRoute(
+      path: 'mastery',
+      builder: (context, state) => const IpaMasteryScreen(),
+    ),
+    GoRoute(
+      path: 'bookmarks',
+      builder: (context, state) => const IpaBookmarksScreen(),
+    ),
+    GoRoute(
+      path: 'dialogues',
+      builder: (context, state) => const _UnsupportedPronunciationRoutePage(),
+      routes: <RouteBase>[
+        GoRoute(
+          path: ':dialogueId',
+          builder: (context, state) =>
+              const _UnsupportedPronunciationRoutePage(),
+          routes: <RouteBase>[
+            GoRoute(
+              path: 'turns/:turnId/practice',
+              builder: (context, state) =>
+                  const _UnsupportedPronunciationRoutePage(),
             ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 140),
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeOutCubic,
-                  child: Icon(
-                    key: ValueKey<IconData>(selected ? selectedIcon : icon),
-                    selected ? selectedIcon : icon,
-                    color: contentColor,
-                    size: 25,
-                  ),
-                ),
-
-                const SizedBox(height: 4),
-
-                Text(
-                  label,
-                  style: labelStyle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
-          ),
+          ],
         ),
-      ),
-    );
-
-    return Expanded(child: item);
-  }
-}
+      ],
+    ),
+    GoRoute(
+      path: 'history',
+      builder: (context, state) => const _UnsupportedPronunciationRoutePage(),
+    ),
+  ],
+);
 
 final class _UnsupportedPronunciationRoutePage extends StatelessWidget {
   const _UnsupportedPronunciationRoutePage();

@@ -48,29 +48,46 @@ import 'package:nexlingo/features/pronunciation/domain/entities/ipa_mastery.dart
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_minimal_pair.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_phoneme.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_practice_history_item.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/microphone_permission_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/playback_state.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_rule.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
+import 'package:nexlingo/features/pronunciation/domain/repositories/permission_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart';
+import 'package:nexlingo/features/speaking/domain/repositories/speaking_repository.dart';
+import 'package:nexlingo/features/speaking/presentation/pages/speaking_page.dart';
+import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
+import 'package:nexlingo/features/vocabulary/presentation/pages/mini_game_page.dart';
+import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_list_page.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/notifications/notifications.dart';
+import 'package:nexlingo/shared/widgets/app_bottom_navigation_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../features/speaking/speaking_fakes.dart';
 import '../../features/vocabulary/helpers/vocabulary_fakes.dart';
 import '../../helpers/fakes/fake_app_preferences.dart';
 import '../../helpers/fakes/fake_authentication_repository.dart';
 import '../../helpers/fakes/fake_onboarding_repository.dart';
 import '../../helpers/fakes/fake_placement_test_repository.dart';
 import '../../helpers/fakes/fake_token_storage.dart';
+import 'navigation_capture.dart';
 
 const String _routerLoginEmail = 'learner@example.test';
 const String _routerLoginPassword = 'English1';
 
 void main() {
+  _navigationTests();
   setUp(() {
+    final dispatcher =
+        TestWidgetsFlutterBinding.ensureInitialized().platformDispatcher;
+    dispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      disableAnimations: true,
+    );
+    addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
     getIt.registerSingleton<VocabularyRepository>(VocabularyFakeRepository());
   });
   tearDown(() async {
@@ -446,7 +463,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Trang chủ'), findsWidgets);
-    expect(find.text('Học tập'), findsWidgets);
+    expect(find.text('Học'), findsWidgets);
+    expect(find.text('Luyện tập'), findsWidgets);
+    expect(find.text('Tiến độ'), findsWidgets);
+    expect(find.text('Cá nhân'), findsWidgets);
     expect(find.text('Home'), findsNothing);
   });
 
@@ -858,40 +878,77 @@ void main() {
     );
   });
 
-  testWidgets('Home pronunciation CTA opens new Pronunciation Home', (
-    tester,
-  ) async {
-    final dependencies = await _createDependencies();
-    addTearDown(() => _closeDependencies(dependencies));
-    dependencies.sessionBloc.add(
-      const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
-    );
-    final router = createAppRouter(dependencies);
-    addTearDown(router.dispose);
+  for (final (action, destination) in [
+    ('pronunciation', find.byKey(const Key('pronunciationHomeScreen'))),
+    ('vocabulary', find.byType(VocabularyListPage)),
+    ('games', find.byType(VocabularyGamesPage)),
+    ('speaking', find.byType(SpeakingPage)),
+  ]) {
+    testWidgets('Home $action action opens real destination and returns', (
+      tester,
+    ) async {
+      final dependencies = await _createDependencies();
+      final speaking = SpeakingFakeRepository();
+      if (action == 'speaking') {
+        getIt.registerSingleton<SpeakingRepository>(speaking);
+        getIt.registerSingleton<PermissionRepository>(
+          const _UnusedPermissionRepository(),
+        );
+        addTearDown(() async {
+          await getIt.unregister<SpeakingRepository>();
+          await getIt.unregister<PermissionRepository>();
+        });
+      }
+      addTearDown(() => _closeDependencies(dependencies));
+      dependencies.sessionBloc.add(
+        const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+      );
+      final router = createAppRouter(dependencies);
+      addTearDown(router.dispose);
 
-    await tester.pumpWidget(
-      BlocProvider<SessionBloc>.value(
-        value: dependencies.sessionBloc,
-        child: MaterialApp.router(
-          routerConfig: router,
-          theme: AppTheme.light(),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
+      await tester.pumpWidget(
+        BlocProvider<SessionBloc>.value(
+          value: dependencies.sessionBloc,
+          child: MaterialApp.router(
+            routerConfig: router,
+            theme: AppTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
         ),
-      ),
-    );
-    router.go(AppRoutes.home);
-    await tester.pumpAndSettle();
+      );
+      router.go(AppRoutes.home);
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('homeSentencePronunciationCta')));
-    await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(Key('homeQuick-$action')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(Key('homeQuick-$action')));
+      await tester.pumpAndSettle();
 
-    expect(
-      router.routerDelegate.currentConfiguration.uri.path,
-      AppRoutes.pronunciationList,
-    );
-    expect(find.byKey(const Key('pronunciationHomeScreen')), findsOneWidget);
-  });
+      expect(destination, findsOneWidget);
+      expect(
+        tester
+            .widget<NavigationRail>(find.byType(NavigationRail))
+            .selectedIndex,
+        action == 'speaking' || action == 'pronunciation' ? 2 : 1,
+      );
+      expect(speaking.starts, isEmpty);
+      expect(speaking.uploads, isEmpty);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        action == 'speaking' || action == 'pronunciation'
+            ? AppRoutes.practice
+            : AppRoutes.learning,
+      );
+      tester
+          .widget<NavigationRail>(find.byType(NavigationRail))
+          .onDestinationSelected!(0);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('homeContinueAction')), findsOneWidget);
+    });
+  }
 
   testWidgets('/practice/pronunciation/ipa renders IPA Library', (
     tester,
@@ -1358,6 +1415,306 @@ void main() {
   );
 }
 
+void _navigationTests() {
+  setUpAll(loadNavigationCaptureFonts);
+
+  Future<(GoRouter, AppDependencies)> open(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final dependencies = await _createDependencies();
+    addTearDown(() => _closeDependencies(dependencies));
+    dependencies.sessionBloc.add(
+      const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+    );
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      _RouterTestApp(dependencies: dependencies, router: router),
+    );
+    await tester.pumpAndSettle();
+    return (router, dependencies);
+  }
+
+  void selected(WidgetTester tester, int index) {
+    expect(
+      tester
+          .widget<AppBottomNavigationBar>(find.byType(AppBottomNavigationBar))
+          .selectedIndex,
+      index,
+    );
+  }
+
+  testWidgets(
+    'Learn list scroll and Progress reads survive ordinary tab returns',
+    (tester) async {
+      final (router, _) = await open(tester);
+      final repo = getIt<VocabularyRepository>() as VocabularyFakeRepository;
+      repo.words = List.generate(
+        50,
+        (i) => VocabularyWord(id: i + 1, word: 'word$i'),
+      );
+      router.go(AppRoutes.vocabularyWords);
+      await tester.pumpAndSettle();
+      final list = find
+          .descendant(
+            of: find.byType(VocabularyListPage),
+            matching: find.byType(Scrollable),
+          )
+          .last;
+      await tester.drag(list, const Offset(0, -600));
+      await tester.pumpAndSettle();
+      final state = tester.state<ScrollableState>(list);
+      final offset = state.position.pixels;
+      expect(offset, greaterThan(0));
+      final reads = repo.searches.length;
+      await tester.tap(find.byKey(const Key('appShellNavItem-2')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('appShellNavItem-1')));
+      await tester.pumpAndSettle();
+      expect(tester.state<ScrollableState>(list), same(state));
+      expect(state.position.pixels, offset);
+      expect(repo.searches.length, reads);
+      await tester.tap(find.byKey(const Key('appShellNavItem-3')));
+      await tester.pumpAndSettle();
+      final summaries = repo.summaries;
+      for (final index in [4, 3, 3]) {
+        await tester.tap(find.byKey(Key('appShellNavItem-$index')));
+        await tester.pumpAndSettle();
+      }
+      expect(repo.summaries, summaries);
+    },
+  );
+
+  testWidgets('five IA tabs preserve nested Learn state and repeated taps', (
+    tester,
+  ) async {
+    final (router, _) = await open(tester);
+    final repo = getIt<VocabularyRepository>() as VocabularyFakeRepository;
+    for (final (index, path) in [
+      (1, AppRoutes.learning),
+      (2, AppRoutes.practice),
+      (3, AppRoutes.progress),
+      (4, AppRoutes.profile),
+      (0, AppRoutes.home),
+    ]) {
+      await tester.tap(find.byKey(Key('appShellNavItem-$index')));
+      await tester.pumpAndSettle();
+      selected(tester, index);
+      expect(router.routeInformationProvider.value.uri.path, path);
+    }
+    router.go('${AppRoutes.vocabularyWords}/1');
+    await tester.pumpAndSettle();
+    selected(tester, 1);
+    final detailPath = router.routeInformationProvider.value.uri.path;
+    final searches = repo.searches.length;
+    final summaries = repo.summaries;
+    for (final index in [2, 1, 1, 1]) {
+      await tester.tap(find.byKey(Key('appShellNavItem-$index')));
+      await tester.pumpAndSettle();
+    }
+    expect(router.routeInformationProvider.value.uri.path, detailPath);
+    expect(repo.searches.length, searches);
+    expect(repo.summaries, summaries);
+    expect(repo.reviews, isEmpty);
+    expect(repo.games, isEmpty);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(VocabularyListPage), findsOneWidget);
+    selected(tester, 1);
+  });
+
+  for (final (legacy, canonical, index) in [
+    ('/settings', AppRoutes.settings, 4),
+    ('/settings/change-password', AppRoutes.changePassword, 4),
+    ('/learning/vocabulary/progress', AppRoutes.progressVocabulary, 3),
+    ('/learning/vocabulary/game-history', AppRoutes.progressHistory, 3),
+    ('/learning/vocabulary', AppRoutes.learning, 1),
+  ]) {
+    testWidgets('legacy $legacy retains IA context and safe Back', (
+      tester,
+    ) async {
+      final (router, _) = await open(tester);
+      router.go(legacy);
+      await tester.pumpAndSettle();
+      expect(router.routeInformationProvider.value.uri.path, canonical);
+      selected(tester, index);
+      if (router.canPop()) {
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        selected(tester, index);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets(
+    'Speaking legacy selection retains controller without mutation across tabs',
+    (tester) async {
+      final speaking = SpeakingFakeRepository();
+      getIt.registerSingleton<SpeakingRepository>(speaking);
+      getIt.registerSingleton<PermissionRepository>(
+        const _UnusedPermissionRepository(),
+      );
+      addTearDown(() async {
+        await getIt.unregister<SpeakingRepository>();
+        await getIt.unregister<PermissionRepository>();
+      });
+      final (router, _) = await open(tester);
+      router.go('/learning/speaking');
+      await tester.pumpAndSettle();
+      selected(tester, 2);
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        AppRoutes.speaking,
+      );
+      final element = tester.element(find.byType(SpeakingPage));
+      for (final index in [3, 2, 4, 2, 2]) {
+        await tester.tap(find.byKey(Key('appShellNavItem-$index')));
+        await tester.pumpAndSettle();
+      }
+      expect(tester.element(find.byType(SpeakingPage)), same(element));
+      expect(speaking.starts, isEmpty);
+      expect(speaking.uploads, isEmpty);
+      expect(speaking.texts, isEmpty);
+      expect(speaking.processingRetries, isEmpty);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      selected(tester, 2);
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        AppRoutes.practice,
+      );
+    },
+  );
+
+  testWidgets('IPA and Progress mastery direct routes select their owners', (
+    tester,
+  ) async {
+    await _registerIpaLibraryRouteFake();
+    addTearDown(_unregisterIpaLibraryRouteFake);
+    final (router, _) = await open(tester);
+    for (final (path, index) in [
+      (AppRoutes.pronunciationIpaDetail(101), 2),
+      (AppRoutes.progressPronunciation, 3),
+    ]) {
+      router.go(path);
+      await tester.pumpAndSettle();
+      selected(tester, index);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      selected(tester, index);
+    }
+  });
+
+  testWidgets('SRS is full-screen and retains its existing guarded exit', (
+    tester,
+  ) async {
+    final (router, _) = await open(tester);
+    final repo = getIt<VocabularyRepository>() as VocabularyFakeRepository;
+    router.go('/learning/vocabulary/review');
+    await tester.pumpAndSettle();
+    expect(find.byType(AppBottomNavigationBar), findsNothing);
+    expect(find.byType(NavigationRail), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(repo.reviews, isEmpty);
+    expect(repo.games, isEmpty);
+    final l10n = AppLocalizations.of(tester.element(find.byType(AlertDialog)));
+    await tester.tap(find.text(l10n.vocabLeave));
+    await tester.pumpAndSettle();
+    selected(tester, 1);
+  });
+
+  for (final (width, height, scale) in [
+    (320.0, 568.0, 1.0),
+    (320.0, 568.0, 1.6),
+    (360.0, 780.0, 1.0),
+    (390.0, 844.0, 1.0),
+    (430.0, 932.0, 1.0),
+    (1024.0, 768.0, 1.0),
+  ]) {
+    for (final language in ['en', 'vi']) {
+      testWidgets('rendered five tabs $width/$scale/$language', (tester) async {
+        tester.view.physicalSize = Size(width, height);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final deps = await _createDependencies(locale: Locale(language));
+        addTearDown(() => _closeDependencies(deps));
+        deps.sessionBloc.add(
+          const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+        );
+        final router = createAppRouter(deps);
+        addTearDown(router.dispose);
+        final boundary = GlobalKey();
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: boundary,
+            child: _RouterTestApp(
+              dependencies: deps,
+              router: router,
+              scale: scale,
+              inset: 24,
+              dark: width == 430,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        for (var index = 0; index < 5; index++) {
+          if (width < 600) {
+            await tester.tap(find.byKey(Key('appShellNavItem-$index')));
+          } else {
+            tester
+                .widget<NavigationRail>(find.byType(NavigationRail))
+                .onDestinationSelected!(index);
+          }
+          await tester.pumpAndSettle();
+          if (width < 600) {
+            selected(tester, index);
+            for (var item = 0; item < 5; item++) {
+              final target = find.byKey(Key('appShellNavItem-$item'));
+              expect(target.hitTestable(), findsOneWidget);
+              expect(
+                tester.getSize(target).shortestSide,
+                greaterThanOrEqualTo(48),
+              );
+              expect(tester.getSize(target).height, greaterThanOrEqualTo(72));
+              expect(
+                tester.getRect(target).bottom,
+                lessThanOrEqualTo(height - 24),
+              );
+            }
+          } else {
+            expect(
+              tester
+                  .widget<NavigationRail>(find.byType(NavigationRail))
+                  .selectedIndex,
+              index,
+            );
+          }
+          await captureNavigation(
+            tester,
+            boundary,
+            '${width.toInt()}-$scale-$language-tab$index',
+          );
+          expect(tester.takeException(), isNull);
+        }
+        router.go(AppRoutes.settings);
+        await tester.pumpAndSettle();
+        await captureNavigation(
+          tester,
+          boundary,
+          '${width.toInt()}-$scale-$language-settings',
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+}
+
 double _semanticsSortOrderFor(WidgetTester tester, Key key) {
   final semanticsFinder = find.descendant(
     of: find.byKey(key),
@@ -1385,10 +1742,18 @@ double _focusTraversalOrderFor(WidgetTester tester, Key key) {
 }
 
 final class _RouterTestApp extends StatelessWidget {
-  const _RouterTestApp({required this.dependencies, this.router});
+  const _RouterTestApp({
+    required this.dependencies,
+    this.router,
+    this.scale = 1,
+    this.inset = 0,
+    this.dark = false,
+  });
 
   final AppDependencies dependencies;
   final GoRouter? router;
+  final double scale, inset;
+  final bool dark;
 
   @override
   Widget build(BuildContext context) {
@@ -1399,14 +1764,23 @@ final class _RouterTestApp extends StatelessWidget {
         BlocProvider<LocaleCubit>.value(value: dependencies.localeCubit),
       ],
       child: MaterialApp.router(
+        debugShowCheckedModeBanner: false,
         title: 'Nexlingo',
         routerConfig: router ?? createAppRouter(dependencies),
         locale: dependencies.localeCubit.state.locale,
-        theme: AppTheme.light(),
+        theme: navigationCaptureTheme(
+          dark ? AppTheme.dark() : AppTheme.light(),
+        ),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        builder: (context, child) =>
-            AppNotificationHost(child: child ?? const SizedBox()),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(scale),
+            padding: EdgeInsets.only(bottom: inset),
+            viewPadding: EdgeInsets.only(bottom: inset),
+          ),
+          child: AppNotificationHost(child: child ?? const SizedBox()),
+        ),
       ),
     );
   }
@@ -1474,6 +1848,19 @@ Future<AppDependencies> _createDependencies({
     audioPlaybackRepository: const _StubAudioPlaybackRepository(),
     audioRecordingRepository: const _StubAudioRecordingRepository(),
   );
+}
+
+final class _UnusedPermissionRepository implements PermissionRepository {
+  const _UnusedPermissionRepository();
+  @override
+  Future<Result<MicrophonePermissionStatus>> checkMicrophonePermission() =>
+      throw StateError('Home navigation must not check the microphone.');
+  @override
+  Future<Result<MicrophonePermissionStatus>> requestMicrophonePermission() =>
+      throw StateError('Home navigation must not request the microphone.');
+  @override
+  Future<Result<void>> openAppSettings() =>
+      throw StateError('Home navigation must not open settings.');
 }
 
 final class _StubAudioPlaybackRepository implements AudioPlaybackRepository {

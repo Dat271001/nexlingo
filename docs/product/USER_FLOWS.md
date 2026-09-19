@@ -56,7 +56,9 @@ Applicable alternatives: session restoring, onboarding status loading/failure, p
 Evidence: `StatefulShellRoute.indexedStack` in `lib/app/router/app_router.dart`, localized tab labels, `test/app/router/app_router_test.dart`.
 
 Flow:
-Authenticated shell -> Home, Learning, Practice, Profile, or Settings tab -> branch keeps its own navigation stack.
+Authenticated shell -> Home, Learn, Practice, Progress, or Profile tab -> branch keeps its own navigation stack. Re-selecting the active tab does not reset that stack. Settings is under Profile.
+
+Home shortcuts enter the destination's owning branch; Back returns through that branch's ancestors. Practice groups IPA and AI Speaking. Progress reads existing vocabulary stats/summary and links to vocabulary progress, IPA mastery and game history. Active learning/recording stays full-screen with its existing exit confirmation; catalog/detail/selection pages retain the shell. Legacy Speaking and Settings URLs redirect to the same supported destinations.
 
 Applicable alternatives: compact bottom bar, medium/expanded navigation rail.
 
@@ -98,15 +100,15 @@ Applicable alternatives: loading, empty, blocking error, optional media unavaila
 Evidence: `SettingsPage`, `ThemeCubit`, `LocaleCubit`, storage tests, `lib/l10n/arb/`.
 
 Flow:
-Settings -> choose theme mode or language -> preference persists -> app rebuilds with selected mode/locale.
+Profile -> Settings -> choose theme mode or language -> preference persists -> app rebuilds with selected mode/locale.
 
 Applicable alternatives: system theme, system locale, logout action.
 
 ## Inferred From Current Implementation
 
 - Home quick actions suggest pronunciation practice is currently one of the strongest product entry points.
-- Home intentionally avoids XP/streak/course-progress claims. Vocabulary surfaces display only their backend-provided metrics; they do not establish app-wide course progression rules.
-- Profile currently exposes minimal authenticated-user information and does not confirm a full profile product model.
+- Home and Progress display available backend-provided XP/streak/vocabulary metrics; they do not establish app-wide course progression rules.
+- Profile exposes authenticated identity, Settings, password change and logout; profile editing and entitlement are not invented.
 - Learning opens Contextual Vocabulary; a curriculum or lesson-map progression is still not confirmed.
 - Demo authentication remains available as test/development fixture behavior only; it is not production runtime behavior.
 
