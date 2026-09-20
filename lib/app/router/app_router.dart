@@ -296,7 +296,18 @@ GoRouter createAppRouter(AppDependencies dependencies) {
             routes: [
               GoRoute(
                 path: AppRoutes.profile,
-                builder: (context, state) => const ProfilePage(),
+                builder: (context, state) =>
+                    BlocBuilder<SessionBloc, SessionState>(
+                      bloc: dependencies.sessionBloc,
+                      builder: (context, session) => ProfilePage(
+                        key: ValueKey(
+                          session is SessionAuthenticated
+                              ? session.user.id
+                              : null,
+                        ),
+                        repository: dependencies.profileRepository,
+                      ),
+                    ),
                 routes: [
                   GoRoute(
                     path: 'settings',

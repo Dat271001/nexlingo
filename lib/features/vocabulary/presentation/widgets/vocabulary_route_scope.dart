@@ -11,11 +11,13 @@ final class VocabularyRouteScope extends StatefulWidget {
     required this.child,
     this.audio,
     this.onReturn,
+    this.onResume,
     super.key,
   });
   final Widget child;
   final VocabularyAudioCubit? audio;
   final VoidCallback? onReturn;
+  final VoidCallback? onResume;
 
   @override
   State<VocabularyRouteScope> createState() => _VocabularyRouteScopeState();
@@ -70,6 +72,12 @@ final class _VocabularyRouteScopeState extends State<VocabularyRouteScope>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) unawaited(widget.audio?.stop());
+    if (state == AppLifecycleState.resumed &&
+        _visible &&
+        TickerMode.valuesOf(context).enabled &&
+        (_route?.isCurrent ?? true)) {
+      widget.onResume?.call();
+    }
   }
 
   @override

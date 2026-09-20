@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
+import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_reads.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 
 final class VocabularyDetailState {
@@ -21,17 +22,18 @@ final class VocabularyDetailCubit extends Cubit<VocabularyDetailState> {
   final int wordId;
   int _generation = 0;
 
-  Future<void> load() async {
+  Future<void> load({bool force = false}) async {
     if (isClosed) return;
     final generation = ++_generation;
-    emit(VocabularyDetailState(word: state.word, loading: true));
-    final result = await _repository.getWord(wordId);
-    if (isClosed || generation != _generation) return;
-    emit(
-      VocabularyDetailState(
-        word: result.dataOrNull ?? state.word,
-        failure: result.failureOrNull,
-      ),
-    );
+    if (state.word == null) emit(const VocabularyDetailState(loading: true));
+    await for (final result in _repository.watchWord(wordId, force: force)) {
+      if (isClosed || generation != _generation) return;
+      emit(
+        VocabularyDetailState(
+          word: result.dataOrNull ?? state.word,
+          failure: result.failureOrNull,
+        ),
+      );
+    }
   }
 }

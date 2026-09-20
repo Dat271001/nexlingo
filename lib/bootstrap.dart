@@ -32,6 +32,7 @@ import 'package:nexlingo/features/onboarding/data/data_sources/onboarding_remote
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
 import 'package:nexlingo/features/placement_test/data/placement_test_repository_impl.dart';
 import 'package:nexlingo/features/placement_test/domain/repositories/placement_test_repository.dart';
+import 'package:nexlingo/features/profile/domain/profile_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/shared/system_ui/system_ui.dart';
@@ -109,6 +110,7 @@ Future<void> bootstrap(AppConfig config) async {
         placementTestRepository: placementTestRepository,
         audioPlaybackRepository: audioPlaybackRepository,
         audioRecordingRepository: audioRecordingRepository,
+        profileRepository: getIt<ProfileRepository>(),
       );
 
       runApp(NexlingoApp(config: config, dependencies: dependencies));

@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/auth/token_pair.dart';
+import 'package:nexlingo/core/cache/cache_key.dart';
+import 'package:nexlingo/core/cache/cache_policy.dart';
+import 'package:nexlingo/core/cache/swr_cache.dart';
 
 import '../../helpers/fakes/fake_token_storage.dart';
 
@@ -100,6 +103,30 @@ void main() {
       expect(manager.currentTokenPair, isNull);
       expect(storage.writeCount, 0);
     });
+
+    test(
+      'session revocation clears account cache before durable token cleanup',
+      () async {
+        final cache = SwrCache();
+        await cache.activateAccount('a');
+        await cache.put(CacheKeys.stats, 42);
+        final delay = Completer<void>();
+        final storage = FakeTokenStorage()..clearDelay = delay;
+        final manager = TokenManager(
+          storage,
+          onSessionCleared: cache.clearAccount,
+        );
+
+        final clear = manager.clear();
+        expect(cache.accountId, isNull);
+        expect(cache.get<int>(CacheKeys.stats, CachePolicies.metrics), isNull);
+        await storage.clearStarted;
+        delay.complete();
+        await clear;
+        await cache.activateAccount('b');
+        expect(cache.get<int>(CacheKeys.stats, CachePolicies.metrics), isNull);
+      },
+    );
 
     test('commits a current refresh result exactly once', () async {
       final storage = FakeTokenStorage()..tokenPair = originalTokenPair;

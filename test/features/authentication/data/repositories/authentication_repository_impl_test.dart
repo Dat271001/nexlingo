@@ -3,11 +3,15 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/auth/token_pair.dart';
+import 'package:nexlingo/core/cache/cache_key.dart';
+import 'package:nexlingo/core/cache/cache_policy.dart';
+import 'package:nexlingo/core/cache/swr_cache.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/features/authentication/data/api/authentication_api_envelopes.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/dto/authentication_dtos.dart';
 import 'package:nexlingo/features/authentication/data/repositories/authentication_repository_impl.dart';
+import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
 
 import '../../../../helpers/fakes/fake_token_storage.dart';
 
@@ -18,9 +22,11 @@ void main() {
       () async {
         final storage = FakeTokenStorage();
         final remoteDataSource = _FakeAuthenticationRemoteDataSource();
+        final cache = SwrCache();
         final repository = AuthenticationRepositoryImpl(
           remoteDataSource: remoteDataSource,
           tokenManager: TokenManager(storage),
+          cache: cache,
         );
 
         final result = await repository.login(
@@ -37,6 +43,43 @@ void main() {
           ),
         );
         expect(storage.writeCount, 1);
+        expect(cache.accountId, '42');
+        expect(
+          cache
+              .get<AuthenticatedUser>(CacheKeys.profile, CachePolicies.profile)
+              ?.data
+              .id,
+          '42',
+        );
+      },
+    );
+
+    test(
+      'logout during login storage prevents reviving account cache',
+      () async {
+        final cache = SwrCache();
+        final delay = Completer<void>();
+        final storage = FakeTokenStorage()..writeDelay = delay;
+        final manager = TokenManager(
+          storage,
+          onSessionCleared: cache.clearAccount,
+        );
+        final repository = AuthenticationRepositoryImpl(
+          remoteDataSource: _FakeAuthenticationRemoteDataSource(),
+          tokenManager: manager,
+          cache: cache,
+        );
+        final login = repository.login(
+          email: 'learner@example.test',
+          password: 'ExistingPassword',
+        );
+        await storage.writeStarted;
+        final logout = repository.logout();
+        delay.complete();
+        expect((await login).isFailure, isTrue);
+        expect((await logout).isSuccess, isTrue);
+        expect(cache.accountId, isNull);
+        expect(manager.currentTokenPair, isNull);
       },
     );
 

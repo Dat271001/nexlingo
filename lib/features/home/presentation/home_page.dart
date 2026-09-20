@@ -37,16 +37,17 @@ final class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     unawaited(_refresh());
   }
 
-  Future<void> _refresh() => _refreshing ??= Future.wait([
-    _loadSummary(),
-    _loadStats(),
+  Future<void> _refresh({bool force = false}) => _refreshing ??= Future.wait([
+    _loadSummary(force: force),
+    _loadStats(force: force),
   ]).then<void>((_) {}).whenComplete(() => _refreshing = null);
 
-  Future<void> _loadStats() =>
-      _statsRead ??= _cubit.loadStats().whenComplete(() => _statsRead = null);
+  Future<void> _loadStats({bool force = false}) => _statsRead ??= _cubit
+      .loadStats(force: force)
+      .whenComplete(() => _statsRead = null);
 
-  Future<void> _loadSummary() => _summaryRead ??= _cubit
-      .loadSummary()
+  Future<void> _loadSummary({bool force = false}) => _summaryRead ??= _cubit
+      .loadSummary(force: force)
       .whenComplete(() => _summaryRead = null);
 
   @override
@@ -76,8 +77,10 @@ final class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             bottom: false,
             child: BlocBuilder<VocabularyHomeCubit, VocabularyHomeState>(
               bloc: _cubit,
+              buildWhen: (previous, current) =>
+                  previous.summary != current.summary,
               builder: (context, state) => RefreshIndicator(
-                onRefresh: _refresh,
+                onRefresh: () => _refresh(force: true),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final padding = constraints.maxWidth < 600
@@ -93,8 +96,9 @@ final class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                           constraints: const BoxConstraints(maxWidth: 1000),
                           child: _HomeContent(
                             state: state,
-                            retryStats: _loadStats,
-                            retrySummary: _loadSummary,
+                            cubit: _cubit,
+                            retryStats: () => _loadStats(force: true),
+                            retrySummary: () => _loadSummary(force: true),
                           ),
                         ),
                       ),
@@ -140,33 +144,21 @@ final class _HomeBackground extends StatelessWidget {
 final class _HomeContent extends StatelessWidget {
   const _HomeContent({
     required this.state,
+    required this.cubit,
     required this.retryStats,
     required this.retrySummary,
   });
   final VocabularyHomeState state;
+  final VocabularyHomeCubit cubit;
   final VoidCallback retryStats, retrySummary;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final summary = state.summary.data;
-    final due = state.summary.failure == null ? summary?.dueTodayCount : null;
+    final due = summary?.dueTodayCount;
     final hasDue = due != null && due > 0;
     void open(String route) => context.go(route);
-    final stats = state.stats.data;
-    final metrics = <(String, int, IconData, Color)>[
-      if (stats?.currentStreak case final int days)
-        (
-          l.homeStreak,
-          days,
-          Icons.local_fire_department_rounded,
-          AppColors.accentDark,
-        ),
-      if (stats?.totalXp case final int xp)
-        (l.vocabXp, xp, Icons.bolt_rounded, AppColors.primary),
-      if (summary?.masteredCount case final int mastered)
-        (l.vocabMastered, mastered, Icons.school_outlined, AppColors.teal700),
-    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -178,21 +170,13 @@ final class _HomeContent extends StatelessWidget {
               : context.go(AppRoutes.learning),
         ),
         const SizedBox(height: AppSpacing.space4),
-        if (metrics.isNotEmpty) _Stats(metrics: metrics),
-        if (state.stats.loading && stats == null)
-          _Loading(label: l.homeStatsLoading),
-        if (state.stats.failure != null)
-          _Retry(label: l.homeStatsError, onRetry: retryStats, id: 'stats'),
-        if (!state.stats.loading &&
-            state.stats.failure == null &&
-            metrics.isEmpty)
-          Text(l.homeStatsEmpty, style: Theme.of(context).textTheme.bodyMedium),
+        _HomeStats(cubit: cubit, retry: retryStats),
         const SizedBox(height: AppSpacing.space4),
         _SectionBand(
           title: l.homeToday,
           child: state.summary.loading && summary == null
               ? _Loading(label: l.homeReviewLoading)
-              : state.summary.failure != null
+              : state.summary.failure != null && summary == null
               ? _Retry(
                   label: l.homeReviewError,
                   onRetry: retrySummary,
@@ -222,6 +206,63 @@ final class _HomeContent extends StatelessWidget {
       ],
     );
   }
+}
+
+final class _HomeStats extends StatelessWidget {
+  const _HomeStats({required this.cubit, required this.retry});
+  final VocabularyHomeCubit cubit;
+  final VoidCallback retry;
+
+  @override
+  Widget build(BuildContext context) =>
+      BlocSelector<
+        VocabularyHomeCubit,
+        VocabularyHomeState,
+        (VocabularyHomeSection<VocabularyStats>, int?)
+      >(
+        bloc: cubit,
+        selector: (state) => (state.stats, state.summary.data?.masteredCount),
+        builder: (context, value) {
+          final (section, mastered) = value;
+          final stats = section.data;
+          final l = context.l10n;
+          final metrics = <(String, int, IconData, Color)>[
+            if (stats?.currentStreak case final int days)
+              (
+                l.homeStreak,
+                days,
+                Icons.local_fire_department_rounded,
+                AppColors.accentDark,
+              ),
+            if (stats?.totalXp case final int xp)
+              (l.vocabXp, xp, Icons.bolt_rounded, AppColors.primary),
+            if (mastered != null)
+              (
+                l.vocabMastered,
+                mastered,
+                Icons.school_outlined,
+                AppColors.teal700,
+              ),
+          ];
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (metrics.isNotEmpty) _Stats(metrics: metrics),
+              if (section.loading && stats == null)
+                _Loading(label: l.homeStatsLoading),
+              if (section.failure != null)
+                _Retry(label: l.homeStatsError, onRetry: retry, id: 'stats'),
+              if (!section.loading &&
+                  section.failure == null &&
+                  metrics.isEmpty)
+                Text(
+                  l.homeStatsEmpty,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+            ],
+          );
+        },
+      );
 }
 
 final class _HomeHeader extends StatelessWidget {

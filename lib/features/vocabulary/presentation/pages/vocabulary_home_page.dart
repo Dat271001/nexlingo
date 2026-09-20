@@ -9,7 +9,6 @@ import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_home_cubit.dart';
-import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_revision.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_widgets.dart';
 
@@ -22,7 +21,6 @@ final class VocabularyHomePage extends StatefulWidget {
 
 final class _VocabularyHomePageState extends State<VocabularyHomePage> {
   late final cubit = VocabularyHomeCubit(repository: widget.repository)..load();
-  int revision = VocabularyRevision.shared.state;
   Future<void> _open(String path) async {
     if (path == AppRoutes.vocabularyProgress ||
         path == AppRoutes.vocabularyGameHistory) {
@@ -34,10 +32,7 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
   }
 
   void _onReturn() {
-    if (revision != VocabularyRevision.shared.state) {
-      revision = VocabularyRevision.shared.state;
-      unawaited(cubit.refreshProgress());
-    }
+    unawaited(cubit.refreshProgress());
   }
 
   @override
@@ -49,6 +44,7 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
   @override
   Widget build(BuildContext context) => VocabularyRouteScope(
     onReturn: _onReturn,
+    onResume: _onReturn,
     child: Scaffold(
       appBar: AppBar(
         title: Text(context.l10n.vocabTitle),
@@ -64,7 +60,7 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
         child: BlocBuilder<VocabularyHomeCubit, VocabularyHomeState>(
           bloc: cubit,
           builder: (context, state) => RefreshIndicator(
-            onRefresh: cubit.load,
+            onRefresh: () => cubit.load(force: true),
             child: ListView(
               padding: ContentConstraints.pagePadding(
                 MediaQuery.sizeOf(context).width,
@@ -74,7 +70,7 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
                 _section(
                   context,
                   state.summary,
-                  cubit.loadSummary,
+                  () => cubit.loadSummary(force: true),
                   (s) => Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -142,7 +138,7 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
                 _section(
                   context,
                   state.stats,
-                  cubit.loadStats,
+                  () => cubit.loadStats(force: true),
                   (s) => Wrap(
                     spacing: AppSpacing.space5,
                     children: [
@@ -161,7 +157,7 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
                 _section(
                   context,
                   state.progress,
-                  cubit.loadProgress,
+                  () => cubit.loadProgress(force: true),
                   (page) => Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -195,7 +191,7 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
                 _section(
                   context,
                   state.topics,
-                  cubit.loadTopics,
+                  () => cubit.loadTopics(force: true),
                   (page) => Column(
                     children: [
                       if (page.items.isEmpty)

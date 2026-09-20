@@ -62,7 +62,7 @@ final class _VocabularyDetailPageState extends State<VocabularyDetailPage> {
         child: BlocBuilder<VocabularyDetailCubit, VocabularyDetailState>(
           bloc: cubit,
           builder: (context, state) => RefreshIndicator(
-            onRefresh: cubit.load,
+            onRefresh: () => cubit.load(force: true),
             child: ListView(
               padding: ContentConstraints.pagePadding(
                 MediaQuery.sizeOf(context).width,
@@ -74,7 +74,7 @@ final class _VocabularyDetailPageState extends State<VocabularyDetailPage> {
                   VocabularyNotice(
                     message: context.l10n.vocabLoadError,
                     error: true,
-                    onRetry: cubit.load,
+                    onRetry: () => cubit.load(force: true),
                   ),
                 if (state.word case final word?) ...[
                   VocabularyImage(url: word.imageUrl),

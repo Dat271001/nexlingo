@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
+import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_reads.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 
 final class VocabularyPageState<T> {
@@ -37,10 +38,14 @@ abstract class VocabularyPagedCubit<T> extends Cubit<VocabularyPageState<T>> {
   Timer? _debounce;
 
   Future<Result<VocabPage<T>>> fetchPage(int page);
+  Stream<Result<VocabPage<T>>> readPage(int page, {bool force = false}) =>
+      Stream.fromFuture(fetchPage(page));
 
-  Future<void> load() {
+  Future<void> refresh() => load(force: true);
+
+  Future<void> load({bool force = false}) {
     _debounce?.cancel();
-    return _fetch(reset: true, generation: ++_generation);
+    return _fetch(reset: true, generation: ++_generation, force: force);
   }
 
   Future<void> resetQuery() {
@@ -69,7 +74,11 @@ abstract class VocabularyPagedCubit<T> extends Cubit<VocabularyPageState<T>> {
     return _fetch(reset: false, generation: _generation);
   }
 
-  Future<void> _fetch({required bool reset, required int generation}) async {
+  Future<void> _fetch({
+    required bool reset,
+    required int generation,
+    bool force = false,
+  }) async {
     if (isClosed) return;
     final previous = state;
     emit(
@@ -82,21 +91,39 @@ abstract class VocabularyPagedCubit<T> extends Cubit<VocabularyPageState<T>> {
         loadingMore: !reset,
       ),
     );
-    final result = await fetchPage(reset ? 0 : previous.page + 1);
+    await for (final result in readPage(
+      reset ? 0 : previous.page + 1,
+      force: force,
+    )) {
+      if (isClosed || generation != _generation) return;
+      final page = result.dataOrNull;
+      final retainedPage = state.page > previous.page;
+      emit(
+        VocabularyPageState<T>(
+          items: page == null
+              ? state.items
+              : List<T>.unmodifiable(
+                  reset ? page.items : [...previous.items, ...page.items],
+                ),
+          page: page?.page ?? state.page,
+          totalPages: page?.totalPages ?? state.totalPages,
+          totalElements: page?.totalElements ?? state.totalElements,
+          loading: reset,
+          loadingMore: !reset,
+          failure: reset || retainedPage ? result.failureOrNull : null,
+          moreFailure: reset || retainedPage ? null : result.failureOrNull,
+        ),
+      );
+    }
     if (isClosed || generation != _generation) return;
-    final page = result.dataOrNull;
     emit(
       VocabularyPageState<T>(
-        items: page == null
-            ? previous.items
-            : List<T>.unmodifiable(
-                reset ? page.items : [...previous.items, ...page.items],
-              ),
-        page: page?.page ?? previous.page,
-        totalPages: page?.totalPages ?? previous.totalPages,
-        totalElements: page?.totalElements ?? previous.totalElements,
-        failure: reset ? result.failureOrNull : null,
-        moreFailure: reset ? null : result.failureOrNull,
+        items: state.items,
+        page: state.page,
+        totalPages: state.totalPages,
+        totalElements: state.totalElements,
+        failure: state.failure,
+        moreFailure: state.moreFailure,
       ),
     );
   }
@@ -133,6 +160,19 @@ final class VocabularyListCubit extends VocabularyPagedCubit<VocabularyWord> {
   }
 
   @override
+  Stream<Result<VocabPage<VocabularyWord>>> readPage(
+    int page, {
+    bool force = false,
+  }) => _repository.watchWords(
+    page: page,
+    size: 20,
+    topicId: topicId,
+    cefrLevel: _level,
+    wordSearch: _query.isEmpty ? null : _query,
+    force: force,
+  );
+
+  @override
   Future<Result<VocabPage<VocabularyWord>>> fetchPage(int page) =>
       _repository.getWords(
         page: page,
@@ -157,6 +197,17 @@ final class VocabularyTopicsCubit
     _query = value.trim();
     debounceQuery();
   }
+
+  @override
+  Stream<Result<VocabPage<VocabularyTopic>>> readPage(
+    int page, {
+    bool force = false,
+  }) => _repository.watchTopics(
+    page: page,
+    size: 20,
+    nameSearch: _query.isEmpty ? null : _query,
+    force: force,
+  );
 
   @override
   Future<Result<VocabPage<VocabularyTopic>>> fetchPage(int page) =>

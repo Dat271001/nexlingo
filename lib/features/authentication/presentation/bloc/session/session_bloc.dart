@@ -312,6 +312,13 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
   }
 
   void _onUserUpdated(SessionUserUpdated event, Emitter<SessionState> emit) {
+    final current = state;
+    if (_logoutInProgress ||
+        current is! SessionAuthenticated ||
+        current.user.id != event.user.id ||
+        current.user == event.user) {
+      return;
+    }
     emit(SessionState.authenticated(user: event.user));
   }
 

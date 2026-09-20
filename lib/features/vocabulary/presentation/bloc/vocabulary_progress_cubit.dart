@@ -1,5 +1,6 @@
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
+import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_reads.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_list_cubit.dart';
 
@@ -36,6 +37,18 @@ final class VocabularyProgressCubit
   }
 
   @override
+  Stream<Result<VocabPage<VocabularyProgress>>> readPage(
+    int page, {
+    bool force = false,
+  }) => _repository.watchProgress(
+    page: page,
+    size: 20,
+    status: _status,
+    dueOnly: _dueOnly,
+    force: force,
+  );
+
+  @override
   Future<Result<VocabPage<VocabularyProgress>>> fetchPage(int page) =>
       _repository.getProgress(
         page: page,
@@ -51,6 +64,12 @@ final class VocabularyGameHistoryCubit
     : _repository = repository;
 
   final VocabularyRepository _repository;
+
+  @override
+  Stream<Result<VocabPage<MiniGameHistoryItem>>> readPage(
+    int page, {
+    bool force = false,
+  }) => _repository.watchGameHistory(page: page, size: 20, force: force);
 
   @override
   Future<Result<VocabPage<MiniGameHistoryItem>>> fetchPage(int page) =>

@@ -13,6 +13,7 @@ import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/auth/token_pair.dart';
+import 'package:nexlingo/core/cache/swr_cache.dart';
 import 'package:nexlingo/core/constants/storage_keys.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/core/localization/locale_cubit.dart';
@@ -58,6 +59,7 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/permission_r
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart';
 import 'package:nexlingo/features/speaking/domain/repositories/speaking_repository.dart';
 import 'package:nexlingo/features/speaking/presentation/pages/speaking_page.dart';
+import 'package:nexlingo/features/vocabulary/data/repositories/cached_vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/mini_game_page.dart';
@@ -1449,8 +1451,14 @@ void _navigationTests() {
   testWidgets(
     'Learn list scroll and Progress reads survive ordinary tab returns',
     (tester) async {
-      final (router, _) = await open(tester);
       final repo = getIt<VocabularyRepository>() as VocabularyFakeRepository;
+      final cache = SwrCache();
+      await cache.activateAccount('learner');
+      await getIt.unregister<VocabularyRepository>();
+      getIt.registerSingleton<VocabularyRepository>(
+        CachedVocabularyRepository(repo, cache),
+      );
+      final (router, _) = await open(tester);
       repo.words = List.generate(
         50,
         (i) => VocabularyWord(id: i + 1, word: 'word$i'),

@@ -7,7 +7,6 @@ import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_home_cubit.dart';
-import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_revision.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
 
 final class ProgressPage extends StatefulWidget {
@@ -20,21 +19,21 @@ final class ProgressPage extends StatefulWidget {
 final class _ProgressPageState extends State<ProgressPage> {
   late final _cubit = VocabularyHomeCubit(repository: widget.repository);
   Future<void>? _stats, _summary;
-  int _revision = VocabularyRevision.shared.state;
   @override
   void initState() {
     super.initState();
     unawaited(_refresh());
   }
 
-  Future<void> _readStats() =>
-      _stats ??= _cubit.loadStats().whenComplete(() => _stats = null);
-  Future<void> _readSummary() =>
-      _summary ??= _cubit.loadSummary().whenComplete(() => _summary = null);
-  Future<void> _refresh() => Future.wait([_readStats(), _readSummary()]);
+  Future<void> _readStats({bool force = false}) => _stats ??= _cubit
+      .loadStats(force: force)
+      .whenComplete(() => _stats = null);
+  Future<void> _readSummary({bool force = false}) => _summary ??= _cubit
+      .loadSummary(force: force)
+      .whenComplete(() => _summary = null);
+  Future<void> _refresh({bool force = false}) =>
+      Future.wait([_readStats(force: force), _readSummary(force: force)]);
   void _onReturn() {
-    if (_revision == VocabularyRevision.shared.state) return;
-    _revision = VocabularyRevision.shared.state;
     unawaited(_refresh());
   }
 
@@ -47,6 +46,7 @@ final class _ProgressPageState extends State<ProgressPage> {
   @override
   Widget build(BuildContext context) => VocabularyRouteScope(
     onReturn: _onReturn,
+    onResume: _onReturn,
     child: Scaffold(
       appBar: AppBar(title: Text(context.l10n.progressTab)),
       body: SafeArea(
@@ -58,7 +58,7 @@ final class _ProgressPageState extends State<ProgressPage> {
             final stats = state.stats.data;
             final summary = state.summary.data;
             return RefreshIndicator(
-              onRefresh: _refresh,
+              onRefresh: () => _refresh(force: true),
               child: ListView(
                 key: const PageStorageKey('progressOverview'),
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -70,7 +70,7 @@ final class _ProgressPageState extends State<ProgressPage> {
                     context,
                     title: l.progressSnapshot,
                     state: state.stats,
-                    retry: _readStats,
+                    retry: () => _readStats(force: true),
                     metrics: [
                       (l.vocabXp, stats?.totalXp),
                       (l.vocabStreak, stats?.currentStreak),
@@ -82,7 +82,7 @@ final class _ProgressPageState extends State<ProgressPage> {
                     context,
                     title: l.vocabTitle,
                     state: state.summary,
-                    retry: _readSummary,
+                    retry: () => _readSummary(force: true),
                     metrics: [
                       (l.vocabTotal, summary?.total),
                       (l.vocabMastered, summary?.masteredCount),

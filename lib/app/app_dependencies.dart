@@ -9,6 +9,7 @@ import 'package:nexlingo/features/authentication/presentation/bloc/session/sessi
 import 'package:nexlingo/features/goal_survey/domain/repositories/goal_survey_repository.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
 import 'package:nexlingo/features/placement_test/domain/repositories/placement_test_repository.dart';
+import 'package:nexlingo/features/profile/domain/profile_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 
@@ -27,6 +28,7 @@ final class AppDependencies {
     required this.placementTestRepository,
     required this.audioPlaybackRepository,
     required this.audioRecordingRepository,
+    this.profileRepository,
   });
 
   final SessionBloc sessionBloc;
@@ -42,4 +44,5 @@ final class AppDependencies {
   final PlacementTestRepository placementTestRepository;
   final AudioPlaybackRepository audioPlaybackRepository;
   final AudioRecordingRepository audioRecordingRepository;
+  final ProfileRepository? profileRepository;
 }

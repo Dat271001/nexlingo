@@ -43,12 +43,15 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
-      - name: Test
-        # Widget tests execute the local vector asset through Rive's native core.
-        # Android build setup alone does not install the Linux test library.
+      - name: Prepare Rive test runtime
+        # A restored Pub cache may contain Rive's setup marker without this
+        # workspace's test libraries. Force setup to run its copy step again.
         run: |
-          dart run rive_native:setup --platform linux
-          flutter test
+          dart run rive_native:setup --verbose --clean --platform linux
+          test -s build/rive_native/native/build/linux/bin/lib/debug_shared/librive_native.so
+
+      - name: Test
+        run: flutter test --no-pub
 
       - name: Build Android profile APK
         run: flutter build apk --profile --flavor development -t lib/main_development.dart
