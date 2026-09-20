@@ -4,9 +4,11 @@ import 'package:nexlingo/core/auth/token_pair.dart';
 import 'package:nexlingo/core/storage/token_storage.dart';
 
 final class TokenManager {
-  TokenManager(this._storage);
+  TokenManager(this._storage, {Future<void> Function()? onSessionCleared})
+    : _onSessionCleared = onSessionCleared;
 
   final TokenStorage _storage;
+  final Future<void> Function()? _onSessionCleared;
 
   TokenPair? _tokenPair;
   int _sessionRevision = 0;
@@ -80,8 +82,10 @@ final class TokenManager {
     _tokenPair = null;
     _canRestoreFromStorage = false;
     final clearRevision = _sessionRevision;
+    final clearData = _onSessionCleared?.call();
 
     return _serializeMutation(() async {
+      await clearData;
       await _storage.clear();
       if (clearRevision == _sessionRevision) {
         _canRestoreFromStorage = true;

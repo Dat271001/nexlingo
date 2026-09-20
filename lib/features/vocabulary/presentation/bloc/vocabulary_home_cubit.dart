@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
+import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_reads.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 
 final class VocabularyHomeSection<T> {
@@ -43,12 +44,12 @@ final class VocabularyHomeCubit extends Cubit<VocabularyHomeState> {
   final VocabularyRepository _repository;
   final Map<String, int> _generations = {};
 
-  Future<void> load() async {
+  Future<void> load({bool force = false}) async {
     await Future.wait([
-      loadSummary(),
-      loadStats(),
-      loadTopics(),
-      loadProgress(),
+      loadSummary(force: force),
+      loadStats(force: force),
+      loadTopics(force: force),
+      loadProgress(force: force),
     ]);
   }
 
@@ -62,56 +63,76 @@ final class VocabularyHomeCubit extends Cubit<VocabularyHomeState> {
     ]);
   }
 
-  Future<void> loadSummary() => _load(
+  Future<void> loadSummary({bool force = false}) => _load(
     'summary',
     state.summary,
-    _repository.getSummary,
+    () => _repository.watchSummary(force: force),
     (value) => state.copyWith(summary: value),
   );
-  Future<void> loadStats() => _load(
+  Future<void> loadStats({bool force = false}) => _load(
     'stats',
     state.stats,
-    _repository.getStats,
+    () => _repository.watchStats(force: force),
     (value) => state.copyWith(stats: value),
   );
-  Future<void> loadTopics() => _load(
+  Future<void> loadTopics({bool force = false}) => _load(
     'topics',
     state.topics,
-    () => _repository.getTopics(size: 6),
+    () => _repository.watchTopics(size: 6, force: force),
     (value) => state.copyWith(topics: value),
   );
-  Future<void> loadProgress() => _load('progress', state.progress, () async {
-    final learning = await _repository.getProgress(
-      size: 3,
-      status: VocabularyStatus.learning,
-    );
-    if (learning.isFailure ||
-        learning.dataOrNull!.items.isNotEmpty ||
-        isClosed) {
-      return learning;
-    }
-    return _repository.getProgress(size: 3, status: VocabularyStatus.reviewing);
-  }, (value) => state.copyWith(progress: value));
+  Future<void> loadProgress({bool force = false}) =>
+      _load<VocabPage<VocabularyProgress>>(
+        'progress',
+        state.progress,
+        () async* {
+          await for (final learning in _repository.watchProgress(
+            size: 3,
+            status: VocabularyStatus.learning,
+            force: force,
+          )) {
+            if (learning.isFailure ||
+                learning.dataOrNull!.items.isNotEmpty ||
+                isClosed) {
+              yield learning;
+            } else {
+              yield* _repository.watchProgress(
+                size: 3,
+                status: VocabularyStatus.reviewing,
+                force: force,
+              );
+            }
+          }
+        },
+        (value) => state.copyWith(progress: value),
+      );
 
   Future<void> _load<T>(
     String key,
     VocabularyHomeSection<T> previous,
-    Future<Result<T>> Function() fetch,
+    Stream<Result<T>> Function() fetch,
     VocabularyHomeState Function(VocabularyHomeSection<T>) update,
   ) async {
     if (isClosed) return;
     final generation = (_generations[key] ?? 0) + 1;
     _generations[key] = generation;
-    emit(update(VocabularyHomeSection(data: previous.data, loading: true)));
-    final result = await fetch();
-    if (isClosed || _generations[key] != generation) return;
-    emit(
-      update(
-        VocabularyHomeSection(
-          data: result.dataOrNull ?? previous.data,
-          failure: result.failureOrNull,
-        ),
-      ),
-    );
+    var current = previous;
+    if (current.data == null) {
+      current = VocabularyHomeSection<T>(loading: true);
+      emit(update(current));
+    }
+    await for (final result in fetch()) {
+      if (isClosed || _generations[key] != generation) return;
+      final next = VocabularyHomeSection<T>(
+        data: result.dataOrNull ?? current.data,
+        failure: result.failureOrNull,
+      );
+      if (!identical(next.data, current.data) ||
+          next.loading != current.loading ||
+          next.failure != current.failure) {
+        emit(update(next));
+      }
+      current = next;
+    }
   }
 }

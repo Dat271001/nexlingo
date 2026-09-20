@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +8,7 @@ import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
+import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_reads.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_audio_cubit.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_list_cubit.dart';
@@ -53,13 +55,17 @@ final class _VocabularyListPageState extends State<VocabularyListPage> {
     if (widget.topicId != null) unawaited(_loadTopic());
   }
 
-  Future<void> _loadTopic() async {
-    final result = await widget.repository.getTopic(widget.topicId!);
-    if (mounted) {
-      setState(() {
-        topic = result.dataOrNull;
-        topicFailed = result.isFailure;
-      });
+  Future<void> _loadTopic({bool force = false}) async {
+    await for (final result in widget.repository.watchTopic(
+      widget.topicId!,
+      force: force,
+    )) {
+      if (mounted) {
+        setState(() {
+          topic = result.dataOrNull ?? topic;
+          topicFailed = result.isFailure;
+        });
+      }
     }
   }
 
@@ -117,7 +123,7 @@ final class _VocabularyListPageState extends State<VocabularyListPage> {
               VocabularyNotice(
                 message: context.l10n.vocabLoadError,
                 error: true,
-                onRetry: _loadTopic,
+                onRetry: () => _loadTopic(force: true),
               ),
             VocabularySearchField(
               controller: search,

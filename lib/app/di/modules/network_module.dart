@@ -5,6 +5,8 @@ import 'package:nexlingo/app/app_config.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/auth/token_refresh_coordinator.dart';
+import 'package:nexlingo/core/cache/cache_storage.dart';
+import 'package:nexlingo/core/cache/swr_cache.dart';
 import 'package:nexlingo/core/config/environment.dart';
 import 'package:nexlingo/core/logging/app_logger.dart';
 import 'package:nexlingo/core/network/backend_dio_qualifiers.dart';
@@ -25,17 +27,29 @@ import 'package:nexlingo/features/onboarding/data/api/onboarding_api.dart';
 import 'package:nexlingo/features/onboarding/data/data_sources/onboarding_remote_data_source.dart';
 import 'package:nexlingo/features/onboarding/data/onboarding_repository_impl.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
+import 'package:nexlingo/features/profile/data/profile_repository_impl.dart';
+import 'package:nexlingo/features/profile/domain/profile_repository.dart';
 import 'package:nexlingo/features/pronunciation/data/api/pronunciation_learning_api.dart';
 import 'package:nexlingo/features/pronunciation/data/data_sources/pronunciation_learning_remote_data_source.dart';
 import 'package:nexlingo/features/speaking/data/repositories/speaking_repository_impl.dart';
 import 'package:nexlingo/features/speaking/domain/repositories/speaking_repository.dart';
 import 'package:nexlingo/features/vocabulary/data/api/vocabulary_api.dart';
 import 'package:nexlingo/features/vocabulary/data/data_sources/vocabulary_remote_data_source.dart';
+import 'package:nexlingo/features/vocabulary/data/repositories/cached_vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/data/repositories/vocabulary_repository_impl.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 
 @module
 abstract class NetworkModule {
+  @lazySingleton
+  SwrCache get swrCache => SwrCache(storage: PreferencesCacheStorage());
+
+  @lazySingleton
+  ProfileRepository profileRepository(
+    AuthenticationRemoteDataSource remote,
+    SwrCache cache,
+  ) => ProfileRepositoryImpl(remote, cache);
+
   @lazySingleton
   SpeakingRepository speakingRepository(
     @Named(BackendDioQualifiers.authenticatedBackendDio) Dio dio,
@@ -72,8 +86,11 @@ abstract class NetworkModule {
   }
 
   @lazySingleton
-  TokenManager tokenManager(FlutterSecureStorage storage) {
-    return TokenManager(SecureTokenStorage(storage));
+  TokenManager tokenManager(FlutterSecureStorage storage, SwrCache cache) {
+    return TokenManager(
+      SecureTokenStorage(storage),
+      onSessionCleared: cache.clearAccount,
+    );
   }
 
   @lazySingleton
@@ -176,10 +193,12 @@ abstract class NetworkModule {
   AuthenticationRepository authenticationRepository(
     AuthenticationRemoteDataSource remoteDataSource,
     TokenManager tokenManager,
+    SwrCache cache,
   ) {
     return AuthenticationRepositoryImpl(
       remoteDataSource: remoteDataSource,
       tokenManager: tokenManager,
+      cache: cache,
     );
   }
 
@@ -235,5 +254,9 @@ abstract class NetworkModule {
   @lazySingleton
   VocabularyRepository vocabularyRepository(
     VocabularyRemoteDataSource remoteDataSource,
-  ) => VocabularyRepositoryImpl(remoteDataSource: remoteDataSource);
+    SwrCache cache,
+  ) => CachedVocabularyRepository(
+    VocabularyRepositoryImpl(remoteDataSource: remoteDataSource),
+    cache,
+  );
 }

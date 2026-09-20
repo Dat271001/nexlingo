@@ -345,7 +345,7 @@ final class VocabularyPagedBody<T> extends StatelessWidget {
     child: BlocBuilder<VocabularyPagedCubit<T>, VocabularyPageState<T>>(
       bloc: cubit,
       builder: (context, state) => RefreshIndicator(
-        onRefresh: cubit.load,
+        onRefresh: cubit.refresh,
         child: ListView.builder(
           key: const PageStorageKey('vocabularyPagedList'),
           physics: const AlwaysScrollableScrollPhysics(),
@@ -364,7 +364,7 @@ final class VocabularyPagedBody<T> extends StatelessWidget {
                     VocabularyNotice(
                       message: context.l10n.vocabLoadError,
                       error: true,
-                      onRetry: cubit.load,
+                      onRetry: cubit.refresh,
                     ),
                 ],
               );

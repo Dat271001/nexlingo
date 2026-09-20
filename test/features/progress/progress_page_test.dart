@@ -106,7 +106,9 @@ void main() {
       expect(repo.summaryCalls, 2);
       await tester.pumpWidget(const SizedBox());
       repo.pending!.complete(Result.success(repo.stats));
-      await Future.wait([first, second]);
+      await tester.pump();
+      // Stream cancellation can complete outside the widget test's fake clock.
+      await tester.runAsync(() => Future.wait([first, second]));
       await tester.pump();
       expect(tester.takeException(), isNull);
     },

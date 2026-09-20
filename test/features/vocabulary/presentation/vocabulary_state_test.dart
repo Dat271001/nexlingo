@@ -1,9 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/core/cache/cache_key.dart';
+import 'package:nexlingo/core/cache/swr_cache.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
+import 'package:nexlingo/features/vocabulary/data/repositories/cached_vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/mini_game_question.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/flashcard_cubit.dart';
@@ -78,6 +81,47 @@ void main() {
     await pending;
     expect(cubit.state.items, isEmpty);
   });
+  test(
+    'cached next page survives revalidation error and forced refresh keeps all rows',
+    () async {
+      var now = DateTime.utc(2026, 9, 20);
+      final cache = SwrCache(now: () => now);
+      await cache.activateAccount('learner');
+      await cache.put(
+        CacheKeys.words(0, 20, null, null, null),
+        _page([vocabularyTestWords[0]], 0, 2).dataOrNull!,
+      );
+      await cache.put(
+        CacheKeys.words(1, 20, null, null, null),
+        _page([vocabularyTestWords[1]], 1, 2).dataOrNull!,
+      );
+      final remote = _PendingCatalog();
+      final cubit = VocabularyListCubit(
+        repository: CachedVocabularyRepository(remote, cache),
+      );
+      addTearDown(cubit.close);
+      await cubit.load();
+      expect(remote.pending, isEmpty);
+      now = now.add(const Duration(minutes: 21));
+      final more = cubit.loadMore();
+      await Future<void>.delayed(Duration.zero);
+      expect(cubit.state.items.map((v) => v.id), [1, 2]);
+      const failed = Result<VocabPage<VocabularyWord>>.failure(
+        AppFailure(code: AppErrorCode.timeout, message: 'timeout'),
+      );
+      remote.pending[0].complete(failed);
+      await more;
+      expect(cubit.state.page, 1);
+      expect(cubit.state.failure, isNotNull);
+      expect(cubit.state.moreFailure, isNull);
+      final refresh = cubit.refresh();
+      await Future<void>.delayed(Duration.zero);
+      expect(cubit.state.items.map((v) => v.id), [1, 2]);
+      remote.pending[1].complete(failed);
+      await refresh;
+      expect(cubit.state.items.map((v) => v.id), [1, 2]);
+    },
+  );
   test(
     'SRS success after account reset cannot award the next account',
     () async {
