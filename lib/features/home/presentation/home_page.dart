@@ -582,15 +582,13 @@ final class _StatCard extends StatelessWidget {
               color: scheme.onSurface,
               fontWeight: FontWeight.w800,
               height: 1,
-              letterSpacing: -0.5,
+              letterSpacing: 0,
             ),
           ),
         ),
         const SizedBox(height: AppSpacing.space1),
         Text(
           metric.label,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
           textAlign: horizontal ? TextAlign.start : TextAlign.center,
           style: theme.textTheme.labelMedium?.copyWith(
             color: scheme.onSurfaceVariant,
