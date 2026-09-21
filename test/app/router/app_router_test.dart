@@ -256,7 +256,7 @@ void main() {
   );
 
   testWidgets(
-    'completion pending setup waits for acknowledgement before Home',
+    'completed placement bootstrap goes Home without placement or Start Learning',
     (tester) async {
       final storage = FakeTokenStorage()
         ..tokenPair = const TokenPair(
@@ -280,29 +280,23 @@ void main() {
       dependencies.sessionBloc.add(const SessionRestorationRequested());
       await tester.pumpAndSettle();
 
-      expect(
-        router.routeInformationProvider.value.uri.path,
-        AppRoutes.onboarding,
-      );
+      expect(router.routeInformationProvider.value.uri.path, AppRoutes.home);
+      expect(find.byType(HomePage), findsOneWidget);
       expect(
         find.byKey(const Key('accountSetupCongratulations')),
-        findsOneWidget,
+        findsNothing,
       );
-      expect(find.byType(HomePage), findsNothing);
-      expect(onboardingRepository.completeCallCount, 0);
-
-      await tester.tap(
+      expect(
         find.byKey(const Key('accountSetupStartLearningButton')),
+        findsNothing,
       );
-      await tester.pumpAndSettle();
-
-      expect(router.routeInformationProvider.value.uri.path, AppRoutes.home);
+      expect(find.byKey(const Key('placementIntroCard')), findsNothing);
       expect(onboardingRepository.completeCallCount, 0);
     },
   );
 
   testWidgets(
-    'App Intro completion preserves stored session and resolves onboarding',
+    'App Intro completion preserves stored session and opens Home for completed placement',
     (tester) async {
       final storage = FakeTokenStorage()
         ..tokenPair = const TokenPair(
@@ -335,10 +329,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
 
       expect(storage.tokenPair?.accessToken, 'access-token');
-      expect(
-        router.routeInformationProvider.value.uri.path,
-        AppRoutes.onboarding,
-      );
+      expect(router.routeInformationProvider.value.uri.path, AppRoutes.home);
     },
   );
 

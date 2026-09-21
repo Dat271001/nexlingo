@@ -28,6 +28,7 @@ import 'package:nexlingo/shared/widgets/app_empty_state.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
 import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
 import 'package:nexlingo/shared/widgets/app_section_header.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 final class IpaDetailScreen extends StatelessWidget {
   const IpaDetailScreen({
@@ -219,57 +220,48 @@ final class _IpaDetailHeader extends StatelessWidget {
         _trimmedOrNull(detail.phoneme.name.resolve(languageCode)) ??
         detail.phoneme.symbol;
 
-    return Material(
-      color: colors.surfaceRaised,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: colors.outline),
-        borderRadius: BorderRadius.circular(AppRadius.large),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.space5),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    detail.phoneme.symbol,
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      color: colors.title,
-                      fontWeight: FontWeight.w800,
-                    ),
+    return NexLingoSummaryBand(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  detail.phoneme.symbol,
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    color: colors.title,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(width: AppSpacing.space2),
-                IpaBookmarkButton(
-                  key: const Key('ipaDetailBookmarkButton'),
-                  isBookmarked:
-                      state.bookmarkStatus == IpaDetailBookmarkStatus.failure
-                      ? null
-                      : state.isBookmarked,
-                  isPending:
-                      state.bookmarkStatus == IpaDetailBookmarkStatus.loading,
-                  addLabel: context.l10n.ipaBookmarkAdd,
-                  removeLabel: context.l10n.ipaBookmarkRemove,
-                  onPressed:
-                      state.bookmarkStatus == IpaDetailBookmarkStatus.ready
-                      ? () => context.read<IpaDetailCubit>().toggleBookmark()
-                      : null,
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.space2),
-            Text(
-              displayName,
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: colors.body,
-                fontWeight: FontWeight.w700,
               ),
+              const SizedBox(width: AppSpacing.space2),
+              IpaBookmarkButton(
+                key: const Key('ipaDetailBookmarkButton'),
+                isBookmarked:
+                    state.bookmarkStatus == IpaDetailBookmarkStatus.failure
+                    ? null
+                    : state.isBookmarked,
+                isPending:
+                    state.bookmarkStatus == IpaDetailBookmarkStatus.loading,
+                addLabel: context.l10n.ipaBookmarkAdd,
+                removeLabel: context.l10n.ipaBookmarkRemove,
+                onPressed: state.bookmarkStatus == IpaDetailBookmarkStatus.ready
+                    ? () => context.read<IpaDetailCubit>().toggleBookmark()
+                    : null,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.space2),
+          Text(
+            displayName,
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: colors.body,
+              fontWeight: FontWeight.w700,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

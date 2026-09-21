@@ -7,8 +7,7 @@ import 'package:nexlingo/core/theme/theme_cubit.dart';
 import 'package:nexlingo/core/theme/theme_state.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
-import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
-import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
+import 'package:nexlingo/features/authentication/presentation/show_logout_confirmation.dart';
 import 'package:nexlingo/shared/notifications/notifications.dart';
 
 final class SettingsPage extends StatelessWidget {
@@ -115,9 +114,7 @@ final class SettingsPage extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xl),
           OutlinedButton(
-            onPressed: () {
-              context.read<SessionBloc>().add(const SessionLogoutRequested());
-            },
+            onPressed: () => showLogoutConfirmation(context),
             child: Text(l10n.logoutButton),
           ),
         ],

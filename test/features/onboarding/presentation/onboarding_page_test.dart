@@ -93,8 +93,8 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('placementLogoutDialog')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('placementLogoutCancelButton')));
+      expect(find.byKey(const Key('logoutConfirmationDialog')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('logoutCancelButton')));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('placementIntroCard')), findsOneWidget);
@@ -116,7 +116,7 @@ void main() {
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('placementLogoutConfirmButton')));
+    await tester.tap(find.byKey(const Key('logoutConfirmButton')));
     await tester.pumpAndSettle();
 
     expect(fixture.sessionBloc.state, isA<SessionUnauthenticated>());

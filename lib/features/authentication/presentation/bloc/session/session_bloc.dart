@@ -157,10 +157,13 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
     required AuthenticatedUser user,
     required Emitter<SessionState> emit,
     required int generation,
+    bool continueSetup = false,
   }) async {
     if (!_isCurrentSession(generation)) return;
     emit(SessionState.onboardingResolving(user: user));
-    final result = await _accountSetupResolver.resolve(user);
+    final result = continueSetup
+        ? await _accountSetupResolver.revalidate(user)
+        : await _accountSetupResolver.resolve(user);
     if (!_isCurrentSession(generation)) return;
     _emitAccountSetupResult(
       user: user,
@@ -283,6 +286,10 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
       user: user,
       emit: emit,
       generation: _sessionGeneration,
+      continueSetup:
+          currentState is SessionOnboardingRequired &&
+          currentState.destination.kind !=
+              AccountSetupDestinationKind.unsupported,
     );
   }
 

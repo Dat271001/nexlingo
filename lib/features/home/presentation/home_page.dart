@@ -16,6 +16,7 @@ import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repo
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_home_cubit.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
 import 'package:nexlingo/shared/mascot/nexlingo_mascot.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 final class HomePage extends StatefulWidget {
   const HomePage({required this.repository, super.key});
@@ -78,7 +79,7 @@ final class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             child: BlocBuilder<VocabularyHomeCubit, VocabularyHomeState>(
               bloc: _cubit,
               buildWhen: (previous, current) =>
-                  previous.summary != current.summary,
+              previous.summary != current.summary,
               builder: (context, state) => RefreshIndicator(
                 onRefresh: () => _refresh(force: true),
                 child: LayoutBuilder(
@@ -173,35 +174,38 @@ final class _HomeContent extends StatelessWidget {
         _HomeStats(cubit: cubit, retry: retryStats),
         const SizedBox(height: AppSpacing.space4),
         _SectionBand(
-          title: l.homeToday,
-          child: state.summary.loading && summary == null
-              ? _Loading(label: l.homeReviewLoading)
-              : state.summary.failure != null && summary == null
-              ? _Retry(
-                  label: l.homeReviewError,
-                  onRetry: retrySummary,
-                  id: 'summary',
-                )
-              : _Today(due: due),
-        ),
-        const SizedBox(height: AppSpacing.space4),
-        _SectionBand(
           title: l.homeQuickActions,
           child: _QuickActions(open: open),
         ),
         const SizedBox(height: AppSpacing.space4),
         _SectionBand(
           title: l.homeRecommended,
-          child: _Recommendation(
-            due: hasDue ? due : null,
-            onStart: () =>
-                open(hasDue ? AppRoutes.vocabularyReview : AppRoutes.speaking),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (state.summary.loading && summary == null)
+                _Loading(label: l.homeReviewLoading),
+              if (state.summary.failure != null)
+                _Retry(
+                  label: l.homeReviewError,
+                  onRetry: retrySummary,
+                  id: 'summary',
+                ),
+              if (due == 0) ...[
+                Text(
+                  l.vocabReviewClear,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: AppSpacing.space3),
+              ],
+              _Recommendation(
+                due: hasDue ? due : null,
+                onStart: () => open(
+                  hasDue ? AppRoutes.vocabularyReview : AppRoutes.speaking,
+                ),
+              ),
+            ],
           ),
-        ),
-        const SizedBox(height: AppSpacing.space4),
-        _SectionBand(
-          title: l.homeJourney,
-          child: _Journey(summary: summary, open: open),
         ),
       ],
     );
@@ -210,15 +214,16 @@ final class _HomeContent extends StatelessWidget {
 
 final class _HomeStats extends StatelessWidget {
   const _HomeStats({required this.cubit, required this.retry});
+
   final VocabularyHomeCubit cubit;
   final VoidCallback retry;
 
   @override
   Widget build(BuildContext context) =>
       BlocSelector<
-        VocabularyHomeCubit,
-        VocabularyHomeState,
-        (VocabularyHomeSection<VocabularyStats>, int?)
+          VocabularyHomeCubit,
+          VocabularyHomeState,
+          (VocabularyHomeSection<VocabularyStats>, int?)
       >(
         bloc: cubit,
         selector: (state) => (state.stats, state.summary.data?.masteredCount),
@@ -226,32 +231,42 @@ final class _HomeStats extends StatelessWidget {
           final (section, mastered) = value;
           final stats = section.data;
           final l = context.l10n;
-          final metrics = <(String, int, IconData, Color)>[
+          final metrics = <_HomeMetric>[
             if (stats?.currentStreak case final int days)
-              (
-                l.homeStreak,
-                days,
-                Icons.local_fire_department_rounded,
-                AppColors.accentDark,
+              _HomeMetric(
+                label: l.homeStreak,
+                value: days,
+                icon: Icons.local_fire_department_rounded,
+                color: AppColors.accentDark,
               ),
             if (stats?.totalXp case final int xp)
-              (l.vocabXp, xp, Icons.bolt_rounded, AppColors.primary),
+              _HomeMetric(
+                label: l.vocabXp,
+                value: xp,
+                icon: Icons.bolt_rounded,
+                color: AppColors.primary,
+              ),
             if (mastered != null)
-              (
-                l.vocabMastered,
-                mastered,
-                Icons.school_outlined,
-                AppColors.teal700,
+              _HomeMetric(
+                label: l.vocabMastered,
+                value: mastered,
+                icon: Icons.school_rounded,
+                color: AppColors.teal700,
               ),
           ];
+
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (metrics.isNotEmpty) _Stats(metrics: metrics),
-              if (section.loading && stats == null)
+              if (section.loading && stats == null) ...[
+                const SizedBox(height: AppSpacing.space3),
                 _Loading(label: l.homeStatsLoading),
-              if (section.failure != null)
+              ],
+              if (section.failure != null) ...[
+                const SizedBox(height: AppSpacing.space3),
                 _Retry(label: l.homeStatsError, onRetry: retry, id: 'stats'),
+              ],
               if (!section.loading &&
                   section.failure == null &&
                   metrics.isEmpty)
@@ -263,6 +278,20 @@ final class _HomeStats extends StatelessWidget {
           );
         },
       );
+}
+
+final class _HomeMetric {
+  const _HomeMetric({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.color,
+  });
+
+  final String label;
+  final int value;
+  final IconData icon;
+  final Color color;
 }
 
 final class _HomeHeader extends StatelessWidget {
@@ -308,9 +337,7 @@ final class _HomeHeader extends StatelessWidget {
                 tooltip: l.homeNotificationsUnavailable,
                 onPressed: null,
                 style: IconButton.styleFrom(
-                  backgroundColor: theme.colorScheme.surface.withValues(
-                    alpha: 0.65,
-                  ),
+                  backgroundColor: theme.colorScheme.surface,
                 ),
                 icon: const Icon(Icons.notifications_none_rounded),
               ),
@@ -326,11 +353,11 @@ final class _HomeHeader extends StatelessWidget {
                     child: display.isEmpty
                         ? const Icon(Icons.person_outline_rounded)
                         : Text(
-                            display.characters.first.toUpperCase(),
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              color: theme.colorScheme.onPrimaryContainer,
-                            ),
-                          ),
+                      display.characters.first.toUpperCase(),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: theme.colorScheme.onPrimaryContainer,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -392,80 +419,64 @@ final class _Hero extends StatelessWidget {
             if (wide) ...[const SizedBox(height: AppSpacing.space5), button],
           ],
         );
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadius.x2Large),
-          child: ColoredBox(
+        return DecoratedBox(
+          key: const Key('homeHeroSurface'),
+          decoration: BoxDecoration(
             color: AppColors.primary,
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: ExcludeSemantics(
-                    child: Image.asset(
-                      'assets/images/home_background.png',
-                      fit: BoxFit.cover,
-                      cacheWidth: 1080,
-                      color: AppColors.information.withValues(alpha: 0.72),
-                      colorBlendMode: BlendMode.multiply,
-                    ),
+            borderRadius: BorderRadius.circular(AppRadius.x2Large),
+          ),
+          child: Stack(
+            children: [
+              if (!stacked)
+                Positioned(
+                  right: 0,
+                  top: 8,
+                  bottom: wide ? 0 : 76,
+                  width: constraints.maxWidth * .45,
+                  child: const NexLingoMascot(
+                    key: Key('homeHeroArt'),
+                    state: NexLingoMascotState.greeting,
+                    size: 240,
+                    alignment: Alignment.bottomRight,
                   ),
                 ),
-                Positioned.fill(
-                  child: ColoredBox(
-                    key: const Key('homeHeroTint'),
-                    color: AppColors.primary.withValues(alpha: 0.96),
-                  ),
-                ),
-                if (!stacked)
-                  Positioned(
-                    right: 0,
-                    top: 8,
-                    bottom: wide ? 0 : 76,
-                    width: constraints.maxWidth * .45,
-                    child: const NexLingoMascot(
-                      key: Key('homeHeroArt'),
-                      state: NexLingoMascotState.greeting,
-                      size: 240,
-                      alignment: Alignment.bottomRight,
-                    ),
-                  ),
-                Padding(
-                  padding: const EdgeInsets.all(AppSpacing.space5),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (stacked)
-                        const SizedBox(
-                          height: 168,
-                          child: NexLingoMascot(
-                            key: Key('homeHeroArt'),
-                            state: NexLingoMascotState.greeting,
-                            size: 168,
-                          ),
-                        ),
-                      if (stacked) const SizedBox(height: AppSpacing.space3),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: SizedBox(
-                          width: stacked
-                              ? double.infinity
-                              : constraints.maxWidth * .55 - 36,
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(
-                              minHeight: wide ? 220 : 172,
-                            ),
-                            child: copy,
-                          ),
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.space5),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (stacked)
+                      const SizedBox(
+                        height: 168,
+                        child: NexLingoMascot(
+                          key: Key('homeHeroArt'),
+                          state: NexLingoMascotState.greeting,
+                          size: 168,
                         ),
                       ),
-                      if (!wide) ...[
-                        const SizedBox(height: AppSpacing.space4),
-                        button,
-                      ],
+                    if (stacked) const SizedBox(height: AppSpacing.space3),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: SizedBox(
+                        width: stacked
+                            ? double.infinity
+                            : constraints.maxWidth * .55 - 36,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: wide ? 220 : 172,
+                          ),
+                          child: copy,
+                        ),
+                      ),
+                    ),
+                    if (!wide) ...[
+                      const SizedBox(height: AppSpacing.space4),
+                      button,
                     ],
-                  ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         );
       },
@@ -483,7 +494,7 @@ final class _LearnerArt extends StatelessWidget {
       key: ValueKey(id),
       fit: BoxFit.contain,
       alignment: Alignment.bottomCenter,
-      cacheWidth: 640,
+      cacheWidth: 432,
       filterQuality: FilterQuality.medium,
     ),
   );
@@ -491,146 +502,164 @@ final class _LearnerArt extends StatelessWidget {
 
 final class _Stats extends StatelessWidget {
   const _Stats({required this.metrics});
-  final List<(String, int, IconData, Color)> metrics;
+
+  final List<_HomeMetric> metrics;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-      final numbers = NumberFormat.decimalPattern(
-        Localizations.localeOf(context).toLanguageTag(),
-      );
+      final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+      final locale = Localizations.localeOf(context).toLanguageTag();
+      final formatter = NumberFormat.compact(locale: locale);
       final hasLongValue = metrics.any(
-        (metric) => numbers.format(metric.$2).length > 6,
+            (metric) => formatter.format(metric.value).length > 6,
       );
-      final columns = scale > 1.3 || hasLongValue ? 1 : metrics.length;
-      final width = (constraints.maxWidth - 24 - (columns - 1)) / columns;
-      final theme = Theme.of(context);
-      final horizontal = columns == 1 || width >= 180;
-      final tiles = <Widget>[
-        for (final (label, value, icon, color) in metrics)
-          SizedBox(
-            key: ValueKey('homeMetric-$label'),
-            width: width,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-              child: Flex(
-                direction: horizontal ? Axis.horizontal : Axis.vertical,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  ExcludeSemantics(child: Icon(icon, color: color, size: 32)),
-                  SizedBox(
-                    width: horizontal ? 12 : 0,
-                    height: horizontal ? 0 : 6,
-                  ),
-                  Flexible(
-                    flex: horizontal ? 1 : 0,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: horizontal
-                          ? CrossAxisAlignment.start
-                          : CrossAxisAlignment.center,
-                      children: [
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            numbers.format(value),
-                            style: theme.textTheme.titleLarge,
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                        Text(
-                          label,
-                          style: theme.textTheme.bodySmall,
-                          textAlign: horizontal
-                              ? TextAlign.start
-                              : TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+
+      final stackVertically =
+          textScale > 1.3 || hasLongValue || constraints.maxWidth < 300;
+      final columns = stackVertically ? 1 : metrics.length;
+      final gap = columns == 1 ? 0.0 : AppSpacing.space3;
+      final width = columns == 1
+          ? constraints.maxWidth
+          : (constraints.maxWidth - gap * (columns - 1)) / columns;
+
+      return Wrap(
+        spacing: gap,
+        runSpacing: AppSpacing.space3,
+        children: [
+          for (final metric in metrics)
+            SizedBox(
+              key: ValueKey('homeMetric-${metric.label}'),
+              width: width,
+              child: _StatCard(
+                metric: metric,
+                formatter: formatter,
+                horizontal: stackVertically,
               ),
             ),
-          ),
-      ];
-      if (columns == 1) {
-        return _Surface(
-          padding: 12,
-          child: Column(
-            children: [
-              for (var i = 0; i < tiles.length; i++) ...[
-                if (i > 0) const Divider(height: 1),
-                tiles[i],
-              ],
-            ],
-          ),
-        );
-      }
-      return _Surface(
-        padding: 12,
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < tiles.length; i++) ...[
-                if (i > 0) const VerticalDivider(width: 1),
-                tiles[i],
-              ],
-            ],
-          ),
-        ),
+        ],
       );
     },
   );
 }
 
-final class _Today extends StatelessWidget {
-  const _Today({this.due});
-  final int? due;
+final class _StatCard extends StatelessWidget {
+  const _StatCard({
+    required this.metric,
+    required this.formatter,
+    required this.horizontal,
+  });
+
+  final _HomeMetric metric;
+  final NumberFormat formatter;
+  final bool horizontal;
+
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.center,
-    children: [
-      ExcludeSemantics(
-        child: Container(
-          width: 68,
-          height: 68,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: Theme.of(context).colorScheme.primaryContainer,
-              width: 5,
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final background = Color.alphaBlend(
+      metric.color.withValues(alpha: dark ? 0.14 : 0.075),
+      scheme.surface,
+    );
+    final border = metric.color.withValues(alpha: dark ? 0.28 : 0.14);
+    final formattedValue = formatter.format(metric.value);
+
+    final valueBlock = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment:
+      horizontal ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment:
+          horizontal ? Alignment.centerLeft : Alignment.center,
+          child: Text(
+            formattedValue,
+            maxLines: 1,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              color: scheme.onSurface,
+              fontWeight: FontWeight.w800,
+              height: 1,
+              letterSpacing: -0.5,
             ),
           ),
-          child: due != null && due! > 0 && due! < 1000
-              ? FittedBox(
-                  child: Text(
-                    '$due',
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                )
-              : Icon(
-                  due == 0
-                      ? Icons.done_rounded
-                      : Icons.event_available_outlined,
-                  color: Theme.of(context).colorScheme.primary,
-                  size: 28,
+        ),
+        const SizedBox(height: AppSpacing.space1),
+        Text(
+          metric.label,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          textAlign: horizontal ? TextAlign.start : TextAlign.center,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: scheme.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
+            height: 1.2,
+          ),
+        ),
+      ],
+    );
+
+    return Semantics(
+      label: '${metric.label}: $formattedValue',
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(AppRadius.xLarge),
+          border: Border.all(color: border),
+        ),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: horizontal ? AppSpacing.space4 : AppSpacing.space3,
+            vertical: AppSpacing.space4,
+          ),
+          child: horizontal
+              ? Row(
+            children: [
+              _StatIcon(icon: metric.icon, color: metric.color),
+              const SizedBox(width: AppSpacing.space3),
+              Expanded(child: valueBlock),
+            ],
+          )
+              : Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: _StatIcon(
+                  icon: metric.icon,
+                  color: metric.color,
                 ),
+              ),
+              const SizedBox(height: AppSpacing.space3),
+              valueBlock,
+            ],
+          ),
         ),
       ),
-      const SizedBox(width: AppSpacing.space3),
-      Expanded(
-        child: Text(
-          due == null
-              ? context.l10n.homeReviewUnknown
-              : due == 0
-              ? context.l10n.vocabReviewClear
-              : context.l10n.vocabDueCount(due!),
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
+    );
+  }
+}
+
+final class _StatIcon extends StatelessWidget {
+  const _StatIcon({required this.icon, required this.color});
+
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppRadius.large),
       ),
-    ],
+      child: SizedBox.square(
+        dimension: 38,
+        child: Icon(icon, size: 21, color: color),
+      ),
+    ),
   );
 }
 
@@ -642,77 +671,78 @@ final class _QuickActions extends StatelessWidget {
     final l = context.l10n;
     final items = [
       (
-        l.vocabTitle,
-        l.homeVocabularySubtitle,
-        Icons.auto_stories_rounded,
-        AppColors.primary,
-        AppRoutes.vocabularyWords,
-        'vocabulary',
+      l.vocabTitle,
+      l.homeVocabularySubtitle,
+      Icons.auto_stories_rounded,
+      AppColors.primary,
+      AppRoutes.vocabularyWords,
+      'vocabulary',
       ),
       (
-        l.pronunciationTitle,
-        l.homePronunciationSubtitle,
-        Icons.mic_rounded,
-        const Color(0xFF6C4AD6),
-        AppRoutes.pronunciationList,
-        'pronunciation',
+      l.pronunciationTitle,
+      l.homePronunciationSubtitle,
+      Icons.mic_rounded,
+      const Color(0xFF6C4AD6),
+      AppRoutes.pronunciationList,
+      'pronunciation',
       ),
       (
-        l.homeSpeakingAction,
-        l.homeSpeakingSubtitle,
-        Icons.forum_rounded,
-        AppColors.success,
-        AppRoutes.speaking,
-        'speaking',
+      l.homeSpeakingAction,
+      l.homeSpeakingSubtitle,
+      Icons.forum_rounded,
+      AppColors.success,
+      AppRoutes.speaking,
+      'speaking',
       ),
       (
-        l.vocabGames,
-        l.homeGamesSubtitle,
-        Icons.sports_esports_rounded,
-        AppColors.accent,
-        AppRoutes.vocabularyGames,
-        'games',
+      l.vocabGames,
+      l.homeGamesSubtitle,
+      Icons.sports_esports_rounded,
+      AppColors.accent,
+      AppRoutes.vocabularyGames,
+      'games',
       ),
     ];
     return LayoutBuilder(
       builder: (context, constraints) {
-        final largeText = MediaQuery.textScalerOf(context).scale(14) > 19;
-        final columns = constraints.maxWidth >= 800
+        final scaler = MediaQuery.textScalerOf(context);
+        var minWidth = 136.0;
+        for (final item in items) {
+          final painter = TextPainter(
+            text: TextSpan(
+              text: item.$1,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            textScaler: scaler,
+            textDirection: Directionality.of(context),
+          )..layout();
+          final requiredWidth =
+              painter.minIntrinsicWidth + AppSpacing.space4 * 2;
+          if (requiredWidth > minWidth) minWidth = requiredWidth;
+          painter.dispose();
+        }
+        final columns = constraints.maxWidth >= minWidth * 4 + 36
             ? 4
-            : largeText && constraints.maxWidth < 360
-            ? 1
-            : 2;
+            : constraints.maxWidth >= minWidth * 2 + 12
+            ? 2
+            : 1;
         final width = (constraints.maxWidth - 12 * (columns - 1)) / columns;
-        return Column(
+        return Wrap(
+          spacing: AppSpacing.space3,
+          runSpacing: AppSpacing.space3,
           children: [
-            for (var start = 0; start < items.length; start += columns) ...[
-              if (start > 0) const SizedBox(height: AppSpacing.space3),
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (
-                      var i = start;
-                      i < start + columns && i < items.length;
-                      i++
-                    ) ...[
-                      if (i > start) const SizedBox(width: AppSpacing.space3),
-                      SizedBox(
-                        width: width,
-                        child: _ActionTile(
-                          id: 'homeQuick-${items[i].$6}',
-                          title: items[i].$1,
-                          subtitle: items[i].$2,
-                          icon: items[i].$3,
-                          color: items[i].$4,
-                          onTap: () => open(items[i].$5),
-                        ),
-                      ),
-                    ],
-                  ],
+            for (var i = 0; i < items.length; i++)
+              SizedBox(
+                width: width,
+                child: _ActionTile(
+                  id: 'homeQuick-${items[i].$6}',
+                  title: items[i].$1,
+                  subtitle: items[i].$2,
+                  icon: items[i].$3,
+                  color: items[i].$4,
+                  onTap: () => open(items[i].$5),
                 ),
               ),
-            ],
           ],
         );
       },
@@ -734,59 +764,14 @@ final class _ActionTile extends StatelessWidget {
   final Color color;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final foreground = color == AppColors.accent || color == AppColors.success
-        ? AppColors.ink900
-        : Colors.white;
-    return Semantics(
-      button: true,
-      child: Material(
-        color: color,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.xLarge),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: ValueKey(id),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.space4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ExcludeSemantics(
-                  child: Row(
-                    children: [
-                      Icon(icon, color: foreground, size: 36),
-                      const Spacer(),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        color: foreground,
-                        size: 24,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.space5),
-                Text(
-                  title,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: foreground,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.space1),
-                Text(
-                  subtitle,
-                  style: theme.textTheme.bodySmall?.copyWith(color: foreground),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => NexLingoFeatureCard(
+    key: ValueKey(id),
+    icon: icon,
+    title: title,
+    subtitle: subtitle,
+    accent: color,
+    onTap: onTap,
+  );
 }
 
 final class _Recommendation extends StatelessWidget {
@@ -874,180 +859,23 @@ final class _Recommendation extends StatelessWidget {
   }
 }
 
-final class _Journey extends StatelessWidget {
-  const _Journey({required this.summary, required this.open});
-  final VocabularySummary? summary;
-  final ValueChanged<String> open;
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final total = summary?.total;
-    final mastered = summary?.masteredCount;
-    final valid =
-        total != null &&
-        total > 0 &&
-        mastered != null &&
-        mastered >= 0 &&
-        mastered <= total;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _JourneyLinks(open: open),
-        const SizedBox(height: AppSpacing.space5),
-        if (valid) ...[
-          Text(
-            l.homeOverallVocabulary,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: AppSpacing.space2),
-          Text(
-            l.vocabMasteryCount(mastered, total),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: AppSpacing.space3),
-          LinearProgressIndicator(
-            key: const Key('homeMasteryProgress'),
-            value: mastered / total,
-            minHeight: 8,
-            borderRadius: BorderRadius.circular(AppRadius.small),
-            semanticsLabel: l.homeOverallVocabulary,
-          ),
-          const SizedBox(height: AppSpacing.space3),
-        ],
-        TextButton.icon(
-          key: const Key('homeProgressAction'),
-          onPressed: () => open(AppRoutes.vocabularyProgress),
-          icon: const Icon(Icons.insights_outlined),
-          label: Text(l.homeViewProgress),
-        ),
-        TextButton.icon(
-          key: const Key('homeHistoryAction'),
-          onPressed: () => open(AppRoutes.vocabularyGameHistory),
-          icon: const Icon(Icons.history_rounded),
-          label: Text(l.vocabHistory),
-        ),
-      ],
-    );
-  }
-}
-
-final class _JourneyLinks extends StatelessWidget {
-  const _JourneyLinks({required this.open});
-  final ValueChanged<String> open;
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final links = [
-      (Icons.menu_book_rounded, l.vocabTitle, AppRoutes.vocabularyWords),
-      (Icons.mic_rounded, l.pronunciationTitle, AppRoutes.pronunciationList),
-      (Icons.forum_rounded, l.homeSpeakingAction, AppRoutes.speaking),
-      (Icons.replay_rounded, l.vocabReviewTitle, AppRoutes.vocabularyReview),
-    ];
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final labelStyle = Theme.of(context).textTheme.bodySmall;
-        final scaler = MediaQuery.textScalerOf(context);
-        var minWidth = 64.0;
-        for (final link in links) {
-          final painter = TextPainter(
-            text: TextSpan(text: link.$2, style: labelStyle),
-            textScaler: scaler,
-            textDirection: Directionality.of(context),
-          )..layout();
-          final wordWidth = painter.minIntrinsicWidth + 8;
-          if (wordWidth > minWidth) minWidth = wordWidth;
-          painter.dispose();
-        }
-        final columns =
-            scaler.scale(14) <= 19 && constraints.maxWidth >= minWidth * 4
-            ? 4
-            : constraints.maxWidth >= minWidth * 2
-            ? 2
-            : 1;
-        final width = constraints.maxWidth / columns;
-        return Wrap(
-          runSpacing: 16,
-          children: [
-            for (var i = 0; i < links.length; i++)
-              SizedBox(
-                width: width,
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: i % columns == 0
-                              ? const SizedBox()
-                              : const Divider(thickness: 2),
-                        ),
-                        IconButton.filledTonal(
-                          key: ValueKey('homePath-$i'),
-                          tooltip: links[i].$2,
-                          onPressed: () => open(links[i].$3),
-                          icon: Icon(links[i].$1),
-                          style: IconButton.styleFrom(
-                            minimumSize: const Size(48, 48),
-                          ),
-                        ),
-                        Expanded(
-                          child: (i + 1) % columns == 0
-                              ? const SizedBox()
-                              : const Divider(thickness: 2),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.space2),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Text(
-                        links[i].$2,
-                        key: ValueKey('homePathLabel-$i'),
-                        textAlign: TextAlign.center,
-                        style: labelStyle,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-final class _Surface extends StatelessWidget {
-  const _Surface({required this.child, this.padding = AppSpacing.space5});
-  final Widget child;
-  final double padding;
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surface,
-      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-      borderRadius: BorderRadius.circular(AppRadius.xLarge),
-    ),
-    child: Padding(padding: EdgeInsets.all(padding), child: child),
-  );
-}
-
 final class _SectionBand extends StatelessWidget {
   const _SectionBand({required this.title, required this.child});
   final String title;
   final Widget child;
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: Theme.of(context).colorScheme.surface.withValues(alpha: .92),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(title, style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: AppSpacing.space4),
-          child,
-        ],
-      ),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: AppSpacing.space3),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+        ),
+        const SizedBox(height: AppSpacing.space3),
+        child,
+      ],
     ),
   );
 }

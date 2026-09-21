@@ -8,6 +8,7 @@ import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_home_cubit.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 final class ProgressPage extends StatefulWidget {
   const ProgressPage({required this.repository, super.key});
@@ -51,89 +52,97 @@ final class _ProgressPageState extends State<ProgressPage> {
       appBar: AppBar(title: Text(context.l10n.progressTab)),
       body: SafeArea(
         top: false,
-        child: BlocBuilder<VocabularyHomeCubit, VocabularyHomeState>(
-          bloc: _cubit,
-          builder: (context, state) {
-            final l = context.l10n;
-            final stats = state.stats.data;
-            final summary = state.summary.data;
-            return RefreshIndicator(
-              onRefresh: () => _refresh(force: true),
-              child: ListView(
-                key: const PageStorageKey('progressOverview'),
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: ContentConstraints.pagePadding(
-                  MediaQuery.sizeOf(context).width,
-                ),
-                children: [
-                  _section(
+        child: RefreshIndicator(
+          onRefresh: () => _refresh(force: true),
+          child: ListView(
+            key: const PageStorageKey('progressOverview'),
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: ContentConstraints.pagePadding(
+              MediaQuery.sizeOf(context).width,
+            ),
+            children: [
+              BlocBuilder<VocabularyHomeCubit, VocabularyHomeState>(
+                bloc: _cubit,
+                buildWhen: (previous, current) =>
+                    previous.stats != current.stats,
+                builder: (context, state) => NexLingoSummaryBand(
+                  child: _section(
                     context,
-                    title: l.progressSnapshot,
+                    title: context.l10n.progressSnapshot,
                     state: state.stats,
                     retry: () => _readStats(force: true),
                     metrics: [
-                      (l.vocabXp, stats?.totalXp),
-                      (l.vocabStreak, stats?.currentStreak),
-                      (l.progressLongestStreak, stats?.longestStreak),
+                      (context.l10n.vocabXp, state.stats.data?.totalXp),
+                      (
+                        context.l10n.vocabStreak,
+                        state.stats.data?.currentStreak,
+                      ),
+                      (
+                        context.l10n.progressLongestStreak,
+                        state.stats.data?.longestStreak,
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 24),
-                  _section(
-                    context,
-                    title: l.vocabTitle,
-                    state: state.summary,
-                    retry: () => _readSummary(force: true),
-                    metrics: [
-                      (l.vocabTotal, summary?.total),
-                      (l.vocabMastered, summary?.masteredCount),
-                      (l.vocabLearning, summary?.learningCount),
-                      (l.vocabReviewing, summary?.reviewingCount),
-                      (l.vocabDue, summary?.dueTodayCount),
-                    ],
-                  ),
-                  _link(
-                    'progressVocabulary',
-                    l.vocabProgress,
-                    Icons.menu_book_rounded,
-                    AppRoutes.progressVocabulary,
-                  ),
-                  const Divider(height: 32),
-                  Text(
-                    l.practicePronunciationLearningTitle,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  _link(
-                    'progressPronunciation',
-                    l.ipaMasteryTitle,
-                    Icons.graphic_eq,
-                    AppRoutes.progressPronunciation,
-                  ),
-                  const Divider(height: 32),
-                  Text(
-                    l.progressHistorySection,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  _link(
-                    'progressHistory',
-                    l.vocabHistory,
-                    Icons.history,
-                    AppRoutes.progressHistory,
-                  ),
-                ],
+                ),
               ),
-            );
-          },
+              const SizedBox(height: 24),
+              BlocBuilder<VocabularyHomeCubit, VocabularyHomeState>(
+                bloc: _cubit,
+                buildWhen: (previous, current) =>
+                    previous.summary != current.summary,
+                builder: (context, state) => _section(
+                  context,
+                  title: context.l10n.vocabTitle,
+                  state: state.summary,
+                  retry: () => _readSummary(force: true),
+                  metrics: [
+                    (context.l10n.vocabTotal, state.summary.data?.total),
+                    (
+                      context.l10n.vocabMastered,
+                      state.summary.data?.masteredCount,
+                    ),
+                  ],
+                ),
+              ),
+              _link(
+                'progressVocabulary',
+                context.l10n.vocabProgress,
+                Icons.menu_book_rounded,
+                AppRoutes.progressVocabulary,
+              ),
+              const Divider(height: 32),
+              Text(
+                context.l10n.practicePronunciationLearningTitle,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              _link(
+                'progressPronunciation',
+                context.l10n.ipaMasteryTitle,
+                Icons.graphic_eq,
+                AppRoutes.progressPronunciation,
+              ),
+              const Divider(height: 32),
+              Text(
+                context.l10n.progressHistorySection,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              _link(
+                'progressHistory',
+                context.l10n.vocabHistory,
+                Icons.history,
+                AppRoutes.progressHistory,
+              ),
+            ],
+          ),
         ),
       ),
     ),
   );
   Widget _link(String key, String title, IconData icon, String path) =>
-      ListTile(
+      NexLingoNavigationRow(
         key: Key(key),
-        contentPadding: EdgeInsets.zero,
-        leading: Icon(icon),
-        title: Text(title),
-        trailing: const Icon(Icons.chevron_right),
+        icon: icon,
+        title: title,
         onTap: () => context.go(path),
       );
   Widget _section<T>(
@@ -152,9 +161,10 @@ final class _ProgressPageState extends State<ProgressPage> {
         const SizedBox(height: 12),
         if (state.loading) const LinearProgressIndicator(),
         if (state.failure != null)
-          Row(
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Expanded(child: Text(context.l10n.progressLoadFailure)),
+              Text(context.l10n.progressLoadFailure),
               TextButton(
                 onPressed: state.loading ? null : retry,
                 child: Text(context.l10n.tryAgain),
@@ -175,23 +185,17 @@ final class _ProgressPageState extends State<ProgressPage> {
                           MediaQuery.textScalerOf(context).scale(14) > 18
                       ? constraints.maxWidth
                       : (constraints.maxWidth - 12) / 2,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${metric.$2}',
-                            style: theme.textTheme.headlineSmall,
-                          ),
-                          Text(metric.$1),
-                        ],
-                      ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${metric.$2}',
+                          style: theme.textTheme.headlineSmall,
+                        ),
+                        Text(metric.$1),
+                      ],
                     ),
                   ),
                 ),

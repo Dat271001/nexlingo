@@ -21,6 +21,10 @@ final class PlacementTestSkipped extends PlacementTestEvent {
   const PlacementTestSkipped();
 }
 
+final class PlacementTestExited extends PlacementTestEvent {
+  const PlacementTestExited();
+}
+
 final class PlacementAnswerChanged extends PlacementTestEvent {
   const PlacementAnswerChanged(this.answer);
 
@@ -76,6 +80,7 @@ final class PlacementTestState {
     this.answerRequiredVisible = false,
     this.recordedAudio,
     this.isRecording = false,
+    this.isRecordingTransition = false,
     this.recordingDuration = Duration.zero,
   });
 
@@ -91,9 +96,11 @@ final class PlacementTestState {
   final bool answerRequiredVisible;
   final RecordedAudio? recordedAudio;
   final bool isRecording;
+  final bool isRecordingTransition;
   final Duration recordingDuration;
 
   bool get isBusy =>
+      isRecordingTransition ||
       status == PlacementTestStatus.loading ||
       status == PlacementTestStatus.submitting;
 
@@ -112,6 +119,7 @@ final class PlacementTestState {
     RecordedAudio? recordedAudio,
     bool clearRecordedAudio = false,
     bool? isRecording,
+    bool? isRecordingTransition,
     Duration? recordingDuration,
   }) {
     return PlacementTestState(
@@ -131,6 +139,8 @@ final class PlacementTestState {
           ? null
           : recordedAudio ?? this.recordedAudio,
       isRecording: isRecording ?? this.isRecording,
+      isRecordingTransition:
+          isRecordingTransition ?? this.isRecordingTransition,
       recordingDuration: recordingDuration ?? this.recordingDuration,
     );
   }
@@ -146,6 +156,7 @@ final class PlacementTestBloc
        super(const PlacementTestState.initial()) {
     on<PlacementTestStarted>(_onStarted);
     on<PlacementTestSkipped>(_onSkipped);
+    on<PlacementTestExited>(_onExited);
     on<PlacementAnswerChanged>(_onAnswerChanged);
     on<PlacementAnswerSubmitted>(_onSubmitted);
     on<PlacementRecordingStarted>(_onRecordingStarted);
@@ -174,9 +185,11 @@ final class PlacementTestBloc
       ),
     );
     final result = await _repository.startPlacementTest();
-    result.fold(
-      onSuccess: (question) => _emitQuestionOrResult(question, emit),
-      onFailure: (failure) => emit(
+    await result.fold<Future<void>>(
+      onSuccess: (question) async {
+        await _emitQuestionOrResult(question, emit);
+      },
+      onFailure: (failure) async => emit(
         state.copyWith(
           status: PlacementTestStatus.failure,
           failure: failure,
@@ -235,6 +248,23 @@ final class PlacementTestBloc
     );
   }
 
+  Future<void> _onExited(
+    PlacementTestExited event,
+    Emitter<PlacementTestState> emit,
+  ) async {
+    if (state.isBusy) return;
+    final previous = state;
+    emit(state.copyWith(status: PlacementTestStatus.loading));
+    await _disposeRecordingDurationSubscription();
+    if (previous.isRecording) {
+      await _recordingRepository.cancelRecording();
+    } else if (previous.recordedAudio case final audio?) {
+      await _recordingRepository.deleteRecording(audio.filePath);
+    }
+    _questionShownAt = null;
+    emit(const PlacementTestState.initial());
+  }
+
   Future<void> _onRecordingStarted(
     PlacementRecordingStarted event,
     Emitter<PlacementTestState> emit,
@@ -247,31 +277,34 @@ final class PlacementTestBloc
       return;
     }
     final previousRecording = state.recordedAudio;
-    if (previousRecording != null) {
-      await _recordingRepository.deleteRecording(previousRecording.filePath);
-    }
     _cancelRecordingDurationSubscription();
     emit(
       state.copyWith(
         clearRecordedAudio: true,
         isRecording: true,
+        isRecordingTransition: true,
         recordingDuration: Duration.zero,
         clearFailure: true,
+        clearFailedAction: true,
         answerRequiredVisible: false,
       ),
     );
+    if (previousRecording != null) {
+      await _recordingRepository.deleteRecording(previousRecording.filePath);
+    }
     _recordingDurationSubscription = _recordingRepository.recordingDuration
         .listen(
           (duration) => add(_PlacementRecordingDurationChanged(duration)),
         );
     final result = await _recordingRepository.startRecording();
     result.fold(
-      onSuccess: (_) {},
-      onFailure: (failure) async {
+      onSuccess: (_) => emit(state.copyWith(isRecordingTransition: false)),
+      onFailure: (failure) {
         _cancelRecordingDurationSubscription();
         emit(
           state.copyWith(
             isRecording: false,
+            isRecordingTransition: false,
             failure: failure,
             recordingDuration: Duration.zero,
           ),
@@ -285,12 +318,14 @@ final class PlacementTestBloc
     Emitter<PlacementTestState> emit,
   ) async {
     if (!state.isRecording || state.isBusy) return;
+    emit(state.copyWith(isRecordingTransition: true));
     _cancelRecordingDurationSubscription();
     final result = await _recordingRepository.stopRecording();
     result.fold(
       onSuccess: (audio) => emit(
         state.copyWith(
           isRecording: false,
+          isRecordingTransition: false,
           recordedAudio: audio,
           recordingDuration: audio.duration,
           answerRequiredVisible: false,
@@ -300,6 +335,7 @@ final class PlacementTestBloc
       onFailure: (failure) => emit(
         state.copyWith(
           isRecording: false,
+          isRecordingTransition: false,
           failure: failure,
           recordingDuration: Duration.zero,
         ),
@@ -312,6 +348,7 @@ final class PlacementTestBloc
     Emitter<PlacementTestState> emit,
   ) async {
     if (state.isBusy) return;
+    emit(state.copyWith(isRecordingTransition: true));
     if (state.isRecording) {
       await _recordingRepository.cancelRecording();
     } else {
@@ -324,6 +361,7 @@ final class PlacementTestBloc
     emit(
       state.copyWith(
         isRecording: false,
+        isRecordingTransition: false,
         clearRecordedAudio: true,
         recordingDuration: Duration.zero,
         answerRequiredVisible: false,
@@ -397,12 +435,14 @@ final class PlacementTestBloc
     final word = question.content.word?.trim();
     final wordIndex = question.content.wordIndex ?? 0;
     if (word == null || word.isEmpty) {
+      emit(state.copyWith(clearFailure: true));
       emit(
         state.copyWith(
           failure: const AppFailure(
             code: AppErrorCode.parsing,
             message: 'Pronunciation prompt metadata is missing.',
           ),
+          failedAction: PlacementTestAction.submit,
         ),
       );
       return;

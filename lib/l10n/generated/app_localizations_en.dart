@@ -517,7 +517,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get placementWeaknesses => 'Focus areas';
 
   @override
-  String get placementContinueGoal => 'Continue setup';
+  String get placementContinueGoal => 'Continue';
 
   @override
   String get placementLeaveTitle => 'Stay in placement test?';
@@ -922,6 +922,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get logoutButton => 'Log out';
+
+  @override
+  String get logoutConfirmationTitle => 'Log out?';
+
+  @override
+  String get logoutConfirmationMessage =>
+      'Are you sure you want to log out of NexLingo?';
+
+  @override
+  String get placementExitAction => 'Exit';
+
+  @override
+  String get placementExitTitle => 'Exit test?';
+
+  @override
+  String get placementExitMessage =>
+      'Your current test is not finished. Are you sure you want to exit?';
+
+  @override
+  String get placementSubmitFailureTitle => 'Unable to submit answer';
+
+  @override
+  String get placementSubmitFailureMessage =>
+      'We couldn\'t process your answer right now. You can continue and try again, or exit and come back later.';
+
+  @override
+  String get placementExitLater => 'Exit and try later';
+
+  @override
+  String get placementContinueTest => 'Continue test';
+
+  @override
+  String get placementIntroFailureMessage =>
+      'We couldn\'t complete your request. Please try again in a moment.';
 
   @override
   String get themeTitle => 'Theme';

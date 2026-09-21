@@ -1037,7 +1037,7 @@ abstract class AppLocalizations {
   /// No description provided for @placementContinueGoal.
   ///
   /// In en, this message translates to:
-  /// **'Continue setup'**
+  /// **'Continue'**
   String get placementContinueGoal;
 
   /// No description provided for @placementLeaveTitle.
@@ -1795,6 +1795,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Log out'**
   String get logoutButton;
+
+  /// No description provided for @logoutConfirmationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out?'**
+  String get logoutConfirmationTitle;
+
+  /// No description provided for @logoutConfirmationMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to log out of NexLingo?'**
+  String get logoutConfirmationMessage;
+
+  /// No description provided for @placementExitAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit'**
+  String get placementExitAction;
+
+  /// No description provided for @placementExitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit test?'**
+  String get placementExitTitle;
+
+  /// No description provided for @placementExitMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your current test is not finished. Are you sure you want to exit?'**
+  String get placementExitMessage;
+
+  /// No description provided for @placementSubmitFailureTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to submit answer'**
+  String get placementSubmitFailureTitle;
+
+  /// No description provided for @placementSubmitFailureMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t process your answer right now. You can continue and try again, or exit and come back later.'**
+  String get placementSubmitFailureMessage;
+
+  /// No description provided for @placementExitLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit and try later'**
+  String get placementExitLater;
+
+  /// No description provided for @placementContinueTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue test'**
+  String get placementContinueTest;
+
+  /// No description provided for @placementIntroFailureMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t complete your request. Please try again in a moment.'**
+  String get placementIntroFailureMessage;
 
   /// No description provided for @themeTitle.
   ///

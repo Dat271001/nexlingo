@@ -243,14 +243,15 @@ void main() {
     expect(character.state, NexLingoMascotState.greeting);
     expect(find.byType(NexLingoMascot), findsOneWidget);
     expect(find.byKey(const Key('homeRecommendationArt')), findsOneWidget);
-    final tint = tester.widget<ColoredBox>(
-      find.byKey(const Key('homeHeroTint')),
+    final hero = tester.widget<DecoratedBox>(
+      find.byKey(const Key('homeHeroSurface')),
     );
-    final brightestBackground = Color.alphaBlend(tint.color, Colors.white);
+    final background = (hero.decoration as BoxDecoration).color!;
+    expect(background.a, 1, reason: 'Hero needs only one opaque surface.');
     expect(
-      1.05 / (brightestBackground.computeLuminance() + .05),
+      1.05 / (background.computeLuminance() + .05),
       greaterThanOrEqualTo(4.5),
-      reason: 'Small white hero text must contrast even over a white pixel.',
+      reason: 'Small white hero text must contrast against its solid surface.',
     );
     expect(find.textContaining('Premium'), findsNothing);
     expect(find.byType(Badge), findsNothing);
@@ -407,10 +408,6 @@ void main() {
     ('homeHistoryAction', AppRoutes.vocabularyGameHistory),
     ('homeContinueAction', AppRoutes.vocabularyReview),
     ('homeRecommendationAction', AppRoutes.vocabularyReview),
-    ('homePath-0', AppRoutes.vocabularyWords),
-    ('homePath-1', AppRoutes.pronunciationList),
-    ('homePath-2', AppRoutes.speaking),
-    ('homePath-3', AppRoutes.vocabularyReview),
   ]) {
     testWidgets('$key navigates to $path', (tester) async {
       await _pump(tester);
@@ -633,14 +630,29 @@ void main() {
           findsOneWidget,
         );
         await _capture(tester, key, '$suffix-progress');
-        for (var i = 0; i < 4; i++) {
+        for (final module in [
+          'vocabulary',
+          'pronunciation',
+          'speaking',
+          'games',
+        ]) {
           final paragraph = tester.renderObject<RenderParagraph>(
-            find.byKey(ValueKey('homePathLabel-$i')),
+            find
+                .descendant(
+                  of: find
+                      .descendant(
+                        of: find.byKey(ValueKey('homeQuick-$module')),
+                        matching: find.byType(Text),
+                      )
+                      .first,
+                  matching: find.byType(RichText),
+                )
+                .first,
           );
           expect(
             paragraph.getMinIntrinsicWidth(double.infinity),
             lessThanOrEqualTo(paragraph.size.width + .01),
-            reason: '$suffix: path labels must not break inside words',
+            reason: '$suffix: feature titles must not break inside words',
           );
         }
         expect(tester.takeException(), isNull);
@@ -839,6 +851,14 @@ Future<void> _acknowledge(AccountSetupCache cache, AuthenticatedUser user) =>
 
 Future<void> _capture(WidgetTester tester, GlobalKey key, String name) async {
   if (!const bool.fromEnvironment('HOME_CAPTURE')) return;
+  // Asset decoding runs outside the fake clock; settling frames alone does not
+  // guarantee that fallback/illustration pixels exist in a captured frame.
+  await tester.runAsync(() async {
+    for (final element in find.byType(Image).evaluate()) {
+      await precacheImage((element.widget as Image).image, element);
+    }
+  });
+  await tester.pump();
   await tester.runAsync(() async {
     final image =
         await (key.currentContext!.findRenderObject()! as RenderRepaintBoundary)

@@ -160,9 +160,9 @@ final class _CongratulationsView extends StatelessWidget {
             Text(
               l10n.accountSetupCongratulationsTitle,
               textAlign: TextAlign.center,
-              style: textTheme.headlineSmall?.copyWith(
+              style: textTheme.titleLarge?.copyWith(
                 color: colors.title,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: AppSpacing.sm),

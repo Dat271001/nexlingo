@@ -20,6 +20,24 @@ import '../../../helpers/widget_test_app.dart';
 
 void main() {
   group('SettingsPage', () {
+    testWidgets('logout needs confirmation; cancel performs no auth cleanup', (
+      tester,
+    ) async {
+      final repository = FakeAuthenticationRepository();
+      await _pumpSettingsPage(tester, authenticationRepository: repository);
+      await tester.tap(find.text('Log out'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('logoutConfirmationDialog')), findsOneWidget);
+      expect(repository.logoutCallCount, 0);
+      await tester.tap(find.byKey(const Key('logoutCancelButton')));
+      await tester.pumpAndSettle();
+      expect(repository.logoutCallCount, 0);
+      await tester.tap(find.text('Log out'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('logoutConfirmButton')));
+      await tester.pumpAndSettle();
+      expect(repository.logoutCallCount, 1);
+    });
     testWidgets('shows one localized Change Password action', (tester) async {
       await _pumpSettingsPage(tester);
 
@@ -76,6 +94,7 @@ Future<void> _pumpSettingsPage(
   Future<bool?> Function()? onChangePasswordPressed,
   Size? viewSize,
   TextScaler? textScaler,
+  FakeAuthenticationRepository? authenticationRepository,
 }) async {
   if (viewSize != null) {
     tester.view.physicalSize = viewSize;
@@ -85,7 +104,7 @@ Future<void> _pumpSettingsPage(
   }
   SharedPreferences.setMockInitialValues(<String, Object>{});
   final preferences = await SharedPreferences.getInstance();
-  final repository = FakeAuthenticationRepository();
+  final repository = authenticationRepository ?? FakeAuthenticationRepository();
   final onboardingRepository = FakeOnboardingRepository();
   final accountSetupCache = SharedPreferencesAccountSetupCache(preferences);
   final sessionBloc = SessionBloc(

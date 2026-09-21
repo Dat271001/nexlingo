@@ -15,6 +15,7 @@ import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_list_c
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_revision.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_widgets.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 final class VocabularyListPage extends StatefulWidget {
   const VocabularyListPage({
@@ -97,26 +98,35 @@ final class _VocabularyListPageState extends State<VocabularyListPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (topic != null) ...[
-              Text(
-                topic!.nameEn,
-                style: Theme.of(context).textTheme.titleLarge,
+              NexLingoSummaryBand(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      topic!.nameEn,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    if (topic!.vocabularyCount != null)
+                      Text(
+                        context.l10n.vocabWordCount(topic!.vocabularyCount!),
+                      ),
+                    if (topic!.masteredCount != null &&
+                        (topic!.vocabularyCount ?? 0) > 0) ...[
+                      const SizedBox(height: AppSpacing.space2),
+                      LinearProgressIndicator(
+                        value: (topic!.masteredCount! / topic!.vocabularyCount!)
+                            .clamp(0, 1),
+                      ),
+                      Text(
+                        context.l10n.vocabMasteryCount(
+                          topic!.masteredCount!,
+                          topic!.vocabularyCount!,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-              if (topic!.vocabularyCount != null)
-                Text(context.l10n.vocabWordCount(topic!.vocabularyCount!)),
-              if (topic!.masteredCount != null &&
-                  (topic!.vocabularyCount ?? 0) > 0) ...[
-                const SizedBox(height: AppSpacing.space2),
-                LinearProgressIndicator(
-                  value: (topic!.masteredCount! / topic!.vocabularyCount!)
-                      .clamp(0, 1),
-                ),
-                Text(
-                  context.l10n.vocabMasteryCount(
-                    topic!.masteredCount!,
-                    topic!.vocabularyCount!,
-                  ),
-                ),
-              ],
               const SizedBox(height: AppSpacing.space4),
             ],
             if (topicFailed)

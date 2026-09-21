@@ -252,11 +252,7 @@ void main() {
         ),
         isA<SessionRestoring>(),
         isA<SessionOnboardingResolving>(),
-        isA<SessionOnboardingRequired>().having(
-          (state) => state.destination.kind,
-          'destination kind',
-          AccountSetupDestinationKind.completionPending,
-        ),
+        isA<SessionAuthenticated>(),
       ],
     );
 
@@ -292,11 +288,7 @@ void main() {
         const SessionState.appIntroRequired(isCompleting: true),
         isA<SessionRestoring>(),
         isA<SessionOnboardingResolving>(),
-        isA<SessionOnboardingRequired>().having(
-          (state) => state.destination.kind,
-          'destination kind',
-          AccountSetupDestinationKind.completionPending,
-        ),
+        isA<SessionAuthenticated>(),
       ],
     );
 
@@ -387,7 +379,7 @@ void main() {
     );
 
     blocTest<SessionBloc, SessionState>(
-      'routes restored authenticated users to onboarding when backend status is incomplete',
+      'restored completed placement goes Home while other setup is incomplete',
       build: () {
         final repository = FakeAuthenticationRepository(
           restoreSessionResult: const Result<AuthSession?>.success(
@@ -418,16 +410,12 @@ void main() {
       expect: () => <Matcher>[
         isA<SessionRestoring>(),
         isA<SessionOnboardingResolving>(),
-        isA<SessionOnboardingRequired>().having(
-          (state) => state.destination.kind,
-          'destination kind',
-          AccountSetupDestinationKind.goalSurvey,
-        ),
+        isA<SessionAuthenticated>(),
       ],
     );
 
     blocTest<SessionBloc, SessionState>(
-      'complete backend setup without complete cache routes to completion pending before Home',
+      'completed placement login goes directly Home without acknowledgement',
       build: () {
         final repository = AuthenticationRepositoryImpl.demo(
           FakeTokenStorage(),
@@ -451,18 +439,14 @@ void main() {
       },
       expect: () => <Matcher>[
         isA<SessionOnboardingResolving>(),
-        isA<SessionOnboardingRequired>().having(
-          (state) => state.destination.kind,
-          'destination kind',
-          AccountSetupDestinationKind.completionPending,
-        ),
+        isA<SessionAuthenticated>(),
       ],
     );
 
     late FakeAuthenticationRepository cacheFastPathAuthRepository;
     late FakeOnboardingRepository cacheFastPathOnboardingRepository;
     blocTest<SessionBloc, SessionState>(
-      'complete acknowledged account setup cache fast paths authenticated users to Home only after auth restore',
+      'acknowledged cache still resolves backend status after auth restore',
       build: () {
         cacheFastPathAuthRepository = FakeAuthenticationRepository(
           restoreSessionResult: const Result<AuthSession?>.success(
@@ -494,8 +478,27 @@ void main() {
           accountSetupCache: cache,
         );
       },
-      act: (bloc) => bloc.add(const SessionRestorationRequested()),
-      wait: const Duration(milliseconds: 10),
+      act: (bloc) async {
+        final resolving = bloc.stream.firstWhere(
+          (state) => state is SessionOnboardingResolving,
+        );
+        bloc.add(const SessionRestorationRequested());
+        await resolving;
+        expect(bloc.state, isA<SessionOnboardingResolving>());
+        final authenticated = bloc.stream.firstWhere(
+          (state) => state is SessionAuthenticated,
+        );
+        cacheFastPathOnboardingRepository.completeStatus(
+          _status(
+            placementTestCompleted: true,
+            goalSurveyCompleted: false,
+            settingsCompleted: false,
+            onboardingCompleted: false,
+            nextStep: 'GOAL_SURVEY',
+          ),
+        );
+        await authenticated;
+      },
       expect: () => <Matcher>[
         isA<SessionRestoring>(),
         isA<SessionOnboardingResolving>(),

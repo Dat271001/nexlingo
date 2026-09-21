@@ -20,17 +20,18 @@ final class AccountSetupResolver {
   Future<Result<AccountSetupDestination>> resolve(
     AuthenticatedUser user,
   ) async {
-    final accountKey = AccountSetupCache.accountKeyFor(user);
-    final cached = accountKey == null ? null : await _cache.read(accountKey);
-    if (cached != null && cached.isHomeFastPathEligible) {
-      return const Result<AccountSetupDestination>.success(
+    // Login/bootstrap must resolve current backend truth before entering Home.
+    final result = await revalidate(user);
+    final status = result.dataOrNull?.status;
+    if (status?.placementTestCompleted == true) {
+      return Result<AccountSetupDestination>.success(
         AccountSetupDestination(
           kind: AccountSetupDestinationKind.mainApp,
-          fromCompleteCache: true,
+          status: status,
         ),
       );
     }
-    return revalidate(user);
+    return result;
   }
 
   Future<Result<AccountSetupDestination>> revalidate(
