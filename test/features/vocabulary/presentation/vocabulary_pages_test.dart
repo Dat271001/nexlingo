@@ -17,6 +17,7 @@ import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_detai
 import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_home_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_list_page.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 import '../helpers/vocabulary_fakes.dart';
 
 void main() {
@@ -251,6 +252,59 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
   });
+  testWidgets(
+    'Learn is a compact overview with reachable catalog and study entries',
+    (tester) async {
+      final repo = VocabularyFakeRepository();
+      final destinations = {
+        'vocabBrowseWords': AppRoutes.vocabularyWords,
+        'vocabReviewNow': AppRoutes.vocabularyReview,
+        'learnGames': AppRoutes.vocabularyGames,
+        'learnTopics': AppRoutes.vocabularyTopics,
+        'learnFlashcards': AppRoutes.vocabularyFlashcards,
+      };
+      final router = GoRouter(
+        initialLocation: '/overview',
+        routes: [
+          GoRoute(
+            path: '/overview',
+            builder: (_, _) => VocabularyHomePage(repository: repo),
+          ),
+          for (final path in destinations.values)
+            GoRoute(
+              path: path,
+              builder: (_, _) => Scaffold(body: Text(path)),
+            ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(
+          routerConfig: router,
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(NexLingoFeatureCard), findsNWidgets(3));
+      expect(find.text('cat'), findsNothing);
+      expect(find.text('Everyday'), findsNothing);
+      expect(repo.searches, isEmpty);
+      for (final entry in destinations.entries) {
+        final finder = find.byKey(Key(entry.key));
+        await tester.scrollUntilVisible(finder, 200);
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+        expect(find.text(entry.value), findsOneWidget);
+        router.pop();
+        await tester.pumpAndSettle();
+      }
+      expect(repo.reviews, isEmpty);
+      expect(repo.games, isEmpty);
+    },
+  );
+
   for (final viewport in [
     (390.0, 844.0, 1.0),
     (320.0, 568.0, 1.0),

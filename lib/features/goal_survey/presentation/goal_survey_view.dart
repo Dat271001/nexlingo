@@ -422,9 +422,10 @@ final class _GoalSurveyHeader extends StatelessWidget {
         const SizedBox(height: AppSpacing.space4),
         Text(
           title,
-          style: theme.textTheme.headlineSmall?.copyWith(
+          key: const Key('goalSurveyTitle'),
+          style: theme.textTheme.titleLarge?.copyWith(
             color: colors.title,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: AppSpacing.space2),

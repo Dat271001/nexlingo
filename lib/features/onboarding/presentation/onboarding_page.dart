@@ -12,6 +12,7 @@ import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
+import 'package:nexlingo/features/authentication/presentation/show_logout_confirmation.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_destination.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_submissions.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
@@ -351,30 +352,7 @@ final class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   Future<void> _confirmLeavePlacement(BuildContext context) async {
-    final l10n = context.l10n;
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        key: const Key('placementLogoutDialog'),
-        title: Text(l10n.placementLogoutTitle),
-        content: Text(l10n.placementLogoutMessage),
-        actions: <Widget>[
-          TextButton(
-            key: const Key('placementLogoutCancelButton'),
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.placementLogoutCancel),
-          ),
-          FilledButton(
-            key: const Key('placementLogoutConfirmButton'),
-            onPressed: () {
-              Navigator.of(context).pop();
-              context.read<SessionBloc>().add(const SessionLogoutRequested());
-            },
-            child: Text(l10n.placementLogoutConfirm),
-          ),
-        ],
-      ),
-    );
+    await showLogoutConfirmation(context);
   }
 }
 
@@ -1135,9 +1113,9 @@ final class _OnboardingHeader extends StatelessWidget {
         const SizedBox(height: AppSpacing.space4),
         Text(
           title,
-          style: theme.textTheme.headlineSmall?.copyWith(
+          style: theme.textTheme.titleLarge?.copyWith(
             color: _colors(context).title,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: AppSpacing.space2),

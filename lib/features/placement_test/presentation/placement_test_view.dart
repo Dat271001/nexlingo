@@ -8,6 +8,7 @@ import 'package:nexlingo/design_system/foundations/app_color_scheme.dart';
 import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/features/authentication/presentation/show_logout_confirmation.dart';
 import 'package:nexlingo/features/placement_test/domain/entities/placement_question.dart';
 import 'package:nexlingo/features/placement_test/domain/entities/placement_result.dart';
 import 'package:nexlingo/features/placement_test/domain/repositories/placement_test_repository.dart';
@@ -43,6 +44,10 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
   late final PlacementTestBloc _bloc;
   AppFailure? _listeningPlaybackFailure;
   bool _listeningAudioLoading = false;
+  bool _dialogOpen = false;
+  bool _hasEnteredTest = false;
+  bool _exiting = false;
+  bool _introFailureDismissed = false;
 
   @override
   void initState() {
@@ -55,6 +60,7 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
 
   @override
   void dispose() {
+    unawaited(widget.audioPlaybackRepository.stop());
     _bloc.close();
     super.dispose();
   }
@@ -63,14 +69,103 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
   Widget build(BuildContext context) {
     return BlocProvider<PlacementTestBloc>.value(
       value: _bloc,
-      child: BlocListener<PlacementTestBloc, PlacementTestState>(
+      child: BlocConsumer<PlacementTestBloc, PlacementTestState>(
         listenWhen: (previous, current) =>
-            previous.status != PlacementTestStatus.skipSucceeded &&
-            current.status == PlacementTestStatus.skipSucceeded,
-        listener: (context, state) => widget.onSetupStatusRefreshRequested(),
-        child: BlocBuilder<PlacementTestBloc, PlacementTestState>(
-          builder: _buildState,
-        ),
+            previous.status != current.status ||
+            previous.failure != current.failure,
+        listener: (context, state) {
+          _introFailureDismissed = false;
+          if (state.status == PlacementTestStatus.skipSucceeded) {
+            widget.onSetupStatusRefreshRequested();
+          }
+          if (state.question != null) _hasEnteredTest = true;
+          if (state.status == PlacementTestStatus.question &&
+              state.failure != null &&
+              state.failedAction != null) {
+            unawaited(_showSubmitFailure());
+          }
+        },
+        builder: (context, state) {
+          final active =
+              state.status == PlacementTestStatus.question ||
+              state.status == PlacementTestStatus.submitting;
+          final intro =
+              state.status == PlacementTestStatus.initial ||
+              state.status == PlacementTestStatus.loading ||
+              (state.status == PlacementTestStatus.failure &&
+                  state.question == null);
+          return PopScope<void>(
+            canPop: !active,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop && active) unawaited(_confirmExit());
+            },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                if (active || intro)
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: IconButton(
+                      key: Key(
+                        active
+                            ? 'placementCloseButton'
+                            : 'placementLogoutButton',
+                      ),
+                      tooltip: active
+                          ? context.l10n.placementExitAction
+                          : context.l10n.logoutButton,
+                      icon: Icon(active ? Icons.close : Icons.logout),
+                      onPressed: state.isBusy || _exiting
+                          ? null
+                          : () {
+                              if (active) {
+                                unawaited(_confirmExit());
+                              } else {
+                                unawaited(showLogoutConfirmation(context));
+                              }
+                            },
+                    ),
+                  ),
+                if (intro &&
+                    state.failure != null &&
+                    !_introFailureDismissed) ...<Widget>[
+                  MaterialBanner(
+                    key: const Key('placementIntroErrorBanner'),
+                    backgroundColor: Theme.of(
+                      context,
+                    ).colorScheme.errorContainer,
+                    leading: Icon(
+                      Icons.error_outline_rounded,
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                    content: Text(
+                      context.l10n.placementIntroFailureMessage,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                    ),
+                    actions: <Widget>[
+                      IconButton(
+                        key: const Key('placementIntroErrorCloseButton'),
+                        tooltip: MaterialLocalizations.of(
+                          context,
+                        ).closeButtonTooltip,
+                        icon: const Icon(Icons.close),
+                        onPressed: () =>
+                            setState(() => _introFailureDismissed = true),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.space4),
+                ],
+                AbsorbPointer(
+                  absorbing: _exiting,
+                  child: _buildState(context, state),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
@@ -81,9 +176,8 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
       PlacementTestStatus.initial ||
       PlacementTestStatus.loading => _PlacementIntroCard(
         isResume: widget.isResume,
-        allowSkip: widget.allowSkip && !widget.isResume,
+        allowSkip: widget.allowSkip && !widget.isResume && !_hasEnteredTest,
         isBusy: state.status == PlacementTestStatus.loading,
-        failure: null,
         onStart: () =>
             context.read<PlacementTestBloc>().add(const PlacementTestStarted()),
         onSkip: () =>
@@ -92,9 +186,8 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
       PlacementTestStatus.failure when state.question == null =>
         _PlacementIntroCard(
           isResume: widget.isResume,
-          allowSkip: widget.allowSkip && !widget.isResume,
+          allowSkip: widget.allowSkip && !widget.isResume && !_hasEnteredTest,
           isBusy: false,
-          failure: state.failure,
           onStart: () => context.read<PlacementTestBloc>().add(
             const PlacementTestStarted(),
           ),
@@ -126,6 +219,82 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
     };
   }
 
+  Future<void> _confirmExit() async {
+    if (_dialogOpen || _exiting || _bloc.state.isBusy) return;
+    _dialogOpen = true;
+    final l10n = context.l10n;
+    try {
+      final exit = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          key: const Key('placementExitDialog'),
+          title: Text(l10n.placementExitTitle),
+          content: Text(l10n.placementExitMessage),
+          actions: <Widget>[
+            TextButton(
+              key: const Key('placementExitCancelButton'),
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.placementLogoutCancel),
+            ),
+            FilledButton(
+              key: const Key('placementExitConfirmButton'),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l10n.placementExitAction),
+            ),
+          ],
+        ),
+      );
+      if (exit == true && mounted) await _exitToIntro();
+    } finally {
+      _dialogOpen = false;
+    }
+  }
+
+  Future<void> _showSubmitFailure() async {
+    if (_dialogOpen || _exiting) return;
+    _dialogOpen = true;
+    final l10n = context.l10n;
+    try {
+      final exit = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => AlertDialog(
+          key: const Key('placementSubmitFailureDialog'),
+          title: Text(l10n.placementSubmitFailureTitle),
+          content: Text(l10n.placementSubmitFailureMessage),
+          actions: <Widget>[
+            TextButton(
+              key: const Key('placementErrorExitButton'),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l10n.placementExitLater),
+            ),
+            FilledButton(
+              key: const Key('placementErrorContinueButton'),
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.placementContinueTest),
+            ),
+          ],
+        ),
+      );
+      if (exit == true && mounted) await _exitToIntro();
+    } finally {
+      _dialogOpen = false;
+    }
+  }
+
+  Future<void> _exitToIntro() async {
+    if (_exiting || _bloc.state.isBusy) return;
+    setState(() => _exiting = true);
+    await widget.audioPlaybackRepository.stop();
+    if (!mounted) return;
+    _bloc.add(const PlacementTestExited());
+    setState(() {
+      _exiting = false;
+      _listeningPlaybackFailure = null;
+      _listeningAudioLoading = false;
+    });
+  }
+
   Future<void> _playListeningAudio(String url) async {
     if (_listeningAudioLoading) return;
     setState(() {
@@ -153,7 +322,6 @@ final class _PlacementIntroCard extends StatelessWidget {
     required this.isResume,
     required this.allowSkip,
     required this.isBusy,
-    required this.failure,
     required this.onStart,
     required this.onSkip,
   });
@@ -161,7 +329,6 @@ final class _PlacementIntroCard extends StatelessWidget {
   final bool isResume;
   final bool allowSkip;
   final bool isBusy;
-  final AppFailure? failure;
   final VoidCallback onStart;
   final VoidCallback onSkip;
 
@@ -178,10 +345,6 @@ final class _PlacementIntroCard extends StatelessWidget {
             title: l10n.placementIntroTitle,
             subtitle: l10n.placementIntroDescription,
           ),
-          if (failure != null) ...<Widget>[
-            const SizedBox(height: AppSpacing.space4),
-            _FailureBanner(message: failure!.message),
-          ],
           const SizedBox(height: AppSpacing.space5),
           FilledButton.icon(
             key: const Key('placementStartSurveyButton'),
@@ -264,7 +427,7 @@ final class _PlacementQuestionCardContent extends StatelessWidget {
     final question = state.question!;
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final isSubmitting = state.status == PlacementTestStatus.submitting;
+    final isSubmitting = state.isBusy;
     final isPronunciation =
         question.type == PlacementQuestionType.pronunciation;
     final isCompletionRetry =
@@ -300,8 +463,8 @@ final class _PlacementQuestionCardContent extends StatelessWidget {
           Text(
             question.content.prompt,
             key: const Key('placementQuestionPrompt'),
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: AppSpacing.space4),
@@ -350,9 +513,9 @@ final class _PlacementQuestionCardContent extends StatelessWidget {
                   ),
               ],
             ),
-          if (state.failure != null) ...<Widget>[
+          if (state.failure != null && state.failedAction == null) ...<Widget>[
             const SizedBox(height: AppSpacing.space4),
-            _FailureBanner(message: state.failure!.message),
+            _FailureBanner(message: l10n.errorUnexpected),
           ],
           const SizedBox(height: AppSpacing.space5),
           FilledButton.icon(
@@ -400,86 +563,113 @@ final class _PlacementPronunciationControls extends StatelessWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final word = question.content.word;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppRadius.large),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.space4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.space2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            l10n.placementPronunciationPrompt,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          if (word != null) ...<Widget>[
+            const SizedBox(height: AppSpacing.space2),
             Text(
-              l10n.placementPronunciationPrompt,
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+              word,
+              key: const Key('placementPronunciationWord'),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
               ),
             ),
-            if (word != null) ...<Widget>[
-              const SizedBox(height: AppSpacing.space2),
-              Text(
-                word,
-                key: const Key('placementPronunciationWord'),
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ],
-            if (question.content.ipaTranscription != null) ...<Widget>[
-              const SizedBox(height: AppSpacing.space1),
-              Text(
-                question.content.ipaTranscription!,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: _colors(context).muted,
-                ),
-              ),
-            ],
-            const SizedBox(height: AppSpacing.space4),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 180),
-              child: state.isRecording
-                  ? _RecordingActiveControls(duration: state.recordingDuration)
-                  : state.recordedAudio == null
-                  ? const _RecordingStartControls()
-                  : _RecordingReadyControls(duration: state.recordingDuration),
-            ),
-            if (state.answerRequiredVisible) ...<Widget>[
-              const SizedBox(height: AppSpacing.space3),
-              Text(
-                l10n.placementRecordingRequired,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.error,
-                ),
-              ),
-            ],
           ],
-        ),
+          if (question.content.ipaTranscription != null) ...<Widget>[
+            const SizedBox(height: AppSpacing.space1),
+            Text(
+              question.content.ipaTranscription!,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: _colors(context).muted,
+              ),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.space4),
+          const Divider(),
+          const SizedBox(height: AppSpacing.space3),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 180),
+            child: state.isRecording
+                ? _RecordingActiveControls(
+                    duration: state.recordingDuration,
+                    enabled: !state.isBusy,
+                  )
+                : state.recordedAudio == null
+                ? _RecordingStartControls(enabled: !state.isBusy)
+                : _RecordingReadyControls(
+                    duration: state.recordingDuration,
+                    enabled: !state.isBusy,
+                  ),
+          ),
+          if (state.answerRequiredVisible) ...<Widget>[
+            const SizedBox(height: AppSpacing.space3),
+            Text(
+              l10n.placementRecordingRequired,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
 }
 
 final class _RecordingStartControls extends StatelessWidget {
-  const _RecordingStartControls();
+  const _RecordingStartControls({required this.enabled});
+
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
-    return FilledButton.icon(
-      key: const Key('placementStartRecordingButton'),
-      onPressed: () => context.read<PlacementTestBloc>().add(
-        const PlacementRecordingStarted(),
-      ),
-      icon: const Icon(Icons.mic_rounded),
-      label: Text(context.l10n.placementStartRecording),
+    return Column(
+      children: <Widget>[
+        IconButton.filled(
+          key: const Key('placementStartRecordingButton'),
+          style: IconButton.styleFrom(
+            fixedSize: const Size.square(56),
+            shape: const CircleBorder(),
+          ),
+          tooltip: context.l10n.placementStartRecording,
+          onPressed: enabled
+              ? () => context.read<PlacementTestBloc>().add(
+                  const PlacementRecordingStarted(),
+                )
+              : null,
+          icon: const Icon(Icons.mic_rounded),
+        ),
+        const SizedBox(height: AppSpacing.space2),
+        Text(
+          context.l10n.placementStartRecording,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+      ],
     );
   }
 }
 
 final class _RecordingActiveControls extends StatelessWidget {
-  const _RecordingActiveControls({required this.duration});
+  const _RecordingActiveControls({
+    required this.duration,
+    required this.enabled,
+  });
 
   final Duration duration;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -491,33 +681,47 @@ final class _RecordingActiveControls extends StatelessWidget {
           _formatDuration(duration),
           key: const Key('placementRecordingDurationText'),
           textAlign: TextAlign.center,
-          style: Theme.of(
-            context,
-          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+          style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: AppSpacing.space3),
         Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Expanded(
-              child: FilledButton.icon(
-                key: const Key('placementStopRecordingButton'),
-                onPressed: () => context.read<PlacementTestBloc>().add(
-                  const PlacementRecordingStopped(),
-                ),
-                icon: const Icon(Icons.stop_rounded),
-                label: Text(l10n.placementStopRecording),
+            const SizedBox(width: 48),
+            const SizedBox(width: AppSpacing.space3),
+            IconButton.filled(
+              key: const Key('placementStopRecordingButton'),
+              style: IconButton.styleFrom(
+                fixedSize: const Size.square(56),
+                shape: const CircleBorder(),
               ),
+              onPressed: enabled
+                  ? () => context.read<PlacementTestBloc>().add(
+                      const PlacementRecordingStopped(),
+                    )
+                  : null,
+              icon: const Icon(Icons.stop_rounded),
+              tooltip: l10n.placementStopRecording,
             ),
-            const SizedBox(width: AppSpacing.space2),
-            IconButton.outlined(
+            const SizedBox(width: AppSpacing.space3),
+            IconButton(
               key: const Key('placementCancelRecordingButton'),
-              onPressed: () => context.read<PlacementTestBloc>().add(
-                const PlacementRecordingCancelled(),
-              ),
+              style: IconButton.styleFrom(fixedSize: const Size.square(48)),
+              onPressed: enabled
+                  ? () => context.read<PlacementTestBloc>().add(
+                      const PlacementRecordingCancelled(),
+                    )
+                  : null,
               tooltip: l10n.discardRecording,
               icon: const Icon(Icons.delete_outline_rounded),
             ),
           ],
+        ),
+        const SizedBox(height: AppSpacing.space2),
+        Text(
+          l10n.placementStopRecording,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodyMedium,
         ),
       ],
     );
@@ -525,28 +729,48 @@ final class _RecordingActiveControls extends StatelessWidget {
 }
 
 final class _RecordingReadyControls extends StatelessWidget {
-  const _RecordingReadyControls({required this.duration});
+  const _RecordingReadyControls({
+    required this.duration,
+    required this.enabled,
+  });
 
   final Duration duration;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Row(
       children: <Widget>[
+        ExcludeSemantics(
+          child: Icon(
+            Icons.check_circle_outline_rounded,
+            color: _colors(context).success,
+            size: 20,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.space2),
         Expanded(
           child: Text(
             l10n.placementRecordingReady(_formatDuration(duration)),
             key: const Key('placementRecordingReadyText'),
+            style: Theme.of(context).textTheme.bodyMedium,
           ),
         ),
-        TextButton.icon(
+        const SizedBox(width: AppSpacing.space3),
+        IconButton.filledTonal(
           key: const Key('placementRetakeRecordingButton'),
-          onPressed: () => context.read<PlacementTestBloc>().add(
-            const PlacementRecordingStarted(),
+          style: IconButton.styleFrom(
+            fixedSize: const Size.square(48),
+            shape: const CircleBorder(),
           ),
+          onPressed: enabled
+              ? () => context.read<PlacementTestBloc>().add(
+                  const PlacementRecordingStarted(),
+                )
+              : null,
           icon: const Icon(Icons.refresh_rounded),
-          label: Text(l10n.placementRetakeRecording),
+          tooltip: l10n.placementRetakeRecording,
         ),
       ],
     );
@@ -606,7 +830,7 @@ final class _PlacementResultCard extends StatelessWidget {
           FilledButton.icon(
             key: const Key('placementContinueToGoalButton'),
             onPressed: onContinue,
-            icon: const Icon(Icons.tune_rounded),
+            icon: const Icon(Icons.arrow_forward_rounded),
             label: Text(l10n.placementContinueGoal),
           ),
         ],
@@ -674,9 +898,10 @@ final class _PlacementHeader extends StatelessWidget {
         const SizedBox(height: AppSpacing.space4),
         Text(
           title,
-          style: theme.textTheme.headlineSmall?.copyWith(
+          key: const Key('placementHeaderTitle'),
+          style: theme.textTheme.titleLarge?.copyWith(
             color: _colors(context).title,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: AppSpacing.space2),
@@ -829,7 +1054,7 @@ final class _ListeningAudioPanel extends StatelessWidget {
             if (failure != null) ...<Widget>[
               const SizedBox(height: AppSpacing.space3),
               Text(
-                failure!.message,
+                context.l10n.errorUnexpected,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.error,
                 ),

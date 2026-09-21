@@ -243,14 +243,15 @@ void main() {
     expect(character.state, NexLingoMascotState.greeting);
     expect(find.byType(NexLingoMascot), findsOneWidget);
     expect(find.byKey(const Key('homeRecommendationArt')), findsOneWidget);
-    final tint = tester.widget<ColoredBox>(
-      find.byKey(const Key('homeHeroTint')),
+    final hero = tester.widget<DecoratedBox>(
+      find.byKey(const Key('homeHeroSurface')),
     );
-    final brightestBackground = Color.alphaBlend(tint.color, Colors.white);
+    final background = (hero.decoration as BoxDecoration).color!;
+    expect(background.a, 1, reason: 'Hero needs only one opaque surface.');
     expect(
-      1.05 / (brightestBackground.computeLuminance() + .05),
+      1.05 / (background.computeLuminance() + .05),
       greaterThanOrEqualTo(4.5),
-      reason: 'Small white hero text must contrast even over a white pixel.',
+      reason: 'Small white hero text must contrast against its solid surface.',
     );
     expect(find.textContaining('Premium'), findsNothing);
     expect(find.byType(Badge), findsNothing);
@@ -259,11 +260,19 @@ void main() {
     );
     expect(notification.onPressed, isNull);
     expect(notification.tooltip, 'Notifications are not available yet');
-    final progress = tester.widget<LinearProgressIndicator>(
-      find.byKey(const Key('homeMasteryProgress')),
-    );
-    expect(progress.value, 12 / 40);
-    expect(progress.semanticsLabel, 'Overall vocabulary progress');
+    for (final (label, value) in [
+      ('Day streak', '7'),
+      ('XP', '770'),
+      ('Mastered', '12'),
+    ]) {
+      expect(
+        find.descendant(
+          of: find.byKey(ValueKey('homeMetric-$label')),
+          matching: find.text(value),
+        ),
+        findsOneWidget,
+      );
+    }
   });
 
   for (final count in [0, 1, 2, 3]) {
@@ -305,7 +314,7 @@ void main() {
     }
   });
 
-  testWidgets('long names and large returned numbers fit narrow Home', (
+  testWidgets('long names and compact returned numbers fit narrow Home', (
     tester,
   ) async {
     await _pump(
@@ -320,9 +329,10 @@ void main() {
       repo: _Repository()
         ..stats = const VocabularyStats(totalXp: 9999999, currentStreak: 1234),
     );
-    await tester.ensureVisible(find.text('9,999,999'));
+    await tester.ensureVisible(find.text('10M'));
     await tester.pumpAndSettle();
-    expect(find.text('9,999,999').hitTestable(), findsOneWidget);
+    expect(find.text('10M').hitTestable(), findsOneWidget);
+    _expectStatsTextFits(tester);
     expect(tester.takeException(), isNull);
   });
 
@@ -403,14 +413,10 @@ void main() {
     ('homeQuick-speaking', AppRoutes.speaking),
     ('homeQuick-games', AppRoutes.vocabularyGames),
     ('homeProfileAction', AppRoutes.profile),
-    ('homeProgressAction', AppRoutes.vocabularyProgress),
-    ('homeHistoryAction', AppRoutes.vocabularyGameHistory),
+    ('appShellNavItem-3', AppRoutes.progress),
+    ('appShellNavItem-1', AppRoutes.learning),
     ('homeContinueAction', AppRoutes.vocabularyReview),
     ('homeRecommendationAction', AppRoutes.vocabularyReview),
-    ('homePath-0', AppRoutes.vocabularyWords),
-    ('homePath-1', AppRoutes.pronunciationList),
-    ('homePath-2', AppRoutes.speaking),
-    ('homePath-3', AppRoutes.vocabularyReview),
   ]) {
     testWidgets('$key navigates to $path', (tester) async {
       await _pump(tester);
@@ -566,85 +572,132 @@ void main() {
     }
   });
 
-  for (final (width, height, scale) in [
-    (320.0, 568.0, 1.0),
-    (320.0, 568.0, 1.6),
-    (360.0, 780.0, 1.0),
-    (360.0, 780.0, 1.3),
-    (390.0, 844.0, 1.0),
-    (430.0, 932.0, 1.0),
-    (1024.0, 768.0, 1.0),
+  for (final (width, height) in [
+    (320.0, 568.0),
+    (360.0, 780.0),
+    (390.0, 844.0),
+    (430.0, 932.0),
+    (1024.0, 768.0),
   ]) {
-    for (final language in ['en', 'vi']) {
-      testWidgets('rendered Home $width/$scale/$language scroll and text fit', (
-        tester,
-      ) async {
-        final key = GlobalKey();
-        await _pump(
-          tester,
-          size: Size(width, height),
-          scale: scale,
-          locale: Locale(language),
-          boundary: key,
+    for (final scale in [1.0, 1.3, 1.6]) {
+      for (final language in ['en', 'vi']) {
+        testWidgets(
+          'rendered Home $width/$scale/$language scroll and text fit',
+          (tester) async {
+            final key = GlobalKey();
+            await _pump(
+              tester,
+              size: Size(width, height),
+              scale: scale,
+              locale: Locale(language),
+              boundary: key,
+            );
+            final suffix = '${width.toInt()}-$scale-$language';
+            final art = tester.getRect(find.byKey(const Key('homeHeroArt')));
+            for (final copy in ['homeHeroTitle', 'homeHeroSubtitle']) {
+              expect(
+                art.overlaps(tester.getRect(find.byKey(ValueKey(copy)))),
+                isFalse,
+                reason: '$suffix: illustration must not cover $copy',
+              );
+            }
+            expect(
+              art.overlaps(
+                tester.getRect(find.byKey(const Key('homeContinueAction'))),
+              ),
+              isFalse,
+            );
+            await _capture(tester, key, '$suffix-top');
+            expect(
+              tester
+                  .getSize(find.byKey(const Key('homeProfileAction')))
+                  .shortestSide,
+              greaterThanOrEqualTo(48),
+            );
+            await tester.ensureVisible(
+              find.byKey(const Key('homeContinueAction')),
+            );
+            await tester.pumpAndSettle();
+            expect(
+              find.byKey(const Key('homeContinueAction')).hitTestable(),
+              findsOneWidget,
+            );
+            await _capture(tester, key, '$suffix-hero');
+            final metrics = _homeMetrics();
+            expect(metrics, findsNWidgets(3));
+            _expectStatsTextFits(tester);
+            for (var i = 0; i < 3; i++) {
+              await tester.ensureVisible(metrics.at(i));
+              await tester.pumpAndSettle();
+              expect(metrics.at(i).hitTestable(), findsOneWidget);
+              if (width == 320 || scale == 1.6) {
+                final rect = tester.getRect(metrics.at(i));
+                if (i > 0) {
+                  final previous = tester.getRect(metrics.at(i - 1));
+                  expect(rect.top, greaterThan(previous.bottom));
+                  expect(rect.left, closeTo(previous.left, .01));
+                  expect(rect.width, closeTo(previous.width, .01));
+                }
+              }
+            }
+            await _capture(tester, key, '$suffix-stats');
+            await tester.ensureVisible(
+              find.byKey(const Key('homeQuick-vocabulary')),
+            );
+            await tester.pumpAndSettle();
+            await _capture(tester, key, '$suffix-actions');
+            await tester.ensureVisible(
+              find.byKey(const Key('homeRecommendationAction')),
+            );
+            await tester.pumpAndSettle();
+            expect(
+              find.byKey(const Key('homeRecommendationAction')).hitTestable(),
+              findsOneWidget,
+            );
+            await _capture(tester, key, '$suffix-recommendation');
+            final scroll = tester.state<ScrollableState>(
+              find.descendant(
+                of: find.byKey(const Key('homeScroll')),
+                matching: find.byType(Scrollable),
+              ),
+            );
+            scroll.position.jumpTo(scroll.position.maxScrollExtent);
+            await tester.pumpAndSettle();
+            expect(scroll.position.extentAfter, lessThan(1));
+            expect(
+              find.byKey(const Key('homeRecommendationAction')).hitTestable(),
+              findsOneWidget,
+            );
+            await _capture(tester, key, '$suffix-bottom');
+            for (final module in [
+              'vocabulary',
+              'pronunciation',
+              'speaking',
+              'games',
+            ]) {
+              final paragraph = tester.renderObject<RenderParagraph>(
+                find
+                    .descendant(
+                      of: find
+                          .descendant(
+                            of: find.byKey(ValueKey('homeQuick-$module')),
+                            matching: find.byType(Text),
+                          )
+                          .first,
+                      matching: find.byType(RichText),
+                    )
+                    .first,
+              );
+              expect(
+                paragraph.getMinIntrinsicWidth(double.infinity),
+                lessThanOrEqualTo(paragraph.size.width + .01),
+                reason: '$suffix: feature titles must not break inside words',
+              );
+            }
+            expect(tester.takeException(), isNull);
+          },
         );
-        final suffix = '${width.toInt()}-$scale-$language';
-        final art = tester.getRect(find.byKey(const Key('homeHeroArt')));
-        for (final copy in ['homeHeroTitle', 'homeHeroSubtitle']) {
-          expect(
-            art.overlaps(tester.getRect(find.byKey(ValueKey(copy)))),
-            isFalse,
-            reason: '$suffix: illustration must not cover $copy',
-          );
-        }
-        expect(
-          art.overlaps(
-            tester.getRect(find.byKey(const Key('homeContinueAction'))),
-          ),
-          isFalse,
-        );
-        await _capture(tester, key, '$suffix-top');
-        expect(
-          tester
-              .getSize(find.byKey(const Key('homeProfileAction')))
-              .shortestSide,
-          greaterThanOrEqualTo(48),
-        );
-        await tester.ensureVisible(find.byKey(const Key('homeContinueAction')));
-        await tester.pumpAndSettle();
-        expect(
-          find.byKey(const Key('homeContinueAction')).hitTestable(),
-          findsOneWidget,
-        );
-        await _capture(tester, key, '$suffix-hero');
-        await tester.ensureVisible(
-          find.byKey(const Key('homeQuick-vocabulary')),
-        );
-        await tester.pumpAndSettle();
-        await _capture(tester, key, '$suffix-actions');
-        await tester.ensureVisible(
-          find.byKey(const Key('homeRecommendationAction')),
-        );
-        await tester.pumpAndSettle();
-        await _capture(tester, key, '$suffix-recommendation');
-        await tester.ensureVisible(find.byKey(const Key('homeHistoryAction')));
-        await tester.pumpAndSettle();
-        expect(
-          find.byKey(const Key('homeHistoryAction')).hitTestable(),
-          findsOneWidget,
-        );
-        await _capture(tester, key, '$suffix-progress');
-        for (var i = 0; i < 4; i++) {
-          final paragraph = tester.renderObject<RenderParagraph>(
-            find.byKey(ValueKey('homePathLabel-$i')),
-          );
-          expect(
-            paragraph.getMinIntrinsicWidth(double.infinity),
-            lessThanOrEqualTo(paragraph.size.width + .01),
-            reason: '$suffix: path labels must not break inside words',
-          );
-        }
-        expect(tester.takeException(), isNull);
-      });
+      }
     }
   }
 
@@ -659,6 +712,36 @@ void main() {
     await _capture(tester, key, 'dark-recommendation');
     expect(tester.takeException(), isNull);
   });
+}
+
+Finder _homeMetrics() => find.byWidgetPredicate(
+  (widget) =>
+      widget.key is ValueKey<String> &&
+      (widget.key! as ValueKey<String>).value.startsWith('homeMetric-'),
+);
+
+void _expectStatsTextFits(WidgetTester tester) {
+  for (final metric in _homeMetrics().evaluate()) {
+    for (final element
+        in find
+            .descendant(
+              of: find.byWidget(metric.widget),
+              matching: find.byType(RichText),
+            )
+            .evaluate()) {
+      final paragraph = element.renderObject! as RenderParagraph;
+      expect(
+        paragraph.didExceedMaxLines,
+        isFalse,
+        reason:
+            '${metric.widget.key}: ${paragraph.text.toPlainText()} must remain fully readable',
+      );
+      expect(
+        paragraph.size.height,
+        lessThanOrEqualTo(tester.getSize(find.byWidget(metric.widget)).height),
+      );
+    }
+  }
 }
 
 Future<void> _tap(WidgetTester tester, String key) async {
@@ -839,6 +922,14 @@ Future<void> _acknowledge(AccountSetupCache cache, AuthenticatedUser user) =>
 
 Future<void> _capture(WidgetTester tester, GlobalKey key, String name) async {
   if (!const bool.fromEnvironment('HOME_CAPTURE')) return;
+  // Asset decoding runs outside the fake clock; settling frames alone does not
+  // guarantee that fallback/illustration pixels exist in a captured frame.
+  await tester.runAsync(() async {
+    for (final element in find.byType(Image).evaluate()) {
+      await precacheImage((element.widget as Image).image, element);
+    }
+  });
+  await tester.pump();
   await tester.runAsync(() async {
     final image =
         await (key.currentContext!.findRenderObject()! as RenderRepaintBoundary)

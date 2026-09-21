@@ -14,6 +14,7 @@ import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_detail
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_revision.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_widgets.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 final class VocabularyDetailPage extends StatefulWidget {
   const VocabularyDetailPage({
@@ -77,47 +78,57 @@ final class _VocabularyDetailPageState extends State<VocabularyDetailPage> {
                     onRetry: () => cubit.load(force: true),
                   ),
                 if (state.word case final word?) ...[
-                  VocabularyImage(url: word.imageUrl),
-                  const SizedBox(height: AppSpacing.space5),
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      word.word,
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                  ),
-                  if (word.ipaTranscription != null)
-                    Text(word.ipaTranscription!),
-                  Wrap(
-                    spacing: AppSpacing.space3,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      if (word.cefrLevel != null) Text(word.cefrLevel!),
-                      if (word.progress != null)
-                        Text(
-                          vocabularyStatusLabel(context, word.progress!.status),
+                  NexLingoSummaryBand(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        VocabularyImage(url: word.imageUrl),
+                        const SizedBox(height: AppSpacing.space5),
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            word.word,
+                            style: Theme.of(context).textTheme.headlineMedium,
+                          ),
                         ),
-                      VocabularyAudioButton(
-                        audio: audio,
-                        actionKey: 'vocabDetailUs',
-                        showLabel: true,
-                        label: context.l10n.vocabAudioUs,
-                        url: word.audioUsUrl,
-                      ),
-                      VocabularyAudioButton(
-                        audio: audio,
-                        actionKey: 'vocabDetailUk',
-                        showLabel: true,
-                        label: context.l10n.vocabAudioUk,
-                        url: word.audioUkUrl,
-                      ),
-                    ],
-                  ),
-                  VocabularyAudioFailure(audio: audio),
-                  const SizedBox(height: AppSpacing.space4),
-                  Text(
-                    word.definitionVi ?? context.l10n.vocabNoDefinition,
-                    style: Theme.of(context).textTheme.titleMedium,
+                        if (word.ipaTranscription != null)
+                          Text(word.ipaTranscription!),
+                        Wrap(
+                          spacing: AppSpacing.space3,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (word.cefrLevel != null) Text(word.cefrLevel!),
+                            if (word.progress != null)
+                              Text(
+                                vocabularyStatusLabel(
+                                  context,
+                                  word.progress!.status,
+                                ),
+                              ),
+                            VocabularyAudioButton(
+                              audio: audio,
+                              actionKey: 'vocabDetailUs',
+                              showLabel: true,
+                              label: context.l10n.vocabAudioUs,
+                              url: word.audioUsUrl,
+                            ),
+                            VocabularyAudioButton(
+                              audio: audio,
+                              actionKey: 'vocabDetailUk',
+                              showLabel: true,
+                              label: context.l10n.vocabAudioUk,
+                              url: word.audioUkUrl,
+                            ),
+                          ],
+                        ),
+                        VocabularyAudioFailure(audio: audio),
+                        const SizedBox(height: AppSpacing.space4),
+                        Text(
+                          word.definitionVi ?? context.l10n.vocabNoDefinition,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.space5),
                   FilledButton.icon(

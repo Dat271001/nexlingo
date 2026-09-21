@@ -8,9 +8,11 @@ import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
+import 'package:nexlingo/features/authentication/presentation/show_logout_confirmation.dart';
 import 'package:nexlingo/features/profile/domain/profile_repository.dart';
 import 'package:nexlingo/features/profile/presentation/profile_cubit.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 final class ProfilePage extends StatefulWidget {
   const ProfilePage({this.repository, super.key});
@@ -94,6 +96,8 @@ final class _ProfilePageState extends State<ProfilePage> {
                       ExcludeSemantics(
                         child: CircleAvatar(
                           radius: 28,
+                          backgroundColor: theme.colorScheme.primaryContainer,
+                          foregroundColor: theme.colorScheme.onPrimaryContainer,
                           child: Text(
                             display.isEmpty
                                 ? ''
@@ -108,55 +112,64 @@ final class _ProfilePageState extends State<ProfilePage> {
                           children: [
                             Text(display, style: theme.textTheme.titleLarge),
                             if (name.isNotEmpty)
-                              Text(email, style: theme.textTheme.bodyMedium),
+                              Text(
+                                email,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
                           ],
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 32),
-                  Text(
-                    l.profileAccountSection,
-                    style: theme.textTheme.titleSmall,
-                  ),
-                  ListTile(
-                    key: const Key('profileChangePassword'),
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.password_rounded),
-                    title: Text(l.changePasswordAction),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.go(AppRoutes.changePassword),
-                  ),
-                  const Divider(),
-                  Text(
-                    l.profileApplicationSection,
-                    style: theme.textTheme.titleSmall,
-                  ),
-                  ListTile(
-                    key: const Key('profileSettings'),
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.settings_outlined),
-                    title: Text(l.settingsTitle),
-                    subtitle: Text(l.profileSettingsSummary),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.go(AppRoutes.settings),
-                  ),
-                  const Divider(),
-                  ListTile(
-                    key: const Key('profileLogout'),
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.logout),
-                    title: Text(l.logoutButton),
-                    onTap: () => context.read<SessionBloc>().add(
-                      const SessionLogoutRequested(),
-                    ),
-                  ),
+                  const _ProfileActions(),
                 ],
               ),
             );
           },
         ),
       ),
+    );
+  }
+}
+
+final class _ProfileActions extends StatelessWidget {
+  const _ProfileActions();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 32),
+        Text(l.profileAccountSection, style: theme.textTheme.titleSmall),
+        NexLingoNavigationRow(
+          key: const Key('profileChangePassword'),
+          icon: Icons.password_rounded,
+          title: l.changePasswordAction,
+          onTap: () => context.go(AppRoutes.changePassword),
+        ),
+        const SizedBox(height: 24),
+        Text(l.profileApplicationSection, style: theme.textTheme.titleSmall),
+        NexLingoNavigationRow(
+          key: const Key('profileSettings'),
+          icon: Icons.settings_outlined,
+          title: l.settingsTitle,
+          subtitle: l.profileSettingsSummary,
+          onTap: () => context.go(AppRoutes.settings),
+        ),
+        const Divider(),
+        ListTile(
+          key: const Key('profileLogout'),
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.logout),
+          title: Text(l.logoutButton),
+          onTap: () => showLogoutConfirmation(context),
+        ),
+      ],
     );
   }
 }

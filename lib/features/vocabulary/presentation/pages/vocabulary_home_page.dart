@@ -5,12 +5,13 @@ import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
+import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
-import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_home_cubit.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_widgets.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 final class VocabularyHomePage extends StatefulWidget {
   const VocabularyHomePage({required this.repository, super.key});
@@ -20,7 +21,20 @@ final class VocabularyHomePage extends StatefulWidget {
 }
 
 final class _VocabularyHomePageState extends State<VocabularyHomePage> {
-  late final cubit = VocabularyHomeCubit(repository: widget.repository)..load();
+  late final cubit = VocabularyHomeCubit(repository: widget.repository);
+  Future<void>? _reading;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_refresh());
+  }
+
+  // The overview needs only summary counts; catalogs load at their destinations.
+  Future<void> _refresh({bool force = false}) => _reading ??= cubit
+      .loadSummary(force: force)
+      .whenComplete(() => _reading = null);
+
   Future<void> _open(String path) async {
     if (path == AppRoutes.vocabularyProgress ||
         path == AppRoutes.vocabularyGameHistory) {
@@ -31,9 +45,7 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
     if (mounted) _onReturn();
   }
 
-  void _onReturn() {
-    unawaited(cubit.refreshProgress());
-  }
+  void _onReturn() => unawaited(_refresh());
 
   @override
   void dispose() {
@@ -47,7 +59,7 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
     onResume: _onReturn,
     child: Scaffold(
       appBar: AppBar(
-        title: Text(context.l10n.vocabTitle),
+        title: Text(context.l10n.learningTab),
         actions: [
           IconButton(
             tooltip: context.l10n.vocabHistory,
@@ -59,226 +71,93 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
       body: VocabularyBody(
         child: BlocBuilder<VocabularyHomeCubit, VocabularyHomeState>(
           bloc: cubit,
-          builder: (context, state) => RefreshIndicator(
-            onRefresh: () => cubit.load(force: true),
-            child: ListView(
-              padding: ContentConstraints.pagePadding(
-                MediaQuery.sizeOf(context).width,
+          buildWhen: (previous, current) => previous.summary != current.summary,
+          builder: (context, state) {
+            final l = context.l10n;
+            final summary = state.summary.data;
+            final due = summary?.dueTodayCount;
+            final hasDue = due != null && due > 0;
+            return RefreshIndicator(
+              onRefresh: () => _refresh(force: true),
+              child: ListView(
+                key: const PageStorageKey('learnOverview'),
+                padding: ContentConstraints.pagePadding(
+                  MediaQuery.sizeOf(context).width,
+                ),
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: [
+                  if (state.summary.loading) const LinearProgressIndicator(),
+                  if (state.summary.failure != null)
+                    VocabularyNotice(
+                      message: l.vocabLoadError,
+                      error: true,
+                      onRetry: () => _refresh(force: true),
+                    ),
+                  NexLingoFeatureCard(
+                    key: const Key('vocabBrowseWords'),
+                    icon: Icons.auto_stories_rounded,
+                    title: l.vocabTitle,
+                    subtitle: l.homeVocabularySubtitle,
+                    metric: summary?.total == null
+                        ? null
+                        : l.vocabWordCount(summary!.total!),
+                    onTap: () => _open(AppRoutes.vocabularyWords),
+                  ),
+                  const SizedBox(height: AppSpacing.space3),
+                  NexLingoFeatureCard(
+                    key: const Key('vocabReviewNow'),
+                    icon: Icons.replay_rounded,
+                    accent: Theme.of(context).brightness == Brightness.dark
+                        ? AppColors.teal500
+                        : AppColors.teal700,
+                    title: l.vocabReviewTitle,
+                    subtitle: l.homeReviewHint,
+                    metric: due == null
+                        ? null
+                        : due == 0
+                        ? l.vocabReviewClear
+                        : l.vocabDueCount(due),
+                    onTap: () => _open(
+                      hasDue
+                          ? AppRoutes.vocabularyReview
+                          : AppRoutes.vocabularyWords,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.space3),
+                  NexLingoFeatureCard(
+                    key: const Key('learnGames'),
+                    icon: Icons.sports_esports_rounded,
+                    accent: AppColors.accentDark,
+                    title: l.vocabGames,
+                    subtitle: l.homeGamesSubtitle,
+                    onTap: () => _open(AppRoutes.vocabularyGames),
+                  ),
+                  const SizedBox(height: AppSpacing.space5),
+                  NexLingoNavigationRow(
+                    key: const Key('learnTopics'),
+                    icon: Icons.grid_view_outlined,
+                    title: l.vocabAllTopics,
+                    onTap: () => _open(AppRoutes.vocabularyTopics),
+                  ),
+                  const Divider(height: 1),
+                  NexLingoNavigationRow(
+                    key: const Key('learnFlashcards'),
+                    icon: Icons.style_outlined,
+                    title: l.vocabFlashcards,
+                    onTap: () => _open(AppRoutes.vocabularyFlashcards),
+                  ),
+                  const Divider(height: 1),
+                  NexLingoNavigationRow(
+                    icon: Icons.insights_outlined,
+                    title: l.vocabProgress,
+                    onTap: () => _open(AppRoutes.vocabularyProgress),
+                  ),
+                ],
               ),
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                _section(
-                  context,
-                  state.summary,
-                  () => cubit.loadSummary(force: true),
-                  (s) => Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        context.l10n.vocabReviewToday,
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      if (s.dueTodayCount != null) ...[
-                        const SizedBox(height: AppSpacing.space3),
-                        Text(
-                          s.dueTodayCount == 0
-                              ? context.l10n.vocabReviewClear
-                              : context.l10n.vocabDueCount(s.dueTodayCount!),
-                        ),
-                      ],
-                      const SizedBox(height: AppSpacing.space4),
-                      FilledButton.icon(
-                        key: const Key('vocabReviewNow'),
-                        onPressed: () => _open(
-                          s.dueTodayCount != null && s.dueTodayCount! > 0
-                              ? AppRoutes.vocabularyReview
-                              : AppRoutes.vocabularyWords,
-                        ),
-                        icon: Icon(
-                          s.dueTodayCount != null && s.dueTodayCount! > 0
-                              ? Icons.replay
-                              : Icons.menu_book_outlined,
-                        ),
-                        label: Text(
-                          s.dueTodayCount != null && s.dueTodayCount! > 0
-                              ? context.l10n.vocabReviewNow
-                              : context.l10n.vocabLearnWords,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.space5),
-                      Wrap(
-                        spacing: AppSpacing.space5,
-                        runSpacing: AppSpacing.space3,
-                        children: [
-                          if (s.total != null)
-                            _metric(context.l10n.vocabTotal, s.total!),
-                          if (s.newCount != null)
-                            _metric(context.l10n.vocabNew, s.newCount!),
-                          if (s.learningCount != null)
-                            _metric(
-                              context.l10n.vocabLearning,
-                              s.learningCount!,
-                            ),
-                          if (s.reviewingCount != null)
-                            _metric(
-                              context.l10n.vocabReviewing,
-                              s.reviewingCount!,
-                            ),
-                          if (s.masteredCount != null)
-                            _metric(
-                              context.l10n.vocabMastered,
-                              s.masteredCount!,
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.space4),
-                _section(
-                  context,
-                  state.stats,
-                  () => cubit.loadStats(force: true),
-                  (s) => Wrap(
-                    spacing: AppSpacing.space5,
-                    children: [
-                      if (s.totalXp != null)
-                        _metric(context.l10n.vocabXp, s.totalXp!),
-                      if (s.currentStreak != null)
-                        Text(context.l10n.vocabStreakDays(s.currentStreak!)),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.space6),
-                Text(
-                  context.l10n.vocabContinueLearning,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                _section(
-                  context,
-                  state.progress,
-                  () => cubit.loadProgress(force: true),
-                  (page) => Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final item in page.items)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(item.word),
-                          subtitle: Text(
-                            vocabularyStatusLabel(context, item.status),
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => _open(
-                            AppRoutes.vocabularyDetail(item.vocabularyId),
-                          ),
-                        ),
-                      TextButton.icon(
-                        key: const Key('vocabBrowseWords'),
-                        onPressed: () => _open(AppRoutes.vocabularyWords),
-                        icon: const Icon(Icons.menu_book_outlined),
-                        label: Text(context.l10n.vocabBrowseWords),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.space6),
-                Text(
-                  context.l10n.vocabLearnByTopic,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: AppSpacing.space4),
-                _section(
-                  context,
-                  state.topics,
-                  () => cubit.loadTopics(force: true),
-                  (page) => Column(
-                    children: [
-                      if (page.items.isEmpty)
-                        VocabularyNotice(
-                          message: context.l10n.vocabEmptyTopics,
-                        ),
-                      for (final topic in page.items)
-                        Padding(
-                          padding: const EdgeInsets.only(
-                            bottom: AppSpacing.space3,
-                          ),
-                          child: VocabularyTopicTile(
-                            topic: topic,
-                            onTap: () =>
-                                _open(AppRoutes.vocabularyTopic(topic.id)),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                TextButton.icon(
-                  onPressed: () => _open(AppRoutes.vocabularyTopics),
-                  icon: const Icon(Icons.grid_view_outlined),
-                  label: Text(context.l10n.vocabAllTopics),
-                ),
-                const SizedBox(height: AppSpacing.space6),
-                Text(
-                  context.l10n.vocabQuickPractice,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: AppSpacing.space3),
-                for (final type in MiniGameType.values)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(vocabularyGameIcon(type)),
-                    title: Text(vocabularyGameLabel(context, type)),
-                    subtitle: Text(vocabularyGameDescription(context, type)),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () =>
-                        _open(AppRoutes.vocabularyGame(type.backendValue)),
-                  ),
-                const Divider(height: AppSpacing.space8),
-                Wrap(
-                  spacing: AppSpacing.space4,
-                  children: [
-                    TextButton.icon(
-                      onPressed: () => _open(AppRoutes.vocabularyFlashcards),
-                      icon: const Icon(Icons.style_outlined),
-                      label: Text(context.l10n.vocabFlashcards),
-                    ),
-                    TextButton.icon(
-                      onPressed: () => _open(AppRoutes.vocabularyProgress),
-                      icon: const Icon(Icons.insights_outlined),
-                      label: Text(context.l10n.vocabProgress),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+            );
+          },
         ),
       ),
     ),
-  );
-  Widget _metric(String label, int value) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text('$value', style: Theme.of(context).textTheme.titleLarge),
-      Text(label),
-    ],
-  );
-  Widget _section<T>(
-    BuildContext context,
-    VocabularyHomeSection<T> section,
-    Future<void> Function() retry,
-    Widget Function(T) content,
-  ) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      if (section.loading) const LinearProgressIndicator(),
-      if (section.failure != null)
-        VocabularyNotice(
-          message: context.l10n.vocabLoadError,
-          error: true,
-          onRetry: retry,
-        ),
-      if (section.data != null) content(section.data as T),
-    ],
   );
 }

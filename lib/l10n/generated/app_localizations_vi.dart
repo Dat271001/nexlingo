@@ -512,7 +512,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get placementWeaknesses => 'Nội dung cần tập trung';
 
   @override
-  String get placementContinueGoal => 'Tiếp tục thiết lập';
+  String get placementContinueGoal => 'Tiếp tục';
 
   @override
   String get placementLeaveTitle => 'Tiếp tục bài kiểm tra?';
@@ -921,6 +921,40 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get logoutButton => 'Đăng xuất';
+
+  @override
+  String get logoutConfirmationTitle => 'Đăng xuất?';
+
+  @override
+  String get logoutConfirmationMessage =>
+      'Bạn có chắc chắn muốn đăng xuất khỏi NexLingo không?';
+
+  @override
+  String get placementExitAction => 'Thoát';
+
+  @override
+  String get placementExitTitle => 'Thoát bài kiểm tra?';
+
+  @override
+  String get placementExitMessage =>
+      'Tiến trình hiện tại có thể chưa được hoàn tất. Bạn có chắc muốn thoát không?';
+
+  @override
+  String get placementSubmitFailureTitle => 'Không thể gửi câu trả lời';
+
+  @override
+  String get placementSubmitFailureMessage =>
+      'Hệ thống đang gặp sự cố khi xử lý câu trả lời. Bạn có thể tiếp tục thử lại hoặc thoát và quay lại sau.';
+
+  @override
+  String get placementExitLater => 'Thoát và thử lại sau';
+
+  @override
+  String get placementContinueTest => 'Tiếp tục làm bài';
+
+  @override
+  String get placementIntroFailureMessage =>
+      'Chưa thể thực hiện yêu cầu. Bạn vui lòng thử lại sau một lát.';
 
   @override
   String get themeTitle => 'Giao diện';

@@ -46,6 +46,15 @@ Relevant states: error, retry, network failure presentation when retry is suppor
 
 Use for simple section headings with optional trailing action.
 
+## Overview Surfaces
+
+`lib/shared/widgets/nexlingo_surfaces.dart` supplies `NexLingoFeatureCard`
+(single destination, optional backend metric), `NexLingoSummaryBand` (opaque,
+unframed summary) and `NexLingoNavigationRow` (compact secondary destination).
+Use existing theme/spacing/radius tokens, natural text height and Material ink.
+No shadow, forced clipping, animation or nested card sections. Feature pages
+still own state, data, navigation and any primary hero layout.
+
 ## Shared Feedback
 
 ### `AppNotification`

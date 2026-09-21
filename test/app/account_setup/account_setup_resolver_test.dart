@@ -16,7 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   group('AccountSetupResolver', () {
     test(
-      'complete backend status without complete cache resolves to completion pending',
+      'complete backend status without cache resolves directly to Home',
       () async {
         final (:resolver, :repository, cache: _) = await _fixture(
           status: _status(
@@ -31,16 +31,13 @@ void main() {
         final result = await resolver.resolve(DemoAuthenticatedUsers.learner);
 
         expect(result.isSuccess, true);
-        expect(
-          result.dataOrNull?.kind,
-          AccountSetupDestinationKind.completionPending,
-        );
+        expect(result.dataOrNull?.kind, AccountSetupDestinationKind.mainApp);
         expect(repository.statusCallCount, 1);
       },
     );
 
     test(
-      'complete acknowledged account cache resolves to main app fast path and still supports revalidation',
+      'acknowledged cache still waits for backend; in-flow revalidation preserves setup',
       () async {
         final (:resolver, :repository, :cache) = await _fixture(
           status: _status(
@@ -65,8 +62,8 @@ void main() {
         );
 
         expect(fastPath.dataOrNull?.kind, AccountSetupDestinationKind.mainApp);
-        expect(fastPath.dataOrNull?.fromCompleteCache, true);
-        expect(repository.statusCallCount, 1);
+        expect(fastPath.dataOrNull?.fromCompleteCache, false);
+        expect(repository.statusCallCount, 2);
         expect(
           revalidated.dataOrNull?.kind,
           AccountSetupDestinationKind.completionPending,
@@ -96,10 +93,7 @@ void main() {
 
         final result = await resolver.resolve(DemoAuthenticatedUsers.learner);
 
-        expect(
-          result.dataOrNull?.kind,
-          AccountSetupDestinationKind.completionPending,
-        );
+        expect(result.dataOrNull?.kind, AccountSetupDestinationKind.mainApp);
         expect(repository.statusCallCount, 1);
       },
     );
@@ -151,21 +145,24 @@ void main() {
       },
     );
 
-    test('goal survey backend state resolves to goal survey', () async {
-      final (:resolver, repository: _, cache: _) = await _fixture(
-        status: _status(
-          placement: true,
-          goal: false,
-          settings: false,
-          complete: false,
-          nextStep: 'GOAL_SURVEY',
-        ),
-      );
+    test(
+      'completed placement goes Home even with goal survey pending',
+      () async {
+        final (:resolver, repository: _, cache: _) = await _fixture(
+          status: _status(
+            placement: true,
+            goal: false,
+            settings: false,
+            complete: false,
+            nextStep: 'GOAL_SURVEY',
+          ),
+        );
 
-      final result = await resolver.resolve(DemoAuthenticatedUsers.learner);
+        final result = await resolver.resolve(DemoAuthenticatedUsers.learner);
 
-      expect(result.dataOrNull?.kind, AccountSetupDestinationKind.goalSurvey);
-    });
+        expect(result.dataOrNull?.kind, AccountSetupDestinationKind.mainApp);
+      },
+    );
 
     test(
       'goal survey backend state tolerates settings already complete',
@@ -182,12 +179,12 @@ void main() {
 
         final result = await resolver.resolve(DemoAuthenticatedUsers.learner);
 
-        expect(result.dataOrNull?.kind, AccountSetupDestinationKind.goalSurvey);
+        expect(result.dataOrNull?.kind, AccountSetupDestinationKind.mainApp);
         expect(result.dataOrNull?.status?.settingsCompleted, true);
       },
     );
 
-    test('settings backend state resolves to settings', () async {
+    test('completed placement goes Home even with settings pending', () async {
       final (:resolver, repository: _, cache: _) = await _fixture(
         status: _status(
           placement: true,
@@ -200,7 +197,7 @@ void main() {
 
       final result = await resolver.resolve(DemoAuthenticatedUsers.learner);
 
-      expect(result.dataOrNull?.kind, AccountSetupDestinationKind.settings);
+      expect(result.dataOrNull?.kind, AccountSetupDestinationKind.mainApp);
     });
 
     test(
@@ -248,7 +245,7 @@ void main() {
     );
 
     test(
-      'unsupported backend evidence is a successful destination, not request failure',
+      'completed placement goes Home independently of later roadmap step',
       () async {
         final (:resolver, repository: _, cache: _) = await _fixture(
           status: _status(
@@ -264,10 +261,7 @@ void main() {
 
         expect(result.isSuccess, true);
         expect(result.failureOrNull, isNull);
-        expect(
-          result.dataOrNull?.kind,
-          AccountSetupDestinationKind.unsupported,
-        );
+        expect(result.dataOrNull?.kind, AccountSetupDestinationKind.mainApp);
       },
     );
 
@@ -285,6 +279,30 @@ void main() {
         final result = await resolver.resolve(DemoAuthenticatedUsers.learner);
 
         expect(result.failureOrNull, failure);
+      },
+    );
+    test(
+      'stale complete cache cannot override current incomplete status',
+      () async {
+        final (:resolver, :repository, :cache) = await _fixture(
+          status: _status(
+            placement: false,
+            goal: false,
+            settings: false,
+            complete: false,
+            nextStep: 'GOAL_SURVEY',
+          ),
+        );
+        await cache.write(
+          AccountSetupCache.accountKeyFor(DemoAuthenticatedUsers.learner)!,
+          _snapshot(backendComplete: true, acknowledged: true),
+        );
+        final result = await resolver.resolve(DemoAuthenticatedUsers.learner);
+        expect(
+          result.dataOrNull?.kind,
+          AccountSetupDestinationKind.placementIntro,
+        );
+        expect(repository.statusCallCount, 1);
       },
     );
   });

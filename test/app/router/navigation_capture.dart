@@ -94,12 +94,22 @@ Future<void> captureNavigation(
 ) async {
   if (!_enabled) return;
   await tester.runAsync(() async {
+    for (final element in find.byType(Image).evaluate()) {
+      await precacheImage((element.widget as Image).image, element);
+    }
+  });
+  await tester.pump();
+  await tester.runAsync(() async {
     final image =
         await (key.currentContext!.findRenderObject()! as RenderRepaintBoundary)
             .toImage();
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
     final directory = Directory(
-      'artifacts/ui-review/bottom-navigation-2026-09-19/rendered',
+      const String.fromEnvironment(
+        'NAVIGATION_CAPTURE_DIR',
+        defaultValue:
+            'artifacts/ui-review/bottom-navigation-2026-09-19/rendered',
+      ),
     )..createSync(recursive: true);
     File(
       '${directory.path}/$name.png',
