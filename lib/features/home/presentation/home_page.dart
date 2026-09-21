@@ -79,7 +79,7 @@ final class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             child: BlocBuilder<VocabularyHomeCubit, VocabularyHomeState>(
               bloc: _cubit,
               buildWhen: (previous, current) =>
-              previous.summary != current.summary,
+                  previous.summary != current.summary,
               builder: (context, state) => RefreshIndicator(
                 onRefresh: () => _refresh(force: true),
                 child: LayoutBuilder(
@@ -221,9 +221,9 @@ final class _HomeStats extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       BlocSelector<
-          VocabularyHomeCubit,
-          VocabularyHomeState,
-          (VocabularyHomeSection<VocabularyStats>, int?)
+        VocabularyHomeCubit,
+        VocabularyHomeState,
+        (VocabularyHomeSection<VocabularyStats>, int?)
       >(
         bloc: cubit,
         selector: (state) => (state.stats, state.summary.data?.masteredCount),
@@ -353,11 +353,11 @@ final class _HomeHeader extends StatelessWidget {
                     child: display.isEmpty
                         ? const Icon(Icons.person_outline_rounded)
                         : Text(
-                      display.characters.first.toUpperCase(),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: theme.colorScheme.onPrimaryContainer,
-                      ),
-                    ),
+                            display.characters.first.toUpperCase(),
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: theme.colorScheme.onPrimaryContainer,
+                            ),
+                          ),
                   ),
                 ),
               ),
@@ -512,7 +512,7 @@ final class _Stats extends StatelessWidget {
       final locale = Localizations.localeOf(context).toLanguageTag();
       final formatter = NumberFormat.compact(locale: locale);
       final hasLongValue = metrics.any(
-            (metric) => formatter.format(metric.value).length > 6,
+        (metric) => formatter.format(metric.value).length > 6,
       );
 
       final stackVertically =
@@ -568,13 +568,13 @@ final class _StatCard extends StatelessWidget {
 
     final valueBlock = Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment:
-      horizontal ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+      crossAxisAlignment: horizontal
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
       children: [
         FittedBox(
           fit: BoxFit.scaleDown,
-          alignment:
-          horizontal ? Alignment.centerLeft : Alignment.center,
+          alignment: horizontal ? Alignment.centerLeft : Alignment.center,
           child: Text(
             formattedValue,
             maxLines: 1,
@@ -616,26 +616,23 @@ final class _StatCard extends StatelessWidget {
           ),
           child: horizontal
               ? Row(
-            children: [
-              _StatIcon(icon: metric.icon, color: metric.color),
-              const SizedBox(width: AppSpacing.space3),
-              Expanded(child: valueBlock),
-            ],
-          )
+                  children: [
+                    _StatIcon(icon: metric.icon, color: metric.color),
+                    const SizedBox(width: AppSpacing.space3),
+                    Expanded(child: valueBlock),
+                  ],
+                )
               : Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: _StatIcon(
-                  icon: metric.icon,
-                  color: metric.color,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: _StatIcon(icon: metric.icon, color: metric.color),
+                    ),
+                    const SizedBox(height: AppSpacing.space3),
+                    valueBlock,
+                  ],
                 ),
-              ),
-              const SizedBox(height: AppSpacing.space3),
-              valueBlock,
-            ],
-          ),
         ),
       ),
     );
@@ -671,36 +668,36 @@ final class _QuickActions extends StatelessWidget {
     final l = context.l10n;
     final items = [
       (
-      l.vocabTitle,
-      l.homeVocabularySubtitle,
-      Icons.auto_stories_rounded,
-      AppColors.primary,
-      AppRoutes.vocabularyWords,
-      'vocabulary',
+        l.vocabTitle,
+        l.homeVocabularySubtitle,
+        Icons.auto_stories_rounded,
+        AppColors.primary,
+        AppRoutes.vocabularyWords,
+        'vocabulary',
       ),
       (
-      l.pronunciationTitle,
-      l.homePronunciationSubtitle,
-      Icons.mic_rounded,
-      const Color(0xFF6C4AD6),
-      AppRoutes.pronunciationList,
-      'pronunciation',
+        l.pronunciationTitle,
+        l.homePronunciationSubtitle,
+        Icons.mic_rounded,
+        const Color(0xFF6C4AD6),
+        AppRoutes.pronunciationList,
+        'pronunciation',
       ),
       (
-      l.homeSpeakingAction,
-      l.homeSpeakingSubtitle,
-      Icons.forum_rounded,
-      AppColors.success,
-      AppRoutes.speaking,
-      'speaking',
+        l.homeSpeakingAction,
+        l.homeSpeakingSubtitle,
+        Icons.forum_rounded,
+        AppColors.success,
+        AppRoutes.speaking,
+        'speaking',
       ),
       (
-      l.vocabGames,
-      l.homeGamesSubtitle,
-      Icons.sports_esports_rounded,
-      AppColors.accent,
-      AppRoutes.vocabularyGames,
-      'games',
+        l.vocabGames,
+        l.homeGamesSubtitle,
+        Icons.sports_esports_rounded,
+        AppColors.accent,
+        AppRoutes.vocabularyGames,
+        'games',
       ),
     ];
     return LayoutBuilder(
