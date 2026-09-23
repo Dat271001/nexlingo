@@ -50,11 +50,11 @@ void main() {
     await tester.tap(find.byKey(const Key('ipaBookmarksBrowseLibraryAction')));
     await tester.pumpAndSettle();
 
-    expect(
-      router.routeInformationProvider.value.uri.path,
-      AppRoutes.pronunciationIpaLibrary,
-    );
+    expect(router.state.uri.path, AppRoutes.pronunciationIpaLibrary);
     expect(find.byKey(const Key('ipaLibraryRouteTarget')), findsOneWidget);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ipaBookmarksEmpty')), findsOneWidget);
   });
 
   testWidgets('loaded bookmarks route to IPA Detail', (tester) async {
@@ -70,11 +70,11 @@ void main() {
     await tester.tap(find.byKey(const Key('ipaBookmarkCard-7')));
     await tester.pumpAndSettle();
 
-    expect(
-      router.routeInformationProvider.value.uri.path,
-      AppRoutes.pronunciationIpaDetail(7),
-    );
+    expect(router.state.uri.path, AppRoutes.pronunciationIpaDetail(7));
     expect(find.byKey(const Key('ipaDetailRouteTarget')), findsOneWidget);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ipaBookmarkCard-7')), findsOneWidget);
   });
 
   testWidgets('failure state retries bookmark loading', (tester) async {

@@ -83,7 +83,14 @@ final class _VocabularyListPageState extends State<VocabularyListPage> {
     audio: audio,
     onReturn: _onReturn,
     child: Scaffold(
+      backgroundColor: Color.alphaBlend(
+        Theme.of(context).colorScheme.primary.withValues(alpha: .025),
+        Theme.of(context).colorScheme.surface,
+      ),
       appBar: AppBar(
+        centerTitle: true,
+        // Reserve the same space as Back so long titles stay centered.
+        actions: const [SizedBox(width: kToolbarHeight)],
         title: Text(
           (Localizations.localeOf(context).languageCode == 'vi'
                   ? topic?.nameVi
@@ -145,22 +152,9 @@ final class _VocabularyListPageState extends State<VocabularyListPage> {
               VocabularyPageState<VocabularyWord>
             >(
               bloc: cubit,
-              builder: (context, _) => Wrap(
-                spacing: AppSpacing.space2,
-                runSpacing: AppSpacing.space1,
-                children: [
-                  ChoiceChip(
-                    label: Text(context.l10n.vocabAllLevels),
-                    selected: cubit.level == null,
-                    onSelected: (_) => cubit.selectLevel(null),
-                  ),
-                  for (final level in CefrLevel.values)
-                    ChoiceChip(
-                      label: Text(level.backendValue),
-                      selected: cubit.level == level,
-                      onSelected: (_) => cubit.selectLevel(level),
-                    ),
-                ],
+              builder: (context, _) => _LevelFilter(
+                selected: cubit.level,
+                onSelected: cubit.selectLevel,
               ),
             ),
             Wrap(
@@ -205,4 +199,64 @@ final class _VocabularyListPageState extends State<VocabularyListPage> {
       ),
     ),
   );
+}
+
+final class _LevelFilter extends StatelessWidget {
+  const _LevelFilter({required this.selected, required this.onSelected});
+  final CefrLevel? selected;
+  final ValueChanged<CefrLevel?> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Semantics(
+      container: true,
+      label: context.l10n.vocabLevelFilter,
+      child: SingleChildScrollView(
+        key: const Key('vocabLevelFilter'),
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          spacing: AppSpacing.space2,
+          children: [
+            for (final level in [null, ...CefrLevel.values])
+              ChoiceChip(
+                key: Key('vocabLevel-${level?.backendValue ?? 'all'}'),
+                label: Text(level?.backendValue ?? context.l10n.vocabAllLevels),
+                selected: selected == level,
+                onSelected: (_) => onSelected(level),
+                showCheckmark: true,
+                checkmarkColor: colors.primary,
+                iconTheme: const IconThemeData(size: 16),
+                labelStyle: theme.textTheme.labelLarge?.copyWith(
+                  color: selected == level
+                      ? colors.primary
+                      : colors.onSurfaceVariant,
+                ),
+                backgroundColor: colors.surface,
+                selectedColor: Color.alphaBlend(
+                  colors.primary.withValues(alpha: .08),
+                  colors.surface,
+                ),
+                side: BorderSide(
+                  color: selected == level
+                      ? Colors.transparent
+                      : colors.outlineVariant.withValues(alpha: .5),
+                  width: .5,
+                ),
+                shape: const StadiumBorder(),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+                materialTapTargetSize: MaterialTapTargetSize.padded,
+                visualDensity: VisualDensity.standard,
+                elevation: 0,
+                pressElevation: 0,
+                shadowColor: Colors.transparent,
+                selectedShadowColor: Colors.transparent,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }

@@ -86,9 +86,9 @@ final class AccountSetupResolver {
       );
     }
     if (!status.placementTestCompleted && rawNextStep == 'PLACEMENT_TEST') {
-      return _unsupported(
-        status,
-        'Ambiguous placement state: backend did not identify not-started or in-progress placement.',
+      return AccountSetupDestination(
+        kind: AccountSetupDestinationKind.placementResume,
+        status: status,
       );
     }
     if (!status.placementTestCompleted &&

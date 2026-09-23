@@ -1,9 +1,13 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_widgets.dart';
 
-final class FlashcardView extends StatelessWidget {
+final class FlashcardView extends StatefulWidget {
   const FlashcardView({
     required this.word,
     required this.revealed,
@@ -17,6 +21,7 @@ final class FlashcardView extends StatelessWidget {
   });
 
   final String word;
+  // Session acknowledgement unlocks existing actions; it is not the visible face.
   final bool revealed;
   final VoidCallback? onReveal;
   final String? definition;
@@ -26,106 +31,229 @@ final class FlashcardView extends StatelessWidget {
   final List<Widget> audioActions;
 
   @override
+  State<FlashcardView> createState() => _FlashcardViewState();
+}
+
+final class _FlashcardViewState extends State<FlashcardView>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _flip;
+  final _frontScroll = ScrollController(keepScrollOffset: false);
+  final _backScroll = ScrollController(keepScrollOffset: false);
+  late bool _reportedReveal;
+  bool _backRequested = false;
+  bool _reducedMotion = false;
+
+  bool get _canFlip =>
+      widget.onReveal != null || widget.revealed || _reportedReveal;
+
+  @override
+  void initState() {
+    super.initState();
+    _reportedReveal = widget.revealed;
+    _flip = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 250),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reducedMotion = MediaQuery.disableAnimationsOf(context);
+    if (_reducedMotion) _flip.value = _backRequested ? 1 : 0;
+  }
+
+  @override
+  void didUpdateWidget(FlashcardView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.word != widget.word) {
+      _backRequested = false;
+      _reportedReveal = widget.revealed;
+      _flip.value = 0;
+      if (_frontScroll.hasClients) _frontScroll.jumpTo(0);
+      if (_backScroll.hasClients) _backScroll.jumpTo(0);
+    }
+  }
+
+  void _toggle() {
+    if (!_canFlip) return;
+    _backRequested = !_backRequested;
+    if (_backRequested && !_reportedReveal) {
+      _reportedReveal = true;
+      widget.onReveal?.call();
+    }
+    if (_reducedMotion) {
+      _flip.value = _backRequested ? 1 : 0;
+    } else if (_backRequested) {
+      _flip.forward();
+    } else {
+      _flip.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _flip.dispose();
+    _frontScroll.dispose();
+    _backScroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final duration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 250);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Material(
-          color: theme.colorScheme.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.small),
-            side: BorderSide(color: theme.colorScheme.outlineVariant),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.space5),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                if (imageUrl?.trim().isNotEmpty == true) ...<Widget>[
-                  AspectRatio(
-                    aspectRatio: 16 / 9,
-                    child: Image.network(
-                      imageUrl!,
-                      fit: BoxFit.contain,
-                      excludeFromSemantics: true,
-                      errorBuilder: (_, _, _) => Center(
-                        child: Icon(
-                          Icons.image_not_supported_outlined,
-                          semanticLabel: context.l10n.vocabImageUnavailable,
-                          size: AppSpacing.space12,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.space4),
-                ],
-                Semantics(
-                  header: true,
-                  child: Text(
-                    word,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineSmall,
-                  ),
-                ),
-                if (ipa?.trim().isNotEmpty == true) ...<Widget>[
-                  const SizedBox(height: AppSpacing.space2),
-                  Text(ipa!, textAlign: TextAlign.center),
-                ],
-                if (audioActions.isNotEmpty) ...<Widget>[
-                  const SizedBox(height: AppSpacing.space4),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: AppSpacing.space2,
-                    runSpacing: AppSpacing.space2,
-                    children: audioActions,
-                  ),
-                ],
-                const SizedBox(height: AppSpacing.space5),
-                AnimatedSize(
-                  duration: duration,
-                  alignment: Alignment.topCenter,
-                  child: AnimatedSwitcher(
-                    duration: duration,
-                    child: revealed
-                        ? Semantics(
-                            key: const Key('vocabRevealedMeaning'),
-                            liveRegion: true,
-                            child: Text(
-                              definition?.trim().isNotEmpty == true
-                                  ? definition!
-                                  : context.l10n.vocabNoDefinition,
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.titleMedium,
-                            ),
-                          )
-                        : SizedBox(
-                            width: double.infinity,
-                            child: FilledButton.icon(
-                              key: const Key('vocabReveal'),
-                              onPressed: onReveal,
-                              icon: const Icon(Icons.flip_outlined),
-                              label: Text(
-                                context.l10n.vocabReveal,
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
-                          ),
-                  ),
-                ),
-              ],
+    final front = _face(
+      key: 'vocabFlashcardFront',
+      centered: true,
+      children: [
+        ExcludeSemantics(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 320),
+              child: VocabularyImage(
+                url: widget.imageUrl?.trim().isNotEmpty == true
+                    ? widget.imageUrl
+                    : null,
+                radius: AppRadius.large,
+                placeholderColor: theme.brightness == Brightness.dark
+                    ? AppColors.neutral800
+                    : AppColors.neutral100,
+              ),
             ),
           ),
         ),
-        if (revealed && contextContent.isNotEmpty) ...<Widget>[
-          const SizedBox(height: AppSpacing.space5),
-          ...contextContent,
+        const SizedBox(height: AppSpacing.space5),
+        _word(context, centered: true),
+        if (widget.ipa?.trim().isNotEmpty == true) ...[
+          const SizedBox(height: AppSpacing.space2),
+          Text(
+            widget.ipa!,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyLarge,
+          ),
         ],
+        if (widget.audioActions.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.space3),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: AppSpacing.space2,
+            runSpacing: AppSpacing.space2,
+            children: widget.audioActions,
+          ),
+        ],
+        const SizedBox(height: AppSpacing.space4),
+        _hint(context, context.l10n.vocabFlipHint),
       ],
     );
+    final back = _face(
+      key: 'vocabFlashcardBack',
+      children: [
+        _word(context),
+        const SizedBox(height: AppSpacing.space3),
+        Text(
+          widget.definition?.trim().isNotEmpty == true
+              ? widget.definition!
+              : context.l10n.vocabNoDefinition,
+          key: const Key('vocabRevealedMeaning'),
+          style: theme.textTheme.titleMedium,
+        ),
+        if (widget.contextContent.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.space4),
+          ...widget.contextContent,
+        ],
+        const SizedBox(height: AppSpacing.space5),
+        _hint(context, context.l10n.vocabFlipBackHint),
+      ],
+    );
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppRadius.x2Large),
+      side: BorderSide(color: theme.colorScheme.outlineVariant),
+    );
+    return SizedBox(
+      // A stable viewport avoids moving the rating controls during a flip.
+      height: (MediaQuery.sizeOf(context).height * .6).clamp(360, 560),
+      child: AnimatedBuilder(
+        animation: _flip,
+        builder: (context, _) {
+          final backVisible = _flip.value >= .5;
+          final angle = math.pi * (_flip.value - (backVisible ? 1 : 0));
+          return Semantics(
+            container: true,
+            explicitChildNodes: true,
+            button: true,
+            label: backVisible
+                ? context.l10n.vocabFlipBackSemantics
+                : context.l10n.vocabFlipFrontSemantics,
+            onTap: _canFlip ? _toggle : null,
+            child: Transform(
+              key: const Key('vocabFlipTransform'),
+              alignment: Alignment.center,
+              transform: Matrix4.rotationY(angle),
+              child: Material(
+                color: theme.colorScheme.surface,
+                shape: shape,
+                child: InkWell(
+                  key: const Key('vocabReveal'),
+                  customBorder: shape,
+                  excludeFromSemantics: true,
+                  onTap: _canFlip ? _toggle : null,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Offstage(offstage: backVisible, child: front),
+                      Offstage(offstage: !backVisible, child: back),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
+
+  Widget _word(BuildContext context, {bool centered = false}) => Semantics(
+    header: true,
+    child: Text(
+      widget.word,
+      textAlign: centered ? TextAlign.center : TextAlign.start,
+      style: Theme.of(context).textTheme.headlineSmall,
+    ),
+  );
+
+  Widget _hint(BuildContext context, String text) => ExcludeSemantics(
+    child: Text(
+      text,
+      textAlign: TextAlign.center,
+      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    ),
+  );
+
+  Widget _face({
+    required String key,
+    required List<Widget> children,
+    bool centered = false,
+  }) => Padding(
+    padding: const EdgeInsets.all(AppSpacing.space4),
+    child: LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        key: PageStorageKey(key),
+        controller: centered ? _frontScroll : _backScroll,
+        primary: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisAlignment: centered
+                ? MainAxisAlignment.center
+                : MainAxisAlignment.start,
+            children: children,
+          ),
+        ),
+      ),
+    ),
+  );
 }

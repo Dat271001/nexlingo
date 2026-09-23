@@ -384,8 +384,12 @@ void main() {
       await tester.tap(find.byTooltip(l10n.speakingEnd));
       await tester.pumpAndSettle();
       expect(repo.ends, isEmpty);
+      final confirmEnd = find.widgetWithText(FilledButton, l10n.speakingEnd);
+      await tester.ensureVisible(confirmEnd);
+      await tester.pumpAndSettle();
+      expect(confirmEnd.hitTestable(), findsOneWidget);
       await _capture(tester, key, '${width.toInt()}-$scale-end-confirm');
-      await tester.tap(find.widgetWithText(TextButton, l10n.speakingEnd));
+      await tester.tap(confirmEnd);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(repo.ends, [42]);

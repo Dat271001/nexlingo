@@ -150,7 +150,7 @@ final class _ProfileActions extends StatelessWidget {
           key: const Key('profileChangePassword'),
           icon: Icons.password_rounded,
           title: l.changePasswordAction,
-          onTap: () => context.go(AppRoutes.changePassword),
+          onTap: () => context.push(AppRoutes.changePassword),
         ),
         const SizedBox(height: 24),
         Text(l.profileApplicationSection, style: theme.textTheme.titleSmall),
@@ -159,7 +159,7 @@ final class _ProfileActions extends StatelessWidget {
           icon: Icons.settings_outlined,
           title: l.settingsTitle,
           subtitle: l.profileSettingsSummary,
-          onTap: () => context.go(AppRoutes.settings),
+          onTap: () => context.push(AppRoutes.settings),
         ),
         const Divider(),
         ListTile(

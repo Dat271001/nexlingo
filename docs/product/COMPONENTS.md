@@ -57,6 +57,17 @@ still own state, data, navigation and any primary hero layout.
 
 ## Shared Feedback
 
+### `NexLingoDialog`
+
+`lib/shared/widgets/nexlingo_dialog.dart` owns simple confirmation/error/info
+dialog presentation. Use `showNexLingoDialog` and handle its typed primary,
+secondary or null (dismissed) result in the caller. Keep business effects and
+duplicate/pending guards in the feature. Primary comes first, with full-width
+stacked actions on narrow/large-text layouts and equal-width horizontal actions
+when space permits. Supports message or custom body, optional icon, semantic
+destructive styling and per-flow barrier dismissal. Complex interactive sheets
+remain feature-owned.
+
 ### `AppNotification`
 
 Use the shared overlay notification presenter for global operation feedback from presentation listeners. Supported variants are error, success, and warning. Keep field validation inline, keep data/domain layers unaware of UI notifications, and route success/error/warning surface feedback through `AppNotification` instead of feature-local SnackBars.

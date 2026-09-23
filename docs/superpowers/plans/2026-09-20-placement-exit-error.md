@@ -29,3 +29,53 @@ The test font lacks some IPA glyphs in pronunciation captures; those PNGs do not
 certify device phonetic-font rendering. No device or full-suite result is claimed.
 Existing recordings, submission/retake guards, result authority and setup callback
 are covered by focused regressions. Production changes remain uncommitted.
+
+## September 22 Resume Via Start
+
+- [x] Inspect status routing, placement lifecycle, API and existing regressions.
+- [x] Record the user's explicit PLACEMENT_TEST -> start policy and state contract.
+- [x] Route resume and start once per new placement view; retain explicit retry.
+- [x] Test restoration, rebuild suppression, server question identity and failures.
+- [x] Run focused checks, analyzer, formatter/diff and inspect a fixture render.
+
+September 22 verification: account-setup directory, placement-test directory,
+SessionBloc and router file **171/171 PASS**, 45s. Resume-only capture selection
+**3/3 PASS**, 2s. Tests cover restored auth/status entry, one automatic start,
+pending/rebuild suppression, backend question/session identity and index,
+destroyed/recreated view fetching the next server response without old drafts,
+explicit error retry, existing completion/result, first-time explicit Start and
+unknown-state guards. No start request is issued from the resolver itself.
+
+Analyzer `fvm flutter analyze --no-pub`: no issues, 18.6s. Formatter seven Dart
+files: zero changes; diff check PASS. Inspected the 360dp VI fixture showing
+Question 7/12 at `artifacts/ui-review/placement-resume-sep22/placement-resumed-question.png`.
+
+## Completed Start Identity Fix
+
+- [x] Inspect the supplied terminal response, DTO, both mappers and result owner.
+- [x] Reproduce null-identity parsing and retain active-identity validation tests.
+- [x] Accept terminal identity absence and guard all question mutations.
+- [x] Verify focused placement/onboarding tests, analyzer, formatter and diff.
+
+September 22 completed-response verification:
+
+- Regression first failed against the original parser using a completed start
+  envelope with null session/question/submitted IDs. It passes after the fix.
+- Placement and onboarding directories: PASS 106/106 (12s), covering API JSON
+  parsing, both repositories, active null/zero/negative identity rejection,
+  completed result and GET-only retry, existing answer/audio/completion flows.
+- Placement-named router selection: PASS 3/3 (4s); this is a filtered run,
+  not a claim that the complete router file or full suite was rerun.
+- Completed null-ID result widget capture: PASS 1/1 (2s). Inspected
+  `artifacts/ui-review/placement-completed-sep22/placement-completed-without-ids.png`.
+  Its A2/8-of-12 values are the existing test result fixture, not the user's
+  live B2/2-of-2 response or a new physical/backend result.
+- `fvm flutter analyze`: no issues (88.7s). Formatter: thirteen affected Dart
+  files, zero changes. `git diff --check`: PASS. DTO serializer regenerated with
+  a build filter; generated content delta is nullable response session parsing.
+- Existing dedicated GET-result authority retained. An embedded completion
+  result skips Complete; a failed result read can only retry GET. No fake IDs.
+
+No physical kill/restart, live start POST or backend session-reuse certification;
+no new persistence of unsent answers/audio. No full suite, APK, commit/push,
+branch switch or backend/environment edits. Earlier UI WIP is preserved.

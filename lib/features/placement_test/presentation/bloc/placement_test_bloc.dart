@@ -271,6 +271,7 @@ final class PlacementTestBloc
   ) async {
     final question = state.question;
     if (question == null ||
+        question.isCompleted ||
         question.type != PlacementQuestionType.pronunciation ||
         state.isBusy ||
         state.isRecording) {
@@ -383,7 +384,20 @@ final class PlacementTestBloc
     Emitter<PlacementTestState> emit,
   ) async {
     final question = state.question;
-    if (question == null || state.isBusy || state.isRecording) return;
+    if (question == null ||
+        question.isCompleted ||
+        state.isBusy ||
+        state.isRecording) {
+      return;
+    }
+    final sessionId = question.sessionId;
+    final questionId = question.id;
+    if (sessionId == null ||
+        sessionId <= 0 ||
+        questionId == null ||
+        questionId <= 0) {
+      return;
+    }
     if (question.type == PlacementQuestionType.pronunciation) {
       await _submitPronunciation(question, emit);
       return;
@@ -404,8 +418,8 @@ final class PlacementTestBloc
     );
     final result = await _repository.submitPlacementAnswer(
       PlacementAnswerSubmission(
-        sessionId: question.sessionId,
-        questionId: question.id,
+        sessionId: sessionId,
+        questionId: questionId,
         answer: answer,
         timeSpentMs: _timeSpentMs(),
       ),
@@ -427,6 +441,14 @@ final class PlacementTestBloc
     PlacementQuestion question,
     Emitter<PlacementTestState> emit,
   ) async {
+    final sessionId = question.sessionId;
+    final questionId = question.id;
+    if (sessionId == null ||
+        sessionId <= 0 ||
+        questionId == null ||
+        questionId <= 0) {
+      return;
+    }
     final recordedAudio = state.recordedAudio;
     if (recordedAudio == null) {
       emit(state.copyWith(answerRequiredVisible: true));
@@ -457,8 +479,8 @@ final class PlacementTestBloc
     );
     final result = await _repository.submitPlacementPronunciationAnswer(
       PlacementPronunciationSubmission(
-        sessionId: question.sessionId,
-        questionId: question.id,
+        sessionId: sessionId,
+        questionId: questionId,
         word: word,
         wordIndex: wordIndex,
         audio: recordedAudio,
@@ -578,6 +600,21 @@ final class PlacementTestBloc
     PlacementQuestion question,
     Emitter<PlacementTestState> emit,
   ) async {
+    final sessionId = question.sessionId;
+    if (sessionId == null || sessionId <= 0) {
+      emit(
+        state.copyWith(
+          status: PlacementTestStatus.question,
+          question: question,
+          failure: const AppFailure(
+            code: AppErrorCode.parsing,
+            message: 'Placement completion session identity is missing.',
+          ),
+          failedAction: PlacementTestAction.complete,
+        ),
+      );
+      return false;
+    }
     if (state.status != PlacementTestStatus.submitting) {
       emit(
         state.copyWith(
@@ -587,7 +624,7 @@ final class PlacementTestBloc
         ),
       );
     }
-    final result = await _repository.completePlacementTest(question.sessionId);
+    final result = await _repository.completePlacementTest(sessionId);
     return result.fold<Future<bool>>(
       onSuccess: (_) => _loadPlacementResult(question, emit),
       onFailure: (failure) async {

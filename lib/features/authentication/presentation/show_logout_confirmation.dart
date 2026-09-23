@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
-import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_dialog.dart';
 
 final _openLogoutDialogs = Expando<bool>();
 
@@ -15,63 +15,17 @@ Future<void> showLogoutConfirmation(BuildContext context) async {
   final l10n = context.l10n;
   _openLogoutDialogs[navigator] = true;
   try {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showNexLingoDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        key: const Key('logoutConfirmationDialog'),
-        title: Text(l10n.logoutConfirmationTitle),
-        titleTextStyle: Theme.of(dialogContext).textTheme.titleLarge,
-        content: Text(l10n.logoutConfirmationMessage),
-        actionsPadding: const EdgeInsets.fromLTRB(
-          AppSpacing.space6,
-          0,
-          AppSpacing.space6,
-          AppSpacing.space6,
-        ),
-        actions: <Widget>[
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Expanded(
-                  child: TextButton(
-                    key: const Key('logoutCancelButton'),
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(64, 48),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.space2,
-                        vertical: AppSpacing.space3,
-                      ),
-                    ),
-                    onPressed: () => Navigator.of(dialogContext).pop(false),
-                    child: Text(
-                      l10n.placementLogoutCancel,
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.space3),
-                Expanded(
-                  child: FilledButton(
-                    key: const Key('logoutConfirmButton'),
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(64, 48),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.space2,
-                        vertical: AppSpacing.space3,
-                      ),
-                    ),
-                    onPressed: () => Navigator.of(dialogContext).pop(true),
-                    child: Text(l10n.logoutButton, textAlign: TextAlign.center),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+      dialogKey: const Key('logoutConfirmationDialog'),
+      title: l10n.logoutConfirmationTitle,
+      message: l10n.logoutConfirmationMessage,
+      primaryLabel: l10n.logoutButton,
+      primaryKey: const Key('logoutConfirmButton'),
+      secondaryLabel: l10n.placementLogoutCancel,
+      secondaryKey: const Key('logoutCancelButton'),
     );
-    if (confirmed == true &&
+    if (confirmed == NexLingoDialogResult.primary &&
         context.mounted &&
         !session.isClosed &&
         session.state == previousSession) {

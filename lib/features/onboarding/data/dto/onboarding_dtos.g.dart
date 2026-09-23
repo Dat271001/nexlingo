@@ -41,7 +41,7 @@ Map<String, dynamic> _$OnboardingStatusResponseDtoToJson(
 PlacementQuestionResponseDto _$PlacementQuestionResponseDtoFromJson(
   Map<String, dynamic> json,
 ) => PlacementQuestionResponseDto(
-  sessionId: (json['sessionId'] as num).toInt(),
+  sessionId: (json['sessionId'] as num?)?.toInt(),
   submittedQuestionId: (json['submittedQuestionId'] as num?)?.toInt(),
   sessionStatus: json['sessionStatus'] as String?,
   questionId: (json['questionId'] as num?)?.toInt(),

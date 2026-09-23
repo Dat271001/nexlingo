@@ -16,6 +16,7 @@ import 'package:nexlingo/features/vocabulary/presentation/widgets/mini_game_ques
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_session_frame.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_widgets.dart';
 import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_dialog.dart';
 
 final class VocabularyGamesPage extends StatelessWidget {
   const VocabularyGamesPage({this.topicId, super.key});
@@ -44,7 +45,7 @@ final class VocabularyGamesPage extends StatelessWidget {
               ),
             ),
           TextButton.icon(
-            onPressed: () => context.go(AppRoutes.vocabularyGameHistory),
+            onPressed: () => context.push(AppRoutes.vocabularyGameHistory),
             icon: const Icon(Icons.history),
             label: Text(context.l10n.vocabHistory),
           ),
@@ -82,6 +83,12 @@ final class _MiniGamePageState extends State<MiniGamePage> {
     playbackRepository: widget.playbackRepository,
   );
   final announcedResults = <int>{};
+  String get _gamesLocation => Uri(
+    path: AppRoutes.vocabularyGames,
+    queryParameters: {
+      if (widget.topicId != null) 'topicId': '${widget.topicId}',
+    },
+  ).toString();
   @override
   void dispose() {
     unawaited(cubit.close());
@@ -102,24 +109,18 @@ final class _MiniGamePageState extends State<MiniGamePage> {
           if (state.receipt?.levelUp == true &&
               announcedResults.add(state.answerCount)) {
             unawaited(
-              showDialog<void>(
+              showNexLingoDialog(
                 context: context,
-                builder: (context) => AlertDialog(
-                  title: Text(context.l10n.vocabLevelUp),
-                  content: Text(context.l10n.vocabLevelUpMessage),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: Text(context.l10n.vocabDone),
-                    ),
-                  ],
-                ),
+                title: context.l10n.vocabLevelUp,
+                message: context.l10n.vocabLevelUpMessage,
+                primaryLabel: context.l10n.vocabDone,
               ),
             );
           }
         },
         builder: (context, state) => VocabularySessionFrame(
           title: vocabularyGameLabel(context, widget.gameType),
+          fallbackRoute: _gamesLocation,
           audio: audio,
           active:
               state.current != null && state.status != MiniGameStatus.complete,
@@ -139,6 +140,8 @@ final class _MiniGamePageState extends State<MiniGamePage> {
     if (state.status == MiniGameStatus.complete) {
       return VocabularySessionResult(
         count: state.answerCount,
+        backLabel: context.l10n.vocabBackToGames,
+        fallbackRoute: _gamesLocation,
         xp: state.hasXp ? state.earnedXp : null,
         accuracy: state.answerCount == 0
             ? null

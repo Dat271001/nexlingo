@@ -57,7 +57,7 @@ final class PlacementQuestionResponseDto {
     this.testCompleted,
   });
 
-  final int sessionId;
+  final int? sessionId;
   final int? submittedQuestionId;
   final String? sessionStatus;
   final int? questionId;

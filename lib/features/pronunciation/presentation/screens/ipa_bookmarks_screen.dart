@@ -92,6 +92,12 @@ final class _ReadyIpaBookmarks extends StatelessWidget {
 
   final IpaBookmarksState state;
 
+  Future<void> _open(BuildContext context, String path) async {
+    final cubit = context.read<IpaBookmarksCubit>();
+    await context.push<void>(path);
+    if (context.mounted) await cubit.load();
+  }
+
   @override
   Widget build(BuildContext context) {
     if (state.items.isEmpty) {
@@ -102,7 +108,7 @@ final class _ReadyIpaBookmarks extends StatelessWidget {
         message: context.l10n.ipaBookmarksEmptyMessage,
         action: FilledButton.icon(
           key: const Key('ipaBookmarksBrowseLibraryAction'),
-          onPressed: () => context.go(AppRoutes.pronunciationIpaLibrary),
+          onPressed: () => _open(context, AppRoutes.pronunciationIpaLibrary),
           icon: const Icon(Icons.library_books_outlined),
           label: Text(context.l10n.ipaBookmarksBrowseLibraryAction),
         ),
@@ -147,7 +153,8 @@ final class _ReadyIpaBookmarks extends StatelessWidget {
                             );
                           },
                         ),
-                        onTap: () => context.go(
+                        onTap: () => _open(
+                          context,
                           AppRoutes.pronunciationIpaDetail(bookmark.phonemeId),
                         ),
                       );

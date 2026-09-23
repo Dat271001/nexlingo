@@ -500,7 +500,7 @@ final class _PlacementQuestionCard extends StatelessWidget {
       switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeOutCubic,
       child: _PlacementQuestionCardContent(
-        key: ValueKey<int>(question.id),
+        key: ValueKey<int?>(question.id),
         state: state,
         playbackFailure: playbackFailure,
         isPlaybackLoading: isPlaybackLoading,

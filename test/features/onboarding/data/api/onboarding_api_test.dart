@@ -7,6 +7,50 @@ import '../../../../helpers/network/fake_dio_adapter.dart';
 
 void main() {
   group('OnboardingApi', () {
+    test(
+      'start parses COMPLETED with null identity and embedded result',
+      () async {
+        final fixture = _ApiFixture.response({
+          'success': true,
+          'data': {
+            'sessionId': null,
+            'submittedQuestionId': null,
+            'sessionStatus': 'COMPLETED',
+            'questionId': null,
+            'questionIndex': 0,
+            'totalQuestions': 0,
+            'cefrLevel': null,
+            'skill': null,
+            'questionType': null,
+            'timeoutSeconds': null,
+            'content': null,
+            'nextQuestion': null,
+            'placementResult': _resultJson(
+              cefrLevel: 'B2',
+              totalQuestions: 2,
+              correctAnswers: 2,
+            ),
+          },
+        });
+
+        final completed = (await fixture.api.startPlacementTest())
+            .requireData();
+
+        expect(completed.sessionStatus, 'COMPLETED');
+        expect(completed.sessionId, isNull);
+        expect(completed.questionId, isNull);
+        expect(completed.submittedQuestionId, isNull);
+        expect(completed.placementResult?.cefrLevel, 'B2');
+        expect(completed.placementResult?.totalQuestions, 2);
+        expect(completed.placementResult?.correctAnswers, 2);
+        expect(fixture.singleRequest.method, 'POST');
+        expect(
+          fixture.singleRequest.path,
+          '/api/v1/onboarding/placement-test/start',
+        );
+      },
+    );
+
     test('start placement test posts to the backend start endpoint', () async {
       final fixture = _ApiFixture.response(<String, Object?>{
         'success': true,

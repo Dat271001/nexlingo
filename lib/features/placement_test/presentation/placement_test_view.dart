@@ -17,6 +17,7 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playba
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
 import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_dialog.dart';
 
 final class PlacementTestView extends StatefulWidget {
   const PlacementTestView({
@@ -56,6 +57,9 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
       repository: widget.repository,
       recordingRepository: widget.audioRecordingRepository,
     );
+    if (widget.isResume) {
+      _bloc.add(const PlacementTestStarted());
+    }
   }
 
   @override
@@ -224,27 +228,18 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
     _dialogOpen = true;
     final l10n = context.l10n;
     try {
-      final exit = await showDialog<bool>(
+      final exit = await showNexLingoDialog(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          key: const Key('placementExitDialog'),
-          title: Text(l10n.placementExitTitle),
-          content: Text(l10n.placementExitMessage),
-          actions: <Widget>[
-            TextButton(
-              key: const Key('placementExitCancelButton'),
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(l10n.placementLogoutCancel),
-            ),
-            FilledButton(
-              key: const Key('placementExitConfirmButton'),
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(l10n.placementExitAction),
-            ),
-          ],
-        ),
+        dialogKey: const Key('placementExitDialog'),
+        title: l10n.placementExitTitle,
+        message: l10n.placementExitMessage,
+        primaryLabel: l10n.placementExitAction,
+        primaryKey: const Key('placementExitConfirmButton'),
+        secondaryLabel: l10n.placementLogoutCancel,
+        secondaryKey: const Key('placementExitCancelButton'),
+        destructive: true,
       );
-      if (exit == true && mounted) await _exitToIntro();
+      if (exit == NexLingoDialogResult.primary && mounted) await _exitToIntro();
     } finally {
       _dialogOpen = false;
     }
@@ -255,28 +250,20 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
     _dialogOpen = true;
     final l10n = context.l10n;
     try {
-      final exit = await showDialog<bool>(
+      final action = await showNexLingoDialog(
         context: context,
         barrierDismissible: false,
-        builder: (dialogContext) => AlertDialog(
-          key: const Key('placementSubmitFailureDialog'),
-          title: Text(l10n.placementSubmitFailureTitle),
-          content: Text(l10n.placementSubmitFailureMessage),
-          actions: <Widget>[
-            TextButton(
-              key: const Key('placementErrorExitButton'),
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(l10n.placementExitLater),
-            ),
-            FilledButton(
-              key: const Key('placementErrorContinueButton'),
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(l10n.placementContinueTest),
-            ),
-          ],
-        ),
+        dialogKey: const Key('placementSubmitFailureDialog'),
+        title: l10n.placementSubmitFailureTitle,
+        message: l10n.placementSubmitFailureMessage,
+        primaryLabel: l10n.placementContinueTest,
+        primaryKey: const Key('placementErrorContinueButton'),
+        secondaryLabel: l10n.placementExitLater,
+        secondaryKey: const Key('placementErrorExitButton'),
       );
-      if (exit == true && mounted) await _exitToIntro();
+      if (action == NexLingoDialogResult.secondary && mounted) {
+        await _exitToIntro();
+      }
     } finally {
       _dialogOpen = false;
     }
@@ -398,7 +385,7 @@ final class _PlacementQuestionCard extends StatelessWidget {
       switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeOutCubic,
       child: _PlacementQuestionCardContent(
-        key: ValueKey<int>(question.id),
+        key: ValueKey<int?>(question.id),
         state: state,
         playbackFailure: playbackFailure,
         isPlaybackLoading: isPlaybackLoading,

@@ -26,7 +26,7 @@ final class PracticePage extends StatelessWidget {
               icon: Icons.mic_rounded,
               title: l.practicePronunciationLearningTitle,
               subtitle: l.practicePronunciationLearningDescription,
-              onTap: () => context.go(AppRoutes.pronunciationList),
+              onTap: () => context.push(AppRoutes.pronunciationList),
             ),
             const SizedBox(height: AppSpacing.lg),
             NexLingoFeatureCard(
@@ -34,7 +34,7 @@ final class PracticePage extends StatelessWidget {
               icon: Icons.record_voice_over_rounded,
               title: l.speakingTitle,
               subtitle: l.practiceSpeakingDescription,
-              onTap: () => context.go(AppRoutes.speaking),
+              onTap: () => context.push(AppRoutes.speaking),
             ),
           ],
         ),

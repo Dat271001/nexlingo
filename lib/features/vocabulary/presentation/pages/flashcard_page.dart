@@ -33,6 +33,7 @@ final class FlashcardPage extends StatefulWidget {
 }
 
 final class _FlashcardPageState extends State<FlashcardPage> {
+  final _contentKey = GlobalKey();
   late final FlashcardCubit? flashcards = widget.review
       ? null
       : FlashcardCubit(
@@ -64,6 +65,8 @@ final class _FlashcardPageState extends State<FlashcardPage> {
 
   void _next() {
     unawaited(audio.stop());
+    final content = _contentKey.currentContext;
+    if (content != null) Scrollable.maybeOf(content)?.position.jumpTo(0);
     if (review != null) {
       review!.next();
     } else {
@@ -125,6 +128,7 @@ final class _FlashcardPageState extends State<FlashcardPage> {
     }
     final ready = state.status == WordSessionStatus.ready;
     return Column(
+      key: _contentKey,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
@@ -137,7 +141,7 @@ final class _FlashcardPageState extends State<FlashcardPage> {
         LinearProgressIndicator(value: state.index / state.words.length),
         const SizedBox(height: AppSpacing.space5),
         FlashcardView(
-          key: ValueKey(word.id),
+          key: ValueKey((word.id, state.index)),
           word: word.word,
           ipa: word.ipaTranscription,
           imageUrl: word.imageUrl,
@@ -145,19 +149,25 @@ final class _FlashcardPageState extends State<FlashcardPage> {
           revealed: state.revealed,
           onReveal: ready ? _reveal : null,
           audioActions: [
-            VocabularyAudioButton(
-              audio: audio,
-              actionKey: 'vocabFlashcardUs',
-              showLabel: true,
+            Semantics(
               label: context.l10n.vocabAudioUs,
-              url: word.audioUsUrl,
+              child: VocabularyAudioButton(
+                audio: audio,
+                actionKey: 'vocabFlashcardUs',
+                showLabel: true,
+                label: 'US',
+                url: word.audioUsUrl,
+              ),
             ),
-            VocabularyAudioButton(
-              audio: audio,
-              actionKey: 'vocabFlashcardUk',
-              showLabel: true,
+            Semantics(
               label: context.l10n.vocabAudioUk,
-              url: word.audioUkUrl,
+              child: VocabularyAudioButton(
+                audio: audio,
+                actionKey: 'vocabFlashcardUk',
+                showLabel: true,
+                label: 'UK',
+                url: word.audioUkUrl,
+              ),
             ),
           ],
           contextContent: [VocabularyContextContent(word: word)],

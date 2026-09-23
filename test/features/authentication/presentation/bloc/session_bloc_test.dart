@@ -540,7 +540,7 @@ void main() {
     );
 
     blocTest<SessionBloc, SessionState>(
-      'ambiguous placement backend status resolves to unsupported setup destination, not request failure',
+      'restored session with PLACEMENT_TEST resolves to placement resume',
       build: () {
         final repository = FakeAuthenticationRepository(
           restoreSessionResult: const Result<AuthSession?>.success(
@@ -574,7 +574,7 @@ void main() {
         isA<SessionOnboardingRequired>().having(
           (state) => state.destination.kind,
           'destination kind',
-          AccountSetupDestinationKind.unsupported,
+          AccountSetupDestinationKind.placementResume,
         ),
       ],
     );

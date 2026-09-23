@@ -139,7 +139,7 @@ final class _ReadyIpaLibrary extends StatelessWidget {
                             return IpaPhonemeCard(
                               key: Key('ipaPhonemeCard-${phoneme.id}'),
                               phoneme: phoneme,
-                              onTap: () => context.go(
+                              onTap: () => context.push(
                                 AppRoutes.pronunciationIpaDetail(phoneme.id),
                               ),
                             );

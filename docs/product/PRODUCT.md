@@ -60,11 +60,11 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
 - Authenticated account setup is account-level backend state. The app resolves `/api/v1/onboarding/status` after authentication and before entering the protected shell.
 - Account Setup Cache is account-scoped and non-authoritative. It is an authenticated performance optimization and must not fabricate backend placement, goal, settings, CEFR, or completion facts.
 - Flutter setup ownership is split across local App Onboarding, Placement Test, Goal Survey, and app-level account setup orchestration. `app/account_setup` coordinates destinations only.
-- Placement Test entry is explicit. The app shows a placement intro before calling the backend start endpoint.
+- First-time Placement Test entry is explicit. The app shows a placement intro before calling the backend start endpoint.
 - Verified backend status semantics: `placementTestCompleted == false`, `goalSurveyCompleted == false`, and `nextStep == GOAL_SURVEY` means Placement Test is the current required setup step; Goal Survey is the next backend step after placement completion.
-- Placement Start/Skip remains blocked for ambiguous `placementTestCompleted == false` plus `nextStep == PLACEMENT_TEST` until the backend exposes trustworthy not-started evidence.
+- User-approved September 22 policy: consistent `placementTestCompleted == false` plus `nextStep == PLACEMENT_TEST` enters resume and calls the existing start endpoint once per new view. Backend-returned question/session/progress is authoritative; rebuilds do not restart it and errors require explicit retry. Skip is unavailable on resume.
 - Placement Skip re-resolves backend account setup status and does not render Placement Result. Placement Result is shown only after actual Placement Test completion using backend result data.
-- Placement resume remains blocked until a verified resume-safe contract exists.
+- Resume does not restore unsent local answers/audio or independently guarantee server session reuse; it implements the user-requested start-based continuation.
 - Goal Survey is an independent setup feature with a product-approved local mobile catalog. The catalog was approved during the final setup-flow cycle; it was not recovered as legacy implementation evidence.
 - Goal Survey Other/custom free text remains blocked because `GoalSurveyRequest` has no verified custom/free-text field.
 - Unknown or internally inconsistent backend onboarding status enters a recoverable unsupported/ambiguous state. The app preserves and displays raw backend evidence, offers Retry, and must not guess another destination.
