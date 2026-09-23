@@ -49,3 +49,41 @@ large text are covered. Icon controls retain at least 48dp touch targets and
 localized tooltips. No audio preview, waveform, new request or recording behavior
 is added. Scope is the setup flow shown, not Speaking/IPA redesign or legacy
 placement migration. Verify focused tests/analyzer and inspect rendered states.
+
+## September 22 User-Approved Resume Delta
+
+Explicit user instruction supersedes the earlier ambiguous PLACEMENT_TEST block:
+when incomplete placement status returns nextStep PLACEMENT_TEST, call the
+existing start API to continue. Map this status to placementResume. The placement
+view dispatches Start once from initState, never build; initial GOAL_SURVEY entry
+still requires explicit Start. No new endpoint, local question journal or score.
+
+| State | Behavior |
+| --- | --- |
+| Auth restoration / fresh status | Resolve resume only for consistent incomplete PLACEMENT_TEST; retain auth guards |
+| Resume mount | Existing loading presentation, one start request, no Skip |
+| Start response | Render returned session/question identity, questionIndex and totalQuestions unchanged; existing completed-result path remains |
+| Error | Existing localized banner and explicit Resume retry; no automatic request loop |
+| Rebuild / confirmed exit | No repeated start; existing exit confirmation/audio cleanup returns to intro |
+| New process | Fresh status and new resume owner call start; backend response supplies current progress, not local drafts |
+
+This implements the user-authorized client policy, not independently verified
+backend idempotency or a physical kill/restart certification. Unsubmitted answer
+drafts/audio are not restored. Unknown/inconsistent status handling is unchanged.
+Verify resolver/session/router/placement tests and analyzer; no live placement
+POST, APK, full suite, commit, push or branch switch.
+
+## September 22 Completed Start Without Identity
+
+User supplied a successful start response with COMPLETED, an embedded result,
+and null sessionId/questionId/submittedQuestionId. Accept this terminal shape
+without inventing IDs. Keep active-question IDs required and positive in both
+current and compatibility repository mappings. A terminal response without an
+embedded result still needs its real session for the existing Complete path.
+
+Preserve the established dedicated GET result authority and its explicit retry;
+completed result responses must not issue another Start, answer or Complete POST.
+The existing result page and Continue/status refresh remain unchanged. Nullable
+identity is restricted to terminal state; mutations are guarded at the BLoC.
+Verify raw JSON parsing/mapping, rejection of invalid active IDs, result/retry
+transitions, existing placement/onboarding tests, analyzer and diff. No live POST.

@@ -288,11 +288,11 @@ void main() {
     await tester.tap(find.byKey(const Key('pronunciationRuleCard-42')));
     await tester.pumpAndSettle();
 
-    expect(
-      router.routeInformationProvider.value.uri.path,
-      AppRoutes.pronunciationRuleDetail(42),
-    );
+    expect(router.state.uri.path, AppRoutes.pronunciationRuleDetail(42));
     expect(find.byKey(const Key('ruleDetailRouteTarget')), findsOneWidget);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('pronunciationRuleCard-42')), findsOneWidget);
   });
 }
 

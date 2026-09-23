@@ -159,7 +159,7 @@ final class _HomeContent extends StatelessWidget {
     final summary = state.summary.data;
     final due = summary?.dueTodayCount;
     final hasDue = due != null && due > 0;
-    void open(String route) => context.go(route);
+    void open(String route) => context.push(route);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

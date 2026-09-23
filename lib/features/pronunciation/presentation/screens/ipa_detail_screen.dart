@@ -382,13 +382,17 @@ final class _IpaExamplesSection extends StatelessWidget {
               onAudioPressed: _exampleHasAudioAction(example)
                   ? () => _playExample(context, example)
                   : null,
-              onPracticePressed: () {
-                context.go(
+              onPracticePressed: () async {
+                unawaited(context.read<PronunciationPlaybackCubit>().stop());
+                await context.push<void>(
                   AppRoutes.pronunciationIpaPractice(
                     detail.phoneme.id,
                     example.id,
                   ),
                 );
+                if (context.mounted) {
+                  await context.read<IpaDetailCubit>().refreshHistory();
+                }
               },
             ),
             const SizedBox(height: AppSpacing.space3),
@@ -420,8 +424,10 @@ final class _IpaHistorySection extends StatelessWidget {
           title: context.l10n.ipaDetailHistoryTitle,
           trailing: TextButton.icon(
             key: const Key('ipaDetailHistoryAction'),
-            onPressed: () =>
-                context.go(AppRoutes.pronunciationIpaHistory(phonemeId)),
+            onPressed: () {
+              unawaited(context.read<PronunciationPlaybackCubit>().stop());
+              context.push(AppRoutes.pronunciationIpaHistory(phonemeId));
+            },
             icon: const Icon(Icons.history_outlined),
             label: Text(context.l10n.ipaDetailHistoryAction),
           ),

@@ -89,6 +89,7 @@ abstract final class AppRoutes {
   static const String settings = '/profile/settings';
   static const String changePassword = '/profile/settings/change-password';
   static const String premium = '/premium';
+  static const tabRootPaths = {home, learning, practice, progress, profile};
 }
 
 GoRouter createAppRouter(AppDependencies dependencies) {
@@ -216,6 +217,9 @@ GoRouter createAppRouter(AppDependencies dependencies) {
         builder: (context, state, navigationShell) {
           return AppShell(
             navigationShell: navigationShell,
+            showNavigation: AppRoutes.tabRootPaths.contains(
+              state.topRoute?.path,
+            ),
             onBranchChanging: dependencies.audioPlaybackRepository.stop,
           );
         },
@@ -482,18 +486,18 @@ GoRoute _pronunciationRoutes(AppDependencies dependencies) => GoRoute(
       builder: (context, state) => const IpaLibraryScreen(),
       routes: <RouteBase>[
         GoRoute(
-          path: ':phonemeId/history',
-          builder: (context, state) => IpaHistoryScreen(
-            phonemeId: _parsePositiveInt(state.pathParameters['phonemeId']),
-          ),
-        ),
-        GoRoute(
           path: ':phonemeId',
           builder: (context, state) => IpaDetailScreen(
             phonemeId: _parsePositiveInt(state.pathParameters['phonemeId']),
             audioPlaybackRepository: dependencies.audioPlaybackRepository,
           ),
           routes: <RouteBase>[
+            GoRoute(
+              path: 'history',
+              builder: (context, state) => IpaHistoryScreen(
+                phonemeId: _parsePositiveInt(state.pathParameters['phonemeId']),
+              ),
+            ),
             GoRoute(
               path: 'examples/:exampleWordId/practice',
               builder: (context, state) => FocusedLearningSurface(

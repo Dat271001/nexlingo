@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/onboarding/data/data_sources/onboarding_remote_data_source.dart';
 import 'package:nexlingo/features/onboarding/data/dto/onboarding_dtos.dart';
@@ -63,6 +64,73 @@ void main() {
     );
 
     test(
+      'start accepts completed result without session or question IDs',
+      () async {
+        final remote = _FakePlacementRemoteDataSource(
+          startQuestionEnvelopeJson: _completedSessionEnvelopeJson(
+            sessionId: null,
+            submittedQuestionId: null,
+          ),
+        );
+        final repository = PlacementTestRepositoryImpl(
+          remoteDataSource: remote,
+        );
+
+        final result = await repository.startPlacementTest();
+
+        expect(result, isA<Success<PlacementQuestion>>());
+        final completed = result.dataOrNull!;
+        expect(completed.isCompleted, isTrue);
+        expect(completed.sessionId, isNull);
+        expect(completed.id, isNull);
+        expect(completed.result?.cefrLevel, 'A1');
+        expect(completed.progress.total, 14);
+        expect(remote.startCalls, 1);
+        expect(remote.completeCalls, 0);
+        expect(remote.resultCalls, 0);
+      },
+    );
+
+    for (final field in ['sessionId', 'questionId']) {
+      for (final value in <int?>[null, 0, -1]) {
+        test('active start rejects $field=$value', () async {
+          final json = _questionDto().toJson()..[field] = value;
+          final remote = _FakePlacementRemoteDataSource(
+            startQuestionEnvelopeJson: {'success': true, 'data': json},
+          );
+          final repository = PlacementTestRepositoryImpl(
+            remoteDataSource: remote,
+          );
+
+          final result = await repository.startPlacementTest();
+
+          expect(result, isA<Failure<PlacementQuestion>>());
+          expect(result.failureOrNull?.code, AppErrorCode.parsing);
+          expect(remote.startCalls, 1);
+          expect(remote.completeCalls, 0);
+        });
+      }
+    }
+
+    test(
+      'completed start without result still requires a real session',
+      () async {
+        final json = _completedSessionEnvelopeJson(sessionId: null);
+        (json['data']! as Map<String, Object?>)['placementResult'] = null;
+        final repository = PlacementTestRepositoryImpl(
+          remoteDataSource: _FakePlacementRemoteDataSource(
+            startQuestionEnvelopeJson: json,
+          ),
+        );
+
+        final result = await repository.startPlacementTest();
+
+        expect(result, isA<Failure<PlacementQuestion>>());
+        expect(result.failureOrNull?.code, AppErrorCode.parsing);
+      },
+    );
+
+    test(
       'getPlacementResult maps backend result without local scoring',
       () async {
         final remote = _FakePlacementRemoteDataSource(
@@ -120,6 +188,7 @@ final class _FakePlacementRemoteDataSource
     implements OnboardingRemoteDataSource {
   _FakePlacementRemoteDataSource({
     PlacementQuestionResponseDto? startQuestion,
+    this.startQuestionEnvelopeJson,
     PlacementQuestionResponseDto? submitQuestion,
     Map<String, Object?>? submitQuestionEnvelopeJson,
     PlacementResultResponseDto? result,
@@ -129,6 +198,7 @@ final class _FakePlacementRemoteDataSource
        result = result ?? _resultDto();
 
   final PlacementQuestionResponseDto startQuestion;
+  final Map<String, Object?>? startQuestionEnvelopeJson;
   final PlacementQuestionResponseDto submitQuestion;
   final Map<String, Object?>? submitQuestionEnvelopeJson;
   final PlacementResultResponseDto result;
@@ -186,6 +256,12 @@ final class _FakePlacementRemoteDataSource
   @override
   Future<PlacementQuestionResponseDto> startPlacementTest() async {
     startCalls += 1;
+    final json = startQuestionEnvelopeJson;
+    if (json != null) {
+      return ApiResponsePlacementQuestionResponseDto.fromJson(
+        json,
+      ).requireData();
+    }
     return startQuestion;
   }
 
@@ -267,13 +343,16 @@ PlacementResultResponseDto _resultDto({
   );
 }
 
-Map<String, Object?> _completedSessionEnvelopeJson() {
+Map<String, Object?> _completedSessionEnvelopeJson({
+  int? sessionId = 91,
+  int? submittedQuestionId = 68,
+}) {
   return <String, Object?>{
     'success': true,
     'message': 'Thành công',
     'data': <String, Object?>{
-      'sessionId': 91,
-      'submittedQuestionId': 68,
+      'sessionId': sessionId,
+      'submittedQuestionId': submittedQuestionId,
       'sessionStatus': 'COMPLETED',
       'questionId': null,
       'questionIndex': 0,

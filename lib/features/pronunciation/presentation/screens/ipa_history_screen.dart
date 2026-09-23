@@ -100,8 +100,13 @@ final class _EmptyHistory extends StatelessWidget {
           ? null
           : FilledButton.icon(
               key: const Key('ipaHistoryBackToDetail'),
-              onPressed: () =>
-                  context.go(AppRoutes.pronunciationIpaDetail(phonemeId!)),
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go(AppRoutes.pronunciationIpaDetail(phonemeId!));
+                }
+              },
               icon: const Icon(Icons.arrow_back_rounded),
               label: Text(context.l10n.ipaHistoryBackToDetail),
             ),

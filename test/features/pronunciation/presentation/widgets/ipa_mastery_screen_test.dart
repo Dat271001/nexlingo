@@ -216,11 +216,11 @@ void main() {
     await tester.tap(find.byKey(const Key('ipaMasteryRow-42')));
     await tester.pumpAndSettle();
 
-    expect(
-      router.routeInformationProvider.value.uri.path,
-      AppRoutes.pronunciationIpaDetail(42),
-    );
+    expect(router.state.uri.path, AppRoutes.pronunciationIpaDetail(42));
     expect(find.byKey(const Key('ipaDetailRouteTarget')), findsOneWidget);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ipaMasteryRow-42')), findsOneWidget);
   });
 
   testWidgets('empty phonemes list still renders summary counts', (

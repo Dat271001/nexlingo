@@ -9,6 +9,40 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get learnSubtitle =>
+      'Learn every day, make a little progress each time!';
+
+  @override
+  String get learnModes => 'Learning modes';
+
+  @override
+  String get learnExplore => 'Explore more';
+
+  @override
+  String get learnProgressTitle => 'Vocabulary progress';
+
+  @override
+  String get learnProgressEmpty => 'Start with your first words.';
+
+  @override
+  String get learnProgressUnavailable =>
+      'Your progress will appear when available.';
+
+  @override
+  String learnProgressCount(int mastered, int total) {
+    return '$mastered of $total words mastered';
+  }
+
+  @override
+  String get learnReviewSubtitle => 'Revisit the words you\'ve learned';
+
+  @override
+  String get learnTopicsSubtitle => 'Explore vocabulary by topic';
+
+  @override
+  String get learnFlashcardsSubtitle => 'Practice with your vocabulary cards';
+
+  @override
   String get homeDailyEncouragement => 'Small steps. Big progress.';
 
   @override
@@ -2002,7 +2036,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vocabClearSearch => 'Clear search';
 
   @override
-  String get vocabAllLevels => 'All levels';
+  String get vocabAllLevels => 'All';
+
+  @override
+  String get vocabLevelFilter => 'Filter by level';
 
   @override
   String get vocabAllStatuses => 'All statuses';
@@ -2062,6 +2099,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vocabExamples => 'In a sentence';
 
   @override
+  String get vocabDetailTitle => 'Vocabulary detail';
+
+  @override
   String get vocabCollocations => 'Common combinations';
 
   @override
@@ -2102,6 +2142,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vocabReveal => 'Reveal meaning';
+
+  @override
+  String get vocabFlipHint => 'Tap to flip';
+
+  @override
+  String get vocabFlipBackHint => 'Tap to flip back';
+
+  @override
+  String get vocabFlipFrontSemantics =>
+      'Vocabulary card. Tap to reveal the meaning';
+
+  @override
+  String get vocabFlipBackSemantics =>
+      'Word meaning. Tap to return to the front';
 
   @override
   String get vocabNext => 'Next';
@@ -2150,6 +2204,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vocabBackToVocabulary => 'Back to vocabulary';
+
+  @override
+  String get vocabBackToGames => 'Back to games';
 
   @override
   String get vocabCorrect => 'Correct!';

@@ -120,10 +120,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      router.routeInformationProvider.value.uri.path,
+      router.state.uri.path,
       '/practice/pronunciation/ipa/1/examples/10/practice',
     );
     expect(find.byKey(const Key('ipaPracticeRouteTarget')), findsOneWidget);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ipaDetailScreen')), findsOneWidget);
   });
 
   testWidgets('tapping per-phoneme history action routes to phoneme history', (
@@ -138,11 +141,11 @@ void main() {
     await tester.tap(find.byKey(const Key('ipaDetailHistoryAction')));
     await tester.pumpAndSettle();
 
-    expect(
-      router.routeInformationProvider.value.uri.path,
-      '/practice/pronunciation/ipa/1/history',
-    );
+    expect(router.state.uri.path, '/practice/pronunciation/ipa/1/history');
     expect(find.byKey(const Key('ipaHistoryRouteTarget')), findsOneWidget);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ipaDetailScreen')), findsOneWidget);
   });
 
   testWidgets(

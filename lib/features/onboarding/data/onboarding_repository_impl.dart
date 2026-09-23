@@ -174,9 +174,16 @@ PlacementQuestion _mapPlacementQuestion(PlacementQuestionResponseDto dto) {
       dto.testCompleted == true ||
       _isCompletedSession(dto.sessionStatus) ||
       result != null;
+  final sessionId = dto.sessionId;
+  if ((!isCompleted || result == null) &&
+      (sessionId == null || sessionId <= 0)) {
+    throw const OnboardingApiResponseContractException(
+      'Placement question response omitted valid session identity',
+    );
+  }
   final questionId =
       dto.questionId ?? (isCompleted ? dto.submittedQuestionId : null);
-  if (questionId == null) {
+  if (!isCompleted && (questionId == null || questionId <= 0)) {
     throw const OnboardingApiResponseContractException(
       'Placement question response omitted question identity',
     );
@@ -207,7 +214,7 @@ PlacementQuestion _mapPlacementQuestion(PlacementQuestionResponseDto dto) {
       : dto.totalQuestions ?? 0;
   final progressCurrent = isCompleted ? progressTotal : dto.questionIndex ?? 0;
   return PlacementQuestion(
-    sessionId: dto.sessionId,
+    sessionId: sessionId,
     id: questionId,
     type: placementQuestionTypeFromRaw(rawType),
     rawType: rawType,

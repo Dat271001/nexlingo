@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/onboarding/data/data_sources/onboarding_remote_data_source.dart';
 import 'package:nexlingo/features/onboarding/data/dto/onboarding_dtos.dart';
@@ -14,6 +15,46 @@ import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.d
 
 void main() {
   group('OnboardingRepositoryImpl', () {
+    test('start maps completed result without fabricated identities', () async {
+      final json =
+          Map<String, dynamic>.from(
+              _completedSessionEnvelopeJson()['data']! as Map,
+            )
+            ..['sessionId'] = null
+            ..['submittedQuestionId'] = null;
+      final repository = OnboardingRepositoryImpl(
+        remoteDataSource: _FakeOnboardingRemoteDataSource(
+          startQuestion: PlacementQuestionResponseDto.fromJson(json),
+        ),
+      );
+
+      final result = await repository.startPlacementTest();
+
+      expect(result, isA<Success<PlacementQuestion>>());
+      expect(result.dataOrNull!.isCompleted, isTrue);
+      expect(result.dataOrNull!.sessionId, isNull);
+      expect(result.dataOrNull!.id, isNull);
+      expect(result.dataOrNull!.result?.cefrLevel, 'A1');
+    });
+
+    for (final field in ['sessionId', 'questionId']) {
+      for (final value in <int?>[null, 0, -1]) {
+        test('active start rejects $field=$value', () async {
+          final json = _questionDto().toJson()..[field] = value;
+          final repository = OnboardingRepositoryImpl(
+            remoteDataSource: _FakeOnboardingRemoteDataSource(
+              startQuestion: PlacementQuestionResponseDto.fromJson(json),
+            ),
+          );
+
+          final result = await repository.startPlacementTest();
+
+          expect(result, isA<Failure<PlacementQuestion>>());
+          expect(result.failureOrNull?.code, AppErrorCode.parsing);
+        });
+      }
+    }
+
     test('maps backend multiple-choice content into domain answers', () async {
       final repository = OnboardingRepositoryImpl(
         remoteDataSource: _FakeOnboardingRemoteDataSource(

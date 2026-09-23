@@ -1,0 +1,198 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/design_system/theme/app_theme.dart';
+import 'package:nexlingo/l10n/generated/app_localizations.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_dialog.dart';
+
+import '../../app/router/navigation_capture.dart';
+
+void main() {
+  setUpAll(loadNavigationCaptureFonts);
+  for (final (width, scale, dark) in [
+    (320.0, 1.0, false),
+    (360.0, 1.3, false),
+    (390.0, 1.0, false),
+    (430.0, 1.6, true),
+    (320.0, 2.0, false),
+    (800.0, 1.0, false),
+  ]) {
+    testWidgets('dialog aligned actions $width/$scale dark=$dark', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final boundary = GlobalKey();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: navigationCaptureTheme(
+            dark ? AppTheme.dark() : AppTheme.light(),
+          ),
+          locale: const Locale('vi'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => RepaintBoundary(
+            key: boundary,
+            child: MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(scale)),
+              child: child!,
+            ),
+          ),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () {
+                  final l = AppLocalizations.of(context);
+                  showNexLingoDialog(
+                    context: context,
+                    title: l.placementExitTitle,
+                    message: l.placementExitMessage,
+                    primaryLabel: l.placementExitAction,
+                    secondaryLabel: l.placementLogoutCancel,
+                    destructive: true,
+                  );
+                },
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      final dialog = find.byType(NexLingoDialog);
+      final surface = tester.getRect(
+        find.descendant(of: dialog, matching: find.byType(Material)).first,
+      );
+      final primary = find.descendant(
+        of: dialog,
+        matching: find.byType(FilledButton),
+      );
+      final secondary = find.descendant(
+        of: dialog,
+        matching: find.byType(OutlinedButton),
+      );
+      final p = tester.getRect(primary);
+      final s = tester.getRect(secondary);
+      expect(surface.width, lessThanOrEqualTo(460));
+      expect(surface.left, greaterThanOrEqualTo(16));
+      expect(surface.right, lessThanOrEqualTo(width - 16));
+      expect(p.width, closeTo(s.width, .01));
+      expect(p.height, greaterThanOrEqualTo(48));
+      expect(s.height, greaterThanOrEqualTo(48));
+      expect(p.overlaps(s), isFalse);
+      if (width == 800) {
+        expect(p.center.dy, closeTo(s.center.dy, .01));
+        expect(s.left - p.right, closeTo(12, .01));
+      } else {
+        expect(p.left, closeTo(s.left, .01));
+        expect(s.top - p.bottom, closeTo(12, .01));
+      }
+      for (final node
+          in find
+              .descendant(of: dialog, matching: find.byType(RichText))
+              .evaluate()) {
+        expect(
+          (node.renderObject! as RenderParagraph).didExceedMaxLines,
+          isFalse,
+        );
+        final rect = tester.getRect(find.byWidget(node.widget));
+        expect(rect.left, greaterThanOrEqualTo(surface.left));
+        expect(rect.right, lessThanOrEqualTo(surface.right));
+      }
+      final theme = Theme.of(tester.element(dialog));
+      expect(
+        tester
+            .widget<FilledButton>(primary)
+            .style!
+            .backgroundColor!
+            .resolve({}),
+        theme.colorScheme.error,
+      );
+      await tester.ensureVisible(secondary);
+      await tester.pumpAndSettle();
+      expect(secondary.hitTestable(), findsOneWidget);
+      await captureNavigation(tester, boundary, 'dialog-$width-$scale');
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets(
+    'dialog returns typed actions and preserves dismissal keyboard and Back',
+    (tester) async {
+      NexLingoDialogResult? result;
+      var completed = 0;
+      var dismissible = true;
+      var secondary = true;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () async {
+                  result = await showNexLingoDialog(
+                    context: context,
+                    title: 'Confirm',
+                    body: const Text('Dialog body'),
+                    icon: Icons.info_outline,
+                    primaryLabel: 'Proceed',
+                    secondaryLabel: secondary ? 'Cancel' : null,
+                    barrierDismissible: dismissible,
+                  );
+                  completed++;
+                },
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      Future<void> open() async {
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+      }
+
+      await open();
+      await tester.tap(find.text('Proceed'));
+      await tester.pumpAndSettle();
+      expect(result, NexLingoDialogResult.primary);
+      await open();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(result, NexLingoDialogResult.secondary);
+      await open();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(result, isNull);
+      await open();
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(find.byType(NexLingoDialog), findsNothing);
+      expect(result, isNull);
+      dismissible = false;
+      await open();
+      await tester.tapAt(const Offset(5, 5));
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.byType(NexLingoDialog), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(result, isNull);
+      secondary = false;
+      await open();
+      expect(find.byType(OutlinedButton), findsNothing);
+      Focus.of(tester.element(find.text('Proceed'))).requestFocus();
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(result, NexLingoDialogResult.primary);
+      expect(completed, 6);
+    },
+  );
+}

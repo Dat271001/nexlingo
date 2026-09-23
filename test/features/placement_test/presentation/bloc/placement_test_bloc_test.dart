@@ -16,6 +16,90 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/audio_record
 void main() {
   group('PlacementTestBloc', () {
     blocTest<PlacementTestBloc, PlacementTestState>(
+      'completed start without IDs reads canonical result and never submits',
+      build: () => _bloc(
+        _FakePlacementRepository(
+          startQuestion: _question(
+            sessionId: null,
+            id: null,
+            isCompleted: true,
+            result: _placementResult(cefrLevel: 'B1'),
+          ),
+          resultResult: Result.success(_placementResult(cefrLevel: 'B2')),
+        ),
+      ),
+      act: (bloc) async {
+        bloc.add(const PlacementTestStarted());
+        await bloc.stream.firstWhere(
+          (state) => state.status == PlacementTestStatus.result,
+        );
+        bloc.add(const PlacementAnswerSubmitted());
+      },
+      expect: () => [
+        _hasStatus(PlacementTestStatus.loading),
+        _hasStatus(PlacementTestStatus.result),
+      ],
+      verify: (bloc) {
+        expect(bloc.state.result?.cefrLevel, 'B2');
+        expect(bloc.state.question?.sessionId, isNull);
+        expect(bloc.state.question?.id, isNull);
+        expect(_repository.startCalls, 1);
+        expect(_repository.getPlacementResultCalls, 1);
+        expect(_repository.completeCalls, 0);
+        expect(_repository.submitCalls, 0);
+        expect(_repository.pronunciationSubmitCalls, 0);
+      },
+    );
+
+    blocTest<PlacementTestBloc, PlacementTestState>(
+      'completed start without IDs retries only result GET after failure',
+      build: () => _bloc(
+        _FakePlacementRepository(
+          startQuestion: _question(
+            sessionId: null,
+            id: null,
+            isCompleted: true,
+            result: _placementResult(),
+          ),
+          resultResults: [
+            const Result.failure(
+              AppFailure(
+                code: AppErrorCode.networkUnavailable,
+                message: 'fixture',
+              ),
+            ),
+            Result.success(_placementResult(cefrLevel: 'B2')),
+          ],
+        ),
+      ),
+      act: (bloc) async {
+        bloc.add(const PlacementTestStarted());
+        await bloc.stream.firstWhere(
+          (state) => state.failedAction == PlacementTestAction.result,
+        );
+        bloc
+          ..add(const PlacementAnswerSubmitted())
+          ..add(const PlacementTestRetried());
+      },
+      expect: () => [
+        _hasStatus(PlacementTestStatus.loading),
+        isA<PlacementTestState>().having(
+          (state) => state.failedAction,
+          'retry target',
+          PlacementTestAction.result,
+        ),
+        _hasStatus(PlacementTestStatus.result),
+      ],
+      verify: (_) {
+        expect(_repository.startCalls, 1);
+        expect(_repository.getPlacementResultCalls, 2);
+        expect(_repository.completeCalls, 0);
+        expect(_repository.submitCalls, 0);
+        expect(_repository.pronunciationSubmitCalls, 0);
+      },
+    );
+
+    blocTest<PlacementTestBloc, PlacementTestState>(
       'skip calls repository once and emits skip succeeded without result',
       build: () => _bloc(_FakePlacementRepository(startQuestion: _question())),
       act: (bloc) => bloc.add(const PlacementTestSkipped()),
@@ -980,6 +1064,7 @@ final class _FakePlacementRepository implements PlacementTestRepository {
     Result<void>? completePlacementResult,
     List<Result<void>>? completePlacementResults,
     Result<PlacementResult>? resultResult,
+    this.resultResults,
     bool skipCompleter = false,
     bool submitCompleter = false,
   }) : _startQuestion = startQuestion,
@@ -1003,9 +1088,11 @@ final class _FakePlacementRepository implements PlacementTestRepository {
   final Result<void>? _completePlacementResult;
   final List<Result<void>>? _completePlacementResults;
   final Result<PlacementResult>? _resultResult;
+  final List<Result<PlacementResult>>? resultResults;
   final Completer<Result<void>>? _skipCompleter;
   final Completer<Result<PlacementQuestion>>? _submitCompleter;
   int skipCalls = 0;
+  int startCalls = 0;
   int submitCalls = 0;
   int pronunciationSubmitCalls = 0;
   int nextQuestionCalls = 0;
@@ -1036,6 +1123,8 @@ final class _FakePlacementRepository implements PlacementTestRepository {
   @override
   Future<Result<PlacementResult>> getPlacementResult() async {
     getPlacementResultCalls += 1;
+    final results = resultResults;
+    if (results != null && results.isNotEmpty) return results.removeAt(0);
     return _resultResult ?? Result<PlacementResult>.success(_placementResult());
   }
 
@@ -1053,6 +1142,7 @@ final class _FakePlacementRepository implements PlacementTestRepository {
 
   @override
   Future<Result<PlacementQuestion>> startPlacementTest() async {
+    startCalls++;
     return Result<PlacementQuestion>.success(_startQuestion);
   }
 
@@ -1085,7 +1175,8 @@ final class _FakePlacementRepository implements PlacementTestRepository {
 }
 
 PlacementQuestion _question({
-  int id = 1,
+  int? sessionId = 91,
+  int? id = 1,
   int index = 1,
   bool isCompleted = false,
   PlacementResult? result,
@@ -1095,7 +1186,7 @@ PlacementQuestion _question({
   List<PlacementAnswer>? answers,
 }) {
   return PlacementQuestion(
-    sessionId: 91,
+    sessionId: sessionId,
     id: id,
     type: type,
     rawType: rawType,

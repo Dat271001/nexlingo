@@ -143,7 +143,7 @@ final class _ProgressPageState extends State<ProgressPage> {
         key: Key(key),
         icon: icon,
         title: title,
-        onTap: () => context.go(path),
+        onTap: () => context.push(path),
       );
   Widget _section<T>(
     BuildContext context, {

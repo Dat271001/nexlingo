@@ -26,13 +26,13 @@ Flow:
 App launch -> bootstrap resolving -> local App Onboarding Welcome when `hasSeenAppIntro` is missing/false -> explicit Start persists the intro flag -> three intro slides -> Skip or finish -> auth session restoration -> Login when unauthenticated or refresh fails -> backend account setup resolution when authenticated -> supported setup destination, recoverable unsupported state, or authenticated shell.
 
 Placement entry:
-Authenticated incomplete placement -> resolved backend onboarding destination -> placement intro -> explicit Start -> backend placement start -> question flow. The page does not start placement merely by being opened.
+Authenticated incomplete placement -> resolved backend onboarding destination -> first-time placement intro -> explicit Start -> backend placement start -> question flow. For consistent `nextStep = PLACEMENT_TEST`, the September 22 user-approved resume path instead calls start once when mounted and renders the returned question/session/progress. Rebuilds do not call start again; failures require explicit retry.
 
 Verified backend status semantics:
 `placementTestCompleted == false`, `goalSurveyCompleted == false`, and `nextStep == GOAL_SURVEY` resolves to Placement Intro because the backend is indicating Goal Survey as the next step after Placement Test completion, not the current screen before placement.
 
 Placement limitations:
-Placement Start/Skip are not shown for ambiguous `placementTestCompleted == false` plus `nextStep == PLACEMENT_TEST` without trustworthy not-started evidence. Placement Skip success re-resolves backend account setup status and does not render Placement Result. Placement resume remains blocked until a verified resume-safe contract exists.
+Resume has no Skip and does not restore unsent local answers/audio. Backend session reuse remains backend-owned; Mobile follows the start response without inventing a question index. Placement Skip success on first-time entry re-resolves backend account setup status and does not render Placement Result. Unknown/inconsistent statuses remain recoverable unsupported states.
 
 Goal Survey flow:
 Authenticated account setup -> backend resolves Goal Survey destination -> feature-owned Goal Survey renders the product-approved local mobile catalog -> user selects supported predefined options -> local validation -> `GoalSurveyRepository.submitGoalSurvey` with backend-supported fields only -> success requests backend account setup status re-resolution. Goal Survey success does not locally guess Settings, Congratulations, or Home.
@@ -58,7 +58,7 @@ Evidence: `StatefulShellRoute.indexedStack` in `lib/app/router/app_router.dart`,
 Flow:
 Authenticated shell -> Home, Learn, Practice, Progress, or Profile tab -> branch keeps its own navigation stack. Re-selecting the active tab does not reset that stack. Settings is under Profile.
 
-Home shortcuts enter the destination's owning branch; Back returns through that branch's ancestors. Practice groups IPA and AI Speaking. Progress reads existing vocabulary stats/summary and links to vocabulary progress, IPA mastery and game history. Active learning/recording stays full-screen with its existing exit confirmation; catalog/detail/selection pages retain the shell. Legacy Speaking and Settings URLs redirect to the same supported destinations.
+In-app child screens and Home shortcuts use push so AppBar/system Back returns to the actual caller, including cross-area links. Tab selection and explicit Home/Profile root switches remain root transitions. Direct URLs retain canonical ancestors; IPA history is nested under its detail without changing the URL. Practice groups IPA and AI Speaking. Progress reads existing vocabulary stats/summary and links to vocabulary progress, IPA mastery and game history. Only the five tab-root screens show shell navigation; catalog/detail/selection and Settings screens hide it. Active learning/recording keeps its existing exit confirmation. Legacy Speaking and Settings URLs redirect to the same supported destinations.
 
 Applicable alternatives: compact bottom bar, medium/expanded navigation rail.
 
@@ -71,6 +71,12 @@ Learning -> Vocabulary Home -> topics or searchable A1-C2 word catalog -> word d
 Due review -> bounded server queue -> reveal -> AGAIN/HARD/FAIR/GOOD/EASY -> server acknowledgement -> next card -> batch result. Flashcard exploration alone never writes SRS progress. Completing a batch does not claim that all daily review is complete.
 
 Mini-games -> Listen & Choose, Word Scramble, Fill in Context, or Matching -> local answer feedback and locked input -> explicit server submission -> confirmed XP/status -> next question -> in-session result. Questions use only real vocabulary records. Retry reuses the answer, duration and UUID; no automatic POST retries or local XP/SRS rules.
+
+Completed game -> Back to games -> existing game picker with its topic context.
+Picker Back -> actual caller (Home, Learn or topic). Completed flashcard/review
+-> Back -> source detail/catalog/Home; standalone fallback remains Learn.
+Again/replay does not change the stack. Game history opened from the picker
+returns to that same picker, not the Progress root.
 
 Applicable alternatives: section-level load/retry, empty queue/catalog, missing audio, paginated footer retry, stale-search suppression, protected routes, explicit exit confirmation, account-owned state reset, and stopping audio on navigation/background. A 401 submission recovers credentials through the existing refresh coordinator but still requires explicit Retry; it never automatically replays the POST. AI Camera and admin endpoints are excluded.
 

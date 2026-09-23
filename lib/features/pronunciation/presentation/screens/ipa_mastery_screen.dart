@@ -297,7 +297,13 @@ final class _IpaMasteryRow extends StatelessWidget {
         child: InkWell(
           key: Key('ipaMasteryRow-${phoneme.id}'),
           borderRadius: BorderRadius.circular(AppRadius.medium),
-          onTap: () => context.go(AppRoutes.pronunciationIpaDetail(phoneme.id)),
+          onTap: () async {
+            final cubit = context.read<IpaMasteryCubit>();
+            await context.push<void>(
+              AppRoutes.pronunciationIpaDetail(phoneme.id),
+            );
+            if (context.mounted) await cubit.load();
+          },
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.space4),
             child: Row(

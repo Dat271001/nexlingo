@@ -29,6 +29,7 @@ import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.d
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_dialog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../app/router/navigation_capture.dart';
@@ -70,24 +71,26 @@ void main() {
           find.byKey(const Key('logoutConfirmButton')),
         );
         final dialog = tester.getRect(
-          find.byKey(const Key('logoutConfirmationDialog')),
-        );
-        expect(
-          tester
-              .widget<AlertDialog>(
-                find.byKey(const Key('logoutConfirmationDialog')),
+          find
+              .descendant(
+                of: find.byKey(const Key('logoutConfirmationDialog')),
+                matching: find.byType(Material),
               )
-              .titleTextStyle
-              ?.fontSize,
-          22,
+              .first,
         );
+        final title = tester
+            .widget<NexLingoDialog>(
+              find.byKey(const Key('logoutConfirmationDialog')),
+            )
+            .title;
+        expect(tester.widget<Text>(find.text(title)).style?.fontSize, 22);
         expect(cancel.overlaps(confirm), isFalse);
         expect(cancel.width, closeTo(confirm.width, 1));
         expect(cancel.height, closeTo(confirm.height, 1));
-        expect(cancel.center.dy, closeTo(confirm.center.dy, 1));
-        expect(cancel.center.dx, lessThan(dialog.center.dx));
-        expect(confirm.center.dx, greaterThan(dialog.center.dx));
-        expect((cancel.left + confirm.right) / 2, closeTo(dialog.center.dx, 1));
+        expect(cancel.top - confirm.bottom, closeTo(12, 1));
+        expect(cancel.left, closeTo(confirm.left, 1));
+        expect(cancel.center.dx, closeTo(dialog.center.dx, 1));
+        expect(confirm.center.dx, closeTo(dialog.center.dx, 1));
         for (final rect in [cancel, confirm]) {
           expect(rect.height, greaterThanOrEqualTo(48));
           expect(dialog.contains(rect.topLeft), isTrue);
@@ -383,7 +386,172 @@ void main() {
   );
 
   testWidgets(
-    'ambiguous placement unsupported state renders neither Start nor Skip',
+    'resume mounts once and uses backend question identity after view recreation',
+    (tester) async {
+      final pending = Completer<Result<PlacementQuestion>>();
+      final repository = _PlacementRepositorySpy()
+        ..startPending = pending.future;
+      final recorder = _StubAudioRecordingRepository();
+      Future<void> mount({String language = 'en'}) => tester.pumpPlacement(
+        repository,
+        recorder: recorder,
+        language: language,
+        useSetupHost: true,
+        destinationKind: AccountSetupDestinationKind.placementResume,
+      );
+      await mount();
+      await tester.pump();
+      expect(repository.startCalls, 1);
+      expect(find.byKey(const Key('placementSkipButton')), findsNothing);
+      final start = find.byKey(const Key('placementStartSurveyButton'));
+      expect(tester.widget<FilledButton>(start).onPressed, isNull);
+      await mount(language: 'vi');
+      await tester.pump();
+      expect(repository.startCalls, 1);
+      pending.complete(Result.success(_question(id: 77, index: 7)));
+      await tester.pumpAndSettle();
+      final owner = tester.element(
+        find.byKey(const Key('placementQuestionPrompt')),
+      );
+      final bloc = owner.read<PlacementTestBloc>();
+      expect(bloc.state.question?.id, 77);
+      expect(bloc.state.question?.sessionId, 91);
+      expect(
+        find.text(AppLocalizations.of(owner).placementProgress(7, 12)),
+        findsOneWidget,
+      );
+      bloc.add(const PlacementAnswerChanged('went'));
+      await tester.pumpAndSettle();
+      expect(bloc.state.selectedAnswer, 'went');
+      await mount();
+      await tester.pumpAndSettle();
+      expect(repository.startCalls, 1);
+      expect(
+        tester
+            .element(find.byKey(const Key('placementQuestionPrompt')))
+            .read<PlacementTestBloc>(),
+        same(bloc),
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      expect(bloc.isClosed, isTrue);
+      repository.startPending = null;
+      repository.startResult = Result.success(_question(id: 88, index: 8));
+      await mount();
+      await tester.pumpAndSettle();
+      final restored = tester
+          .element(find.byKey(const Key('placementQuestionPrompt')))
+          .read<PlacementTestBloc>();
+      expect(repository.startCalls, 2);
+      expect(restored.state.question?.id, 88);
+      expect(find.text('Question 8 of 12'), findsOneWidget);
+      expect(restored.state.selectedAnswer, isNull);
+      expect(repository.skipCalls, 0);
+      expect(repository.submitCalls, 0);
+      expect(repository.completeCalls, 0);
+      expect(recorder.startCalls, 0);
+    },
+  );
+
+  testWidgets('resume failure waits for explicit retry without rebuild loop', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final repository = _PlacementRepositorySpy(
+      startResult: const Result.failure(
+        AppFailure(code: AppErrorCode.networkUnavailable, message: 'fixture'),
+      ),
+    );
+    final captureKey = GlobalKey();
+    Future<void> mount() => tester.pumpPlacement(
+      repository,
+      captureKey: captureKey,
+      useSetupHost: true,
+      destinationKind: AccountSetupDestinationKind.placementResume,
+      language: 'vi',
+    );
+    await mount();
+    await tester.pumpAndSettle();
+    expect(repository.startCalls, 1);
+    expect(find.byKey(const Key('placementIntroErrorBanner')), findsOneWidget);
+    expect(find.byKey(const Key('placementSkipButton')), findsNothing);
+    await mount();
+    await tester.pumpAndSettle();
+    expect(repository.startCalls, 1);
+    repository.startResult = Result.success(_question(id: 77, index: 7));
+    await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
+    await tester.pumpAndSettle();
+    expect(repository.startCalls, 2);
+    expect(find.byKey(const Key('placementIntroErrorBanner')), findsNothing);
+    expect(find.byKey(const Key('placementQuestionPrompt')), findsOneWidget);
+    await captureNavigation(tester, captureKey, 'placement-resumed-question');
+    expect(repository.skipCalls, 0);
+    expect(repository.submitCalls, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('resume completed response retains existing result handling', (
+    tester,
+  ) async {
+    final repository = _PlacementRepositorySpy(
+      startQuestion: _question(isCompleted: true),
+    );
+    await tester.pumpPlacement(
+      repository,
+      useSetupHost: true,
+      destinationKind: AccountSetupDestinationKind.placementResume,
+    );
+    await tester.pumpAndSettle();
+    expect(repository.startCalls, 1);
+    expect(repository.resultCalls, 1);
+    expect(find.byKey(const Key('placementCefrLevelText')), findsOneWidget);
+    expect(find.byKey(const Key('placementSkipButton')), findsNothing);
+  });
+
+  testWidgets(
+    'completed resume without IDs opens result without Complete POST',
+    (tester) async {
+      final repository = _PlacementRepositorySpy(
+        startQuestion: _question(
+          sessionId: null,
+          id: null,
+          isCompleted: true,
+          result: _placementResult(),
+          type: PlacementQuestionType.unknown,
+        ),
+      );
+      final captureKey = GlobalKey();
+      await tester.pumpPlacement(
+        repository,
+        captureKey: captureKey,
+        language: 'vi',
+        useSetupHost: true,
+        destinationKind: AccountSetupDestinationKind.placementResume,
+      );
+      await tester.pumpAndSettle();
+
+      expect(repository.startCalls, 1);
+      expect(repository.resultCalls, 1);
+      expect(repository.completeCalls, 0);
+      expect(repository.submitCalls, 0);
+      expect(repository.skipCalls, 0);
+      expect(find.byKey(const Key('placementCefrLevelText')), findsOneWidget);
+      expect(find.byKey(const Key('placementQuestionPrompt')), findsNothing);
+      expect(find.byKey(const Key('placementIntroErrorBanner')), findsNothing);
+      expect(tester.takeException(), isNull);
+      await captureNavigation(
+        tester,
+        captureKey,
+        'placement-completed-without-ids',
+      );
+    },
+  );
+
+  testWidgets(
+    'unknown placement unsupported state renders neither Start nor Skip',
     (tester) async {
       await tester.pumpAccountSetupUnsupported();
 
@@ -393,7 +561,7 @@ void main() {
       );
       expect(find.byKey(const Key('placementStartSurveyButton')), findsNothing);
       expect(find.byKey(const Key('placementSkipButton')), findsNothing);
-      expect(find.textContaining('PLACEMENT_TEST'), findsOneWidget);
+      expect(find.textContaining('UNKNOWN_STEP'), findsOneWidget);
     },
   );
 
@@ -720,11 +888,11 @@ extension on WidgetTester {
               goalSurveyCompleted: false,
               settingsCompleted: false,
               onboardingCompleted: false,
-              nextStep: 'PLACEMENT_TEST',
+              nextStep: 'UNKNOWN_STEP',
             ),
             failure: const AppFailure(
               code: AppErrorCode.parsing,
-              message: 'Ambiguous placement state',
+              message: 'Unsupported onboarding next step',
             ),
           ),
           onboardingRepository: FakeOnboardingRepository(),
@@ -802,7 +970,8 @@ final class _PlacementRepositorySpy implements PlacementTestRepository {
   final PlacementQuestion _startQuestion;
   final PlacementQuestion _submitQuestion;
   final Future<Result<PlacementQuestion>>? _submitResult;
-  final Result<PlacementQuestion>? startResult;
+  Result<PlacementQuestion>? startResult;
+  Future<Result<PlacementQuestion>>? startPending;
   final Result<void>? skipResult;
   int startCalls = 0;
   int skipCalls = 0;
@@ -831,7 +1000,9 @@ final class _PlacementRepositorySpy implements PlacementTestRepository {
   @override
   Future<Result<PlacementQuestion>> startPlacementTest() async {
     startCalls += 1;
-    return startResult ?? Result<PlacementQuestion>.success(_startQuestion);
+    return startPending ??
+        startResult ??
+        Result<PlacementQuestion>.success(_startQuestion);
   }
 
   @override
@@ -857,14 +1028,16 @@ final class _PlacementRepositorySpy implements PlacementTestRepository {
 }
 
 PlacementQuestion _question({
-  int id = 1,
+  int? sessionId = 91,
+  int? id = 1,
   int index = 1,
   bool isCompleted = false,
   PlacementQuestionType type = PlacementQuestionType.multipleChoice,
   String? prompt,
+  PlacementResult? result,
 }) {
   return PlacementQuestion(
-    sessionId: 91,
+    sessionId: sessionId,
     id: id,
     type: type,
     rawType: 'MULTIPLE_CHOICE',
@@ -890,12 +1063,12 @@ PlacementQuestion _question({
             PlacementAnswer(id: '0', label: 'A', value: 'went'),
             PlacementAnswer(id: '1', label: 'B', value: 'goed'),
           ],
-    progress: const PlacementProgress(current: 1, total: 12),
+    progress: PlacementProgress(current: index, total: 12),
     previousAnswerCorrect: null,
     previousCorrectAnswer: null,
     previousExplanation: null,
     isCompleted: isCompleted,
-    result: null,
+    result: result,
   );
 }
 

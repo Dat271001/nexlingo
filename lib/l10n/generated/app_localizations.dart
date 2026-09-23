@@ -98,6 +98,66 @@ abstract class AppLocalizations {
     Locale('vi'),
   ];
 
+  /// No description provided for @learnSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn every day, make a little progress each time!'**
+  String get learnSubtitle;
+
+  /// No description provided for @learnModes.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning modes'**
+  String get learnModes;
+
+  /// No description provided for @learnExplore.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore more'**
+  String get learnExplore;
+
+  /// No description provided for @learnProgressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocabulary progress'**
+  String get learnProgressTitle;
+
+  /// No description provided for @learnProgressEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with your first words.'**
+  String get learnProgressEmpty;
+
+  /// No description provided for @learnProgressUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Your progress will appear when available.'**
+  String get learnProgressUnavailable;
+
+  /// No description provided for @learnProgressCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{mastered} of {total} words mastered'**
+  String learnProgressCount(int mastered, int total);
+
+  /// No description provided for @learnReviewSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Revisit the words you\'ve learned'**
+  String get learnReviewSubtitle;
+
+  /// No description provided for @learnTopicsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore vocabulary by topic'**
+  String get learnTopicsSubtitle;
+
+  /// No description provided for @learnFlashcardsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice with your vocabulary cards'**
+  String get learnFlashcardsSubtitle;
+
   /// No description provided for @homeDailyEncouragement.
   ///
   /// In en, this message translates to:
@@ -3797,8 +3857,14 @@ abstract class AppLocalizations {
   /// No description provided for @vocabAllLevels.
   ///
   /// In en, this message translates to:
-  /// **'All levels'**
+  /// **'All'**
   String get vocabAllLevels;
+
+  /// No description provided for @vocabLevelFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by level'**
+  String get vocabLevelFilter;
 
   /// No description provided for @vocabAllStatuses.
   ///
@@ -3908,6 +3974,12 @@ abstract class AppLocalizations {
   /// **'In a sentence'**
   String get vocabExamples;
 
+  /// No description provided for @vocabDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocabulary detail'**
+  String get vocabDetailTitle;
+
   /// No description provided for @vocabCollocations.
   ///
   /// In en, this message translates to:
@@ -3991,6 +4063,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reveal meaning'**
   String get vocabReveal;
+
+  /// No description provided for @vocabFlipHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to flip'**
+  String get vocabFlipHint;
+
+  /// No description provided for @vocabFlipBackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to flip back'**
+  String get vocabFlipBackHint;
+
+  /// No description provided for @vocabFlipFrontSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocabulary card. Tap to reveal the meaning'**
+  String get vocabFlipFrontSemantics;
+
+  /// No description provided for @vocabFlipBackSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Word meaning. Tap to return to the front'**
+  String get vocabFlipBackSemantics;
 
   /// No description provided for @vocabNext.
   ///
@@ -4087,6 +4183,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to vocabulary'**
   String get vocabBackToVocabulary;
+
+  /// No description provided for @vocabBackToGames.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to games'**
+  String get vocabBackToGames;
 
   /// No description provided for @vocabCorrect.
   ///

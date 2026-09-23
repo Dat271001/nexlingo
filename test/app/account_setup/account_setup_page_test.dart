@@ -34,7 +34,7 @@ import '../../helpers/fakes/fake_placement_test_repository.dart';
 
 void main() {
   testWidgets(
-    'ambiguous placement destination shows recoverable evidence and no Start or Skip',
+    'unknown setup destination shows recoverable evidence and no Start or Skip',
     (tester) async {
       final repository = FakeOnboardingRepository();
       await tester.pumpAccountSetup(
@@ -46,11 +46,11 @@ void main() {
             goalSurveyCompleted: false,
             settingsCompleted: false,
             onboardingCompleted: false,
-            nextStep: 'PLACEMENT_TEST',
+            nextStep: 'UNKNOWN_STEP',
           ),
           failure: const AppFailure(
             code: AppErrorCode.parsing,
-            message: 'Ambiguous placement state',
+            message: 'Unsupported onboarding next step',
           ),
         ),
       );
@@ -61,7 +61,7 @@ void main() {
       );
       expect(find.byKey(const Key('placementStartSurveyButton')), findsNothing);
       expect(find.byKey(const Key('placementSkipButton')), findsNothing);
-      expect(find.textContaining('PLACEMENT_TEST'), findsOneWidget);
+      expect(find.textContaining('UNKNOWN_STEP'), findsOneWidget);
     },
   );
 

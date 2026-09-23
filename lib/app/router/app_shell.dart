@@ -8,10 +8,12 @@ import 'package:nexlingo/shared/widgets/focused_learning_surface.dart';
 final class AppShell extends StatefulWidget {
   const AppShell({
     required this.navigationShell,
+    required this.showNavigation,
     required this.onBranchChanging,
     super.key,
   });
   final StatefulNavigationShell navigationShell;
+  final bool showNavigation;
   final Future<Object?> Function() onBranchChanging;
   @override
   State<AppShell> createState() => _AppShellState();
@@ -26,7 +28,9 @@ final class _AppShellState extends State<AppShell> {
   }
 
   void _goBranch(int index) {
-    if (_focus.focused || index == widget.navigationShell.currentIndex) {
+    if (!widget.showNavigation ||
+        _focus.focused ||
+        index == widget.navigationShell.currentIndex) {
       return;
     }
     unawaited(widget.onBranchChanging());
@@ -73,7 +77,7 @@ final class _AppShellState extends State<AppShell> {
               return Scaffold(
                 body: Row(
                   children: [
-                    if (!_focus.focused)
+                    if (widget.showNavigation && !_focus.focused)
                       SafeArea(
                         child: SingleChildScrollView(
                           child: IntrinsicHeight(
@@ -104,7 +108,7 @@ final class _AppShellState extends State<AppShell> {
             }
             return Scaffold(
               body: widget.navigationShell,
-              bottomNavigationBar: _focus.focused
+              bottomNavigationBar: !widget.showNavigation || _focus.focused
                   ? null
                   : AppBottomNavigationBar(
                       items: items,

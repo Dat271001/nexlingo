@@ -12,6 +12,7 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/audio_record
 import 'package:nexlingo/features/pronunciation/domain/repositories/permission_repository.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/widgets/focused_learning_surface.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_dialog.dart';
 import '../../domain/entities/speaking_feedback.dart';
 import '../../domain/entities/speaking_models.dart';
 import '../../domain/repositories/speaking_journal.dart';
@@ -118,24 +119,14 @@ final class _SpeakingPageState extends State<SpeakingPage>
     final active = _session.state.session != null || _session.state.hasRecovery;
     final leave =
         !active ||
-        await showDialog<bool>(
+        await showNexLingoDialog(
               context: context,
-              builder: (context) => AlertDialog(
-                title: Text(context.l10n.speakingLeaveTitle),
-                content: Text(context.l10n.speakingLeaveMessage),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context, false),
-                    child: Text(context.l10n.speakingStay),
-                  ),
-                  TextButton(
-                    onPressed: () => Navigator.pop(context, true),
-                    child: Text(context.l10n.speakingLeave),
-                  ),
-                ],
-              ),
+              title: context.l10n.speakingLeaveTitle,
+              message: context.l10n.speakingLeaveMessage,
+              primaryLabel: context.l10n.speakingLeave,
+              secondaryLabel: context.l10n.speakingStay,
             ) ==
-            true;
+            NexLingoDialogResult.primary;
     if (!leave || !mounted) return;
     await _session.suspend();
     await _recorder.cancel();
@@ -218,48 +209,29 @@ final class _SpeakingPageState extends State<SpeakingPage>
 
   Future<void> _end() async {
     if (!_session.canEnd) return;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showNexLingoDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.l10n.speakingEnd),
-        content: Text(context.l10n.speakingEndConfirm),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(context.l10n.speakingStay),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(context.l10n.speakingEnd),
-          ),
-        ],
-      ),
+      title: context.l10n.speakingEnd,
+      message: context.l10n.speakingEndConfirm,
+      primaryLabel: context.l10n.speakingEnd,
+      secondaryLabel: context.l10n.speakingStay,
     );
-    if (confirmed != true || !mounted) return;
+    if (confirmed != NexLingoDialogResult.primary || !mounted) return;
     await _audio.stop();
     await _session.endSession();
   }
 
   Future<void> _finishSelection({bool confirm = false}) async {
     if (confirm &&
-        await showDialog<bool>(
+        await showNexLingoDialog(
               context: context,
-              builder: (context) => AlertDialog(
-                title: Text(context.l10n.speakingChooseAnother),
-                content: Text(context.l10n.speakingAbandonConfirm),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context, false),
-                    child: Text(context.l10n.speakingStay),
-                  ),
-                  TextButton(
-                    onPressed: () => Navigator.pop(context, true),
-                    child: Text(context.l10n.speakingLeave),
-                  ),
-                ],
-              ),
+              title: context.l10n.speakingChooseAnother,
+              message: context.l10n.speakingAbandonConfirm,
+              primaryLabel: context.l10n.speakingLeave,
+              secondaryLabel: context.l10n.speakingStay,
+              destructive: true,
             ) !=
-            true) {
+            NexLingoDialogResult.primary) {
       return;
     }
     await _audio.stop();

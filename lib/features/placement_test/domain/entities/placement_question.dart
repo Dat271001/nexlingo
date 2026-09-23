@@ -29,8 +29,9 @@ final class PlacementQuestion {
     required this.result,
   });
 
-  final int sessionId;
-  final int id;
+  // A completed result can omit both identities; active questions cannot.
+  final int? sessionId;
+  final int? id;
   final PlacementQuestionType type;
   final String rawType;
   final String? cefrLevel;

@@ -24,6 +24,7 @@ import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_practic
 import 'package:nexlingo/features/pronunciation/presentation/widgets/recording_controls.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
 import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_dialog.dart';
 
 final class IpaPracticeScreen extends StatelessWidget {
   const IpaPracticeScreen({
@@ -124,27 +125,18 @@ final class _IpaPracticeViewState extends State<_IpaPracticeView> {
 
   Future<bool> _confirmDiscard(BuildContext context) async {
     final l10n = context.l10n;
-    final result = await showDialog<bool>(
+    final result = await showNexLingoDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        key: const Key('ipaPracticeDiscardDialog'),
-        title: Text(l10n.ipaPracticeDiscardDialogTitle),
-        content: Text(l10n.ipaPracticeDiscardDialogMessage),
-        actions: <Widget>[
-          TextButton(
-            key: const Key('ipaPracticeKeepPracticingButton'),
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.ipaPracticeDiscardDialogKeep),
-          ),
-          FilledButton(
-            key: const Key('ipaPracticeDiscardConfirmButton'),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.ipaPracticeDiscardDialogDiscard),
-          ),
-        ],
-      ),
+      dialogKey: const Key('ipaPracticeDiscardDialog'),
+      title: l10n.ipaPracticeDiscardDialogTitle,
+      message: l10n.ipaPracticeDiscardDialogMessage,
+      primaryLabel: l10n.ipaPracticeDiscardDialogDiscard,
+      primaryKey: const Key('ipaPracticeDiscardConfirmButton'),
+      secondaryLabel: l10n.ipaPracticeDiscardDialogKeep,
+      secondaryKey: const Key('ipaPracticeKeepPracticingButton'),
+      destructive: true,
     );
-    return result ?? false;
+    return result == NexLingoDialogResult.primary;
   }
 }
 

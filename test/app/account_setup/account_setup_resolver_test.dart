@@ -99,7 +99,7 @@ void main() {
     );
 
     test(
-      'placement incomplete with only PLACEMENT_TEST is recoverable ambiguous unsupported',
+      'incomplete PLACEMENT_TEST resolves to resume without starting inside resolver',
       () async {
         final (:resolver, :repository, cache: _) = await _fixture(
           status: _status(
@@ -114,9 +114,9 @@ void main() {
         final result = await resolver.resolve(DemoAuthenticatedUsers.learner);
         final destination = result.dataOrNull;
 
-        expect(destination?.kind, AccountSetupDestinationKind.unsupported);
+        expect(destination?.kind, AccountSetupDestinationKind.placementResume);
         expect(destination?.status?.nextStep.rawValue, 'PLACEMENT_TEST');
-        expect(destination?.failure?.code, AppErrorCode.parsing);
+        expect(destination?.failure, isNull);
         expect(repository.startPlacementCallCount, 0);
       },
     );

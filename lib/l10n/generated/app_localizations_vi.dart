@@ -9,6 +9,38 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get learnSubtitle => 'Học mỗi ngày, tiến bộ từng chút một!';
+
+  @override
+  String get learnModes => 'Chế độ học tập';
+
+  @override
+  String get learnExplore => 'Khám phá thêm';
+
+  @override
+  String get learnProgressTitle => 'Tiến độ từ vựng';
+
+  @override
+  String get learnProgressEmpty => 'Bắt đầu với những từ đầu tiên.';
+
+  @override
+  String get learnProgressUnavailable => 'Tiến độ sẽ hiển thị khi có dữ liệu.';
+
+  @override
+  String learnProgressCount(int mastered, int total) {
+    return '$mastered/$total từ đã thành thạo';
+  }
+
+  @override
+  String get learnReviewSubtitle => 'Ôn lại những từ bạn đã học';
+
+  @override
+  String get learnTopicsSubtitle => 'Khám phá danh sách chủ đề từ vựng';
+
+  @override
+  String get learnFlashcardsSubtitle => 'Luyện tập với các thẻ từ vựng';
+
+  @override
   String get homeDailyEncouragement => 'Từng bước nhỏ. Tiến bộ lớn.';
 
   @override
@@ -1994,7 +2026,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get vocabClearSearch => 'Xóa tìm kiếm';
 
   @override
-  String get vocabAllLevels => 'Tất cả trình độ';
+  String get vocabAllLevels => 'Tất cả';
+
+  @override
+  String get vocabLevelFilter => 'Lọc theo trình độ';
 
   @override
   String get vocabAllStatuses => 'Tất cả trạng thái';
@@ -2053,6 +2088,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get vocabExamples => 'Trong câu ví dụ';
 
   @override
+  String get vocabDetailTitle => 'Chi tiết từ vựng';
+
+  @override
   String get vocabCollocations => 'Cụm từ thường gặp';
 
   @override
@@ -2093,6 +2131,19 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get vocabReveal => 'Xem nghĩa';
+
+  @override
+  String get vocabFlipHint => 'Chạm để lật thẻ';
+
+  @override
+  String get vocabFlipBackHint => 'Chạm để lật lại';
+
+  @override
+  String get vocabFlipFrontSemantics => 'Thẻ từ vựng. Chạm để xem nghĩa';
+
+  @override
+  String get vocabFlipBackSemantics =>
+      'Nghĩa của từ. Chạm để quay lại mặt trước';
 
   @override
   String get vocabNext => 'Tiếp theo';
@@ -2141,6 +2192,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get vocabBackToVocabulary => 'Về từ vựng';
+
+  @override
+  String get vocabBackToGames => 'Về trò chơi';
 
   @override
   String get vocabCorrect => 'Chính xác!';

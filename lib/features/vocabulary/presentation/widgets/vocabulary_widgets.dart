@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
+import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
@@ -90,17 +91,26 @@ final class VocabularyNotice extends StatelessWidget {
 }
 
 final class VocabularyImage extends StatelessWidget {
-  const VocabularyImage({this.url, this.aspectRatio = 16 / 9, super.key});
+  const VocabularyImage({
+    this.url,
+    this.aspectRatio = 16 / 9,
+    this.radius = AppRadius.small,
+    this.placeholderColor,
+    super.key,
+  });
   final String? url;
   final double aspectRatio;
+  final double radius;
+  final Color? placeholderColor;
   @override
   Widget build(BuildContext context) {
     final fallback = ColoredBox(
-      color: Theme.of(context).colorScheme.surfaceContainerLow,
+      color:
+          placeholderColor ?? Theme.of(context).colorScheme.surfaceContainerLow,
       child: const Center(child: Icon(Icons.image_outlined)),
     );
     return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.small),
+      borderRadius: BorderRadius.circular(radius),
       child: AspectRatio(
         aspectRatio: aspectRatio,
         child: url == null
@@ -125,51 +135,67 @@ final class VocabularyAudioButton extends StatelessWidget {
     required this.actionKey,
     required this.label,
     this.showLabel = false,
+    this.tonal = false,
     this.url,
     super.key,
   });
   final VocabularyAudioCubit audio;
   final String actionKey, label;
   final bool showLabel;
+  final bool tonal;
   final String? url;
   @override
-  Widget build(BuildContext context) =>
-      BlocBuilder<VocabularyAudioCubit, VocabularyAudioState>(
-        bloc: audio,
-        builder: (context, state) {
-          final active = state.activeKey == actionKey;
-          final loading =
-              active && state.status == VocabularyAudioStatus.loading;
-          final icon = loading
-              ? const SizedBox.square(
-                  dimension: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Icon(
-                  active && state.status == VocabularyAudioStatus.playing
-                      ? Icons.stop_circle_outlined
-                      : Icons.volume_up_outlined,
-                );
-          if (showLabel) {
-            return TextButton.icon(
-              key: Key(actionKey),
-              onPressed: url == null ? null : () => audio.play(actionKey, url),
-              icon: icon,
-              label: Text(label),
+  Widget build(
+    BuildContext context,
+  ) => BlocBuilder<VocabularyAudioCubit, VocabularyAudioState>(
+    bloc: audio,
+    builder: (context, state) {
+      final active = state.activeKey == actionKey;
+      final loading = active && state.status == VocabularyAudioStatus.loading;
+      final icon = loading
+          ? const SizedBox.square(
+              dimension: 22,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Icon(
+              active && state.status == VocabularyAudioStatus.playing
+                  ? Icons.stop_circle_outlined
+                  : Icons.volume_up_outlined,
             );
-          }
-          return IconButton(
-            key: Key(actionKey),
-            tooltip: url == null
-                ? context.l10n.vocabAudioUnavailable
-                : active
-                ? context.l10n.vocabStopAudio
-                : label,
-            onPressed: url == null ? null : () => audio.play(actionKey, url),
-            icon: icon,
-          );
-        },
+      if (showLabel) {
+        return TextButton.icon(
+          key: Key(actionKey),
+          onPressed: url == null ? null : () => audio.play(actionKey, url),
+          icon: icon,
+          label: Text(label),
+        );
+      }
+      return IconButton(
+        key: Key(actionKey),
+        style: tonal
+            ? IconButton.styleFrom(
+                minimumSize: const Size.square(48),
+                backgroundColor: Color.alphaBlend(
+                  Theme.of(context).colorScheme.primary.withValues(alpha: .08),
+                  Theme.of(context).colorScheme.surface,
+                ),
+                foregroundColor: Theme.of(context).colorScheme.primary,
+                disabledBackgroundColor: Theme.of(
+                  context,
+                ).colorScheme.surfaceContainerLow,
+                shape: const CircleBorder(),
+              )
+            : null,
+        tooltip: url == null
+            ? context.l10n.vocabAudioUnavailable
+            : active
+            ? context.l10n.vocabStopAudio
+            : label,
+        onPressed: url == null ? null : () => audio.play(actionKey, url),
+        icon: icon,
       );
+    },
+  );
 }
 
 final class VocabularyAudioFailure extends StatelessWidget {
@@ -203,64 +229,242 @@ final class VocabularyWordTile extends StatelessWidget {
   final VoidCallback onTap;
   final VocabularyAudioCubit audio;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpacing.space3),
-    child: Material(
-      color: Theme.of(context).colorScheme.surface,
-      child: InkWell(
-        key: Key('vocabWord-${word.id}'),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.space3),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: AppSpacing.space12,
-                child: VocabularyImage(url: word.imageUrl, aspectRatio: 1),
-              ),
-              const SizedBox(width: AppSpacing.space3),
-              Expanded(
-                child: Column(
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final radius = BorderRadius.circular(AppRadius.x2Large);
+    final title = VocabularyWordTitle(word: word.word);
+    final metadata = _WordMetadata(word: word);
+    final sound = VocabularyAudioButton(
+      audio: audio,
+      actionKey: 'vocabAudio-${word.id}',
+      label: context.l10n.vocabPlayWord(word.word),
+      url: word.audioUsUrl ?? word.audioUkUrl,
+      tonal: true,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.space3),
+      child: Material(
+        color: theme.colorScheme.surface,
+        borderRadius: radius,
+        child: InkWell(
+          key: Key('vocabWord-${word.id}'),
+          borderRadius: radius,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.space3),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final compact =
+                    constraints.maxWidth < 280 ||
+                    MediaQuery.textScalerOf(context).scale(16) > 20.8;
+                final image = ExcludeSemantics(
+                  child: SizedBox.square(
+                    dimension: compact ? 56 : 76,
+                    child: VocabularyImage(
+                      url: word.imageUrl,
+                      aspectRatio: 1,
+                      radius: AppRadius.large,
+                    ),
+                  ),
+                );
+                if (compact) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          image,
+                          const SizedBox(width: AppSpacing.space3),
+                          Expanded(child: title),
+                          const SizedBox(width: AppSpacing.space2),
+                          sound,
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.space2),
+                      metadata,
+                    ],
+                  );
+                }
+                return Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      word.word,
-                      style: Theme.of(context).textTheme.titleMedium,
+                    image,
+                    const SizedBox(width: AppSpacing.space3),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          title,
+                          const SizedBox(height: AppSpacing.space1),
+                          metadata,
+                        ],
+                      ),
                     ),
-                    if (word.ipaTranscription != null)
-                      Text(word.ipaTranscription!),
-                    if (word.definitionVi != null) Text(word.definitionVi!),
-                    Wrap(
-                      spacing: AppSpacing.space2,
-                      children: [
-                        if (word.cefrLevel != null)
-                          Text(
-                            word.cefrLevel!,
-                            style: Theme.of(context).textTheme.labelMedium,
-                          ),
-                        if (word.progress != null)
-                          Text(
-                            vocabularyStatusLabel(
-                              context,
-                              word.progress!.status,
-                            ),
-                            style: Theme.of(context).textTheme.labelMedium,
-                          ),
-                      ],
-                    ),
+                    const SizedBox(width: AppSpacing.space2),
+                    sound,
                   ],
-                ),
-              ),
-              VocabularyAudioButton(
-                audio: audio,
-                actionKey: 'vocabAudio-${word.id}',
-                label: context.l10n.vocabPlayWord(word.word),
-                url: word.audioUsUrl ?? word.audioUkUrl,
-              ),
-            ],
+                );
+              },
+            ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+final class VocabularyWordTitle extends StatelessWidget {
+  const VocabularyWordTitle({required this.word, super.key});
+  final String word;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final style = DefaultTextStyle.of(context).style.merge(
+        Theme.of(
+          context,
+        ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+      );
+      final painter = TextPainter(
+        text: TextSpan(text: word, style: style),
+        textScaler: MediaQuery.textScalerOf(context),
+        textDirection: Directionality.of(context),
+      )..layout();
+      final width = painter.minIntrinsicWidth;
+      painter.dispose();
+      final text = Text(word, style: style);
+      if (width <= constraints.maxWidth) return text;
+      // Preserve the spelling of an unbreakable word, as shared feature titles do.
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: SizedBox(width: width, child: text),
+      );
+    },
+  );
+}
+
+final class _WordMetadata extends StatelessWidget {
+  const _WordMetadata({required this.word});
+  final VocabularyWord word;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final status = word.progress?.status;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (word.ipaTranscription != null)
+          Text(word.ipaTranscription!, style: theme.textTheme.bodyMedium),
+        if (word.definitionVi != null)
+          Text(word.definitionVi!, style: theme.textTheme.bodyMedium),
+        if (word.cefrLevel != null || status != null) ...[
+          const SizedBox(height: AppSpacing.space2),
+          Wrap(
+            spacing: AppSpacing.space2,
+            runSpacing: AppSpacing.space1,
+            children: [
+              if (word.cefrLevel != null)
+                _WordBadge(
+                  label: word.cefrLevel!,
+                  color: theme.colorScheme.primary,
+                ),
+              if (status != null)
+                VocabularyStatusBadge(
+                  key: Key('vocabStatus-${word.id}'),
+                  status: status,
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+final class VocabularyStatusBadge extends StatelessWidget {
+  const VocabularyStatusBadge({required this.status, super.key});
+  final VocabularyStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = switch (status) {
+      VocabularyStatus.learning =>
+        theme.brightness == Brightness.dark
+            ? AppColors.accent
+            : Color.alphaBlend(
+                AppColors.ink900.withValues(alpha: .35),
+                AppColors.accentDark,
+              ),
+      VocabularyStatus.reviewing || VocabularyStatus.mastered =>
+        theme.brightness == Brightness.dark
+            ? AppColors.teal500
+            : AppColors.teal700,
+      _ => theme.colorScheme.onSurfaceVariant,
+    };
+    return _WordBadge(
+      label: vocabularyStatusLabel(context, status),
+      color: color,
+      background: status == VocabularyStatus.learning
+          ? Color.alphaBlend(
+              AppColors.accent.withValues(alpha: .16),
+              theme.colorScheme.surface,
+            )
+          : null,
+      icon: switch (status) {
+        VocabularyStatus.learning => Icons.menu_book_outlined,
+        VocabularyStatus.reviewing => Icons.bar_chart_rounded,
+        VocabularyStatus.mastered => Icons.check_circle_outline_rounded,
+        VocabularyStatus.newWord => Icons.fiber_new_outlined,
+        VocabularyStatus.unknown => Icons.help_outline_rounded,
+      },
+    );
+  }
+}
+
+final class _WordBadge extends StatelessWidget {
+  const _WordBadge({
+    required this.label,
+    required this.color,
+    this.background,
+    this.icon,
+  });
+  final String label;
+  final Color color;
+  final Color? background;
+  final IconData? icon;
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color:
+          background ??
+          Color.alphaBlend(
+            color.withValues(alpha: .09),
+            Theme.of(context).colorScheme.surface,
+          ),
+      borderRadius: BorderRadius.circular(AppRadius.pill),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.space2,
+        vertical: AppSpacing.space1,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            ExcludeSemantics(child: Icon(icon, size: 16, color: color)),
+            const SizedBox(width: AppSpacing.space1),
+          ],
+          Flexible(
+            child: Text(
+              label,
+              style: Theme.of(
+                context,
+              ).textTheme.labelMedium?.copyWith(color: color),
+            ),
+          ),
+        ],
       ),
     ),
   );

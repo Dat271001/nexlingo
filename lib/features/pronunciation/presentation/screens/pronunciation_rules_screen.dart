@@ -253,7 +253,7 @@ final class _PronunciationRuleCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.medium),
       ),
       child: InkWell(
-        onTap: () => context.go(AppRoutes.pronunciationRuleDetail(rule.id)),
+        onTap: () => context.push(AppRoutes.pronunciationRuleDetail(rule.id)),
         borderRadius: BorderRadius.circular(AppRadius.medium),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.space4),

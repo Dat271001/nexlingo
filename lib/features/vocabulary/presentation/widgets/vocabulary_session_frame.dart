@@ -8,6 +8,7 @@ import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_audio_cubit.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_widgets.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_dialog.dart';
 
 final class VocabularySessionFrame extends StatefulWidget {
   const VocabularySessionFrame({
@@ -16,11 +17,13 @@ final class VocabularySessionFrame extends StatefulWidget {
     required this.active,
     required this.pending,
     required this.audio,
+    this.fallbackRoute = AppRoutes.learning,
     this.onPause,
     this.onResume,
     super.key,
   });
   final String title;
+  final String fallbackRoute;
   final Widget child;
   final bool active, pending;
   final VocabularyAudioCubit audio;
@@ -59,30 +62,19 @@ final class _VocabularySessionFrameState extends State<VocabularySessionFrame>
       _dialogOpen = true;
       widget.onPause?.call();
       unawaited(widget.audio.stop());
-      final leave = await showDialog<bool>(
+      final leave = await showNexLingoDialog(
         context: context,
-        builder: (context) => AlertDialog(
-          title: Text(context.l10n.vocabExitTitle),
-          content: Text(
-            widget.pending
-                ? context.l10n.vocabPendingExitMessage
-                : context.l10n.vocabExitMessage,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(context.l10n.vocabStay),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(context.l10n.vocabLeave),
-            ),
-          ],
-        ),
+        title: context.l10n.vocabExitTitle,
+        message: widget.pending
+            ? context.l10n.vocabPendingExitMessage
+            : context.l10n.vocabExitMessage,
+        primaryLabel: context.l10n.vocabLeave,
+        secondaryLabel: context.l10n.vocabStay,
+        destructive: true,
       );
       _dialogOpen = false;
       if (!mounted) return;
-      if (leave != true) {
+      if (leave != NexLingoDialogResult.primary) {
         widget.onResume?.call();
         return;
       }
@@ -93,7 +85,7 @@ final class _VocabularySessionFrameState extends State<VocabularySessionFrame>
       if (context.canPop()) {
         context.pop();
       } else {
-        context.go(AppRoutes.learning);
+        context.go(widget.fallbackRoute);
       }
     });
   }
@@ -143,12 +135,16 @@ final class VocabularySessionResult extends StatelessWidget {
     this.xp,
     this.accuracy,
     this.review = false,
+    this.backLabel,
+    this.fallbackRoute = AppRoutes.learning,
     super.key,
   });
   final int count;
   final int? xp;
   final double? accuracy;
   final bool review;
+  final String? backLabel;
+  final String fallbackRoute;
   final VoidCallback onAgain;
   @override
   Widget build(BuildContext context) => Column(
@@ -198,8 +194,17 @@ final class VocabularySessionResult extends StatelessWidget {
         ),
       ),
       TextButton(
-        onPressed: () => context.go(AppRoutes.learning),
-        child: Text(context.l10n.vocabBackToVocabulary),
+        key: const Key('vocabSessionBack'),
+        onPressed: () {
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go(fallbackRoute);
+          }
+        },
+        child: Text(
+          backLabel ?? MaterialLocalizations.of(context).backButtonTooltip,
+        ),
       ),
     ],
   );

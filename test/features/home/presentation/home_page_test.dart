@@ -808,8 +808,9 @@ Future<GoRouter> _pump(
     observers: [vocabularyRouteObserver],
     routes: [
       StatefulShellRoute.indexedStack(
-        builder: (_, _, shell) => AppShell(
+        builder: (_, state, shell) => AppShell(
           navigationShell: shell,
+          showNavigation: AppRoutes.tabRootPaths.contains(state.topRoute?.path),
           onBranchChanging: () async => null,
         ),
         branches: [
