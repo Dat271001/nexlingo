@@ -18,6 +18,7 @@ import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
+import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
@@ -87,6 +88,7 @@ void main() {
     (360.0, 780.0),
     (390.0, 844.0),
     (430.0, 932.0),
+    (600.0, 960.0),
     (1024.0, 768.0),
   ]) {
     for (final scale in [1.0, 1.3, 1.6]) {
@@ -137,6 +139,8 @@ void main() {
             expect(
               art.overlaps(tester.getRect(find.byKey(ValueKey(key)))),
               isFalse,
+              reason:
+                  '$key overlaps mascot: $art / ${tester.getRect(find.byKey(ValueKey(key)))}',
             );
           }
           expect(find.byType(NexLingoMascot), findsOneWidget);
@@ -221,59 +225,84 @@ void main() {
         .load();
   });
 
-  testWidgets('normal Home uses real optional values and supplied background', (
-    tester,
-  ) async {
-    final repo = _Repository();
-    await _pump(tester, repo: repo);
-    expect(find.text('Hi, Mina Tran'), findsOneWidget);
-    expect(find.text('770'), findsOneWidget);
-    expect(find.text('7'), findsOneWidget);
-    expect(find.text('12'), findsOneWidget);
-    expect(repo.statsCalls, 1);
-    expect(repo.summaryCalls, 1);
-    expect(repo.searches, isEmpty);
-    expect(repo.games, isEmpty);
-    final image = tester.widget<Image>(find.byKey(const Key('homeBackground')));
-    expect(image.fit, BoxFit.cover);
-    expect(image.image, isA<ResizeImage>());
-    final character = tester.widget<NexLingoMascot>(
-      find.byKey(const Key('homeHeroArt')),
-    );
-    expect(character.state, NexLingoMascotState.greeting);
-    expect(find.byType(NexLingoMascot), findsOneWidget);
-    expect(find.byKey(const Key('homeRecommendationArt')), findsOneWidget);
-    final hero = tester.widget<DecoratedBox>(
-      find.byKey(const Key('homeHeroSurface')),
-    );
-    final background = (hero.decoration as BoxDecoration).color!;
-    expect(background.a, 1, reason: 'Hero needs only one opaque surface.');
-    expect(
-      1.05 / (background.computeLuminance() + .05),
-      greaterThanOrEqualTo(4.5),
-      reason: 'Small white hero text must contrast against its solid surface.',
-    );
-    expect(find.textContaining('Premium'), findsNothing);
-    expect(find.byType(Badge), findsNothing);
-    final notification = tester.widget<IconButton>(
-      find.byKey(const Key('homeNotificationsUnavailable')),
-    );
-    expect(notification.onPressed, isNull);
-    expect(notification.tooltip, 'Notifications are not available yet');
-    for (final (label, value) in [
-      ('Day streak', '7'),
-      ('XP', '770'),
-      ('Mastered', '12'),
-    ]) {
-      expect(
-        find.descendant(
-          of: find.byKey(ValueKey('homeMetric-$label')),
-          matching: find.text(value),
-        ),
-        findsOneWidget,
+  testWidgets(
+    'layered Home uses real identity, progress and an illustrated background',
+    (tester) async {
+      final repo = _Repository();
+      await _pump(tester, repo: repo);
+      expect(find.text('NexLingo'), findsOneWidget);
+      expect(find.byKey(const Key('homeGreetingText')), findsOneWidget);
+      expect(find.text('Mina Tran'), findsOneWidget);
+      expect(find.byKey(const Key('homeProfileAction')), findsNothing);
+      expect(find.byKey(const Key('homeUpgradeAction')), findsOneWidget);
+      expect(find.text('770'), findsOneWidget);
+      expect(find.text('7'), findsOneWidget);
+      expect(find.text('12'), findsOneWidget);
+      expect(repo.statsCalls, 1);
+      expect(repo.summaryCalls, 1);
+      expect(repo.searches, isEmpty);
+      expect(repo.games, isEmpty);
+      final surface = tester.widget<Image>(
+        find.byKey(const Key('homeBackgroundImage')),
       );
-    }
-  });
+      expect(surface.fit, BoxFit.cover);
+      expect(find.byKey(const Key('homeContentSheet')), findsOneWidget);
+      expect(
+        tester
+            .widget<LinearProgressIndicator>(
+              find.byKey(const Key('homeMasteryProgress')),
+            )
+            .value,
+        12 / 40,
+      );
+      final character = tester.widget<NexLingoMascot>(
+        find.byKey(const Key('homeHeroArt')),
+      );
+      expect(character.state, NexLingoMascotState.greeting);
+      expect(find.byType(NexLingoMascot), findsOneWidget);
+      expect(find.byKey(const Key('homeRecommendationArt')), findsOneWidget);
+      final hero = tester.widget<DecoratedBox>(
+        find.byKey(const Key('homeHeroSurface')),
+      );
+      final background = (hero.decoration as BoxDecoration).color!;
+      expect(background.a, closeTo(AppMetrics.homeHeroSurfaceOpacity, .01));
+      final foreground = tester
+          .widget<Text>(find.byKey(const Key('homeHeroSubtitle')))
+          .style!
+          .color!;
+      for (final underlying in [Colors.black, Colors.white]) {
+        final luminances = [
+          Color.alphaBlend(background, underlying).computeLuminance(),
+          foreground.computeLuminance(),
+        ]..sort();
+        expect(
+          (luminances.last + .05) / (luminances.first + .05),
+          greaterThanOrEqualTo(4.5),
+          reason: 'Translucent hero text must contrast even at image extremes.',
+        );
+      }
+      expect(find.textContaining('Premium'), findsNothing);
+      expect(find.byType(Badge), findsNothing);
+      final notification = tester.widget<IconButton>(
+        find.byKey(const Key('homeNotificationsUnavailable')),
+      );
+      expect(notification.onPressed, isNull);
+      expect(notification.tooltip, 'Notifications are not available yet');
+      for (final (label, value) in [
+        ('Day streak', '7'),
+        ('XP', '770'),
+        ('Mastered', '12'),
+      ]) {
+        expect(
+          find.descendant(
+            of: find.byKey(ValueKey('homeMetric-$label')),
+            matching: find.text(value),
+          ),
+          findsOneWidget,
+        );
+      }
+    },
+  );
 
   for (final count in [0, 1, 2, 3]) {
     testWidgets(
@@ -336,22 +365,26 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('name falls back to email then generic without remote avatar', (
+  testWidgets('header uses real name and avatar fallback, never email', (
     tester,
   ) async {
-    for (final (name, email, expected) in [
-      ('', 'learner@example.test', 'Hi, learner@example.test'),
-      ('', '', 'Hi there'),
+    for (final (name, email) in [
+      ('Mina Tran', 'learner@example.test'),
+      ('', 'learner@example.test'),
+      ('', ''),
     ]) {
       await _pump(
         tester,
         user: AuthenticatedUser(id: 'u', fullName: name, email: email),
       );
-      expect(find.text(expected), findsOneWidget);
       expect(
-        tester.widget<CircleAvatar>(find.byType(CircleAvatar)).backgroundImage,
-        isNull,
+        tester.widget<Text>(find.byKey(const Key('homeUserName'))).data,
+        name.isEmpty ? 'NexLingo' : name,
       );
+      if (email.isNotEmpty) expect(find.text(email), findsNothing);
+      expect(find.byKey(const Key('homeGreetingText')), findsOneWidget);
+      expect(find.byKey(const Key('homeAvatar')), findsOneWidget);
+      expect(find.byKey(const Key('homeUpgradeAction')), findsOneWidget);
     }
   });
 
@@ -363,8 +396,11 @@ void main() {
       ..pendingSummary = Completer();
     final key = GlobalKey();
     await _pump(tester, repo: repo, settle: false, boundary: key);
-    expect(find.text('Loading your progress...'), findsOneWidget);
-    expect(find.text('Checking your review queue...'), findsOneWidget);
+    expect(find.bySemanticsLabel('Loading your progress...'), findsNWidgets(2));
+    expect(
+      find.bySemanticsLabel('Checking your review queue...'),
+      findsOneWidget,
+    );
     expect(
       tester
           .widget<FilledButton>(find.byKey(const Key('homeContinueAction')))
@@ -412,7 +448,7 @@ void main() {
     ('homeQuick-pronunciation', AppRoutes.pronunciationList),
     ('homeQuick-speaking', AppRoutes.speaking),
     ('homeQuick-games', AppRoutes.vocabularyGames),
-    ('homeProfileAction', AppRoutes.profile),
+    ('homeUpgradeAction', AppRoutes.premium),
     ('appShellNavItem-3', AppRoutes.progress),
     ('appShellNavItem-1', AppRoutes.learning),
     ('homeContinueAction', AppRoutes.vocabularyReview),
@@ -460,7 +496,9 @@ void main() {
     expect(repo.reviews, isEmpty);
   });
 
-  testWidgets('repeat refresh shares in-flight section reads', (tester) async {
+  testWidgets('refresh retains current content and shares in-flight reads', (
+    tester,
+  ) async {
     final repo = _Repository();
     await _pump(tester, repo: repo);
     repo.pendingStats = Completer();
@@ -472,6 +510,18 @@ void main() {
     final second = refresh.onRefresh();
     expect(repo.statsCalls, 2);
     expect(repo.summaryCalls, 2);
+    await tester.pump();
+    expect(find.text('770'), findsOneWidget);
+    expect(find.text('12'), findsOneWidget);
+    expect(find.byKey(const Key('homeStatsLoading')), findsNothing);
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(
+            find.byKey(const Key('homeMasteryProgress')),
+          )
+          .value,
+      12 / 40,
+    );
     repo.pendingStats!.complete(Result.success(repo.stats));
     repo.pendingSummary!.complete(Result.success(repo.summary));
     await first;
@@ -543,12 +593,108 @@ void main() {
     repo.stats = const VocabularyStats(totalXp: 123);
     session.add(const SessionAuthenticatedDetected(nextUser));
     await tester.pumpAndSettle();
-    expect(find.text('Hi, Next Learner'), findsOneWidget);
+    expect(find.byKey(const Key('homeBrand')), findsOneWidget);
     expect(find.text('123'), findsOneWidget);
     oldStats.complete(const Result.success(VocabularyStats(totalXp: 999)));
     await tester.pumpAndSettle();
     expect(find.text('999'), findsNothing);
     expect(find.text('123'), findsOneWidget);
+  });
+
+  testWidgets('compact CTA trails and four shortcuts precede the lower sheet', (
+    tester,
+  ) async {
+    await _pump(tester, locale: const Locale('vi'));
+    final hero = tester.getRect(find.byKey(const Key('homeHeroSurface')));
+    final header = tester.getRect(find.byKey(const Key('homeHeader')));
+    expect(hero.right, closeTo(header.right, .01));
+    expect(hero.left, greaterThan(header.left));
+    expect(hero.width, lessThanOrEqualTo(AppMetrics.homeLearningCardMaxWidth));
+    expect(
+      hero.height,
+      greaterThanOrEqualTo(
+        hero.width / AppMetrics.homeLearningCardAspectRatio - .01,
+      ),
+    );
+    expect(find.byKey(const Key('homeSearchAction')), findsNothing);
+    final cta = tester.getRect(find.byKey(const Key('homeContinueAction')));
+    expect(cta.width, lessThan(hero.width));
+    expect(cta.center.dx, greaterThan(hero.center.dx));
+    expect(cta.height, greaterThanOrEqualTo(AppMetrics.touchTarget));
+    final theme = Theme.of(tester.element(find.byType(HomePage)));
+    expect(
+      tester
+          .widget<Text>(find.byKey(const Key('homeHeroTitle')))
+          .style!
+          .fontSize,
+      theme.textTheme.titleLarge!.fontSize,
+    );
+    final shortcuts = find.byKey(const Key('homeShortcutsSurface'));
+    final surface = tester.widget<Material>(shortcuts);
+    expect(
+      surface.color!.a,
+      closeTo(AppMetrics.homeShortcutSurfaceOpacity, .01),
+    );
+    final notification = tester.widget<IconButton>(
+      find.byKey(const Key('homeNotificationsUnavailable')),
+    );
+    expect(
+      notification.style!.backgroundColor!.resolve({WidgetState.disabled})!.a,
+      closeTo(AppMetrics.homeHeaderSurfaceOpacity, .01),
+    );
+    expect(
+      notification.style!.foregroundColor!.resolve({WidgetState.disabled}),
+      theme.colorScheme.onSurface,
+    );
+    Rect? previous;
+    for (final id in ['vocabulary', 'pronunciation', 'speaking', 'games']) {
+      final item = find.byKey(ValueKey('homeQuick-$id'));
+      expect(item, findsOneWidget);
+      final rect = tester.getRect(item);
+      expect(rect.width, greaterThanOrEqualTo(AppMetrics.touchTarget));
+      if (previous != null) {
+        expect(rect.top, previous.top);
+        expect(rect.left, greaterThan(previous.right));
+      }
+      previous = rect;
+      final circle = tester.widget<CircleAvatar>(
+        find.descendant(of: item, matching: find.byType(CircleAvatar)),
+      );
+      expect(circle.backgroundColor, theme.colorScheme.surface);
+      expect(circle.foregroundColor, theme.colorScheme.onSurface);
+      expect(circle.backgroundColor!.a, 1);
+      expect((circle.child! as Icon).size, AppMetrics.iconSmall);
+    }
+    final sheet = tester.getRect(find.byKey(const Key('homeContentSheet')));
+    expect(sheet.top, greaterThan(tester.getRect(shortcuts).bottom));
+    expect(
+      sheet.top,
+      greaterThanOrEqualTo(
+        tester.getSize(find.byKey(const Key('homeScroll'))).height *
+            AppMetrics.homeHeroViewportFraction,
+      ),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('hero background reaches notch but header respects safe area', (
+    tester,
+  ) async {
+    const insets = FakeViewPadding(top: 44, bottom: 34);
+    tester.view.padding = insets;
+    tester.view.viewPadding = insets;
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewPadding);
+    await _pump(tester);
+    expect(tester.getRect(find.byKey(const Key('homeBackgroundImage'))).top, 0);
+    expect(
+      tester.getRect(find.byKey(const Key('homeHeader'))).top,
+      greaterThanOrEqualTo(44),
+    );
+    final notification = find.byKey(const Key('homeNotificationsUnavailable'));
+    expect(notification.hitTestable(), findsOneWidget);
+    expect(tester.getSize(notification).shortestSide, greaterThanOrEqualTo(44));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('quick action semantics identify a named button', (tester) async {
@@ -560,7 +706,7 @@ void main() {
       expect(
         tester.getSemantics(find.byKey(const Key('homeQuick-speaking'))),
         matchesSemantics(
-          label: 'AI Speaking\nA conversation to try',
+          label: 'Speaking',
           isButton: true,
           isFocusable: true,
           hasTapAction: true,
@@ -577,6 +723,7 @@ void main() {
     (360.0, 780.0),
     (390.0, 844.0),
     (430.0, 932.0),
+    (600.0, 960.0),
     (1024.0, 768.0),
   ]) {
     for (final scale in [1.0, 1.3, 1.6]) {
@@ -593,6 +740,37 @@ void main() {
               boundary: key,
             );
             final suffix = '${width.toInt()}-$scale-$language';
+            final header = tester.getRect(find.byKey(const Key('homeHeader')));
+            final notification = tester.getRect(
+              find.byKey(const Key('homeNotificationsUnavailable')),
+            );
+            expect(find.byKey(const Key('homeSearchAction')), findsNothing);
+            expect(notification.right, lessThanOrEqualTo(header.right));
+            expect(notification.size.shortestSide, greaterThanOrEqualTo(48));
+            expect(
+              header.top,
+              greaterThanOrEqualTo(
+                tester.getTopLeft(find.byKey(const Key('homeScroll'))).dy,
+              ),
+            );
+            final sheet = tester.getRect(
+              find.byKey(const Key('homeContentSheet')),
+            );
+            final background = tester.getRect(
+              find.byKey(const Key('homeBackground')),
+            );
+            expect(
+              background,
+              tester.getRect(find.byKey(const Key('homeScroll'))),
+            );
+            expect(
+              sheet.top,
+              greaterThan(
+                tester
+                    .getRect(find.byKey(const Key('homeShortcutsSurface')))
+                    .bottom,
+              ),
+            );
             final art = tester.getRect(find.byKey(const Key('homeHeroArt')));
             for (final copy in ['homeHeroTitle', 'homeHeroSubtitle']) {
               expect(
@@ -610,7 +788,7 @@ void main() {
             await _capture(tester, key, '$suffix-top');
             expect(
               tester
-                  .getSize(find.byKey(const Key('homeProfileAction')))
+                  .getSize(find.byKey(const Key('homeUpgradeAction')))
                   .shortestSide,
               greaterThanOrEqualTo(48),
             );
@@ -663,10 +841,22 @@ void main() {
             );
             scroll.position.jumpTo(scroll.position.maxScrollExtent);
             await tester.pumpAndSettle();
-            expect(scroll.position.extentAfter, lessThan(1));
             expect(
-              find.byKey(const Key('homeRecommendationAction')).hitTestable(),
-              findsOneWidget,
+              tester.getRect(find.byKey(const Key('homeHeader'))).top,
+              lessThan(header.top),
+            );
+            expect(
+              find
+                  .byKey(const Key('homeNotificationsUnavailable'))
+                  .hitTestable(),
+              findsNothing,
+            );
+            expect(scroll.position.extentAfter, lessThan(1));
+            expect(metrics.last.hitTestable(), findsOneWidget);
+            expect(
+              tester.getRect(find.byKey(const Key('homeBackground'))),
+              background,
+              reason: 'Only foreground content should move while scrolling.',
             );
             await _capture(tester, key, '$suffix-bottom');
             for (final module in [
@@ -843,6 +1033,7 @@ Future<GoRouter> _pump(
         AppRoutes.vocabularyReview,
         AppRoutes.vocabularyProgress,
         AppRoutes.vocabularyGameHistory,
+        AppRoutes.premium,
       })
         GoRoute(
           path: path,

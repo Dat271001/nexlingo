@@ -80,6 +80,48 @@ void main() {
     expect(player.played, hasLength(1));
   });
   test(
+    'late platform start is cancelled once after close, without blocking close',
+    () async {
+      final recorder = _Recorder();
+      final permission = _Permission();
+      when(
+        () => recorder.recordingDuration,
+      ).thenAnswer((_) => const Stream.empty());
+      when(() => recorder.amplitude).thenAnswer((_) => const Stream.empty());
+      when(() => permission.requestMicrophonePermission()).thenAnswer(
+        (_) async => const Result.success(MicrophonePermissionStatus.granted),
+      );
+      final started = Completer<void>();
+      final pending = Completer<Result<void>>();
+      when(() => recorder.startRecording()).thenAnswer((_) {
+        started.complete();
+        return pending.future;
+      });
+      final cancelled = Completer<void>();
+      when(() => recorder.cancelRecording()).thenAnswer((_) async {
+        cancelled.complete();
+        return const Result.success(null);
+      });
+      final cubit = SpeakingRecorderCubit(
+        recorder: recorder,
+        permissions: permission,
+        audio: audio,
+      );
+      final start = cubit.start();
+      await started.future;
+      await cubit.close();
+      await cubit.close();
+      expect(cubit.isClosed, true);
+      expect(pending.isCompleted, false);
+      final previous = cubit.state;
+      pending.complete(const Result.success(null));
+      await start;
+      await cancelled.future;
+      expect(cubit.state, same(previous));
+      verify(() => recorder.cancelRecording()).called(1);
+    },
+  );
+  test(
     'cancel while permission pending prevents delayed recorder start',
     () async {
       final recorder = _Recorder();

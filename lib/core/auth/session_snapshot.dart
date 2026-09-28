@@ -1,0 +1,52 @@
+/// Small secure identity/routing snapshot; raw nextStep has no policy here.
+final class SessionSnapshot {
+  const SessionSnapshot({
+    required this.userId,
+    required this.fullName,
+    required this.email,
+    required this.updatedAt,
+    this.role,
+    this.provider,
+    this.avatarUrl,
+    this.onboardingCompleted,
+    this.nextStep,
+  });
+
+  final String userId, fullName, email;
+  final String? role, provider, avatarUrl, nextStep;
+  final bool? onboardingCompleted;
+  final DateTime updatedAt;
+
+  Map<String, Object?> toJson() => {
+    'userId': userId,
+    'fullName': fullName,
+    'email': email,
+    'role': role,
+    'provider': provider,
+    'avatarUrl': avatarUrl,
+    'onboardingCompleted': onboardingCompleted,
+    'nextStep': nextStep,
+    'updatedAt': updatedAt.toUtc().toIso8601String(),
+  };
+
+  static SessionSnapshot? fromJson(Object? value) {
+    if (value is! Map<String, dynamic>) return null;
+    try {
+      final id = value['userId'] as String;
+      if (id.trim().isEmpty) return null;
+      return SessionSnapshot(
+        userId: id,
+        fullName: value['fullName'] as String,
+        email: value['email'] as String,
+        role: value['role'] as String?,
+        provider: value['provider'] as String?,
+        avatarUrl: value['avatarUrl'] as String?,
+        onboardingCompleted: value['onboardingCompleted'] as bool?,
+        nextStep: value['nextStep'] as String?,
+        updatedAt: DateTime.parse(value['updatedAt'] as String),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+}

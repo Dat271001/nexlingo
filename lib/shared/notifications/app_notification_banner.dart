@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_color_scheme.dart';
-import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/notifications/app_notification_data.dart';
@@ -64,8 +63,7 @@ final class _AppNotificationCard extends StatelessWidget {
         child: Material(
           key: const Key('appNotificationSurface'),
           color: variant.background,
-          elevation: 6,
-          shadowColor: AppColors.neutral900.withValues(alpha: 0.08),
+          elevation: 0,
           borderRadius: BorderRadius.circular(AppRadius.large),
           clipBehavior: Clip.antiAlias,
           child: DecoratedBox(
@@ -215,24 +213,16 @@ final class _AppNotificationVariant {
       AppNotificationType.error => _AppNotificationVariant(
         icon: Icons.error_outline_rounded,
         semanticLabel: context.l10n.notificationErrorLabel,
-        background: theme.brightness == Brightness.dark
-            ? colorScheme.errorContainer
-            : AppColors.errorBackground,
+        background: colorScheme.errorContainer,
         border: colorScheme.error.withValues(alpha: 0.25),
         accent: colorScheme.error,
-        foreground: theme.brightness == Brightness.dark
-            ? colorScheme.onErrorContainer
-            : colorScheme.error,
-        muted: theme.brightness == Brightness.dark
-            ? colorScheme.onErrorContainer.withValues(alpha: 0.72)
-            : colorScheme.error.withValues(alpha: 0.72),
+        foreground: colorScheme.onErrorContainer,
+        muted: colorScheme.onErrorContainer,
       ),
       AppNotificationType.success => _AppNotificationVariant(
         icon: Icons.check_circle_outline_rounded,
         semanticLabel: context.l10n.notificationSuccessLabel,
-        background: theme.brightness == Brightness.dark
-            ? appColors.success.withValues(alpha: 0.16)
-            : AppColors.successBackground,
+        background: appColors.successSurface,
         border: appColors.success.withValues(alpha: 0.28),
         accent: appColors.success,
         foreground: appColors.body,
@@ -241,11 +231,18 @@ final class _AppNotificationVariant {
       AppNotificationType.warning => _AppNotificationVariant(
         icon: Icons.warning_amber_rounded,
         semanticLabel: context.l10n.notificationWarningLabel,
-        background: theme.brightness == Brightness.dark
-            ? appColors.warning.withValues(alpha: 0.18)
-            : AppColors.warningBackground,
+        background: appColors.warningSurface,
         border: appColors.warning.withValues(alpha: 0.3),
         accent: appColors.warning,
+        foreground: appColors.body,
+        muted: appColors.muted,
+      ),
+      AppNotificationType.information => _AppNotificationVariant(
+        icon: Icons.info_outline,
+        semanticLabel: context.l10n.notificationInfoLabel,
+        background: appColors.infoSurface,
+        border: appColors.info.withValues(alpha: .2),
+        accent: appColors.info,
         foreground: appColors.body,
         muted: appColors.muted,
       ),

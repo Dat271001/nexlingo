@@ -20,6 +20,38 @@ class _AuthenticationApi implements AuthenticationApi {
   final ParseErrorLogger? errorLogger;
 
   @override
+  Future<ApiResponseAuthResponseDto> exchangeOAuthCode(
+    Map<String, String> request,
+    Map<String, dynamic> extras,
+  ) async {
+    final _extra = <String, dynamic>{};
+    _extra.addAll(extras);
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    final _data = <String, dynamic>{};
+    _data.addAll(request);
+    final _options = _setStreamType<ApiResponseAuthResponseDto>(
+      Options(method: 'POST', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/api/v1/auth/oauth2/exchange',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, dynamic>>(_options);
+    late ApiResponseAuthResponseDto _value;
+    try {
+      _value = ApiResponseAuthResponseDto.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
   Future<ApiResponseAuthResponseDto> login(
     LoginRequestDto request,
     Map<String, dynamic> extras,

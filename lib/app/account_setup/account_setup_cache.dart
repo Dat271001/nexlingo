@@ -12,23 +12,28 @@ final class AccountSetupSnapshot {
     required this.settingsCompleted,
     required this.completionAcknowledged,
     required this.cachedAt,
+    this.nextStep,
+    this.activePlacementSessionId,
   });
 
-  final bool backendOnboardingCompleted;
-  final bool placementCompleted;
-  final bool goalCompleted;
-  final bool settingsCompleted;
+  final bool? backendOnboardingCompleted;
+  final bool? placementCompleted;
+  final bool? goalCompleted;
+  final bool? settingsCompleted;
   final bool completionAcknowledged;
   final DateTime cachedAt;
+  final String? nextStep;
+  final int? activePlacementSessionId;
 
-  bool get isHomeFastPathEligible =>
-      backendOnboardingCompleted && completionAcknowledged;
+  bool get isHomeFastPathEligible => backendOnboardingCompleted == true;
 
   Map<String, Object> toJson() => <String, Object>{
-    'backendOnboardingCompleted': backendOnboardingCompleted,
-    'placementCompleted': placementCompleted,
-    'goalCompleted': goalCompleted,
-    'settingsCompleted': settingsCompleted,
+    'nextStep': ?nextStep,
+    'activePlacementSessionId': ?activePlacementSessionId,
+    'backendOnboardingCompleted': ?backendOnboardingCompleted,
+    'placementCompleted': ?placementCompleted,
+    'goalCompleted': ?goalCompleted,
+    'settingsCompleted': ?settingsCompleted,
     'completionAcknowledged': completionAcknowledged,
     'cachedAt': cachedAt.toIso8601String(),
   };
@@ -40,12 +45,14 @@ final class AccountSetupSnapshot {
         : null;
     if (cachedAt == null) return null;
     return AccountSetupSnapshot(
-      backendOnboardingCompleted: json['backendOnboardingCompleted'] == true,
-      placementCompleted: json['placementCompleted'] == true,
-      goalCompleted: json['goalCompleted'] == true,
-      settingsCompleted: json['settingsCompleted'] == true,
+      backendOnboardingCompleted: json['backendOnboardingCompleted'] as bool?,
+      placementCompleted: json['placementCompleted'] as bool?,
+      goalCompleted: json['goalCompleted'] as bool?,
+      settingsCompleted: json['settingsCompleted'] as bool?,
       completionAcknowledged: json['completionAcknowledged'] == true,
       cachedAt: cachedAt,
+      nextStep: json['nextStep'] as String?,
+      activePlacementSessionId: json['activePlacementSessionId'] as int?,
     );
   }
 }
@@ -75,9 +82,13 @@ final class SharedPreferencesAccountSetupCache implements AccountSetupCache {
   Future<AccountSetupSnapshot?> read(String accountKey) async {
     final raw = _preferences.getString(_storageKey(accountKey));
     if (raw == null || raw.isEmpty) return null;
-    final decoded = jsonDecode(raw);
-    if (decoded is! Map<String, Object?>) return null;
-    return AccountSetupSnapshot.fromJson(decoded);
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, Object?>) return null;
+      return AccountSetupSnapshot.fromJson(decoded);
+    } catch (_) {
+      return null;
+    }
   }
 
   @override
@@ -91,7 +102,7 @@ final class SharedPreferencesAccountSetupCache implements AccountSetupCache {
   @override
   Future<void> markCompletionAcknowledged(String accountKey) async {
     final current = await read(accountKey);
-    if (current == null || !current.backendOnboardingCompleted) return;
+    if (current == null || current.backendOnboardingCompleted != true) return;
     return write(
       accountKey,
       AccountSetupSnapshot(
@@ -101,6 +112,8 @@ final class SharedPreferencesAccountSetupCache implements AccountSetupCache {
         settingsCompleted: current.settingsCompleted,
         completionAcknowledged: true,
         cachedAt: DateTime.now().toUtc(),
+        nextStep: current.nextStep,
+        activePlacementSessionId: current.activePlacementSessionId,
       ),
     );
   }

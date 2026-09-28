@@ -2,12 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:nexlingo/app/account_setup/account_setup_destination.dart';
+import 'package:nexlingo/app/account_setup/account_setup_recovery_view.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_color_scheme.dart';
-import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
@@ -70,6 +71,7 @@ final class _OnboardingPageState extends State<OnboardingPage> {
   bool _formSubmitting = false;
   bool _listeningAudioLoading = false;
   int _dailyGoalXp = 20;
+  bool _showRecoveryHub = false;
 
   @override
   void initState() {
@@ -111,6 +113,29 @@ final class _OnboardingPageState extends State<OnboardingPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (_step == _OnboardingStep.unsupported) {
+      final destination = AccountSetupDestination(
+        kind: AccountSetupDestinationKind.unsupported,
+        status: widget.destination.status,
+        failure: widget.destination.failure,
+      );
+      void retry() => context.read<SessionBloc>().add(
+        const SessionOnboardingStatusRetryRequested(),
+      );
+      Future<void> logout() => showLogoutConfirmation(context);
+      return _showRecoveryHub
+          ? AccountSetupRecoveryHub(
+              destination: destination,
+              onRetry: retry,
+              onLogout: logout,
+            )
+          : AccountSetupRecoveryView(
+              destination: destination,
+              onRetry: retry,
+              onBack: () => setState(() => _showRecoveryHub = true),
+              onLogout: logout,
+            );
+    }
     return StatusBarRegion(
       backgroundColor: _colors(context).background,
       child: PopScope<void>(
@@ -141,26 +166,6 @@ final class _OnboardingPageState extends State<OnboardingPage> {
 
   Widget _buildBody(BuildContext context) {
     final l10n = context.l10n;
-    if (_step == _OnboardingStep.unsupported) {
-      return AppErrorState(
-        title: l10n.onboardingUnsupportedTitle,
-        message:
-            widget.destination.failure?.message ??
-            l10n.onboardingUnsupportedMessage,
-        details: l10n.onboardingUnsupportedStatusEvidence(
-          widget.destination.status.nextStep.rawValue ?? 'null',
-          widget.destination.status.placementTestCompleted.toString(),
-          widget.destination.status.goalSurveyCompleted.toString(),
-          widget.destination.status.settingsCompleted.toString(),
-          widget.destination.status.onboardingCompleted.toString(),
-        ),
-        retryLabel: l10n.onboardingRetry,
-        retryButtonKey: const Key('onboardingStatusRetryButton'),
-        onRetry: () => context.read<SessionBloc>().add(
-          const SessionOnboardingStatusRetryRequested(),
-        ),
-      );
-    }
 
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
@@ -393,7 +398,8 @@ final class _PlacementIntroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return _SurfaceCard(
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.space4),
       key: const Key('placementIntroCard'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -534,7 +540,8 @@ final class _PlacementQuestionCardContent extends StatelessWidget {
         question.type == PlacementQuestionType.pronunciation;
     final isCompletionRetry =
         state.failedAction == PlacementTestAction.complete;
-    return _SurfaceCard(
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.space4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -565,7 +572,7 @@ final class _PlacementQuestionCardContent extends StatelessWidget {
             question.content.prompt,
             key: const Key('placementQuestionPrompt'),
             style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: AppSpacing.space4),
@@ -686,7 +693,7 @@ final class _PlacementPronunciationControls extends StatelessWidget {
                 word,
                 key: const Key('placementPronunciationWord'),
                 style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ],
@@ -757,7 +764,7 @@ final class _RecordingActiveControls extends StatelessWidget {
           textAlign: TextAlign.center,
           style: Theme.of(
             context,
-          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: AppSpacing.space3),
         Row(
@@ -828,7 +835,8 @@ final class _PlacementResultCard extends StatelessWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final result = this.result;
-    return _SurfaceCard(
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.space4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -844,7 +852,7 @@ final class _PlacementResultCard extends StatelessWidget {
             textAlign: TextAlign.center,
             style: theme.textTheme.displaySmall?.copyWith(
               color: Theme.of(context).colorScheme.primary,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
             ),
           ),
           if (result?.totalQuestions != null &&
@@ -907,7 +915,8 @@ final class _GoalSurveySection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return _SurfaceCard(
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.space4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -1002,7 +1011,8 @@ final class _SettingsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return _SurfaceCard(
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.space4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -1049,35 +1059,6 @@ final class _SettingsSection extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-final class _SurfaceCard extends StatelessWidget {
-  const _SurfaceCard({required this.child, super.key});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = _colors(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surfaceRaised,
-        borderRadius: BorderRadius.circular(AppRadius.xLarge),
-        border: Border.all(color: colors.outline),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: AppColors.ink900.withValues(alpha: 0.06),
-            blurRadius: 22,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.space5),
-        child: child,
       ),
     );
   }
@@ -1174,7 +1155,7 @@ final class _AnswerOption extends StatelessWidget {
                   answer.label,
                   style: theme.textTheme.titleMedium?.copyWith(
                     color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(width: AppSpacing.space3),
@@ -1359,7 +1340,7 @@ final class _ResultList extends StatelessWidget {
           title,
           style: Theme.of(
             context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: AppSpacing.space2),
         for (final item in values)

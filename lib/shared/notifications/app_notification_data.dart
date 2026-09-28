@@ -1,4 +1,4 @@
-enum AppNotificationType { error, success, warning }
+enum AppNotificationType { error, success, warning, information }
 
 typedef AppNotificationActionCallback = void Function();
 

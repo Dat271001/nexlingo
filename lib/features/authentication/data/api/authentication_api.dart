@@ -9,6 +9,12 @@ part 'authentication_api.g.dart';
 abstract class AuthenticationApi {
   factory AuthenticationApi(Dio dio, {String baseUrl}) = _AuthenticationApi;
 
+  @POST('/api/v1/auth/oauth2/exchange')
+  Future<ApiResponseAuthResponseDto> exchangeOAuthCode(
+    @Body() Map<String, String> request,
+    @Extras() Map<String, dynamic> extras,
+  );
+
   @POST('/api/v1/auth/login')
   Future<ApiResponseAuthResponseDto> login(
     @Body() LoginRequestDto request,

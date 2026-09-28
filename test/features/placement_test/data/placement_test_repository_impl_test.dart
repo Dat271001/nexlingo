@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
@@ -8,6 +10,8 @@ import 'package:nexlingo/features/onboarding/data/onboarding_api_envelopes.dart'
 import 'package:nexlingo/features/placement_test/data/placement_test_repository_impl.dart';
 import 'package:nexlingo/features/placement_test/domain/entities/placement_question.dart';
 import 'package:nexlingo/features/placement_test/domain/entities/placement_result.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
 
 void main() {
   group('PlacementTestRepositoryImpl', () {
@@ -150,6 +154,62 @@ void main() {
       },
     );
 
+    for (final completed in [false, true]) {
+      test(
+        'pronunciation forwards UUID and maps POST response (done=$completed)',
+        () async {
+          final directory = await Directory.systemTemp.createTemp(
+            'placement-id-',
+          );
+          final audio = await File(
+            '${directory.path}/answer.wav',
+          ).writeAsBytes([1, 2, 3]);
+          addTearDown(() => directory.delete(recursive: true));
+          final remote = _FakePlacementRemoteDataSource(
+            submitQuestion: PlacementQuestionResponseDto(
+              sessionId: 91,
+              cefrLevel: null,
+              skill: null,
+              timeoutSeconds: null,
+              submittedQuestionId: 13,
+              testCompleted: completed,
+              nextQuestion: completed ? null : _questionDto(questionId: 14),
+              placementResult: completed ? _resultDto() : null,
+            ),
+          );
+          final repository = PlacementTestRepositoryImpl(
+            remoteDataSource: remote,
+          );
+          final submission = PlacementPronunciationSubmission(
+            submissionId: '550e8400-e29b-41d4-a716-446655440004',
+            sessionId: 91,
+            questionId: 13,
+            word: 'hello',
+            wordIndex: 0,
+            audio: RecordedAudio(
+              filePath: audio.path,
+              duration: const Duration(seconds: 2),
+              format: AudioFormat.standard(),
+            ),
+          );
+
+          final result = await repository.submitPlacementPronunciationAnswer(
+            submission,
+          );
+
+          expect(result, isA<Success<PlacementQuestion>>());
+          expect(remote.lastPronunciationSubmissionId, submission.submissionId);
+          expect(result.dataOrNull?.isCompleted, completed);
+          if (completed) {
+            expect(result.dataOrNull?.result?.cefrLevel, 'B1');
+          } else {
+            expect(result.dataOrNull?.id, 14);
+          }
+          expect(remote.resultCalls, 0);
+        },
+      );
+    }
+
     test(
       'submitPlacementAnswer maps completed backend response with inline result',
       () async {
@@ -162,6 +222,7 @@ void main() {
 
         final result = await repository.submitPlacementAnswer(
           const PlacementAnswerSubmission(
+            submissionId: '550e8400-e29b-41d4-a716-446655440000',
             sessionId: 91,
             questionId: 68,
             answer: 'fastest',
@@ -179,6 +240,10 @@ void main() {
         expect(completed.result!.totalQuestions, 14);
         expect(completed.result!.correctAnswers, 5);
         expect(remote.resultCalls, 0);
+        expect(
+          remote.lastAnswer?.submissionId,
+          '550e8400-e29b-41d4-a716-446655440000',
+        );
       },
     );
   });
@@ -186,6 +251,12 @@ void main() {
 
 final class _FakePlacementRemoteDataSource
     implements OnboardingRemoteDataSource {
+  @override
+  Future<OnboardingRoadmapDto> getRoadmap() async =>
+      throw StateError('Placement must not load roadmap');
+  @override
+  Future<void> retryRoadmap() async =>
+      throw StateError('Placement must not retry roadmap');
   _FakePlacementRemoteDataSource({
     PlacementQuestionResponseDto? startQuestion,
     this.startQuestionEnvelopeJson,
@@ -207,6 +278,8 @@ final class _FakePlacementRemoteDataSource
   int skipCalls = 0;
   int completeCalls = 0;
   int resultCalls = 0;
+  PlacementAnswerRequestDto? lastAnswer;
+  String? lastPronunciationSubmissionId;
   final List<int> completedSessionIds = <int>[];
 
   @override
@@ -223,7 +296,7 @@ final class _FakePlacementRemoteDataSource
 
   @override
   Future<PlacementQuestionResponseDto> getNextQuestion(int sessionId) async {
-    return submitQuestion;
+    throw StateError('Submission must use the POST response');
   }
 
   @override
@@ -272,6 +345,7 @@ final class _FakePlacementRemoteDataSource
   Future<PlacementQuestionResponseDto> submitPlacementAnswer(
     PlacementAnswerRequestDto request,
   ) async {
+    lastAnswer = request;
     final envelopeJson = submitQuestionEnvelopeJson;
     if (envelopeJson != null) {
       return ApiResponsePlacementQuestionResponseDto.fromJson(
@@ -282,22 +356,14 @@ final class _FakePlacementRemoteDataSource
   }
 
   @override
-  Future<PronunciationScoreResultDto> submitPronunciationAnswer({
+  Future<PlacementQuestionResponseDto> submitPronunciationAnswer({
+    required String submissionId,
     required int sessionId,
     required int questionId,
-    required String word,
-    required int wordIndex,
     required MultipartFile audioFile,
   }) async {
-    return const PronunciationScoreResultDto(
-      word: 'hello',
-      overallScore: 82,
-      accuracyScore: 80,
-      fluencyScore: 84,
-      completenessScore: 90,
-      scoreColor: 'green',
-      status: 'GOOD',
-    );
+    lastPronunciationSubmissionId = submissionId;
+    return submitQuestion;
   }
 }
 

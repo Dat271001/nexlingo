@@ -1,12 +1,13 @@
 import 'dart:async';
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
-import 'package:nexlingo/design_system/foundations/app_colors.dart';
+import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
@@ -16,6 +17,8 @@ import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_rou
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_widgets.dart';
 import 'package:nexlingo/shared/mascot/nexlingo_mascot.dart';
 import 'package:nexlingo/shared/system_ui/system_ui.dart';
+import 'package:nexlingo/shared/widgets/app_section_header.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 final class VocabularyHomePage extends StatefulWidget {
@@ -84,7 +87,9 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
                     children: [
                       const _LearningHeader(),
                       const SizedBox(height: AppSpacing.space4),
-                      if (state.summary.loading)
+                      if (state.summary.loading && summary == null)
+                        const NexLingoSkeleton(rows: 1)
+                      else if (state.summary.loading)
                         const LinearProgressIndicator(),
                       if (state.summary.failure != null)
                         VocabularyNotice(
@@ -98,10 +103,7 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
                         onTap: () => _open(AppRoutes.vocabularyProgress),
                       ),
                       const SizedBox(height: AppSpacing.space4),
-                      Text(
-                        l.learnModes,
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
+                      AppSectionHeader(title: l.learnModes),
                       const SizedBox(height: AppSpacing.space3),
                       _LearningModeCard(
                         key: const Key('vocabBrowseWords'),
@@ -117,9 +119,7 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
                       _LearningModeCard(
                         key: const Key('vocabReviewNow'),
                         icon: Icons.replay_rounded,
-                        accent: Theme.of(context).brightness == Brightness.dark
-                            ? AppColors.teal500
-                            : AppColors.teal700,
+                        accent: Theme.of(context).colorScheme.onSurfaceVariant,
                         title: l.vocabReviewTitle,
                         subtitle: l.learnReviewSubtitle,
                         metric: due == null
@@ -137,16 +137,13 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
                       _LearningModeCard(
                         key: const Key('learnGames'),
                         icon: Icons.sports_esports_rounded,
-                        accent: AppColors.accentDark,
+                        accent: Theme.of(context).colorScheme.onSurfaceVariant,
                         title: l.vocabGames,
                         subtitle: l.homeGamesSubtitle,
                         onTap: () => _open(AppRoutes.vocabularyGames),
                       ),
                       const SizedBox(height: AppSpacing.space5),
-                      Text(
-                        l.learnExplore,
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
+                      AppSectionHeader(title: l.learnExplore),
                       const SizedBox(height: AppSpacing.space3),
                       _LearningExplore(
                         onTopics: () => _open(AppRoutes.vocabularyTopics),
@@ -165,13 +162,8 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
   );
 }
 
-Color _background(BuildContext context) {
-  final colors = Theme.of(context).colorScheme;
-  return Color.alphaBlend(
-    colors.primary.withValues(alpha: .035),
-    colors.surface,
-  );
-}
+Color _background(BuildContext context) =>
+    Theme.of(context).scaffoldBackgroundColor;
 
 final class _LearningHeader extends StatelessWidget {
   const _LearningHeader();
@@ -470,7 +462,7 @@ final class _LearningExplore extends StatelessWidget {
       // Measuring this bounded pair avoids intrinsic passes or clipped fixed grids.
       final height =
           AppSpacing.space4 * 2 +
-          44 +
+          AppMetrics.touchTarget +
           AppSpacing.space3 +
           AppSpacing.space1 +
           math.max(
@@ -503,7 +495,7 @@ final class _LearningExplore extends StatelessWidget {
             child: NexLingoFeatureCard(
               key: const Key('learnFlashcards'),
               icon: Icons.bookmark_outline_rounded,
-              accent: const Color(0xFF6C4AD6),
+              accent: Theme.of(context).colorScheme.primary,
               title: l.vocabFlashcards,
               subtitle: l.learnFlashcardsSubtitle,
               onTap: onFlashcards,

@@ -48,30 +48,34 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
 - Assessment: backend-generated pronunciation evaluation for an attempt.
 - Session: authenticated app state and route access state.
 - App Onboarding: local installation-level introduction controlled by `hasSeenAppIntro`.
-- Account Setup: authenticated backend-driven setup orchestration from `/api/v1/onboarding/status`.
+- Account Setup: backend-driven orchestration from the fresh login response, or status reconciliation for a restored session.
 - Account Setup Cache: account-scoped, non-authoritative optimization for backend-confirmed setup evidence and local completion acknowledgement.
 
 ## Known Authentication Runtime
 
-- The current runtime uses real backend auth endpoints for Login, Register, refresh-token, `/me` session restoration, Change Password, and logout.
+- The current runtime uses real backend endpoints for Login, Register, refresh-token, profile `/me` refresh, Change Password, and logout. Session restoration uses the identity bound to tokens in secure storage; `/me` is not a boot dependency.
 - Login submits through `LoginBloc` -> `LoginUseCase` -> repository -> token/session pipeline. Successful Login establishes the authenticated session, and router/session redirect moves the user into the protected shell.
 - Register success is a non-authenticating `Result<void>` flow: localized success feedback, then Login. Production Register has no OTP transition.
 - App Onboarding is local installation-level state. The app stores only `hasSeenAppIntro` in SharedPreferences and shows the public intro before authentication when the flag is missing or false.
-- Authenticated account setup is account-level backend state. The app resolves `/api/v1/onboarding/status` after authentication and before entering the protected shell.
+- Fresh login routes from AuthResponse `onboardingCompleted`/`nextStep`, without status or profile GET. Returning sessions route from the user-scoped stored hint, then reconcile `/api/v1/onboarding/status` after the destination's first frame. Hints are navigation optimizations, not offline authorization for backend operations.
 - Account Setup Cache is account-scoped and non-authoritative. It is an authenticated performance optimization and must not fabricate backend placement, goal, settings, CEFR, or completion facts.
 - Flutter setup ownership is split across local App Onboarding, Placement Test, Goal Survey, and app-level account setup orchestration. `app/account_setup` coordinates destinations only.
 - First-time Placement Test entry is explicit. The app shows a placement intro before calling the backend start endpoint.
-- Verified backend status semantics: `placementTestCompleted == false`, `goalSurveyCompleted == false`, and `nextStep == GOAL_SURVEY` means Placement Test is the current required setup step; Goal Survey is the next backend step after placement completion.
-- User-approved September 22 policy: consistent `placementTestCompleted == false` plus `nextStep == PLACEMENT_TEST` enters resume and calls the existing start endpoint once per new view. Backend-returned question/session/progress is authoritative; rebuilds do not restart it and errors require explicit retry. Skip is unavailable on resume.
+- September 26 authoritative contract: `nextStep` determines the required screen, independently of supporting completion booleans. Official values are GOAL_SURVEY, PLACEMENT_TEST, ROADMAP_GENERATING, ROADMAP_FAILED, SETTINGS, COMPLETE, and COMPLETED. `onboardingCompleted == true` or COMPLETED has priority and grants Home; cached acknowledgement cannot grant access by itself.
+- GOAL_SURVEY always opens Goal Survey. PLACEMENT_TEST shows Intro unless a valid positive `activePlacementSessionId` exists; that active-session path calls the existing start endpoint once per new view. Backend-returned question/session/progress is authoritative; rebuilds do not restart it and errors require explicit retry. Skip is unavailable on resume.
+- ROADMAP_GENERATING uses one lifecycle-paused status polling loop. ROADMAP_FAILED offers explicit POST `/api/v1/onboarding/roadmap/retry`, then GET status. SETTINGS loads GET `/api/v1/onboarding/roadmap` and saves supported daily XP/reminder fields. COMPLETE requires an explicit POST `/api/v1/onboarding/complete`, then GET status; it is not COMPLETED.
 - Placement Skip re-resolves backend account setup status and does not render Placement Result. Placement Result is shown only after actual Placement Test completion using backend result data.
 - Resume does not restore unsent local answers/audio or independently guarantee server session reuse; it implements the user-requested start-based continuation.
 - Goal Survey is an independent setup feature with a product-approved local mobile catalog. The catalog was approved during the final setup-flow cycle; it was not recovered as legacy implementation evidence.
 - Goal Survey Other/custom free text remains blocked because `GoalSurveyRequest` has no verified custom/free-text field.
-- Unknown or internally inconsistent backend onboarding status enters a recoverable unsupported/ambiguous state. The app preserves and displays raw backend evidence, offers Retry, and must not guess another destination.
+- Missing/unknown login routing uses one recovery status GET on the current lightweight transition, then the existing read-only setup hub if unresolved. There is no standalone technical sync page. Background failures retain valid UI; accepted mutations retry only their status GET. The latest fast-boot spec supersedes older sync-screen requirements.
+- Timeout/network/server refresh errors retain credentials. Only rejected refresh credentials expire the session. Legacy tokens without securely bound identity require one refresh recovery before local routing is possible.
 - Placement-test results are backend-scored. The client renders server-returned questions, submits answers, and displays the server-returned CEFR/result data; it does not calculate placement locally.
 - Logout attempts the verified remote logout when applicable, and local token/session cleanup is mandatory regardless of the remote outcome.
 - Demo authentication remains isolated test/development fixture behavior only, not production runtime or permanent product policy.
-- Password recovery, social login, and production OTP/email verification are unsupported in the current product.
+- Google login uses the approved backend browser/code-exchange contract, then the
+  same secure session snapshot and routing as password login. Password recovery,
+  other social providers, and production OTP/email verification remain unsupported.
 
 ## Unknown / Unresolved Business Decisions
 

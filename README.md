@@ -77,6 +77,29 @@ Release signing reads `android/key.properties`, which is gitignored. Use `androi
 
 Sensitive values are never logged by the logging interceptor.
 
+## Debug Network Console
+
+`SafeLoggingInterceptor` is registered only with `kDebugMode`. It prints bounded,
+indented request/response blocks with existing X-Request-ID and independent
+per-request duration. Profile/release skip console logging and body formatting,
+regardless of flavor. Logging never changes request data or consumes streams.
+
+ANSI colors are auto-detected: cyan requests, green 2xx, yellow redirects, red
+failures. For an IDE that supports ANSI but is not detected, use
+`--dart-define=NETWORK_LOG_COLORS=true`; set it to `false` for plain ASCII labels.
+These flags cannot enable release/profile logging.
+
+Passwords, tokens, secrets, cookies and OAuth codes are recursively redacted.
+OAuth exchange bodies/headers remain suppressed. Speaking catalog and ordinary
+session JSON are visible in debug with the same credential redaction. Raw text,
+binary/audio and unknown objects are summarized; multipart shows size/type but
+not private filenames. Large structures and output are bounded (default 8,000
+formatted characters per section, configurable in the interceptor constructor).
+SSE logs contain lifecycle/turn metadata, never heartbeats or conversation text.
+`--dart-define=NETWORK_LOG_VERBOSE_SSE=true` includes report turn metadata in
+debug only; it never enables SSE payload dumps. Use test accounts when debugging:
+ordinary JSON, including Speaking reports, can contain learner email/content.
+
 ## Responsive Layout
 
 Use `LayoutBuilder`, constraints, `SafeArea`, `Flexible`, `Expanded`, `Wrap`, and constrained content widths. Breakpoints:
@@ -131,6 +154,18 @@ Localization uses `lib/l10n/arb/app_en.arb` and `lib/l10n/arb/app_vi.arb`. Theme
 ```
 
 Coverage includes result handling, responsive classification, validators, token manager, single-flight refresh, refresh failure, retry-once behavior, demo auth, use cases, SessionBloc, theme/locale persistence, localized login UI, password visibility, and multiple responsive login sizes.
+
+## Mobile Google Login
+
+Google uses the backend-managed OAuth flow, not a Google SDK/client secret in the
+app. Set the existing `BACKEND_BASE_URL` / `API_BASE_URL` to the HTTPS backend.
+The backend must redirect mobile sign-ins to `englishapp://oauth2/redirect` and
+support public POST `/api/v1/auth/oauth2/exchange` with `{ "code": "UUID" }`.
+Android uses AndroidX Custom Tabs; iOS uses ASWebAuthenticationSession. Only a
+pending-browser flag persists for cold callbacks; codes are memory-only and
+single-use. Login credentials and routing snapshots use existing secure storage.
+Native manifest/Swift/Kotlin changes require rebuilding, not only hot reload.
+See `docs/superpowers/specs/2026-09-27-google-auth-design.md` for scope and QA.
 
 ## Generated Files
 

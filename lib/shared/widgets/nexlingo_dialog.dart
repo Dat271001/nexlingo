@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 
@@ -70,7 +71,7 @@ final class NexLingoDialog extends StatelessWidget {
       vertical: AppSpacing.space3,
     );
     return Dialog(
-      constraints: const BoxConstraints(maxWidth: 460),
+      constraints: const BoxConstraints(maxWidth: AppMetrics.modalWidth),
       insetPadding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.space4,
         vertical: AppSpacing.space6,

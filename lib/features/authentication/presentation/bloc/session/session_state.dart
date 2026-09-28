@@ -12,6 +12,9 @@ sealed class SessionState with _$SessionState {
 
   const factory SessionState.restoring() = SessionRestoring;
 
+  const factory SessionState.restorationFailure({required AppFailure failure}) =
+      SessionRestorationFailure;
+
   const factory SessionState.appIntroRequired({
     @Default(false) bool hasStarted,
     @Default(false) bool isStarting,

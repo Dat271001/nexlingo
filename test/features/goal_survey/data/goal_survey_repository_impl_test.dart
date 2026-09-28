@@ -155,6 +155,12 @@ void main() {
 
 final class _FakeGoalSurveyRemoteDataSource
     implements OnboardingRemoteDataSource {
+  @override
+  Future<OnboardingRoadmapDto> getRoadmap() async =>
+      throw StateError('Goal must not load roadmap');
+  @override
+  Future<void> retryRoadmap() async =>
+      throw StateError('Goal must not retry roadmap');
   int statusCalls = 0;
   int submitGoalSurveyCalls = 0;
   GoalSurveyRequestDto? lastGoalSurveyRequest;
@@ -218,14 +224,13 @@ final class _FakeGoalSurveyRemoteDataSource
   }
 
   @override
-  Future<PronunciationScoreResultDto> submitPronunciationAnswer({
+  Future<PlacementQuestionResponseDto> submitPronunciationAnswer({
+    required String submissionId,
     required int sessionId,
     required int questionId,
-    required String word,
-    required int wordIndex,
     required MultipartFile audioFile,
   }) async {
-    return const PronunciationScoreResultDto();
+    throw StateError('Goal survey must not submit pronunciation');
   }
 }
 

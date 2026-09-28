@@ -1,6 +1,32 @@
+import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import '../entities/speaking_event.dart';
 import '../entities/speaking_models.dart';
+
+/// Transport capability: each screen owner gets independent request ownership.
+abstract interface class SpeakingRequestScope {
+  SpeakingRepository createScope();
+  void cancelRequests();
+}
+
+extension SpeakingScopedRequests on SpeakingRepository {
+  SpeakingRepository scoped() => this is SpeakingRequestScope
+      ? (this as SpeakingRequestScope).createScope()
+      : this;
+
+  void cancelPendingRequests() {
+    if (this is SpeakingRequestScope) {
+      (this as SpeakingRequestScope).cancelRequests();
+    }
+  }
+}
+
+final class SpeakingRequestCancelled {
+  const SpeakingRequestCancelled();
+}
+
+bool isSpeakingCancellation(AppFailure? failure) =>
+    failure?.cause is SpeakingRequestCancelled;
 
 abstract interface class SpeakingRepository {
   Future<Result<SpeakingScenarioPage>> scenarios({int page = 0});

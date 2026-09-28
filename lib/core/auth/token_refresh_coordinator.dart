@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/auth/token_pair.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
+import 'package:nexlingo/core/error/app_exception.dart';
 
 typedef RefreshTokenOperation = Future<TokenPair> Function(String refreshToken);
 
@@ -34,13 +37,16 @@ final class TokenRefreshCoordinator {
   final RefreshTokenOperation _refresh;
 
   Future<TokenPair>? _refreshingFuture;
+  int? _refreshRevision;
 
   Future<TokenPair> refreshOnce() {
     final activeRefresh = _refreshingFuture;
-    if (activeRefresh != null) {
+    if (activeRefresh != null &&
+        _refreshRevision == _tokenManager.sessionRevision) {
       return activeRefresh;
     }
 
+    _refreshRevision = _tokenManager.sessionRevision;
     final refreshFuture = _performRefresh();
     _refreshingFuture = refreshFuture;
     return refreshFuture.whenComplete(() {
@@ -72,16 +78,31 @@ final class TokenRefreshCoordinator {
       return tokenPair;
     } on StaleSessionRefreshException {
       rethrow;
-    } catch (_) {
-      await _expireSession();
+    } catch (error) {
+      final rejected =
+          error is DioException &&
+              const [401, 403].contains(error.response?.statusCode) ||
+          error is AppException &&
+              const [
+                AppErrorCode.unauthorized,
+                AppErrorCode.sessionExpired,
+              ].contains(error.code);
+      if (rejected && revision == _tokenManager.sessionRevision) {
+        await _expireSession();
+      }
       rethrow;
     }
   }
 
   Future<void> _expireSession() async {
+    var revision = _tokenManager.sessionRevision;
     if (_tokenManager.currentTokenPair != null) {
-      await _tokenManager.clear();
+      final clearing = _tokenManager.clear();
+      revision = _tokenManager.sessionRevision;
+      await clearing;
     }
-    _sessionExpirationNotifier.notifyExpired();
+    if (revision == _tokenManager.sessionRevision) {
+      _sessionExpirationNotifier.notifyExpired();
+    }
   }
 }

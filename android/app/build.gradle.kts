@@ -80,3 +80,7 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    implementation("androidx.browser:browser:1.8.0")
+}

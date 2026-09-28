@@ -201,7 +201,7 @@ final class _MinimalPairsHeader extends StatelessWidget {
           context.l10n.minimalPairsTitle,
           style: theme.textTheme.headlineSmall?.copyWith(
             color: colors.title,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: AppSpacing.space2),
@@ -245,7 +245,7 @@ final class _MinimalPairCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.titleMedium?.copyWith(
                   color: colors.title,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             if (description != null) ...<Widget>[
@@ -332,7 +332,7 @@ final class _MinimalPairSidePanel extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.titleLarge?.copyWith(
                   color: colors.title,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             if (word != null) ...<Widget>[

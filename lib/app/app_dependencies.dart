@@ -1,6 +1,8 @@
 import 'package:nexlingo/core/localization/locale_cubit.dart';
 import 'package:nexlingo/core/theme/theme_cubit.dart';
+import 'package:nexlingo/features/authentication/domain/repositories/oauth_browser.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/change_password_use_case.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/exchange_oauth_code_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/register_use_case.dart';
@@ -29,6 +31,8 @@ final class AppDependencies {
     required this.audioPlaybackRepository,
     required this.audioRecordingRepository,
     this.profileRepository,
+    this.oauthBrowser,
+    this.exchangeOAuthCode,
   });
 
   final SessionBloc sessionBloc;
@@ -45,4 +49,6 @@ final class AppDependencies {
   final AudioPlaybackRepository audioPlaybackRepository;
   final AudioRecordingRepository audioRecordingRepository;
   final ProfileRepository? profileRepository;
+  final OAuthBrowser? oauthBrowser;
+  final ExchangeOAuthCodeUseCase? exchangeOAuthCode;
 }

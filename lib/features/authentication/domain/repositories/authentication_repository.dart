@@ -2,6 +2,8 @@ import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/authentication/domain/entities/auth_session.dart';
 
 abstract interface class AuthenticationRepository {
+  Future<Result<AuthSession>> exchangeOAuthCode(String code);
+
   Future<Result<AuthSession>> login({
     required String email,
     required String password,

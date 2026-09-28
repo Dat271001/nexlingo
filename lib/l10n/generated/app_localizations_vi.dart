@@ -9,6 +9,282 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get speakingAccepted => 'Đã nhận';
+
+  @override
+  String get speakingVoiceMessage => 'Tin nhắn thoại';
+
+  @override
+  String get setupCorrectAnswers => 'Câu trả lời đúng';
+
+  @override
+  String get setupStopAudio => 'Dừng nghe';
+
+  @override
+  String get setupPlanDetails => 'Hành trình học của bạn';
+
+  @override
+  String get setupSavedSettings =>
+      'Mục tiêu mỗi ngày đã được lưu. Bạn có thể xem lại tại đây.';
+
+  @override
+  String get setupLearningContent => 'Nội dung học';
+
+  @override
+  String setupWeekLabel(int week) {
+    return 'Tuần $week';
+  }
+
+  @override
+  String setupModuleCount(int count) {
+    return '$count hoạt động';
+  }
+
+  @override
+  String setupItemCount(int count) {
+    return '$count nội dung';
+  }
+
+  @override
+  String get setupPauseAudio => 'Tạm dừng âm thanh';
+
+  @override
+  String get setupStepGoals => 'Mục tiêu';
+
+  @override
+  String get setupStepPlacement => 'Trình độ';
+
+  @override
+  String get setupStepRoadmap => 'Lộ trình';
+
+  @override
+  String get setupStepDailyGoal => 'Mỗi ngày';
+
+  @override
+  String get setupStepReady => 'Sẵn sàng';
+
+  @override
+  String setupStepProgress(int step, int total, String label) {
+    return 'Bước $step/$total · $label';
+  }
+
+  @override
+  String get setupWelcomeTitle => 'Cùng tạo lộ trình của bạn';
+
+  @override
+  String get setupWelcomeBody =>
+      'Một vài câu hỏi và bài kiểm tra ngắn giúp tìm điểm bắt đầu và nhịp học phù hợp với bạn.';
+
+  @override
+  String get setupGetStarted => 'Bắt đầu';
+
+  @override
+  String get setupGoalsBody => 'Từng câu hỏi nhỏ để hiểu bạn hơn.';
+
+  @override
+  String get setupGoalsSaved => 'Đã lưu mục tiêu của bạn';
+
+  @override
+  String get setupGoalsSavedBody =>
+      'Đã rõ điều bạn muốn đạt được. Tiếp theo, cùng tìm điểm bắt đầu phù hợp.';
+
+  @override
+  String get setupOptional => 'Không bắt buộc';
+
+  @override
+  String get setupAssessmentTitle => 'Cùng tìm trình độ hiện tại';
+
+  @override
+  String get setupAssessmentBody =>
+      'Hãy trả lời theo khả năng của bạn. Mỗi câu hỏi giúp chọn lộ trình vừa sức hơn.';
+
+  @override
+  String get setupAssessmentShort => 'Bài kiểm tra ngắn';
+
+  @override
+  String get setupAssessmentSkills => 'Nhiều kỹ năng ngôn ngữ';
+
+  @override
+  String get setupAssessmentPersonal => 'Điểm bắt đầu phù hợp';
+
+  @override
+  String get setupCoachReady => 'Cứ bình tĩnh, bạn nhé.';
+
+  @override
+  String get setupCoachCorrect => 'Tốt lắm. Cùng tiếp tục nhé.';
+
+  @override
+  String setupCoachStreak(int count) {
+    return 'Đúng $count câu liên tiếp. Bạn đang làm tốt!';
+  }
+
+  @override
+  String get setupCoachEncourage => 'Câu vừa rồi hơi khó. Cùng tiếp tục nhé.';
+
+  @override
+  String get setupCoachSupport =>
+      'Một số câu hỏi sẽ khó hơn. Điều này giúp tìm đúng trình độ của bạn.';
+
+  @override
+  String get setupPreviousAnswer => 'Về câu trả lời vừa rồi';
+
+  @override
+  String get setupAssessmentComplete => 'Đã hoàn thành bài kiểm tra';
+
+  @override
+  String get setupResultBody =>
+      'Đây là điểm bắt đầu của bạn. Lộ trình sẽ được xây dựng từ đây.';
+
+  @override
+  String get setupSkillOverview => 'Tổng quan kỹ năng';
+
+  @override
+  String get setupRoadmapBody =>
+      'Trình độ bắt đầu và thời lượng học, trong một lộ trình dành cho bạn.';
+
+  @override
+  String get setupRoadmapNext =>
+      'Tiếp theo, chọn mục tiêu mỗi ngày vừa sức với bạn.';
+
+  @override
+  String get setupStartingLevel => 'Trình độ bắt đầu';
+
+  @override
+  String get setupPlanDuration => 'Thời lượng lộ trình';
+
+  @override
+  String get setupDailyTitle => 'Dành một chút thời gian cho tiếng Anh';
+
+  @override
+  String get setupDailyBody =>
+      'Chọn mục tiêu XP mỗi ngày phù hợp với nhịp sinh hoạt của bạn.';
+
+  @override
+  String get setupGoalLight => 'Nhẹ nhàng';
+
+  @override
+  String get setupGoalRegular => 'Đều đặn';
+
+  @override
+  String get setupGoalFocused => 'Tập trung';
+
+  @override
+  String get setupGoalIntensive => 'Tăng cường';
+
+  @override
+  String get setupGoalLightBody => 'Mục tiêu nhỏ mỗi ngày';
+
+  @override
+  String get setupGoalRegularBody => 'Duy trì nhịp học đều';
+
+  @override
+  String get setupGoalFocusedBody => 'Thêm thời gian luyện tập';
+
+  @override
+  String get setupGoalIntensiveBody => 'Mục tiêu mỗi ngày cao hơn';
+
+  @override
+  String get setupReadyTitle => 'Lộ trình của bạn đã sẵn sàng';
+
+  @override
+  String get setupReadyBody =>
+      'Từng bước một. Hành trình học của bạn bắt đầu từ đây.';
+
+  @override
+  String get setupReadyAction => 'Bắt đầu học';
+
+  @override
+  String get setupRoadmapThinking => 'Kết hợp mục tiêu và trình độ của bạn';
+
+  @override
+  String get setupRoadmapWaiting => 'Tìm điểm bắt đầu phù hợp';
+
+  @override
+  String get onboardingRoadmapFailedTitle => 'Chưa thể tạo lộ trình';
+
+  @override
+  String get onboardingRoadmapFailedBody =>
+      'NexLingo chưa thể hoàn tất lộ trình học của bạn. Bạn có thể thử lại mà không cần làm lại các bước trước.';
+
+  @override
+  String get onboardingRoadmapTitle => 'Lộ trình của bạn';
+
+  @override
+  String onboardingRoadmapWeeks(int weeks) {
+    return '$weeks tuần';
+  }
+
+  @override
+  String get onboardingRoadmapEmpty => 'Chưa có thông tin tóm tắt lộ trình.';
+
+  @override
+  String get onboardingRoadmapLoadError =>
+      'Chưa thể tải lộ trình. Bạn hãy thử lại.';
+
+  @override
+  String get onboardingStudySettings => 'Thiết lập học tập';
+
+  @override
+  String get onboardingReminder => 'Nhắc nhở học tập';
+
+  @override
+  String get onboardingReminderOff => 'Chưa đặt';
+
+  @override
+  String get onboardingFinishTitle => 'Sẵn sàng bắt đầu';
+
+  @override
+  String get onboardingFinishBody =>
+      'Lộ trình và mục tiêu học của bạn đã được thiết lập.';
+
+  @override
+  String get onboardingFinishAction => 'Hoàn tất';
+
+  @override
+  String get onboardingRoadmapWaitingTitle => 'Đang tạo lộ trình cho bạn';
+
+  @override
+  String get onboardingRoadmapWaitingBody =>
+      'NexLingo đang dựa trên trình độ và mục tiêu của bạn để xây dựng lộ trình học phù hợp.';
+
+  @override
+  String get onboardingRoadmapReturnLater =>
+      'Bạn có thể chờ tại đây hoặc quay lại sau.';
+
+  @override
+  String get onboardingRoadmapLongWait =>
+      'Việc tạo lộ trình đang mất nhiều thời gian hơn dự kiến.';
+
+  @override
+  String get onboardingRecoveryNetworkTitle => 'Chưa thể cập nhật tiến trình';
+
+  @override
+  String get onboardingRecoveryNetworkBody =>
+      'Kết nối đang không ổn định. Bạn hãy thử lại sau ít phút.';
+
+  @override
+  String get onboardingRecoverySaved => 'Kết quả của bạn đã được lưu.';
+
+  @override
+  String get onboardingRecoveryCheckAgain => 'Kiểm tra lại';
+
+  @override
+  String get onboardingRecoveryBack => 'Quay lại';
+
+  @override
+  String get onboardingRecoveryHubTitle => 'Tiến trình thiết lập của bạn';
+
+  @override
+  String get onboardingRecoveryHubBody =>
+      'Kiểm tra cập nhật khi bạn sẵn sàng tiếp tục.';
+
+  @override
+  String get onboardingRecoveryCompleted => 'Đã hoàn thành';
+
+  @override
+  String get onboardingRecoveryPending => 'Chưa có xác nhận';
+
+  @override
   String get learnSubtitle => 'Học mỗi ngày, tiến bộ từng chút một!';
 
   @override
@@ -79,7 +355,22 @@ class AppLocalizationsVi extends AppLocalizations {
   String get homeQuickActions => 'Bạn muốn học gì?';
 
   @override
-  String get homeRecommended => 'Gợi ý cho bạn';
+  String get homeQuickPronunciation => 'Phát âm';
+
+  @override
+  String get homeQuickSpeaking => 'Luyện nói';
+
+  @override
+  String get homeQuickGames => 'Trò chơi';
+
+  @override
+  String get homeRecommended => 'Dành cho bạn';
+
+  @override
+  String get homeGreeting => 'Xin chào,';
+
+  @override
+  String get homeVocabularyProgress => 'Tiến độ từ vựng';
 
   @override
   String get homeJourney => 'Hành trình của bạn';
@@ -727,6 +1018,72 @@ class AppLocalizationsVi extends AppLocalizations {
   String get notificationWarningLabel => 'Cảnh báo';
 
   @override
+  String get notificationInfoLabel => 'Thông tin';
+
+  @override
+  String get premiumTitle => 'NexLingo Premium';
+
+  @override
+  String get premiumSubtitle =>
+      'Mở khóa toàn bộ lộ trình học, luyện phát âm và nội dung nâng cao.';
+
+  @override
+  String get premiumSixMonths => '6 tháng';
+
+  @override
+  String get premiumOneYear => '1 năm';
+
+  @override
+  String get premiumLifetime => 'Trọn đời';
+
+  @override
+  String get premiumFullAccess => 'Truy cập đầy đủ tính năng';
+
+  @override
+  String get premiumAdvancedAccess =>
+      'Truy cập đầy đủ tính năng và nội dung nâng cao';
+
+  @override
+  String get premiumLifetimeAccess =>
+      'Truy cập vĩnh viễn. Mua 1 lần - Dùng mãi mãi.';
+
+  @override
+  String get premiumPopular => 'Gói phổ biến nhất';
+
+  @override
+  String get premiumSupportTitle => 'Bạn cần tư vấn lộ trình học hoặc hỗ trợ?';
+
+  @override
+  String get premiumSupportSubtitle => 'NexLingo luôn sẵn sàng giúp bạn!';
+
+  @override
+  String get premiumSupportAction => 'Hỗ trợ';
+
+  @override
+  String get premiumUpgradeAction => 'Nâng cấp ngay';
+
+  @override
+  String get premiumSecurePayment => 'Thanh toán an toàn & bảo mật';
+
+  @override
+  String get premiumAnytime => 'Học mọi lúc';
+
+  @override
+  String get premiumUnlimited => 'Không giới hạn';
+
+  @override
+  String get premiumContent => 'Nội dung';
+
+  @override
+  String get premiumExclusive => 'Độc quyền';
+
+  @override
+  String get premiumProgress => 'Tiến độ';
+
+  @override
+  String get premiumPersonalized => 'Cá nhân hóa';
+
+  @override
   String get showPassword => 'Hiện mật khẩu';
 
   @override
@@ -758,6 +1115,30 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get loginButton => 'Đăng nhập';
+
+  @override
+  String get loginInProgress => 'Đang đăng nhập...';
+
+  @override
+  String get authOr => 'hoặc';
+
+  @override
+  String get loginWithGoogle => 'Tiếp tục với Google';
+
+  @override
+  String get oauthSessionExpired =>
+      'Phiên đăng nhập đã hết hạn. Vui lòng thử lại.';
+
+  @override
+  String get oauthAccountLocked => 'Tài khoản của bạn đã bị khóa.';
+
+  @override
+  String get oauthLoginFailed =>
+      'Chưa thể đăng nhập với Google. Vui lòng thử lại.';
+
+  @override
+  String get oauthNetworkError =>
+      'Chưa thể kết nối. Kiểm tra mạng và thử đăng nhập lại.';
 
   @override
   String get registerButton => 'Tạo tài khoản';
@@ -816,6 +1197,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get progressTab => 'Tiến độ';
 
   @override
+  String get progressOverviewSection => 'Tổng quan';
+
+  @override
+  String get progressDetailsSection => 'Chi tiết học tập';
+
+  @override
   String get progressSnapshot => 'Tiến độ của bạn';
 
   @override
@@ -841,6 +1228,12 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get profileSettingsSummary => 'Ngôn ngữ và giao diện';
+
+  @override
+  String get profilePersonalInformation => 'Thông tin cá nhân';
+
+  @override
+  String get profileNotProvided => 'Chưa có thông tin';
 
   @override
   String get practiceTab => 'Luyện tập';
@@ -2198,6 +2591,18 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get vocabCorrect => 'Chính xác!';
+
+  @override
+  String get miniGameGreat => 'Tuyệt lắm!';
+
+  @override
+  String get miniGameNextTry => 'Thử câu tiếp nhé!';
+
+  @override
+  String get miniGameKeepGoing => 'Không sao, mình tiếp tục nhé!';
+
+  @override
+  String get miniGameInfo => 'Thông tin từ';
 
   @override
   String get vocabIncorrect => 'Chưa đúng';

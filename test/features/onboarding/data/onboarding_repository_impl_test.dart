@@ -15,6 +15,36 @@ import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.d
 
 void main() {
   group('OnboardingRepositoryImpl', () {
+    test('status JSON preserves optional roadmap polling metadata', () async {
+      final dto = OnboardingStatusResponseDto.fromJson({
+        'goalSurveyCompleted': true,
+        'placementTestCompleted': true,
+        'settingsCompleted': false,
+        'onboardingCompleted': false,
+        'nextStep': 'ROADMAP_GENERATING',
+        'stepNumber': 3,
+        'totalSteps': 4,
+        'roadmapGenerated': false,
+        'roadmapStatus': 'PENDING',
+        'roadmapRetryAfterMs': 5000,
+        'activePlacementSessionId': 123,
+      });
+      final repository = OnboardingRepositoryImpl(
+        remoteDataSource: _FakeOnboardingRemoteDataSource(status: dto),
+      );
+      final status = (await repository.getStatus()).dataOrNull!;
+      expect(status.nextStep.rawValue, 'ROADMAP_GENERATING');
+      expect(status.roadmapStatus, 'PENDING');
+      expect(status.roadmapRetryAfterMs, 5000);
+      expect(status.activePlacementSessionId, 123);
+      final legacy = OnboardingStatusResponseDto.fromJson(
+        dto.toJson()
+          ..remove('roadmapStatus')
+          ..remove('roadmapRetryAfterMs'),
+      );
+      expect(legacy.roadmapRetryAfterMs, isNull);
+      expect(legacy.roadmapStatus, isNull);
+    });
     test('start maps completed result without fabricated identities', () async {
       final json =
           Map<String, dynamic>.from(
@@ -84,12 +114,20 @@ void main() {
       'submit answer uses the returned next question without fetching again',
       () async {
         final remote = _FakeOnboardingRemoteDataSource(
-          submitQuestion: _questionDto(questionId: 12, questionIndex: 2),
+          submitQuestion: PlacementQuestionResponseDto(
+            sessionId: 91,
+            cefrLevel: null,
+            skill: null,
+            timeoutSeconds: null,
+            submittedQuestionId: 11,
+            nextQuestion: _questionDto(questionId: 12, questionIndex: 2),
+          ),
         );
         final repository = OnboardingRepositoryImpl(remoteDataSource: remote);
 
         final result = await repository.submitPlacementAnswer(
           const PlacementAnswerSubmission(
+            submissionId: '550e8400-e29b-41d4-a716-446655440000',
             sessionId: 91,
             questionId: 11,
             answer: 'went',
@@ -100,6 +138,10 @@ void main() {
         expect(result.dataOrNull!.id, 12);
         expect(remote.submitAnswerCalls, 1);
         expect(remote.nextQuestionCalls, 0);
+        expect(
+          remote.lastAnswer?.submissionId,
+          '550e8400-e29b-41d4-a716-446655440000',
+        );
       },
     );
 
@@ -117,6 +159,7 @@ void main() {
 
         final result = await repository.submitPlacementAnswer(
           const PlacementAnswerSubmission(
+            submissionId: '550e8400-e29b-41d4-a716-446655440001',
             sessionId: 91,
             questionId: 12,
             answer: 'school',
@@ -142,6 +185,7 @@ void main() {
 
         final result = await repository.submitPlacementAnswer(
           const PlacementAnswerSubmission(
+            submissionId: '550e8400-e29b-41d4-a716-446655440002',
             sessionId: 91,
             questionId: 68,
             answer: 'fastest',
@@ -164,7 +208,7 @@ void main() {
     );
 
     test(
-      'submits pronunciation audio then fetches the backend next question',
+      'submits pronunciation UUID and uses next question in POST response',
       () async {
         final audioFile = File(
           '${Directory.systemTemp.path}/placement_repository_test.wav',
@@ -176,12 +220,20 @@ void main() {
           }
         });
         final remote = _FakeOnboardingRemoteDataSource(
-          startQuestion: _questionDto(questionId: 14, questionIndex: 3),
+          submitQuestion: PlacementQuestionResponseDto(
+            sessionId: 91,
+            cefrLevel: null,
+            skill: null,
+            timeoutSeconds: null,
+            submittedQuestionId: 13,
+            nextQuestion: _questionDto(questionId: 14, questionIndex: 3),
+          ),
         );
         final repository = OnboardingRepositoryImpl(remoteDataSource: remote);
 
         final result = await repository.submitPlacementPronunciationAnswer(
           PlacementPronunciationSubmission(
+            submissionId: '550e8400-e29b-41d4-a716-446655440003',
             sessionId: 91,
             questionId: 13,
             word: 'hello',
@@ -197,9 +249,66 @@ void main() {
         expect(result, isA<Success<PlacementQuestion>>());
         expect(result.dataOrNull!.id, 14);
         expect(remote.submitPronunciationCalls, 1);
-        expect(remote.nextQuestionCalls, 1);
-        expect(remote.lastPronunciationWord, 'hello');
-        expect(remote.lastPronunciationWordIndex, 0);
+        expect(remote.nextQuestionCalls, 0);
+        expect(
+          remote.lastPronunciationSubmissionId,
+          '550e8400-e29b-41d4-a716-446655440003',
+        );
+      },
+    );
+
+    test(
+      'roadmap serializes and maps verified optional milestone fields',
+      () async {
+        final dto = OnboardingRoadmapDto.fromJson({
+          'cefrLevel': 'A2',
+          'totalWeeks': 2,
+          'milestones': [
+            {
+              'weekNumber': 1,
+              'title': 'Daily routines',
+              'description': 'Talk about everyday activities.',
+              'modules': [
+                {
+                  'type': 'VOCABULARY',
+                  'title': 'At home',
+                  'topicId': 7,
+                  'itemCount': 12,
+                  'cefrLevel': 'A2',
+                },
+                {'type': 'NEW_TYPE'},
+              ],
+            },
+            {'weekNumber': 2, 'modules': null},
+          ],
+        });
+        final roundTrip = OnboardingRoadmapDto.fromJson(dto.toJson());
+        expect(roundTrip.milestones.first.modules.first.itemCount, 12);
+        final repository = OnboardingRepositoryImpl(
+          remoteDataSource: _FakeOnboardingRemoteDataSource(roadmap: dto),
+        );
+        final roadmap = (await repository.getRoadmap()).dataOrNull!;
+        expect(roadmap.cefrLevel, 'A2');
+        expect(roadmap.totalWeeks, 2);
+        expect(roadmap.milestones.first.weekNumber, 1);
+        expect(roadmap.milestones.first.title, 'Daily routines');
+        expect(
+          roadmap.milestones.first.description,
+          'Talk about everyday activities.',
+        );
+        final module = roadmap.milestones.first.modules.first;
+        expect(module.type, 'VOCABULARY');
+        expect(module.title, 'At home');
+        expect(module.topicId, 7);
+        expect(module.itemCount, 12);
+        expect(module.cefrLevel, 'A2');
+        expect(roadmap.milestones.first.modules.last.title, isNull);
+        expect(roadmap.milestones.last.modules, isEmpty);
+        expect(OnboardingRoadmapDto.fromJson({}).milestones, isEmpty);
+        expect(
+          OnboardingRoadmapDto.fromJson({'milestones': null}).milestones,
+          isEmpty,
+        );
       },
     );
 
@@ -233,7 +342,12 @@ void main() {
 
 final class _FakeOnboardingRemoteDataSource
     implements OnboardingRemoteDataSource {
+  @override
+  Future<OnboardingRoadmapDto> getRoadmap() async => roadmap;
+  @override
+  Future<void> retryRoadmap() async {}
   _FakeOnboardingRemoteDataSource({
+    this.roadmap = const OnboardingRoadmapDto(cefrLevel: 'B1', totalWeeks: 12),
     PlacementQuestionResponseDto? startQuestion,
     PlacementQuestionResponseDto? submitQuestion,
     Map<String, Object?>? submitQuestionEnvelopeJson,
@@ -254,14 +368,15 @@ final class _FakeOnboardingRemoteDataSource
            );
 
   final PlacementQuestionResponseDto startQuestion;
+  final OnboardingRoadmapDto roadmap;
   final PlacementQuestionResponseDto submitQuestion;
   final Map<String, Object?>? submitQuestionEnvelopeJson;
   final OnboardingStatusResponseDto status;
   int submitAnswerCalls = 0;
   int submitPronunciationCalls = 0;
   int nextQuestionCalls = 0;
-  String? lastPronunciationWord;
-  int? lastPronunciationWordIndex;
+  PlacementAnswerRequestDto? lastAnswer;
+  String? lastPronunciationSubmissionId;
 
   @override
   Future<PlacementQuestionResponseDto> startPlacementTest() async {
@@ -281,6 +396,7 @@ final class _FakeOnboardingRemoteDataSource
   Future<PlacementQuestionResponseDto> submitPlacementAnswer(
     PlacementAnswerRequestDto request,
   ) async {
+    lastAnswer = request;
     submitAnswerCalls++;
     final envelopeJson = submitQuestionEnvelopeJson;
     if (envelopeJson != null) {
@@ -292,25 +408,15 @@ final class _FakeOnboardingRemoteDataSource
   }
 
   @override
-  Future<PronunciationScoreResultDto> submitPronunciationAnswer({
+  Future<PlacementQuestionResponseDto> submitPronunciationAnswer({
+    required String submissionId,
     required int sessionId,
     required int questionId,
-    required String word,
-    required int wordIndex,
     required MultipartFile audioFile,
   }) async {
     submitPronunciationCalls++;
-    lastPronunciationWord = word;
-    lastPronunciationWordIndex = wordIndex;
-    return const PronunciationScoreResultDto(
-      word: 'hello',
-      overallScore: 82,
-      accuracyScore: 80,
-      fluencyScore: 84,
-      completenessScore: 90,
-      scoreColor: 'green',
-      status: 'GOOD',
-    );
+    lastPronunciationSubmissionId = submissionId;
+    return submitQuestion;
   }
 
   @override

@@ -12,48 +12,65 @@ abstract class SpeakingApi {
   Future<SpeakingEnvelopeDto<SpeakingScenarioPageDto>> scenarios(
     @Query('page') int page,
     @Query('size') int size,
-    @Query('isActive') bool active,
-  );
+    @Query('isActive') bool active, {
+    @CancelRequest() CancelToken? cancelToken,
+  });
 
   @POST('/api/v1/speaking-session/start')
   Future<SpeakingEnvelopeDto<SpeakingStartDto>> start(
     @Header('Idempotency-Key') String key,
-    @Body() SpeakingStartRequestDto request,
-  );
+    @Body() SpeakingStartRequestDto request, {
+    @CancelRequest() CancelToken? cancelToken,
+  });
 
   @GET('/api/v1/speaking-session/recover')
   Future<SpeakingEnvelopeDto<SpeakingReportDto>> recover(
-    @Header('Idempotency-Key') String key,
-  );
+    @Header('Idempotency-Key') String key, {
+    @CancelRequest() CancelToken? cancelToken,
+  });
 
   @GET('/api/v1/speaking-session/active')
-  Future<SpeakingEnvelopeDto<List<SpeakingStartDto>>> active();
+  Future<SpeakingEnvelopeDto<List<SpeakingStartDto>>> active({
+    @CancelRequest() CancelToken? cancelToken,
+  });
 
   @GET('/api/v1/speaking-session/{id}/report')
-  Future<SpeakingEnvelopeDto<SpeakingReportDto>> report(@Path('id') int id);
+  Future<SpeakingEnvelopeDto<SpeakingReportDto>> report(
+    @Path('id') int id, {
+    @CancelRequest() CancelToken? cancelToken,
+  });
 
   @POST('/api/v1/speaking-session/{id}/turns/{turnId}/retry')
   Future<SpeakingAcknowledgementDto> retryTurn(
     @Path('id') int id,
-    @Path('turnId') int turnId,
-  );
+    @Path('turnId') int turnId, {
+    @CancelRequest() CancelToken? cancelToken,
+  });
 
   @POST('/api/v1/speaking-session/{id}/text-input')
   Future<SpeakingEnvelopeDto<SpeakingInputDto>> textInput(
     @Path('id') int id,
     @Header('Idempotency-Key') String key,
-    @Body() SpeakingTextRequestDto request,
-  );
+    @Body() SpeakingTextRequestDto request, {
+    @CancelRequest() CancelToken? cancelToken,
+  });
 
   @POST('/api/v1/speaking-session/{id}/hints')
   Future<SpeakingEnvelopeDto<SpeakingHintsDto>> hints(
     @Path('id') int id,
-    @Header('Idempotency-Key') String key,
-  );
+    @Header('Idempotency-Key') String key, {
+    @CancelRequest() CancelToken? cancelToken,
+  });
 
   @POST('/api/v1/speaking-session/{id}/retry')
-  Future<SpeakingAcknowledgementDto> retrySession(@Path('id') int id);
+  Future<SpeakingAcknowledgementDto> retrySession(
+    @Path('id') int id, {
+    @CancelRequest() CancelToken? cancelToken,
+  });
 
   @POST('/api/v1/speaking-session/{id}/end')
-  Future<SpeakingEnvelopeDto<SpeakingReportDto>> end(@Path('id') int id);
+  Future<SpeakingEnvelopeDto<SpeakingReportDto>> end(
+    @Path('id') int id, {
+    @CancelRequest() CancelToken? cancelToken,
+  });
 }

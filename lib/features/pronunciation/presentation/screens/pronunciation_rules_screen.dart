@@ -155,7 +155,7 @@ final class _PronunciationRulesHeader extends StatelessWidget {
           context.l10n.pronunciationRulesTitle,
           style: theme.textTheme.headlineSmall?.copyWith(
             color: colors.title,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: AppSpacing.space2),
@@ -266,7 +266,7 @@ final class _PronunciationRuleCard extends StatelessWidget {
                 title,
                 style: theme.textTheme.titleMedium?.copyWith(
                   color: colors.title,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               if (summary != null) ...<Widget>[

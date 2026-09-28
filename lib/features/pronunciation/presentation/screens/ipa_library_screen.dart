@@ -15,7 +15,7 @@ import 'package:nexlingo/features/pronunciation/presentation/bloc/ipa_library_cu
 import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_phoneme_card.dart';
 import 'package:nexlingo/shared/widgets/app_empty_state.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
-import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
 final class IpaLibraryScreen extends StatelessWidget {
   const IpaLibraryScreen({this.repository, super.key});
@@ -51,9 +51,12 @@ final class _IpaLibraryView extends StatelessWidget {
           builder: (context, state) {
             return switch (state.status) {
               IpaLibraryStatus.initial ||
-              IpaLibraryStatus.loading => AppLoadingIndicator(
+              IpaLibraryStatus.loading => SingleChildScrollView(
                 key: const Key('ipaLibraryLoading'),
-                label: l10n.ipaLibraryTitle,
+                padding: ContentConstraints.pagePadding(
+                  MediaQuery.sizeOf(context).width,
+                ),
+                child: NexLingoSkeleton(label: l10n.ipaLibraryTitle),
               ),
               IpaLibraryStatus.failure => KeyedSubtree(
                 key: const Key('ipaLibraryFailure'),
@@ -172,7 +175,7 @@ final class _IpaLibraryHeader extends StatelessWidget {
           context.l10n.ipaLibraryTitle,
           style: theme.textTheme.headlineSmall?.copyWith(
             color: colors.title,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: AppSpacing.space2),
@@ -264,7 +267,7 @@ final class _IpaLibraryGroupHeader extends StatelessWidget {
       key: Key('ipaLibraryGroup-${group.keySuffix}'),
       style: theme.textTheme.titleMedium?.copyWith(
         color: colors.title,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w700,
       ),
     );
   }

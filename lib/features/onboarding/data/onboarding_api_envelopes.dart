@@ -1,5 +1,25 @@
 import 'package:nexlingo/features/onboarding/data/dto/onboarding_dtos.dart';
 
+final class ApiResponseOnboardingRoadmapDto {
+  const ApiResponseOnboardingRoadmapDto({required this.success, this.data});
+
+  final bool success;
+  final OnboardingRoadmapDto? data;
+
+  factory ApiResponseOnboardingRoadmapDto.fromJson(Map<String, dynamic> json) =>
+      ApiResponseOnboardingRoadmapDto(
+        success: json['success'] as bool,
+        data: json['data'] == null
+            ? null
+            : OnboardingRoadmapDto.fromJson(
+                json['data'] as Map<String, dynamic>,
+              ),
+      );
+
+  OnboardingRoadmapDto requireData() =>
+      _requireData(success: success, data: data);
+}
+
 final class OnboardingApiResponseContractException implements Exception {
   const OnboardingApiResponseContractException(this.message);
 

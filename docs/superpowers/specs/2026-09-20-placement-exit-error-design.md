@@ -87,3 +87,19 @@ The existing result page and Continue/status refresh remain unchanged. Nullable
 identity is restricted to terminal state; mutations are guarded at the BLoC.
 Verify raw JSON parsing/mapping, rejection of invalid active IDs, result/retry
 transitions, existing placement/onboarding tests, analyzer and diff. No live POST.
+
+## September 26 Shared Intro Notification
+
+The user's explicit screenshot correction supersedes the September 21 inline
+MaterialBanner choice. Start/resume and Skip failures on the placement intro
+use AppNotification.showError through the existing app overlay host. Keep the
+localized safe message; never display raw server text. Do not insert an error
+widget or shift the intro layout. Dismissal does not retry; an explicit retry
+clears this view's notification, and another failure may show it again. Rebuilds
+must not repeat feedback or requests. Release only this view's notification on
+disposal, without dismissing a newer notification from another owner.
+
+Question submit dialogs, loading gates, first-time explicit Start, once-per-mount
+resume, completion and logout remain unchanged. No repository/API/state changes.
+Verify focused placement/notification tests, EN/VI narrow/large-text rendered
+feedback, formatter, analyzer and diff check. No full suite, APK or live API call.

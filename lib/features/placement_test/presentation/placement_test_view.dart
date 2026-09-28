@@ -5,19 +5,28 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_color_scheme.dart';
-import 'package:nexlingo/design_system/foundations/app_colors.dart';
+import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/authentication/presentation/show_logout_confirmation.dart';
 import 'package:nexlingo/features/placement_test/domain/entities/placement_question.dart';
-import 'package:nexlingo/features/placement_test/domain/entities/placement_result.dart';
 import 'package:nexlingo/features/placement_test/domain/repositories/placement_test_repository.dart';
 import 'package:nexlingo/features/placement_test/presentation/bloc/placement_test_bloc.dart';
+import 'package:nexlingo/features/placement_test/presentation/placement_result_view.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/playback_state.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
+import 'package:nexlingo/shared/mascot/nexlingo_mascot.dart';
+import 'package:nexlingo/shared/notifications/app_notification.dart';
+import 'package:nexlingo/shared/notifications/app_notification_data.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
 import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_dialog.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_layered_content.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_notice.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_selection_option.dart';
+import 'package:nexlingo/shared/widgets/setup_stage.dart';
 
 final class PlacementTestView extends StatefulWidget {
   const PlacementTestView({
@@ -43,12 +52,17 @@ final class PlacementTestView extends StatefulWidget {
 
 final class _PlacementTestViewState extends State<PlacementTestView> {
   late final PlacementTestBloc _bloc;
+  StreamSubscription<PlaybackState>? _playbackSubscription;
+  bool _playing = false;
+  String? _activeAudioUrl;
+  int _audioGeneration = 0;
+  int? _audioQuestionId;
   AppFailure? _listeningPlaybackFailure;
   bool _listeningAudioLoading = false;
   bool _dialogOpen = false;
   bool _hasEnteredTest = false;
   bool _exiting = false;
-  bool _introFailureDismissed = false;
+  AppNotificationData? _introFailureNotification;
 
   @override
   void initState() {
@@ -57,6 +71,15 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
       repository: widget.repository,
       recordingRepository: widget.audioRecordingRepository,
     );
+    _playbackSubscription = widget.audioPlaybackRepository.playbackState.listen(
+      (value) {
+        if (!mounted || _activeAudioUrl == null) return;
+        setState(() {
+          _playing = value == PlaybackState.playing;
+          _listeningAudioLoading = value == PlaybackState.loading;
+        });
+      },
+    );
     if (widget.isResume) {
       _bloc.add(const PlacementTestStarted());
     }
@@ -64,9 +87,24 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
 
   @override
   void dispose() {
+    _audioGeneration++;
+    // The overlay host may still be mounted while this subtree is locked.
+    scheduleMicrotask(_dismissIntroFailureNotification);
+    unawaited(_playbackSubscription?.cancel());
     unawaited(widget.audioPlaybackRepository.stop());
     _bloc.close();
     super.dispose();
+  }
+
+  void _dismissIntroFailureNotification() {
+    if (_introFailureNotification != null &&
+        identical(
+          AppNotification.listenable.value,
+          _introFailureNotification,
+        )) {
+      AppNotification.dismissCurrent();
+    }
+    _introFailureNotification = null;
   }
 
   @override
@@ -76,9 +114,25 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
       child: BlocConsumer<PlacementTestBloc, PlacementTestState>(
         listenWhen: (previous, current) =>
             previous.status != current.status ||
-            previous.failure != current.failure,
+            previous.failure != current.failure ||
+            previous.question?.id != current.question?.id,
         listener: (context, state) {
-          _introFailureDismissed = false;
+          if (_activeAudioUrl != null &&
+              (_audioQuestionId != state.question?.id ||
+                  state.status == PlacementTestStatus.result)) {
+            unawaited(_stopListeningAudio());
+          }
+          if (state.status == PlacementTestStatus.loading) {
+            _dismissIntroFailureNotification();
+          }
+          if (state.status == PlacementTestStatus.failure &&
+              state.question == null &&
+              state.failure != null) {
+            AppNotification.showError(
+              message: context.l10n.placementIntroFailureMessage,
+            );
+            _introFailureNotification = AppNotification.listenable.value;
+          }
           if (state.status == PlacementTestStatus.skipSucceeded) {
             widget.onSetupStatusRefreshRequested();
           }
@@ -103,70 +157,48 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
             onPopInvokedWithResult: (didPop, _) {
               if (!didPop && active) unawaited(_confirmExit());
             },
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                if (active || intro)
-                  Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: IconButton(
-                      key: Key(
-                        active
-                            ? 'placementCloseButton'
-                            : 'placementLogoutButton',
-                      ),
-                      tooltip: active
-                          ? context.l10n.placementExitAction
-                          : context.l10n.logoutButton,
-                      icon: Icon(active ? Icons.close : Icons.logout),
-                      onPressed: state.isBusy || _exiting
-                          ? null
-                          : () {
-                              if (active) {
-                                unawaited(_confirmExit());
-                              } else {
-                                unawaited(showLogoutConfirmation(context));
-                              }
-                            },
-                    ),
-                  ),
-                if (intro &&
-                    state.failure != null &&
-                    !_introFailureDismissed) ...<Widget>[
-                  MaterialBanner(
-                    key: const Key('placementIntroErrorBanner'),
-                    backgroundColor: Theme.of(
-                      context,
-                    ).colorScheme.errorContainer,
-                    leading: Icon(
-                      Icons.error_outline_rounded,
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                    content: Text(
-                      context.l10n.placementIntroFailureMessage,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurface,
+            child: LayoutBuilder(
+              builder: (context, constraints) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  if (active || intro)
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: IconButton(
+                        key: Key(
+                          active
+                              ? 'placementCloseButton'
+                              : 'placementLogoutButton',
+                        ),
+                        tooltip: active
+                            ? context.l10n.placementExitAction
+                            : context.l10n.logoutButton,
+                        icon: Icon(active ? Icons.close : Icons.logout),
+                        onPressed: state.isBusy || _exiting
+                            ? null
+                            : () {
+                                if (active) {
+                                  unawaited(_confirmExit());
+                                } else {
+                                  unawaited(showLogoutConfirmation(context));
+                                }
+                              },
                       ),
                     ),
-                    actions: <Widget>[
-                      IconButton(
-                        key: const Key('placementIntroErrorCloseButton'),
-                        tooltip: MaterialLocalizations.of(
-                          context,
-                        ).closeButtonTooltip,
-                        icon: const Icon(Icons.close),
-                        onPressed: () =>
-                            setState(() => _introFailureDismissed = true),
+                  if (constraints.hasBoundedHeight)
+                    Expanded(
+                      child: AbsorbPointer(
+                        absorbing: _exiting,
+                        child: _buildState(context, state),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.space4),
+                    )
+                  else
+                    AbsorbPointer(
+                      absorbing: _exiting,
+                      child: _buildState(context, state),
+                    ),
                 ],
-                AbsorbPointer(
-                  absorbing: _exiting,
-                  child: _buildState(context, state),
-                ),
-              ],
+              ),
             ),
           );
         },
@@ -199,12 +231,16 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
             const PlacementTestSkipped(),
           ),
         ),
-      PlacementTestStatus.skipSucceeded => AppLoadingIndicator(
-        label: l10n.onboardingLoadingStatus,
+      PlacementTestStatus.skipSucceeded => SetupStage(
+        header: const OnboardingStepHeader(step: 2),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.space4),
+          child: NexLingoNotice(message: l10n.onboardingRecoverySaved),
+        ),
       ),
       PlacementTestStatus.failure => AppErrorState(
         title: l10n.placementErrorTitle,
-        message: state.failure?.message ?? l10n.errorUnexpected,
+        message: l10n.errorUnexpected,
         retryLabel: l10n.tryAgain,
         onRetry: () =>
             context.read<PlacementTestBloc>().add(const PlacementTestRetried()),
@@ -214,9 +250,11 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
         state: state,
         playbackFailure: _listeningPlaybackFailure,
         isPlaybackLoading: _listeningAudioLoading,
+        isPlaying:
+            _playing && _activeAudioUrl == state.question?.content.audioUrl,
         onPlayAudio: _playListeningAudio,
       ),
-      PlacementTestStatus.result => _PlacementResultCard(
+      PlacementTestStatus.result => PlacementResultView(
         result: state.result,
         onContinue: widget.onSetupStatusRefreshRequested,
       ),
@@ -272,7 +310,7 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
   Future<void> _exitToIntro() async {
     if (_exiting || _bloc.state.isBusy) return;
     setState(() => _exiting = true);
-    await widget.audioPlaybackRepository.stop();
+    await _stopListeningAudio();
     if (!mounted) return;
     _bloc.add(const PlacementTestExited());
     setState(() {
@@ -283,24 +321,43 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
   }
 
   Future<void> _playListeningAudio(String url) async {
-    if (_listeningAudioLoading) return;
+    if (_activeAudioUrl == url && (_playing || _listeningAudioLoading)) {
+      await _stopListeningAudio();
+      return;
+    }
+    final generation = ++_audioGeneration;
     setState(() {
+      _activeAudioUrl = url;
+      _audioQuestionId = _bloc.state.question?.id;
       _listeningAudioLoading = true;
       _listeningPlaybackFailure = null;
     });
     final result = await widget.audioPlaybackRepository.playFromUrl(url);
-    if (!mounted) return;
+    if (!mounted || generation != _audioGeneration) return;
     result.fold(
       onSuccess: (_) {
         setState(() => _listeningAudioLoading = false);
       },
       onFailure: (failure) {
         setState(() {
+          _playing = false;
           _listeningAudioLoading = false;
           _listeningPlaybackFailure = failure;
         });
       },
     );
+  }
+
+  Future<void> _stopListeningAudio() async {
+    _audioGeneration++;
+    setState(() {
+      _activeAudioUrl = null;
+      _audioQuestionId = null;
+      _playing = false;
+      _listeningAudioLoading = false;
+      _listeningPlaybackFailure = null;
+    });
+    await widget.audioPlaybackRepository.stop();
   }
 }
 
@@ -322,218 +379,332 @@ final class _PlacementIntroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return _SurfaceCard(
+    return SetupStage(
       key: const Key('placementIntroCard'),
-      child: Column(
+      header: const OnboardingStepHeader(step: 2),
+      footer: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          _PlacementHeader(
-            icon: Icons.psychology_alt_rounded,
-            title: l10n.placementIntroTitle,
-            subtitle: l10n.placementIntroDescription,
+        children: [
+          NexLingoPrimaryButton(
+            buttonKey: const Key('placementStartSurveyButton'),
+            onPressed: onStart,
+            loading: isBusy,
+            icon: Icons.arrow_forward,
+            label: isResume
+                ? l10n.placementResumeSurvey
+                : l10n.placementStartTest,
           ),
-          const SizedBox(height: AppSpacing.space5),
-          FilledButton.icon(
-            key: const Key('placementStartSurveyButton'),
-            onPressed: isBusy ? null : onStart,
-            icon: isBusy
-                ? const SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.arrow_forward_rounded),
-            label: Text(
-              isResume ? l10n.placementResumeSurvey : l10n.placementStartTest,
-            ),
-          ),
-          if (allowSkip) ...<Widget>[
-            const SizedBox(height: AppSpacing.space3),
-            TextButton.icon(
+          if (allowSkip)
+            TextButton(
               key: const Key('placementSkipButton'),
               onPressed: isBusy ? null : onSkip,
-              icon: const Icon(Icons.skip_next_rounded),
-              label: Text(l10n.placementSkip),
+              child: Text(l10n.placementSkip),
             ),
-          ],
         ],
+      ),
+      child: NexLingoLayeredContent(
+        header: SetupHero(
+          titleKey: const Key('placementHeaderTitle'),
+          title: l10n.setupAssessmentTitle,
+          subtitle: l10n.setupAssessmentBody,
+          mascot: isBusy
+              ? NexLingoMascotState.thinking
+              : NexLingoMascotState.greeting,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final info in [
+              (Icons.timer_outlined, l10n.setupAssessmentShort),
+              (Icons.school_outlined, l10n.setupAssessmentSkills),
+              (Icons.route_outlined, l10n.setupAssessmentPersonal),
+            ])
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: AppSpacing.space2,
+                ),
+                child: Row(
+                  children: [
+                    Icon(info.$1),
+                    const SizedBox(width: AppSpacing.space3),
+                    Expanded(child: Text(info.$2)),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
 }
 
-final class _PlacementQuestionCard extends StatelessWidget {
+final class _PlacementQuestionCard extends StatefulWidget {
   const _PlacementQuestionCard({
     required this.state,
     required this.playbackFailure,
     required this.isPlaybackLoading,
+    required this.isPlaying,
     required this.onPlayAudio,
   });
-
   final PlacementTestState state;
   final AppFailure? playbackFailure;
-  final bool isPlaybackLoading;
+  final bool isPlaybackLoading, isPlaying;
   final ValueChanged<String> onPlayAudio;
 
   @override
-  Widget build(BuildContext context) {
-    final question = state.question;
-    if (question == null) {
-      return AppLoadingIndicator(label: context.l10n.placementLoading);
-    }
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 180),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeOutCubic,
-      child: _PlacementQuestionCardContent(
-        key: ValueKey<int?>(question.id),
-        state: state,
-        playbackFailure: playbackFailure,
-        isPlaybackLoading: isPlaybackLoading,
-        onPlayAudio: onPlayAudio,
-      ),
-    );
-  }
+  State<_PlacementQuestionCard> createState() => _PlacementQuestionCardState();
 }
 
-final class _PlacementQuestionCardContent extends StatelessWidget {
-  const _PlacementQuestionCardContent({
-    required this.state,
-    required this.playbackFailure,
-    required this.isPlaybackLoading,
-    required this.onPlayAudio,
-    super.key,
-  });
+final class _PlacementQuestionCardState extends State<_PlacementQuestionCard> {
+  final _scrollController = ScrollController();
 
-  final PlacementTestState state;
-  final AppFailure? playbackFailure;
-  final bool isPlaybackLoading;
-  final ValueChanged<String> onPlayAudio;
+  @override
+  void didUpdateWidget(_PlacementQuestionCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.state.question?.id != widget.state.question?.id) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _scrollController.hasClients) {
+          _scrollController.jumpTo(0);
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final question = state.question!;
+    final state = widget.state;
+    final question = state.question;
     final l10n = context.l10n;
+    if (question == null) {
+      return AppLoadingIndicator(label: l10n.placementLoading);
+    }
     final theme = Theme.of(context);
-    final isSubmitting = state.isBusy;
     final isPronunciation =
         question.type == PlacementQuestionType.pronunciation;
-    final isCompletionRetry =
+    final completing =
         state.failedAction == PlacementTestAction.complete ||
         state.failedAction == PlacementTestAction.result;
-    return _SurfaceCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          _PlacementHeader(
-            icon: Icons.psychology_alt_rounded,
-            title: l10n.placementTitle,
-            subtitle: l10n.placementProgress(
-              question.progress.current,
-              question.progress.total,
+    final coach = state.coach;
+    final coachText = switch (coach.correct) {
+      true when coach.correctStreak >= 3 => l10n.setupCoachStreak(
+        coach.correctStreak,
+      ),
+      true => l10n.setupCoachCorrect,
+      false when coach.wrongStreak >= 2 => l10n.setupCoachSupport,
+      false => l10n.setupCoachEncourage,
+      null => l10n.setupCoachReady,
+    };
+    return SetupStage(
+      scrollKey: const Key('placementQuestionScroll'),
+      scrollController: _scrollController,
+      header: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l10n.placementTitle,
+              key: const Key('placementHeaderTitle'),
+              style: theme.textTheme.titleMedium,
             ),
-          ),
-          const SizedBox(height: AppSpacing.space5),
-          if (question.content.passage != null) ...<Widget>[
-            _InfoPanel(text: question.content.passage!),
-            const SizedBox(height: AppSpacing.space4),
-          ],
-          if (question.content.audioUrl case final audioUrl?) ...<Widget>[
-            _ListeningAudioPanel(
-              audioUrl: audioUrl,
-              failure: playbackFailure,
-              isLoading: isPlaybackLoading,
-              enabled: !isSubmitting,
-              onPlay: onPlayAudio,
-            ),
-            const SizedBox(height: AppSpacing.space4),
-          ],
-          Text(
-            question.content.prompt,
-            key: const Key('placementQuestionPrompt'),
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.space4),
-          if (isPronunciation)
-            _PlacementPronunciationControls(state: state)
-          else if (question.answers.isEmpty)
-            TextField(
-              key: const Key('placementFreeTextAnswerField'),
-              enabled: !isSubmitting,
-              minLines: 1,
-              maxLines: 3,
-              decoration: InputDecoration(
-                labelText: l10n.placementAnswerLabel,
-                errorText: state.answerRequiredVisible
-                    ? l10n.placementAnswerRequired
-                    : null,
+            const SizedBox(height: AppSpacing.space2),
+            Text(
+              l10n.placementProgress(
+                question.progress.current,
+                question.progress.total,
               ),
-              onChanged: (value) => context.read<PlacementTestBloc>().add(
-                PlacementAnswerChanged(value),
+            ),
+            const SizedBox(height: AppSpacing.space2),
+            TweenAnimationBuilder<double>(
+              tween: Tween(
+                end: question.progress.total > 0
+                    ? (question.progress.current / question.progress.total)
+                          .clamp(0.0, 1.0)
+                    : 0,
               ),
-            )
-          else
-            Column(
-              children: <Widget>[
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : AppMetrics.questionChange,
+              builder: (context, value, _) => LinearProgressIndicator(
+                value: value,
+                semanticsLabel: l10n.placementProgress(
+                  question.progress.current,
+                  question.progress.total,
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.space3),
+            Row(
+              children: [
+                NexLingoMascot(
+                  key: const Key('placementCoachMascot'),
+                  size: AppMetrics.coachMascot,
+                  state: state.isRecording
+                      ? NexLingoMascotState.listening
+                      : state.isBusy
+                      ? NexLingoMascotState.thinking
+                      : coach.mascot,
+                ),
+                const SizedBox(width: AppSpacing.space3),
+                Expanded(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      coachText,
+                      key: const Key('placementCoachMessage'),
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ),
+                ),
+                if (coach.correct != null)
+                  Icon(
+                    coach.correct!
+                        ? Icons.check_circle_outline
+                        : Icons.lightbulb_outline,
+                    color: coach.correct!
+                        ? _colors(context).success
+                        : theme.colorScheme.primary,
+                  ),
+              ],
+            ),
+            if (coach.explanation?.trim().isNotEmpty ?? false)
+              ExpansionTile(
+                key: ValueKey('placementExplanation-${question.id}'),
+                tilePadding: EdgeInsets.zero,
+                title: Text(
+                  l10n.setupPreviousAnswer,
+                  style: theme.textTheme.labelMedium,
+                ),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.space3),
+                    child: Text(
+                      coach.explanation!,
+                      style: theme.textTheme.bodyLarge,
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+      footer: NexLingoPrimaryButton(
+        buttonKey: const Key('placementSubmitAnswerButton'),
+        loading: state.isBusy,
+        onPressed:
+            state.isRecording ||
+                (isPronunciation && state.recordedAudio == null)
+            ? null
+            : () => context.read<PlacementTestBloc>().add(
+                completing
+                    ? const PlacementTestRetried()
+                    : const PlacementAnswerSubmitted(),
+              ),
+        icon: Icons.arrow_forward,
+        label: state.isBusy
+            ? l10n.placementSubmitting
+            : completing
+            ? l10n.tryAgain
+            : isPronunciation
+            ? l10n.placementSubmitRecording
+            : l10n.placementSubmit,
+      ),
+      child: AnimatedSwitcher(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : AppMetrics.questionChange,
+        switchInCurve: Curves.easeOutCubic,
+        transitionBuilder: (child, animation) {
+          final outgoing = child.key != ValueKey(question.id);
+          return FadeTransition(
+            opacity: animation,
+            child: IgnorePointer(
+              ignoring: outgoing,
+              child: ExcludeSemantics(excluding: outgoing, child: child),
+            ),
+          );
+        },
+        child: Padding(
+          key: ValueKey(question.id),
+          padding: const EdgeInsets.all(AppSpacing.space4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (question.content.passage != null) ...[
+                _InfoPanel(text: question.content.passage!),
+                const SizedBox(height: AppSpacing.space5),
+              ],
+              if (question.content.audioUrl case final url?) ...[
+                _ListeningAudioPanel(
+                  audioUrl: url,
+                  failure: widget.playbackFailure,
+                  isLoading: widget.isPlaybackLoading,
+                  isPlaying: widget.isPlaying,
+                  enabled: !state.isBusy,
+                  onPlay: widget.onPlayAudio,
+                ),
+                const SizedBox(height: AppSpacing.space4),
+              ],
+              Text(
+                question.content.prompt,
+                key: const Key('placementQuestionPrompt'),
+                style: theme.textTheme.titleLarge,
+              ),
+              const SizedBox(height: AppSpacing.space4),
+              if (isPronunciation)
+                _PlacementPronunciationControls(state: state)
+              else if (question.answers.isEmpty)
+                TextFormField(
+                  key: const Key('placementFreeTextAnswerField'),
+                  initialValue: state.selectedAnswer,
+                  enabled: !state.isBusy,
+                  minLines: 1,
+                  maxLines: 3,
+                  textInputAction: TextInputAction.done,
+                  decoration: InputDecoration(
+                    labelText: l10n.placementAnswerLabel,
+                    errorText: state.answerRequiredVisible
+                        ? l10n.placementAnswerRequired
+                        : null,
+                  ),
+                  onChanged: (value) => context.read<PlacementTestBloc>().add(
+                    PlacementAnswerChanged(value),
+                  ),
+                )
+              else ...[
                 for (final answer in question.answers)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.space2),
+                    padding: const EdgeInsets.only(bottom: AppSpacing.space3),
                     child: _AnswerOption(
                       answer: answer,
                       selected: answer.value == state.selectedAnswer,
-                      enabled: !isSubmitting,
+                      enabled: !state.isBusy,
                       onTap: () => context.read<PlacementTestBloc>().add(
                         PlacementAnswerChanged(answer.value),
                       ),
                     ),
                   ),
                 if (state.answerRequiredVisible)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      l10n.placementAnswerRequired,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.error,
-                      ),
+                  Text(
+                    l10n.placementAnswerRequired,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.error,
                     ),
                   ),
               ],
-            ),
-          if (state.failure != null && state.failedAction == null) ...<Widget>[
-            const SizedBox(height: AppSpacing.space4),
-            _FailureBanner(message: l10n.errorUnexpected),
-          ],
-          const SizedBox(height: AppSpacing.space5),
-          FilledButton.icon(
-            key: const Key('placementSubmitAnswerButton'),
-            onPressed:
-                isSubmitting ||
-                    state.isRecording ||
-                    (isPronunciation && state.recordedAudio == null)
-                ? null
-                : () => context.read<PlacementTestBloc>().add(
-                    isCompletionRetry
-                        ? const PlacementTestRetried()
-                        : const PlacementAnswerSubmitted(),
-                  ),
-            icon: isSubmitting
-                ? const SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.arrow_forward_rounded),
-            label: Text(
-              isSubmitting
-                  ? l10n.placementSubmitting
-                  : isCompletionRetry
-                  ? l10n.tryAgain
-                  : isPronunciation
-                  ? l10n.placementSubmitRecording
-                  : l10n.placementSubmit,
-            ),
+              if (state.failure != null && state.failedAction == null) ...[
+                const SizedBox(height: AppSpacing.space4),
+                NexLingoNotice(message: l10n.errorUnexpected),
+              ],
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -568,7 +739,7 @@ final class _PlacementPronunciationControls extends StatelessWidget {
               word,
               key: const Key('placementPronunciationWord'),
               textAlign: TextAlign.center,
-              style: theme.textTheme.titleLarge?.copyWith(
+              style: theme.textTheme.headlineMedium?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -578,7 +749,7 @@ final class _PlacementPronunciationControls extends StatelessWidget {
             Text(
               question.content.ipaTranscription!,
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
+              style: theme.textTheme.bodyLarge?.copyWith(
                 color: _colors(context).muted,
               ),
             ),
@@ -587,7 +758,9 @@ final class _PlacementPronunciationControls extends StatelessWidget {
           const Divider(),
           const SizedBox(height: AppSpacing.space3),
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 180),
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : AppMetrics.questionChange,
             child: state.isRecording
                 ? _RecordingActiveControls(
                     duration: state.recordingDuration,
@@ -627,7 +800,7 @@ final class _RecordingStartControls extends StatelessWidget {
         IconButton.filled(
           key: const Key('placementStartRecordingButton'),
           style: IconButton.styleFrom(
-            fixedSize: const Size.square(56),
+            fixedSize: const Size.square(AppMetrics.coachMascot),
             shape: const CircleBorder(),
           ),
           tooltip: context.l10n.placementStartRecording,
@@ -674,12 +847,12 @@ final class _RecordingActiveControls extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            const SizedBox(width: 48),
+            const SizedBox(width: AppMetrics.touchTarget),
             const SizedBox(width: AppSpacing.space3),
             IconButton.filled(
               key: const Key('placementStopRecordingButton'),
               style: IconButton.styleFrom(
-                fixedSize: const Size.square(56),
+                fixedSize: const Size.square(AppMetrics.coachMascot),
                 shape: const CircleBorder(),
               ),
               onPressed: enabled
@@ -693,7 +866,9 @@ final class _RecordingActiveControls extends StatelessWidget {
             const SizedBox(width: AppSpacing.space3),
             IconButton(
               key: const Key('placementCancelRecordingButton'),
-              style: IconButton.styleFrom(fixedSize: const Size.square(48)),
+              style: IconButton.styleFrom(
+                fixedSize: const Size.square(AppMetrics.touchTarget),
+              ),
               onPressed: enabled
                   ? () => context.read<PlacementTestBloc>().add(
                       const PlacementRecordingCancelled(),
@@ -764,146 +939,6 @@ final class _RecordingReadyControls extends StatelessWidget {
   }
 }
 
-final class _PlacementResultCard extends StatelessWidget {
-  const _PlacementResultCard({required this.result, required this.onContinue});
-
-  final PlacementResult? result;
-  final VoidCallback onContinue;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final result = this.result;
-    return _SurfaceCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          _PlacementHeader(
-            icon: Icons.workspace_premium_rounded,
-            title: l10n.placementResultTitle,
-            subtitle: result?.message ?? l10n.placementResultSubtitle,
-          ),
-          const SizedBox(height: AppSpacing.space5),
-          Text(
-            result?.cefrLevel ?? l10n.statusUnknown,
-            key: const Key('placementCefrLevelText'),
-            textAlign: TextAlign.center,
-            style: theme.textTheme.displaySmall?.copyWith(
-              color: Theme.of(context).colorScheme.primary,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          if (result?.totalQuestions != null &&
-              result?.correctAnswers != null) ...<Widget>[
-            const SizedBox(height: AppSpacing.space2),
-            Text(
-              l10n.placementScoreSummary(
-                result!.correctAnswers!,
-                result.totalQuestions!,
-              ),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyLarge,
-            ),
-          ],
-          const SizedBox(height: AppSpacing.space5),
-          _ResultList(title: l10n.placementStrengths, items: result?.strengths),
-          const SizedBox(height: AppSpacing.space3),
-          _ResultList(
-            title: l10n.placementWeaknesses,
-            items: result?.weaknesses,
-          ),
-          const SizedBox(height: AppSpacing.space5),
-          FilledButton.icon(
-            key: const Key('placementContinueToGoalButton'),
-            onPressed: onContinue,
-            icon: const Icon(Icons.arrow_forward_rounded),
-            label: Text(l10n.placementContinueGoal),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-final class _SurfaceCard extends StatelessWidget {
-  const _SurfaceCard({required this.child, super.key});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = _colors(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surfaceRaised,
-        borderRadius: BorderRadius.circular(AppRadius.xLarge),
-        border: Border.all(color: colors.outline),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: AppColors.ink900.withValues(alpha: 0.06),
-            blurRadius: 22,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.space5),
-        child: child,
-      ),
-    );
-  }
-}
-
-final class _PlacementHeader extends StatelessWidget {
-  const _PlacementHeader({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: theme.colorScheme.primaryContainer,
-            borderRadius: BorderRadius.circular(AppRadius.large),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.space3),
-            child: Icon(icon, color: theme.colorScheme.primary),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.space4),
-        Text(
-          title,
-          key: const Key('placementHeaderTitle'),
-          style: theme.textTheme.titleLarge?.copyWith(
-            color: _colors(context).title,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.space2),
-        Text(
-          subtitle,
-          style: theme.textTheme.bodyLarge?.copyWith(
-            color: _colors(context).muted,
-            height: 1.4,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 final class _AnswerOption extends StatelessWidget {
   const _AnswerOption({
     required this.answer,
@@ -918,47 +953,12 @@ final class _AnswerOption extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: enabled ? onTap : null,
-          borderRadius: BorderRadius.circular(AppRadius.large),
-          child: Ink(
-            padding: const EdgeInsets.all(AppSpacing.space4),
-            decoration: BoxDecoration(
-              color: selected
-                  ? theme.colorScheme.primaryContainer
-                  : _colors(context).surface,
-              borderRadius: BorderRadius.circular(AppRadius.large),
-              border: Border.all(
-                color: selected
-                    ? theme.colorScheme.primary
-                    : _colors(context).outline,
-              ),
-            ),
-            child: Row(
-              children: <Widget>[
-                Text(
-                  answer.label,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.space3),
-                Expanded(child: Text(answer.value)),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => NexLingoSelectionOption(
+    label: answer.value,
+    selected: selected,
+    onTap: enabled ? onTap : null,
+    leading: Text(answer.label, style: Theme.of(context).textTheme.labelLarge),
+  );
 }
 
 final class _InfoPanel extends StatelessWidget {
@@ -989,6 +989,7 @@ final class _ListeningAudioPanel extends StatelessWidget {
     required this.audioUrl,
     required this.failure,
     required this.isLoading,
+    required this.isPlaying,
     required this.enabled,
     required this.onPlay,
   });
@@ -996,6 +997,7 @@ final class _ListeningAudioPanel extends StatelessWidget {
   final String audioUrl;
   final AppFailure? failure;
   final bool isLoading;
+  final bool isPlaying;
   final bool enabled;
   final ValueChanged<String> onPlay;
 
@@ -1003,118 +1005,38 @@ final class _ListeningAudioPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = context.l10n;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppRadius.large),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.space4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Icon(
-                  Icons.volume_up_outlined,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: AppSpacing.space3),
-                Expanded(child: Text(l10n.placementListeningCue)),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.space3),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: FilledButton.tonalIcon(
-                key: const Key('placementPlayListeningAudioButton'),
-                onPressed: enabled && !isLoading
-                    ? () => onPlay(audioUrl)
-                    : null,
-                icon: Icon(
-                  isLoading ? Icons.hourglass_top_rounded : Icons.play_arrow,
-                ),
-                label: Text(l10n.listenToReference),
-              ),
-            ),
-            if (failure != null) ...<Widget>[
-              const SizedBox(height: AppSpacing.space3),
-              Text(
-                context.l10n.errorUnexpected,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.error,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-final class _FailureBanner extends StatelessWidget {
-  const _FailureBanner({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      liveRegion: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.errorContainer,
-          borderRadius: BorderRadius.circular(AppRadius.large),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.space4),
-          child: Text(
-            message,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onErrorContainer,
-            ),
+    final active = isPlaying || isLoading;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.space2),
+      child: Row(
+        children: [
+          IconButton.filledTonal(
+            key: const Key('placementPlayListeningAudioButton'),
+            tooltip: active ? l10n.setupStopAudio : l10n.listenToReference,
+            onPressed: enabled || active ? () => onPlay(audioUrl) : null,
+            icon: Icon(active ? Icons.stop_rounded : Icons.play_arrow_rounded),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-final class _ResultList extends StatelessWidget {
-  const _ResultList({required this.title, required this.items});
-
-  final String title;
-  final List<String>? items;
-
-  @override
-  Widget build(BuildContext context) {
-    final values = items ?? const <String>[];
-    if (values.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(
-          title,
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: AppSpacing.space2),
-        for (final item in values)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.space1),
-            child: Row(
+          const SizedBox(width: AppSpacing.space3),
+          Expanded(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                const Text('-'),
-                const SizedBox(width: AppSpacing.space2),
-                Expanded(child: Text(item)),
+              children: [
+                Text(
+                  active ? l10n.setupStopAudio : l10n.listenToReference,
+                  style: theme.textTheme.labelLarge,
+                ),
+                if (failure != null)
+                  Text(
+                    l10n.errorUnexpected,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.error,
+                    ),
+                  ),
               ],
             ),
           ),
-      ],
+        ],
+      ),
     );
   }
 }

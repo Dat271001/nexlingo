@@ -2,6 +2,14 @@ sealed class LoginEvent {
   const LoginEvent();
 }
 
+final class LoginGoogleRequested extends LoginEvent {
+  const LoginGoogleRequested();
+}
+
+final class LoginOAuthCallbackResumed extends LoginEvent {
+  const LoginOAuthCallbackResumed();
+}
+
 final class LoginSubmitted extends LoginEvent {
   const LoginSubmitted({required this.email, required this.password});
 

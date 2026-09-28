@@ -24,8 +24,19 @@ If this file, `docs/design.md`, and implemented tokens/components disagree, use 
 - Search `docs/product/COMPONENTS.md`, `lib/shared/widgets/`, and relevant feature-local widgets before creating new UI components.
 - Do not create shared abstractions such as `AppCard`, `AppButton`, or `AppScaffold` during unrelated feature work without demonstrated reuse or a clear product-level pattern.
 - Preserve the existing friendly, modern, focused learning identity.
+- Blue is the primary brand. Features use semantic ColorScheme/appColors roles
+  for light/dark support; neutral surfaces and border separation come first.
+- Premium Blue uses blue sparingly for actions, selection and progress; default
+  icons/text are neutral. Use shared layered page bands on approved overview/result
+  surfaces, not decorative nested cards. Predictable first loads use the shared
+  skeleton; cached/SWR content stays visible during refresh.
+- Use compact shared typography, no decorative blur/glow/multi-shadow layers,
+  and at most one supporting mascot on a major screen.
 - Review responsive behavior, long text, localization, accessibility, SafeArea, and keyboard behavior where applicable.
 
 ## Deeper Reference
 
-Use `docs/design.md` for detailed visual principles and historical design-system direction. When `docs/design.md` drifts from implementation, follow the drift rule above.
+Use `docs/design.md` for the current token/component reference, aligned with the
+September 27 Premium Blue revamp. When it drifts from implementation, follow the drift
+rule above. Product behavior, route ownership and source-of-truth rules are not
+defined by visual mockups.

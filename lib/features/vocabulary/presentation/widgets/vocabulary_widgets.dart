@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
-import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/design_system/theme/app_theme_extensions.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_audio_cubit.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_list_cubit.dart';
 import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_notice.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
 String vocabularyStatusLabel(BuildContext context, VocabularyStatus status) =>
     switch (status) {
@@ -70,22 +72,17 @@ final class VocabularyNotice extends StatelessWidget {
   final bool error;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: AppSpacing.space5),
-    child: Column(
-      children: [
-        Icon(
-          error ? Icons.cloud_off_outlined : Icons.menu_book_outlined,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
-        const SizedBox(height: AppSpacing.space3),
-        Text(message, textAlign: TextAlign.center),
-        if (onRetry != null)
-          TextButton.icon(
-            onPressed: onRetry,
-            icon: const Icon(Icons.refresh),
-            label: Text(context.l10n.vocabRetry),
-          ),
-      ],
+    padding: const EdgeInsets.symmetric(vertical: AppSpacing.space3),
+    child: NexLingoNotice(
+      message: message,
+      tone: error ? NexLingoNoticeTone.error : NexLingoNoticeTone.information,
+      action: onRetry == null
+          ? null
+          : TextButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh),
+              label: Text(context.l10n.vocabRetry),
+            ),
     ),
   );
 }
@@ -231,7 +228,7 @@ final class VocabularyWordTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final radius = BorderRadius.circular(AppRadius.x2Large);
+    final radius = BorderRadius.circular(AppRadius.large);
     final title = VocabularyWordTitle(word: word.word);
     final metadata = _WordMetadata(word: word);
     final sound = VocabularyAudioButton(
@@ -239,13 +236,16 @@ final class VocabularyWordTile extends StatelessWidget {
       actionKey: 'vocabAudio-${word.id}',
       label: context.l10n.vocabPlayWord(word.word),
       url: word.audioUsUrl ?? word.audioUkUrl,
-      tonal: true,
+      tonal: false,
     );
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.space3),
       child: Material(
         color: theme.colorScheme.surface,
-        borderRadius: radius,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(color: theme.colorScheme.outlineVariant),
+        ),
         child: InkWell(
           key: Key('vocabWord-${word.id}'),
           borderRadius: radius,
@@ -389,27 +389,16 @@ final class VocabularyStatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final color = switch (status) {
-      VocabularyStatus.learning =>
-        theme.brightness == Brightness.dark
-            ? AppColors.accent
-            : Color.alphaBlend(
-                AppColors.ink900.withValues(alpha: .35),
-                AppColors.accentDark,
-              ),
-      VocabularyStatus.reviewing || VocabularyStatus.mastered =>
-        theme.brightness == Brightness.dark
-            ? AppColors.teal500
-            : AppColors.teal700,
+      VocabularyStatus.learning => context.appColors.warning,
+      VocabularyStatus.reviewing ||
+      VocabularyStatus.mastered => theme.colorScheme.secondary,
       _ => theme.colorScheme.onSurfaceVariant,
     };
     return _WordBadge(
       label: vocabularyStatusLabel(context, status),
       color: color,
       background: status == VocabularyStatus.learning
-          ? Color.alphaBlend(
-              AppColors.accent.withValues(alpha: .16),
-              theme.colorScheme.surface,
-            )
+          ? context.appColors.warningSurface
           : null,
       icon: switch (status) {
         VocabularyStatus.learning => Icons.menu_book_outlined,
@@ -563,7 +552,10 @@ final class VocabularyPagedBody<T> extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   ?header,
-                  if (state.loading) const LinearProgressIndicator(),
+                  if (state.loading && state.items.isEmpty)
+                    const NexLingoSkeleton()
+                  else if (state.loading)
+                    const LinearProgressIndicator(),
                   if (state.failure != null)
                     VocabularyNotice(
                       message: context.l10n.vocabLoadError,

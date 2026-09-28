@@ -234,7 +234,7 @@ final class _TargetPanel extends StatelessWidget {
               context.l10n.ipaPracticePhonemeLabel,
               style: theme.textTheme.labelLarge?.copyWith(
                 color: theme.colorScheme.primary,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: AppSpacing.space2),
@@ -242,7 +242,7 @@ final class _TargetPanel extends StatelessWidget {
               phoneme.symbol,
               style: theme.textTheme.headlineMedium?.copyWith(
                 color: colors.title,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
               ),
             ),
             if (phonemeName != null && phonemeName != phoneme.symbol) ...[
@@ -260,7 +260,7 @@ final class _TargetPanel extends StatelessWidget {
               context.l10n.ipaPracticeExampleLabel,
               style: theme.textTheme.labelLarge?.copyWith(
                 color: colors.muted,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: AppSpacing.space2),
@@ -268,7 +268,7 @@ final class _TargetPanel extends StatelessWidget {
               word ?? context.l10n.ipaPracticeExampleFallback(example.id),
               style: theme.textTheme.headlineSmall?.copyWith(
                 color: colors.title,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
               ),
             ),
             if (transcription != null) ...<Widget>[
@@ -403,7 +403,7 @@ final class _PermissionPanel extends StatelessWidget {
               textAlign: TextAlign.center,
               style: theme.textTheme.titleLarge?.copyWith(
                 color: colors.title,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: AppSpacing.space2),
@@ -456,7 +456,7 @@ final class _RecordedActions extends StatelessWidget {
               context.l10n.ipaPracticeRecordedTitle,
               style: theme.textTheme.titleLarge?.copyWith(
                 color: colors.title,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
             if (recordedAudio != null) ...<Widget>[

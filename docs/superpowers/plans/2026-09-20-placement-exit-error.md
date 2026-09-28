@@ -79,3 +79,23 @@ September 22 completed-response verification:
 No physical kill/restart, live start POST or backend session-reuse certification;
 no new persistence of unsent answers/audio. No full suite, APK, commit/push,
 branch switch or backend/environment edits. Earlier UI WIP is preserved.
+
+## September 26 Shared Intro Notification
+
+- [x] Confirm active setup routes and shared overlay notification contract.
+- [x] Replace inline intro feedback with the shared presenter; preserve retries.
+- [x] Update focused geometry, dismissal, retry and resume regressions.
+- [x] Run focused tests, inspect renders, format, analyze and check diff.
+
+Verified September 26: placement view and shared notification files PASS 46/46
+(10s final run; capture-enabled run also 46/46). Analyzer: no issues (151.5s).
+Formatter: two files, zero remaining changes. Diff check PASS. The regression
+first reproduced the missing shared banner; lifecycle coverage also caught and
+fixed synchronous overlay notification during subtree disposal. Cleanup now runs
+after the locked teardown and checks notification identity before dismissal.
+
+Inspected VI Start-error captures at 347dp/1.0 and 320dp/1.6 under
+`artifacts/ui-review/placement-notification-sep26/`. Shared overlay text and close
+control fit; the transient overlay covers top content as elsewhere in the app,
+without changing intro geometry. Existing Start/Skip actions remain reachable.
+No physical-device, full-suite, APK or live-API verification was performed.

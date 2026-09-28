@@ -111,9 +111,9 @@ void main() {
       await submit;
     },
   );
-  test(
+  testWidgets(
     'game retry preserves identity answer and duration after failure',
-    () async {
+    (tester) async {
       final repo = FakeRepository()..failGame = true;
       final cubit = MiniGameCubit(
         repository: repo,
@@ -125,7 +125,7 @@ void main() {
       await cubit.choose(2);
       expect(repo.games, hasLength(1));
       repo.failGame = false;
-      await cubit.retry();
+      await tester.pump(const Duration(seconds: 1));
       expect(repo.games, hasLength(2));
       expect(repo.games[1], repo.games[0]);
     },

@@ -46,6 +46,8 @@ AuthResponseDto _$AuthResponseDtoFromJson(Map<String, dynamic> json) =>
       role: json['role'] as String,
       provider: json['provider'] as String,
       avatarUrl: json['avatarUrl'] as String?,
+      onboardingCompleted: json['onboardingCompleted'] as bool?,
+      nextStep: json['nextStep'] as String?,
     );
 
 Map<String, dynamic> _$AuthResponseDtoToJson(AuthResponseDto instance) =>
@@ -60,6 +62,8 @@ Map<String, dynamic> _$AuthResponseDtoToJson(AuthResponseDto instance) =>
       'role': instance.role,
       'provider': instance.provider,
       'avatarUrl': instance.avatarUrl,
+      'onboardingCompleted': instance.onboardingCompleted,
+      'nextStep': instance.nextStep,
     };
 
 UserResponseDto _$UserResponseDtoFromJson(Map<String, dynamic> json) =>

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
@@ -51,7 +52,7 @@ void main() {
     });
 
     test(
-      'refresh failure throws, clears tokens, and emits expiration once',
+      'rejected refresh credentials clear tokens and emit expiration once',
       () async {
         final storage = FakeTokenStorage();
         final manager = TokenManager(storage);
@@ -67,7 +68,13 @@ void main() {
         final coordinator = TokenRefreshCoordinator(
           tokenManager: manager,
           sessionExpirationNotifier: notifier,
-          refresh: (_) => throw StateError('refresh failed'),
+          refresh: (_) => throw DioException(
+            requestOptions: RequestOptions(),
+            response: Response<dynamic>(
+              requestOptions: RequestOptions(),
+              statusCode: 401,
+            ),
+          ),
         );
 
         final calls = List.generate(5, (_) => coordinator.refreshOnce());
@@ -126,4 +133,85 @@ void main() {
       },
     );
   });
+
+  for (final error in <Object>[
+    TimeoutException('offline'),
+    DioException(
+      requestOptions: RequestOptions(),
+      type: DioExceptionType.connectionTimeout,
+    ),
+    DioException(
+      requestOptions: RequestOptions(),
+      response: Response<dynamic>(
+        requestOptions: RequestOptions(),
+        statusCode: 500,
+      ),
+    ),
+    StateError('malformed refresh response'),
+  ]) {
+    test(
+      'temporary refresh failure retains credentials: ${error.runtimeType}',
+      () async {
+        final storage = FakeTokenStorage();
+        final manager = TokenManager(storage);
+        const tokens = TokenPair(
+          accessToken: 'test-access',
+          refreshToken: 'test-refresh',
+        );
+        await manager.writeTokenPair(tokens);
+        final notifier = SessionExpirationNotifier();
+        var expired = false;
+        final subscription = notifier.stream.listen((_) => expired = true);
+        final coordinator = TokenRefreshCoordinator(
+          tokenManager: manager,
+          sessionExpirationNotifier: notifier,
+          refresh: (_) async => throw error,
+        );
+        await expectLater(coordinator.refreshOnce(), throwsA(same(error)));
+        expect(manager.currentTokenPair, tokens);
+        expect(storage.clearCount, 0);
+        expect(expired, isFalse);
+        await subscription.cancel();
+      },
+    );
+  }
+
+  test(
+    'late credential rejection cleanup cannot expire a newer login',
+    () async {
+      final storage = FakeTokenStorage()..clearDelay = Completer<void>();
+      final manager = TokenManager(storage);
+      await manager.establishSession(
+        const TokenPair(accessToken: 'a', refreshToken: 'a'),
+      );
+      final notifier = SessionExpirationNotifier();
+      var expired = false;
+      final subscription = notifier.stream.listen((_) => expired = true);
+      final coordinator = TokenRefreshCoordinator(
+        tokenManager: manager,
+        sessionExpirationNotifier: notifier,
+        refresh: (_) async => throw DioException(
+          requestOptions: RequestOptions(),
+          response: Response<dynamic>(
+            requestOptions: RequestOptions(),
+            statusCode: 401,
+          ),
+        ),
+      );
+      final rejected = expectLater(
+        coordinator.refreshOnce(),
+        throwsA(isA<DioException>()),
+      );
+      await storage.clearStarted;
+      final login = manager.establishSession(
+        const TokenPair(accessToken: 'b', refreshToken: 'b'),
+      );
+      storage.clearDelay!.complete();
+      await rejected;
+      await login;
+      expect(manager.accessToken, 'b');
+      expect(expired, false);
+      await subscription.cancel();
+    },
+  );
 }

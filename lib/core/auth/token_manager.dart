@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:nexlingo/core/auth/session_snapshot.dart';
 import 'package:nexlingo/core/auth/token_pair.dart';
 import 'package:nexlingo/core/storage/token_storage.dart';
 
@@ -22,6 +23,13 @@ final class TokenManager {
   String? get refreshToken => _tokenPair?.refreshToken;
 
   int get sessionRevision => _sessionRevision;
+
+  Future<int> establishSession(TokenPair tokenPair) async {
+    final revision = ++_sessionRevision;
+    _tokenPair = null;
+    await writeTokenPair(tokenPair);
+    return revision;
+  }
 
   Future<TokenPair?> restore() {
     final expectedRevision = _sessionRevision;
@@ -66,13 +74,41 @@ final class TokenManager {
         return false;
       }
 
-      await _storage.writeTokenPair(tokenPair);
+      final previous = _tokenPair?.snapshot;
+      if (previous != null &&
+          tokenPair.snapshot != null &&
+          previous.userId != tokenPair.snapshot!.userId) {
+        return false;
+      }
+      var snapshot = tokenPair.snapshot ?? previous;
+      if (snapshot != null &&
+          previous != null &&
+          snapshot.onboardingCompleted == null &&
+          snapshot.nextStep == null) {
+        snapshot = SessionSnapshot(
+          userId: snapshot.userId,
+          fullName: snapshot.fullName,
+          email: snapshot.email,
+          role: snapshot.role,
+          provider: snapshot.provider,
+          avatarUrl: snapshot.avatarUrl,
+          onboardingCompleted: previous.onboardingCompleted,
+          nextStep: previous.nextStep,
+          updatedAt: previous.updatedAt,
+        );
+      }
+      final updated = TokenPair(
+        accessToken: tokenPair.accessToken,
+        refreshToken: tokenPair.refreshToken,
+        snapshot: snapshot,
+      );
+      await _storage.writeTokenPair(updated);
       if (expectedRevision != _sessionRevision) {
         return false;
       }
 
       _canRestoreFromStorage = true;
-      _tokenPair = tokenPair;
+      _tokenPair = updated;
       return true;
     });
   }

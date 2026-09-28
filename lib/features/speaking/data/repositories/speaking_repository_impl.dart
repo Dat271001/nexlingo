@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/auth/token_refresh_coordinator.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
@@ -10,6 +11,7 @@ import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/exception_mapper.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/core/logging/app_logger.dart';
+import 'package:nexlingo/core/network/expected_cancellation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../domain/entities/speaking_event.dart';
@@ -19,7 +21,8 @@ import '../api/speaking_api.dart';
 import '../dto/speaking_dtos.dart';
 import '../stream/speaking_sse_parser.dart';
 
-final class SpeakingRepositoryImpl implements SpeakingRepository {
+final class SpeakingRepositoryImpl
+    implements SpeakingRepository, SpeakingRequestScope {
   SpeakingRepositoryImpl({
     required Dio dio,
     required TokenManager tokenManager,
@@ -39,6 +42,32 @@ final class SpeakingRepositoryImpl implements SpeakingRepository {
   final AppLogger _logger;
   final Future<Directory> Function() _temporaryDirectory;
   final Set<String> _ownedMedia = {};
+  final Set<CancelToken> _requests = {};
+
+  @override
+  SpeakingRepository createScope() => SpeakingRepositoryImpl(
+    dio: _dio,
+    tokenManager: _tokens,
+    refreshCoordinator: _refresh,
+    logger: _logger,
+    temporaryDirectory: _temporaryDirectory,
+  );
+
+  @override
+  void cancelRequests() {
+    final pending = _requests.toList();
+    _requests.clear();
+    for (final request in pending) {
+      request.cancel();
+    }
+    if (kDebugMode) _logger.debug('Speaking local requests cancelled');
+  }
+
+  static const _cancelled = AppFailure(
+    code: AppErrorCode.unknown,
+    message: 'Speaking request cancelled.',
+    cause: SpeakingRequestCancelled(),
+  );
 
   T _data<T>(SpeakingEnvelopeDto<T> envelope) {
     if (envelope.success != true || envelope.data == null) {
@@ -47,17 +76,31 @@ final class SpeakingRepositoryImpl implements SpeakingRepository {
     return envelope.data as T;
   }
 
-  Future<Result<T>> _call<T>(Future<T> Function() call) async {
+  Future<Result<T>> _call<T>(Future<T> Function(CancelToken) call) async {
     final revision = _tokens.sessionRevision;
+    final cancel = CancelToken();
+    _requests.add(cancel);
     try {
-      final data = await call();
+      final data = await call(cancel);
+      if (cancel.isCancelled) {
+        if (data is SpeakingMedia) await releaseAudio(data);
+        return const Result.failure(_cancelled);
+      }
       if (revision != _tokens.sessionRevision) {
         if (data is SpeakingMedia) await releaseAudio(data);
         return Result.failure(_expired);
       }
       return Result.success(data);
     } on Object catch (error) {
+      if (isExpectedCancellation(error) || cancel.isCancelled) {
+        if (kDebugMode) {
+          _logger.debug('Speaking request cancelled during local cleanup');
+        }
+        return const Result.failure(_cancelled);
+      }
       return Result.failure(_failure(error));
+    } finally {
+      _requests.remove(cancel);
     }
   }
 
@@ -91,7 +134,7 @@ final class SpeakingRepositoryImpl implements SpeakingRepository {
     int sessionId,
     String key,
     String text,
-  ) => _call(() async {
+  ) => _call((cancel) async {
     speakingId(sessionId);
     _key(key);
     if (text.trim().isEmpty || text.length > 4000) {
@@ -99,38 +142,46 @@ final class SpeakingRepositoryImpl implements SpeakingRepository {
     }
     return _data(
       await _mutation(
-        () => _api.textInput(sessionId, key, SpeakingTextRequestDto(text)),
+        () => _api.textInput(
+          sessionId,
+          key,
+          SpeakingTextRequestDto(text),
+          cancelToken: cancel,
+        ),
       ),
     ).toDomain();
   });
 
   @override
-  Future<Result<List<String>>> hints(int sessionId, String key) =>
-      _call(() async {
-        speakingId(sessionId);
-        _key(key);
-        final phrases = _data(
-          await _mutation(() => _api.hints(sessionId, key)),
-        ).phrases;
-        if (phrases == null) throw const FormatException('Unsupported hints.');
-        return List.unmodifiable(
-          phrases.where((value) => value.trim().isNotEmpty),
-        );
-      });
+  Future<Result<List<String>>> hints(int sessionId, String key) => _call((
+    cancel,
+  ) async {
+    speakingId(sessionId);
+    _key(key);
+    final phrases = _data(
+      await _mutation(() => _api.hints(sessionId, key, cancelToken: cancel)),
+    ).phrases;
+    if (phrases == null) throw const FormatException('Unsupported hints.');
+    return List.unmodifiable(phrases.where((value) => value.trim().isNotEmpty));
+  });
 
   @override
-  Future<Result<void>> retrySession(int sessionId) => _call(() async {
+  Future<Result<void>> retrySession(int sessionId) => _call((cancel) async {
     speakingId(sessionId);
-    final receipt = await _mutation(() => _api.retrySession(sessionId));
+    final receipt = await _mutation(
+      () => _api.retrySession(sessionId, cancelToken: cancel),
+    );
     if (receipt.success != true) {
       throw const FormatException('Retry not acknowledged.');
     }
   });
 
   @override
-  Future<Result<SpeakingSession>> end(int sessionId) => _call(() async {
+  Future<Result<SpeakingSession>> end(int sessionId) => _call((cancel) async {
     speakingId(sessionId);
-    final result = _data(await _mutation(() => _api.end(sessionId))).toDomain();
+    final result = _data(
+      await _mutation(() => _api.end(sessionId, cancelToken: cancel)),
+    ).toDomain();
     if (result.id != sessionId) {
       throw const FormatException('Session mismatch.');
     }
@@ -139,9 +190,11 @@ final class SpeakingRepositoryImpl implements SpeakingRepository {
 
   @override
   Future<Result<SpeakingScenarioPage>> scenarios({int page = 0}) =>
-      _call(() async {
+      _call((cancel) async {
         if (page < 0) throw const FormatException('Invalid page.');
-        final dto = _data(await _api.scenarios(page, 20, true));
+        final dto = _data(
+          await _api.scenarios(page, 20, true, cancelToken: cancel),
+        );
         if (dto.currentPage != page ||
             dto.totalPages == null ||
             dto.content == null) {
@@ -162,12 +215,16 @@ final class SpeakingRepositoryImpl implements SpeakingRepository {
 
   @override
   Future<Result<SpeakingSession>> start(int scenarioId, String key) =>
-      _call(() async {
+      _call((cancel) async {
         speakingId(scenarioId);
         _key(key);
         final value = _data(
           await _mutation(
-            () => _api.start(key, SpeakingStartRequestDto(scenarioId)),
+            () => _api.start(
+              key,
+              SpeakingStartRequestDto(scenarioId),
+              cancelToken: cancel,
+            ),
           ),
         ).toDomain();
         if (value.scenarioId != scenarioId) {
@@ -176,32 +233,46 @@ final class SpeakingRepositoryImpl implements SpeakingRepository {
         return value;
       });
   @override
-  Future<Result<SpeakingSession>> recover(String startKey) => _call(() async {
+  Future<Result<SpeakingSession>> recover(String startKey) => _call((
+    cancel,
+  ) async {
     _key(startKey);
-    return _data(await _api.recover(startKey)).toDomain();
+    return _data(await _api.recover(startKey, cancelToken: cancel)).toDomain();
   });
   @override
   Future<Result<List<SpeakingSession>>> active() => _call(
-    () async => _data(
-      await _api.active(),
+    (cancel) async => _data(
+      await _api.active(cancelToken: cancel),
     ).map((e) => e.toDomain()).toList(growable: false),
   );
   @override
-  Future<Result<SpeakingSession>> report(int sessionId) => _call(() async {
+  Future<Result<SpeakingSession>> report(int sessionId) => _call((
+    cancel,
+  ) async {
     speakingId(sessionId);
-    final value = _data(await _api.report(sessionId)).toDomain();
+    final value = _data(
+      await _api.report(sessionId, cancelToken: cancel),
+    ).toDomain();
     if (value.id != sessionId) throw const FormatException('Session mismatch.');
-    _logger.debug(
-      'Speaking report sessionId=$sessionId status=${value.status.name} '
-      'turns=${value.turns.length}',
-    );
-    for (final turn in value.turns) {
-      _traceTurn(sessionId, 'report', turn);
+    if (kDebugMode) {
+      _logger.debug(
+        'Speaking report sessionId=$sessionId status=${value.status.name} '
+        'turns=${value.turns.length}',
+      );
+      for (final turn in value.turns.take(200)) {
+        if (const bool.fromEnvironment('NETWORK_LOG_VERBOSE_SSE') ||
+            turn.status == SpeakingTurnStatus.failed ||
+            turn.audioStatus == SpeakingAudioStatus.failed ||
+            turn.evaluationStatus == SpeakingEvaluationStatus.failed) {
+          _traceTurn(sessionId, 'report', turn);
+        }
+      }
     }
     return value;
   });
 
   void _traceTurn(int sessionId, String source, SpeakingTurn turn) {
+    if (!kDebugMode) return;
     _logger.debug(
       'Speaking $source sessionId=$sessionId turnId=${turn.id} '
       'turnIndex=${turn.turnIndex} speaker=${turn.speaker.name} '
@@ -214,16 +285,18 @@ final class SpeakingRepositoryImpl implements SpeakingRepository {
 
   @override
   Future<Result<void>> retryTurn(int sessionId, int turnId) async {
-    final result = await _call<void>(() async {
+    final result = await _call<void>((cancel) async {
       speakingId(sessionId);
       speakingId(turnId);
-      final receipt = await _mutation(() => _api.retryTurn(sessionId, turnId));
+      final receipt = await _mutation(
+        () => _api.retryTurn(sessionId, turnId, cancelToken: cancel),
+      );
       if (receipt.success != true) {
         throw const FormatException('Invalid Speaking retry acknowledgement.');
       }
     });
     final error = result.failureOrNull?.cause;
-    if (error is SpeakingError) {
+    if (kDebugMode && error is SpeakingError) {
       _logger.debug(
         'Speaking retryFailure sessionId=$sessionId turnId=$turnId '
         'status=${error.httpStatus ?? 'none'} code=${error.code ?? 'none'}',
@@ -243,7 +316,7 @@ final class SpeakingRepositoryImpl implements SpeakingRepository {
     int sessionId,
     String key,
     String path,
-  ) => _call(() async {
+  ) => _call((cancel) async {
     speakingId(sessionId);
     _key(key);
     final file = File(path);
@@ -262,6 +335,7 @@ final class SpeakingRepositoryImpl implements SpeakingRepository {
       () => _dio.post<Object?>(
         '/api/v1/speaking-session/$sessionId/audio-input',
         data: form,
+        cancelToken: cancel,
         options: Options(headers: {'Idempotency-Key': key}),
       ),
     );
@@ -294,13 +368,21 @@ final class SpeakingRepositoryImpl implements SpeakingRepository {
         );
         final isEventStream = (response.headers.value('content-type') ?? '')
             .startsWith('text/event-stream');
-        _logger.debug(
-          'Speaking stream sessionId=$sessionId eventStream=$isEventStream',
-        );
+        if (kDebugMode) {
+          _logger.debug(
+            'Speaking stream sessionId=$sessionId eventStream=$isEventStream',
+          );
+        }
         if (!isEventStream) {
           throw const FormatException('Expected event stream.');
         }
-        if (cancelled) return;
+        if (cancelled) {
+          // Attach an error consumer even when headers arrive after detachment.
+          await response.data!.stream
+              .listen((_) {}, onError: (Object _) {})
+              .cancel();
+          return;
+        }
         subscription = const SpeakingSseParser()
             .parse(response.data!.stream)
             .listen(
@@ -312,29 +394,31 @@ final class SpeakingRepositoryImpl implements SpeakingRepository {
                   return;
                 }
                 controller.add(Result.success(event));
-                switch (event) {
-                  case SpeakingTurnEvent():
-                    _traceTurn(
-                      sessionId,
-                      event.textFinal ? 'text-final' : 'snapshot',
-                      event.turn,
-                    );
-                  case SpeakingSessionEvent():
-                    _logger.debug(
-                      'Speaking session sessionId=$sessionId status=${event.status.name}',
-                    );
-                  case SpeakingAudioEvent():
-                    _logger.debug(
-                      'Speaking audio sessionId=$sessionId turnId=${event.turnId}',
-                    );
-                  case SpeakingDoneEvent():
-                    _logger.debug(
-                      'Speaking done sessionId=$sessionId turnId=${event.turnId}',
-                    );
-                  case SpeakingErrorEvent():
-                    _logger.debug(
-                      'Speaking error sessionId=$sessionId turnId=${event.turnId} code=${event.errorCode}',
-                    );
+                if (kDebugMode) {
+                  switch (event) {
+                    case SpeakingTurnEvent():
+                      _traceTurn(
+                        sessionId,
+                        event.textFinal ? 'text-final' : 'snapshot',
+                        event.turn,
+                      );
+                    case SpeakingSessionEvent():
+                      _logger.debug(
+                        'Speaking session sessionId=$sessionId status=${event.status.name}',
+                      );
+                    case SpeakingAudioEvent():
+                      _logger.debug(
+                        'Speaking audio sessionId=$sessionId turnId=${event.turnId}',
+                      );
+                    case SpeakingDoneEvent():
+                      _logger.debug(
+                        'Speaking done sessionId=$sessionId turnId=${event.turnId}',
+                      );
+                    case SpeakingErrorEvent():
+                      _logger.debug(
+                        'Speaking error sessionId=$sessionId turnId=${event.turnId} code=${_safeSymbolic(event.errorCode)}',
+                      );
+                  }
                 }
                 if (event is SpeakingDoneEvent || event is SpeakingErrorEvent) {
                   unawaited(controller.close());
@@ -342,23 +426,39 @@ final class SpeakingRepositoryImpl implements SpeakingRepository {
               },
               onError: (Object error) {
                 if (cancelled || controller.isClosed) return;
-                _logger.debug(
-                  'Speaking streamFailure sessionId=$sessionId kind=${error.runtimeType}'
-                  '${error is SpeakingSseException ? ' problem=${error.problem.name}' : ''}',
-                );
+                if (isExpectedCancellation(error)) {
+                  unawaited(controller.close());
+                  return;
+                }
+                if (kDebugMode) {
+                  _logger.warning(
+                    'Speaking streamFailure sessionId=$sessionId kind=${error.runtimeType}'
+                    '${error is SpeakingSseException ? ' problem=${error.problem.name}' : ''}',
+                  );
+                }
                 controller.add(Result.failure(_failure(error)));
                 unawaited(controller.close());
               },
               onDone: () {
-                _logger.debug('Speaking eof sessionId=$sessionId');
+                if (kDebugMode && !cancelled && !controller.isClosed) {
+                  _logger.warning(
+                    'Speaking SSE disconnected unexpectedly sessionId=$sessionId',
+                  );
+                }
                 if (!controller.isClosed) unawaited(controller.close());
               },
             );
       } on Object catch (error) {
         if (!cancelled && !controller.isClosed) {
-          _logger.debug(
-            'Speaking streamOpenFailure sessionId=$sessionId kind=${error.runtimeType}',
-          );
+          if (isExpectedCancellation(error)) {
+            unawaited(controller.close());
+            return;
+          }
+          if (kDebugMode) {
+            _logger.warning(
+              'Speaking streamOpenFailure sessionId=$sessionId kind=${error.runtimeType}',
+            );
+          }
           controller.add(Result.failure(_failure(error)));
           unawaited(controller.close());
         }
@@ -366,11 +466,31 @@ final class SpeakingRepositoryImpl implements SpeakingRepository {
     }
 
     controller = StreamController<Result<SpeakingEvent>>(
-      onListen: () => unawaited(open()),
-      onCancel: () async {
+      onListen: () {
+        _requests.add(cancel);
+        unawaited(open());
+      },
+      onCancel: () {
+        if (cancelled) return;
+        if (kDebugMode && !controller.isClosed) {
+          _logger.debug('Speaking SSE cancelled locally sessionId=$sessionId');
+        }
         cancelled = true;
+        _requests.remove(cancel);
+        // Detach the parser first; transport teardown must not gate route exit.
+        final cleanup = subscription?.cancel();
         cancel.cancel();
-        await subscription?.cancel();
+        if (cleanup != null) {
+          unawaited(
+            cleanup.catchError((Object error) {
+              if (kDebugMode) {
+                _logger.debug(
+                  'Speaking stream detached (${error.runtimeType})',
+                );
+              }
+            }),
+          );
+        }
       },
     );
     return controller.stream;
@@ -378,12 +498,13 @@ final class SpeakingRepositoryImpl implements SpeakingRepository {
 
   @override
   Future<Result<SpeakingMedia>> prepareAudio(int sessionId, int turnId) =>
-      _call(() async {
+      _call((cancel) async {
         speakingId(sessionId);
         speakingId(turnId);
         final revision = _tokens.sessionRevision;
         final response = await _dio.get<List<int>>(
           '/api/v1/speaking-session/$sessionId/turns/$turnId/audio',
+          cancelToken: cancel,
           options: Options(
             responseType: ResponseType.bytes,
             followRedirects: false,

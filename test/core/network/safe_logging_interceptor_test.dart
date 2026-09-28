@@ -3,10 +3,292 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:nexlingo/core/logging/app_logger.dart';
 import 'package:nexlingo/core/network/interceptors/safe_logging_interceptor.dart';
+import 'package:nexlingo/core/network/network_log_formatter.dart';
 
 void main() {
+  test('disabled logging never starts timing or inspects data', () {
+    final logger = _RecordingLogger();
+    final interceptor = SafeLoggingInterceptor(
+      logger,
+      enabled: false,
+      clock: () => throw StateError('must not run'),
+    );
+    final request = RequestOptions(path: '/safe', data: _Opaque());
+    interceptor.onRequest(request, RequestInterceptorHandler());
+    interceptor.onResponse(
+      Response<void>(requestOptions: request, statusCode: 200),
+      ResponseInterceptorHandler(),
+    );
+    interceptor.onError(
+      DioException(requestOptions: request, type: DioExceptionType.cancel),
+      _ErrorHandler(),
+    );
+    expect(logger.messages, isEmpty);
+  });
+
+  for (final status in [200, 302, 400, 500]) {
+    test('status $status has distinct level and ANSI color', () async {
+      final logger = _RecordingLogger();
+      final dio = _dio(
+        logger,
+        statusCode: status,
+        responseData: {'code': 4000, 'message': 'Submission ID required'},
+        useColors: true,
+      );
+      dio.options.validateStatus = (code) => code != null && code < 400;
+      try {
+        await dio.get<void>('/api/test');
+      } on DioException {
+        /* Logged response. */
+      }
+      expect(logger.messages.first, contains('\x1B[36m'));
+      final expectedColor = status == 200
+          ? 32
+          : status == 302
+          ? 33
+          : 31;
+      expect(logger.messages.last, contains('\x1B[${expectedColor}m'));
+      expect(logger.messages.last, contains('Duration:'));
+      expect(logger.messages.last, contains('"code": 4000'));
+      expect(logger.messages.last, contains('Submission ID required'));
+      if (status == 200) expect(logger.infos, hasLength(1));
+      if (status == 302) expect(logger.warnings, hasLength(1));
+      if (status >= 400) expect(logger.errors, hasLength(1));
+      dio.close();
+    });
+  }
+
+  test(
+    'cancel is debug only without stack/body or red color, including OAuth',
+    () {
+      final logger = _RecordingLogger();
+      final interceptor = SafeLoggingInterceptor(logger, useColors: true);
+      final request = RequestOptions(path: '/api/v1/auth/oauth2/exchange');
+      interceptor.onError(
+        DioException(
+          requestOptions: request,
+          type: DioExceptionType.cancel,
+          message: 'private-reason',
+          response: Response<dynamic>(
+            requestOptions: request,
+            data: {'message': 'private-body'},
+          ),
+        ),
+        _ErrorHandler(),
+      );
+      expect(logger.messages.single, contains('cancelled intentionally'));
+      expect(logger.messages.single, isNot(contains('private')));
+      expect(logger.messages.single, isNot(contains('\x1B[31m')));
+      expect(logger.errors, isEmpty);
+      expect(logger.warnings, isEmpty);
+    },
+  );
+
+  test(
+    'overlapping requests retain independent duration and original request IDs',
+    () {
+      final logger = _RecordingLogger();
+      final firstClock = _Clock();
+      final secondClock = _Clock();
+      when(() => firstClock.elapsedMilliseconds).thenReturn(428);
+      when(() => secondClock.elapsedMilliseconds).thenReturn(17);
+      final clocks = [firstClock, secondClock].iterator;
+      final interceptor = SafeLoggingInterceptor(
+        logger,
+        useColors: false,
+        clock: () {
+          clocks.moveNext();
+          return clocks.current;
+        },
+      );
+      final a = RequestOptions(path: '/a', headers: {'X-Request-ID': 'req-a'});
+      final b = RequestOptions(path: '/b', headers: {'x-request-id': 'req-b'});
+      interceptor.onRequest(a, RequestInterceptorHandler());
+      interceptor.onRequest(b, RequestInterceptorHandler());
+      interceptor.onResponse(
+        Response<void>(requestOptions: b, statusCode: 200),
+        ResponseInterceptorHandler(),
+      );
+      interceptor.onResponse(
+        Response<void>(requestOptions: a, statusCode: 200),
+        ResponseInterceptorHandler(),
+      );
+      expect(logger.infos.first, contains('17 ms'));
+      expect(logger.infos.first, contains('req-b'));
+      expect(logger.infos.last, contains('428 ms'));
+      expect(logger.infos.last, contains('req-a'));
+      expect(logger.messages.join(), isNot(contains('\x1B')));
+      expect(a.extra, isEmpty);
+      verify(() => firstClock.start()).called(1);
+      verify(() => secondClock.start()).called(1);
+      verify(() => firstClock.stop()).called(1);
+      verify(() => secondClock.stop()).called(1);
+    },
+  );
+
+  test(
+    'recursive aliases, JSON strings, cookies and signed URLs redact safely',
+    () {
+      const formatter = NetworkLogFormatter();
+      const secret = 'private-credential';
+      final value = {
+        for (final key in [
+          'Authorization',
+          'clientSecret',
+          'secret',
+          'api_key',
+          'Cookie',
+          'set-cookie',
+          'old_password',
+          'access_token',
+          'refresh-token',
+          'otp',
+          'code',
+          'vnp_SecureHash',
+          'vnp_TxnRef',
+        ])
+          key: secret,
+        'nested': [
+          {'json': '{"newPassword":"$secret"}'},
+        ],
+        'location':
+            'https://user:$secret@example.test/payment?code=$secret#token=$secret',
+        'message': 'Bearer $secret',
+        'nestedPlainText': 'bad request password=$secret',
+        'embeddedUrl':
+            'Redirect to https://example.test/pay?signature=$secret#secret',
+      };
+      final output = formatter.body(value);
+      expect(output, isNot(contains(secret)));
+      expect(output, isNot(contains('user:')));
+      expect(output, contains('[REDACTED]'));
+      expect(value['clientSecret'], secret);
+    },
+  );
+
+  test(
+    'binary multipart and streams are summarized without reading or finalizing',
+    () {
+      const formatter = NetworkLogFormatter();
+      expect(
+        formatter.body(Uint8List.fromList([82, 73, 70, 70])),
+        contains('Binary: 4 bytes'),
+      );
+      final file = MultipartFile.fromBytes(
+        [82, 73],
+        filename: 'private-file.wav',
+        contentType: DioMediaType('audio', 'wav'),
+      );
+      final form = FormData.fromMap({
+        'file': file,
+        'password': 'private-password',
+      });
+      final output = formatter.body(form);
+      expect(output, contains('MultipartFile'));
+      expect(output, contains('audio/wav'));
+      expect(output, contains('"bytes": 2'));
+      expect(output, isNot(contains('private-')));
+      expect(form.isFinalized, false);
+      expect(file.isFinalized, false);
+      expect(
+        formatter.body(const Stream<List<int>>.empty()),
+        contains('not read'),
+      );
+    },
+  );
+
+  test(
+    'large/cyclic/opaque content is bounded and short errors remain readable',
+    () {
+      const formatter = NetworkLogFormatter(maxLength: 256);
+      final cyclic = <String, Object?>{};
+      cyclic['self'] = cyclic;
+      expect(formatter.body(cyclic), contains('TRUNCATED'));
+      final output = formatter.body(
+        List.generate(
+          10000,
+          (i) => {'name': 'Normal item $i', 'password': 'private'},
+        ),
+      );
+      expect(output.length, lessThan(350));
+      expect(output, contains('TRUNCATED'));
+      expect(output, isNot(contains('private')));
+      expect(
+        formatter.body({'code': 4000, 'message': 'Submission ID required'}),
+        contains('Submission ID required'),
+      );
+      expect(formatter.body(_Opaque()), contains('payload omitted'));
+      expect(formatter.body('password=private'), isNot(contains('private')));
+      expect(
+        formatter.body({'encoded': List.filled(500, 'A').join()}),
+        contains('Encoded payload'),
+      );
+      expect(
+        formatter.body({'message': '\x1B[31mforged\nline'}),
+        isNot(contains('\x1B')),
+      );
+    },
+  );
+  test(
+    'OAuth logs suppress code tokens headers and echoed server errors',
+    () async {
+      const secret = 'private-one-time-code-and-token';
+      for (final status in [200, 400]) {
+        final logger = _RecordingLogger();
+        final dio = _dio(
+          logger,
+          statusCode: status,
+          responseData: {
+            'message': secret,
+            'accessToken': secret,
+            'refreshToken': secret,
+          },
+        );
+        try {
+          await dio.post<void>(
+            '/api/v1/auth/oauth2/exchange',
+            data: {'code': secret},
+            options: Options(headers: {'Authorization': secret}),
+          );
+        } on DioException {
+          /* Error-body redaction is part of this check. */
+        }
+        expect(_containsNoSecrets(logger.messages, [secret]), isTrue);
+        expect(_containsRedaction(logger.messages), isTrue);
+        dio.close();
+      }
+    },
+  );
+  test('Speaking catalog debug logs show query and scenario JSON', () async {
+    final logger = _RecordingLogger();
+    final dio = _dio(
+      logger,
+      responseData: {
+        'data': {
+          'content': [
+            {'id': 12, 'titleEn': 'At the cafe', 'cefrLevel': 'A1'},
+          ],
+        },
+      },
+    );
+    await dio.get<void>(
+      '/api/v1/speaking-scenarios',
+      queryParameters: {'page': 0, 'size': 20, 'isActive': true},
+      options: Options(headers: {'Authorization': 'Bearer private-token'}),
+    );
+    final output = logger.messages.join();
+    expect(output, contains('"page": [\n    "0"'));
+    expect(output, contains('"size": [\n    "20"'));
+    expect(output, contains('"isActive": [\n    "true"'));
+    expect(output, contains('"titleEn": "At the cafe"'));
+    expect(output, contains('"cefrLevel": "A1"'));
+    expect(output, contains('"Authorization": "[REDACTED]"'));
+    expect(output, isNot(contains('private-token')));
+    dio.close();
+  });
   for (final endpoint in [
     '/api/v1/speaking-session/42/text-input',
     '/api/v1/speaking-session/42/audio-input',
@@ -16,22 +298,26 @@ void main() {
     '/api/v1/speaking-scenarios',
   ]) {
     test(
-      'Speaking suppresses request response and error bodies: $endpoint',
+      'Speaking debug JSON is visible but credentials stay redacted: $endpoint',
       () async {
-        const secret = 'private-conversation-content';
+        const secret = 'private-credential';
         for (final code in [202, 500]) {
           final logger = _RecordingLogger();
           final dio = _dio(
             logger,
             statusCode: code,
             responseData: {
-              'data': {'transcriptText': secret, 'aiSystemPrompt': secret},
+              'data': {
+                'transcriptText': 'Example conversation response',
+                'accessToken': secret,
+              },
+              'message': 'Example backend message',
             },
           );
           try {
             await dio.post<void>(
               endpoint,
-              data: {'transcript': secret},
+              data: {'transcript': 'Example conversation request'},
               options: Options(
                 headers: {
                   'Authorization': 'Bearer $secret',
@@ -44,6 +330,15 @@ void main() {
             expect(code, 500);
           }
           expect(logger.messages.join(), isNot(contains(secret)));
+          expect(
+            logger.messages.join(),
+            contains('Example conversation request'),
+          );
+          expect(
+            logger.messages.join(),
+            contains('Example conversation response'),
+          );
+          expect(logger.messages.join(), contains('Example backend message'));
           expect(logger.messages.join(), contains('req-safe-123'));
           expect(logger.messages.join(), contains('[REDACTED]'));
           dio.close();
@@ -61,12 +356,14 @@ void main() {
       await dio.post<List<int>>(
         '/api/v1/speaking-session/42/audio-input',
         data: FormData.fromMap({
-          'transcript': secret,
+          'transcript': 'Example recording transcript',
           'file': MultipartFile.fromBytes([91, 82, 83, 84], filename: secret),
         }),
         options: Options(responseType: ResponseType.bytes),
       );
       expect(logger.messages.join(), isNot(contains(secret)));
+      expect(logger.messages.join(), contains('Example recording transcript'));
+      expect(logger.messages.join(), contains('MultipartFile'));
       expect(logger.messages.join(), isNot(contains('private-response')));
       expect(logger.messages.join(), isNot(contains('91,82')));
       dio.close();
@@ -87,7 +384,7 @@ void main() {
   });
 
   test(
-    'redacts authorization headers and strips request query values',
+    'redacts authorization and sensitive query values but keeps safe query context',
     () async {
       const headerSecret = 'header-secret';
       const querySecret = 'query-secret';
@@ -109,7 +406,11 @@ void main() {
         isTrue,
       );
       expect(_containsRedaction(logger.messages), isTrue);
-      expect(_contains(logger.messages, 'refreshToken'), isFalse);
+      expect(
+        _contains(logger.messages, '"refreshToken": "[REDACTED]"'),
+        isTrue,
+      );
+      expect(_contains(logger.messages, 'trace-value'), isTrue);
     },
   );
 
@@ -242,13 +543,14 @@ Dio _dio(
   _RecordingLogger logger, {
   Object? responseData = const <String, Object?>{},
   int statusCode = 200,
+  bool useColors = false,
 }) {
   return Dio(BaseOptions(baseUrl: 'https://example.test'))
     ..httpClientAdapter = _JsonResponseAdapter(
       responseData: responseData,
       statusCode: statusCode,
     )
-    ..interceptors.add(SafeLoggingInterceptor(logger));
+    ..interceptors.add(SafeLoggingInterceptor(logger, useColors: useColors));
 }
 
 bool _containsNoSecrets(Iterable<String> messages, Iterable<String> secrets) {
@@ -293,6 +595,9 @@ final class _JsonResponseAdapter implements HttpClientAdapter {
 
 final class _RecordingLogger implements AppLogger {
   final List<String> messages = <String>[];
+  final infos = <String>[];
+  final warnings = <String>[];
+  final errors = <String>[];
 
   @override
   void debug(String message) => messages.add(message);
@@ -300,11 +605,31 @@ final class _RecordingLogger implements AppLogger {
   @override
   void error(String message, {Object? error, StackTrace? stackTrace}) {
     messages.add(message);
+    errors.add(message);
   }
 
   @override
-  void info(String message) => messages.add(message);
+  void info(String message) {
+    messages.add(message);
+    infos.add(message);
+  }
 
   @override
-  void warning(String message) => messages.add(message);
+  void warning(String message) {
+    messages.add(message);
+    warnings.add(message);
+  }
+}
+
+class _Clock extends Mock implements Stopwatch {}
+
+class _ErrorHandler extends ErrorInterceptorHandler {
+  @override
+  void next(DioException err) {}
+}
+
+class _Opaque {
+  @override
+  String toString() =>
+      throw StateError('Logger must not call arbitrary toString');
 }

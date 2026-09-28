@@ -13,7 +13,7 @@ import 'package:nexlingo/features/pronunciation/domain/entities/ipa_mastery.dart
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/ipa_mastery_cubit.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
-import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
 final class IpaMasteryScreen extends StatelessWidget {
   const IpaMasteryScreen({this.repository, super.key});
@@ -49,9 +49,12 @@ final class _IpaMasteryView extends StatelessWidget {
           builder: (context, state) {
             return switch (state.status) {
               IpaMasteryStatus.initial ||
-              IpaMasteryStatus.loading => AppLoadingIndicator(
+              IpaMasteryStatus.loading => SingleChildScrollView(
                 key: const Key('ipaMasteryLoading'),
-                label: l10n.ipaMasteryTitle,
+                padding: ContentConstraints.pagePadding(
+                  MediaQuery.sizeOf(context).width,
+                ),
+                child: NexLingoSkeleton(label: l10n.ipaMasteryTitle),
               ),
               IpaMasteryStatus.failure => KeyedSubtree(
                 key: const Key('ipaMasteryFailure'),
@@ -136,7 +139,7 @@ final class _IpaMasteryHeader extends StatelessWidget {
           l10n.ipaMasteryTitle,
           style: theme.textTheme.headlineSmall?.copyWith(
             color: colors.title,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: AppSpacing.space2),
@@ -257,7 +260,7 @@ final class _SummaryTile extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.headlineSmall?.copyWith(
                 color: colors.title,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ],
@@ -321,7 +324,7 @@ final class _IpaMasteryRow extends StatelessWidget {
                             phoneme.symbol,
                             style: theme.textTheme.titleLarge?.copyWith(
                               color: colors.title,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                           _StatusBadge(label: _statusLabel(context, phoneme)),

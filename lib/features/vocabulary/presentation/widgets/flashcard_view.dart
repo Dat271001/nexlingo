@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
-import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_widgets.dart';
@@ -115,9 +114,7 @@ final class _FlashcardViewState extends State<FlashcardView>
                     ? widget.imageUrl
                     : null,
                 radius: AppRadius.large,
-                placeholderColor: theme.brightness == Brightness.dark
-                    ? AppColors.neutral800
-                    : AppColors.neutral100,
+                placeholderColor: theme.colorScheme.surfaceContainer,
               ),
             ),
           ),

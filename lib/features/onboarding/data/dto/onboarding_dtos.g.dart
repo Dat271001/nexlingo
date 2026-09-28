@@ -6,6 +6,73 @@ part of 'onboarding_dtos.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
+OnboardingRoadmapDto _$OnboardingRoadmapDtoFromJson(
+  Map<String, dynamic> json,
+) => OnboardingRoadmapDto(
+  cefrLevel: json['cefrLevel'] as String?,
+  totalWeeks: (json['totalWeeks'] as num?)?.toInt(),
+  milestones:
+      (json['milestones'] as List<dynamic>?)
+          ?.map(
+            (e) => OnboardingMilestoneDto.fromJson(e as Map<String, dynamic>),
+          )
+          .toList() ??
+      const [],
+);
+
+Map<String, dynamic> _$OnboardingRoadmapDtoToJson(
+  OnboardingRoadmapDto instance,
+) => <String, dynamic>{
+  'cefrLevel': instance.cefrLevel,
+  'totalWeeks': instance.totalWeeks,
+  'milestones': instance.milestones.map((e) => e.toJson()).toList(),
+};
+
+OnboardingMilestoneDto _$OnboardingMilestoneDtoFromJson(
+  Map<String, dynamic> json,
+) => OnboardingMilestoneDto(
+  weekNumber: (json['weekNumber'] as num?)?.toInt(),
+  title: json['title'] as String?,
+  description: json['description'] as String?,
+  modules:
+      (json['modules'] as List<dynamic>?)
+          ?.map(
+            (e) =>
+                OnboardingRoadmapModuleDto.fromJson(e as Map<String, dynamic>),
+          )
+          .toList() ??
+      const [],
+);
+
+Map<String, dynamic> _$OnboardingMilestoneDtoToJson(
+  OnboardingMilestoneDto instance,
+) => <String, dynamic>{
+  'weekNumber': instance.weekNumber,
+  'title': instance.title,
+  'description': instance.description,
+  'modules': instance.modules.map((e) => e.toJson()).toList(),
+};
+
+OnboardingRoadmapModuleDto _$OnboardingRoadmapModuleDtoFromJson(
+  Map<String, dynamic> json,
+) => OnboardingRoadmapModuleDto(
+  type: json['type'] as String?,
+  title: json['title'] as String?,
+  topicId: (json['topicId'] as num?)?.toInt(),
+  itemCount: (json['itemCount'] as num?)?.toInt(),
+  cefrLevel: json['cefrLevel'] as String?,
+);
+
+Map<String, dynamic> _$OnboardingRoadmapModuleDtoToJson(
+  OnboardingRoadmapModuleDto instance,
+) => <String, dynamic>{
+  'type': instance.type,
+  'title': instance.title,
+  'cefrLevel': instance.cefrLevel,
+  'topicId': instance.topicId,
+  'itemCount': instance.itemCount,
+};
+
 OnboardingStatusResponseDto _$OnboardingStatusResponseDtoFromJson(
   Map<String, dynamic> json,
 ) => OnboardingStatusResponseDto(
@@ -20,6 +87,9 @@ OnboardingStatusResponseDto _$OnboardingStatusResponseDtoFromJson(
   placementCefrLevel: json['placementCefrLevel'] as String?,
   dailyGoalXp: (json['dailyGoalXp'] as num?)?.toInt(),
   roadmapGenerated: json['roadmapGenerated'] as bool?,
+  roadmapStatus: json['roadmapStatus'] as String?,
+  roadmapRetryAfterMs: (json['roadmapRetryAfterMs'] as num?)?.toInt(),
+  activePlacementSessionId: (json['activePlacementSessionId'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$OnboardingStatusResponseDtoToJson(
@@ -36,6 +106,9 @@ Map<String, dynamic> _$OnboardingStatusResponseDtoToJson(
   'placementCefrLevel': instance.placementCefrLevel,
   'dailyGoalXp': instance.dailyGoalXp,
   'roadmapGenerated': instance.roadmapGenerated,
+  'roadmapStatus': instance.roadmapStatus,
+  'roadmapRetryAfterMs': instance.roadmapRetryAfterMs,
+  'activePlacementSessionId': instance.activePlacementSessionId,
 };
 
 PlacementQuestionResponseDto _$PlacementQuestionResponseDtoFromJson(
@@ -57,6 +130,11 @@ PlacementQuestionResponseDto _$PlacementQuestionResponseDtoFromJson(
       : PlacementResultResponseDto.fromJson(
           json['placementResult'] as Map<String, dynamic>,
         ),
+  nextQuestion: json['nextQuestion'] == null
+      ? null
+      : PlacementQuestionResponseDto.fromJson(
+          json['nextQuestion'] as Map<String, dynamic>,
+        ),
   previousAnswerCorrect: json['previousAnswerCorrect'] as bool?,
   previousCorrectAnswer: json['previousCorrectAnswer'] as String?,
   previousExplanation: json['previousExplanation'] as String?,
@@ -77,7 +155,8 @@ Map<String, dynamic> _$PlacementQuestionResponseDtoToJson(
   'questionType': instance.questionType,
   'timeoutSeconds': instance.timeoutSeconds,
   'content': instance.content,
-  'placementResult': instance.placementResult,
+  'placementResult': instance.placementResult?.toJson(),
+  'nextQuestion': instance.nextQuestion?.toJson(),
   'previousAnswerCorrect': instance.previousAnswerCorrect,
   'previousCorrectAnswer': instance.previousCorrectAnswer,
   'previousExplanation': instance.previousExplanation,
@@ -87,9 +166,10 @@ Map<String, dynamic> _$PlacementQuestionResponseDtoToJson(
 PlacementAnswerRequestDto _$PlacementAnswerRequestDtoFromJson(
   Map<String, dynamic> json,
 ) => PlacementAnswerRequestDto(
+  submissionId: json['submissionId'] as String,
   sessionId: (json['sessionId'] as num).toInt(),
   questionId: (json['questionId'] as num).toInt(),
-  answerGiven: json['answerGiven'] as String?,
+  answerGiven: json['answerGiven'] as String,
   timeSpentMs: (json['timeSpentMs'] as num?)?.toInt(),
 );
 
@@ -98,7 +178,8 @@ Map<String, dynamic> _$PlacementAnswerRequestDtoToJson(
 ) => <String, dynamic>{
   'sessionId': instance.sessionId,
   'questionId': instance.questionId,
-  'answerGiven': ?instance.answerGiven,
+  'submissionId': instance.submissionId,
+  'answerGiven': instance.answerGiven,
   'timeSpentMs': ?instance.timeSpentMs,
 };
 

@@ -20,7 +20,9 @@ final class SpeakingHomeState {
 }
 
 final class SpeakingHomeCubit extends Cubit<SpeakingHomeState> {
-  SpeakingHomeCubit(this._repository) : super(const SpeakingHomeState());
+  SpeakingHomeCubit(SpeakingRepository repository)
+    : _repository = repository.scoped(),
+      super(const SpeakingHomeState());
   final SpeakingRepository _repository;
   Future<void> load({bool more = false}) async {
     if (state.loading || (more && !state.hasMore)) return;
@@ -35,7 +37,7 @@ final class SpeakingHomeCubit extends Cubit<SpeakingHomeState> {
       ),
     );
     final result = await _repository.scenarios(page: page);
-    if (isClosed) return;
+    if (isClosed || isSpeakingCancellation(result.failureOrNull)) return;
     if (result.isFailure) {
       emit(
         SpeakingHomeState(
@@ -64,7 +66,7 @@ final class SpeakingHomeCubit extends Cubit<SpeakingHomeState> {
     );
   }
 
-  void select(SpeakingScenario scenario) => emit(
+  void select(SpeakingScenario? scenario) => emit(
     SpeakingHomeState(
       items: state.items,
       loading: state.loading,
@@ -73,4 +75,10 @@ final class SpeakingHomeCubit extends Cubit<SpeakingHomeState> {
       selected: scenario,
     ),
   );
+
+  @override
+  Future<void> close() {
+    _repository.cancelPendingRequests();
+    return super.close();
+  }
 }

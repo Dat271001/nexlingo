@@ -232,7 +232,7 @@ final class _IpaDetailHeader extends StatelessWidget {
                   detail.phoneme.symbol,
                   style: theme.textTheme.headlineMedium?.copyWith(
                     color: colors.title,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -488,7 +488,7 @@ final class _IpaHistoryItemTile extends StatelessWidget {
                 score.toString(),
                 style: theme.textTheme.labelLarge?.copyWith(
                   color: colors.title,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
       ),

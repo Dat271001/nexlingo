@@ -2,11 +2,13 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
+import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/microphone_permission_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/permission_repository.dart';
 import 'speaking_audio_cubit.dart';
+import 'speaking_cleanup.dart';
 
 enum SpeakingRecordPhase {
   idle,
@@ -44,7 +46,11 @@ final class SpeakingRecorderCubit extends Cubit<SpeakingRecorderState> {
        _audio = audio,
        super(const SpeakingRecorderState()) {
     _duration = recorder.recordingDuration.listen((value) {
-      if (isClosed || state.phase != SpeakingRecordPhase.recording) return;
+      if (_closing ||
+          isClosed ||
+          state.phase != SpeakingRecordPhase.recording) {
+        return;
+      }
       emit(
         SpeakingRecorderState(
           phase: state.phase,
@@ -55,7 +61,11 @@ final class SpeakingRecorderCubit extends Cubit<SpeakingRecorderState> {
       if (value >= const Duration(seconds: 60)) unawaited(stop());
     });
     _amplitude = recorder.amplitude.listen((value) {
-      if (isClosed || state.phase != SpeakingRecordPhase.recording) return;
+      if (_closing ||
+          isClosed ||
+          state.phase != SpeakingRecordPhase.recording) {
+        return;
+      }
       final values = [...state.amplitudes, value.clamp(0.0, 1.0)];
       emit(
         SpeakingRecorderState(
@@ -75,10 +85,14 @@ final class SpeakingRecorderCubit extends Cubit<SpeakingRecorderState> {
   late final StreamSubscription<double> _amplitude;
   int _generation = 0;
   bool _closing = false;
+  Future<void>? _closeFuture;
+  Future<Result<void>>? _startingRecorder;
+  Future<void>? _cancellation;
   bool _current(int gen) => !_closing && !isClosed && gen == _generation;
   Future<void> start() async {
     if (_closing ||
         isClosed ||
+        _cancellation != null ||
         {
           SpeakingRecordPhase.preparing,
           SpeakingRecordPhase.recording,
@@ -105,7 +119,10 @@ final class SpeakingRecorderCubit extends Cubit<SpeakingRecorderState> {
       );
       return;
     }
-    final result = await _recorder.startRecording();
+    final start = _recorder.startRecording();
+    _startingRecorder = start;
+    final result = await start;
+    _startingRecorder = null;
     if (!_current(gen)) return;
     emit(
       SpeakingRecorderState(
@@ -161,13 +178,19 @@ final class SpeakingRecorderCubit extends Cubit<SpeakingRecorderState> {
     return recording;
   }
 
-  Future<void> cancel() async {
+  Future<void> cancel() => _cancellation ??= _cancel().whenComplete(() {
+    _cancellation = null;
+  });
+
+  Future<void> _cancel() async {
     ++_generation;
     final old = state;
     if (!_closing && !isClosed) emit(const SpeakingRecorderState());
     if (old.phase == SpeakingRecordPhase.preparing ||
         old.phase == SpeakingRecordPhase.recording ||
         old.phase == SpeakingRecordPhase.stopping) {
+      // Cancel after a platform start completes, so a late start cannot reopen mic.
+      await _startingRecorder;
       await _recorder.cancelRecording();
     }
     if (old.recording != null) {
@@ -177,12 +200,13 @@ final class SpeakingRecorderCubit extends Cubit<SpeakingRecorderState> {
 
   Future<void> openSettings() => _permissions.openAppSettings();
   @override
-  Future<void> close() async {
+  Future<void> close() {
+    if (_closeFuture != null) return _closeFuture!;
     _closing = true;
-    await cancel();
-    await _duration.cancel();
-    await _amplitude.cancel();
-    return super.close();
+    unawaited(speakingCleanup(() => _duration.cancel()));
+    unawaited(speakingCleanup(() => _amplitude.cancel()));
+    unawaited(speakingCleanup(cancel));
+    return _closeFuture = super.close();
   }
 
   static const _denied = AppFailure(

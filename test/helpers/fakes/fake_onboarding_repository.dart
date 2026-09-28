@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:nexlingo/core/error/result.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_roadmap.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_submissions.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
@@ -14,6 +15,11 @@ final class FakeOnboardingRepository implements OnboardingRepository {
     Result<OnboardingStatus>? statusResult,
     Completer<Result<OnboardingStatus>>? statusCompleter,
     Result<void>? completeResult,
+    this.statusLoader,
+    this.roadmapLoader,
+    this.roadmapRetryAction,
+    this.completeAction,
+    this.settingsAction,
   }) : _completed = completed,
        _status = status,
        _statusResult = statusResult,
@@ -27,6 +33,15 @@ final class FakeOnboardingRepository implements OnboardingRepository {
   final Result<void>? _completeResult;
   int statusCallCount = 0;
   int completeCallCount = 0;
+  int roadmapCallCount = 0;
+  int roadmapRetryCallCount = 0;
+  int settingsCallCount = 0;
+  OnboardingSettingsSubmission? lastSettings;
+  final Future<Result<OnboardingRoadmap>> Function()? roadmapLoader;
+  final Future<Result<void>> Function()? roadmapRetryAction;
+  final Future<Result<void>> Function()? completeAction;
+  final Future<Result<void>> Function()? settingsAction;
+  final Future<Result<OnboardingStatus>> Function()? statusLoader;
 
   void completeStatus(OnboardingStatus status) {
     _statusCompleter?.complete(Result<OnboardingStatus>.success(status));
@@ -35,6 +50,7 @@ final class FakeOnboardingRepository implements OnboardingRepository {
   @override
   Future<Result<void>> completeOnboarding() async {
     completeCallCount += 1;
+    if (completeAction != null) return completeAction!();
     final result = _completeResult;
     if (result != null) {
       return result;
@@ -61,6 +77,7 @@ final class FakeOnboardingRepository implements OnboardingRepository {
   @override
   Future<Result<OnboardingStatus>> getStatus() async {
     statusCallCount += 1;
+    if (statusLoader != null) return statusLoader!();
     final delayed = _statusCompleter;
     if (delayed != null) {
       return delayed.future;
@@ -78,7 +95,28 @@ final class FakeOnboardingRepository implements OnboardingRepository {
   Future<Result<void>> saveSettings(
     OnboardingSettingsSubmission submission,
   ) async {
+    settingsCallCount++;
+    lastSettings = submission;
+    if (settingsAction != null) return settingsAction!();
     return const Result<void>.success(null);
+  }
+
+  @override
+  Future<Result<OnboardingRoadmap>> getRoadmap() async {
+    roadmapCallCount++;
+    return roadmapLoader == null
+        ? const Result.success(
+            OnboardingRoadmap(cefrLevel: 'A2', totalWeeks: 8),
+          )
+        : roadmapLoader!();
+  }
+
+  @override
+  Future<Result<void>> retryRoadmap() async {
+    roadmapRetryCallCount++;
+    return roadmapRetryAction == null
+        ? const Result.success(null)
+        : roadmapRetryAction!();
   }
 
   @override

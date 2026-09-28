@@ -18,6 +18,33 @@ import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'pronunciation_learning_widget_test_app.dart';
 
 void main() {
+  testWidgets('first-load skeleton scrolls in a short viewport', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 240);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final pending = Completer<Result<List<IpaPhoneme>>>();
+    await pumpIpaLibrary(
+      tester,
+      repository: FakePronunciationLearningRepository(
+        phonemesCompleter: pending,
+      ),
+    );
+    await tester.pump();
+    expect(find.byKey(const Key('ipaLibraryLoading')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.drag(
+      find.byKey(const Key('ipaLibraryLoading')),
+      const Offset(0, -120),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    pending.complete(const Result.success(<IpaPhoneme>[]));
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('renders loading while phonemes are being fetched', (
     tester,
   ) async {

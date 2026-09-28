@@ -6,15 +6,19 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/account_setup/account_setup_cache.dart';
+import 'package:nexlingo/app/account_setup/account_setup_recovery_view.dart';
 import 'package:nexlingo/app/account_setup/account_setup_resolver.dart';
 import 'package:nexlingo/app/app_dependencies.dart';
 import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
+import 'package:nexlingo/core/auth/session_snapshot.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/auth/token_pair.dart';
 import 'package:nexlingo/core/cache/swr_cache.dart';
 import 'package:nexlingo/core/constants/storage_keys.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
+import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/core/localization/locale_cubit.dart';
 import 'package:nexlingo/core/localization/locale_storage.dart';
@@ -28,7 +32,9 @@ import 'package:nexlingo/features/authentication/data/data_sources/demo_authenti
 import 'package:nexlingo/features/authentication/data/dto/authentication_dtos.dart';
 import 'package:nexlingo/features/authentication/data/repositories/authentication_repository_impl.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
+import 'package:nexlingo/features/authentication/domain/repositories/oauth_browser.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/change_password_use_case.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/exchange_oauth_code_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/register_use_case.dart';
@@ -69,12 +75,14 @@ import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/notifications/notifications.dart';
 import 'package:nexlingo/shared/widgets/app_bottom_navigation_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_dialog.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_selection_option.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/speaking/speaking_fakes.dart';
 import '../../features/vocabulary/helpers/vocabulary_fakes.dart';
 import '../../helpers/fakes/fake_app_preferences.dart';
 import '../../helpers/fakes/fake_authentication_repository.dart';
+import '../../helpers/fakes/fake_oauth_browser.dart';
 import '../../helpers/fakes/fake_onboarding_repository.dart';
 import '../../helpers/fakes/fake_placement_test_repository.dart';
 import '../../helpers/fakes/fake_token_storage.dart';
@@ -99,6 +107,69 @@ void main() {
       await getIt.unregister<VocabularyRepository>();
     }
   });
+  for (final cold in [false, true]) {
+    for (final next in [
+      'COMPLETED',
+      'GOAL_SURVEY',
+      'PLACEMENT_TEST',
+      'ROADMAP_GENERATING',
+    ]) {
+      testWidgets('Google callback cold=$cold routes $next using exchange only', (
+        tester,
+      ) async {
+        final storage = FakeTokenStorage();
+        final remote = _RouterAuthenticationRemoteDataSource()
+          ..oauthNextStep = next;
+        final repository = AuthenticationRepositoryImpl(
+          remoteDataSource: remote,
+          tokenManager: TokenManager(storage),
+        );
+        const callback =
+            'englishapp://oauth2/redirect?code=550e8400-e29b-41d4-a716-446655440000';
+        final browser = FakeOAuthBrowser()..onOpen = () async => callback;
+        if (cold) browser.pending = callback;
+        final onboarding = FakeOnboardingRepository();
+        final dependencies = await _createDependencies(
+          repository: repository,
+          oauthBrowser: browser,
+          onboardingRepository: onboarding,
+        );
+        addTearDown(() => _closeDependencies(dependencies));
+        final router = createAppRouter(dependencies);
+        addTearDown(router.dispose);
+        await tester.pumpWidget(
+          _RouterTestApp(dependencies: dependencies, router: router),
+        );
+        dependencies.sessionBloc.add(
+          cold
+              ? const SessionLoginRequested()
+              : const SessionRestorationRequested(),
+        );
+        await tester.pumpAndSettle();
+        if (!cold) {
+          await tester.ensureVisible(
+            find.byKey(const Key('loginGoogleButton')),
+          );
+          await tester.tap(find.byKey(const Key('loginGoogleButton')));
+          await tester.pumpAndSettle();
+        }
+        expect(remote.exchangeCount, 1);
+        expect(remote.loginCount, 0);
+        expect(remote.meCount, 0);
+        expect(onboarding.statusCallCount, 0);
+        expect(storage.writeCount, 1);
+        expect(browser.openCount, cold ? 0 : 1);
+        expect(
+          router.routeInformationProvider.value.uri.path,
+          next == 'COMPLETED' ? AppRoutes.home : AppRoutes.onboarding,
+        );
+        expect(find.byKey(const Key('loginEmailField')), findsNothing);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
+  }
+
   testWidgets('first launch shows App Intro before Login', (tester) async {
     final dependencies = await _createDependencies(
       hasSeenAppIntro: false,
@@ -120,7 +191,7 @@ void main() {
     expect(find.byKey(const Key('loginEmailField')), findsNothing);
   });
 
-  testWidgets('does not flash Home before onboarding status resolves', (
+  testWidgets('missing routing stays on splash for one recovery status read', (
     tester,
   ) async {
     final onboardingRepository = FakeOnboardingRepository(
@@ -143,11 +214,20 @@ void main() {
     await tester.pumpWidget(
       _RouterTestApp(router: router, dependencies: dependencies),
     );
+    final resolving = dependencies.sessionBloc.stream.firstWhere(
+      (state) => state is SessionOnboardingResolving,
+    );
+    expect(router.routeInformationProvider.value.uri.path, AppRoutes.splash);
+    expect(find.byKey(const Key('onboardingRecoveryBack')), findsNothing);
     dependencies.sessionBloc.add(const SessionRestorationRequested());
+    await resolving;
+    await tester.pump();
     await tester.pump();
 
     expect(router.routeInformationProvider.value.uri.path, AppRoutes.splash);
     expect(find.byType(HomePage), findsNothing);
+    expect(find.byKey(const Key('onboardingRecoveryBack')), findsNothing);
+    expect(find.byKey(const Key('onboardingRecoverySaved')), findsNothing);
 
     onboardingRepository.completeStatus(
       _status(
@@ -166,7 +246,404 @@ void main() {
     );
   });
 
+  testWidgets(
+    'cached Home is usable while status is pending and survives a failed reconcile',
+    (tester) async {
+      final pending = Completer<Result<OnboardingStatus>>();
+      final repository = FakeOnboardingRepository(statusCompleter: pending);
+      final user = DemoAuthenticatedUsers.learner;
+      final dependencies = await _createDependencies(
+        tokenStorage: FakeTokenStorage()
+          ..tokenPair = TokenPair(
+            accessToken: 'test-access',
+            refreshToken: 'test-refresh',
+            snapshot: SessionSnapshot(
+              userId: user.id,
+              fullName: user.fullName,
+              email: user.email,
+              onboardingCompleted: true,
+              nextStep: 'COMPLETED',
+              updatedAt: DateTime.utc(2026, 9, 26),
+            ),
+          ),
+        onboardingRepository: repository,
+        accountSetupAcknowledged: false,
+      );
+      addTearDown(() => _closeDependencies(dependencies));
+      final router = createAppRouter(dependencies);
+      addTearDown(router.dispose);
+      final captureKey = GlobalKey();
+      Widget app() => RepaintBoundary(
+        key: captureKey,
+        child: _RouterTestApp(
+          router: router,
+          dependencies: dependencies,
+          disableAnimations: true,
+        ),
+      );
+      await tester.pumpWidget(app());
+      dependencies.sessionBloc.add(const SessionRestorationRequested());
+      await tester.pumpAndSettle();
+      expect(find.byType(HomePage), findsOneWidget);
+      expect(
+        find.byKey(const Key('homeUpgradeAction')).hitTestable(),
+        findsOneWidget,
+      );
+      expect(repository.statusCallCount, 1);
+      final home = tester.state(find.byType(HomePage));
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+      expect(repository.statusCallCount, 1);
+      await captureNavigation(tester, captureKey, 'fast-boot-home-pending');
+      pending.complete(
+        const Result.failure(
+          AppFailure(code: AppErrorCode.timeout, message: 'private raw error'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.state(find.byType(HomePage)), same(home));
+      expect(find.byKey(const Key('accountSetupRecovery')), findsNothing);
+      expect(find.textContaining('private raw'), findsNothing);
+      expect(router.routeInformationProvider.value.uri.path, AppRoutes.home);
+    },
+  );
+
+  testWidgets(
+    'fresh unknown login stays on Login for one recovery then opens safe hub',
+    (tester) async {
+      final pending = Completer<Result<OnboardingStatus>>();
+      final repository = FakeOnboardingRepository(statusCompleter: pending);
+      final dependencies = await _createDependencies(
+        onboardingRepository: repository,
+      );
+      addTearDown(() => _closeDependencies(dependencies));
+      final router = createAppRouter(dependencies);
+      addTearDown(router.dispose);
+      final captureKey = GlobalKey();
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: captureKey,
+          child: _RouterTestApp(
+            router: router,
+            dependencies: dependencies,
+            disableAnimations: true,
+          ),
+        ),
+      );
+      dependencies.sessionBloc.add(const SessionRestorationRequested());
+      await tester.pumpAndSettle();
+      expect(router.routeInformationProvider.value.uri.path, AppRoutes.login);
+      final user = DemoAuthenticatedUsers.learner;
+      dependencies.sessionBloc.add(
+        SessionAuthenticatedDetected(
+          user,
+          snapshot: SessionSnapshot(
+            userId: user.id,
+            fullName: user.fullName,
+            email: user.email,
+            onboardingCompleted: false,
+            nextStep: 'PRIVATE_FUTURE_STEP',
+            updatedAt: DateTime.now().toUtc(),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(repository.statusCallCount, 1);
+      expect(router.routeInformationProvider.value.uri.path, AppRoutes.login);
+      expect(find.byKey(const Key('accountSetupRecovery')), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      await captureNavigation(
+        tester,
+        captureKey,
+        'fast-boot-login-recovery-pending',
+      );
+      pending.complete(
+        Result.success(
+          _status(
+            placementTestCompleted: false,
+            goalSurveyCompleted: false,
+            settingsCompleted: false,
+            onboardingCompleted: false,
+            nextStep: 'PRIVATE_FUTURE_STEP',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('onboardingRecoveryHub')), findsOneWidget);
+      expect(find.byKey(const Key('accountSetupRecovery')), findsNothing);
+      expect(find.textContaining('PRIVATE_FUTURE_STEP'), findsNothing);
+      expect(
+        find.byKey(const Key('onboardingHubCheckAgain')).hitTestable(),
+        findsOneWidget,
+      );
+      await tester.pump(const Duration(seconds: 10));
+      expect(repository.statusCallCount, 1);
+      await captureNavigation(tester, captureKey, 'fast-boot-login-safe-hub');
+    },
+  );
+
   // Legacy pronunciation route assertions are retired below.
+  testWidgets('Home Pro opens Premium and Back preserves Home scroll', (
+    tester,
+  ) async {
+    final dependencies = await _createDependencies();
+    addTearDown(() => _closeDependencies(dependencies));
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      _RouterTestApp(
+        router: router,
+        dependencies: dependencies,
+        disableAnimations: true,
+      ),
+    );
+    dependencies.sessionBloc.add(
+      const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+    );
+    await tester.pumpAndSettle();
+    final scroll = tester.state<ScrollableState>(
+      find.descendant(
+        of: find.byKey(const Key('homeScroll')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    // Use an interior offset: offstage viewport changes can clamp an edge offset.
+    scroll.position.jumpTo(scroll.position.maxScrollExtent / 2);
+    await tester.pumpAndSettle();
+    // Home header/actions now scroll with the illustrated hero and sheet.
+    await tester.ensureVisible(find.byKey(const Key('homeUpgradeAction')));
+    await tester.pumpAndSettle();
+    final offset = scroll.position.pixels;
+    expect(offset, greaterThan(0));
+    final home = tester.state(find.byType(HomePage));
+    await tester.tap(find.byKey(const Key('homeUpgradeAction')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('premiumScroll')), findsOneWidget);
+    expect(router.canPop(), true);
+    expect(find.byType(AppBottomNavigationBar), findsNothing);
+    expect(find.byType(NavigationRail), findsNothing);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(router.routerDelegate.currentConfiguration.uri.path, AppRoutes.home);
+    expect(tester.state(find.byType(HomePage)), same(home));
+    expect(scroll.position.pixels, closeTo(offset, .01));
+  });
+
+  testWidgets(
+    'roadmap retry -> settings -> explicit COMPLETE -> COMPLETED, no guessed Home',
+    (tester) async {
+      var nextStep = 'ROADMAP_FAILED';
+      final repository = FakeOnboardingRepository(
+        statusLoader: () async => Result.success(
+          _status(
+            placementTestCompleted: true,
+            goalSurveyCompleted: true,
+            settingsCompleted: false,
+            onboardingCompleted: false,
+            nextStep: nextStep,
+          ),
+        ),
+        roadmapRetryAction: () async {
+          nextStep = 'SETTINGS';
+          return const Result.success(null);
+        },
+        settingsAction: () async {
+          nextStep = 'COMPLETE';
+          return const Result.success(null);
+        },
+        completeAction: () async {
+          nextStep = 'COMPLETED';
+          return const Result.success(null);
+        },
+      );
+      final dependencies = await _createDependencies(
+        hasSeenAppIntro: true,
+        tokenStorage: FakeTokenStorage()
+          ..tokenPair = const TokenPair(
+            accessToken: 'access-token',
+            refreshToken: 'refresh-token',
+          ),
+        onboardingRepository: repository,
+        accountSetupAcknowledged: false,
+      );
+      addTearDown(() => _closeDependencies(dependencies));
+      final router = createAppRouter(dependencies);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        _RouterTestApp(
+          router: router,
+          dependencies: dependencies,
+          disableAnimations: true,
+        ),
+      );
+      dependencies.sessionBloc.add(const SessionRestorationRequested());
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Unable to create your learning plan yet'),
+        findsOneWidget,
+      );
+      await tester.pump(const Duration(seconds: 5));
+      expect(repository.roadmapRetryCallCount, 0);
+      await tester.tap(find.byKey(const Key('onboardingStatusRetryButton')));
+      await tester.pumpAndSettle();
+      expect(repository.roadmapRetryCallCount, 1);
+      expect(find.byKey(const Key('onboardingSettingsView')), findsOneWidget);
+      expect(repository.roadmapCallCount, 1);
+      await tester.tap(find.byKey(const Key('roadmapContinueButton')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('dailyGoalChip-30')));
+      await tester.tap(find.byKey(const Key('dailyGoalChip-30')));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('onboardingRecoveryHub')), findsNothing);
+      await tester.tap(find.byKey(const Key('roadmapContinueButton')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<NexLingoSelectionOption>(
+              find.byKey(const Key('dailyGoalChip-30')),
+            )
+            .selected,
+        true,
+      );
+      expect(
+        repository.roadmapCallCount,
+        1,
+        reason: 'Back retains the form and loaded roadmap',
+      );
+      await tester.ensureVisible(find.byKey(const Key('settingsSubmitButton')));
+      await tester.tap(find.byKey(const Key('settingsSubmitButton')));
+      await tester.pumpAndSettle();
+      expect(repository.completeCallCount, 0);
+      expect(
+        find.byKey(const Key('accountSetupCongratulations')),
+        findsOneWidget,
+      );
+      expect(find.byType(HomePage), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('onboardingRecoveryHub')), findsNothing);
+      expect(find.byKey(const Key('dailyGoalChip-30')), findsNothing);
+      await tester.tap(find.byKey(const Key('settingsSubmitButton')));
+      await tester.pumpAndSettle();
+      expect(repository.completeCallCount, 0);
+      await tester.tap(
+        find.byKey(const Key('accountSetupStartLearningButton')),
+      );
+      await tester.pumpAndSettle();
+      expect(repository.completeCallCount, 1);
+      expect(find.byType(HomePage), findsOneWidget);
+      expect(repository.statusCallCount, 4);
+      expect(repository.settingsCallCount, 1);
+      expect(
+        (dependencies.placementTestRepository as FakePlacementTestRepository)
+            .startCallCount,
+        0,
+      );
+    },
+  );
+
+  testWidgets(
+    'roadmap recovery stays on route, Back reviews result, GET follows backend completion',
+    (tester) async {
+      var status = _status(
+        placementTestCompleted: true,
+        goalSurveyCompleted: true,
+        settingsCompleted: false,
+        onboardingCompleted: false,
+        nextStep: 'ROADMAP_GENERATING',
+      );
+      Completer<Result<OnboardingStatus>>? pending;
+      final repository = FakeOnboardingRepository(
+        statusLoader: () async =>
+            pending == null ? Result.success(status) : pending.future,
+      );
+      final storage = FakeTokenStorage()
+        ..tokenPair = const TokenPair(
+          accessToken: 'access-token',
+          refreshToken: 'refresh-token',
+        );
+      final dependencies = await _createDependencies(
+        hasSeenAppIntro: true,
+        tokenStorage: storage,
+        onboardingRepository: repository,
+        accountSetupAcknowledged: false,
+      );
+      addTearDown(() => _closeDependencies(dependencies));
+      final router = createAppRouter(dependencies);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        _RouterTestApp(
+          router: router,
+          dependencies: dependencies,
+          disableAnimations: true,
+        ),
+      );
+      dependencies.sessionBloc.add(const SessionRestorationRequested());
+      await tester.pumpAndSettle();
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        AppRoutes.onboarding,
+      );
+      expect(
+        find.byKey(const Key('onboardingRoadmapProgress')),
+        findsOneWidget,
+      );
+      final owner = tester.state(find.byType(AccountSetupRecoveryView));
+      pending = Completer<Result<OnboardingStatus>>();
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+      expect(repository.statusCallCount, 2);
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        AppRoutes.onboarding,
+      );
+      expect(tester.state(find.byType(AccountSetupRecoveryView)), same(owner));
+      pending.complete(
+        const Result.failure(
+          AppFailure(code: AppErrorCode.timeout, message: 'raw timeout'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('onboardingStatusRetryButton')),
+        findsOneWidget,
+      );
+      expect(find.text('raw timeout'), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('placementCefrLevelText')), findsOneWidget);
+      expect(find.byKey(const Key('onboardingRecoveryHub')), findsNothing);
+      await tester.pump(const Duration(seconds: 10));
+      expect(repository.statusCallCount, 2);
+      pending = null;
+      status = _status(
+        placementTestCompleted: true,
+        goalSurveyCompleted: true,
+        settingsCompleted: true,
+        onboardingCompleted: true,
+        nextStep: 'COMPLETE',
+      );
+      await tester.tap(find.byKey(const Key('placementContinueToGoalButton')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('onboardingStatusRetryButton')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('accountSetupCongratulations')),
+        findsNothing,
+      );
+      expect(find.byType(HomePage), findsOneWidget);
+      expect(repository.statusCallCount, 3);
+      expect(repository.completeCallCount, 0);
+      final placement =
+          dependencies.placementTestRepository as FakePlacementTestRepository;
+      expect(placement.startCallCount, 0);
+      expect(placement.submitCallCount, 0);
+      expect(placement.skipCallCount, 0);
+    },
+  );
+
   testWidgets(
     'restored PLACEMENT_TEST starts once and opens question without status refetch',
     (tester) async {
@@ -175,7 +652,16 @@ void main() {
           accessToken: 'access-token',
           refreshToken: 'refresh-token',
         );
-      final onboardingRepository = FakeOnboardingRepository(completed: false);
+      final onboardingRepository = FakeOnboardingRepository(
+        status: _status(
+          placementTestCompleted: false,
+          goalSurveyCompleted: true,
+          settingsCompleted: false,
+          onboardingCompleted: false,
+          nextStep: 'PLACEMENT_TEST',
+          activePlacementSessionId: 91,
+        ),
+      );
       final dependencies = await _createDependencies(
         hasSeenAppIntro: true,
         tokenStorage: storage,
@@ -217,7 +703,7 @@ void main() {
   );
 
   testWidgets(
-    'placement-required GOAL_SURVEY status routes to placement intro',
+    'GOAL_SURVEY opens survey even before placement and never starts a test',
     (tester) async {
       final storage = FakeTokenStorage()
         ..tokenPair = const TokenPair(
@@ -253,11 +739,9 @@ void main() {
         router.routeInformationProvider.value.uri.path,
         AppRoutes.onboarding,
       );
-      expect(find.byKey(const Key('placementIntroCard')), findsOneWidget);
-      expect(
-        find.byKey(const Key('placementStartSurveyButton')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('goalSurveyView')), findsOneWidget);
+      expect(find.byKey(const Key('placementIntroCard')), findsNothing);
+      expect(find.byKey(const Key('placementStartSurveyButton')), findsNothing);
       expect(
         find.byKey(const Key('onboardingStatusRetryButton')),
         findsNothing,
@@ -450,6 +934,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(remoteDataSource.loginCount, 1);
+    expect(remoteDataSource.meCount, 0);
+    expect(onboardingRepository.statusCallCount, 0);
     expect(storage.writeCount, 1);
     expect(sessionBloc.state, isA<SessionAuthenticated>());
     final state = sessionBloc.state as SessionAuthenticated;
@@ -756,7 +1242,7 @@ void main() {
       ),
     );
     expect(activePracticeLabel.style?.color, AppColors.primary);
-    expect(activePracticeLabel.style?.fontWeight, FontWeight.w800);
+    expect(activePracticeLabel.style?.fontWeight, FontWeight.w600);
 
     await tester.tap(find.byKey(const Key('appShellNavItem-0')));
     await tester.pumpAndSettle();
@@ -839,6 +1325,7 @@ void main() {
         value: dependencies.sessionBloc,
         child: MaterialApp.router(
           routerConfig: router,
+          theme: AppTheme.light(),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
         ),
@@ -1509,10 +1996,8 @@ void _navigationTests() {
           await tester.ensureVisible(option);
           await tester.tap(option);
           await tester.pumpAndSettle();
-          final next = find.byKey(const Key('vocabNext'));
-          await tester.ensureVisible(next);
-          await tester.tap(next);
-          await tester.pumpAndSettle();
+          await tester.pump(const Duration(milliseconds: 300));
+          expect(find.byKey(const Key('vocabNext')), findsNothing);
         }
         expect(repo.games, hasLength(vocabularyTestWords.length));
         expect(repo.reviews, isEmpty);
@@ -1673,7 +2158,19 @@ void _navigationTests() {
       await tester.scrollUntilVisible(
         find.byKey(const Key('ipaMasteryRow-101')),
         200,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const Key('ipaMasteryScreen')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('ipaMasteryRow-101')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('ipaMasteryRow-101')).hitTestable(),
+        findsOneWidget,
       );
       await tester.tap(find.byKey(const Key('ipaMasteryRow-101')));
       await tester.pumpAndSettle();
@@ -2180,12 +2677,14 @@ final class _RouterTestApp extends StatelessWidget {
     this.scale = 1,
     this.inset = 0,
     this.dark = false,
+    this.disableAnimations,
   });
 
   final AppDependencies dependencies;
   final GoRouter? router;
   final double scale, inset;
   final bool dark;
+  final bool? disableAnimations;
 
   @override
   Widget build(BuildContext context) {
@@ -2208,6 +2707,7 @@ final class _RouterTestApp extends StatelessWidget {
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(
             textScaler: TextScaler.linear(scale),
+            disableAnimations: disableAnimations,
             padding: EdgeInsets.only(bottom: inset),
             viewPadding: EdgeInsets.only(bottom: inset),
           ),
@@ -2225,12 +2725,27 @@ Future<AppDependencies> _createDependencies({
   FakeTokenStorage? tokenStorage,
   FakeOnboardingRepository? onboardingRepository,
   bool accountSetupAcknowledged = true,
+  OAuthBrowser? oauthBrowser,
 }) async {
   SharedPreferences.setMockInitialValues(<String, Object>{
     StorageKeys.hasSeenAppIntro: hasSeenAppIntro,
   });
   final preferences = await SharedPreferences.getInstance();
   final storage = tokenStorage ?? FakeTokenStorage();
+  // Existing restore fixtures now carry the identity securely saved at login.
+  final stored = storage.tokenPair;
+  if (stored != null && stored.snapshot == null) {
+    storage.tokenPair = TokenPair(
+      accessToken: stored.accessToken,
+      refreshToken: stored.refreshToken,
+      snapshot: SessionSnapshot(
+        userId: DemoAuthenticatedUsers.learner.id,
+        fullName: DemoAuthenticatedUsers.learner.fullName,
+        email: DemoAuthenticatedUsers.learner.email,
+        updatedAt: DateTime.utc(2026),
+      ),
+    );
+  }
   final authRepository =
       repository ?? AuthenticationRepositoryImpl.demo(storage);
   final resolvedOnboardingRepository =
@@ -2270,6 +2785,8 @@ Future<AppDependencies> _createDependencies({
     themeCubit: themeCubit,
     localeCubit: localeCubit,
     loginUseCase: LoginUseCase(authRepository),
+    oauthBrowser: oauthBrowser,
+    exchangeOAuthCode: ExchangeOAuthCodeUseCase(authRepository),
     registerUseCase: RegisterUseCase(authRepository),
     changePasswordUseCase: ChangePasswordUseCase(authRepository),
     logoutUseCase: LogoutUseCase(authRepository),
@@ -2393,6 +2910,7 @@ OnboardingStatus _status({
   required bool settingsCompleted,
   required bool onboardingCompleted,
   required String nextStep,
+  int? activePlacementSessionId,
 }) {
   return OnboardingStatus(
     placementTestCompleted: placementTestCompleted,
@@ -2406,12 +2924,42 @@ OnboardingStatus _status({
     placementCefrLevel: placementTestCompleted ? 'A2' : null,
     dailyGoalXp: settingsCompleted ? 20 : null,
     roadmapGenerated: onboardingCompleted,
+    activePlacementSessionId: activePlacementSessionId,
   );
 }
 
 final class _RouterAuthenticationRemoteDataSource
     implements AuthenticationRemoteDataSource {
+  @override
+  Future<AuthSessionDto> exchangeOAuthCode(String code) async {
+    exchangeCount++;
+    return AuthSessionDto(
+      user: const UserDto(
+        id: '42',
+        fullName: 'Google Learner',
+        email: _routerLoginEmail,
+        provider: 'GOOGLE',
+      ),
+      tokenPair: const TokenPairDto(
+        accessToken: 'google-access',
+        refreshToken: 'google-refresh',
+      ),
+      snapshot: SessionSnapshot(
+        userId: '42',
+        fullName: 'Google Learner',
+        email: _routerLoginEmail,
+        provider: 'GOOGLE',
+        nextStep: oauthNextStep,
+        onboardingCompleted: oauthNextStep == 'COMPLETED',
+        updatedAt: DateTime.now().toUtc(),
+      ),
+    );
+  }
+
+  String oauthNextStep = 'COMPLETED';
+  int exchangeCount = 0;
   int loginCount = 0;
+  int meCount = 0;
 
   @override
   Future<AuthSessionDto> login(LoginRequestDto request) async {
@@ -2420,13 +2968,21 @@ final class _RouterAuthenticationRemoteDataSource
         request.password != _routerLoginPassword) {
       throw StateError('Invalid credentials');
     }
-    return const AuthSessionDto(
-      user: UserDto(
+    return AuthSessionDto(
+      snapshot: SessionSnapshot(
+        userId: '42',
+        fullName: 'Test Learner',
+        email: _routerLoginEmail,
+        onboardingCompleted: true,
+        nextStep: 'COMPLETED',
+        updatedAt: DateTime.now().toUtc(),
+      ),
+      user: const UserDto(
         id: '42',
         fullName: 'Test Learner',
         email: _routerLoginEmail,
       ),
-      tokenPair: TokenPairDto(
+      tokenPair: const TokenPairDto(
         accessToken: 'access-token',
         refreshToken: 'refresh-token',
       ),
@@ -2440,6 +2996,7 @@ final class _RouterAuthenticationRemoteDataSource
 
   @override
   Future<UserResponseDto> me() async {
+    meCount++;
     return UserResponseDto(
       id: 42,
       email: _routerLoginEmail,

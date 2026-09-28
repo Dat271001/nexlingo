@@ -156,9 +156,9 @@ void main() {
     expect(cubit.state.earnedXp, 5);
     expect(repo.reviews, hasLength(1));
   });
-  test(
-    'matching wrong retry retains attempt; next evaluation gets a fresh ID',
-    () async {
+  testWidgets(
+    'matching wrong retry retains attempt; automatic next evaluation gets a fresh ID',
+    (tester) async {
       final repo = VocabularyFakeRepository()..failWrites = true;
       final cubit = MiniGameCubit(
         repository: repo,
@@ -172,14 +172,13 @@ void main() {
       expect(repo.games.single.$3, isFalse);
       expect(cubit.state.matched, isEmpty);
       repo.failWrites = false;
-      await cubit.retry();
+      await tester.pump(const Duration(seconds: 1));
       expect(repo.games[1], repo.games[0]);
-      cubit.next();
       cubit.selectWord(q.pairs.first.id);
       await cubit.selectMeaning(q.pairs.first.id);
       expect(repo.games.last.$4, isNot(repo.games.first.$4));
       expect(cubit.state.matched, contains(q.pairs.first.id));
-      cubit.next();
+      await tester.pump(MiniGameCubit.feedbackDuration);
       cubit.selectWord(q.pairs.first.id);
       expect(cubit.state.selectedWordId, isNull);
     },

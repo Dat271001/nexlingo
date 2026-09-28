@@ -1,0 +1,76 @@
+import 'package:flutter/material.dart';
+import 'package:nexlingo/design_system/foundations/app_metrics.dart';
+import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+
+/// Keeps the label and target stable while the caller owns submission state.
+final class NexLingoPrimaryButton extends StatelessWidget {
+  const NexLingoPrimaryButton({
+    required this.label,
+    required this.onPressed,
+    this.loading = false,
+    this.buttonKey,
+    this.icon,
+    this.loadingLabel,
+    super.key,
+  });
+  final String label;
+  final VoidCallback? onPressed;
+  final bool loading;
+  final Key? buttonKey;
+  final IconData? icon;
+  final String? loadingLabel;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: FilledButton(
+      key: buttonKey,
+      onPressed: loading ? null : onPressed,
+      child: Row(
+        children: [
+          SizedBox.square(
+            dimension: AppMetrics.iconSmall,
+            child: loading
+                ? CircularProgressIndicator(
+                    key: const ValueKey<String>('loading'),
+                    strokeWidth: 2,
+                    semanticsLabel: loadingLabel ?? label,
+                    color: Theme.of(context).colorScheme.primary,
+                  )
+                : icon == null
+                ? null
+                : Icon(icon, size: AppMetrics.iconSmall),
+          ),
+          const SizedBox(width: AppSpacing.space2),
+          Expanded(
+            child: loadingLabel == null
+                ? Text(label, textAlign: TextAlign.center)
+                : Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      ExcludeSemantics(
+                        excluding: loading,
+                        child: Opacity(
+                          opacity: loading ? 0 : 1,
+                          child: Text(label, textAlign: TextAlign.center),
+                        ),
+                      ),
+                      ExcludeSemantics(
+                        excluding: !loading,
+                        child: Opacity(
+                          opacity: loading ? 1 : 0,
+                          child: Text(
+                            loadingLabel!,
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+          const SizedBox(width: AppMetrics.iconSmall + AppSpacing.space2),
+        ],
+      ),
+    ),
+  );
+}

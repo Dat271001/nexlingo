@@ -14,6 +14,55 @@ import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.d
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 
 void main() {
+  test(
+    'only accepted POST feedback advances coaching, not start or retry',
+    () async {
+      const failure = AppFailure(
+        code: AppErrorCode.timeout,
+        message: 'fixture',
+      );
+      final repository = _FakePlacementRepository(
+        startQuestion: _question(correct: true),
+        submitResults: [
+          const Result.failure(failure),
+          Result.success(_question(id: 2, index: 2, correct: true)),
+          Result.success(_question(id: 3, index: 3, correct: false)),
+        ],
+      );
+      final bloc = _bloc(repository);
+      addTearDown(bloc.close);
+      await _startQuestion(bloc);
+      expect(bloc.state.coach.correctStreak, 0);
+      await _selectAnswer(bloc, 'went');
+      await _dispatch(
+        bloc,
+        const PlacementAnswerSubmitted(),
+        (s) => s.failure == failure,
+      );
+      expect(bloc.state.coach.correctStreak, 0);
+      expect(bloc.state.coach.correct, isNull);
+      await _dispatch(
+        bloc,
+        const PlacementTestRetried(),
+        (s) => s.question?.id == 2,
+      );
+      expect(bloc.state.coach.correctStreak, 1);
+      expect(
+        repository.answerSubmissions[0],
+        same(repository.answerSubmissions[1]),
+      );
+      await _selectAnswer(bloc, 'went');
+      await _dispatch(
+        bloc,
+        const PlacementAnswerSubmitted(),
+        (s) => s.question?.id == 3,
+      );
+      expect(bloc.state.coach.correctStreak, 0);
+      expect(bloc.state.coach.wrongStreak, 1);
+      expect(repository.nextQuestionCalls, 0);
+    },
+  );
+
   group('PlacementTestBloc', () {
     blocTest<PlacementTestBloc, PlacementTestState>(
       'completed start without IDs reads canonical result and never submits',
@@ -469,7 +518,7 @@ void main() {
     });
 
     test(
-      'embedded completion result is not used as local final result when GET result succeeds',
+      'accepted submission uses its embedded result without another request',
       () async {
         final repository = _FakePlacementRepository(
           startQuestion: _question(),
@@ -497,8 +546,8 @@ void main() {
         );
 
         expect(repository.completeCalls, 0);
-        expect(repository.getPlacementResultCalls, 1);
-        expect(bloc.state.result?.cefrLevel, 'C1');
+        expect(repository.getPlacementResultCalls, 0);
+        expect(bloc.state.result?.cefrLevel, 'B1');
       },
     );
 
@@ -756,7 +805,7 @@ void main() {
     );
 
     blocTest<PlacementTestBloc, PlacementTestState>(
-      'loads result endpoint data for backend completed question without local scoring',
+      'uses submitted placement result without local scoring or result GET',
       build: () => _bloc(
         _FakePlacementRepository(
           startQuestion: _question(),
@@ -793,12 +842,12 @@ void main() {
               'status',
               PlacementTestStatus.result,
             )
-            .having((state) => state.result?.cefrLevel, 'cefr', 'C1')
-            .having((state) => state.result?.correctAnswers, 'correct', 10),
+            .having((state) => state.result?.cefrLevel, 'cefr', 'B1')
+            .having((state) => state.result?.correctAnswers, 'correct', 8),
       ],
       verify: (_) {
         expect(_repository.completeCalls, 0);
-        expect(_repository.getPlacementResultCalls, 1);
+        expect(_repository.getPlacementResultCalls, 0);
       },
     );
 
@@ -1031,6 +1080,227 @@ void main() {
       },
     );
   });
+
+  group('Placement submission idempotency', () {
+    const failure = AppFailure(
+      code: AppErrorCode.timeout,
+      message: 'Submission timed out',
+    );
+
+    test(
+      'text retry retains UUID v4 and the entire original payload',
+      () async {
+        final repository = _FakePlacementRepository(
+          startQuestion: _question(),
+          submitResult: const Result<PlacementQuestion>.failure(failure),
+        );
+        final bloc = _bloc(repository);
+        addTearDown(bloc.close);
+        await _startQuestion(bloc);
+        await _selectAnswer(bloc, 'went');
+        await _dispatch(
+          bloc,
+          const PlacementAnswerSubmitted(),
+          (state) => state.failure == failure,
+        );
+        final first = repository.answerSubmissions.single;
+        expect(first.submissionId, _uuidV4);
+        expect(first.questionId, 1);
+        expect(first.answer, 'went');
+        expect(first.timeSpentMs, isNonNegative);
+
+        // Equivalent UI text is still the same attempt.
+        await _selectAnswer(bloc, ' went ');
+        await _dispatch(
+          bloc,
+          const PlacementTestRetried(),
+          (state) => state.failure == failure,
+        );
+        expect(repository.answerSubmissions, hasLength(2));
+        expect(repository.answerSubmissions.last, same(first));
+      },
+    );
+
+    test('changing the answer creates a fresh UUID', () async {
+      final repository = _FakePlacementRepository(
+        startQuestion: _question(),
+        submitResult: const Result<PlacementQuestion>.failure(failure),
+      );
+      final bloc = _bloc(repository);
+      addTearDown(bloc.close);
+      await _startQuestion(bloc);
+      await _selectAnswer(bloc, 'went');
+      await _dispatch(
+        bloc,
+        const PlacementAnswerSubmitted(),
+        (state) => state.failure == failure,
+      );
+      final first = repository.answerSubmissions.single;
+      await _selectAnswer(bloc, 'goed');
+      await _dispatch(
+        bloc,
+        const PlacementAnswerSubmitted(),
+        (state) => state.failure == failure,
+      );
+      final second = repository.answerSubmissions.last;
+      expect(second.submissionId, _uuidV4);
+      expect(second.submissionId, isNot(first.submissionId));
+      expect(second.answer, 'goed');
+    });
+
+    test(
+      'next question receives a new UUID even with the same answer',
+      () async {
+        final repository = _FakePlacementRepository(startQuestion: _question());
+        final bloc = _bloc(repository);
+        addTearDown(bloc.close);
+        await _startQuestion(bloc);
+        await _selectAnswer(bloc, 'went');
+        await _dispatch(
+          bloc,
+          const PlacementAnswerSubmitted(),
+          (state) => state.question?.id == 2,
+        );
+        await _selectAnswer(bloc, 'went');
+        await _dispatch(
+          bloc,
+          const PlacementAnswerSubmitted(),
+          (state) => state.status == PlacementTestStatus.question,
+        );
+        final first = repository.answerSubmissions.first;
+        final second = repository.answerSubmissions.last;
+        expect(repository.answerSubmissions, hasLength(2));
+        expect(first.submissionId, _uuidV4);
+        expect(second.submissionId, _uuidV4);
+        expect(second.submissionId, isNot(first.submissionId));
+        expect(second.questionId, 2);
+      },
+    );
+
+    test(
+      'recording retry retains UUID; recording again creates a new one',
+      () async {
+        final recording = _FakeRecordingRepository();
+        final repository = _FakePlacementRepository(
+          startQuestion: _pronunciationQuestion(),
+          pronunciationSubmitResult: const Result<PlacementQuestion>.failure(
+            failure,
+          ),
+        );
+        final bloc = _bloc(repository, recordingRepository: recording);
+        addTearDown(bloc.close);
+        await _startQuestion(bloc);
+        await _recordAnswer(bloc);
+        await _dispatch(
+          bloc,
+          const PlacementAnswerSubmitted(),
+          (state) => state.failure == failure,
+        );
+        final first = repository.pronunciationSubmissions.single;
+        expect(first.submissionId, _uuidV4);
+        await _dispatch(
+          bloc,
+          const PlacementTestRetried(),
+          (state) => state.failure == failure,
+        );
+        expect(repository.pronunciationSubmissions, hasLength(2));
+        expect(repository.pronunciationSubmissions.last, same(first));
+        expect(recording.deletedPaths, isEmpty);
+
+        // The recorder may reuse a file path; a new recording is a new attempt.
+        await _recordAnswer(bloc);
+        await _dispatch(
+          bloc,
+          const PlacementAnswerSubmitted(),
+          (state) => state.failure == failure,
+        );
+        final fresh = repository.pronunciationSubmissions.last;
+        expect(repository.pronunciationSubmissions, hasLength(3));
+        expect(fresh.audio.filePath, first.audio.filePath);
+        expect(fresh.submissionId, _uuidV4);
+        expect(fresh.submissionId, isNot(first.submissionId));
+      },
+    );
+
+    for (final pronunciation in [false, true]) {
+      test(
+        'double submit has one in-flight request (audio=$pronunciation)',
+        () async {
+          final repository = _FakePlacementRepository(
+            startQuestion: pronunciation
+                ? _pronunciationQuestion()
+                : _question(),
+            submitCompleter: true,
+          );
+          final bloc = _bloc(repository);
+          addTearDown(bloc.close);
+          await _startQuestion(bloc);
+          if (pronunciation) {
+            await _recordAnswer(bloc);
+          } else {
+            await _selectAnswer(bloc, 'went');
+          }
+          final submitting = bloc.stream.firstWhere((state) => state.isBusy);
+          bloc
+            ..add(const PlacementAnswerSubmitted())
+            ..add(const PlacementAnswerSubmitted());
+          await submitting;
+          expect(
+            repository.submitCalls + repository.pronunciationSubmitCalls,
+            1,
+          );
+          final next = bloc.stream.firstWhere(
+            (state) => state.question?.id == 2,
+          );
+          repository.completeSubmit();
+          await next;
+          expect(
+            repository.submitCalls + repository.pronunciationSubmitCalls,
+            1,
+          );
+        },
+      );
+    }
+  });
+}
+
+final _uuidV4 = matches(
+  r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+);
+
+Future<void> _dispatch(
+  PlacementTestBloc bloc,
+  PlacementTestEvent event,
+  bool Function(PlacementTestState) ready,
+) async {
+  final next = bloc.stream.firstWhere(ready);
+  bloc.add(event);
+  await next;
+}
+
+Future<void> _startQuestion(PlacementTestBloc bloc) => _dispatch(
+  bloc,
+  const PlacementTestStarted(),
+  (state) => state.status == PlacementTestStatus.question,
+);
+
+Future<void> _selectAnswer(PlacementTestBloc bloc, String answer) => _dispatch(
+  bloc,
+  PlacementAnswerChanged(answer),
+  (state) => state.selectedAnswer == answer,
+);
+
+Future<void> _recordAnswer(PlacementTestBloc bloc) async {
+  await _dispatch(
+    bloc,
+    const PlacementRecordingStarted(),
+    (state) => state.isRecording && !state.isRecordingTransition,
+  );
+  await _dispatch(
+    bloc,
+    const PlacementRecordingStopped(),
+    (state) => state.recordedAudio != null && !state.isRecordingTransition,
+  );
 }
 
 late _FakePlacementRepository _repository;
@@ -1065,6 +1335,7 @@ final class _FakePlacementRepository implements PlacementTestRepository {
     List<Result<void>>? completePlacementResults,
     Result<PlacementResult>? resultResult,
     this.resultResults,
+    this.submitResults,
     bool skipCompleter = false,
     bool submitCompleter = false,
   }) : _startQuestion = startQuestion,
@@ -1089,6 +1360,7 @@ final class _FakePlacementRepository implements PlacementTestRepository {
   final List<Result<void>>? _completePlacementResults;
   final Result<PlacementResult>? _resultResult;
   final List<Result<PlacementResult>>? resultResults;
+  final List<Result<PlacementQuestion>>? submitResults;
   final Completer<Result<void>>? _skipCompleter;
   final Completer<Result<PlacementQuestion>>? _submitCompleter;
   int skipCalls = 0;
@@ -1099,6 +1371,8 @@ final class _FakePlacementRepository implements PlacementTestRepository {
   int completeCalls = 0;
   int getPlacementResultCalls = 0;
   PlacementPronunciationSubmission? lastPronunciationSubmission;
+  final answerSubmissions = <PlacementAnswerSubmission>[];
+  final pronunciationSubmissions = <PlacementPronunciationSubmission>[];
 
   void completeSkip() {
     _skipCompleter?.complete(const Result<void>.success(null));
@@ -1151,6 +1425,10 @@ final class _FakePlacementRepository implements PlacementTestRepository {
     PlacementAnswerSubmission submission,
   ) {
     submitCalls++;
+    answerSubmissions.add(submission);
+    if (submitResults case final results? when results.isNotEmpty) {
+      return Future.value(results.removeAt(0));
+    }
     final completer = _submitCompleter;
     if (completer != null) {
       return completer.future;
@@ -1168,7 +1446,9 @@ final class _FakePlacementRepository implements PlacementTestRepository {
     PlacementPronunciationSubmission submission,
   ) async {
     pronunciationSubmitCalls++;
+    pronunciationSubmissions.add(submission);
     lastPronunciationSubmission = submission;
+    if (_submitCompleter != null) return _submitCompleter.future;
     return _pronunciationSubmitResult ??
         Result<PlacementQuestion>.success(_submitQuestion);
   }
@@ -1184,6 +1464,7 @@ PlacementQuestion _question({
   String rawType = 'MULTIPLE_CHOICE',
   PlacementQuestionContent? content,
   List<PlacementAnswer>? answers,
+  bool? correct,
 }) {
   return PlacementQuestion(
     sessionId: sessionId,
@@ -1213,7 +1494,7 @@ PlacementQuestion _question({
           PlacementAnswer(id: '1', label: 'B', value: 'goed'),
         ],
     progress: PlacementProgress(current: index, total: 12),
-    previousAnswerCorrect: null,
+    previousAnswerCorrect: correct,
     previousCorrectAnswer: null,
     previousExplanation: null,
     isCompleted: isCompleted,

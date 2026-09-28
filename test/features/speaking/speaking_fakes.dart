@@ -17,6 +17,7 @@ SpeakingTurn testTurn({
   String speaker = 'AI',
   String status = 'COMPLETED',
   String text = 'Hello',
+  String? audio,
 }) => SpeakingTurnDto.fromJson(
   speakingTurnJson(
     id: id,
@@ -24,7 +25,7 @@ SpeakingTurn testTurn({
     speaker: speaker,
     status: status,
     text: text,
-    audio: status == 'COMPLETED' ? 'READY' : 'PENDING',
+    audio: audio ?? (status == 'COMPLETED' ? 'READY' : 'PENDING'),
   ),
 ).toDomain();
 SpeakingSession testSession(List<SpeakingTurn> turns) => SpeakingSession(
@@ -37,6 +38,7 @@ SpeakingSession testSession(List<SpeakingTurn> turns) => SpeakingSession(
 
 class SpeakingFakeRepository extends Fake implements SpeakingRepository {
   final streams = <StreamController<Result<SpeakingEvent>>>[];
+  Completer<void>? streamCancellation;
   final starts = <(int, String)>[];
   final uploads = <(int, String, String)>[];
   final texts = <(int, String, String)>[];
@@ -175,7 +177,10 @@ class SpeakingFakeRepository extends Fake implements SpeakingRepository {
   @override
   Stream<Result<SpeakingEvent>> watch(int id) {
     order.add('watch');
-    final controller = StreamController<Result<SpeakingEvent>>(sync: true);
+    final controller = StreamController<Result<SpeakingEvent>>(
+      sync: true,
+      onCancel: () => streamCancellation?.future,
+    );
     streams.add(controller);
     return controller.stream;
   }

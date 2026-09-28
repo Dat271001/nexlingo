@@ -12,6 +12,12 @@ abstract class OnboardingApi {
   @GET('/api/v1/onboarding/status')
   Future<ApiResponseOnboardingStatusResponseDto> getStatus();
 
+  @GET('/api/v1/onboarding/roadmap')
+  Future<ApiResponseOnboardingRoadmapDto> getRoadmap();
+
+  @POST('/api/v1/onboarding/roadmap/retry')
+  Future<ApiResponseVoidDto> retryRoadmap();
+
   @POST('/api/v1/onboarding/placement-test/start')
   Future<ApiResponsePlacementQuestionResponseDto> startPlacementTest();
 
@@ -30,11 +36,10 @@ abstract class OnboardingApi {
 
   @POST('/api/v1/onboarding/placement-test/pronunciation/submit-answer')
   @MultiPart()
-  Future<ApiResponsePronunciationScoreResultDto> submitPronunciationAnswer({
-    @Query('sessionId') required int sessionId,
-    @Query('questionId') required int questionId,
-    @Query('word') required String word,
-    @Query('wordIndex') required int wordIndex,
+  Future<ApiResponsePlacementQuestionResponseDto> submitPronunciationAnswer({
+    @Part(name: 'submissionId') required String submissionId,
+    @Part(name: 'sessionId') required int sessionId,
+    @Part(name: 'questionId') required int questionId,
     @Part(name: 'audioFile') required MultipartFile audioFile,
   });
 

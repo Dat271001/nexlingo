@@ -224,13 +224,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i519.SwrCache>(),
       ),
     );
-    gh.lazySingleton<_i820.AuthenticationRepository>(
-      () => networkModule.authenticationRepository(
-        gh<_i276.AuthenticationRemoteDataSource>(),
-        gh<_i920.TokenManager>(),
-        gh<_i519.SwrCache>(),
-      ),
-    );
     gh.lazySingleton<_i621.VocabularyRemoteDataSource>(
       () => networkModule.vocabularyRemoteDataSource(
         gh<_i802.VocabularyApi>(),
@@ -240,6 +233,14 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i958.OnboardingRemoteDataSource>(
       () => networkModule.onboardingRemoteDataSource(gh<_i828.OnboardingApi>()),
+    );
+    gh.lazySingleton<_i820.AuthenticationRepository>(
+      () => networkModule.authenticationRepository(
+        gh<_i276.AuthenticationRemoteDataSource>(),
+        gh<_i920.TokenManager>(),
+        gh<_i519.SwrCache>(),
+        gh<_i590.TokenRefreshCoordinator>(),
+      ),
     );
     gh.lazySingleton<_i949.PronunciationLearningRemoteDataSource>(
       () => networkModule.pronunciationLearningRemoteDataSource(

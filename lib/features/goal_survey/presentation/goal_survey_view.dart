@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
-import 'package:nexlingo/design_system/foundations/app_color_scheme.dart';
-import 'package:nexlingo/design_system/foundations/app_colors.dart';
-import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/goal_survey/domain/entities/goal_survey_submission.dart';
 import 'package:nexlingo/features/goal_survey/domain/goal_survey_option_catalog.dart';
 import 'package:nexlingo/features/goal_survey/domain/repositories/goal_survey_repository.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
+import 'package:nexlingo/shared/mascot/nexlingo_mascot.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_layered_content.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_notice.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_selection_option.dart';
+import 'package:nexlingo/shared/widgets/setup_stage.dart';
 
 final class GoalSurveyView extends StatefulWidget {
   const GoalSurveyView({
@@ -21,10 +24,11 @@ final class GoalSurveyView extends StatefulWidget {
   final VoidCallback onSetupStatusRefreshRequested;
 
   @override
-  State<GoalSurveyView> createState() => _GoalSurveyViewState();
+  State<GoalSurveyView> createState() => GoalSurveyViewState();
 }
 
-final class _GoalSurveyViewState extends State<GoalSurveyView> {
+final class GoalSurveyViewState extends State<GoalSurveyView> {
+  int _questionIndex = -1;
   String? _learningPurpose;
   final Set<String> _focusSkills = <String>{};
   String? _preferredEnvironment;
@@ -32,117 +36,239 @@ final class _GoalSurveyViewState extends State<GoalSurveyView> {
   int? _dailyStudyMinutes;
   bool _wasSubmitted = false;
   bool _isSubmitting = false;
+  bool _submissionAccepted = false;
   bool _showFocusSkillsMaxError = false;
   AppFailure? _failure;
+
+  bool goBack() {
+    if (_isSubmitting) return true;
+    if (_submissionAccepted || _questionIndex < 0) return false;
+    setState(() {
+      _questionIndex--;
+      _wasSubmitted = false;
+    });
+    return true;
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return _SurfaceCard(
+    if (_questionIndex < 0 || _submissionAccepted) {
+      return SetupStage(
+        key: const Key('goalSurveyView'),
+        header: const OnboardingStepHeader(step: 1),
+        footer: NexLingoPrimaryButton(
+          buttonKey: Key(
+            _submissionAccepted
+                ? 'goalSurveySubmitButton'
+                : 'onboardingGetStarted',
+          ),
+          label: _submissionAccepted
+              ? l10n.onboardingRecoveryCheckAgain
+              : l10n.setupGetStarted,
+          icon: Icons.arrow_forward,
+          onPressed: _submissionAccepted
+              ? _submit
+              : () => setState(() => _questionIndex = 0),
+        ),
+        child: NexLingoLayeredContent(
+          header: SetupHero(
+            title: _submissionAccepted
+                ? l10n.setupGoalsSaved
+                : l10n.setupWelcomeTitle,
+            subtitle: _submissionAccepted
+                ? l10n.setupGoalsSavedBody
+                : l10n.setupWelcomeBody,
+            mascot: _submissionAccepted
+                ? NexLingoMascotState.success
+                : NexLingoMascotState.greeting,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final item in [
+                (Icons.flag_outlined, l10n.setupStepGoals),
+                (Icons.quiz_outlined, l10n.setupStepPlacement),
+                (Icons.route_outlined, l10n.setupStepRoadmap),
+                (Icons.today_outlined, l10n.setupStepDailyGoal),
+              ])
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: AppSpacing.space2,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(item.$1),
+                      const SizedBox(width: AppSpacing.space3),
+                      Expanded(child: Text(item.$2)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+    final groups = <Widget>[
+      _OptionGroup(
+        groupKey: 'learningPurpose',
+        title: l10n.goalLearningPurposeLabel,
+        options: GoalSurveyOptionCatalog.learningPurposes,
+        selectedCodes: _learningPurpose == null
+            ? const {}
+            : {_learningPurpose!},
+        enabled: !_isSubmitting,
+        errorText: _singleSelectionRequiredError(_learningPurpose),
+        onSelected: (option) => setState(() {
+          _learningPurpose = option.code;
+          _failure = null;
+        }),
+      ),
+      _OptionGroup(
+        groupKey: 'focusSkills',
+        title: l10n.goalFocusSkillsLabel,
+        options: GoalSurveyOptionCatalog.focusSkills,
+        selectedCodes: _focusSkills,
+        enabled: !_isSubmitting,
+        errorText: _focusSkillsError(l10n),
+        onSelected: _toggleFocusSkill,
+      ),
+      _OptionGroup(
+        groupKey: 'preferredEnvironment',
+        title: l10n.goalEnvironmentLabel,
+        options: GoalSurveyOptionCatalog.preferredEnvironments,
+        selectedCodes: _preferredEnvironment == null
+            ? const {}
+            : {_preferredEnvironment!},
+        enabled: !_isSubmitting,
+        errorText: _singleSelectionRequiredError(_preferredEnvironment),
+        onSelected: (option) => setState(() {
+          _preferredEnvironment = option.code;
+          _failure = null;
+        }),
+      ),
+      _OptionGroup(
+        groupKey: 'previousExperience',
+        title: l10n.goalExperienceLabel,
+        options: GoalSurveyOptionCatalog.previousExperiences,
+        selectedCodes: _previousExperience == null
+            ? const {}
+            : {_previousExperience!},
+        enabled: !_isSubmitting,
+        errorText: _singleSelectionRequiredError(_previousExperience),
+        onSelected: (option) => setState(() {
+          _previousExperience = option.code;
+          _failure = null;
+        }),
+      ),
+      _DailyMinutesGroup(
+        selectedMinutes: _dailyStudyMinutes,
+        enabled: !_isSubmitting,
+        onSelected: (minutes) => setState(() {
+          _dailyStudyMinutes = _dailyStudyMinutes == minutes ? null : minutes;
+          _failure = null;
+        }),
+      ),
+    ];
+    return SetupStage(
       key: const Key('goalSurveyView'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          _GoalSurveyHeader(
-            icon: Icons.flag_rounded,
-            title: l10n.onboardingGoalTitle,
-            subtitle: l10n.onboardingGoalDescription,
+      scrollKey: ValueKey('goalSurveyScroll-$_questionIndex'),
+      header: const OnboardingStepHeader(step: 1),
+      footer: Row(
+        children: [
+          IconButton(
+            key: const Key('goalSurveyPrevious'),
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            onPressed: _isSubmitting
+                ? null
+                : () => setState(() {
+                    _questionIndex--;
+                    _wasSubmitted = false;
+                  }),
+            icon: const Icon(Icons.arrow_back),
           ),
-          const SizedBox(height: AppSpacing.space5),
-          _OptionGroup(
-            groupKey: 'learningPurpose',
-            title: l10n.goalLearningPurposeLabel,
-            options: GoalSurveyOptionCatalog.learningPurposes,
-            selectedCodes: _learningPurpose == null
-                ? const <String>{}
-                : <String>{_learningPurpose!},
-            enabled: !_isSubmitting,
-            errorText: _singleSelectionRequiredError(_learningPurpose),
-            onSelected: (option) {
-              setState(() {
-                _learningPurpose = option.code;
-                _failure = null;
-              });
-            },
-          ),
-          const SizedBox(height: AppSpacing.space4),
-          _OptionGroup(
-            groupKey: 'focusSkills',
-            title: l10n.goalFocusSkillsLabel,
-            options: GoalSurveyOptionCatalog.focusSkills,
-            selectedCodes: _focusSkills,
-            enabled: !_isSubmitting,
-            errorText: _focusSkillsError(l10n),
-            onSelected: _toggleFocusSkill,
-          ),
-          const SizedBox(height: AppSpacing.space4),
-          _OptionGroup(
-            groupKey: 'preferredEnvironment',
-            title: l10n.goalEnvironmentLabel,
-            options: GoalSurveyOptionCatalog.preferredEnvironments,
-            selectedCodes: _preferredEnvironment == null
-                ? const <String>{}
-                : <String>{_preferredEnvironment!},
-            enabled: !_isSubmitting,
-            errorText: _singleSelectionRequiredError(_preferredEnvironment),
-            onSelected: (option) {
-              setState(() {
-                _preferredEnvironment = option.code;
-                _failure = null;
-              });
-            },
-          ),
-          const SizedBox(height: AppSpacing.space4),
-          _OptionGroup(
-            groupKey: 'previousExperience',
-            title: l10n.goalExperienceLabel,
-            options: GoalSurveyOptionCatalog.previousExperiences,
-            selectedCodes: _previousExperience == null
-                ? const <String>{}
-                : <String>{_previousExperience!},
-            enabled: !_isSubmitting,
-            errorText: _singleSelectionRequiredError(_previousExperience),
-            onSelected: (option) {
-              setState(() {
-                _previousExperience = option.code;
-                _failure = null;
-              });
-            },
-          ),
-          const SizedBox(height: AppSpacing.space4),
-          _DailyMinutesGroup(
-            selectedMinutes: _dailyStudyMinutes,
-            enabled: !_isSubmitting,
-            onSelected: (minutes) {
-              setState(() {
-                _dailyStudyMinutes = _dailyStudyMinutes == minutes
-                    ? null
-                    : minutes;
-                _failure = null;
-              });
-            },
-          ),
-          if (_failure != null) ...<Widget>[
-            const SizedBox(height: AppSpacing.space4),
-            _FailureBanner(message: _failure!.message),
-          ],
-          const SizedBox(height: AppSpacing.space5),
-          FilledButton.icon(
-            key: const Key('goalSurveySubmitButton'),
-            onPressed: _isSubmitting ? null : _submit,
-            icon: _isSubmitting
-                ? const SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.arrow_forward_rounded),
-            label: Text(
-              _isSubmitting ? l10n.placementSubmitting : l10n.goalSurveySubmit,
+          const SizedBox(width: AppSpacing.space2),
+          Expanded(
+            child: NexLingoPrimaryButton(
+              buttonKey: const Key('goalSurveySubmitButton'),
+              label: _questionIndex == groups.length - 1
+                  ? l10n.goalSurveySubmit
+                  : l10n.continueToNext,
+              icon: Icons.arrow_forward,
+              loading: _isSubmitting,
+              onPressed: _next,
             ),
           ),
         ],
       ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.space4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l10n.onboardingGoalTitle,
+              key: const Key('goalSurveyTitle'),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: AppSpacing.space2),
+            Text(
+              l10n.setupGoalsBody,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: AppSpacing.space3),
+            LinearProgressIndicator(
+              value: (_questionIndex + 1) / groups.length,
+              semanticsLabel: l10n.setupStepProgress(
+                _questionIndex + 1,
+                groups.length,
+                l10n.onboardingGoalTitle,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.space6),
+            if (_questionIndex == groups.length - 1) ...[
+              Text(
+                l10n.setupOptional,
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+              const SizedBox(height: AppSpacing.space2),
+            ],
+            groups[_questionIndex],
+            if (_failure != null) ...[
+              const SizedBox(height: AppSpacing.space4),
+              NexLingoNotice(message: l10n.onboardingRecoveryNetworkBody),
+            ],
+          ],
+        ),
+      ),
     );
+  }
+
+  void _next() {
+    if (_isSubmitting) return;
+    final valid = switch (_questionIndex) {
+      0 => _learningPurpose != null,
+      1 =>
+        _focusSkills.isNotEmpty &&
+            _focusSkills.length <= GoalSurveyOptionCatalog.maxFocusSkills,
+      2 => _preferredEnvironment != null,
+      3 => _previousExperience != null,
+      _ => true,
+    };
+    if (!valid) {
+      setState(() => _wasSubmitted = true);
+      return;
+    }
+    if (_questionIndex == 4) {
+      _submit();
+    } else {
+      setState(() {
+        _questionIndex++;
+        _wasSubmitted = false;
+      });
+    }
   }
 
   String? _singleSelectionRequiredError(String? value) {
@@ -187,6 +313,10 @@ final class _GoalSurveyViewState extends State<GoalSurveyView> {
 
   Future<void> _submit() async {
     if (_isSubmitting) return;
+    if (_submissionAccepted) {
+      widget.onSetupStatusRefreshRequested();
+      return;
+    }
     setState(() {
       _wasSubmitted = true;
       _failure = null;
@@ -208,6 +338,7 @@ final class _GoalSurveyViewState extends State<GoalSurveyView> {
     if (!mounted) return;
     result.fold(
       onSuccess: (_) {
+        _submissionAccepted = true;
         setState(() {
           _isSubmitting = false;
           _failure = null;
@@ -253,7 +384,7 @@ final class _OptionGroup extends StatelessWidget {
           title,
           style: Theme.of(
             context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: AppSpacing.space2),
         for (final option in options) ...<Widget>[
@@ -295,7 +426,7 @@ final class _DailyMinutesGroup extends StatelessWidget {
           l10n.goalDailyMinutesLabel,
           style: Theme.of(
             context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: AppSpacing.space2),
         for (final minutes in GoalSurveyOptionCatalog.dailyStudyMinutes) ...[
@@ -325,149 +456,20 @@ final class _GoalSurveyOptionTile extends StatelessWidget {
     required this.onTap,
     super.key,
   });
-
-  final String groupKey;
-  final String code;
-  final String label;
-  final bool selected;
-  final bool enabled;
+  final String groupKey, code, label;
+  final bool selected, enabled;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = _colors(context);
-    return Semantics(
-      button: true,
-      selected: selected,
-      enabled: enabled,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: enabled ? onTap : null,
-          borderRadius: BorderRadius.circular(AppRadius.large),
-          child: Ink(
-            padding: const EdgeInsets.all(AppSpacing.space3),
-            decoration: BoxDecoration(
-              color: selected
-                  ? theme.colorScheme.primaryContainer
-                  : colors.surface,
-              borderRadius: BorderRadius.circular(AppRadius.large),
-              border: Border.all(
-                color: selected ? theme.colorScheme.primary : colors.outline,
-              ),
-            ),
-            child: Row(
-              children: <Widget>[
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 120),
-                  child: Icon(
-                    selected
-                        ? Icons.check_circle_rounded
-                        : Icons.radio_button_unchecked_rounded,
-                    key: selected
-                        ? Key('goalSurveySelected-$groupKey-$code')
-                        : Key('goalSurveyUnselected-$groupKey-$code'),
-                    color: selected ? theme.colorScheme.primary : colors.muted,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.space3),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: colors.body,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-final class _GoalSurveyHeader extends StatelessWidget {
-  const _GoalSurveyHeader({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = _colors(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: theme.colorScheme.primaryContainer,
-            borderRadius: BorderRadius.circular(AppRadius.large),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.space3),
-            child: Icon(icon, color: theme.colorScheme.primary),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.space4),
-        Text(
-          title,
-          key: const Key('goalSurveyTitle'),
-          style: theme.textTheme.titleLarge?.copyWith(
-            color: colors.title,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.space2),
-        Text(
-          subtitle,
-          style: theme.textTheme.bodyLarge?.copyWith(
-            color: colors.muted,
-            height: 1.4,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-final class _SurfaceCard extends StatelessWidget {
-  const _SurfaceCard({required this.child, super.key});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = _colors(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surfaceRaised,
-        borderRadius: BorderRadius.circular(AppRadius.xLarge),
-        border: Border.all(color: colors.outline),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: AppColors.ink900.withValues(alpha: 0.06),
-            blurRadius: 22,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.space5),
-        child: child,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => NexLingoSelectionOption(
+    label: label,
+    selected: selected,
+    multiple: groupKey == 'focusSkills',
+    indicatorKey: Key(
+      'goalSurvey${selected ? 'Selected' : 'Unselected'}-$groupKey-$code',
+    ),
+    onTap: enabled ? onTap : null,
+  );
 }
 
 final class _ValidationText extends StatelessWidget {
@@ -484,34 +486,6 @@ final class _ValidationText extends StatelessWidget {
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
           color: Theme.of(context).colorScheme.error,
           fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-}
-
-final class _FailureBanner extends StatelessWidget {
-  const _FailureBanner({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      liveRegion: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.errorContainer,
-          borderRadius: BorderRadius.circular(AppRadius.large),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.space4),
-          child: Text(
-            message,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onErrorContainer,
-            ),
-          ),
         ),
       ),
     );
@@ -563,11 +537,4 @@ extension on GoalSurveyOption {
         l10n.goalSurveyPreviousExperienceReturning,
     };
   }
-}
-
-AppColorScheme _colors(BuildContext context) {
-  return Theme.of(context).extension<AppColorScheme>() ??
-      (Theme.of(context).brightness == Brightness.dark
-          ? AppColorScheme.dark()
-          : AppColorScheme.light());
 }

@@ -1,29 +1,36 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
+import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/permission_repository.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/widgets/focused_learning_surface.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_bottom_sheet.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_dialog.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
+
 import '../../domain/entities/speaking_feedback.dart';
 import '../../domain/entities/speaking_models.dart';
 import '../../domain/repositories/speaking_journal.dart';
 import '../../domain/repositories/speaking_repository.dart';
 import '../bloc/speaking_audio_cubit.dart';
+import '../bloc/speaking_cleanup.dart';
 import '../bloc/speaking_home_cubit.dart';
 import '../bloc/speaking_recorder_cubit.dart';
 import '../bloc/speaking_session_cubit.dart';
 import '../widgets/speaking_mascot.dart';
 import 'speaking_report_view.dart';
-import 'speaking_text_sheet.dart';
 
 final class _SpeakingNavigationFocus extends StatelessWidget {
   const _SpeakingNavigationFocus({required this.child});
@@ -61,7 +68,8 @@ final class SpeakingPage extends StatefulWidget {
 final class _SpeakingPageState extends State<SpeakingPage>
     with WidgetsBindingObserver {
   late final _home = SpeakingHomeCubit(widget.repository);
-  late final _session = SpeakingSessionCubit(
+  late SpeakingSessionCubit _session = _createSession();
+  SpeakingSessionCubit _createSession() => SpeakingSessionCubit(
     repository: widget.repository,
     journal: widget.journal,
   );
@@ -76,8 +84,12 @@ final class _SpeakingPageState extends State<SpeakingPage>
     audio: _audio,
   );
   final _scroll = ScrollController();
+  final _text = TextEditingController();
+  bool _textMode = false, _hintsVisible = false;
+  SpeakingSessionState? _previousSession;
   bool _leaving = false, _newResponse = false, _foreground = true;
   bool _scrollingLatest = false;
+  bool _leavePromptOpen = false, _resourcesDetached = false;
   @override
   void initState() {
     super.initState();
@@ -88,9 +100,12 @@ final class _SpeakingPageState extends State<SpeakingPage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_leaving) return;
     if (state == AppLifecycleState.resumed) {
       _foreground = true;
-      unawaited(_session.foreground());
+      if (_inConversation || !_session.state.hasRecovery) {
+        unawaited(_session.foreground());
+      }
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden ||
         state == AppLifecycleState.detached) {
@@ -101,114 +116,124 @@ final class _SpeakingPageState extends State<SpeakingPage>
     }
   }
 
+  bool get _inConversation =>
+      _session.state.session != null ||
+      _session.state.phase == SpeakingPhase.starting ||
+      _session.state.phase == SpeakingPhase.recovering;
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    unawaited(_session.close());
-    unawaited(() async {
-      await _recorder.close();
-      await _audio.close();
-      await _home.close();
-    }());
+    _disposeResources();
     _scroll.dispose();
+    _text.dispose();
     super.dispose();
   }
 
+  void _disposeResources() {
+    if (_resourcesDetached) return;
+    _resourcesDetached = true;
+    unawaited(speakingCleanup(_session.close));
+    unawaited(speakingCleanup(_recorder.close));
+    unawaited(speakingCleanup(_audio.close));
+    unawaited(speakingCleanup(_home.close));
+  }
+
   Future<void> _leave() async {
-    if (_leaving) return;
-    final active = _session.state.session != null || _session.state.hasRecovery;
+    if (_leaving || _leavePromptOpen) return;
+    _leavePromptOpen = true;
+    final active = _inConversation;
     final leave =
         !active ||
-        await showNexLingoDialog(
+        await showNexLingoBottomSheet<bool>(
               context: context,
-              title: context.l10n.speakingLeaveTitle,
-              message: context.l10n.speakingLeaveMessage,
-              primaryLabel: context.l10n.speakingLeave,
-              secondaryLabel: context.l10n.speakingStay,
+              builder: (sheetContext) => SafeArea(
+                top: false,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(AppSpacing.space5),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        context.l10n.speakingLeaveTitle,
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                      const SizedBox(height: AppSpacing.space3),
+                      Text(context.l10n.speakingLeaveMessage),
+                      const SizedBox(height: AppSpacing.space5),
+                      NexLingoPrimaryButton(
+                        buttonKey: const Key('speakingKeepPracticing'),
+                        label: context.l10n.speakingStay,
+                        onPressed: () => Navigator.pop(sheetContext, false),
+                      ),
+                      const SizedBox(height: AppSpacing.space2),
+                      TextButton(
+                        key: const Key('speakingConfirmLeave'),
+                        onPressed: () => Navigator.pop(sheetContext, true),
+                        child: Text(context.l10n.speakingLeave),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ) ==
-            NexLingoDialogResult.primary;
+            true;
+    _leavePromptOpen = false;
     if (!leave || !mounted) return;
-    await _session.suspend();
-    await _recorder.cancel();
-    await _audio.stop();
-    if (!mounted) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (active) {
+      _returnToSelection();
+      return;
+    }
     setState(() => _leaving = true);
+    _disposeResources();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.pop();
+      if (!mounted) return;
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go(AppRoutes.practice);
+      }
     });
   }
 
-  Future<void> _showText() async {
-    if (!_session.state.canRecord) return;
-    await _audio.stop();
-    if (!mounted) return;
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) =>
-          BlocProvider.value(value: _session, child: const SpeakingTextSheet()),
-    );
+  void _returnToSelection() {
+    // Detach the old session immediately, retaining its journal for explicit resume.
+    unawaited(speakingCleanup(_session.close));
+    unawaited(speakingCleanup(_recorder.cancel));
+    unawaited(speakingCleanup(_audio.stop));
+    _home.select(null);
+    _text.clear();
+    setState(() {
+      _session = _createSession();
+      _previousSession = null;
+      _textMode = false;
+      _hintsVisible = false;
+      _newResponse = false;
+      _scrollingLatest = false;
+    });
+    unawaited(_session.initialize());
   }
 
-  Future<void> _showHints() async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => BlocProvider.value(
-        value: _session,
-        child: BlocBuilder<SpeakingSessionCubit, SpeakingSessionState>(
-          builder: (context, state) => SafeArea(
-            top: false,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(context).height * .7,
-              ),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      context.l10n.speakingHints,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    if (state.hintsLoading) const LinearProgressIndicator(),
-                    for (final phrase in state.hints)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: AppSpacing.sm,
-                        ),
-                        child: Text(phrase),
-                      ),
-                    if (state.hintsLoaded && state.hints.isEmpty)
-                      Text(context.l10n.speakingHintsEmpty),
-                    if (state.hintsFailure != null)
-                      Text(_error(context, state.hintsFailure)),
-                    if (!state.hintsLoaded || state.hintsFailure != null)
-                      TextButton.icon(
-                        onPressed: state.hintsLoading
-                            ? null
-                            : _session.requestHints,
-                        icon: const Icon(Icons.lightbulb_outline),
-                        label: Text(
-                          state.hintsFailure == null
-                              ? context.l10n.speakingRequestHints
-                              : context.l10n.speakingRetry,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+  void _sendText() {
+    if (!_session.state.canRecord || _text.text.trim().isEmpty) return;
+    final text = _text.text;
+    _text.clear();
+    unawaited(_audio.stop());
+    unawaited(_session.submitText(text));
+  }
+
+  void _showHints() {
+    setState(() => _hintsVisible = !_hintsVisible);
+    if (_hintsVisible && !_session.state.hintsLoaded) {
+      unawaited(_session.requestHints());
+    }
   }
 
   Future<void> _end() async {
     if (!_session.canEnd) return;
+    final session = _session;
     final confirmed = await showNexLingoDialog(
       context: context,
       title: context.l10n.speakingEnd,
@@ -216,12 +241,17 @@ final class _SpeakingPageState extends State<SpeakingPage>
       primaryLabel: context.l10n.speakingEnd,
       secondaryLabel: context.l10n.speakingStay,
     );
-    if (confirmed != NexLingoDialogResult.primary || !mounted) return;
+    if (confirmed != NexLingoDialogResult.primary ||
+        !mounted ||
+        !identical(session, _session)) {
+      return;
+    }
     await _audio.stop();
-    await _session.endSession();
+    if (mounted && identical(session, _session)) await session.endSession();
   }
 
   Future<void> _finishSelection({bool confirm = false}) async {
+    final session = _session;
     if (confirm &&
         await showNexLingoDialog(
               context: context,
@@ -234,13 +264,22 @@ final class _SpeakingPageState extends State<SpeakingPage>
             NexLingoDialogResult.primary) {
       return;
     }
+    if (!mounted || !identical(session, _session)) return;
     await _audio.stop();
-    await _session.finishSelection();
+    if (mounted && identical(session, _session)) {
+      await session.finishSelection();
+    }
   }
 
   void _onSession(SpeakingSessionState state) {
-    if (state.failure != null) {
-      AppNotification.showError(message: _error(context, state.failure));
+    if (_leaving || !mounted) return;
+    final previous = _previousSession;
+    _previousSession = state;
+    if (state.phase == SpeakingPhase.report ||
+        state.phase == SpeakingPhase.ending) {
+      unawaited(speakingCleanup(_audio.stop));
+      unawaited(speakingCleanup(_recorder.cancel));
+      return;
     }
     final target = _session.targetAi;
     if (_foreground &&
@@ -253,8 +292,15 @@ final class _SpeakingPageState extends State<SpeakingPage>
         unawaited(_audio.autoplay(state.session!.id, target.id));
       }
     }
-    if (!_scroll.hasClients || _scrollingLatest) return;
-    if (_scroll.position.extentAfter < 100) {
+    final sent =
+        state.localMessage != null &&
+        previous?.localMessage?.key != state.localMessage!.key;
+    final changed =
+        !identical(previous?.session?.turns, state.session?.turns) ||
+        previous?.localMessage != state.localMessage;
+    if (!sent && !changed) return;
+    if (_scrollingLatest) return;
+    if (sent || !_scroll.hasClients || _scroll.position.extentAfter < 100) {
       unawaited(_scrollLatest());
     } else if (!_newResponse) {
       setState(() => _newResponse = true);
@@ -262,26 +308,37 @@ final class _SpeakingPageState extends State<SpeakingPage>
   }
 
   Future<void> _scrollLatest() async {
-    if (_scrollingLatest || !_scroll.hasClients) return;
+    if (_scrollingLatest || _leaving) return;
+    final session = _session;
     _scrollingLatest = true;
     setState(() => _newResponse = false);
     try {
       // Lazy variable-height turns refine their scroll extent after layout.
       for (var pass = 0; pass < 8; pass++) {
         await WidgetsBinding.instance.endOfFrame;
-        if (!mounted || !_scroll.hasClients) return;
+        if (!mounted ||
+            _leaving ||
+            !identical(session, _session) ||
+            !_scroll.hasClients) {
+          return;
+        }
         if (_scroll.position.extentAfter < 1) break;
         _scroll.jumpTo(_scroll.position.maxScrollExtent);
       }
     } finally {
-      _scrollingLatest = false;
-      if (mounted && _scroll.hasClients && _scroll.position.extentAfter >= 1) {
-        setState(() => _newResponse = true);
+      if (identical(session, _session)) {
+        _scrollingLatest = false;
+        if (mounted &&
+            _scroll.hasClients &&
+            _scroll.position.extentAfter >= 1) {
+          setState(() => _newResponse = true);
+        }
       }
     }
   }
 
   Future<void> _onRecording(SpeakingRecorderState state) async {
+    if (_leaving || !mounted) return;
     if (state.failure != null) {
       AppNotification.showError(
         message: state.permanentlyDenied
@@ -295,7 +352,10 @@ final class _SpeakingPageState extends State<SpeakingPage>
       final recording = _recorder.takeReady();
       if (recording == null) return;
       try {
-        await _session.submitRecording(recording.filePath);
+        await _session.submitRecording(
+          recording.filePath,
+          duration: recording.duration,
+        );
       } finally {
         await widget.recorder.deleteRecording(recording.filePath);
       }
@@ -304,6 +364,7 @@ final class _SpeakingPageState extends State<SpeakingPage>
 
   @override
   Widget build(BuildContext context) => MultiBlocProvider(
+    key: ObjectKey(_session),
     providers: [
       BlocProvider.value(value: _home),
       BlocProvider.value(value: _session),
@@ -313,20 +374,15 @@ final class _SpeakingPageState extends State<SpeakingPage>
     child: MultiBlocListener(
       listeners: [
         BlocListener<SpeakingSessionCubit, SpeakingSessionState>(
-          listener: (_, state) => _onSession(state),
+          listener: (context, state) {
+            if (identical(context.read<SpeakingSessionCubit>(), _session)) {
+              _onSession(state);
+            }
+          },
         ),
         BlocListener<SpeakingRecorderCubit, SpeakingRecorderState>(
           listenWhen: (a, b) => a.phase != b.phase,
           listener: (_, state) => unawaited(_onRecording(state)),
-        ),
-        BlocListener<SpeakingAudioCubit, SpeakingAudioState>(
-          listener: (_, state) {
-            if (state.phase == SpeakingPlaybackPhase.failure) {
-              AppNotification.showError(
-                message: context.l10n.speakingAudioUnavailable,
-              );
-            }
-          },
         ),
       ],
       child: _SpeakingNavigationFocus(
@@ -338,15 +394,21 @@ final class _SpeakingPageState extends State<SpeakingPage>
           child: Scaffold(
             appBar: AppBar(
               leading: BackButton(onPressed: _leave),
-              title: Row(
-                children: [
-                  const SpeakingMascot(),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(context.l10n.speakingTitle, maxLines: 2),
+              title:
+                  BlocSelector<
+                    SpeakingHomeCubit,
+                    SpeakingHomeState,
+                    SpeakingScenario?
+                  >(
+                    selector: (state) => state.selected,
+                    builder: (context, scenario) => Text(
+                      scenario == null
+                          ? context.l10n.speakingTitle
+                          : _title(context, scenario),
+                      maxLines: 2,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                   ),
-                ],
-              ),
               actions: [
                 BlocBuilder<SpeakingSessionCubit, SpeakingSessionState>(
                   builder: (context, state) {
@@ -380,6 +442,7 @@ final class _SpeakingPageState extends State<SpeakingPage>
                             a.hasRecovery != b.hasRecovery ||
                             a.failure != b.failure ||
                             a.pendingInput != b.pendingInput ||
+                            a.localMessage != b.localMessage ||
                             a.hintsLoading != b.hintsLoading ||
                             a.activeLoading != b.activeLoading ||
                             a.activeFailure != b.activeFailure ||
@@ -446,7 +509,10 @@ final class _SpeakingPageState extends State<SpeakingPage>
             context.l10n.speakingActive,
             style: Theme.of(context).textTheme.titleMedium,
           ),
-          if (session.activeLoading) const LinearProgressIndicator(),
+          if (session.activeLoading && session.activeSessions.isEmpty)
+            const NexLingoSkeleton(rows: 1)
+          else if (session.activeLoading)
+            const LinearProgressIndicator(),
           if (session.activeFailure != null)
             _notice(
               context,
@@ -468,14 +534,14 @@ final class _SpeakingPageState extends State<SpeakingPage>
           const SizedBox(height: AppSpacing.lg),
         ],
         if (session.hasRecovery) ...[
-          FilledButton.icon(
-            onPressed:
+          NexLingoPrimaryButton(
+            buttonKey: const Key('speakingResume'),
+            onPressed: _session.resume,
+            loading:
                 session.phase == SpeakingPhase.starting ||
-                    session.phase == SpeakingPhase.recovering
-                ? null
-                : _session.resume,
-            icon: const Icon(Icons.restore),
-            label: Text(context.l10n.speakingResume),
+                session.phase == SpeakingPhase.recovering,
+            icon: Icons.restore,
+            label: context.l10n.speakingResume,
           ),
           const SizedBox(height: AppSpacing.lg),
         ],
@@ -484,7 +550,10 @@ final class _SpeakingPageState extends State<SpeakingPage>
           style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: AppSpacing.lg),
-        if (state.loading) const LinearProgressIndicator(),
+        if (state.loading && state.items.isEmpty)
+          const NexLingoSkeleton()
+        else if (state.loading)
+          const LinearProgressIndicator(),
         if (state.failure != null)
           _notice(context, context.l10n.speakingError, () => _home.load()),
         if (!state.loading && state.items.isEmpty && state.failure == null)
@@ -528,21 +597,14 @@ final class _SpeakingPageState extends State<SpeakingPage>
             Text(goal, style: Theme.of(context).textTheme.bodyLarge),
           const SizedBox(height: AppSpacing.lg),
           if (!session.hasRecovery)
-            FilledButton.icon(
-              key: const Key('speakingStart'),
-              onPressed: session.phase == SpeakingPhase.starting
-                  ? null
-                  : () => _session.start(scenario.id),
-              icon: const Icon(Icons.mic_none),
-              label: Text(context.l10n.speakingStart),
+            NexLingoPrimaryButton(
+              buttonKey: const Key('speakingStart'),
+              onPressed: () => _session.start(scenario.id),
+              loading: session.phase == SpeakingPhase.starting,
+              icon: Icons.mic_none,
+              label: context.l10n.speakingStart,
             ),
         ],
-        if (session.phase == SpeakingPhase.starting ||
-            session.phase == SpeakingPhase.recovering)
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(context.l10n.speakingStarting),
-          ),
         if (session.failure != null)
           _notice(
             context,
@@ -571,21 +633,18 @@ final class _SpeakingPageState extends State<SpeakingPage>
   Widget _conversation(BuildContext context, SpeakingSessionState state) {
     final ids = state.session!.turns.map((e) => e.id).toList();
     return ListView.builder(
+      key: const Key('speakingTimeline'),
       controller: _scroll,
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      itemCount: ids.length + (state.pendingInput ? 1 : 0),
-      itemBuilder: (context, index) {
-        if (index == ids.length) {
-          return Align(
-            alignment: Alignment.centerRight,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(context.l10n.speakingUploading),
-            ),
-          );
-        }
-        return _SpeakingTurnView(key: ValueKey(ids[index]), turnId: ids[index]);
+      padding: const EdgeInsets.all(AppSpacing.space4),
+      itemCount: ids.length + 1,
+      findChildIndexCallback: (key) {
+        if (key is! ValueKey<int>) return null;
+        final index = ids.indexOf(key.value);
+        return index < 0 ? null : index;
       },
+      itemBuilder: (context, index) => index == ids.length
+          ? _ConversationTail(onRetry: _session.retryMutation)
+          : _SpeakingTurnView(key: ValueKey(ids[index]), turnId: ids[index]),
     );
   }
 
@@ -595,148 +654,377 @@ final class _SpeakingPageState extends State<SpeakingPage>
     double availableHeight,
   ) => ConstrainedBox(
     constraints: BoxConstraints(maxHeight: availableHeight * .46),
-    child: SingleChildScrollView(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-        child: BlocBuilder<SpeakingRecorderCubit, SpeakingRecorderState>(
-          builder: (context, record) {
-            final recording = record.phase == SpeakingRecordPhase.recording;
-            final preparing =
-                record.phase == SpeakingRecordPhase.preparing ||
-                record.phase == SpeakingRecordPhase.stopping;
-            final retrying = session.phase == SpeakingPhase.retrying;
-            final status = recording
-                ? context.l10n.speakingListening
-                : preparing
-                ? context.l10n.speakingPreparing
-                : switch (session.phase) {
-                    SpeakingPhase.ready => context.l10n.speakingReady,
-                    SpeakingPhase.uploading => context.l10n.speakingUploading,
-                    SpeakingPhase.recovering => context.l10n.speakingRecovering,
-                    SpeakingPhase.retrying => context.l10n.speakingRetrying,
-                    SpeakingPhase.ending => context.l10n.speakingEnding,
-                    SpeakingPhase.failure => _error(context, session.failure),
-                    _ => context.l10n.speakingWaiting,
-                  };
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Divider(),
-                Semantics(
-                  liveRegion: true,
-                  child: Text(status, textAlign: TextAlign.center),
-                ),
-                if (recording) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    '${record.duration.inSeconds ~/ 60}:${(record.duration.inSeconds % 60).toString().padLeft(2, '0')}',
-                  ),
-                  SizedBox(
-                    height: 28,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(
-                        24,
-                        (i) => Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 2),
-                          child: SizedBox(
-                            width: 3,
-                            height:
-                                4 +
-                                (i < record.amplitudes.length
-                                    ? record.amplitudes[i] * 24
-                                    : 0),
-                            child: ColoredBox(
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                          ),
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        border: Border(
+          top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+        ),
+      ),
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.space3),
+          child: BlocBuilder<SpeakingRecorderCubit, SpeakingRecorderState>(
+            builder: (context, record) {
+              final recording = record.phase == SpeakingRecordPhase.recording;
+              final preparing =
+                  record.phase == SpeakingRecordPhase.preparing ||
+                  record.phase == SpeakingRecordPhase.stopping;
+              final retrying = session.phase == SpeakingPhase.retrying;
+              final status = recording
+                  ? context.l10n.speakingListening
+                  : preparing
+                  ? context.l10n.speakingPreparing
+                  : switch (session.phase) {
+                      SpeakingPhase.ready => context.l10n.speakingReady,
+                      SpeakingPhase.uploading => context.l10n.speakingUploading,
+                      SpeakingPhase.recovering =>
+                        context.l10n.speakingRecovering,
+                      SpeakingPhase.retrying => context.l10n.speakingRetrying,
+                      SpeakingPhase.ending => context.l10n.speakingEnding,
+                      SpeakingPhase.failure => _error(context, session.failure),
+                      _ => context.l10n.speakingWaiting,
+                    };
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_hintsVisible)
+                    BlocBuilder<SpeakingSessionCubit, SpeakingSessionState>(
+                      buildWhen: (a, b) =>
+                          a.hints != b.hints ||
+                          a.hintsLoading != b.hintsLoading ||
+                          a.hintsFailure != b.hintsFailure,
+                      builder: (context, state) => Padding(
+                        padding: const EdgeInsets.only(
+                          bottom: AppSpacing.space3,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (state.hintsLoading)
+                              const LinearProgressIndicator(),
+                            for (final phrase in state.hints)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: AppSpacing.space1,
+                                ),
+                                child: Text(
+                                  phrase,
+                                  style: Theme.of(context).textTheme.bodyLarge,
+                                ),
+                              ),
+                            if (state.hintsLoaded && state.hints.isEmpty)
+                              Text(context.l10n.speakingHintsEmpty),
+                            if (state.hintsFailure != null)
+                              TextButton.icon(
+                                onPressed: state.hintsLoading
+                                    ? null
+                                    : _session.requestHints,
+                                icon: const Icon(Icons.refresh),
+                                label: Text(context.l10n.speakingRetry),
+                              ),
+                          ],
                         ),
                       ),
                     ),
+                  if (recording)
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.fiber_manual_record,
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                        const SizedBox(width: AppSpacing.space2),
+                        Text(_duration(record.duration)),
+                        const SizedBox(width: AppSpacing.space3),
+                        Expanded(
+                          child: SizedBox(
+                            height: 24,
+                            child: Row(
+                              children: List.generate(
+                                24,
+                                (i) => Expanded(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 2,
+                                    ),
+                                    child: Center(
+                                      child: Container(
+                                        height:
+                                            4 +
+                                            (i < record.amplitudes.length
+                                                ? record.amplitudes[i] * 20
+                                                : 0),
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.error,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  else if (!session.canRecord)
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        status,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                  if (session.phase == SpeakingPhase.failure &&
+                      session.localMessage == null)
+                    TextButton.icon(
+                      onPressed: _session.retryMutation,
+                      icon: const Icon(Icons.refresh),
+                      label: Text(context.l10n.speakingCheckStatus),
+                    ),
+                  if (_session.canLeaveSelection)
+                    TextButton.icon(
+                      onPressed: () => _finishSelection(confirm: true),
+                      icon: const Icon(Icons.arrow_back),
+                      label: Text(context.l10n.speakingChooseAnother),
+                    ),
+                  if (record.failure != null)
+                    Text(
+                      _error(context, record.failure),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  if (record.permanentlyDenied)
+                    TextButton(
+                      onPressed: _recorder.openSettings,
+                      child: Text(context.l10n.speakingSettings),
+                    ),
+                  const SizedBox(height: AppSpacing.space2),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      if (!recording && !preparing)
+                        IconButton(
+                          tooltip: _textMode
+                              ? context.l10n.speakingMic
+                              : context.l10n.speakingTextInput,
+                          onPressed: () =>
+                              setState(() => _textMode = !_textMode),
+                          icon: Icon(
+                            _textMode
+                                ? Icons.mic_none
+                                : Icons.keyboard_outlined,
+                          ),
+                        ),
+                      if (recording || preparing)
+                        IconButton(
+                          tooltip: context.l10n.speakingCancel,
+                          onPressed: _recorder.cancel,
+                          icon: const Icon(Icons.close),
+                        ),
+                      Expanded(
+                        child: _textMode && !recording && !preparing
+                            ? TextField(
+                                key: const Key('speakingTextField'),
+                                controller: _text,
+                                minLines: 1,
+                                maxLines: availableHeight < 360 ? 1 : 3,
+                                maxLength: 4000,
+                                textInputAction: TextInputAction.newline,
+                                decoration: InputDecoration(
+                                  hintText: context.l10n.speakingTextInput,
+                                  counterText: '',
+                                ),
+                              )
+                            : Text(
+                                recording
+                                    ? context.l10n.speakingListening
+                                    : context.l10n.speakingMic,
+                                style: Theme.of(context).textTheme.bodyMedium,
+                              ),
+                      ),
+                      if (!recording && !preparing && !_textMode)
+                        IconButton(
+                          tooltip: context.l10n.speakingHints,
+                          onPressed: session.hintsLoading ? null : _showHints,
+                          icon: Icon(
+                            _hintsVisible
+                                ? Icons.lightbulb
+                                : Icons.lightbulb_outline,
+                          ),
+                        ),
+                      const SizedBox(width: AppSpacing.space2),
+                      if (_textMode && !recording && !preparing)
+                        ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: _text,
+                          builder: (context, value, _) => IconButton.filled(
+                            key: const Key('speakingTextSend'),
+                            style: IconButton.styleFrom(
+                              foregroundColor: Theme.of(
+                                context,
+                              ).colorScheme.onPrimary,
+                            ),
+                            tooltip: context.l10n.speakingSend,
+                            onPressed:
+                                session.canRecord &&
+                                    value.text.trim().isNotEmpty
+                                ? _sendText
+                                : null,
+                            icon: const Icon(Icons.send_rounded),
+                          ),
+                        )
+                      else
+                        IconButton.filled(
+                          key: const Key('speakingMic'),
+                          style: IconButton.styleFrom(
+                            foregroundColor: Theme.of(
+                              context,
+                            ).colorScheme.onPrimary,
+                          ),
+                          tooltip: recording
+                              ? context.l10n.speakingStop
+                              : context.l10n.speakingMic,
+                          onPressed: preparing || retrying
+                              ? null
+                              : recording
+                              ? _recorder.stop
+                              : session.canRecord
+                              ? _recorder.start
+                              : null,
+                          icon: Icon(
+                            recording ? Icons.stop_rounded : Icons.mic,
+                          ),
+                        ),
+                    ],
                   ),
                 ],
-                if (_session.canRetryGreeting || retrying)
-                  TextButton.icon(
-                    key: const Key('speakingRetryProcessing'),
-                    onPressed: retrying
-                        ? null
-                        : _session.retryGreetingProcessing,
-                    icon: const Icon(Icons.refresh),
-                    label: Text(context.l10n.speakingRetryProcessing),
-                  ),
-                if (_session.canLeaveSelection)
-                  TextButton.icon(
-                    onPressed: () => _finishSelection(confirm: true),
-                    icon: const Icon(Icons.arrow_back),
-                    label: Text(context.l10n.speakingChooseAnother),
-                  ),
-                if (session.phase == SpeakingPhase.failure)
-                  TextButton.icon(
-                    onPressed: _session.retryMutation,
-                    icon: const Icon(Icons.refresh),
-                    label: Text(
-                      !session.pendingInput &&
-                              session.session!.turns.any(
-                                (turn) =>
-                                    turn.status == SpeakingTurnStatus.failed,
-                              )
-                          ? context.l10n.speakingCheckStatus
-                          : context.l10n.speakingRetry,
-                    ),
-                  ),
-                if (record.permanentlyDenied)
-                  TextButton(
-                    onPressed: _recorder.openSettings,
-                    child: Text(context.l10n.speakingSettings),
-                  ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 8,
-                  alignment: WrapAlignment.center,
-                  children: [
-                    IconButton(
-                      tooltip: context.l10n.speakingTextInput,
-                      onPressed: !recording && !preparing && session.canRecord
-                          ? _showText
-                          : null,
-                      icon: const Icon(Icons.keyboard_outlined),
-                    ),
-                    IconButton(
-                      tooltip: context.l10n.speakingHints,
-                      onPressed: !recording && !preparing ? _showHints : null,
-                      icon: const Icon(Icons.lightbulb_outline),
-                    ),
-                    if (recording || preparing)
-                      IconButton(
-                        tooltip: context.l10n.speakingCancel,
-                        onPressed: _recorder.cancel,
-                        icon: const Icon(Icons.close),
-                      ),
-                    FilledButton.icon(
-                      key: const Key('speakingMic'),
-                      onPressed: preparing
-                          ? null
-                          : recording
-                          ? _recorder.stop
-                          : session.canRecord
-                          ? _recorder.start
-                          : null,
-                      icon: Icon(recording ? Icons.stop : Icons.mic),
-                      label: Text(
-                        recording
-                            ? context.l10n.speakingStop
-                            : context.l10n.speakingMic,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     ),
+  );
+}
+
+String _duration(Duration value) =>
+    '${value.inMinutes}:${(value.inSeconds % 60).toString().padLeft(2, '0')}';
+
+final class _ConversationTail extends StatelessWidget {
+  const _ConversationTail({required this.onRetry});
+  final VoidCallback onRetry;
+  @override
+  Widget build(
+    BuildContext context,
+  ) => BlocBuilder<SpeakingSessionCubit, SpeakingSessionState>(
+    builder: (context, state) {
+      final local = state.localMessage;
+      final waiting = {
+        SpeakingPhase.waiting,
+        SpeakingPhase.uploading,
+        SpeakingPhase.recovering,
+        SpeakingPhase.retrying,
+      }.contains(state.phase);
+      final target = context.read<SpeakingSessionCubit>().targetAi;
+      final hasText =
+          target != null &&
+          target.transcriptText.isNotEmpty &&
+          (local == null || state.session!.turns.last.id != target.id);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (state.session!.turns.isEmpty)
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: SpeakingMascot(),
+            ),
+          if (local != null)
+            Align(
+              alignment: Alignment.centerRight,
+              child: FractionallySizedBox(
+                widthFactor: .82,
+                child: Container(
+                  key: ValueKey('speakingPending-${local.key}'),
+                  margin: const EdgeInsets.only(bottom: AppSpacing.space3),
+                  padding: const EdgeInsets.all(AppSpacing.space4),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primary,
+                    borderRadius: BorderRadius.circular(AppRadius.large),
+                  ),
+                  child: DefaultTextStyle.merge(
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onPrimary,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (local.text != null)
+                          Text(
+                            local.text!,
+                            style: Theme.of(context).textTheme.bodyLarge
+                                ?.copyWith(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onPrimary,
+                                ),
+                          )
+                        else
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.graphic_eq,
+                                color: Theme.of(context).colorScheme.onPrimary,
+                              ),
+                              const SizedBox(width: AppSpacing.space2),
+                              Text(
+                                local.duration == null
+                                    ? context.l10n.speakingVoiceMessage
+                                    : _duration(local.duration!),
+                              ),
+                            ],
+                          ),
+                        const SizedBox(height: AppSpacing.space2),
+                        Text(
+                          state.phase == SpeakingPhase.failure
+                              ? context.l10n.speakingTurnFailed
+                              : local.turnId == null
+                              ? context.l10n.speakingUploading
+                              : context.l10n.speakingAccepted,
+                        ),
+                        if (state.phase == SpeakingPhase.failure)
+                          TextButton(
+                            onPressed: onRetry,
+                            style: TextButton.styleFrom(
+                              foregroundColor: Theme.of(
+                                context,
+                              ).colorScheme.onPrimary,
+                            ),
+                            child: Text(context.l10n.speakingRetry),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          if (waiting && (!hasText || state.phase == SpeakingPhase.uploading))
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: AppSpacing.space3,
+                ),
+                child: Text(
+                  context.l10n.speakingWaiting,
+                  key: const Key('speakingTyping'),
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ),
+            ),
+        ],
+      );
+    },
   );
 }
 
@@ -744,196 +1032,270 @@ final class _SpeakingTurnView extends StatelessWidget {
   const _SpeakingTurnView({required this.turnId, super.key});
   final int turnId;
   @override
-  Widget build(
-    BuildContext context,
-  ) => BlocSelector<SpeakingSessionCubit, SpeakingSessionState, (SpeakingTurn?, bool)>(
-    selector: (state) {
-      final turns = state.session?.turns.where((t) => t.id == turnId);
-      return (
-        turns == null || turns.isEmpty ? null : turns.first,
-        state.finalTextIds.contains(turnId),
-      );
-    },
-    builder: (context, selected) {
-      final turn = selected.$1;
-      if (turn == null) return const SizedBox.shrink();
-      final student = turn.speaker == SpeakingRole.student;
-      final text = turn.transcriptText;
-      final failed = turn.status == SpeakingTurnStatus.failed;
-      final colors = Theme.of(context).colorScheme;
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 18),
-        child: Align(
-          alignment: student ? Alignment.centerRight : Alignment.centerLeft,
-          child: FractionallySizedBox(
-            widthFactor: .94,
-            child: Material(
-              color: student
-                  ? colors.primaryContainer
-                  : colors.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(8),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      student
-                          ? context.l10n.speakingYou
-                          : context.l10n.speakingCoach,
-                      style: Theme.of(context).textTheme.labelMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      text.isEmpty
-                          ? failed
-                                ? context.l10n.speakingTurnFailed
-                                : student
-                                ? context.l10n.speakingProcessing
-                                : context.l10n.speakingWaiting
-                          : text,
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                    if (failed && text.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Text(context.l10n.speakingTurnFailed),
-                      ),
-                    if (student)
-                      ExpansionTile(
-                        tilePadding: EdgeInsets.zero,
-                        title: Text(context.l10n.speakingCorrections),
+  Widget build(BuildContext context) =>
+      BlocSelector<
+        SpeakingSessionCubit,
+        SpeakingSessionState,
+        (SpeakingTurn?, bool, bool)
+      >(
+        selector: (state) {
+          final turns = state.session?.turns.where((t) => t.id == turnId);
+          return (
+            turns == null || turns.isEmpty ? null : turns.first,
+            state.finalTextIds.contains(turnId),
+            state.audioReadyIds.contains(turnId),
+          );
+        },
+        builder: (context, selected) {
+          final turn = selected.$1;
+          if (turn == null) return const SizedBox.shrink();
+          final student = turn.speaker == SpeakingRole.student;
+          final text = turn.transcriptText;
+          final failed = turn.status == SpeakingTurnStatus.failed;
+          final colors = Theme.of(context).colorScheme;
+          final foreground = student ? colors.onPrimary : colors.onSurface;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.space3),
+            child: Align(
+              alignment: student ? Alignment.centerRight : Alignment.centerLeft,
+              child: FractionallySizedBox(
+                widthFactor: .82,
+                child: Material(
+                  color: student ? colors.primary : colors.surface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.large),
+                    side: student
+                        ? BorderSide.none
+                        : BorderSide(color: colors.outlineVariant),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: DefaultTextStyle.merge(
+                      style: TextStyle(color: foreground),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if (turn.evaluationStatus ==
-                              SpeakingEvaluationStatus.pending)
-                            Text(context.l10n.speakingEvaluationPending)
-                          else if (turn.evaluationStatus ==
-                              SpeakingEvaluationStatus.failed)
-                            Text(context.l10n.speakingTurnFailed)
-                          else if (turn.evaluationStatus ==
-                              SpeakingEvaluationStatus.completed) ...[
-                            for (final correction in turn.grammarErrors)
-                              ListTile(
-                                title: Text(
-                                  '${correction.original ?? ''} → ${correction.correction ?? ''}',
-                                ),
-                                subtitle: correction.explanation == null
-                                    ? null
-                                    : Text(correction.explanation!),
-                              ),
-                            for (final suggestion in turn.vocabularySuggestions)
-                              ListTile(
-                                title: Text(
-                                  '${suggestion.original ?? ''} → ${suggestion.suggestion ?? ''}',
-                                ),
-                                subtitle: suggestion.reason == null
-                                    ? null
-                                    : Text(suggestion.reason!),
-                              ),
-                            if (turn.grammarErrors.isEmpty &&
-                                turn.vocabularySuggestions.isEmpty)
-                              Text(context.l10n.speakingNoCorrections),
-                          ] else
-                            Text(context.l10n.speakingNotAssessed),
-                          TextButton.icon(
-                            onPressed: context
-                                .read<SpeakingSessionCubit>()
-                                .reconcile,
-                            icon: const Icon(Icons.refresh),
-                            label: Text(context.l10n.speakingCheckStatus),
+                          Text(
+                            student
+                                ? context.l10n.speakingYou
+                                : context.l10n.speakingCoach,
+                            style: Theme.of(context).textTheme.labelMedium
+                                ?.copyWith(color: foreground),
                           ),
+                          const SizedBox(height: 8),
+                          Text(
+                            text.isEmpty
+                                ? failed
+                                      ? context.l10n.speakingTurnFailed
+                                      : student
+                                      ? context.l10n.speakingProcessing
+                                      : context.l10n.speakingWaiting
+                                : text,
+                            style: Theme.of(
+                              context,
+                            ).textTheme.bodyLarge?.copyWith(color: foreground),
+                          ),
+                          if (failed && text.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: Text(context.l10n.speakingTurnFailed),
+                            ),
+                          if (student)
+                            ExpansionTile(
+                              textColor: foreground,
+                              collapsedTextColor: foreground,
+                              iconColor: foreground,
+                              collapsedIconColor: foreground,
+                              tilePadding: EdgeInsets.zero,
+                              title: Text(
+                                context.l10n.speakingCorrections,
+                                style: Theme.of(context).textTheme.labelMedium
+                                    ?.copyWith(color: foreground),
+                              ),
+                              children: [
+                                if (turn.evaluationStatus ==
+                                    SpeakingEvaluationStatus.pending)
+                                  Text(context.l10n.speakingEvaluationPending)
+                                else if (turn.evaluationStatus ==
+                                    SpeakingEvaluationStatus.failed)
+                                  Text(context.l10n.speakingTurnFailed)
+                                else if (turn.evaluationStatus ==
+                                    SpeakingEvaluationStatus.completed) ...[
+                                  for (final correction in turn.grammarErrors)
+                                    ListTile(
+                                      contentPadding: EdgeInsets.zero,
+                                      textColor: foreground,
+                                      title: Text(
+                                        '${correction.original ?? ''} → ${correction.correction ?? ''}',
+                                      ),
+                                      subtitle: correction.explanation == null
+                                          ? null
+                                          : Text(correction.explanation!),
+                                    ),
+                                  for (final suggestion
+                                      in turn.vocabularySuggestions)
+                                    ListTile(
+                                      contentPadding: EdgeInsets.zero,
+                                      textColor: foreground,
+                                      title: Text(
+                                        '${suggestion.original ?? ''} → ${suggestion.suggestion ?? ''}',
+                                      ),
+                                      subtitle: suggestion.reason == null
+                                          ? null
+                                          : Text(suggestion.reason!),
+                                    ),
+                                  if (turn.grammarErrors.isEmpty &&
+                                      turn.vocabularySuggestions.isEmpty)
+                                    Text(context.l10n.speakingNoCorrections),
+                                ] else
+                                  Text(context.l10n.speakingNotAssessed),
+                                TextButton.icon(
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: foreground,
+                                  ),
+                                  onPressed: context
+                                      .read<SpeakingSessionCubit>()
+                                      .reconcile,
+                                  icon: const Icon(Icons.refresh),
+                                  label: Text(context.l10n.speakingCheckStatus),
+                                ),
+                              ],
+                            ),
+                          BlocBuilder<
+                            SpeakingSessionCubit,
+                            SpeakingSessionState
+                          >(
+                            builder: (context, state) {
+                              final owner = context
+                                  .read<SpeakingSessionCubit>();
+                              final hasFailure =
+                                  turn.status == SpeakingTurnStatus.failed ||
+                                  turn.audioStatus ==
+                                      SpeakingAudioStatus.failed ||
+                                  turn.evaluationStatus ==
+                                      SpeakingEvaluationStatus.failed;
+                              final greeting =
+                                  turn.id == state.session?.greetingTurnId;
+                              if (!hasFailure &&
+                                  !(greeting &&
+                                      state.phase == SpeakingPhase.retrying)) {
+                                return const SizedBox.shrink();
+                              }
+                              return TextButton.icon(
+                                key: greeting
+                                    ? const Key('speakingRetryProcessing')
+                                    : ValueKey('speakingRetryTurn-${turn.id}'),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: student
+                                      ? foreground
+                                      : colors.primary,
+                                ),
+                                onPressed: owner.canRetryTurn(turn.id)
+                                    ? () =>
+                                          owner.retryProcessing(turnId: turn.id)
+                                    : null,
+                                icon: const Icon(Icons.replay),
+                                label: Text(
+                                  context.l10n.speakingRetryProcessing,
+                                ),
+                              );
+                            },
+                          ),
+                          if (!student &&
+                              selected.$2 &&
+                              !failed &&
+                              !selected.$3 &&
+                              turn.audioStatus == SpeakingAudioStatus.pending)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: Text(context.l10n.speakingAudioPending),
+                            ),
+                          if (!student &&
+                              turn.audioStatus == SpeakingAudioStatus.failed)
+                            Text(
+                              context.l10n.speakingAudioUnavailable,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          if (!student &&
+                              !failed &&
+                              (turn.audioStatus == SpeakingAudioStatus.ready ||
+                                  selected.$3))
+                            BlocBuilder<SpeakingAudioCubit, SpeakingAudioState>(
+                              builder: (context, audio) {
+                                final recording = context.select(
+                                  (SpeakingRecorderCubit value) =>
+                                      value.state.phase ==
+                                          SpeakingRecordPhase.recording ||
+                                      value.state.phase ==
+                                          SpeakingRecordPhase.preparing,
+                                );
+                                final active =
+                                    audio.turnId == turn.id &&
+                                    (audio.phase ==
+                                            SpeakingPlaybackPhase.playing ||
+                                        audio.phase ==
+                                            SpeakingPlaybackPhase.loading);
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    if (audio.turnId == turn.id &&
+                                        audio.phase ==
+                                            SpeakingPlaybackPhase.failure)
+                                      Text(
+                                        context.l10n.speakingAudioUnavailable,
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.bodySmall,
+                                      ),
+                                    Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: IconButton(
+                                        tooltip: active
+                                            ? context.l10n.speakingStopAudio
+                                            : context.l10n.speakingReplay,
+                                        onPressed: recording
+                                            ? null
+                                            : () {
+                                                final controller = context
+                                                    .read<SpeakingAudioCubit>();
+                                                if (active) {
+                                                  unawaited(controller.stop());
+                                                } else {
+                                                  unawaited(
+                                                    controller.play(
+                                                      context
+                                                          .read<
+                                                            SpeakingSessionCubit
+                                                          >()
+                                                          .state
+                                                          .session!
+                                                          .id,
+                                                      turn.id,
+                                                    ),
+                                                  );
+                                                }
+                                              },
+                                        icon: Icon(
+                                          active
+                                              ? Icons.stop_circle_outlined
+                                              : Icons.volume_up_outlined,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
+                            ),
                         ],
                       ),
-                    BlocBuilder<SpeakingSessionCubit, SpeakingSessionState>(
-                      builder: (context, state) {
-                        final owner = context.read<SpeakingSessionCubit>();
-                        final hasFailure =
-                            turn.status == SpeakingTurnStatus.failed ||
-                            turn.audioStatus == SpeakingAudioStatus.failed ||
-                            turn.evaluationStatus ==
-                                SpeakingEvaluationStatus.failed;
-                        if (!hasFailure ||
-                            turn.id == state.session?.turns.first.id) {
-                          return const SizedBox.shrink();
-                        }
-                        return TextButton.icon(
-                          onPressed: owner.canRetryTurn(turn.id)
-                              ? () => owner.retryProcessing(turnId: turn.id)
-                              : null,
-                          icon: const Icon(Icons.replay),
-                          label: Text(context.l10n.speakingRetryProcessing),
-                        );
-                      },
                     ),
-                    if (!student &&
-                        selected.$2 &&
-                        !failed &&
-                        turn.audioStatus == SpeakingAudioStatus.pending)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Text(context.l10n.speakingAudioPending),
-                      ),
-                    if (!student &&
-                        !failed &&
-                        (turn.audioStatus == SpeakingAudioStatus.ready ||
-                            turn.status == SpeakingTurnStatus.completed))
-                      BlocBuilder<SpeakingAudioCubit, SpeakingAudioState>(
-                        builder: (context, audio) {
-                          final recording = context.select(
-                            (SpeakingRecorderCubit value) =>
-                                value.state.phase ==
-                                    SpeakingRecordPhase.recording ||
-                                value.state.phase ==
-                                    SpeakingRecordPhase.preparing,
-                          );
-                          final active =
-                              audio.turnId == turn.id &&
-                              (audio.phase == SpeakingPlaybackPhase.playing ||
-                                  audio.phase == SpeakingPlaybackPhase.loading);
-                          return Align(
-                            alignment: Alignment.centerLeft,
-                            child: IconButton(
-                              tooltip: active
-                                  ? context.l10n.speakingStopAudio
-                                  : context.l10n.speakingReplay,
-                              onPressed: recording
-                                  ? null
-                                  : () {
-                                      final controller = context
-                                          .read<SpeakingAudioCubit>();
-                                      if (active) {
-                                        unawaited(controller.stop());
-                                      } else {
-                                        unawaited(
-                                          controller.play(
-                                            context
-                                                .read<SpeakingSessionCubit>()
-                                                .state
-                                                .session!
-                                                .id,
-                                            turn.id,
-                                          ),
-                                        );
-                                      }
-                                    },
-                              icon: Icon(
-                                active
-                                    ? Icons.stop_circle_outlined
-                                    : Icons.volume_up_outlined,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       );
-    },
-  );
 }
 
 String _title(BuildContext context, SpeakingScenario value) =>

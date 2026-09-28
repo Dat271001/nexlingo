@@ -5,6 +5,10 @@ import 'package:nexlingo/features/onboarding/data/dto/onboarding_dtos.dart';
 abstract interface class OnboardingRemoteDataSource {
   Future<OnboardingStatusResponseDto> getStatus();
 
+  Future<OnboardingRoadmapDto> getRoadmap();
+
+  Future<void> retryRoadmap();
+
   Future<PlacementQuestionResponseDto> startPlacementTest();
 
   Future<void> skipPlacementTest();
@@ -15,11 +19,10 @@ abstract interface class OnboardingRemoteDataSource {
     PlacementAnswerRequestDto request,
   );
 
-  Future<PronunciationScoreResultDto> submitPronunciationAnswer({
+  Future<PlacementQuestionResponseDto> submitPronunciationAnswer({
+    required String submissionId,
     required int sessionId,
     required int questionId,
-    required String word,
-    required int wordIndex,
     required MultipartFile audioFile,
   });
 
@@ -39,6 +42,15 @@ final class ApiOnboardingRemoteDataSource
   const ApiOnboardingRemoteDataSource(this._api);
 
   final OnboardingApi _api;
+
+  @override
+  Future<OnboardingRoadmapDto> getRoadmap() async =>
+      (await _api.getRoadmap()).requireData();
+
+  @override
+  Future<void> retryRoadmap() async {
+    (await _api.retryRoadmap()).requireSuccess();
+  }
 
   @override
   Future<void> completeOnboarding() async {
@@ -105,18 +117,16 @@ final class ApiOnboardingRemoteDataSource
   }
 
   @override
-  Future<PronunciationScoreResultDto> submitPronunciationAnswer({
+  Future<PlacementQuestionResponseDto> submitPronunciationAnswer({
+    required String submissionId,
     required int sessionId,
     required int questionId,
-    required String word,
-    required int wordIndex,
     required MultipartFile audioFile,
   }) async {
     final response = await _api.submitPronunciationAnswer(
+      submissionId: submissionId,
       sessionId: sessionId,
       questionId: questionId,
-      word: word,
-      wordIndex: wordIndex,
       audioFile: audioFile,
     );
     return response.requireData();
