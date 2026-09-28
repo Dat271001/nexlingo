@@ -47,6 +47,60 @@ class _OnboardingApi implements OnboardingApi {
   }
 
   @override
+  Future<ApiResponseOnboardingRoadmapDto> getRoadmap() async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    const Map<String, dynamic>? _data = null;
+    final _options = _setStreamType<ApiResponseOnboardingRoadmapDto>(
+      Options(method: 'GET', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/api/v1/onboarding/roadmap',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, dynamic>>(_options);
+    late ApiResponseOnboardingRoadmapDto _value;
+    try {
+      _value = ApiResponseOnboardingRoadmapDto.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<ApiResponseVoidDto> retryRoadmap() async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    const Map<String, dynamic>? _data = null;
+    final _options = _setStreamType<ApiResponseVoidDto>(
+      Options(method: 'POST', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/api/v1/onboarding/roadmap/retry',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, dynamic>>(_options);
+    late ApiResponseVoidDto _value;
+    try {
+      _value = ApiResponseVoidDto.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
   Future<ApiResponsePlacementQuestionResponseDto> startPlacementTest() async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
@@ -160,24 +214,21 @@ class _OnboardingApi implements OnboardingApi {
   }
 
   @override
-  Future<ApiResponsePronunciationScoreResultDto> submitPronunciationAnswer({
+  Future<ApiResponsePlacementQuestionResponseDto> submitPronunciationAnswer({
+    required String submissionId,
     required int sessionId,
     required int questionId,
-    required String word,
-    required int wordIndex,
     required MultipartFile audioFile,
   }) async {
     final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{
-      r'sessionId': sessionId,
-      r'questionId': questionId,
-      r'word': word,
-      r'wordIndex': wordIndex,
-    };
+    final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
     final _data = FormData();
+    _data.fields.add(MapEntry('submissionId', submissionId));
+    _data.fields.add(MapEntry('sessionId', sessionId.toString()));
+    _data.fields.add(MapEntry('questionId', questionId.toString()));
     _data.files.add(MapEntry('audioFile', audioFile));
-    final _options = _setStreamType<ApiResponsePronunciationScoreResultDto>(
+    final _options = _setStreamType<ApiResponsePlacementQuestionResponseDto>(
       Options(
             method: 'POST',
             headers: _headers,
@@ -193,9 +244,9 @@ class _OnboardingApi implements OnboardingApi {
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );
     final _result = await _dio.fetch<Map<String, dynamic>>(_options);
-    late ApiResponsePronunciationScoreResultDto _value;
+    late ApiResponsePlacementQuestionResponseDto _value;
     try {
-      _value = ApiResponsePronunciationScoreResultDto.fromJson(_result.data!);
+      _value = ApiResponsePlacementQuestionResponseDto.fromJson(_result.data!);
     } on Object catch (e, s) {
       errorLogger?.logError(e, s, _options, response: _result);
       rethrow;

@@ -7,6 +7,8 @@ enum AccountSetupDestinationKind {
   goalSurvey,
   settings,
   completionPending,
+  roadmapWaiting,
+  roadmapFailed,
   mainApp,
   unsupported,
 }
@@ -16,11 +18,34 @@ final class AccountSetupDestination {
     required this.kind,
     this.status,
     this.failure,
-    this.fromCompleteCache = false,
+    this.fromCache = false,
+    this.isRefreshing = false,
+    this.isMutating = false,
+    this.needsStatusRefresh = false,
   });
 
   final AccountSetupDestinationKind kind;
   final OnboardingStatus? status;
   final AppFailure? failure;
-  final bool fromCompleteCache;
+  final bool fromCache;
+  final bool isRefreshing;
+  final bool isMutating;
+  final bool needsStatusRefresh;
+
+  bool get isBusy => isRefreshing || isMutating;
+
+  AccountSetupDestination withActivity({
+    bool refreshing = false,
+    bool mutating = false,
+    bool? needsStatusRefresh,
+    AppFailure? failure,
+  }) => AccountSetupDestination(
+    kind: kind,
+    status: status,
+    fromCache: fromCache,
+    isRefreshing: refreshing,
+    isMutating: mutating,
+    needsStatusRefresh: needsStatusRefresh ?? this.needsStatusRefresh,
+    failure: failure,
+  );
 }

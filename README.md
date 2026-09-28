@@ -132,6 +132,18 @@ Localization uses `lib/l10n/arb/app_en.arb` and `lib/l10n/arb/app_vi.arb`. Theme
 
 Coverage includes result handling, responsive classification, validators, token manager, single-flight refresh, refresh failure, retry-once behavior, demo auth, use cases, SessionBloc, theme/locale persistence, localized login UI, password visibility, and multiple responsive login sizes.
 
+## Mobile Google Login
+
+Google uses the backend-managed OAuth flow, not a Google SDK/client secret in the
+app. Set the existing `BACKEND_BASE_URL` / `API_BASE_URL` to the HTTPS backend.
+The backend must redirect mobile sign-ins to `englishapp://oauth2/redirect` and
+support public POST `/api/v1/auth/oauth2/exchange` with `{ "code": "UUID" }`.
+Android uses AndroidX Custom Tabs; iOS uses ASWebAuthenticationSession. Only a
+pending-browser flag persists for cold callbacks; codes are memory-only and
+single-use. Login credentials and routing snapshots use existing secure storage.
+Native manifest/Swift/Kotlin changes require rebuilding, not only hot reload.
+See `docs/superpowers/specs/2026-09-27-google-auth-design.md` for scope and QA.
+
 ## Generated Files
 
 Generated files are produced by build_runner. Do not edit:

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:nexlingo/design_system/foundations/app_colors.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
 
 final class AuthPrimaryButton extends StatelessWidget {
   const AuthPrimaryButton({
@@ -7,36 +7,24 @@ final class AuthPrimaryButton extends StatelessWidget {
     required this.isLoading,
     required this.onPressed,
     this.buttonKey,
+    this.loadingLabel,
     super.key,
   });
 
   final Key? buttonKey;
   final String label;
+  final String? loadingLabel;
   final bool isLoading;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 52,
-      child: FilledButton(
-        key: buttonKey,
-        onPressed: isLoading ? null : onPressed,
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 160),
-          child: isLoading
-              ? const SizedBox.square(
-                  key: ValueKey<String>('loading'),
-                  dimension: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: AppColors.primary,
-                  ),
-                )
-              : Text(key: const ValueKey<String>('label'), label),
-        ),
-      ),
+    return NexLingoPrimaryButton(
+      label: label,
+      loadingLabel: loadingLabel,
+      loading: isLoading,
+      onPressed: onPressed,
+      buttonKey: buttonKey,
     );
   }
 }

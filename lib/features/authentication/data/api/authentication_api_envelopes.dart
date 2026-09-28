@@ -1,4 +1,5 @@
 import 'package:nexlingo/features/authentication/data/dto/authentication_dtos.dart';
+import 'package:nexlingo/features/authentication/domain/entities/oauth_failure.dart';
 
 final class ApiResponseContractException implements Exception {
   const ApiResponseContractException(this.message);
@@ -23,8 +24,17 @@ final class ApiResponseAuthResponseDto {
   final DateTime? timestamp;
 
   factory ApiResponseAuthResponseDto.fromJson(Map<String, dynamic> json) {
+    final success = json['success'] is bool
+        ? json['success'] as bool
+        : json['code'] == 1000;
+    if (!success) {
+      final failure = OAuthFailure.fromBackendCode(
+        json['code'] ?? json['errorCode'],
+      );
+      if (failure != null) throw failure;
+    }
     return ApiResponseAuthResponseDto(
-      success: json['success'] as bool,
+      success: success,
       message: json['message'] as String?,
       data: json['data'] == null
           ? null

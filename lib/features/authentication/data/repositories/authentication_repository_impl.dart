@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:nexlingo/core/auth/token_manager.dart';
+import 'package:nexlingo/core/auth/token_refresh_coordinator.dart';
 import 'package:nexlingo/core/cache/cache_key.dart';
 import 'package:nexlingo/core/cache/swr_cache.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
@@ -6,12 +9,15 @@ import 'package:nexlingo/core/error/app_exception.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/exception_mapper.dart';
 import 'package:nexlingo/core/error/result.dart';
+import 'package:nexlingo/core/logging/boot_trace.dart';
 import 'package:nexlingo/core/storage/token_storage.dart';
 import 'package:nexlingo/features/authentication/data/api/authentication_api_envelopes.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/dto/authentication_dtos.dart';
 import 'package:nexlingo/features/authentication/domain/entities/auth_session.dart';
+import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
+import 'package:nexlingo/features/authentication/domain/entities/oauth_failure.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
 
 final class AuthenticationRepositoryImpl implements AuthenticationRepository {
@@ -19,9 +25,11 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
     required AuthenticationRemoteDataSource remoteDataSource,
     required TokenManager tokenManager,
     SwrCache? cache,
+    TokenRefreshCoordinator? refreshCoordinator,
   }) : _remoteDataSource = remoteDataSource,
        _tokenManager = tokenManager,
-       _cache = cache;
+       _cache = cache,
+       _refreshCoordinator = refreshCoordinator;
 
   // TRANSITIONAL ONLY: Task 7 switches bootstrap to the backend graph.
   factory AuthenticationRepositoryImpl.demo(TokenStorage tokenStorage) {
@@ -35,26 +43,52 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
   final AuthenticationRemoteDataSource _remoteDataSource;
   final TokenManager _tokenManager;
   final SwrCache? _cache;
+  final TokenRefreshCoordinator? _refreshCoordinator;
   int _authenticationGeneration = 0;
+  final Set<String> _exchangedCodes = {};
+
+  @override
+  Future<Result<AuthSession>> exchangeOAuthCode(String code) {
+    if (!_exchangedCodes.add(code)) {
+      return Future.value(
+        const Result.failure(
+          AppFailure(
+            code: AppErrorCode.validation,
+            message: 'OAuth session expired.',
+            cause: OAuthFailure.expired,
+          ),
+        ),
+      );
+    }
+    return _authenticate(() => _remoteDataSource.exchangeOAuthCode(code));
+  }
 
   @override
   Future<Result<AuthSession>> login({
     required String email,
     required String password,
-  }) {
+  }) => _authenticate(
+    () => _remoteDataSource.login(
+      LoginRequestDto(email: email, password: password),
+    ),
+  );
+
+  Future<Result<AuthSession>> _authenticate(
+    Future<AuthSessionDto> Function() request,
+  ) {
     final generation = ++_authenticationGeneration;
-    final revision = _tokenManager.sessionRevision;
+    var revision = _tokenManager.sessionRevision;
     return _mapAuthCall(() async {
-      final response = await _remoteDataSource.login(
-        LoginRequestDto(email: email, password: password),
-      );
+      BootTrace.mark(BootMarker.loginStart);
+      final response = await request();
       final session = response.toDomain();
+      BootTrace.mark(BootMarker.loginSuccess);
       _checkAuthentication(generation, revision);
-      await _tokenManager.writeTokenPair(session.tokenPair);
+      revision = await _tokenManager.establishSession(session.tokenPair);
       _checkAuthentication(generation, revision);
-      await _cache?.activateAccount(session.user.id);
+      unawaited(_cache?.activateAccount(session.user.id));
       _checkAuthentication(generation, revision);
-      await _cache?.put(CacheKeys.profile, session.user);
+      unawaited(_cache?.put(CacheKeys.profile, session.user));
       _checkAuthentication(generation, revision);
       return session;
     });
@@ -112,32 +146,39 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
   }
 
   @override
-  Future<Result<AuthSession?>> restoreSession() async {
+  Future<Result<AuthSession?>> restoreSession() {
     final generation = _authenticationGeneration;
-    final tokenPair = await _tokenManager.restore();
-    if (tokenPair == null) {
-      return const Result<AuthSession?>.success(null);
-    }
-    final sessionRevision = _tokenManager.sessionRevision;
     return _mapAuthCall<AuthSession?>(() async {
-      final user = await _remoteDataSource.me();
+      final sessionRevision = _tokenManager.sessionRevision;
+      final tokenPair = await _tokenManager.restore();
+      if (tokenPair == null ||
+          generation != _authenticationGeneration ||
+          sessionRevision != _tokenManager.sessionRevision) {
+        return null;
+      }
+      // Legacy installations without a bound identity require credential recovery,
+      // never a profile GET or an identity inferred from a preferences cache.
+      if (tokenPair.snapshot == null && _refreshCoordinator != null) {
+        await _refreshCoordinator.refreshOnce();
+      }
       final currentTokenPair = _tokenManager.currentTokenPair;
       if (generation != _authenticationGeneration ||
           sessionRevision != _tokenManager.sessionRevision ||
           currentTokenPair == null) {
         return null;
       }
-      final identity = user.toDomain();
-      await _cache?.activateAccount(identity.id);
-      if (generation != _authenticationGeneration ||
-          sessionRevision != _tokenManager.sessionRevision) {
-        return null;
-      }
-      await _cache?.put(CacheKeys.profile, identity);
-      if (generation != _authenticationGeneration ||
-          sessionRevision != _tokenManager.sessionRevision) {
-        return null;
-      }
+      final snapshot = currentTokenPair.snapshot;
+      if (snapshot == null) return null;
+      final identity = AuthenticatedUser(
+        id: snapshot.userId,
+        fullName: snapshot.fullName,
+        email: snapshot.email,
+        role: snapshot.role,
+        provider: snapshot.provider,
+        avatarUrl: snapshot.avatarUrl,
+      );
+      unawaited(_cache?.activateAccount(identity.id));
+      BootTrace.mark(BootMarker.localSessionReady);
       return AuthSession(user: identity, tokenPair: currentTokenPair);
     });
   }
@@ -155,6 +196,14 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
   Future<Result<T>> _mapAuthCall<T>(Future<T> Function() action) async {
     try {
       return Result<T>.success(await action());
+    } on OAuthFailure catch (error) {
+      return Result<T>.failure(
+        AppFailure(
+          code: AppErrorCode.validation,
+          message: 'OAuth authentication failed.',
+          cause: error,
+        ),
+      );
     } on DemoAuthenticationException catch (error) {
       return Result<T>.failure(
         AppFailure(

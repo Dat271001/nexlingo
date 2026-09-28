@@ -1,12 +1,66 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/features/onboarding/data/api/onboarding_api.dart';
+import 'package:nexlingo/features/onboarding/data/data_sources/onboarding_remote_data_source.dart';
 import 'package:nexlingo/features/onboarding/data/dto/onboarding_dtos.dart';
+import 'package:nexlingo/features/onboarding/data/onboarding_repository_impl.dart';
 
 import '../../../../helpers/network/fake_dio_adapter.dart';
 
 void main() {
   group('OnboardingApi', () {
+    test('roadmap GET maps only real summary fields', () async {
+      final fixture = _ApiFixture.response({
+        'success': true,
+        'data': {
+          'cefrLevel': 'B2',
+          'totalWeeks': 12,
+          'milestones': <Object?>[],
+        },
+      });
+      final repository = OnboardingRepositoryImpl(
+        remoteDataSource: ApiOnboardingRemoteDataSource(fixture.api),
+      );
+      final result = await repository.getRoadmap();
+      expect(result.dataOrNull?.cefrLevel, 'B2');
+      expect(result.dataOrNull?.totalWeeks, 12);
+      expect(fixture.singleRequest.method, 'GET');
+      expect(fixture.singleRequest.path, '/api/v1/onboarding/roadmap');
+    });
+    for (final success in [true, false]) {
+      test(
+        'roadmap retry uses verified POST and checks envelope success=$success',
+        () async {
+          final fixture = _ApiFixture.response({
+            'success': success,
+            'data': {
+              'status': 'PENDING',
+              'ready': false,
+              'attempts': 1,
+              'retryAfterMs': 2000,
+            },
+          });
+          final repository = OnboardingRepositoryImpl(
+            remoteDataSource: ApiOnboardingRemoteDataSource(fixture.api),
+          );
+          expect((await repository.retryRoadmap()).isSuccess, success);
+          expect(fixture.singleRequest.method, 'POST');
+          expect(
+            fixture.singleRequest.path,
+            '/api/v1/onboarding/roadmap/retry',
+          );
+          expect(fixture.singleRequest.queryParameters, isEmpty);
+          expect(fixture.singleRequest.data, isNull);
+        },
+      );
+    }
+    test('missing roadmap data is recoverable and not fabricated', () async {
+      final fixture = _ApiFixture.response({'success': true, 'data': null});
+      final repository = OnboardingRepositoryImpl(
+        remoteDataSource: ApiOnboardingRemoteDataSource(fixture.api),
+      );
+      expect((await repository.getRoadmap()).isSuccess, false);
+    });
     test(
       'start parses COMPLETED with null identity and embedded result',
       () async {
@@ -105,6 +159,7 @@ void main() {
 
       final response = await fixture.api.submitAnswer(
         const PlacementAnswerRequestDto(
+          submissionId: '550e8400-e29b-41d4-a716-446655440000',
           sessionId: 91,
           questionId: 11,
           answerGiven: 'went',
@@ -118,6 +173,7 @@ void main() {
         '/api/v1/onboarding/placement-test/submit-answer',
       );
       expect(fixture.singleRequest.data, <String, Object?>{
+        'submissionId': '550e8400-e29b-41d4-a716-446655440000',
         'sessionId': 91,
         'questionId': 11,
         'answerGiven': 'went',
@@ -157,6 +213,7 @@ void main() {
 
         final response = await fixture.api.submitAnswer(
           const PlacementAnswerRequestDto(
+            submissionId: '550e8400-e29b-41d4-a716-446655440001',
             sessionId: 91,
             questionId: 68,
             answerGiven: 'fastest',
@@ -244,22 +301,19 @@ void main() {
         'success': true,
         'message': 'pronunciation scored',
         'data': <String, Object?>{
-          'word': 'hello',
-          'overallScore': 82,
-          'accuracyScore': 80,
-          'fluencyScore': 84,
-          'completenessScore': 90,
-          'scoreColor': 'green',
-          'status': 'GOOD',
+          'sessionId': 91,
+          'submittedQuestionId': 13,
+          'pronunciationResult': {'word': 'hello', 'overallScore': 82},
+          'nextQuestion': _questionJson(questionId: 14, questionIndex: 3),
+          'testCompleted': false,
         },
         'timestamp': '2026-08-24T00:00:00Z',
       });
 
       final response = await fixture.api.submitPronunciationAnswer(
+        submissionId: '550e8400-e29b-41d4-a716-446655440002',
         sessionId: 91,
         questionId: 13,
-        word: 'hello',
-        wordIndex: 0,
         audioFile: MultipartFile.fromBytes(<int>[
           1,
           2,
@@ -272,15 +326,16 @@ void main() {
         fixture.singleRequest.path,
         '/api/v1/onboarding/placement-test/pronunciation/submit-answer',
       );
-      expect(fixture.singleRequest.queryParameters, <String, Object?>{
-        'sessionId': 91,
-        'questionId': 13,
-        'word': 'hello',
-        'wordIndex': 0,
-      });
+      expect(fixture.singleRequest.queryParameters, isEmpty);
       final formData = fixture.singleRequest.data as FormData;
+      expect(Map<String, String>.fromEntries(formData.fields), {
+        'submissionId': '550e8400-e29b-41d4-a716-446655440002',
+        'sessionId': '91',
+        'questionId': '13',
+      });
       expect(formData.files.single.key, 'audioFile');
-      expect(response.requireData().overallScore, 82);
+      expect(formData.files.single.value.filename, 'placement.wav');
+      expect(response.requireData().nextQuestion?.questionId, 14);
     });
 
     test('gets onboarding status and keeps active placement fields', () async {

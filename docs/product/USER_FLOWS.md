@@ -23,16 +23,44 @@ Business decisions future agents must not invent. Unknown behavior must be recor
 Evidence: `lib/app/router/app_router.dart`, `lib/features/authentication/`, `lib/features/onboarding/`, `README.md`, `test/app/router/app_router_test.dart`, session/auth tests.
 
 Flow:
-App launch -> bootstrap resolving -> local App Onboarding Welcome when `hasSeenAppIntro` is missing/false -> explicit Start persists the intro flag -> three intro slides -> Skip or finish -> auth session restoration -> Login when unauthenticated or refresh fails -> backend account setup resolution when authenticated -> supported setup destination, recoverable unsupported state, or authenticated shell.
+App launch -> local App Onboarding when `hasSeenAppIntro` is missing/false -> Start persists the flag -> three slides -> Skip/finish -> local auth restoration. Restorable secure identity plus a known route hint opens the destination immediately, then background status reconciliation. Missing credentials or authoritative refresh rejection opens Login; a transient refresh failure does not revoke credentials.
+
+Fresh Login -> one POST login -> atomic secure tokens/identity/routing snapshot -> central resolver -> destination. No immediate status or `/users/me` request for a known route. Unknown routing gets one recovery GET on Login/Splash, then the resolved step or existing read-only setup hub. This latest contract supersedes earlier status-before-navigation requirements.
+
+Google Login -> system browser `/oauth2/authorization/google` -> backend callback
+`englishapp://oauth2/redirect?code=UUID` -> one public POST
+`/api/v1/auth/oauth2/exchange` -> same secure snapshot/resolver as password Login.
+No separate user/session pipeline. Cancel is silent; expired/locked/network errors
+remain inline on Login. Retrying starts a new browser flow, never replays the code.
+Cold callbacks from a user-initiated flow resume Login rather than restoring an old
+account. Native browser/device integration still requires manual QA.
 
 Placement entry:
-Authenticated incomplete placement -> resolved backend onboarding destination -> first-time placement intro -> explicit Start -> backend placement start -> question flow. For consistent `nextStep = PLACEMENT_TEST`, the September 22 user-approved resume path instead calls start once when mounted and renders the returned question/session/progress. Rebuilds do not call start again; failures require explicit retry.
+`nextStep = PLACEMENT_TEST` -> intro -> explicit Start -> backend placement start -> question flow. When status includes a valid positive `activePlacementSessionId`, the existing resume path instead calls start once when mounted and renders the returned question/session/progress. Rebuilds do not call start again; failures require explicit retry.
 
 Verified backend status semantics:
-`placementTestCompleted == false`, `goalSurveyCompleted == false`, and `nextStep == GOAL_SURVEY` resolves to Placement Intro because the backend is indicating Goal Survey as the next step after Placement Test completion, not the current screen before placement.
+September 26 contract supersedes earlier boolean inference: GOAL_SURVEY always opens Goal Survey. The seven official `nextStep` values are authoritative, while individual booleans support display only. `onboardingCompleted == true` or COMPLETED routes directly to Home, including on startup; COMPLETE requires explicit finalization. Cache acknowledgement alone cannot bypass status resolution.
 
 Placement limitations:
 Resume has no Skip and does not restore unsent local answers/audio. Backend session reuse remains backend-owned; Mobile follows the start response without inventing a question index. Placement Skip success on first-time entry re-resolves backend account setup status and does not render Placement Result. Unknown/inconsistent statuses remain recoverable unsupported states.
+
+Setup recovery (September 26):
+Unknown routing uses the read-only hub only after its recovery GET; it never
+shows a technical sync page. ROADMAP_GENERATING remains a valid waiting state. One
+status-only polling loop respects server retry metadata (2-second minimum/default),
+pauses in background and continues after 30 seconds with long-wait copy and a
+manual GET action. Resume queues one fresh GET behind any outstanding request.
+Network failures retain valid content with friendly recovery. Back opens a read-only setup summary
+with Check again and existing Logout. Unsaved Goal/Settings choices remain mounted
+while this hub is open, not persisted across process death. Completed steps are
+never reopened for editing. The previous deferred-setup policy is superseded.
+
+Roadmap/settings/completion:
+ROADMAP_FAILED -> explicit official POST roadmap/retry -> GET status -> central
+resolver. SETTINGS -> GET roadmap summary -> supported daily XP/reminder choices
+-> POST settings -> GET status. COMPLETE -> explicit Finish -> POST complete ->
+GET status -> Home only when COMPLETED or onboardingCompleted is true. No automatic
+mutation retries; accepted mutations followed by failed GET retry only that GET.
 
 Goal Survey flow:
 Authenticated account setup -> backend resolves Goal Survey destination -> feature-owned Goal Survey renders the product-approved local mobile catalog -> user selects supported predefined options -> local validation -> `GoalSurveyRepository.submitGoalSurvey` with backend-supported fields only -> success requests backend account setup status re-resolution. Goal Survey success does not locally guess Settings, Congratulations, or Home.
@@ -44,12 +72,12 @@ Register flow:
 Unauthenticated Register -> local validation -> `RegisterBloc` / `RegisterUseCase` submission -> Register success -> localized feedback -> Login. Register success does not authenticate the session and does not navigate to OTP.
 
 Session flow:
-Stored token state -> `/me` session restoration -> authenticated shell when valid, or local session cleanup and Login when invalid/expired. Access-token refresh is coordinator-owned and hidden from ordinary feature flows.
+Secure token envelope with identity -> latest user-keyed routing hint -> destination -> background status. Profile `/me` remains feature-owned. Legacy tokens without identity use refresh recovery, never a preferences-only identity. Account switches isolate caches and discard late results. Refresh is coordinator-owned; transient failures retain credentials, rejected credentials clear them. Mutations persist their subsequent authoritative status for the next launch.
 
 Change Password flow:
 Authenticated Settings -> Change Password -> local validation -> backend submission -> success returns to Settings with localized feedback. The authenticated session remains active.
 
-Applicable alternatives: session restoring, onboarding status loading/failure, placement question loading/failure, unanswered placement question, placement submission in progress/failure, Goal Survey local validation failure, Goal Survey backend failure with selected options preserved, goal/settings validation or backend failure, onboarding completion in progress, session expired, unknown route, local Login validation failure, Login loading/submission, Login authentication failure, stale Login authentication failure cleared by credential edit, Register local validation failure, Register backend failure, Change Password local validation failure, Change Password authentication failure, logout remote failure with mandatory local cleanup, App Onboarding already seen, existing valid secure session with App Onboarding not yet seen, refresh success without Login flash, refresh failure with secure cleanup, backend-complete status without account cache showing Congratulations, backend-confirmed complete status plus local completion acknowledgement using the Home fast path with safe revalidation, recoverable unsupported/ambiguous onboarding status with preserved and displayed raw backend evidence and Retry, ambiguous placement state with no Start/Skip, placement start failure, placement skip success followed by backend-derived status re-resolution, placement submit failure with current question preserved, blocked Goal Survey Other/custom free text, logout from placement intro preserving App Onboarding state.
+Applicable alternatives: session restoring, onboarding status loading/failure, placement question loading/failure, unanswered placement question, placement submission in progress/failure, Goal Survey local validation failure, Goal Survey backend failure with selected options preserved, goal/settings validation or backend failure, explicit onboarding completion in progress, session expired, unknown route, local Login validation failure, Login loading/submission, Login authentication failure, stale Login authentication failure cleared by credential edit, Register local validation failure, Register backend failure, Change Password local validation failure, Change Password authentication failure, logout remote failure with mandatory local cleanup, App Onboarding already seen, existing valid secure session with App Onboarding not yet seen, refresh success without Login flash, refresh failure with secure cleanup, COMPLETED startup without setup forms, null/future nextStep with friendly Retry/Back and no raw diagnostics, placement start failure, placement skip success followed by backend-derived status re-resolution, placement submit failure with current question preserved, blocked Goal Survey Other/custom free text, logout from placement intro preserving App Onboarding state.
 
 ### Shell / Main Navigation
 
@@ -70,7 +98,7 @@ Learning -> Vocabulary Home -> topics or searchable A1-C2 word catalog -> word d
 
 Due review -> bounded server queue -> reveal -> AGAIN/HARD/FAIR/GOOD/EASY -> server acknowledgement -> next card -> batch result. Flashcard exploration alone never writes SRS progress. Completing a batch does not claim that all daily review is complete.
 
-Mini-games -> Listen & Choose, Word Scramble, Fill in Context, or Matching -> local answer feedback and locked input -> explicit server submission -> confirmed XP/status -> next question -> in-session result. Questions use only real vocabulary records. Retry reuses the answer, duration and UUID; no automatic POST retries or local XP/SRS rules.
+Mini-games -> Listen & Choose, Word Scramble, Fill in Context, or Matching -> local answer feedback and current-answer lock -> automatic next question after 300ms (immediate with reduced motion) -> local in-session result. Matching retains unmatched pairs after a wrong attempt. Questions use only real vocabulary records. A separate feature-owned FIFO silently saves answers through the existing repository, retrying transient failures at 1s/3s with the same answer, duration and UUID, then dropping failures. Completion and exit never await sync. Remaining queued work is discarded on disposal/account change. No local XP/SRS rules; backend refresh remains authoritative.
 
 Completed game -> Back to games -> existing game picker with its topic context.
 Picker Back -> actual caller (Home, Learn or topic). Completed flashcard/review
@@ -126,6 +154,6 @@ Applicable alternatives: system theme, system locale, logout action.
 - Subscription/payment/premium behavior.
 - Offline learning or cache semantics.
 - Analytics/audit events.
-- Production password recovery, social login, and OTP/email verification policy.
+- Production password recovery, social providers other than Google, and OTP/email verification policy.
 - New AI capabilities beyond current pronunciation assessment behavior.
 - Dialogue Pronunciation Practice is temporarily unavailable in the migrated Pronunciation Learning module because the current IPA OpenAPI exposes no verified dialogue contract.

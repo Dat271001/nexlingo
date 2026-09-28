@@ -2,8 +2,10 @@ enum OnboardingStepKind {
   placementTest,
   goalSurvey,
   settings,
-  roadmap,
+  roadmapGenerating,
+  roadmapFailed,
   complete,
+  completed,
   unknown,
 }
 
@@ -31,6 +33,9 @@ final class OnboardingStatus {
     required this.placementCefrLevel,
     required this.dailyGoalXp,
     required this.roadmapGenerated,
+    this.roadmapStatus,
+    this.roadmapRetryAfterMs,
+    this.activePlacementSessionId,
   });
 
   final bool goalSurveyCompleted;
@@ -44,27 +49,20 @@ final class OnboardingStatus {
   final String? placementCefrLevel;
   final int? dailyGoalXp;
   final bool roadmapGenerated;
+  final String? roadmapStatus;
+  final int? roadmapRetryAfterMs;
+  final int? activePlacementSessionId;
 }
 
 OnboardingStepKind _kindFromRaw(String? rawValue) {
-  final normalized = (rawValue ?? '').toLowerCase().replaceAll(
-    RegExp('[^a-z0-9]'),
-    '',
-  );
-  if (normalized.contains('placement')) {
-    return OnboardingStepKind.placementTest;
-  }
-  if (normalized.contains('goal') || normalized.contains('survey')) {
-    return OnboardingStepKind.goalSurvey;
-  }
-  if (normalized.contains('setting') || normalized.contains('preference')) {
-    return OnboardingStepKind.settings;
-  }
-  if (normalized.contains('roadmap')) {
-    return OnboardingStepKind.roadmap;
-  }
-  if (normalized.contains('complete') || normalized.contains('done')) {
-    return OnboardingStepKind.complete;
-  }
-  return OnboardingStepKind.unknown;
+  return switch (rawValue?.trim().toUpperCase()) {
+    'GOAL_SURVEY' => OnboardingStepKind.goalSurvey,
+    'PLACEMENT_TEST' => OnboardingStepKind.placementTest,
+    'ROADMAP_GENERATING' => OnboardingStepKind.roadmapGenerating,
+    'ROADMAP_FAILED' => OnboardingStepKind.roadmapFailed,
+    'SETTINGS' => OnboardingStepKind.settings,
+    'COMPLETE' => OnboardingStepKind.complete,
+    'COMPLETED' => OnboardingStepKind.completed,
+    _ => OnboardingStepKind.unknown,
+  };
 }

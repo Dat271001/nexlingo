@@ -8,6 +8,7 @@ import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/onboarding/data/data_sources/onboarding_remote_data_source.dart';
 import 'package:nexlingo/features/onboarding/data/dto/onboarding_dtos.dart';
 import 'package:nexlingo/features/onboarding/data/onboarding_api_envelopes.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_roadmap.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_submissions.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
@@ -20,6 +21,38 @@ final class OnboardingRepositoryImpl implements OnboardingRepository {
   }) : _remoteDataSource = remoteDataSource;
 
   final OnboardingRemoteDataSource _remoteDataSource;
+
+  @override
+  Future<Result<void>> retryRoadmap() =>
+      _mapOnboardingCall(_remoteDataSource.retryRoadmap);
+
+  @override
+  Future<Result<OnboardingRoadmap>> getRoadmap() =>
+      _mapOnboardingCall(() async {
+        final dto = await _remoteDataSource.getRoadmap();
+        return OnboardingRoadmap(
+          cefrLevel: dto.cefrLevel,
+          totalWeeks: dto.totalWeeks,
+          milestones: [
+            for (final milestone in dto.milestones)
+              OnboardingMilestone(
+                weekNumber: milestone.weekNumber,
+                title: milestone.title,
+                description: milestone.description,
+                modules: [
+                  for (final module in milestone.modules)
+                    OnboardingRoadmapModule(
+                      type: module.type,
+                      title: module.title,
+                      topicId: module.topicId,
+                      itemCount: module.itemCount,
+                      cefrLevel: module.cefrLevel,
+                    ),
+                ],
+              ),
+          ],
+        );
+      });
 
   @override
   Future<Result<void>> completeOnboarding() {
@@ -100,6 +133,7 @@ final class OnboardingRepositoryImpl implements OnboardingRepository {
     return _mapOnboardingCall(() async {
       final dto = await _remoteDataSource.submitPlacementAnswer(
         PlacementAnswerRequestDto(
+          submissionId: submission.submissionId,
           sessionId: submission.sessionId,
           questionId: submission.questionId,
           answerGiven: submission.answer,
@@ -121,14 +155,12 @@ final class OnboardingRepositoryImpl implements OnboardingRepository {
         filename: audioFile.uri.pathSegments.last,
         contentType: DioMediaType.parse(submission.audio.format.mimeType),
       );
-      await _remoteDataSource.submitPronunciationAnswer(
+      final dto = await _remoteDataSource.submitPronunciationAnswer(
+        submissionId: submission.submissionId,
         sessionId: submission.sessionId,
         questionId: submission.questionId,
-        word: submission.word,
-        wordIndex: submission.wordIndex,
         audioFile: multipartFile,
       );
-      final dto = await _remoteDataSource.getNextQuestion(submission.sessionId);
       return _mapPlacementQuestion(dto);
     });
   }
@@ -163,18 +195,21 @@ OnboardingStatus _mapOnboardingStatus(OnboardingStatusResponseDto dto) {
     placementCefrLevel: dto.placementCefrLevel,
     dailyGoalXp: dto.dailyGoalXp,
     roadmapGenerated: dto.roadmapGenerated ?? false,
+    roadmapStatus: dto.roadmapStatus,
+    roadmapRetryAfterMs: dto.roadmapRetryAfterMs,
+    activePlacementSessionId: dto.activePlacementSessionId,
   );
 }
 
 PlacementQuestion _mapPlacementQuestion(PlacementQuestionResponseDto dto) {
-  final result = dto.placementResult == null
-      ? null
-      : _mapPlacementResult(dto.placementResult!);
+  final resultDto = dto.placementResult ?? dto.nextQuestion?.placementResult;
+  final result = resultDto == null ? null : _mapPlacementResult(resultDto);
   final isCompleted =
       dto.testCompleted == true ||
       _isCompletedSession(dto.sessionStatus) ||
       result != null;
-  final sessionId = dto.sessionId;
+  final question = isCompleted ? dto : dto.nextQuestion ?? dto;
+  final sessionId = question.sessionId ?? dto.sessionId;
   if ((!isCompleted || result == null) &&
       (sessionId == null || sessionId <= 0)) {
     throw const OnboardingApiResponseContractException(
@@ -182,26 +217,26 @@ PlacementQuestion _mapPlacementQuestion(PlacementQuestionResponseDto dto) {
     );
   }
   final questionId =
-      dto.questionId ?? (isCompleted ? dto.submittedQuestionId : null);
+      question.questionId ?? (isCompleted ? dto.submittedQuestionId : null);
   if (!isCompleted && (questionId == null || questionId <= 0)) {
     throw const OnboardingApiResponseContractException(
       'Placement question response omitted question identity',
     );
   }
-  final rawType = dto.questionType ?? (isCompleted ? 'COMPLETED' : null);
+  final rawType = question.questionType ?? (isCompleted ? 'COMPLETED' : null);
   if (rawType == null) {
     throw const OnboardingApiResponseContractException(
       'Placement question response omitted question type',
     );
   }
-  final contentJson = dto.content;
+  final contentJson = question.content;
   if (!isCompleted && contentJson == null) {
     throw const OnboardingApiResponseContractException(
       'Placement question response omitted question content',
     );
   }
   if (!isCompleted &&
-      (dto.questionIndex == null || dto.totalQuestions == null)) {
+      (question.questionIndex == null || question.totalQuestions == null)) {
     throw const OnboardingApiResponseContractException(
       'Placement question response omitted question progress',
     );
@@ -211,22 +246,27 @@ PlacementQuestion _mapPlacementQuestion(PlacementQuestionResponseDto dto) {
   );
   final progressTotal = isCompleted && result?.totalQuestions != null
       ? result!.totalQuestions!
-      : dto.totalQuestions ?? 0;
-  final progressCurrent = isCompleted ? progressTotal : dto.questionIndex ?? 0;
+      : question.totalQuestions ?? 0;
+  final progressCurrent = isCompleted
+      ? progressTotal
+      : question.questionIndex ?? 0;
   return PlacementQuestion(
     sessionId: sessionId,
     id: questionId,
     type: placementQuestionTypeFromRaw(rawType),
     rawType: rawType,
-    cefrLevel: dto.cefrLevel,
-    skill: dto.skill,
-    timeoutSeconds: dto.timeoutSeconds,
+    cefrLevel: question.cefrLevel,
+    skill: question.skill,
+    timeoutSeconds: question.timeoutSeconds,
     content: content,
     answers: _mapAnswers(contentJson ?? const <String, dynamic>{}),
     progress: PlacementProgress(current: progressCurrent, total: progressTotal),
-    previousAnswerCorrect: dto.previousAnswerCorrect,
-    previousCorrectAnswer: dto.previousCorrectAnswer,
-    previousExplanation: dto.previousExplanation,
+    previousAnswerCorrect:
+        dto.previousAnswerCorrect ?? question.previousAnswerCorrect,
+    previousCorrectAnswer:
+        dto.previousCorrectAnswer ?? question.previousCorrectAnswer,
+    previousExplanation:
+        dto.previousExplanation ?? question.previousExplanation,
     isCompleted: isCompleted,
     result: result,
   );

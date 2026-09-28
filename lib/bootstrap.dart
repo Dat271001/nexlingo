@@ -15,11 +15,14 @@ import 'package:nexlingo/core/localization/locale_cubit.dart';
 import 'package:nexlingo/core/localization/locale_storage.dart';
 import 'package:nexlingo/core/logging/app_bloc_observer.dart';
 import 'package:nexlingo/core/logging/app_logger.dart';
+import 'package:nexlingo/core/logging/boot_trace.dart';
 import 'package:nexlingo/core/preferences/app_preferences.dart';
 import 'package:nexlingo/core/theme/theme_cubit.dart';
 import 'package:nexlingo/core/theme/theme_mode_storage.dart';
+import 'package:nexlingo/features/authentication/data/data_sources/system_oauth_browser.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/change_password_use_case.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/exchange_oauth_code_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/register_use_case.dart';
@@ -39,6 +42,7 @@ import 'package:nexlingo/shared/system_ui/system_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> bootstrap(AppConfig config) async {
+  BootTrace.mark(BootMarker.appStart);
   await runZonedGuarded<Future<void>>(
     () async {
       WidgetsFlutterBinding.ensureInitialized();
@@ -62,6 +66,9 @@ Future<void> bootstrap(AppConfig config) async {
 
       final preferences = await SharedPreferences.getInstance();
       final repository = getIt<AuthenticationRepository>();
+      final oauthBrowser = SystemOAuthBrowser(
+        baseUrl: config.buildConfig.baseUrl,
+      );
       final onboardingRemoteDataSource = getIt<OnboardingRemoteDataSource>();
       final onboardingRepository = getIt<OnboardingRepository>();
       final GoalSurveyRepository goalSurveyRepository =
@@ -101,6 +108,8 @@ Future<void> bootstrap(AppConfig config) async {
         themeCubit: themeCubit,
         localeCubit: localeCubit,
         loginUseCase: LoginUseCase(repository),
+        oauthBrowser: oauthBrowser,
+        exchangeOAuthCode: ExchangeOAuthCodeUseCase(repository),
         registerUseCase: RegisterUseCase(repository),
         changePasswordUseCase: ChangePasswordUseCase(repository),
         logoutUseCase: logout,
@@ -113,8 +122,19 @@ Future<void> bootstrap(AppConfig config) async {
         profileRepository: getIt<ProfileRepository>(),
       );
 
+      // The callback stays buffered natively; the signal contains no URL/code.
+      oauthBrowser.callbacks.listen((_) {
+        if (!sessionBloc.isClosed) {
+          sessionBloc.add(const SessionLoginRequested());
+        }
+      });
+      final hasOAuthCallback = await oauthBrowser.hasPendingCallback();
       runApp(NexlingoApp(config: config, dependencies: dependencies));
-      sessionBloc.add(const SessionRestorationRequested());
+      sessionBloc.add(
+        hasOAuthCallback
+            ? const SessionLoginRequested()
+            : const SessionRestorationRequested(),
+      );
     },
     (error, stack) {
       FlutterError.presentError(

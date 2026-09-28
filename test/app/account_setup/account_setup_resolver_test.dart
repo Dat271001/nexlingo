@@ -7,422 +7,200 @@ import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
-import 'package:nexlingo/features/onboarding/domain/entities/onboarding_submissions.dart';
-import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
-import 'package:nexlingo/features/placement_test/domain/entities/placement_question.dart';
-import 'package:nexlingo/features/placement_test/domain/entities/placement_result.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../helpers/fakes/fake_onboarding_repository.dart';
 
 void main() {
-  group('AccountSetupResolver', () {
+  final user = DemoAuthenticatedUsers.learner;
+  late SharedPreferencesAccountSetupCache cache;
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    cache = SharedPreferencesAccountSetupCache(
+      await SharedPreferences.getInstance(),
+    );
+  });
+
+  const mapping = {
+    'GOAL_SURVEY': AccountSetupDestinationKind.goalSurvey,
+    'PLACEMENT_TEST': AccountSetupDestinationKind.placementIntro,
+    'ROADMAP_GENERATING': AccountSetupDestinationKind.roadmapWaiting,
+    'ROADMAP_FAILED': AccountSetupDestinationKind.roadmapFailed,
+    'SETTINGS': AccountSetupDestinationKind.settings,
+    'COMPLETE': AccountSetupDestinationKind.completionPending,
+    'COMPLETED': AccountSetupDestinationKind.mainApp,
+  };
+  for (final entry in mapping.entries) {
     test(
-      'complete backend status without cache resolves directly to Home',
+      '${entry.key} is authoritative on startup and refresh despite supporting flags',
       () async {
-        final (:resolver, :repository, cache: _) = await _fixture(
-          status: _status(
-            placement: true,
-            goal: true,
-            settings: true,
-            complete: true,
-            nextStep: 'COMPLETE',
-          ),
-        );
-
-        final result = await resolver.resolve(DemoAuthenticatedUsers.learner);
-
-        expect(result.isSuccess, true);
-        expect(result.dataOrNull?.kind, AccountSetupDestinationKind.mainApp);
-        expect(repository.statusCallCount, 1);
+        for (var mask = 0; mask < 16; mask++) {
+          final status = _status(entry.key, mask: mask);
+          final repository = FakeOnboardingRepository(status: status);
+          final resolver = AccountSetupResolver(
+            repository: repository,
+            cache: cache,
+          );
+          for (final result in [
+            await resolver.resolve(user),
+            await resolver.revalidate(user),
+          ]) {
+            expect(result.dataOrNull?.kind, entry.value);
+            expect(result.dataOrNull?.status, same(status));
+            expect(result.dataOrNull?.failure, isNull);
+          }
+          expect(repository.statusCallCount, 2);
+          expect(repository.completeCallCount, 0);
+          expect(repository.roadmapRetryCallCount, 0);
+        }
       },
     );
-
+  }
+  for (final sessionId in [null, 0, -1, 42]) {
+    test('Placement resumes only a valid active session: $sessionId', () async {
+      final resolver = AccountSetupResolver(
+        repository: FakeOnboardingRepository(
+          status: _status('PLACEMENT_TEST', activeSession: sessionId),
+        ),
+        cache: cache,
+      );
+      expect(
+        (await resolver.resolve(user)).dataOrNull?.kind,
+        sessionId == 42
+            ? AccountSetupDestinationKind.placementResume
+            : AccountSetupDestinationKind.placementIntro,
+      );
+    });
+  }
+  for (final raw in <String?>[
+    null,
+    '',
+    'ROADMAP',
+    'FUTURE_STEP',
+    'INCOMPLETE',
+    'COMPLETED_LATER',
+    'goal-survey',
+  ]) {
     test(
-      'acknowledged cache still waits for backend; in-flow revalidation preserves setup',
+      'unknown $raw preserves diagnostic evidence without guessing',
       () async {
-        final (:resolver, :repository, :cache) = await _fixture(
-          status: _status(
-            placement: true,
-            goal: true,
-            settings: true,
-            complete: true,
-            nextStep: 'COMPLETE',
+        final resolver = AccountSetupResolver(
+          repository: FakeOnboardingRepository(status: _status(raw, mask: 15)),
+          cache: cache,
+        );
+        final destination = (await resolver.resolve(user)).dataOrNull!;
+        expect(destination.kind, AccountSetupDestinationKind.unsupported);
+        expect(destination.failure?.cause, same(destination.status));
+        expect(destination.status?.nextStep.rawValue, raw);
+      },
+    );
+  }
+  test(
+    'confirmed onboarding completion outranks unknown or contradictory flags',
+    () async {
+      for (final raw in [null, 'GOAL_SURVEY', 'ROADMAP_FAILED', 'COMPLETE']) {
+        final resolver = AccountSetupResolver(
+          repository: FakeOnboardingRepository(
+            status: _status(raw, completed: true),
           ),
+          cache: cache,
         );
-        final accountKey = AccountSetupCache.accountKeyFor(
-          DemoAuthenticatedUsers.learner,
-        )!;
-        await cache.write(
-          accountKey,
-          _snapshot(backendComplete: true, acknowledged: true),
-        );
-
-        final fastPath = await resolver.resolve(DemoAuthenticatedUsers.learner);
-        final revalidated = await resolver.revalidate(
-          DemoAuthenticatedUsers.learner,
-        );
-
-        expect(fastPath.dataOrNull?.kind, AccountSetupDestinationKind.mainApp);
-        expect(fastPath.dataOrNull?.fromCompleteCache, false);
-        expect(repository.statusCallCount, 2);
         expect(
-          revalidated.dataOrNull?.kind,
-          AccountSetupDestinationKind.completionPending,
+          (await resolver.resolve(user)).dataOrNull?.kind,
+          AccountSetupDestinationKind.mainApp,
         );
-      },
-    );
-
-    test(
-      'complete backend cache without local acknowledgement resolves through backend status',
-      () async {
-        final (:resolver, :repository, :cache) = await _fixture(
-          status: _status(
-            placement: true,
-            goal: true,
-            settings: true,
-            complete: true,
-            nextStep: 'COMPLETE',
-          ),
-        );
-        final accountKey = AccountSetupCache.accountKeyFor(
-          DemoAuthenticatedUsers.learner,
-        )!;
-        await cache.write(
-          accountKey,
-          _snapshot(backendComplete: true, acknowledged: false),
-        );
-
-        final result = await resolver.resolve(DemoAuthenticatedUsers.learner);
-
-        expect(result.dataOrNull?.kind, AccountSetupDestinationKind.mainApp);
-        expect(repository.statusCallCount, 1);
-      },
-    );
-
-    test(
-      'incomplete PLACEMENT_TEST resolves to resume without starting inside resolver',
-      () async {
-        final (:resolver, :repository, cache: _) = await _fixture(
-          status: _status(
-            placement: false,
-            goal: false,
-            settings: false,
-            complete: false,
-            nextStep: 'PLACEMENT_TEST',
-          ),
-        );
-
-        final result = await resolver.resolve(DemoAuthenticatedUsers.learner);
-        final destination = result.dataOrNull;
-
-        expect(destination?.kind, AccountSetupDestinationKind.placementResume);
-        expect(destination?.status?.nextStep.rawValue, 'PLACEMENT_TEST');
-        expect(destination?.failure, isNull);
-        expect(repository.startPlacementCallCount, 0);
-      },
-    );
-
-    test(
-      'placement incomplete with GOAL_SURVEY next step resolves to placement intro',
-      () async {
-        final (:resolver, :repository, cache: _) = await _fixture(
-          status: _status(
-            placement: false,
-            goal: false,
-            settings: false,
-            complete: false,
-            nextStep: 'GOAL_SURVEY',
-          ),
-        );
-
-        final result = await resolver.resolve(DemoAuthenticatedUsers.learner);
-        final destination = result.dataOrNull;
-
-        expect(destination?.kind, AccountSetupDestinationKind.placementIntro);
-        expect(destination?.status?.nextStep.rawValue, 'GOAL_SURVEY');
-        expect(destination?.status?.placementTestCompleted, false);
-        expect(destination?.status?.goalSurveyCompleted, false);
-        expect(repository.startPlacementCallCount, 0);
-      },
-    );
-
-    test(
-      'completed placement goes Home even with goal survey pending',
-      () async {
-        final (:resolver, repository: _, cache: _) = await _fixture(
-          status: _status(
-            placement: true,
-            goal: false,
-            settings: false,
-            complete: false,
-            nextStep: 'GOAL_SURVEY',
-          ),
-        );
-
-        final result = await resolver.resolve(DemoAuthenticatedUsers.learner);
-
-        expect(result.dataOrNull?.kind, AccountSetupDestinationKind.mainApp);
-      },
-    );
-
-    test(
-      'goal survey backend state tolerates settings already complete',
-      () async {
-        final (:resolver, repository: _, cache: _) = await _fixture(
-          status: _status(
-            placement: true,
-            goal: false,
-            settings: true,
-            complete: false,
-            nextStep: 'GOAL_SURVEY',
-          ),
-        );
-
-        final result = await resolver.resolve(DemoAuthenticatedUsers.learner);
-
-        expect(result.dataOrNull?.kind, AccountSetupDestinationKind.mainApp);
-        expect(result.dataOrNull?.status?.settingsCompleted, true);
-      },
-    );
-
-    test('completed placement goes Home even with settings pending', () async {
-      final (:resolver, repository: _, cache: _) = await _fixture(
-        status: _status(
-          placement: true,
-          goal: true,
-          settings: false,
-          complete: false,
-          nextStep: 'SETTINGS',
+      }
+    },
+  );
+  test(
+    'safe parser trims/case normalizes but distinguishes COMPLETE and COMPLETED',
+    () {
+      expect(
+        OnboardingStep.fromRaw(' complete ').kind,
+        OnboardingStepKind.complete,
+      );
+      expect(
+        OnboardingStep.fromRaw('completed').kind,
+        OnboardingStepKind.completed,
+      );
+      expect(
+        OnboardingStep.fromRaw('NOT_COMPLETED').kind,
+        OnboardingStepKind.unknown,
+      );
+    },
+  );
+  test(
+    'cached acknowledgement cannot override current backend step or skip GET',
+    () async {
+      final accountKey = AccountSetupCache.accountKeyFor(user)!;
+      await cache.write(
+        accountKey,
+        AccountSetupSnapshot(
+          backendOnboardingCompleted: true,
+          placementCompleted: true,
+          goalCompleted: true,
+          settingsCompleted: true,
+          completionAcknowledged: true,
+          cachedAt: DateTime.utc(2026),
         ),
       );
-
-      final result = await resolver.resolve(DemoAuthenticatedUsers.learner);
-
-      expect(result.dataOrNull?.kind, AccountSetupDestinationKind.mainApp);
-    });
-
-    test(
-      'unknown nextStep preserves raw evidence in unsupported destination',
-      () async {
-        final (:resolver, repository: _, cache: _) = await _fixture(
-          status: _status(
-            placement: false,
-            goal: false,
-            settings: false,
-            complete: false,
-            nextStep: 'SOMETHING_UNKNOWN',
-          ),
-        );
-
-        final result = await resolver.resolve(DemoAuthenticatedUsers.learner);
-        final destination = result.dataOrNull;
-
-        expect(destination?.kind, AccountSetupDestinationKind.unsupported);
-        expect(destination?.status?.nextStep.rawValue, 'SOMETHING_UNKNOWN');
-        expect(destination?.failure?.cause, same(destination?.status));
-      },
+      final repository = FakeOnboardingRepository(
+        status: _status('GOAL_SURVEY'),
+      );
+      final resolver = AccountSetupResolver(
+        repository: repository,
+        cache: cache,
+      );
+      expect(
+        (await resolver.resolve(user)).dataOrNull?.kind,
+        AccountSetupDestinationKind.goalSurvey,
+      );
+      expect(repository.statusCallCount, 1);
+      expect((await cache.read(accountKey))?.completionAcknowledged, false);
+    },
+  );
+  test('request failure passes through without granting Home', () async {
+    const failure = AppFailure(code: AppErrorCode.server, message: 'raw error');
+    final resolver = AccountSetupResolver(
+      repository: FakeOnboardingRepository(
+        statusResult: const Result.failure(failure),
+      ),
+      cache: cache,
     );
-
-    test(
-      'internally inconsistent status preserves raw evidence in unsupported destination',
-      () async {
-        final (:resolver, repository: _, cache: _) = await _fixture(
-          status: _status(
-            placement: false,
-            goal: true,
-            settings: false,
-            complete: false,
-            nextStep: 'GOAL_SURVEY',
-          ),
-        );
-
-        final result = await resolver.resolve(DemoAuthenticatedUsers.learner);
-        final destination = result.dataOrNull;
-
-        expect(destination?.kind, AccountSetupDestinationKind.unsupported);
-        expect(destination?.status?.goalSurveyCompleted, true);
-        expect(destination?.status?.placementTestCompleted, false);
-      },
+    final result = await resolver.resolve(user);
+    expect(result.failureOrNull, same(failure));
+    expect(result.dataOrNull, isNull);
+  });
+  test('pending retry metadata is preserved', () async {
+    final resolver = AccountSetupResolver(
+      repository: FakeOnboardingRepository(
+        status: _status('ROADMAP_GENERATING'),
+      ),
+      cache: cache,
     );
-
-    test(
-      'completed placement goes Home independently of later roadmap step',
-      () async {
-        final (:resolver, repository: _, cache: _) = await _fixture(
-          status: _status(
-            placement: true,
-            goal: true,
-            settings: true,
-            complete: false,
-            nextStep: 'ROADMAP',
-          ),
-        );
-
-        final result = await resolver.resolve(DemoAuthenticatedUsers.learner);
-
-        expect(result.isSuccess, true);
-        expect(result.failureOrNull, isNull);
-        expect(result.dataOrNull?.kind, AccountSetupDestinationKind.mainApp);
-      },
-    );
-
-    test(
-      'repository failure passes through as recoverable setup failure',
-      () async {
-        const failure = AppFailure(
-          code: AppErrorCode.server,
-          message: 'Status unavailable',
-        );
-        final (:resolver, repository: _, cache: _) = await _fixture(
-          statusResult: const Result<OnboardingStatus>.failure(failure),
-        );
-
-        final result = await resolver.resolve(DemoAuthenticatedUsers.learner);
-
-        expect(result.failureOrNull, failure);
-      },
-    );
-    test(
-      'stale complete cache cannot override current incomplete status',
-      () async {
-        final (:resolver, :repository, :cache) = await _fixture(
-          status: _status(
-            placement: false,
-            goal: false,
-            settings: false,
-            complete: false,
-            nextStep: 'GOAL_SURVEY',
-          ),
-        );
-        await cache.write(
-          AccountSetupCache.accountKeyFor(DemoAuthenticatedUsers.learner)!,
-          _snapshot(backendComplete: true, acknowledged: true),
-        );
-        final result = await resolver.resolve(DemoAuthenticatedUsers.learner);
-        expect(
-          result.dataOrNull?.kind,
-          AccountSetupDestinationKind.placementIntro,
-        );
-        expect(repository.statusCallCount, 1);
-      },
-    );
+    final status = (await resolver.resolve(user)).dataOrNull!.status!;
+    expect(status.roadmapRetryAfterMs, 4500);
+    expect(status.roadmapStatus, 'PENDING');
   });
 }
 
-Future<
-  ({
-    AccountSetupResolver resolver,
-    _ResolverRepository repository,
-    SharedPreferencesAccountSetupCache cache,
-  })
->
-_fixture({
-  OnboardingStatus? status,
-  Result<OnboardingStatus>? statusResult,
-}) async {
-  SharedPreferences.setMockInitialValues(<String, Object>{});
-  final preferences = await SharedPreferences.getInstance();
-  final cache = SharedPreferencesAccountSetupCache(preferences);
-  final repository = _ResolverRepository(
-    status: status,
-    statusResult: statusResult,
-  );
-  return (
-    resolver: AccountSetupResolver(repository: repository, cache: cache),
-    repository: repository,
-    cache: cache,
-  );
-}
-
-final class _ResolverRepository implements OnboardingRepository {
-  _ResolverRepository({OnboardingStatus? status, this.statusResult})
-    : _status = status;
-
-  final OnboardingStatus? _status;
-  final Result<OnboardingStatus>? statusResult;
-  int statusCallCount = 0;
-  int startPlacementCallCount = 0;
-
-  @override
-  Future<Result<OnboardingStatus>> getStatus() async {
-    statusCallCount += 1;
-    return statusResult ?? Result<OnboardingStatus>.success(_status!);
-  }
-
-  @override
-  Future<Result<PlacementQuestion>> startPlacementTest() async {
-    startPlacementCallCount += 1;
-    throw StateError('Resolver must not start placement.');
-  }
-
-  @override
-  Future<Result<void>> completeOnboarding() async =>
-      const Result<void>.success(null);
-
-  @override
-  Future<Result<PlacementResult>> completePlacementTest(int sessionId) async =>
-      throw UnimplementedError();
-
-  @override
-  Future<Result<PlacementQuestion>> getNextQuestion(int sessionId) async =>
-      throw UnimplementedError();
-
-  @override
-  Future<Result<PlacementResult>> getPlacementResult() async =>
-      throw UnimplementedError();
-
-  @override
-  Future<Result<void>> saveSettings(
-    OnboardingSettingsSubmission submission,
-  ) async => const Result<void>.success(null);
-
-  @override
-  Future<Result<void>> submitGoalSurvey(
-    GoalSurveySubmission submission,
-  ) async => const Result<void>.success(null);
-
-  @override
-  Future<Result<PlacementQuestion>> submitPlacementAnswer(
-    PlacementAnswerSubmission submission,
-  ) async => throw UnimplementedError();
-
-  @override
-  Future<Result<PlacementQuestion>> submitPlacementPronunciationAnswer(
-    PlacementPronunciationSubmission submission,
-  ) async => throw UnimplementedError();
-}
-
-OnboardingStatus _status({
-  required bool placement,
-  required bool goal,
-  required bool settings,
-  required bool complete,
-  required String nextStep,
-}) {
-  return OnboardingStatus(
-    placementTestCompleted: placement,
-    goalSurveyCompleted: goal,
-    settingsCompleted: settings,
-    onboardingCompleted: complete,
-    nextStep: OnboardingStep.fromRaw(nextStep),
-    stepNumber: 1,
-    totalSteps: 3,
-    userName: null,
-    placementCefrLevel: placement ? 'A2' : null,
-    dailyGoalXp: settings ? 20 : null,
-    roadmapGenerated: complete,
-  );
-}
-
-AccountSetupSnapshot _snapshot({
-  required bool backendComplete,
-  required bool acknowledged,
-}) {
-  return AccountSetupSnapshot(
-    backendOnboardingCompleted: backendComplete,
-    placementCompleted: backendComplete,
-    goalCompleted: backendComplete,
-    settingsCompleted: backendComplete,
-    completionAcknowledged: acknowledged,
-    cachedAt: DateTime.utc(2026, 8, 30),
-  );
-}
+OnboardingStatus _status(
+  String? nextStep, {
+  int mask = 0,
+  bool completed = false,
+  int? activeSession,
+}) => OnboardingStatus(
+  placementTestCompleted: mask & 1 != 0,
+  goalSurveyCompleted: mask & 2 != 0,
+  settingsCompleted: mask & 4 != 0,
+  onboardingCompleted: completed,
+  nextStep: OnboardingStep.fromRaw(nextStep),
+  stepNumber: 1,
+  totalSteps: 4,
+  userName: null,
+  placementCefrLevel: null,
+  dailyGoalXp: null,
+  roadmapGenerated: mask & 8 != 0,
+  roadmapStatus: 'PENDING',
+  roadmapRetryAfterMs: 4500,
+  activePlacementSessionId: activeSession,
+);

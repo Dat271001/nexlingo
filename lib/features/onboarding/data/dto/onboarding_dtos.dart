@@ -2,6 +2,54 @@ import 'package:json_annotation/json_annotation.dart';
 
 part 'onboarding_dtos.g.dart';
 
+@JsonSerializable(explicitToJson: true)
+final class OnboardingRoadmapDto {
+  const OnboardingRoadmapDto({
+    this.cefrLevel,
+    this.totalWeeks,
+    this.milestones = const [],
+  });
+  final String? cefrLevel;
+  final int? totalWeeks;
+  final List<OnboardingMilestoneDto> milestones;
+
+  factory OnboardingRoadmapDto.fromJson(Map<String, dynamic> json) =>
+      _$OnboardingRoadmapDtoFromJson(json);
+  Map<String, dynamic> toJson() => _$OnboardingRoadmapDtoToJson(this);
+}
+
+@JsonSerializable(explicitToJson: true)
+final class OnboardingMilestoneDto {
+  const OnboardingMilestoneDto({
+    this.weekNumber,
+    this.title,
+    this.description,
+    this.modules = const [],
+  });
+  final int? weekNumber;
+  final String? title, description;
+  final List<OnboardingRoadmapModuleDto> modules;
+  factory OnboardingMilestoneDto.fromJson(Map<String, dynamic> json) =>
+      _$OnboardingMilestoneDtoFromJson(json);
+  Map<String, dynamic> toJson() => _$OnboardingMilestoneDtoToJson(this);
+}
+
+@JsonSerializable()
+final class OnboardingRoadmapModuleDto {
+  const OnboardingRoadmapModuleDto({
+    this.type,
+    this.title,
+    this.topicId,
+    this.itemCount,
+    this.cefrLevel,
+  });
+  final String? type, title, cefrLevel;
+  final int? topicId, itemCount;
+  factory OnboardingRoadmapModuleDto.fromJson(Map<String, dynamic> json) =>
+      _$OnboardingRoadmapModuleDtoFromJson(json);
+  Map<String, dynamic> toJson() => _$OnboardingRoadmapModuleDtoToJson(this);
+}
+
 @JsonSerializable()
 final class OnboardingStatusResponseDto {
   const OnboardingStatusResponseDto({
@@ -16,6 +64,9 @@ final class OnboardingStatusResponseDto {
     this.placementCefrLevel,
     this.dailyGoalXp,
     this.roadmapGenerated,
+    this.roadmapStatus,
+    this.roadmapRetryAfterMs,
+    this.activePlacementSessionId,
   });
 
   final bool goalSurveyCompleted;
@@ -29,6 +80,9 @@ final class OnboardingStatusResponseDto {
   final String? placementCefrLevel;
   final int? dailyGoalXp;
   final bool? roadmapGenerated;
+  final String? roadmapStatus;
+  final int? roadmapRetryAfterMs;
+  final int? activePlacementSessionId;
 
   factory OnboardingStatusResponseDto.fromJson(Map<String, dynamic> json) =>
       _$OnboardingStatusResponseDtoFromJson(json);
@@ -36,7 +90,7 @@ final class OnboardingStatusResponseDto {
   Map<String, dynamic> toJson() => _$OnboardingStatusResponseDtoToJson(this);
 }
 
-@JsonSerializable()
+@JsonSerializable(explicitToJson: true)
 final class PlacementQuestionResponseDto {
   const PlacementQuestionResponseDto({
     required this.sessionId,
@@ -51,6 +105,7 @@ final class PlacementQuestionResponseDto {
     required this.timeoutSeconds,
     this.content,
     this.placementResult,
+    this.nextQuestion,
     this.previousAnswerCorrect,
     this.previousCorrectAnswer,
     this.previousExplanation,
@@ -69,6 +124,7 @@ final class PlacementQuestionResponseDto {
   final int? timeoutSeconds;
   final Map<String, dynamic>? content;
   final PlacementResultResponseDto? placementResult;
+  final PlacementQuestionResponseDto? nextQuestion;
   final bool? previousAnswerCorrect;
   final String? previousCorrectAnswer;
   final String? previousExplanation;
@@ -83,15 +139,17 @@ final class PlacementQuestionResponseDto {
 @JsonSerializable(includeIfNull: false)
 final class PlacementAnswerRequestDto {
   const PlacementAnswerRequestDto({
+    required this.submissionId,
     required this.sessionId,
     required this.questionId,
-    this.answerGiven,
+    required this.answerGiven,
     this.timeSpentMs,
   });
 
   final int sessionId;
   final int questionId;
-  final String? answerGiven;
+  final String submissionId;
+  final String answerGiven;
   final int? timeSpentMs;
 
   factory PlacementAnswerRequestDto.fromJson(Map<String, dynamic> json) =>

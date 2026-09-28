@@ -27,40 +27,17 @@ final class RegisterPage extends StatefulWidget {
   State<RegisterPage> createState() => _RegisterPageState();
 }
 
-final class _RegisterPageState extends State<RegisterPage>
-    with SingleTickerProviderStateMixin {
+final class _RegisterPageState extends State<RegisterPage> {
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmController = TextEditingController();
-  late final AnimationController _animationController;
-  late final Animation<double> _headerAnimation;
-  late final Animation<double> _cardAnimation;
   bool _acceptedTerms = false;
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
 
   @override
-  void initState() {
-    super.initState();
-    _animationController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 520),
-    );
-    _headerAnimation = CurvedAnimation(
-      parent: _animationController,
-      curve: const Interval(0, 0.72, curve: Curves.easeOutCubic),
-    );
-    _cardAnimation = CurvedAnimation(
-      parent: _animationController,
-      curve: const Interval(0.08, 1, curve: Curves.easeOutCubic),
-    );
-    _animationController.forward();
-  }
-
-  @override
   void dispose() {
-    _animationController.dispose();
     _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
@@ -85,9 +62,6 @@ final class _RegisterPageState extends State<RegisterPage>
           headerTitle: l10n.registerHeaderTitle,
           headerSubtitle: l10n.registerHeaderSubtitle,
           headerIcon: Icons.school_outlined,
-          headerAnimation: _headerAnimation,
-          cardAnimation: _cardAnimation,
-          compact: true,
           child: _form(context),
         ),
       ),

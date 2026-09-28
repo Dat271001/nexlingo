@@ -22,6 +22,7 @@ final class BackendRefreshTokenOperation {
     return TokenPair(
       accessToken: authResponse.accessToken,
       refreshToken: authResponse.refreshToken,
+      snapshot: authResponse.snapshot(),
     );
   }
 }

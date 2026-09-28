@@ -280,9 +280,8 @@ final class _WelcomePage extends StatelessWidget {
                     l10n.appOnboardingWelcomeTitle,
                     textAlign: TextAlign.center,
                     style: textTheme.headlineMedium?.copyWith(
-                      fontSize: 34,
                       height: 1.15,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: theme.colorScheme.primary,
                     ),
                   ),
@@ -563,9 +562,8 @@ final class _IntroSlide extends StatelessWidget {
                     key: Key('appOnboardingSlideTitle-$index'),
                     textAlign: TextAlign.center,
                     style: textTheme.headlineSmall?.copyWith(
-                      fontSize: 26,
                       height: 1.2,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: theme.colorScheme.primary,
                     ),
                   ),

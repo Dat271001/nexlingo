@@ -16,6 +16,7 @@ import 'package:nexlingo/features/authentication/domain/use_cases/restore_sessio
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_destination.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_roadmap.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_submissions.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
@@ -142,14 +143,14 @@ void main() {
       ),
     );
 
-    expect(find.text('Unsupported onboarding evidence'), findsOneWidget);
+    expect(find.text('Unsupported onboarding evidence'), findsNothing);
     expect(
       find.text(
         'Backend status: nextStep=PLACEMENT_TEST; placement completed=false; '
         'goal survey completed=false; settings completed=false; '
         'onboarding completed=false.',
       ),
-      findsOneWidget,
+      findsNothing,
     );
     expect(
       find.byKey(const Key('onboardingStatusRetryButton')),
@@ -629,6 +630,12 @@ final class _OnboardingPageFixture {
 }
 
 final class _OnboardingPageRepository implements OnboardingRepository {
+  @override
+  Future<Result<OnboardingRoadmap>> getRoadmap() async =>
+      throw StateError('Legacy page must not load roadmap');
+  @override
+  Future<Result<void>> retryRoadmap() async =>
+      throw StateError('Legacy page must not retry roadmap');
   _OnboardingPageRepository({
     required OnboardingStatus status,
     required PlacementQuestion startQuestion,

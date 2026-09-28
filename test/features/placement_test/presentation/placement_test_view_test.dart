@@ -29,7 +29,12 @@ import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.d
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
+import 'package:nexlingo/shared/mascot/nexlingo_mascot.dart';
+import 'package:nexlingo/shared/mascot/src/mascot_controller.dart';
+import 'package:nexlingo/shared/notifications/app_notification.dart';
+import 'package:nexlingo/shared/notifications/app_notification_host.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_dialog.dart';
+import 'package:rive/rive.dart' as rive;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../app/router/navigation_capture.dart';
@@ -39,6 +44,301 @@ import '../../../helpers/fakes/fake_onboarding_repository.dart';
 
 void main() {
   setUpAll(loadNavigationCaptureFonts);
+  tearDown(AppNotification.removeCurrent);
+  testWidgets(
+    'listening can stop before play Future completes and stops on question change',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final capture = GlobalKey();
+      final playback = _ControlledPlayback();
+      addTearDown(playback.states.close);
+      final repository = _PlacementRepositorySpy(
+        startQuestion: _question(type: PlacementQuestionType.listening),
+        submitQuestion: _question(
+          id: 2,
+          index: 2,
+          type: PlacementQuestionType.listening,
+          audioUrl: 'https://example.test/second.mp3',
+        ),
+      );
+      await tester.pumpPlacement(
+        repository,
+        playback: playback,
+        language: 'vi',
+        captureKey: capture,
+      );
+      await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
+      await tester.pumpAndSettle();
+      final action = find.byKey(const Key('placementPlayListeningAudioButton'));
+      await tester.ensureVisible(action);
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+      expect(playback.plays, 1);
+      expect(playback.pending.single.isCompleted, false);
+      expect(tester.getSize(action).height, greaterThanOrEqualTo(44));
+      await captureNavigation(tester, capture, 'listening-playing-390');
+      expect(
+        find.descendant(of: action, matching: find.byIcon(Icons.stop_rounded)),
+        findsOneWidget,
+      );
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+      expect(playback.stops, 1);
+      expect(
+        find.descendant(
+          of: action,
+          matching: find.byIcon(Icons.play_arrow_rounded),
+        ),
+        findsOneWidget,
+      );
+      expect(repository.submitCalls, 0);
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+      final bloc = tester
+          .element(find.byKey(const Key('placementQuestionPrompt')))
+          .read<PlacementTestBloc>();
+      final selected = bloc.stream.firstWhere(
+        (s) => s.selectedAnswer == 'went',
+      );
+      bloc.add(const PlacementAnswerChanged('went'));
+      await selected;
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('placementSubmitAnswerButton')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(action);
+      expect(
+        find.descendant(
+          of: action,
+          matching: find.byIcon(Icons.play_arrow_rounded),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+      expect(playback.plays, 3);
+      expect(playback.stops, 2);
+      expect(playback.pauses, 0);
+      await tester.pumpWidget(const SizedBox());
+      expect(playback.stops, 3);
+    },
+  );
+  testWidgets(
+    'late audio load failure cannot affect the next question or its playback',
+    (tester) async {
+      final playback = _ControlledPlayback(loadingOnly: true);
+      addTearDown(playback.states.close);
+      await tester.pumpPlacement(
+        _PlacementRepositorySpy(
+          startQuestion: _question(type: PlacementQuestionType.listening),
+          submitQuestion: _question(
+            id: 2,
+            type: PlacementQuestionType.listening,
+          ),
+        ),
+        playback: playback,
+      );
+      await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
+      await tester.pumpAndSettle();
+      final action = find.byKey(const Key('placementPlayListeningAudioButton'));
+      await tester.ensureVisible(action);
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+      expect(playback.pending.single.isCompleted, false);
+      expect(
+        find.descendant(of: action, matching: find.byIcon(Icons.stop_rounded)),
+        findsOneWidget,
+      );
+      final bloc = tester
+          .element(find.byKey(const Key('placementQuestionPrompt')))
+          .read<PlacementTestBloc>();
+      final selected = bloc.stream.firstWhere(
+        (s) => s.selectedAnswer == 'went',
+      );
+      bloc.add(const PlacementAnswerChanged('went'));
+      await selected;
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('placementSubmitAnswerButton')));
+      await tester.pumpAndSettle();
+      expect(playback.stops, 1);
+      await tester.ensureVisible(action);
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+      playback.pending.first.complete(
+        const Result.failure(
+          AppFailure(code: AppErrorCode.server, message: 'late audio error'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('late audio error'), findsNothing);
+      expect(
+        find.descendant(of: action, matching: find.byIcon(Icons.stop_rounded)),
+        findsOneWidget,
+      );
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+      expect(playback.stops, 2);
+      playback.pending.last.complete(const Result.success(null));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: action,
+          matching: find.byIcon(Icons.play_arrow_rounded),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'one real Rive controller survives answer selection and next question',
+    (tester) async {
+      await tester.pumpPlacement(
+        _PlacementRepositorySpy(),
+        reducedMotion: false,
+      );
+      await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
+      await tester.pump();
+      await tester.pump();
+      final artboard = find.byType(rive.RiveArtboardWidget);
+      // Poll native readiness with a bound, not animation settlement or a fixed delay.
+      for (var i = 0; i < 100 && artboard.evaluate().isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+      expect(artboard, findsOneWidget);
+      final controller =
+          tester.widget<rive.RiveArtboardWidget>(artboard).painter
+              as MascotController;
+      final bloc = tester
+          .element(find.byKey(const Key('placementQuestionPrompt')))
+          .read<PlacementTestBloc>();
+      final selected = bloc.stream.firstWhere(
+        (s) => s.selectedAnswer == 'went',
+      );
+      bloc.add(const PlacementAnswerChanged('went'));
+      await selected;
+      await tester.pump();
+      expect(
+        tester.widget<rive.RiveArtboardWidget>(artboard).painter,
+        same(controller),
+      );
+      final next = bloc.stream.firstWhere((s) => s.question?.id == 2);
+      await tester.tap(find.byKey(const Key('placementSubmitAnswerButton')));
+      await next;
+      await tester.pump();
+      expect(find.byType(NexLingoMascot), findsOneWidget);
+      expect(artboard, findsOneWidget);
+      expect(
+        tester.widget<rive.RiveArtboardWidget>(artboard).painter,
+        same(controller),
+      );
+      await tester.pump(const Duration(milliseconds: 220));
+      await tester.pumpWidget(const SizedBox());
+      expect(controller.active, isFalse);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  for (final exit in [false, true]) {
+    testWidgets(
+      'audio stops when ${exit ? 'exiting to intro' : 'showing results'}',
+      (tester) async {
+        final playback = _ControlledPlayback();
+        addTearDown(playback.states.close);
+        await tester.pumpPlacement(
+          _PlacementRepositorySpy(
+            startQuestion: _question(type: PlacementQuestionType.listening),
+            submitQuestion: _question(isCompleted: true),
+          ),
+          playback: playback,
+        );
+        await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const Key('placementPlayListeningAudioButton')),
+        );
+        await tester.pumpAndSettle();
+        if (exit) {
+          await tester.tap(find.byKey(const Key('placementCloseButton')));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const Key('placementExitConfirmButton')));
+        } else {
+          final bloc = tester
+              .element(find.byKey(const Key('placementQuestionPrompt')))
+              .read<PlacementTestBloc>();
+          final selected = bloc.stream.firstWhere(
+            (s) => s.selectedAnswer == 'went',
+          );
+          bloc.add(const PlacementAnswerChanged('went'));
+          await selected;
+          await tester.pump();
+          await tester.tap(
+            find.byKey(const Key('placementSubmitAnswerButton')),
+          );
+        }
+        await tester.pumpAndSettle();
+        expect(playback.stops, 1);
+        expect(playback.pending.single.isCompleted, true);
+        expect(
+          find.byKey(
+            Key(exit ? 'placementIntroCard' : 'placementCefrLevelText'),
+          ),
+          findsOneWidget,
+        );
+        if (!exit) expect(find.byType(NexLingoMascot), findsNothing);
+      },
+    );
+  }
+
+  for (final width in [320.0, 360.0, 390.0, 430.0, 720.0]) {
+    for (final type in PlacementQuestionType.values.where(
+      (t) => t != PlacementQuestionType.unknown,
+    )) {
+      testWidgets(
+        'question frame $type at $width with large text and keyboard',
+        (tester) async {
+          tester.view.physicalSize = Size(width, 740);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          addTearDown(tester.view.resetViewInsets);
+          final capture = GlobalKey();
+          await tester.pumpPlacement(
+            _PlacementRepositorySpy(startQuestion: _question(type: type)),
+            language: width == 430 ? 'en' : 'vi',
+            scale: 1.6,
+            dark: width == 430,
+            captureKey: capture,
+            useSetupHost: true,
+          );
+          await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
+          await tester.pumpAndSettle();
+          final submit = find.byKey(const Key('placementSubmitAnswerButton'));
+          if (type == PlacementQuestionType.fillBlank) {
+            final input = find.byKey(const Key('placementFreeTextAnswerField'));
+            await tester.ensureVisible(input);
+            await tester.enterText(input, 'went');
+            tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+            await tester.pumpAndSettle();
+            expect(tester.getRect(submit).bottom, lessThanOrEqualTo(460));
+          }
+          expect(submit.hitTestable(), findsOneWidget);
+          expect(find.byType(NexLingoMascot), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await captureNavigation(
+            tester,
+            capture,
+            'placement-${type.name}-$width',
+          );
+        },
+      );
+    }
+  }
   for (final language in <String>['en', 'vi']) {
     for (final config in <(double, double)>[(347, 1), (320, 1.6)]) {
       final (width, scale) = config;
@@ -83,7 +383,10 @@ void main() {
               find.byKey(const Key('logoutConfirmationDialog')),
             )
             .title;
-        expect(tester.widget<Text>(find.text(title)).style?.fontSize, 22);
+        expect(
+          tester.widget<Text>(find.text(title)).style?.fontSize,
+          AppTheme.light().textTheme.titleLarge!.fontSize,
+        );
         expect(cancel.overlaps(confirm), isFalse);
         expect(cancel.width, closeTo(confirm.width, 1));
         expect(cancel.height, closeTo(confirm.height, 1));
@@ -149,8 +452,14 @@ void main() {
         final prompt = tester.widget<Text>(
           find.byKey(const Key('placementQuestionPrompt')),
         );
-        expect(title.style?.fontSize, 22);
-        expect(prompt.style?.fontSize, 16);
+        expect(
+          title.style?.fontSize,
+          AppTheme.light().textTheme.titleMedium!.fontSize,
+        );
+        expect(
+          prompt.style?.fontSize,
+          AppTheme.light().textTheme.titleLarge!.fontSize,
+        );
         final submit = find.byKey(const Key('placementSubmitAnswerButton'));
         expect(tester.widget<FilledButton>(submit).onPressed, isNull);
         Future<void> capture(String phase, Finder control) async {
@@ -166,13 +475,13 @@ void main() {
 
         final start = find.byKey(const Key('placementStartRecordingButton'));
         await capture('record-idle', start);
-        expect(tester.getSize(start), const Size.square(56));
+        expect(tester.getSize(start), const Size.square(64));
         expect(tester.widget<IconButton>(start).tooltip, isNotEmpty);
         await tester.tap(start);
         await tester.pumpAndSettle();
         final stop = find.byKey(const Key('placementStopRecordingButton'));
         await capture('record-active', stop);
-        expect(tester.getSize(stop), const Size.square(56));
+        expect(tester.getSize(stop), const Size.square(64));
         expect(tester.widget<FilledButton>(submit).onPressed, isNull);
         await tester.tap(stop);
         await tester.pumpAndSettle();
@@ -231,9 +540,14 @@ void main() {
               .widget<Text>(find.byKey(const Key('placementHeaderTitle')))
               .style
               ?.fontSize,
-          22,
+          AppTheme.light().textTheme.headlineMedium!.fontSize,
         );
         await capture('result', continuation);
+        expect(find.byType(NexLingoMascot), findsNothing);
+        final skills = find.text(
+          language == 'vi' ? 'Tổng quan kỹ năng' : 'Your skills',
+        );
+        await capture('result-skills', skills);
         await tester.tap(continuation);
         await tester.pump();
         expect(refreshCount, 1);
@@ -260,10 +574,15 @@ void main() {
           destinationKind: AccountSetupDestinationKind.goalSurvey,
         );
         await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('onboardingGetStarted')));
+        await tester.pumpAndSettle();
         final title = tester.widget<Text>(
           find.byKey(const Key('goalSurveyTitle')),
         );
-        expect(title.style?.fontSize, 22);
+        expect(
+          title.style?.fontSize,
+          AppTheme.light().textTheme.titleLarge!.fontSize,
+        );
         expect(title.style?.fontWeight, FontWeight.w700);
         await captureNavigation(
           tester,
@@ -282,7 +601,7 @@ void main() {
 
       for (final skip in [false, true]) {
         testWidgets(
-          'intro ${skip ? 'Skip' : 'Start'} uses safe MaterialBanner $language $width/$scale',
+          'intro ${skip ? 'Skip' : 'Start'} uses shared notification $language $width/$scale',
           (tester) async {
             tester.view.physicalSize = Size(width, 740);
             tester.view.devicePixelRatio = 1;
@@ -310,33 +629,51 @@ void main() {
               Key(skip ? 'placementSkipButton' : 'placementStartSurveyButton'),
             );
             await tester.ensureVisible(action);
-            await tester.tap(action);
             await tester.pumpAndSettle();
-            expect(find.byType(MaterialBanner), findsOneWidget);
-            expect(find.textContaining('9999'), findsNothing);
-            expect(find.textContaining('The server could not'), findsNothing);
-            final banner = tester.getRect(find.byType(MaterialBanner));
-            final card = tester.getRect(
+            final introBeforeFailure = tester.getRect(
               find.byKey(const Key('placementIntroCard')),
             );
-            expect(banner.bottom, lessThan(card.top));
+            await tester.tap(action);
+            await tester.pumpAndSettle();
+            final banner = find.byKey(const Key('appNotificationBanner'));
+            expect(banner, findsOneWidget);
+            expect(find.byType(MaterialBanner), findsNothing);
+            expect(find.textContaining('9999'), findsNothing);
+            expect(find.textContaining('The server could not'), findsNothing);
+            expect(
+              tester.getRect(find.byKey(const Key('placementIntroCard'))),
+              introBeforeFailure,
+            );
+            expect(tester.getRect(banner).top, greaterThanOrEqualTo(24));
+            expect(
+              find.byKey(const Key('appNotificationCloseButton')).hitTestable(),
+              findsOneWidget,
+            );
             expect(tester.takeException(), isNull);
-            await tester.ensureVisible(find.byType(MaterialBanner));
             await captureNavigation(
               tester,
               captureKey,
               'intro-${skip ? 'skip' : 'start'}-$language-$width-$scale',
             );
             await tester.tap(
-              find.byKey(const Key('placementIntroErrorCloseButton')),
+              find.byKey(const Key('appNotificationCloseButton')),
             );
             await tester.pumpAndSettle();
-            expect(find.byType(MaterialBanner), findsNothing);
+            expect(banner, findsNothing);
+            await tester.pumpPlacement(
+              repository,
+              language: language,
+              scale: scale,
+              captureKey: captureKey,
+              useSetupHost: true,
+            );
+            await tester.pumpAndSettle();
+            expect(banner, findsNothing);
             expect(repository.startCalls + repository.skipCalls, 1);
             await tester.ensureVisible(action);
             await tester.tap(action);
             await tester.pumpAndSettle();
-            expect(find.byType(MaterialBanner), findsOneWidget);
+            expect(banner, findsOneWidget);
             expect(repository.startCalls + repository.skipCalls, 2);
             expect(repository.submitCalls, 0);
             expect(repository.completeCalls, 0);
@@ -476,7 +813,7 @@ void main() {
     await mount();
     await tester.pumpAndSettle();
     expect(repository.startCalls, 1);
-    expect(find.byKey(const Key('placementIntroErrorBanner')), findsOneWidget);
+    expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
     expect(find.byKey(const Key('placementSkipButton')), findsNothing);
     await mount();
     await tester.pumpAndSettle();
@@ -485,7 +822,7 @@ void main() {
     await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
     await tester.pumpAndSettle();
     expect(repository.startCalls, 2);
-    expect(find.byKey(const Key('placementIntroErrorBanner')), findsNothing);
+    expect(find.byKey(const Key('appNotificationBanner')), findsNothing);
     expect(find.byKey(const Key('placementQuestionPrompt')), findsOneWidget);
     await captureNavigation(tester, captureKey, 'placement-resumed-question');
     expect(repository.skipCalls, 0);
@@ -510,6 +847,47 @@ void main() {
     expect(find.byKey(const Key('placementCefrLevelText')), findsOneWidget);
     expect(find.byKey(const Key('placementSkipButton')), findsNothing);
   });
+
+  for (final replaceNotification in [false, true]) {
+    testWidgets(
+      'leaving intro clears only its notification (replaced: $replaceNotification)',
+      (tester) async {
+        final repository = _PlacementRepositorySpy(
+          startResult: const Result.failure(
+            AppFailure(
+              code: AppErrorCode.networkUnavailable,
+              message: 'fixture',
+            ),
+          ),
+        );
+        await tester.pumpPlacement(repository, useSetupHost: true);
+        await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
+        if (replaceNotification) {
+          AppNotification.showSuccess(message: 'Another operation succeeded');
+          await tester.pumpAndSettle();
+        }
+        final current = AppNotification.listenable.value;
+        await tester.pumpPlacement(
+          repository,
+          useSetupHost: true,
+          destinationKind: AccountSetupDestinationKind.goalSurvey,
+        );
+        await tester.pumpAndSettle();
+        expect(
+          AppNotification.listenable.value,
+          replaceNotification ? same(current) : isNull,
+        );
+        expect(
+          find.byKey(const Key('appNotificationBanner')),
+          replaceNotification ? findsOneWidget : findsNothing,
+        );
+        expect(repository.startCalls, 1);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets(
     'completed resume without IDs opens result without Complete POST',
@@ -540,7 +918,7 @@ void main() {
       expect(repository.skipCalls, 0);
       expect(find.byKey(const Key('placementCefrLevelText')), findsOneWidget);
       expect(find.byKey(const Key('placementQuestionPrompt')), findsNothing);
-      expect(find.byKey(const Key('placementIntroErrorBanner')), findsNothing);
+      expect(find.byKey(const Key('appNotificationBanner')), findsNothing);
       expect(tester.takeException(), isNull);
       await captureNavigation(
         tester,
@@ -553,15 +931,16 @@ void main() {
   testWidgets(
     'unknown placement unsupported state renders neither Start nor Skip',
     (tester) async {
-      await tester.pumpAccountSetupUnsupported();
+      var retries = 0;
+      await tester.pumpAccountSetupUnsupported(onRetry: () => retries++);
 
-      expect(
-        find.byKey(const Key('onboardingStatusRetryButton')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('onboardingHubCheckAgain')), findsOneWidget);
       expect(find.byKey(const Key('placementStartSurveyButton')), findsNothing);
       expect(find.byKey(const Key('placementSkipButton')), findsNothing);
-      expect(find.textContaining('UNKNOWN_STEP'), findsOneWidget);
+      expect(find.textContaining('UNKNOWN_STEP'), findsNothing);
+      expect(find.byKey(const Key('onboardingRecoveryHub')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('onboardingHubCheckAgain')));
+      expect(retries, 1);
     },
   );
 
@@ -817,32 +1196,40 @@ extension on WidgetTester {
     _PlacementRepositorySpy repository, {
     VoidCallback? onSetupStatusRefreshRequested,
     _StubAudioRecordingRepository? recorder,
+    AudioPlaybackRepository? playback,
     SessionBloc? session,
     String language = 'en',
     double scale = 1,
     GlobalKey? captureKey,
     bool useSetupHost = false,
+    bool reducedMotion = true,
+    bool dark = false,
     AccountSetupDestinationKind destinationKind =
         AccountSetupDestinationKind.placementIntro,
   }) async {
     await pumpWidget(
       MaterialApp(
-        theme: navigationCaptureTheme(AppTheme.light()),
+        theme: navigationCaptureTheme(
+          dark ? AppTheme.dark() : AppTheme.light(),
+        ),
         locale: Locale(language),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         builder: (context, child) => RepaintBoundary(
           key: captureKey,
           child: MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: TextScaler.linear(scale)),
-            child: session == null
-                ? child!
-                : BlocProvider<SessionBloc>.value(
-                    value: session,
-                    child: child!,
-                  ),
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(scale),
+              disableAnimations: reducedMotion,
+            ),
+            child: AppNotificationHost(
+              child: session == null
+                  ? child!
+                  : BlocProvider<SessionBloc>.value(
+                      value: session,
+                      child: child!,
+                    ),
+            ),
           ),
         ),
         home: useSetupHost
@@ -851,18 +1238,19 @@ extension on WidgetTester {
                 onboardingRepository: FakeOnboardingRepository(),
                 goalSurveyRepository: const _StubGoalSurveyRepository(),
                 placementTestRepository: repository,
-                audioPlaybackRepository: const _StubAudioPlaybackRepository(),
+                audioPlaybackRepository:
+                    playback ?? const _StubAudioPlaybackRepository(),
                 audioRecordingRepository:
                     recorder ?? _StubAudioRecordingRepository(),
                 onRetry: onSetupStatusRefreshRequested ?? () {},
                 onCompleted: () {},
               )
             : Scaffold(
-                body: SingleChildScrollView(
+                body: SafeArea(
                   child: PlacementTestView(
                     repository: repository,
                     audioPlaybackRepository:
-                        const _StubAudioPlaybackRepository(),
+                        playback ?? const _StubAudioPlaybackRepository(),
                     audioRecordingRepository:
                         recorder ?? _StubAudioRecordingRepository(),
                     onSetupStatusRefreshRequested:
@@ -874,7 +1262,9 @@ extension on WidgetTester {
     );
   }
 
-  Future<void> pumpAccountSetupUnsupported() async {
+  Future<void> pumpAccountSetupUnsupported({
+    required VoidCallback onRetry,
+  }) async {
     await pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
@@ -900,7 +1290,7 @@ extension on WidgetTester {
           placementTestRepository: _PlacementRepositorySpy(),
           audioPlaybackRepository: const _StubAudioPlaybackRepository(),
           audioRecordingRepository: _StubAudioRecordingRepository(),
-          onRetry: () {},
+          onRetry: onRetry,
           onCompleted: () {},
         ),
       ),
@@ -1035,6 +1425,7 @@ PlacementQuestion _question({
   PlacementQuestionType type = PlacementQuestionType.multipleChoice,
   String? prompt,
   PlacementResult? result,
+  String? audioUrl,
 }) {
   return PlacementQuestion(
     sessionId: sessionId,
@@ -1046,8 +1437,15 @@ PlacementQuestion _question({
     timeoutSeconds: 30,
     content: PlacementQuestionContent(
       prompt: prompt ?? 'What is the past tense of go?',
-      passage: null,
-      audioUrl: null,
+      passage: type == PlacementQuestionType.readingComprehension
+          ? List.filled(
+              8,
+              'Mina studies English each evening. She reads a short story and practises new words with her friends.',
+            ).join(' ')
+          : null,
+      audioUrl: type == PlacementQuestionType.listening
+          ? audioUrl ?? 'https://example.test/fixture.mp3'
+          : null,
       word: 'hello',
       ipaTranscription: type == PlacementQuestionType.pronunciation
           ? '/həˈləʊ/'
@@ -1057,7 +1455,9 @@ PlacementQuestion _question({
       explanation: null,
       raw: <String, dynamic>{},
     ),
-    answers: type != PlacementQuestionType.multipleChoice
+    answers:
+        type == PlacementQuestionType.fillBlank ||
+            type == PlacementQuestionType.pronunciation
         ? const []
         : const <PlacementAnswer>[
             PlacementAnswer(id: '0', label: 'A', value: 'went'),
@@ -1118,6 +1518,46 @@ final class _StubAudioPlaybackRepository implements AudioPlaybackRepository {
 
   @override
   Future<Result<void>> stop() async => const Result<void>.success(null);
+}
+
+final class _ControlledPlayback implements AudioPlaybackRepository {
+  _ControlledPlayback({this.loadingOnly = false});
+  final bool loadingOnly;
+  final states = StreamController<PlaybackState>.broadcast();
+  final pending = <Completer<Result<void>>>[];
+  int plays = 0, pauses = 0, stops = 0;
+  @override
+  Stream<PlaybackState> get playbackState => states.stream;
+  @override
+  Stream<Duration> get position => const Stream.empty();
+  @override
+  Future<Result<void>> playFromUrl(String url) async {
+    plays++;
+    final completion = Completer<Result<void>>();
+    pending.add(completion);
+    states.add(loadingOnly ? PlaybackState.loading : PlaybackState.playing);
+    return completion.future;
+  }
+
+  @override
+  Future<Result<void>> playFromFile(String path) => playFromUrl(path);
+  @override
+  Future<Result<void>> pause() async {
+    pauses++;
+    states.add(PlaybackState.paused);
+    return const Result.success(null);
+  }
+
+  @override
+  Future<Result<void>> stop() async {
+    stops++;
+    if (!loadingOnly) {
+      for (final completion in pending.where((p) => !p.isCompleted)) {
+        completion.complete(const Result.success(null));
+      }
+    }
+    return const Result.success(null);
+  }
 }
 
 final class _StubAudioRecordingRepository implements AudioRecordingRepository {

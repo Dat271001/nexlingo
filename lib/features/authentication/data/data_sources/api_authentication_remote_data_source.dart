@@ -1,8 +1,10 @@
+import 'package:dio/dio.dart';
 import 'package:nexlingo/core/network/request_options_extension.dart';
 import 'package:nexlingo/features/authentication/data/api/authentication_api.dart';
 import 'package:nexlingo/features/authentication/data/api/authentication_api_envelopes.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/dto/authentication_dtos.dart';
+import 'package:nexlingo/features/authentication/domain/entities/oauth_failure.dart';
 
 final class ApiAuthenticationRemoteDataSource
     implements AuthenticationRemoteDataSource {
@@ -14,6 +16,25 @@ final class ApiAuthenticationRemoteDataSource
 
   final AuthenticationApi _publicApi;
   final AuthenticationApi _authenticatedApi;
+
+  @override
+  Future<AuthSessionDto> exchangeOAuthCode(String code) async {
+    try {
+      final response = await _publicApi.exchangeOAuthCode({
+        'code': code,
+      }, AuthenticationRequestExtras.publicAuth);
+      return _toAuthSession(response.requireData());
+    } on DioException catch (error) {
+      final data = error.response?.data;
+      if (data is Map) {
+        final failure = OAuthFailure.fromBackendCode(
+          data['code'] ?? data['errorCode'],
+        );
+        if (failure != null) throw failure;
+      }
+      rethrow;
+    }
+  }
 
   @override
   Future<void> changePassword(ChangePasswordRequestDto request) async {
@@ -69,10 +90,14 @@ AuthSessionDto _toAuthSession(AuthResponseDto response) {
       id: response.userId.toString(),
       fullName: response.fullName,
       email: response.email,
+      role: response.role,
+      provider: response.provider,
+      avatarUrl: response.avatarUrl,
     ),
     tokenPair: TokenPairDto(
       accessToken: response.accessToken,
       refreshToken: response.refreshToken,
     ),
+    snapshot: response.snapshot(),
   );
 }

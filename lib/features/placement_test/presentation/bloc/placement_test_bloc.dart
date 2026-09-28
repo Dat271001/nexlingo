@@ -1,13 +1,16 @@
 import 'dart:async';
 
+import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/features/placement_test/domain/entities/placement_question.dart';
 import 'package:nexlingo/features/placement_test/domain/entities/placement_result.dart';
 import 'package:nexlingo/features/placement_test/domain/repositories/placement_test_repository.dart';
+import 'package:nexlingo/features/placement_test/presentation/placement_coach_reaction.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
+import 'package:uuid/uuid.dart';
 
 sealed class PlacementTestEvent {
   const PlacementTestEvent();
@@ -82,6 +85,7 @@ final class PlacementTestState {
     this.isRecording = false,
     this.isRecordingTransition = false,
     this.recordingDuration = Duration.zero,
+    this.coach = const PlacementCoachReaction(),
   });
 
   const PlacementTestState.initial()
@@ -98,6 +102,7 @@ final class PlacementTestState {
   final bool isRecording;
   final bool isRecordingTransition;
   final Duration recordingDuration;
+  final PlacementCoachReaction coach;
 
   bool get isBusy =>
       isRecordingTransition ||
@@ -121,6 +126,7 @@ final class PlacementTestState {
     bool? isRecording,
     bool? isRecordingTransition,
     Duration? recordingDuration,
+    PlacementCoachReaction? coach,
   }) {
     return PlacementTestState(
       status: status ?? this.status,
@@ -142,6 +148,7 @@ final class PlacementTestState {
       isRecordingTransition:
           isRecordingTransition ?? this.isRecordingTransition,
       recordingDuration: recordingDuration ?? this.recordingDuration,
+      coach: coach ?? this.coach,
     );
   }
 }
@@ -158,7 +165,7 @@ final class PlacementTestBloc
     on<PlacementTestSkipped>(_onSkipped);
     on<PlacementTestExited>(_onExited);
     on<PlacementAnswerChanged>(_onAnswerChanged);
-    on<PlacementAnswerSubmitted>(_onSubmitted);
+    on<PlacementAnswerSubmitted>(_onSubmitted, transformer: droppable());
     on<PlacementRecordingStarted>(_onRecordingStarted);
     on<PlacementRecordingStopped>(_onRecordingStopped);
     on<PlacementRecordingCancelled>(_onRecordingCancelled);
@@ -170,6 +177,8 @@ final class PlacementTestBloc
   final AudioRecordingRepository _recordingRepository;
   StreamSubscription<Duration>? _recordingDurationSubscription;
   DateTime? _questionShownAt;
+  PlacementAnswerSubmission? _answerAttempt;
+  PlacementPronunciationSubmission? _pronunciationAttempt;
 
   Future<void> _onStarted(
     PlacementTestStarted event,
@@ -240,6 +249,9 @@ final class PlacementTestBloc
     Emitter<PlacementTestState> emit,
   ) {
     if (state.status == PlacementTestStatus.submitting) return;
+    if (_answerAttempt?.answer != event.answer.trim()) {
+      _answerAttempt = null;
+    }
     emit(
       state.copyWith(
         selectedAnswer: event.answer,
@@ -262,6 +274,7 @@ final class PlacementTestBloc
       await _recordingRepository.deleteRecording(audio.filePath);
     }
     _questionShownAt = null;
+    _clearSubmissionAttempts();
     emit(const PlacementTestState.initial());
   }
 
@@ -278,6 +291,7 @@ final class PlacementTestBloc
       return;
     }
     final previousRecording = state.recordedAudio;
+    _pronunciationAttempt = null;
     _cancelRecordingDurationSubscription();
     emit(
       state.copyWith(
@@ -349,6 +363,7 @@ final class PlacementTestBloc
     Emitter<PlacementTestState> emit,
   ) async {
     if (state.isBusy) return;
+    _pronunciationAttempt = null;
     emit(state.copyWith(isRecordingTransition: true));
     if (state.isRecording) {
       await _recordingRepository.cancelRecording();
@@ -403,11 +418,20 @@ final class PlacementTestBloc
       return;
     }
     final answer = state.selectedAnswer?.trim();
-    if ((answer == null || answer.isEmpty) && _requiresAnswer(question)) {
+    if (answer == null || answer.isEmpty) {
       emit(state.copyWith(answerRequiredVisible: true));
       return;
     }
 
+    // Keep the whole payload, including timing, stable across ambiguous retries.
+    final attempt = _answerAttempt ??= PlacementAnswerSubmission(
+      submissionId: const Uuid().v4(),
+      sessionId: sessionId,
+      questionId: questionId,
+      answer: answer,
+      timeSpentMs: _timeSpentMs(),
+    );
+    if (attempt.submissionId.isEmpty) return;
     emit(
       state.copyWith(
         status: PlacementTestStatus.submitting,
@@ -416,17 +440,10 @@ final class PlacementTestBloc
         answerRequiredVisible: false,
       ),
     );
-    final result = await _repository.submitPlacementAnswer(
-      PlacementAnswerSubmission(
-        sessionId: sessionId,
-        questionId: questionId,
-        answer: answer,
-        timeSpentMs: _timeSpentMs(),
-      ),
-    );
+    final result = await _repository.submitPlacementAnswer(attempt);
     await result.fold(
       onSuccess: (nextQuestion) async =>
-          _emitQuestionOrResult(nextQuestion, emit),
+          _emitQuestionOrResult(nextQuestion, emit, fromSubmission: true),
       onFailure: (failure) async => emit(
         state.copyWith(
           status: PlacementTestStatus.question,
@@ -469,6 +486,15 @@ final class PlacementTestBloc
       );
       return;
     }
+    final attempt = _pronunciationAttempt ??= PlacementPronunciationSubmission(
+      submissionId: const Uuid().v4(),
+      sessionId: sessionId,
+      questionId: questionId,
+      word: word,
+      wordIndex: wordIndex,
+      audio: recordedAudio,
+    );
+    if (attempt.submissionId.isEmpty) return;
     emit(
       state.copyWith(
         status: PlacementTestStatus.submitting,
@@ -478,17 +504,15 @@ final class PlacementTestBloc
       ),
     );
     final result = await _repository.submitPlacementPronunciationAnswer(
-      PlacementPronunciationSubmission(
-        sessionId: sessionId,
-        questionId: questionId,
-        word: word,
-        wordIndex: wordIndex,
-        audio: recordedAudio,
-      ),
+      attempt,
     );
     await result.fold(
       onSuccess: (nextQuestion) async {
-        final completed = await _emitQuestionOrResult(nextQuestion, emit);
+        final completed = await _emitQuestionOrResult(
+          nextQuestion,
+          emit,
+          fromSubmission: true,
+        );
         if (completed) {
           await _recordingRepository.deleteRecording(recordedAudio.filePath);
         }
@@ -541,9 +565,33 @@ final class PlacementTestBloc
 
   Future<bool> _emitQuestionOrResult(
     PlacementQuestion question,
-    Emitter<PlacementTestState> emit,
-  ) async {
+    Emitter<PlacementTestState> emit, {
+    bool fromSubmission = false,
+  }) async {
+    _clearSubmissionAttempts();
+    final coach = fromSubmission
+        ? state.coach.afterAnswer(
+            question.previousAnswerCorrect,
+            explanation: question.previousExplanation,
+          )
+        : const PlacementCoachReaction();
     if (question.isCompleted && question.result != null) {
+      if (fromSubmission) {
+        emit(
+          state.copyWith(
+            status: PlacementTestStatus.result,
+            question: question,
+            result: question.result,
+            coach: coach,
+            clearSelectedAnswer: true,
+            clearRecordedAudio: true,
+            clearFailure: true,
+            clearFailedAction: true,
+            answerRequiredVisible: false,
+          ),
+        );
+        return true;
+      }
       return _loadPlacementResult(question, emit);
     }
     if (question.isCompleted) {
@@ -554,6 +602,7 @@ final class PlacementTestBloc
       state.copyWith(
         status: PlacementTestStatus.question,
         question: question,
+        coach: coach,
         clearSelectedAnswer: true,
         clearFailure: true,
         clearFailedAction: true,
@@ -647,15 +696,9 @@ final class PlacementTestBloc
     return DateTime.now().difference(startedAt).inMilliseconds;
   }
 
-  bool _requiresAnswer(PlacementQuestion question) {
-    return switch (question.type) {
-      PlacementQuestionType.multipleChoice ||
-      PlacementQuestionType.fillBlank ||
-      PlacementQuestionType.readingComprehension ||
-      PlacementQuestionType.listening => true,
-      PlacementQuestionType.pronunciation => true,
-      PlacementQuestionType.unknown => false,
-    };
+  void _clearSubmissionAttempts() {
+    _answerAttempt = null;
+    _pronunciationAttempt = null;
   }
 
   @override

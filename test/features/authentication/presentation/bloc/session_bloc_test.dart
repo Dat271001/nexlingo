@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:nexlingo/app/account_setup/account_setup_cache.dart';
 import 'package:nexlingo/app/account_setup/account_setup_destination.dart';
 import 'package:nexlingo/app/account_setup/account_setup_resolver.dart';
@@ -22,6 +23,7 @@ import 'package:nexlingo/features/authentication/presentation/bloc/session/sessi
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
+import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
 
 import '../../../../helpers/fakes/fake_authentication_repository.dart';
 import '../../../../helpers/fakes/fake_onboarding_repository.dart';
@@ -93,7 +95,7 @@ final class _FakeAccountSetupCache implements AccountSetupCache {
   Future<void> markCompletionAcknowledged(String accountKey) async {
     markCompletionAcknowledgedCount += 1;
     final current = snapshots[accountKey];
-    if (current == null || !current.backendOnboardingCompleted) return;
+    if (current == null || current.backendOnboardingCompleted != true) return;
     snapshots[accountKey] = AccountSetupSnapshot(
       backendOnboardingCompleted: current.backendOnboardingCompleted,
       placementCompleted: current.placementCompleted,
@@ -108,7 +110,7 @@ final class _FakeAccountSetupCache implements AccountSetupCache {
 SessionBloc _createSessionBloc({
   required AppPreferences appPreferences,
   required AuthenticationRepository authenticationRepository,
-  FakeOnboardingRepository? onboardingRepository,
+  OnboardingRepository? onboardingRepository,
   AccountSetupCache? accountSetupCache,
   SessionExpirationNotifier? sessionExpirationNotifier,
 }) {
@@ -136,7 +138,7 @@ const _completionPendingDestination = AccountSetupDestination(
     goalSurveyCompleted: true,
     placementTestCompleted: true,
     settingsCompleted: true,
-    onboardingCompleted: true,
+    onboardingCompleted: false,
     nextStep: OnboardingStep(
       rawValue: 'COMPLETE',
       kind: OnboardingStepKind.complete,
@@ -151,7 +153,379 @@ const _completionPendingDestination = AccountSetupDestination(
 );
 
 void main() {
+  for (final roadmap in [false, true]) {
+    final kind = roadmap
+        ? AccountSetupDestinationKind.roadmapFailed
+        : AccountSetupDestinationKind.completionPending;
+    final event = roadmap
+        ? const SessionRoadmapRetryRequested()
+        : const SessionAccountSetupAcknowledged();
+    late FakeOnboardingRepository repository;
+    late Completer<Result<void>> mutation;
+    var reads = 0;
+    blocTest<SessionBloc, SessionState>(
+      'guarded mutation roadmap=$roadmap; accepted POST then failed GET never replays POST',
+      build: () {
+        mutation = Completer<Result<void>>();
+        reads = 0;
+        repository = FakeOnboardingRepository(
+          completeAction: () => mutation.future,
+          roadmapRetryAction: () => mutation.future,
+          statusLoader: () async {
+            reads++;
+            return reads == 1
+                ? const Result.failure(
+                    AppFailure(
+                      code: AppErrorCode.timeout,
+                      message: 'raw status error',
+                    ),
+                  )
+                : Result.success(
+                    _status(
+                      placementTestCompleted: false,
+                      goalSurveyCompleted: false,
+                      settingsCompleted: false,
+                      onboardingCompleted: false,
+                      nextStep: 'COMPLETED',
+                    ),
+                  );
+          },
+        );
+        return _createSessionBloc(
+          appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
+          authenticationRepository: FakeAuthenticationRepository(),
+          onboardingRepository: repository,
+        );
+      },
+      seed: () => SessionState.onboardingRequired(
+        user: DemoAuthenticatedUsers.learner,
+        destination: AccountSetupDestination(kind: kind),
+      ),
+      act: (bloc) async {
+        final started = bloc.stream.firstWhere(
+          (s) => s is SessionOnboardingRequired && s.destination.isMutating,
+        );
+        bloc.add(event);
+        await started;
+        bloc.add(event);
+        await Future<void>.delayed(Duration.zero);
+        final failedRead = bloc.stream.firstWhere(
+          (s) =>
+              s is SessionOnboardingRequired && s.destination.failure != null,
+        );
+        mutation.complete(const Result.success(null));
+        await failedRead;
+        expect(
+          (bloc.state as SessionOnboardingRequired)
+              .destination
+              .needsStatusRefresh,
+          true,
+        );
+        bloc.add(event);
+      },
+      expect: () => [
+        isA<SessionOnboardingRequired>().having(
+          (s) => s.destination.isMutating,
+          'mutation',
+          true,
+        ),
+        isA<SessionOnboardingRequired>().having(
+          (s) => s.destination.isRefreshing,
+          'read',
+          true,
+        ),
+        isA<SessionOnboardingRequired>().having(
+          (s) => s.destination.needsStatusRefresh,
+          'GET only',
+          true,
+        ),
+        isA<SessionOnboardingRequired>().having(
+          (s) => s.destination.isRefreshing,
+          'retry GET',
+          true,
+        ),
+        isA<SessionAuthenticated>(),
+      ],
+      verify: (_) {
+        expect(reads, 2);
+        expect(repository.completeCallCount, roadmap ? 0 : 1);
+        expect(repository.roadmapRetryCallCount, roadmap ? 1 : 0);
+      },
+    );
+    blocTest<SessionBloc, SessionState>(
+      'failed mutation roadmap=$roadmap waits for explicit retry then follows SETTINGS',
+      build: () {
+        var calls = 0;
+        Future<Result<void>> action() async => ++calls == 1
+            ? const Result.failure(
+                AppFailure(
+                  code: AppErrorCode.server,
+                  message: 'raw mutation error',
+                ),
+              )
+            : const Result.success(null);
+        repository = FakeOnboardingRepository(
+          completeAction: action,
+          roadmapRetryAction: action,
+          status: _status(
+            placementTestCompleted: false,
+            goalSurveyCompleted: false,
+            settingsCompleted: false,
+            onboardingCompleted: false,
+            nextStep: 'SETTINGS',
+          ),
+        );
+        return _createSessionBloc(
+          appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
+          authenticationRepository: FakeAuthenticationRepository(),
+          onboardingRepository: repository,
+        );
+      },
+      seed: () => SessionState.onboardingRequired(
+        user: DemoAuthenticatedUsers.learner,
+        destination: AccountSetupDestination(kind: kind),
+      ),
+      act: (bloc) async {
+        final failure = bloc.stream.firstWhere(
+          (s) =>
+              s is SessionOnboardingRequired && s.destination.failure != null,
+        );
+        bloc.add(event);
+        await failure;
+        expect(repository.statusCallCount, 0);
+        bloc.add(event);
+      },
+      expect: () => [
+        isA<SessionOnboardingRequired>().having(
+          (s) => s.destination.isMutating,
+          'posting',
+          true,
+        ),
+        isA<SessionOnboardingRequired>().having(
+          (s) => s.destination.failure,
+          'failure',
+          isNotNull,
+        ),
+        isA<SessionOnboardingRequired>().having(
+          (s) => s.destination.isMutating,
+          'posting again',
+          true,
+        ),
+        isA<SessionOnboardingRequired>().having(
+          (s) => s.destination.isRefreshing,
+          'GET',
+          true,
+        ),
+        isA<SessionOnboardingRequired>().having(
+          (s) => s.destination.kind,
+          'backend route',
+          AccountSetupDestinationKind.settings,
+        ),
+      ],
+      verify: (_) {
+        expect(repository.statusCallCount, 1);
+        expect(
+          roadmap
+              ? repository.roadmapRetryCallCount
+              : repository.completeCallCount,
+          2,
+        );
+      },
+    );
+    blocTest<SessionBloc, SessionState>(
+      'late mutation roadmap=$roadmap cannot refresh or restore setup after logout',
+      build: () {
+        mutation = Completer<Result<void>>();
+        repository = FakeOnboardingRepository(
+          completeAction: () => mutation.future,
+          roadmapRetryAction: () => mutation.future,
+        );
+        return _createSessionBloc(
+          appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
+          authenticationRepository: FakeAuthenticationRepository(),
+          onboardingRepository: repository,
+        );
+      },
+      seed: () => SessionState.onboardingRequired(
+        user: DemoAuthenticatedUsers.learner,
+        destination: AccountSetupDestination(kind: kind),
+      ),
+      act: (bloc) async {
+        final started = bloc.stream.firstWhere(
+          (s) => s is SessionOnboardingRequired && s.destination.isMutating,
+        );
+        bloc.add(event);
+        await started;
+        final loggedOut = bloc.stream.firstWhere(
+          (s) => s is SessionUnauthenticated,
+        );
+        bloc.add(const SessionLogoutRequested());
+        await loggedOut;
+        mutation.complete(const Result.success(null));
+      },
+      expect: () => [
+        isA<SessionOnboardingRequired>().having(
+          (s) => s.destination.isMutating,
+          'posting',
+          true,
+        ),
+        isA<SessionUnauthenticated>(),
+      ],
+      verify: (_) {
+        expect(repository.statusCallCount, 0);
+        expect(
+          roadmap
+              ? repository.roadmapRetryCallCount
+              : repository.completeCallCount,
+          1,
+        );
+      },
+    );
+  }
   group('SessionBloc', () {
+    for (final target in [
+      (
+        'ROADMAP_GENERATING',
+        false,
+        false,
+        AccountSetupDestinationKind.roadmapWaiting,
+      ),
+      ('SETTINGS', false, false, AccountSetupDestinationKind.settings),
+      ('GOAL_SURVEY', false, false, AccountSetupDestinationKind.goalSurvey),
+      ('COMPLETE', true, false, AccountSetupDestinationKind.completionPending),
+    ]) {
+      final (step, settings, complete, expected) = target;
+      late _StatusOnlyRepository repository;
+      blocTest<SessionBloc, SessionState>(
+        'recovery GET routes $step without splash or duplicate reads',
+        build: () {
+          repository = _StatusOnlyRepository();
+          return _createSessionBloc(
+            appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
+            authenticationRepository: FakeAuthenticationRepository(),
+            onboardingRepository: repository,
+          );
+        },
+        seed: () => SessionState.onboardingRequired(
+          user: DemoAuthenticatedUsers.learner,
+          destination: _waitingDestination(),
+        ),
+        act: (bloc) async {
+          bloc.add(const SessionOnboardingStatusRetryRequested());
+          await repository.started.future;
+          bloc.add(const SessionOnboardingStatusRetryRequested());
+          // Flush the queued duplicate while the first read is still pending.
+          await Future<void>.delayed(Duration.zero);
+          repository.response.complete(
+            Result.success(
+              _status(
+                placementTestCompleted: true,
+                goalSurveyCompleted: step != 'GOAL_SURVEY',
+                settingsCompleted: settings,
+                onboardingCompleted: complete,
+                nextStep: step,
+              ),
+            ),
+          );
+        },
+        expect: () => [
+          isA<SessionOnboardingRequired>()
+              .having((s) => s.destination.isRefreshing, 'refreshing', true)
+              .having(
+                (s) => s.destination.kind,
+                'retained waiting',
+                AccountSetupDestinationKind.roadmapWaiting,
+              ),
+          isA<SessionOnboardingRequired>()
+              .having((s) => s.destination.kind, 'resolved', expected)
+              .having((s) => s.destination.isRefreshing, 'finished', false),
+        ],
+        verify: (_) => expect(repository.calls, 1),
+      );
+    }
+
+    late _StatusOnlyRepository failingStatus;
+    blocTest<SessionBloc, SessionState>(
+      'failed waiting refresh retains backend completion evidence and does not logout',
+      build: () {
+        failingStatus = _StatusOnlyRepository();
+        return _createSessionBloc(
+          appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
+          authenticationRepository: FakeAuthenticationRepository(),
+          onboardingRepository: failingStatus,
+        );
+      },
+      seed: () => SessionState.onboardingRequired(
+        user: DemoAuthenticatedUsers.learner,
+        destination: _waitingDestination(),
+      ),
+      act: (bloc) async {
+        bloc.add(const SessionOnboardingStatusRetryRequested());
+        await failingStatus.started.future;
+        failingStatus.response.complete(
+          const Result.failure(
+            AppFailure(code: AppErrorCode.timeout, message: 'raw failure'),
+          ),
+        );
+      },
+      expect: () => [
+        isA<SessionOnboardingRequired>().having(
+          (s) => s.destination.isRefreshing,
+          'refreshing',
+          true,
+        ),
+        isA<SessionOnboardingRequired>()
+            .having(
+              (s) => s.destination.kind,
+              'recovery',
+              AccountSetupDestinationKind.roadmapWaiting,
+            )
+            .having(
+              (s) => s.destination.status?.goalSurveyCompleted,
+              'saved evidence',
+              true,
+            )
+            .having(
+              (s) => s.destination.failure?.code,
+              'failure',
+              AppErrorCode.timeout,
+            ),
+      ],
+    );
+
+    late _StatusOnlyRepository staleStatus;
+    blocTest<SessionBloc, SessionState>(
+      'recovery result arriving after logout cannot restore setup',
+      build: () {
+        staleStatus = _StatusOnlyRepository();
+        return _createSessionBloc(
+          appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
+          authenticationRepository: FakeAuthenticationRepository(
+            logoutResult: const Result.success(null),
+          ),
+          onboardingRepository: staleStatus,
+        );
+      },
+      seed: () => SessionState.onboardingRequired(
+        user: DemoAuthenticatedUsers.learner,
+        destination: _waitingDestination(),
+      ),
+      act: (bloc) async {
+        bloc.add(const SessionOnboardingStatusRetryRequested());
+        await staleStatus.started.future;
+        bloc.add(const SessionLogoutRequested());
+        await bloc.stream.firstWhere(
+          (state) => state is SessionUnauthenticated,
+        );
+        staleStatus.response.complete(
+          Result.success(_waitingDestination().status!),
+        );
+      },
+      expect: () => [
+        isA<SessionOnboardingRequired>(),
+        isA<SessionUnauthenticated>(),
+      ],
+    );
     blocTest<SessionBloc, SessionState>(
       'shows App Intro before auth restoration when hasSeenAppIntro is false',
       build: () {
@@ -379,7 +753,7 @@ void main() {
     );
 
     blocTest<SessionBloc, SessionState>(
-      'restored completed placement goes Home while other setup is incomplete',
+      'restored session follows GOAL_SURVEY even when placement is completed',
       build: () {
         final repository = FakeAuthenticationRepository(
           restoreSessionResult: const Result<AuthSession?>.success(
@@ -410,7 +784,11 @@ void main() {
       expect: () => <Matcher>[
         isA<SessionRestoring>(),
         isA<SessionOnboardingResolving>(),
-        isA<SessionAuthenticated>(),
+        isA<SessionOnboardingRequired>().having(
+          (s) => s.destination.kind,
+          'goal',
+          AccountSetupDestinationKind.goalSurvey,
+        ),
       ],
     );
 
@@ -446,7 +824,7 @@ void main() {
     late FakeAuthenticationRepository cacheFastPathAuthRepository;
     late FakeOnboardingRepository cacheFastPathOnboardingRepository;
     blocTest<SessionBloc, SessionState>(
-      'acknowledged cache still resolves backend status after auth restore',
+      'cached Home mounts before background status can reconcile its route',
       build: () {
         cacheFastPathAuthRepository = FakeAuthenticationRepository(
           restoreSessionResult: const Result<AuthSession?>.success(
@@ -479,14 +857,15 @@ void main() {
         );
       },
       act: (bloc) async {
-        final resolving = bloc.stream.firstWhere(
-          (state) => state is SessionOnboardingResolving,
+        final home = bloc.stream.firstWhere(
+          (state) => state is SessionAuthenticated,
         );
         bloc.add(const SessionRestorationRequested());
-        await resolving;
-        expect(bloc.state, isA<SessionOnboardingResolving>());
-        final authenticated = bloc.stream.firstWhere(
-          (state) => state is SessionAuthenticated,
+        await home;
+        expect(cacheFastPathOnboardingRepository.statusCallCount, 0);
+        bloc.add(const SessionDestinationMounted());
+        final resolved = bloc.stream.firstWhere(
+          (state) => state is SessionOnboardingRequired,
         );
         cacheFastPathOnboardingRepository.completeStatus(
           _status(
@@ -497,12 +876,17 @@ void main() {
             nextStep: 'GOAL_SURVEY',
           ),
         );
-        await authenticated;
+        await resolved;
       },
       expect: () => <Matcher>[
         isA<SessionRestoring>(),
         isA<SessionOnboardingResolving>(),
         isA<SessionAuthenticated>(),
+        isA<SessionOnboardingRequired>().having(
+          (s) => s.destination.kind,
+          'goal',
+          AccountSetupDestinationKind.goalSurvey,
+        ),
       ],
       verify: (_) {
         expect(cacheFastPathAuthRepository.restoreSessionCallCount, 1);
@@ -540,7 +924,7 @@ void main() {
     );
 
     blocTest<SessionBloc, SessionState>(
-      'restored session with PLACEMENT_TEST resolves to placement resume',
+      'restored PLACEMENT_TEST without active session opens intro',
       build: () {
         final repository = FakeAuthenticationRepository(
           restoreSessionResult: const Result<AuthSession?>.success(
@@ -574,7 +958,7 @@ void main() {
         isA<SessionOnboardingRequired>().having(
           (state) => state.destination.kind,
           'destination kind',
-          AccountSetupDestinationKind.placementResume,
+          AccountSetupDestinationKind.placementIntro,
         ),
       ],
     );
@@ -616,7 +1000,7 @@ void main() {
 
     late _FakeAccountSetupCache acknowledgementCache;
     blocTest<SessionBloc, SessionState>(
-      'acknowledging completion marks local acknowledgement without fabricating backend evidence',
+      'explicit completion posts then persists authoritative backend routing',
       build: () {
         final repository = FakeAuthenticationRepository(
           restoreSessionResult: const Result<AuthSession?>.success(
@@ -649,22 +1033,27 @@ void main() {
         destination: _completionPendingDestination,
       ),
       act: (bloc) => bloc.add(const SessionAccountSetupAcknowledged()),
-      expect: () => <SessionState>[
-        const SessionState.onboardingRequired(
-          user: DemoAuthenticatedUsers.learner,
-          destination: _completionPendingDestination,
-          isCompleting: true,
+      expect: () => <Matcher>[
+        isA<SessionOnboardingRequired>().having(
+          (s) => s.destination.isMutating,
+          'posting',
+          true,
         ),
-        const SessionState.authenticated(user: DemoAuthenticatedUsers.learner),
+        isA<SessionOnboardingRequired>().having(
+          (s) => s.destination.isRefreshing,
+          'checking',
+          true,
+        ),
+        isA<SessionAuthenticated>(),
       ],
       verify: (_) {
-        expect(acknowledgementCache.markCompletionAcknowledgedCount, 1);
+        expect(acknowledgementCache.markCompletionAcknowledgedCount, 0);
         final snapshot = acknowledgementCache.snapshots['id:demo-user'];
         expect(snapshot?.backendOnboardingCompleted, isTrue);
         expect(snapshot?.placementCompleted, isTrue);
         expect(snapshot?.goalCompleted, isTrue);
         expect(snapshot?.settingsCompleted, isTrue);
-        expect(snapshot?.completionAcknowledged, isTrue);
+        expect(snapshot?.nextStep, 'COMPLETE');
       },
     );
 
@@ -830,6 +1219,30 @@ void main() {
     );
   });
 }
+
+final class _StatusOnlyRepository extends Mock implements OnboardingRepository {
+  final started = Completer<void>();
+  final response = Completer<Result<OnboardingStatus>>();
+  int calls = 0;
+
+  @override
+  Future<Result<OnboardingStatus>> getStatus() {
+    calls++;
+    if (!started.isCompleted) started.complete();
+    return response.future;
+  }
+}
+
+AccountSetupDestination _waitingDestination() => AccountSetupDestination(
+  kind: AccountSetupDestinationKind.roadmapWaiting,
+  status: _status(
+    placementTestCompleted: true,
+    goalSurveyCompleted: true,
+    settingsCompleted: false,
+    onboardingCompleted: false,
+    nextStep: 'ROADMAP_GENERATING',
+  ),
+);
 
 OnboardingStatus _status({
   required bool placementTestCompleted,

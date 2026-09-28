@@ -5,6 +5,14 @@ import 'package:nexlingo/features/authentication/domain/entities/auth_session.da
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
 
 final class FakeAuthenticationRepository implements AuthenticationRepository {
+  @override
+  Future<Result<AuthSession>> exchangeOAuthCode(String code) async {
+    exchangeCallCount++;
+    return exchangeResult ?? _unexpected<AuthSession>();
+  }
+
+  Result<AuthSession>? exchangeResult;
+  int exchangeCallCount = 0;
   FakeAuthenticationRepository({
     Result<AuthSession>? loginResult,
     Result<void>? registerResult,

@@ -453,6 +453,9 @@ final class _ChangePasswordPageFixture {
 
 final class _PendingChangePasswordRepository
     implements AuthenticationRepository {
+  @override
+  Future<Result<AuthSession>> exchangeOAuthCode(String code) =>
+      throw UnimplementedError('OAuth is not configured in this fixture.');
   final Completer<Result<void>> _changePasswordCompleter =
       Completer<Result<void>>();
   int changePasswordCallCount = 0;

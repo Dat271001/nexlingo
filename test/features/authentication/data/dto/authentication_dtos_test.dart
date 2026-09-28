@@ -39,7 +39,29 @@ void main() {
       final session = response.requireData().toDomain();
 
       expect(session.user.id, '42');
+      expect(session.user.role, 'LEARNER');
+      expect(session.user.provider, 'LOCAL');
+      expect(session.tokenPair.snapshot?.nextStep, isNull);
     });
+
+    test(
+      'maps new login routing fields without discarding profile identity',
+      () {
+        final json = _authEnvelope();
+        (json['data'] as Map<String, dynamic>).addAll({
+          'onboardingCompleted': false,
+          'nextStep': 'PLACEMENT_TEST',
+          'avatarUrl': 'https://example.test/avatar.png',
+        });
+        final session = ApiResponseAuthResponseDto.fromJson(
+          json,
+        ).requireData().toDomain();
+        expect(session.tokenPair.snapshot?.onboardingCompleted, false);
+        expect(session.tokenPair.snapshot?.nextStep, 'PLACEMENT_TEST');
+        expect(session.tokenPair.snapshot?.userId, session.user.id);
+        expect(session.user.avatarUrl, 'https://example.test/avatar.png');
+      },
+    );
 
     test('rejects a failed auth envelope as contract failure input', () {
       final response = ApiResponseAuthResponseDto.fromJson(

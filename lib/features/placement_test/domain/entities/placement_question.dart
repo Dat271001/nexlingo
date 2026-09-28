@@ -94,6 +94,7 @@ final class PlacementProgress {
 
 final class PlacementAnswerSubmission {
   const PlacementAnswerSubmission({
+    required this.submissionId,
     required this.sessionId,
     required this.questionId,
     required this.answer,
@@ -102,12 +103,14 @@ final class PlacementAnswerSubmission {
 
   final int sessionId;
   final int questionId;
-  final String? answer;
+  final String submissionId;
+  final String answer;
   final int? timeSpentMs;
 }
 
 final class PlacementPronunciationSubmission {
   const PlacementPronunciationSubmission({
+    required this.submissionId,
     required this.sessionId,
     required this.questionId,
     required this.word,
@@ -120,6 +123,7 @@ final class PlacementPronunciationSubmission {
   final String word;
   final int wordIndex;
   final RecordedAudio audio;
+  final String submissionId;
 }
 
 PlacementQuestionType placementQuestionTypeFromRaw(String rawType) {

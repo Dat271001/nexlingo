@@ -22,6 +22,9 @@ final class DemoAuthenticationException implements Exception {
 // Test/development fixture only. Production bootstrap uses the backend API.
 final class DemoAuthenticationRemoteDataSource
     implements AuthenticationRemoteDataSource {
+  @override
+  Future<AuthSessionDto> exchangeOAuthCode(String code) =>
+      throw UnsupportedError('OAuth requires the production API data source.');
   DemoAuthenticationRemoteDataSource();
 
   static const String demoEmail = 'demo@nexlingo.app';

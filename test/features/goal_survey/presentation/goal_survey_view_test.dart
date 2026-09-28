@@ -11,55 +11,63 @@ import 'package:nexlingo/features/goal_survey/domain/repositories/goal_survey_re
 import 'package:nexlingo/features/goal_survey/presentation/goal_survey_view.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 
+import '../../../app/router/navigation_capture.dart';
+
 void main() {
-  testWidgets('Goal Survey renders approved EN predefined options', (
-    tester,
-  ) async {
-    await tester.pumpGoalSurvey();
-
-    for (final label in _englishOptionLabels) {
-      expect(find.text(label), findsOneWidget);
-    }
-    expect(find.byKey(const Key('goalSurveyView')), findsOneWidget);
-    expect(find.byKey(const Key('goalLearningPurposeField')), findsNothing);
-    expect(find.byKey(const Key('goalFocusSkillsField')), findsNothing);
-  });
-
-  testWidgets('Goal Survey renders approved VI predefined options', (
-    tester,
-  ) async {
-    await tester.pumpGoalSurvey(locale: const Locale('vi'));
-
-    for (final label in _vietnameseOptionLabels) {
-      expect(find.text(label), findsOneWidget);
-    }
-  });
-
-  testWidgets(
-    'Goal Survey does not expose a functional Other custom-text option without backend field',
-    (tester) async {
-      await tester.pumpGoalSurvey(locale: const Locale('vi'));
-
-      expect(find.text('Other'), findsNothing);
-      expect(find.text('Khác'), findsNothing);
-      expect(find.byKey(const Key('goalSurveyOtherTextField')), findsNothing);
-    },
-  );
-
-  testWidgets('single-select sections update selected state immediately', (
-    tester,
-  ) async {
-    await tester.pumpGoalSurvey();
-
-    await tester.tapGoalSurveyOption('learningPurpose', 'career');
-
+  setUpAll(loadNavigationCaptureFonts);
+  testWidgets('welcome starts the survey without a mutation', (tester) async {
+    final repository = _GoalSurveyRepositorySpy();
+    await tester.pumpGoalSurvey(repository: repository, start: false);
+    expect(find.byKey(const Key('onboardingGetStarted')), findsOneWidget);
+    expect(find.byKey(const Key('goalSurveySubmitButton')), findsNothing);
+    expect(repository.submitCalls, 0);
+    await tester.tap(find.byKey(const Key('onboardingGetStarted')));
+    await tester.pumpAndSettle();
     expect(
-      find.byKey(const Key('goalSurveySelected-learningPurpose-career')),
+      find.byKey(const Key('goalSurveyOption-learningPurpose-career')),
       findsOneWidget,
     );
+  });
 
+  for (final language in ['en', 'vi']) {
+    testWidgets('all approved $language options remain available by step', (
+      tester,
+    ) async {
+      await tester.pumpGoalSurvey(locale: Locale(language));
+      final labels = language == 'en'
+          ? _englishOptionLabels
+          : _vietnameseOptionLabels;
+      var offset = 0;
+      const groups = [
+        'learningPurpose',
+        'focusSkills',
+        'preferredEnvironment',
+        'previousExperience',
+        'dailyStudyMinutes',
+      ];
+      const first = ['career', 'speaking', 'guided', 'basic', '10'];
+      const lengths = [5, 7, 4, 4, 5];
+      for (var step = 0; step < groups.length; step++) {
+        for (final label in labels.skip(offset).take(lengths[step])) {
+          expect(find.text(label), findsOneWidget);
+        }
+        expect(find.byKey(const Key('goalSurveyOtherTextField')), findsNothing);
+        expect(find.byType(TextField), findsNothing);
+        offset += lengths[step];
+        if (step < 4) {
+          await tester.tapGoalSurveyOption(groups[step], first[step]);
+          await tester.tapGoalSurveySubmit();
+        }
+      }
+    });
+  }
+
+  testWidgets('single selection changes and survives Back across questions', (
+    tester,
+  ) async {
+    await tester.pumpGoalSurvey();
+    await tester.tapGoalSurveyOption('learningPurpose', 'career');
     await tester.tapGoalSurveyOption('learningPurpose', 'travel');
-
     expect(
       find.byKey(const Key('goalSurveySelected-learningPurpose-career')),
       findsNothing,
@@ -68,264 +76,211 @@ void main() {
       find.byKey(const Key('goalSurveySelected-learningPurpose-travel')),
       findsOneWidget,
     );
-
-    await tester.tapGoalSurveyOption('preferredEnvironment', 'guided');
-    await tester.tapGoalSurveyOption('preferredEnvironment', 'balanced');
-    await tester.tapGoalSurveyOption('previousExperience', 'basic');
-    await tester.tapGoalSurveyOption('previousExperience', 'intermediate');
-
+    await tester.tapGoalSurveySubmit();
+    await tester.tapGoalSurveyOption('focusSkills', 'speaking');
+    await tester.tap(find.byKey(const Key('goalSurveyPrevious')));
+    await tester.pumpAndSettle();
     expect(
-      find.byKey(const Key('goalSurveySelected-preferredEnvironment-guided')),
-      findsNothing,
-    );
-    expect(
-      find.byKey(const Key('goalSurveySelected-preferredEnvironment-balanced')),
+      find.byKey(const Key('goalSurveySelected-learningPurpose-travel')),
       findsOneWidget,
     );
+    await tester.tapGoalSurveySubmit();
     expect(
-      find.byKey(const Key('goalSurveySelected-previousExperience-basic')),
-      findsNothing,
-    );
-    expect(
-      find.byKey(
-        const Key('goalSurveySelected-previousExperience-intermediate'),
-      ),
+      find.byKey(const Key('goalSurveySelected-focusSkills-speaking')),
       findsOneWidget,
     );
   });
 
-  testWidgets(
-    'focusSkills multi-select enforces verified max of 5 from backend contract',
-    (tester) async {
-      await tester.pumpGoalSurvey();
+  testWidgets('focusSkills enforces max five and supports deselection', (
+    tester,
+  ) async {
+    await tester.pumpGoalSurvey();
+    await tester.tapGoalSurveyOption('learningPurpose', 'career');
+    await tester.tapGoalSurveySubmit();
+    for (final skill in [
+      'speaking',
+      'listening',
+      'pronunciation',
+      'vocabulary',
+      'grammar',
+    ]) {
+      await tester.tapGoalSurveyOption('focusSkills', skill);
+    }
+    await tester.tapGoalSurveyOption('focusSkills', 'reading');
+    expect(find.text('Choose up to 5 focus skills.'), findsOneWidget);
+    expect(
+      find.byKey(const Key('goalSurveySelected-focusSkills-reading')),
+      findsNothing,
+    );
+    await tester.tapGoalSurveyOption('focusSkills', 'grammar');
+    await tester.tapGoalSurveyOption('focusSkills', 'reading');
+    expect(
+      find.byKey(const Key('goalSurveySelected-focusSkills-reading')),
+      findsOneWidget,
+    );
+  });
 
-      await tester.selectRequiredGoalSurveyFields(
-        focusSkills: const <String>[
-          'speaking',
-          'listening',
-          'pronunciation',
-          'vocabulary',
-          'grammar',
-        ],
-      );
-      await tester.tapGoalSurveyOption('focusSkills', 'reading');
-
-      expect(
-        find.byKey(const Key('goalSurveySelected-focusSkills-reading')),
-        findsNothing,
-      );
-      expect(find.text('Choose up to 5 focus skills.'), findsOneWidget);
-    },
-  );
-
-  testWidgets(
-    'local validation enforces required backend-supported sections without calling repository',
-    (tester) async {
-      final repository = _GoalSurveyRepositorySpy();
-      await tester.pumpGoalSurvey(repository: repository);
-
+  testWidgets('every required group validates before advancing without POST', (
+    tester,
+  ) async {
+    final repository = _GoalSurveyRepositorySpy();
+    await tester.pumpGoalSurvey(repository: repository);
+    const choices = [
+      ('learningPurpose', 'career'),
+      ('focusSkills', 'speaking'),
+      ('preferredEnvironment', 'guided'),
+      ('previousExperience', 'basic'),
+    ];
+    for (final choice in choices) {
       await tester.tapGoalSurveySubmit();
-
-      expect(repository.submitCalls, 0);
       expect(find.text('This field is required.'), findsWidgets);
-    },
-  );
+      expect(repository.submitCalls, 0);
+      await tester.tapGoalSurveyOption(choice.$1, choice.$2);
+      await tester.tapGoalSurveySubmit();
+    }
+  });
 
-  testWidgets(
-    'optional dailyStudyMinutes may be omitted while required sections submit stable codes',
-    (tester) async {
-      var refreshCount = 0;
+  for (final minutes in <int?>[null, 30]) {
+    testWidgets('submits supported codes and optional minutes=$minutes', (
+      tester,
+    ) async {
       final repository = _GoalSurveyRepositorySpy();
+      var refreshes = 0;
       await tester.pumpGoalSurvey(
         repository: repository,
-        onSetupStatusRefreshRequested: () => refreshCount += 1,
+        onSetupStatusRefreshRequested: () => refreshes++,
       );
-
       await tester.selectRequiredGoalSurveyFields(
         learningPurpose: 'career',
-        focusSkills: const <String>['speaking', 'listening'],
+        focusSkills: ['speaking', 'listening'],
         preferredEnvironment: 'mobile',
         previousExperience: 'beginner',
       );
+      if (minutes != null) {
+        await tester.tapGoalSurveyOption('dailyStudyMinutes', '$minutes');
+      }
       await tester.tapGoalSurveySubmit();
-      await tester.pumpAndSettle();
-
       expect(repository.submitCalls, 1);
-      expect(repository.lastSubmission?.learningPurpose, 'career');
-      expect(repository.lastSubmission?.focusSkills, <String>[
-        'speaking',
-        'listening',
-      ]);
-      expect(repository.lastSubmission?.preferredEnvironment, 'mobile');
-      expect(repository.lastSubmission?.previousExperience, 'beginner');
-      expect(repository.lastSubmission?.dailyStudyMinutes, isNull);
-      expect(
-        repository.lastSubmission?.learningPurpose,
-        isNot('Work & career'),
-      );
-      expect(refreshCount, 1);
-    },
-  );
-
-  testWidgets(
-    'dailyStudyMinutes selection serializes as int with supported stable codes',
-    (tester) async {
-      final repository = _GoalSurveyRepositorySpy();
-      await tester.pumpGoalSurvey(repository: repository);
-
-      await tester.selectRequiredGoalSurveyFields();
-      await tester.tapGoalSurveyOption('dailyStudyMinutes', '30');
-      await tester.tapGoalSurveySubmit();
-      await tester.pumpAndSettle();
-
-      expect(repository.lastSubmission?.dailyStudyMinutes, 30);
-      expect(repository.lastSubmission?.learningPurpose, 'daily_communication');
-      expect(repository.lastSubmission?.focusSkills, <String>['speaking']);
-      expect(repository.lastSubmission?.preferredEnvironment, 'guided');
-      expect(repository.lastSubmission?.previousExperience, 'basic');
-    },
-  );
-
-  testWidgets(
-    'Goal Survey submission failure preserves selected supported options',
-    (tester) async {
-      final repository = _GoalSurveyRepositorySpy(
-        results: <Result<void>>[
-          const Result<void>.failure(
-            AppFailure(
-              code: AppErrorCode.server,
-              message: 'Could not save goal survey.',
-            ),
-          ),
-          const Result<void>.success(null),
-        ],
-      );
-      var refreshCount = 0;
-      await tester.pumpGoalSurvey(
-        repository: repository,
-        onSetupStatusRefreshRequested: () => refreshCount += 1,
-      );
-
-      await tester.selectRequiredGoalSurveyFields();
-      await tester.tapGoalSurveyOption('dailyStudyMinutes', '45');
-      await tester.tapGoalSurveySubmit();
-      await tester.pumpAndSettle();
-
-      expect(repository.submitCalls, 1);
-      expect(find.text('Could not save goal survey.'), findsOneWidget);
-      expect(
-        find.byKey(
-          const Key('goalSurveySelected-learningPurpose-daily_communication'),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const Key('goalSurveySelected-focusSkills-speaking')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const Key('goalSurveySelected-preferredEnvironment-guided')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const Key('goalSurveySelected-previousExperience-basic')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const Key('goalSurveySelected-dailyStudyMinutes-45')),
-        findsOneWidget,
-      );
-
-      await tester.tapGoalSurveySubmit();
-      await tester.pumpAndSettle();
-
-      expect(repository.submitCalls, 2);
-      expect(refreshCount, 1);
-    },
-  );
-
-  testWidgets(
-    'Goal Survey success requests backend status re-resolution instead of locally guessing Settings',
-    (tester) async {
-      final repository = _GoalSurveyRepositorySpy();
-      var refreshCount = 0;
-      await tester.pumpGoalSurvey(
-        repository: repository,
-        onSetupStatusRefreshRequested: () => refreshCount += 1,
-      );
-
-      await tester.selectRequiredGoalSurveyFields();
-      await tester.tapGoalSurveySubmit();
-      await tester.pumpAndSettle();
-
-      expect(repository.submitCalls, 1);
-      expect(refreshCount, 1);
+      final submission = repository.lastSubmission!;
+      expect(submission.learningPurpose, 'career');
+      expect(submission.focusSkills, ['speaking', 'listening']);
+      expect(submission.preferredEnvironment, 'mobile');
+      expect(submission.previousExperience, 'beginner');
+      expect(submission.dailyStudyMinutes, minutes);
+      expect(refreshes, 1);
+      expect(find.text('Your goals are saved'), findsOneWidget);
       expect(find.byKey(const Key('settingsSubmitButton')), findsNothing);
       expect(
         find.byKey(const Key('accountSetupCongratulations')),
         findsNothing,
       );
-    },
-  );
+      await tester.tapGoalSurveySubmit();
+      expect(repository.submitCalls, 1);
+      expect(refreshes, 2);
+    });
+  }
 
-  testWidgets('Goal Survey prevents duplicate submission while in flight', (
+  testWidgets('failed submit retains all choices and retries only on tap', (
     tester,
   ) async {
-    final completer = Completer<Result<void>>();
     final repository = _GoalSurveyRepositorySpy(
-      pendingResult: completer.future,
+      results: [
+        const Result.failure(
+          AppFailure(code: AppErrorCode.server, message: 'raw failure'),
+        ),
+        const Result.success(null),
+      ],
     );
-    var refreshCount = 0;
-    await tester.pumpGoalSurvey(
-      repository: repository,
-      onSetupStatusRefreshRequested: () => refreshCount += 1,
-    );
-
+    await tester.pumpGoalSurvey(repository: repository);
     await tester.selectRequiredGoalSurveyFields();
+    await tester.tapGoalSurveyOption('dailyStudyMinutes', '45');
     await tester.tapGoalSurveySubmit();
-    await tester.tapGoalSurveySubmit();
-
     expect(repository.submitCalls, 1);
+    expect(find.text('raw failure'), findsNothing);
     expect(
-      tester
-          .widget<FilledButton>(find.byKey(const Key('goalSurveySubmitButton')))
-          .onPressed,
-      isNull,
+      find.text('The connection is unstable. Please try again shortly.'),
+      findsOneWidget,
     );
-
-    completer.complete(const Result<void>.success(null));
-    await tester.pumpAndSettle();
-
-    expect(repository.submitCalls, 1);
-    expect(refreshCount, 1);
+    expect(
+      find.byKey(const Key('goalSurveySelected-dailyStudyMinutes-45')),
+      findsOneWidget,
+    );
+    const previous = [
+      ('previousExperience', 'basic'),
+      ('preferredEnvironment', 'guided'),
+      ('focusSkills', 'speaking'),
+      ('learningPurpose', 'daily_communication'),
+    ];
+    for (final choice in previous) {
+      await tester.tap(find.byKey(const Key('goalSurveyPrevious')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(Key('goalSurveySelected-${choice.$1}-${choice.$2}')),
+        findsOneWidget,
+      );
+    }
+    for (var i = 0; i < 4; i++) {
+      await tester.tapGoalSurveySubmit();
+    }
+    await tester.tapGoalSurveySubmit();
+    expect(repository.submitCalls, 2);
+    expect(repository.lastSubmission?.dailyStudyMinutes, 45);
   });
 
-  testWidgets(
-    'Goal Survey renders responsive states without Flutter layout errors',
-    (tester) async {
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets('submission is single flight and disables editing', (
+    tester,
+  ) async {
+    final pending = Completer<Result<void>>();
+    final repository = _GoalSurveyRepositorySpy(pendingResult: pending.future);
+    await tester.pumpGoalSurvey(repository: repository);
+    await tester.selectRequiredGoalSurveyFields();
+    final button = find.byKey(const Key('goalSurveySubmitButton'));
+    await tester.tap(button);
+    await tester.tap(button);
+    await tester.pump();
+    expect(repository.submitCalls, 1);
+    expect(tester.widget<FilledButton>(button).onPressed, isNull);
+    pending.complete(const Result.success(null));
+    await tester.pumpAndSettle();
+  });
 
-      final variants = <({Size size, TextScaler textScaler})>[
-        (size: const Size(390, 844), textScaler: TextScaler.noScaling),
-        (size: const Size(320, 568), textScaler: TextScaler.noScaling),
-        (size: const Size(390, 844), textScaler: const TextScaler.linear(1.6)),
-        (size: const Size(1024, 768), textScaler: TextScaler.noScaling),
-      ];
-
-      for (final variant in variants) {
-        tester.view.physicalSize = variant.size;
+  for (final width in [320.0, 360.0, 390.0, 430.0, 720.0]) {
+    for (final language in ['en', 'vi']) {
+      testWidgets('survey footer reachable $width $language at 1.6', (
+        tester,
+      ) async {
+        tester.view.physicalSize = Size(width, 740);
         tester.view.devicePixelRatio = 1;
-        await tester.pumpGoalSurvey(textScaler: variant.textScaler);
-        await tester.ensureVisible(
-          find.byKey(const Key('goalSurveySubmitButton')),
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final capture = GlobalKey();
+        await tester.pumpGoalSurvey(
+          locale: Locale(language),
+          textScaler: const TextScaler.linear(1.6),
+          start: false,
+          capture: capture,
         );
-
+        await tester.pumpAndSettle();
+        await captureNavigation(
+          tester,
+          capture,
+          'setup-welcome-$language-$width',
+        );
+        await tester.tap(find.byKey(const Key('onboardingGetStarted')));
+        await tester.pumpAndSettle();
+        await captureNavigation(
+          tester,
+          capture,
+          'setup-goals-$language-$width',
+        );
+        final button = find.byKey(const Key('goalSurveySubmitButton'));
+        expect(button.hitTestable(), findsOneWidget);
+        await tester.selectRequiredGoalSurveyFields();
+        expect(button.hitTestable(), findsOneWidget);
         expect(tester.takeException(), isNull);
-        expect(find.byKey(const Key('goalSurveySubmitButton')), findsOneWidget);
-      }
-    },
-  );
+      });
+    }
+  }
 }
 
 const List<String> _englishOptionLabels = <String>[
@@ -390,32 +345,39 @@ extension on WidgetTester {
     Locale? locale,
     VoidCallback? onSetupStatusRefreshRequested,
     TextScaler textScaler = TextScaler.noScaling,
-  }) {
-    return pumpWidget(
-      MediaQuery(
-        data: MediaQueryData(textScaler: textScaler),
-        child: MaterialApp(
-          locale: locale,
-          theme: AppTheme.light(),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: SafeArea(
-              child: SingleChildScrollView(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: GoalSurveyView(
-                    repository: repository ?? _GoalSurveyRepositorySpy(),
-                    onSetupStatusRefreshRequested:
-                        onSetupStatusRefreshRequested ?? () {},
-                  ),
-                ),
-              ),
+    bool start = true,
+    GlobalKey? capture,
+  }) async {
+    await pumpWidget(
+      MaterialApp(
+        locale: locale,
+        theme: navigationCaptureTheme(AppTheme.light()),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => RepaintBoundary(
+          key: capture,
+          child: MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: textScaler, disableAnimations: true),
+            child: child!,
+          ),
+        ),
+        home: Scaffold(
+          body: SafeArea(
+            child: GoalSurveyView(
+              repository: repository ?? _GoalSurveyRepositorySpy(),
+              onSetupStatusRefreshRequested:
+                  onSetupStatusRefreshRequested ?? () {},
             ),
           ),
         ),
       ),
     );
+    if (start) {
+      await tap(find.byKey(const Key('onboardingGetStarted')));
+      await pumpAndSettle();
+    }
   }
 
   Future<void> selectRequiredGoalSurveyFields({
@@ -425,25 +387,29 @@ extension on WidgetTester {
     String previousExperience = 'basic',
   }) async {
     await tapGoalSurveyOption('learningPurpose', learningPurpose);
+    await tapGoalSurveySubmit();
     for (final skill in focusSkills) {
       await tapGoalSurveyOption('focusSkills', skill);
     }
+    await tapGoalSurveySubmit();
     await tapGoalSurveyOption('preferredEnvironment', preferredEnvironment);
+    await tapGoalSurveySubmit();
     await tapGoalSurveyOption('previousExperience', previousExperience);
+    await tapGoalSurveySubmit();
   }
 
   Future<void> tapGoalSurveyOption(String group, String code) async {
     final finder = find.byKey(Key('goalSurveyOption-$group-$code'));
     await ensureVisible(finder);
     await tap(finder);
-    await pump();
+    await pumpAndSettle();
   }
 
   Future<void> tapGoalSurveySubmit() async {
     final finder = find.byKey(const Key('goalSurveySubmitButton'));
     await ensureVisible(finder);
     await tap(finder);
-    await pump();
+    await pumpAndSettle();
   }
 }
 

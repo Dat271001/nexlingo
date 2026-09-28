@@ -1,6 +1,8 @@
 import 'package:nexlingo/features/authentication/data/dto/authentication_dtos.dart';
 
 abstract interface class AuthenticationRemoteDataSource {
+  Future<AuthSessionDto> exchangeOAuthCode(String code);
+
   Future<AuthSessionDto> login(LoginRequestDto request);
 
   Future<void> register(RegisterRequestDto request);

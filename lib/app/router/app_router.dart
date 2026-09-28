@@ -3,10 +3,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/account_setup/account_setup_destination.dart';
 import 'package:nexlingo/app/account_setup/account_setup_page.dart';
+import 'package:nexlingo/app/account_setup/session_destination.dart';
 import 'package:nexlingo/app/app_dependencies.dart';
 import 'package:nexlingo/app/router/app_shell.dart';
 import 'package:nexlingo/app/router/router_refresh_notifier.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/app_onboarding/presentation/app_onboarding_page.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/change_password/change_password_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/login/login_bloc.dart';
@@ -17,6 +19,7 @@ import 'package:nexlingo/features/authentication/presentation/bloc/session/sessi
 import 'package:nexlingo/features/authentication/presentation/pages/change_password_page.dart';
 import 'package:nexlingo/features/authentication/presentation/pages/login_page.dart';
 import 'package:nexlingo/features/authentication/presentation/pages/register_page.dart';
+import 'package:nexlingo/features/authentication/presentation/show_logout_confirmation.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/practice/presentation/practice_page.dart';
@@ -148,34 +151,48 @@ GoRouter createAppRouter(AppDependencies dependencies) {
       GoRoute(
         path: AppRoutes.onboarding,
         builder: (context, state) {
-          final sessionState = dependencies.sessionBloc.state;
-          final destination = sessionState is SessionOnboardingRequired
-              ? sessionState.destination
-              : sessionState is SessionOnboardingStatusFailure
-              ? AccountSetupDestination(
-                  kind: AccountSetupDestinationKind.unsupported,
-                  status: sessionState.status ?? _unknownOnboardingStatusData(),
-                  failure: sessionState.failure,
-                )
-              : _unsupportedOnboardingDestination();
-          return AccountSetupPage(
-            destination: destination,
-            isCompleting:
-                sessionState is SessionOnboardingRequired &&
-                sessionState.isCompleting,
-            onboardingRepository: dependencies.onboardingRepository,
-            goalSurveyRepository: dependencies.goalSurveyRepository,
-            placementTestRepository: dependencies.placementTestRepository,
-            audioPlaybackRepository: dependencies.audioPlaybackRepository,
-            audioRecordingRepository: dependencies.audioRecordingRepository,
-            onRetry: () {
-              context.read<SessionBloc>().add(
-                const SessionOnboardingStatusRetryRequested(),
-              );
-            },
-            onCompleted: () {
-              context.read<SessionBloc>().add(
-                const SessionAccountSetupAcknowledged(),
+          return BlocBuilder<SessionBloc, SessionState>(
+            bloc: dependencies.sessionBloc,
+            buildWhen: (_, current) =>
+                current is SessionOnboardingRequired ||
+                current is SessionOnboardingStatusFailure,
+            builder: (context, sessionState) {
+              final destination = sessionState is SessionOnboardingRequired
+                  ? sessionState.destination
+                  : sessionState is SessionOnboardingStatusFailure
+                  ? AccountSetupDestination(
+                      kind: AccountSetupDestinationKind.unsupported,
+                      status: sessionState.status,
+                      failure: sessionState.failure,
+                    )
+                  : _unsupportedOnboardingDestination();
+              return SessionDestination(
+                session: dependencies.sessionBloc,
+                child: AccountSetupPage(
+                  destination: destination,
+                  isCompleting:
+                      sessionState is SessionOnboardingRequired &&
+                      sessionState.isCompleting,
+                  onboardingRepository: dependencies.onboardingRepository,
+                  goalSurveyRepository: dependencies.goalSurveyRepository,
+                  placementTestRepository: dependencies.placementTestRepository,
+                  audioPlaybackRepository: dependencies.audioPlaybackRepository,
+                  audioRecordingRepository:
+                      dependencies.audioRecordingRepository,
+                  onRetry: () {
+                    context.read<SessionBloc>().add(
+                      const SessionOnboardingStatusRetryRequested(),
+                    );
+                  },
+                  onCompleted: () {
+                    context.read<SessionBloc>().add(
+                      const SessionAccountSetupAcknowledged(),
+                    );
+                  },
+                  onRoadmapRetry: () => context.read<SessionBloc>().add(
+                    const SessionRoadmapRetryRequested(),
+                  ),
+                ),
               );
             },
           );
@@ -186,11 +203,7 @@ GoRouter createAppRouter(AppDependencies dependencies) {
         pageBuilder: (context, state) => _authTransitionPage(
           state: state,
           motion: _AuthPageMotion.login,
-          child: LoginPage(
-            loginBloc: LoginBloc(login: dependencies.loginUseCase),
-            onRegisterPressed: () =>
-                _switchAuthRoute(context, AppRoutes.register),
-          ),
+          child: _LoginRoute(dependencies: dependencies),
         ),
       ),
       GoRoute(
@@ -229,8 +242,11 @@ GoRouter createAppRouter(AppDependencies dependencies) {
             routes: <RouteBase>[
               GoRoute(
                 path: AppRoutes.home,
-                builder: (context, state) => VocabularyEntry(
-                  builder: (repo) => HomePage(repository: repo),
+                builder: (context, state) => SessionDestination(
+                  session: dependencies.sessionBloc,
+                  child: VocabularyEntry(
+                    builder: (repo) => HomePage(repository: repo),
+                  ),
                 ),
               ),
             ],
@@ -429,7 +445,9 @@ String? _redirect(SessionState sessionState, String location) {
   return switch (sessionState) {
     SessionInitial() ||
     SessionRestoring() ||
-    SessionOnboardingResolving() => isSplash ? null : AppRoutes.splash,
+    SessionRestorationFailure() => isSplash ? null : AppRoutes.splash,
+    SessionOnboardingResolving() =>
+      isAuthRoute || isSplash ? null : AppRoutes.splash,
     SessionAppIntroRequired() => isIntro ? null : AppRoutes.appIntro,
     SessionOnboardingRequired() || SessionOnboardingStatusFailure() =>
       isOnboarding ? null : AppRoutes.onboarding,
@@ -472,7 +490,34 @@ final class SplashPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return StatusBarRegion(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      child: const Scaffold(body: Center(child: CircularProgressIndicator())),
+      child: Scaffold(
+        body: Center(
+          child: BlocBuilder<SessionBloc, SessionState>(
+            builder: (context, state) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('NexLingo', style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: AppSpacing.space4),
+                if (state is SessionRestorationFailure) ...[
+                  TextButton.icon(
+                    onPressed: () => context.read<SessionBloc>().add(
+                      const SessionRestorationRequested(),
+                    ),
+                    icon: const Icon(Icons.refresh),
+                    label: Text(context.l10n.onboardingRetry),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => showLogoutConfirmation(context),
+                    icon: const Icon(Icons.logout),
+                    label: Text(context.l10n.logoutButton),
+                  ),
+                ] else
+                  const CircularProgressIndicator(),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -589,6 +634,31 @@ final class _UnsupportedPronunciationRoutePage extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+final class _LoginRoute extends StatefulWidget {
+  const _LoginRoute({required this.dependencies});
+  final AppDependencies dependencies;
+  @override
+  State<_LoginRoute> createState() => _LoginRouteState();
+}
+
+final class _LoginRouteState extends State<_LoginRoute> {
+  late final LoginBloc _bloc = LoginBloc(
+    login: widget.dependencies.loginUseCase,
+    exchangeOAuthCode: widget.dependencies.exchangeOAuthCode,
+    oauthBrowser: widget.dependencies.oauthBrowser,
+  );
+  @override
+  Widget build(BuildContext context) => LoginPage(
+    loginBloc: _bloc,
+    onRegisterPressed: () => _switchAuthRoute(context, AppRoutes.register),
+  );
+  @override
+  void dispose() {
+    _bloc.close();
+    super.dispose();
   }
 }
 

@@ -55,12 +55,13 @@ extension SessionStatePatterns on SessionState {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( SessionInitial value)?  initial,TResult Function( SessionRestoring value)?  restoring,TResult Function( SessionAppIntroRequired value)?  appIntroRequired,TResult Function( SessionOnboardingResolving value)?  onboardingResolving,TResult Function( SessionOnboardingRequired value)?  onboardingRequired,TResult Function( SessionOnboardingStatusFailure value)?  onboardingStatusFailure,TResult Function( SessionUnauthenticated value)?  unauthenticated,TResult Function( SessionAuthenticated value)?  authenticated,TResult Function( SessionExpired value)?  expired,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( SessionInitial value)?  initial,TResult Function( SessionRestoring value)?  restoring,TResult Function( SessionRestorationFailure value)?  restorationFailure,TResult Function( SessionAppIntroRequired value)?  appIntroRequired,TResult Function( SessionOnboardingResolving value)?  onboardingResolving,TResult Function( SessionOnboardingRequired value)?  onboardingRequired,TResult Function( SessionOnboardingStatusFailure value)?  onboardingStatusFailure,TResult Function( SessionUnauthenticated value)?  unauthenticated,TResult Function( SessionAuthenticated value)?  authenticated,TResult Function( SessionExpired value)?  expired,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case SessionInitial() when initial != null:
 return initial(_that);case SessionRestoring() when restoring != null:
-return restoring(_that);case SessionAppIntroRequired() when appIntroRequired != null:
+return restoring(_that);case SessionRestorationFailure() when restorationFailure != null:
+return restorationFailure(_that);case SessionAppIntroRequired() when appIntroRequired != null:
 return appIntroRequired(_that);case SessionOnboardingResolving() when onboardingResolving != null:
 return onboardingResolving(_that);case SessionOnboardingRequired() when onboardingRequired != null:
 return onboardingRequired(_that);case SessionOnboardingStatusFailure() when onboardingStatusFailure != null:
@@ -85,12 +86,13 @@ return expired(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( SessionInitial value)  initial,required TResult Function( SessionRestoring value)  restoring,required TResult Function( SessionAppIntroRequired value)  appIntroRequired,required TResult Function( SessionOnboardingResolving value)  onboardingResolving,required TResult Function( SessionOnboardingRequired value)  onboardingRequired,required TResult Function( SessionOnboardingStatusFailure value)  onboardingStatusFailure,required TResult Function( SessionUnauthenticated value)  unauthenticated,required TResult Function( SessionAuthenticated value)  authenticated,required TResult Function( SessionExpired value)  expired,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( SessionInitial value)  initial,required TResult Function( SessionRestoring value)  restoring,required TResult Function( SessionRestorationFailure value)  restorationFailure,required TResult Function( SessionAppIntroRequired value)  appIntroRequired,required TResult Function( SessionOnboardingResolving value)  onboardingResolving,required TResult Function( SessionOnboardingRequired value)  onboardingRequired,required TResult Function( SessionOnboardingStatusFailure value)  onboardingStatusFailure,required TResult Function( SessionUnauthenticated value)  unauthenticated,required TResult Function( SessionAuthenticated value)  authenticated,required TResult Function( SessionExpired value)  expired,}){
 final _that = this;
 switch (_that) {
 case SessionInitial():
 return initial(_that);case SessionRestoring():
-return restoring(_that);case SessionAppIntroRequired():
+return restoring(_that);case SessionRestorationFailure():
+return restorationFailure(_that);case SessionAppIntroRequired():
 return appIntroRequired(_that);case SessionOnboardingResolving():
 return onboardingResolving(_that);case SessionOnboardingRequired():
 return onboardingRequired(_that);case SessionOnboardingStatusFailure():
@@ -111,12 +113,13 @@ return expired(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( SessionInitial value)?  initial,TResult? Function( SessionRestoring value)?  restoring,TResult? Function( SessionAppIntroRequired value)?  appIntroRequired,TResult? Function( SessionOnboardingResolving value)?  onboardingResolving,TResult? Function( SessionOnboardingRequired value)?  onboardingRequired,TResult? Function( SessionOnboardingStatusFailure value)?  onboardingStatusFailure,TResult? Function( SessionUnauthenticated value)?  unauthenticated,TResult? Function( SessionAuthenticated value)?  authenticated,TResult? Function( SessionExpired value)?  expired,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( SessionInitial value)?  initial,TResult? Function( SessionRestoring value)?  restoring,TResult? Function( SessionRestorationFailure value)?  restorationFailure,TResult? Function( SessionAppIntroRequired value)?  appIntroRequired,TResult? Function( SessionOnboardingResolving value)?  onboardingResolving,TResult? Function( SessionOnboardingRequired value)?  onboardingRequired,TResult? Function( SessionOnboardingStatusFailure value)?  onboardingStatusFailure,TResult? Function( SessionUnauthenticated value)?  unauthenticated,TResult? Function( SessionAuthenticated value)?  authenticated,TResult? Function( SessionExpired value)?  expired,}){
 final _that = this;
 switch (_that) {
 case SessionInitial() when initial != null:
 return initial(_that);case SessionRestoring() when restoring != null:
-return restoring(_that);case SessionAppIntroRequired() when appIntroRequired != null:
+return restoring(_that);case SessionRestorationFailure() when restorationFailure != null:
+return restorationFailure(_that);case SessionAppIntroRequired() when appIntroRequired != null:
 return appIntroRequired(_that);case SessionOnboardingResolving() when onboardingResolving != null:
 return onboardingResolving(_that);case SessionOnboardingRequired() when onboardingRequired != null:
 return onboardingRequired(_that);case SessionOnboardingStatusFailure() when onboardingStatusFailure != null:
@@ -140,11 +143,12 @@ return expired(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  restoring,TResult Function( bool hasStarted,  bool isStarting,  bool isCompleting)?  appIntroRequired,TResult Function( AuthenticatedUser user)?  onboardingResolving,TResult Function( AuthenticatedUser user,  AccountSetupDestination destination,  bool isCompleting)?  onboardingRequired,TResult Function( AuthenticatedUser user,  AppFailure failure,  OnboardingStatus? status)?  onboardingStatusFailure,TResult Function()?  unauthenticated,TResult Function( AuthenticatedUser user)?  authenticated,TResult Function()?  expired,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  restoring,TResult Function( AppFailure failure)?  restorationFailure,TResult Function( bool hasStarted,  bool isStarting,  bool isCompleting)?  appIntroRequired,TResult Function( AuthenticatedUser user)?  onboardingResolving,TResult Function( AuthenticatedUser user,  AccountSetupDestination destination,  bool isCompleting)?  onboardingRequired,TResult Function( AuthenticatedUser user,  AppFailure failure,  OnboardingStatus? status)?  onboardingStatusFailure,TResult Function()?  unauthenticated,TResult Function( AuthenticatedUser user)?  authenticated,TResult Function()?  expired,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case SessionInitial() when initial != null:
 return initial();case SessionRestoring() when restoring != null:
-return restoring();case SessionAppIntroRequired() when appIntroRequired != null:
+return restoring();case SessionRestorationFailure() when restorationFailure != null:
+return restorationFailure(_that.failure);case SessionAppIntroRequired() when appIntroRequired != null:
 return appIntroRequired(_that.hasStarted,_that.isStarting,_that.isCompleting);case SessionOnboardingResolving() when onboardingResolving != null:
 return onboardingResolving(_that.user);case SessionOnboardingRequired() when onboardingRequired != null:
 return onboardingRequired(_that.user,_that.destination,_that.isCompleting);case SessionOnboardingStatusFailure() when onboardingStatusFailure != null:
@@ -169,11 +173,12 @@ return expired();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  restoring,required TResult Function( bool hasStarted,  bool isStarting,  bool isCompleting)  appIntroRequired,required TResult Function( AuthenticatedUser user)  onboardingResolving,required TResult Function( AuthenticatedUser user,  AccountSetupDestination destination,  bool isCompleting)  onboardingRequired,required TResult Function( AuthenticatedUser user,  AppFailure failure,  OnboardingStatus? status)  onboardingStatusFailure,required TResult Function()  unauthenticated,required TResult Function( AuthenticatedUser user)  authenticated,required TResult Function()  expired,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  restoring,required TResult Function( AppFailure failure)  restorationFailure,required TResult Function( bool hasStarted,  bool isStarting,  bool isCompleting)  appIntroRequired,required TResult Function( AuthenticatedUser user)  onboardingResolving,required TResult Function( AuthenticatedUser user,  AccountSetupDestination destination,  bool isCompleting)  onboardingRequired,required TResult Function( AuthenticatedUser user,  AppFailure failure,  OnboardingStatus? status)  onboardingStatusFailure,required TResult Function()  unauthenticated,required TResult Function( AuthenticatedUser user)  authenticated,required TResult Function()  expired,}) {final _that = this;
 switch (_that) {
 case SessionInitial():
 return initial();case SessionRestoring():
-return restoring();case SessionAppIntroRequired():
+return restoring();case SessionRestorationFailure():
+return restorationFailure(_that.failure);case SessionAppIntroRequired():
 return appIntroRequired(_that.hasStarted,_that.isStarting,_that.isCompleting);case SessionOnboardingResolving():
 return onboardingResolving(_that.user);case SessionOnboardingRequired():
 return onboardingRequired(_that.user,_that.destination,_that.isCompleting);case SessionOnboardingStatusFailure():
@@ -194,11 +199,12 @@ return expired();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  restoring,TResult? Function( bool hasStarted,  bool isStarting,  bool isCompleting)?  appIntroRequired,TResult? Function( AuthenticatedUser user)?  onboardingResolving,TResult? Function( AuthenticatedUser user,  AccountSetupDestination destination,  bool isCompleting)?  onboardingRequired,TResult? Function( AuthenticatedUser user,  AppFailure failure,  OnboardingStatus? status)?  onboardingStatusFailure,TResult? Function()?  unauthenticated,TResult? Function( AuthenticatedUser user)?  authenticated,TResult? Function()?  expired,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  restoring,TResult? Function( AppFailure failure)?  restorationFailure,TResult? Function( bool hasStarted,  bool isStarting,  bool isCompleting)?  appIntroRequired,TResult? Function( AuthenticatedUser user)?  onboardingResolving,TResult? Function( AuthenticatedUser user,  AccountSetupDestination destination,  bool isCompleting)?  onboardingRequired,TResult? Function( AuthenticatedUser user,  AppFailure failure,  OnboardingStatus? status)?  onboardingStatusFailure,TResult? Function()?  unauthenticated,TResult? Function( AuthenticatedUser user)?  authenticated,TResult? Function()?  expired,}) {final _that = this;
 switch (_that) {
 case SessionInitial() when initial != null:
 return initial();case SessionRestoring() when restoring != null:
-return restoring();case SessionAppIntroRequired() when appIntroRequired != null:
+return restoring();case SessionRestorationFailure() when restorationFailure != null:
+return restorationFailure(_that.failure);case SessionAppIntroRequired() when appIntroRequired != null:
 return appIntroRequired(_that.hasStarted,_that.isStarting,_that.isCompleting);case SessionOnboardingResolving() when onboardingResolving != null:
 return onboardingResolving(_that.user);case SessionOnboardingRequired() when onboardingRequired != null:
 return onboardingRequired(_that.user,_that.destination,_that.isCompleting);case SessionOnboardingStatusFailure() when onboardingStatusFailure != null:
@@ -276,6 +282,72 @@ String toString() {
 
 
 
+
+/// @nodoc
+
+
+class SessionRestorationFailure implements SessionState {
+  const SessionRestorationFailure({required this.failure});
+  
+
+ final  AppFailure failure;
+
+/// Create a copy of SessionState
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$SessionRestorationFailureCopyWith<SessionRestorationFailure> get copyWith => _$SessionRestorationFailureCopyWithImpl<SessionRestorationFailure>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SessionRestorationFailure&&(identical(other.failure, failure) || other.failure == failure));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,failure);
+
+@override
+String toString() {
+  return 'SessionState.restorationFailure(failure: $failure)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $SessionRestorationFailureCopyWith<$Res> implements $SessionStateCopyWith<$Res> {
+  factory $SessionRestorationFailureCopyWith(SessionRestorationFailure value, $Res Function(SessionRestorationFailure) _then) = _$SessionRestorationFailureCopyWithImpl;
+@useResult
+$Res call({
+ AppFailure failure
+});
+
+
+
+
+}
+/// @nodoc
+class _$SessionRestorationFailureCopyWithImpl<$Res>
+    implements $SessionRestorationFailureCopyWith<$Res> {
+  _$SessionRestorationFailureCopyWithImpl(this._self, this._then);
+
+  final SessionRestorationFailure _self;
+  final $Res Function(SessionRestorationFailure) _then;
+
+/// Create a copy of SessionState
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? failure = null,}) {
+  return _then(SessionRestorationFailure(
+failure: null == failure ? _self.failure : failure // ignore: cast_nullable_to_non_nullable
+as AppFailure,
+  ));
+}
+
+
+}
 
 /// @nodoc
 

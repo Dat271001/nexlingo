@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 
@@ -74,17 +73,10 @@ final class _AuthCardContent extends StatelessWidget {
        * Nó không bị keyboardInset làm ngắn đi.
        */
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: const BorderRadius.vertical(
           top: Radius.circular(AppRadius.x2Large),
         ),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: AppColors.neutral900.withValues(alpha: 0.08),
-            blurRadius: 16,
-            offset: const Offset(0, -4),
-          ),
-        ],
       ),
       child: ClipRRect(
         borderRadius: const BorderRadius.vertical(

@@ -1,4 +1,5 @@
 import 'package:json_annotation/json_annotation.dart';
+import 'package:nexlingo/core/auth/session_snapshot.dart';
 import 'package:nexlingo/core/auth/token_pair.dart';
 import 'package:nexlingo/features/authentication/domain/entities/auth_session.dart';
 import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
@@ -88,26 +89,47 @@ final class UserDto {
     required this.id,
     required this.fullName,
     required this.email,
+    this.role,
+    this.provider,
+    this.avatarUrl,
   });
 
   final String id;
   final String fullName;
   final String email;
+  final String? role, provider, avatarUrl;
 
   factory UserDto.fromJson(Map<String, Object?> json) {
     return UserDto(
       id: json['id']! as String,
       fullName: json['fullName']! as String,
       email: json['email']! as String,
+      role: json['role'] as String?,
+      provider: json['provider'] as String?,
+      avatarUrl: json['avatarUrl'] as String?,
     );
   }
 
   Map<String, Object?> toJson() {
-    return <String, Object?>{'id': id, 'fullName': fullName, 'email': email};
+    return <String, Object?>{
+      'id': id,
+      'fullName': fullName,
+      'email': email,
+      if (role != null) 'role': role,
+      if (provider != null) 'provider': provider,
+      if (avatarUrl != null) 'avatarUrl': avatarUrl,
+    };
   }
 
   AuthenticatedUser toDomain() {
-    return AuthenticatedUser(id: id, fullName: fullName, email: email);
+    return AuthenticatedUser(
+      id: id,
+      fullName: fullName,
+      email: email,
+      role: role,
+      provider: provider,
+      avatarUrl: avatarUrl,
+    );
   }
 }
 
@@ -141,6 +163,8 @@ final class AuthResponseDto {
     required this.role,
     required this.provider,
     this.avatarUrl,
+    this.onboardingCompleted,
+    this.nextStep,
   });
 
   final String accessToken;
@@ -153,6 +177,20 @@ final class AuthResponseDto {
   final String role;
   final String provider;
   final String? avatarUrl;
+  final bool? onboardingCompleted;
+  final String? nextStep;
+
+  SessionSnapshot snapshot() => SessionSnapshot(
+    userId: userId.toString(),
+    fullName: fullName,
+    email: email,
+    role: role,
+    provider: provider,
+    avatarUrl: avatarUrl,
+    onboardingCompleted: onboardingCompleted,
+    nextStep: nextStep,
+    updatedAt: DateTime.now().toUtc(),
+  );
 
   factory AuthResponseDto.fromJson(Map<String, dynamic> json) =>
       _$AuthResponseDtoFromJson(json);
@@ -165,10 +203,14 @@ final class AuthResponseDto {
         id: userId.toString(),
         fullName: fullName,
         email: email,
+        role: role,
+        provider: provider,
+        avatarUrl: avatarUrl,
       ),
       tokenPair: TokenPair(
         accessToken: accessToken,
         refreshToken: refreshToken,
+        snapshot: snapshot(),
       ),
     );
   }
@@ -212,6 +254,9 @@ final class UserResponseDto {
       id: id.toString(),
       fullName: fullName,
       email: email,
+      role: role,
+      provider: provider,
+      avatarUrl: avatarUrl,
     );
   }
 }
@@ -235,10 +280,15 @@ final class ChangePasswordRequestDto {
 }
 
 final class AuthSessionDto {
-  const AuthSessionDto({required this.user, required this.tokenPair});
+  const AuthSessionDto({
+    required this.user,
+    required this.tokenPair,
+    this.snapshot,
+  });
 
   final UserDto user;
   final TokenPairDto tokenPair;
+  final SessionSnapshot? snapshot;
 
   factory AuthSessionDto.fromJson(Map<String, Object?> json) {
     return AuthSessionDto(
@@ -246,6 +296,7 @@ final class AuthSessionDto {
       tokenPair: TokenPairDto.fromJson(
         json['tokenPair']! as Map<String, dynamic>,
       ),
+      snapshot: SessionSnapshot.fromJson(json['snapshot']),
     );
   }
 
@@ -253,11 +304,29 @@ final class AuthSessionDto {
     return <String, Object?>{
       'user': user.toJson(),
       'tokenPair': tokenPair.toJson(),
+      if (snapshot != null) 'snapshot': snapshot!.toJson(),
     };
   }
 
   AuthSession toDomain() {
-    return AuthSession(user: user.toDomain(), tokenPair: tokenPair.toDomain());
+    return AuthSession(
+      user: user.toDomain(),
+      tokenPair: TokenPair(
+        accessToken: tokenPair.accessToken,
+        refreshToken: tokenPair.refreshToken,
+        snapshot:
+            snapshot ??
+            SessionSnapshot(
+              userId: user.id,
+              fullName: user.fullName,
+              email: user.email,
+              role: user.role,
+              provider: user.provider,
+              avatarUrl: user.avatarUrl,
+              updatedAt: DateTime.now().toUtc(),
+            ),
+      ),
+    );
   }
 }
 

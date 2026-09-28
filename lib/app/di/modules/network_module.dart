@@ -194,11 +194,13 @@ abstract class NetworkModule {
     AuthenticationRemoteDataSource remoteDataSource,
     TokenManager tokenManager,
     SwrCache cache,
+    TokenRefreshCoordinator refreshCoordinator,
   ) {
     return AuthenticationRepositoryImpl(
       remoteDataSource: remoteDataSource,
       tokenManager: tokenManager,
       cache: cache,
+      refreshCoordinator: refreshCoordinator,
     );
   }
 

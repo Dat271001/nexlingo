@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 
@@ -71,28 +70,36 @@ final class _RegularHeader extends StatelessWidget {
       children: <Widget>[
         DecoratedBox(
           decoration: BoxDecoration(
-            color: AppColors.onPrimary.withValues(alpha: 0.16),
+            color: Theme.of(
+              context,
+            ).colorScheme.onPrimaryContainer.withValues(alpha: 0.16),
             borderRadius: BorderRadius.circular(AppRadius.large),
           ),
           child: SizedBox.square(
             dimension: 56,
-            child: Icon(icon, color: AppColors.onPrimary, size: 32),
+            child: Icon(
+              icon,
+              color: Theme.of(context).colorScheme.onPrimaryContainer,
+              size: 32,
+            ),
           ),
         ),
         const SizedBox(height: AppSpacing.space4),
         Text(
           title,
           style: textTheme.displaySmall?.copyWith(
-            color: AppColors.onPrimary,
+            color: Theme.of(context).colorScheme.onPrimaryContainer,
             fontWeight: FontWeight.w700,
-            letterSpacing: -0.4,
+            letterSpacing: 0,
           ),
         ),
         const SizedBox(height: AppSpacing.space2),
         Text(
           subtitle,
           style: textTheme.bodyLarge?.copyWith(
-            color: AppColors.onPrimary.withValues(alpha: 0.82),
+            color: Theme.of(
+              context,
+            ).colorScheme.onPrimaryContainer.withValues(alpha: 0.82),
           ),
         ),
       ],
@@ -121,12 +128,18 @@ final class _CompactHeader extends StatelessWidget {
       children: <Widget>[
         DecoratedBox(
           decoration: BoxDecoration(
-            color: AppColors.onPrimary.withValues(alpha: 0.16),
+            color: Theme.of(
+              context,
+            ).colorScheme.onPrimaryContainer.withValues(alpha: 0.16),
             borderRadius: BorderRadius.circular(AppRadius.large),
           ),
           child: SizedBox.square(
             dimension: 48,
-            child: Icon(icon, color: AppColors.onPrimary, size: 28),
+            child: Icon(
+              icon,
+              color: Theme.of(context).colorScheme.onPrimaryContainer,
+              size: 28,
+            ),
           ),
         ),
         const SizedBox(width: AppSpacing.space4),
@@ -140,7 +153,7 @@ final class _CompactHeader extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: textTheme.titleLarge?.copyWith(
-                  color: AppColors.onPrimary,
+                  color: Theme.of(context).colorScheme.onPrimaryContainer,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -150,7 +163,9 @@ final class _CompactHeader extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: textTheme.bodyMedium?.copyWith(
-                  color: AppColors.onPrimary.withValues(alpha: 0.84),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onPrimaryContainer.withValues(alpha: 0.84),
                   height: 1.25,
                 ),
               ),
