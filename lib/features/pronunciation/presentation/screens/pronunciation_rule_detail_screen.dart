@@ -204,7 +204,7 @@ final class _PronunciationRuleDetailHeader extends StatelessWidget {
               title,
               style: theme.textTheme.headlineSmall?.copyWith(
                 color: colors.title,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
             if (summary != null) ...<Widget>[
@@ -292,7 +292,7 @@ final class _PronunciationRuleExampleTile extends StatelessWidget {
             word,
             style: theme.textTheme.titleMedium?.copyWith(
               color: colors.title,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
         if (ipa != null) ...<Widget>[

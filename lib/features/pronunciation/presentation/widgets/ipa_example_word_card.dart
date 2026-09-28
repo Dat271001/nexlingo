@@ -47,7 +47,7 @@ final class IpaExampleWordCard extends StatelessWidget {
               title,
               style: theme.textTheme.titleMedium?.copyWith(
                 color: colors.title,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
             if (ipa != null && ipa.isNotEmpty) ...<Widget>[

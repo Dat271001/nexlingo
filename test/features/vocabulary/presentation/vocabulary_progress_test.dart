@@ -13,6 +13,7 @@ import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.d
 import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_progress_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_widgets.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
 import '../../../app/router/navigation_capture.dart';
 import '../helpers/vocabulary_fakes.dart';
@@ -71,7 +72,11 @@ void main() {
         final rect = tester.getRect(find.byWidget(element.widget));
         expect(rect.center.dy, first.center.dy);
         expect(rect.height, greaterThanOrEqualTo(48));
-        expect((element.widget as ChoiceChip).elevation, 0);
+        expect(
+          (element.widget as ChoiceChip).elevation ??
+              ChipTheme.of(element).elevation,
+          0,
+        );
       }
       final filterScroll = tester.state<ScrollableState>(
         find.descendant(of: _filter, matching: find.byType(Scrollable)),
@@ -121,7 +126,7 @@ void main() {
       final repo = _Repository()..pending = Completer();
       await _pump(tester, repo, settle: false);
       await tester.pump();
-      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(find.byType(NexLingoSkeleton), findsOneWidget);
       repo.pending!.complete(const Result.failure(_failure));
       await tester.pumpAndSettle();
       expect(find.text('Try again'), findsOneWidget);

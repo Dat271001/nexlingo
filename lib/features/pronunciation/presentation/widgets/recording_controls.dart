@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
-import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 
 final class RecordingControls extends StatelessWidget {
@@ -48,17 +47,6 @@ final class RecordingControls extends StatelessWidget {
                     ? theme.colorScheme.errorContainer
                     : theme.colorScheme.primaryContainer,
                 shape: BoxShape.circle,
-                boxShadow: <BoxShadow>[
-                  BoxShadow(
-                    color:
-                        (isRecording
-                                ? theme.colorScheme.error
-                                : theme.colorScheme.primary)
-                            .withValues(alpha: 0.18),
-                    blurRadius: 24,
-                    offset: const Offset(0, 12),
-                  ),
-                ],
               ),
               child: Icon(
                 isRecording ? Icons.graphic_eq_rounded : Icons.mic_rounded,
@@ -75,8 +63,8 @@ final class RecordingControls extends StatelessWidget {
               Text(
                 _formatDuration(recordingDuration ?? Duration.zero),
                 style: theme.textTheme.headlineMedium?.copyWith(
-                  color: AppColors.ink900,
-                  fontWeight: FontWeight.w800,
+                  color: theme.colorScheme.onSurface,
+                  fontWeight: FontWeight.w700,
                   fontFeatures: const <FontFeature>[
                     FontFeature.tabularFigures(),
                   ],

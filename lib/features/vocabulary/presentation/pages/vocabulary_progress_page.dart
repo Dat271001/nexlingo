@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -107,26 +108,6 @@ final class _StatusFilter extends StatelessWidget {
                     ? colors.primary
                     : colors.onSurfaceVariant,
               ),
-              backgroundColor: colors.surface,
-              selectedColor: Color.alphaBlend(
-                colors.primary.withValues(alpha: .08),
-                colors.surface,
-              ),
-              side: BorderSide(
-                color: selected == status
-                    ? Colors.transparent
-                    : colors.outlineVariant.withValues(alpha: .5),
-                width: .5,
-              ),
-              shape: const StadiumBorder(),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-              labelPadding: const EdgeInsets.symmetric(horizontal: 4),
-              materialTapTargetSize: MaterialTapTargetSize.padded,
-              visualDensity: VisualDensity.standard,
-              elevation: 0,
-              pressElevation: 0,
-              shadowColor: Colors.transparent,
-              selectedShadowColor: Colors.transparent,
             ),
         ],
       ),

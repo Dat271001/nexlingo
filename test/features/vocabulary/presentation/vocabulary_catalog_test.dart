@@ -13,6 +13,7 @@ import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.d
 import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_list_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_widgets.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
 import '../../../app/router/navigation_capture.dart';
 import '../helpers/vocabulary_fakes.dart';
@@ -67,7 +68,10 @@ void main() {
       final bounds = tester.getRect(find.byWidget(chip.widget));
       expect(bounds.center.dy, first.center.dy);
       expect(bounds.height, greaterThanOrEqualTo(48));
-      expect((chip.widget as ChoiceChip).elevation, 0);
+      expect(
+        (chip.widget as ChoiceChip).elevation ?? ChipTheme.of(chip).elevation,
+        0,
+      );
     }
     await tester.enterText(find.byKey(const Key('vocabSearch')), 'Routine');
     await tester.pump(const Duration(milliseconds: 350));
@@ -202,7 +206,7 @@ void main() {
     final repo = _Repository()..pending = Completer();
     await _pump(tester, repo, settle: false);
     await tester.pump();
-    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(find.byType(NexLingoSkeleton), findsOneWidget);
     expect(find.byKey(const Key('vocabLevelFilter')), findsOneWidget);
     repo.pending!.complete(
       const Result.failure(

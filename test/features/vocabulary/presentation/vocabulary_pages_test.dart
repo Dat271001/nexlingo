@@ -191,7 +191,7 @@ void main() {
     await tester.pumpAndSettle();
   });
   testWidgets(
-    'mini-game taps submit only once while pending and permit explicit next',
+    'mini-game taps submit once and advance without waiting for persistence',
     (tester) async {
       final repo = VocabularyFakeRepository()..gamePending = Completer();
       final audio = VocabularyFakeAudio();
@@ -203,6 +203,7 @@ void main() {
             playbackRepository: audio,
             gameType: MiniGameType.listenChoose,
           ),
+          reducedMotion: true,
         ),
       );
       await tester.pumpAndSettle();
@@ -211,15 +212,16 @@ void main() {
       expect(audio.played, hasLength(1));
       await tester.ensureVisible(find.byKey(const Key('vocabOption-1')));
       await tester.tap(find.byKey(const Key('vocabOption-1')));
-      await tester.pump();
       await tester.tap(find.byKey(const Key('vocabOption-1')));
       await tester.pump();
       expect(repo.games, hasLength(1));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const Key('vocabNext')), findsNothing);
       repo.gamePending!.complete(
         const Result.success(MiniGameReceipt(xpEarned: 3)),
       );
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('vocabNext')), findsOneWidget);
+      expect(find.byKey(const Key('vocabNext')), findsNothing);
       await tester.pumpWidget(const SizedBox());
       await tester.pumpAndSettle();
     },
@@ -741,7 +743,9 @@ void main() {
               RepaintBoundary(key: boundary, child: entry.value),
               scale: viewport.$3,
               locale: const Locale('vi'),
-              reducedMotion: entry.value is VocabularyHomePage,
+              reducedMotion:
+                  entry.value is VocabularyHomePage ||
+                  entry.value is MiniGamePage,
             ),
           );
           await tester.pumpAndSettle();

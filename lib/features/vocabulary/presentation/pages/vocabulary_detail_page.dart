@@ -1,11 +1,11 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
-import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
@@ -104,9 +104,7 @@ final class _VocabularyDetailPageState extends State<VocabularyDetailPage> {
 }
 
 Color _contextSurface(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-    ? AppColors.ink800
-    : AppColors.ink50;
+    Theme.of(context).colorScheme.surfaceContainerLow;
 
 final class _DetailSummary extends StatelessWidget {
   const _DetailSummary({required this.word, required this.audio});
@@ -123,9 +121,7 @@ final class _DetailSummary extends StatelessWidget {
           child: VocabularyImage(
             url: word.imageUrl,
             radius: AppRadius.xLarge,
-            placeholderColor: theme.brightness == Brightness.dark
-                ? AppColors.neutral800
-                : AppColors.neutral100,
+            placeholderColor: theme.colorScheme.surfaceContainer,
           ),
         ),
         const SizedBox(height: AppSpacing.space4),

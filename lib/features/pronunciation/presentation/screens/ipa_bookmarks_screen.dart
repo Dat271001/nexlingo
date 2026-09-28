@@ -19,7 +19,7 @@ import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_phoneme
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/widgets/app_empty_state.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
-import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
 final class IpaBookmarksScreen extends StatelessWidget {
   const IpaBookmarksScreen({this.repository, super.key});
@@ -62,9 +62,14 @@ final class _IpaBookmarksView extends StatelessWidget {
             builder: (context, state) {
               return switch (state.status) {
                 IpaBookmarksStatus.initial ||
-                IpaBookmarksStatus.loading => AppLoadingIndicator(
+                IpaBookmarksStatus.loading => SingleChildScrollView(
                   key: const Key('ipaBookmarksLoading'),
-                  label: context.l10n.ipaBookmarksTitle,
+                  padding: ContentConstraints.pagePadding(
+                    MediaQuery.sizeOf(context).width,
+                  ),
+                  child: NexLingoSkeleton(
+                    label: context.l10n.ipaBookmarksTitle,
+                  ),
                 ),
                 IpaBookmarksStatus.failure => KeyedSubtree(
                   key: const Key('ipaBookmarksFailure'),

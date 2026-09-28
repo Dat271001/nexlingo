@@ -64,7 +64,7 @@ final class IpaPracticeResultPanel extends StatelessWidget {
               l10n.ipaPracticeResultTitle,
               style: theme.textTheme.titleLarge?.copyWith(
                 color: colors.title,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
             if (scoreRows.isNotEmpty) ...<Widget>[
@@ -77,7 +77,7 @@ final class IpaPracticeResultPanel extends StatelessWidget {
                 l10n.ipaPracticePhonemeScores,
                 style: theme.textTheme.titleMedium?.copyWith(
                   color: colors.title,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: AppSpacing.space2),
@@ -135,7 +135,7 @@ final class _ScoreRow extends StatelessWidget {
               value!,
               style: theme.textTheme.titleMedium?.copyWith(
                 color: colors.title,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
         ],
@@ -162,7 +162,7 @@ final class _PhonemeScoreRow extends StatelessWidget {
               score.phoneme,
               style: theme.textTheme.bodyLarge?.copyWith(
                 color: colors.title,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),

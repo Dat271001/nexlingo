@@ -16,7 +16,7 @@ import 'package:nexlingo/features/pronunciation/presentation/bloc/ipa_history_cu
 import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_score_color_chip.dart';
 import 'package:nexlingo/shared/widgets/app_empty_state.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
-import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
 final class IpaHistoryScreen extends StatelessWidget {
   const IpaHistoryScreen({required this.phonemeId, this.repository, super.key});
@@ -48,9 +48,12 @@ final class _IpaHistoryView extends StatelessWidget {
           builder: (context, state) {
             return switch (state.status) {
               IpaHistoryStatus.initial ||
-              IpaHistoryStatus.loading => AppLoadingIndicator(
+              IpaHistoryStatus.loading => SingleChildScrollView(
                 key: const Key('ipaHistoryLoading'),
-                label: context.l10n.ipaHistoryTitle,
+                padding: ContentConstraints.pagePadding(
+                  MediaQuery.sizeOf(context).width,
+                ),
+                child: NexLingoSkeleton(label: context.l10n.ipaHistoryTitle),
               ),
               IpaHistoryStatus.invalidRoute => AppEmptyState(
                 key: const Key('ipaHistoryInvalidRoute'),
@@ -217,7 +220,7 @@ final class _IpaHistoryItemCard extends StatelessWidget {
                         title,
                         style: theme.textTheme.titleLarge?.copyWith(
                           color: colors.title,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       if (subtitle != null && subtitle != title) ...<Widget>[
@@ -273,7 +276,7 @@ final class _ScoreRow extends StatelessWidget {
               value!,
               style: theme.textTheme.titleMedium?.copyWith(
                 color: colors.title,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
         ],
