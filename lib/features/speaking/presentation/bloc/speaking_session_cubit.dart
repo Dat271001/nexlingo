@@ -9,6 +9,7 @@ import '../../domain/entities/speaking_event.dart';
 import '../../domain/entities/speaking_models.dart';
 import '../../domain/repositories/speaking_journal.dart';
 import '../../domain/repositories/speaking_repository.dart';
+import 'speaking_cleanup.dart';
 
 enum SpeakingPhase {
   initial,
@@ -21,6 +22,25 @@ enum SpeakingPhase {
   failure,
   ending,
   report,
+}
+
+final class SpeakingPendingMessage {
+  const SpeakingPendingMessage({
+    required this.key,
+    this.text,
+    this.duration,
+    this.turnId,
+  });
+  final String key;
+  final String? text;
+  final Duration? duration;
+  final int? turnId;
+  SpeakingPendingMessage accepted(int id) => SpeakingPendingMessage(
+    key: key,
+    text: text,
+    duration: duration,
+    turnId: id,
+  );
 }
 
 final class SpeakingSessionState {
@@ -40,6 +60,7 @@ final class SpeakingSessionState {
     this.activeSessions = const [],
     this.activeLoading = false,
     this.activeFailure,
+    this.localMessage,
   });
   final SpeakingPhase phase;
   final SpeakingSession? session;
@@ -50,6 +71,7 @@ final class SpeakingSessionState {
   final List<String> hints;
   final AppFailure? hintsFailure, activeFailure;
   final List<SpeakingSession> activeSessions;
+  final SpeakingPendingMessage? localMessage;
   bool get canRecord =>
       phase == SpeakingPhase.ready &&
       session?.canSubmit == true &&
@@ -64,7 +86,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     required SpeakingJournal journal,
     String Function()? newKey,
     this.reconnectDelay = const Duration(seconds: 1),
-  }) : _repository = repository,
+  }) : _repository = repository.scoped(),
        _journal = journal,
        _newKey = newKey ?? _randomKey,
        super(const SpeakingSessionState());
@@ -83,11 +105,29 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
       _closing = false,
       _reconciling = false;
   bool _initialized = false;
+  bool _resumePending = false;
+  SpeakingPendingMessage? _localMessage;
+  Future<void>? _closeFuture;
   static String _randomKey() => base64UrlEncode(
     List.generate(24, (_) => Random.secure().nextInt(256)),
   ).replaceAll('=', '');
   bool get _alive => !_closing && !isClosed;
   bool _current(int gen) => _alive && !_suspended && gen == _generation;
+
+  void _finishOperation() {
+    _busy = false;
+    _drainResume();
+  }
+
+  void _drainResume() {
+    if (!_resumePending || !_alive || _suspended || _busy || _reconciling) {
+      return;
+    }
+    _resumePending = false;
+    scheduleMicrotask(() {
+      if (_alive && !_suspended) unawaited(_resumeForeground());
+    });
+  }
 
   void _emit(
     SpeakingPhase phase, {
@@ -105,7 +145,12 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     AppFailure? activeFailure,
     bool clearHintsFailure = false,
   }) {
-    if (!_alive) return;
+    if (!_alive ||
+        isSpeakingCancellation(failure) ||
+        isSpeakingCancellation(hintsFailure) ||
+        isSpeakingCancellation(activeFailure)) {
+      return;
+    }
     emit(
       SpeakingSessionState(
         phase: phase,
@@ -125,6 +170,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
         activeSessions: activeSessions ?? state.activeSessions,
         activeLoading: activeLoading ?? state.activeLoading,
         activeFailure: activeFailure,
+        localMessage: _localMessage,
       ),
     );
   }
@@ -133,7 +179,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     if (_busy || _initialized) return;
     _busy = true;
     final result = await _journal.read();
-    _busy = false;
+    _finishOperation();
     if (!_alive) return;
     if (result.isFailure) {
       _emit(SpeakingPhase.failure, failure: result.failureOrNull);
@@ -161,20 +207,21 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     );
     final stored = await _journal.write(entry);
     if (!_alive) {
-      _busy = false;
+      _finishOperation();
       return;
     }
     if (stored.isFailure) {
-      _busy = false;
+      _finishOperation();
       _emit(SpeakingPhase.failure, failure: stored.failureOrNull);
       return;
     }
     _entry = entry;
     await _startRequest();
-    _busy = false;
+    _finishOperation();
   }
 
   Future<void> _startRequest() async {
+    if (!_alive || _suspended) return;
     final entry = _entry!;
     final result = await _repository.start(entry.scenarioId, entry.startKey);
     if (!_alive) return;
@@ -212,7 +259,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
       _emit(SpeakingPhase.recovering);
       final result = await _recoverStart(entry.startKey);
       if (!_alive) {
-        _busy = false;
+        _finishOperation();
         return;
       }
       if (result.isSuccess) {
@@ -223,7 +270,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     } else {
       await _reconcile();
     }
-    _busy = false;
+    _finishOperation();
   }
 
   Future<void> retryMutation() async {
@@ -252,7 +299,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     } else if (entry.unresolvedInput &&
         (entry.audioPath != null || entry.textPath != null)) {
       final report = await _repository.report(entry.sessionId!);
-      if (_alive) {
+      if (_alive && !_suspended) {
         if (report.isSuccess) {
           _emit(SpeakingPhase.uploading, session: report.dataOrNull);
         }
@@ -264,7 +311,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     } else {
       await _reconcile();
     }
-    _busy = false;
+    _finishOperation();
   }
 
   Future<Result<SpeakingSession>> _recoverStart(String key) async {
@@ -321,11 +368,14 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
       _retries = 0;
       await _reconcile();
     } finally {
-      _busy = false;
+      _finishOperation();
     }
   }
 
-  Future<void> submitRecording(String originalPath) async {
+  Future<void> submitRecording(
+    String originalPath, {
+    Duration? duration,
+  }) async {
     if (_busy ||
         _reconciling ||
         !_alive ||
@@ -335,20 +385,27 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
       return;
     }
     _busy = true;
-    await _disconnect();
-    _emit(SpeakingPhase.uploading, pendingInput: true);
     final key = _newKey();
+    _localMessage = SpeakingPendingMessage(key: key, duration: duration);
+    _emit(SpeakingPhase.uploading, pendingInput: true);
+    await _disconnect();
+    if (!_alive) return;
     final retained = await _journal.retainRecording(originalPath, key);
     if (!_alive) {
       if (retained.isSuccess) {
         await _journal.releaseRecording(retained.dataOrNull!);
       }
-      _busy = false;
+      _finishOperation();
       return;
     }
     if (retained.isFailure) {
-      _busy = false;
-      _emit(SpeakingPhase.failure, failure: retained.failureOrNull);
+      _localMessage = null;
+      _finishOperation();
+      _emit(
+        SpeakingPhase.failure,
+        failure: retained.failureOrNull,
+        pendingInput: false,
+      );
       return;
     }
     final baseline = state.session!.turns.fold<int>(
@@ -359,17 +416,22 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     final stored = await _journal.write(entry);
     if (stored.isFailure) {
       await _journal.releaseRecording(retained.dataOrNull!);
-      _busy = false;
-      _emit(SpeakingPhase.failure, failure: stored.failureOrNull);
+      _localMessage = null;
+      _finishOperation();
+      _emit(
+        SpeakingPhase.failure,
+        failure: stored.failureOrNull,
+        pendingInput: false,
+      );
       return;
     }
     if (!_alive) {
-      _busy = false;
+      _finishOperation();
       return; // The persisted journal now owns this file, even without a POST.
     }
     _entry = entry;
     await _uploadEntry();
-    _busy = false;
+    _finishOperation();
   }
 
   Future<void> _uploadEntry() async {
@@ -377,13 +439,14 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
   }
 
   Future<void> _sendInputEntry() async {
+    if (!_alive || _suspended) return;
     final entry = _entry!;
     _processingTargetId = null;
     _emit(SpeakingPhase.uploading, pendingInput: true);
     final Result<SpeakingInputAccepted> result;
     if (entry.textPath != null) {
       final text = await _journal.readText(entry.textPath!);
-      if (!_alive) return;
+      if (!_alive || _suspended) return;
       if (text.isFailure) {
         _emit(SpeakingPhase.failure, failure: text.failureOrNull);
         return;
@@ -406,6 +469,8 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
       return;
     }
     final accepted = entry.acceptedInput(result.dataOrNull!.turnId);
+    _localMessage = _localMessage?.accepted(result.dataOrNull!.turnId);
+    _emit(SpeakingPhase.waiting, pendingInput: true);
     final stored = await _journal.write(accepted);
     if (stored.isFailure) {
       _emit(SpeakingPhase.failure, failure: stored.failureOrNull);
@@ -463,7 +528,11 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     _generation++;
     _timer?.cancel();
     _timer = null;
-    await _stream?.cancel();
+    unawaited(
+      speakingCleanup(() async {
+        await _stream?.cancel();
+      }),
+    );
     _stream = null;
   }
 
@@ -491,6 +560,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
                 session: session.replace(status: event.status),
               );
             } else if (event is SpeakingTurnEvent) {
+              if (_localMessage?.turnId == event.turn.id) _localMessage = null;
               final finals = {...state.finalTextIds};
               if (event.textFinal) finals.add(event.turn.id);
               _emit(
@@ -503,6 +573,16 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
                     state.pendingInput &&
                     event.turn.id != _entry?.studentTurnId,
               );
+              if (event.turn.status == SpeakingTurnStatus.failed) {
+                terminal = true;
+                unawaited(_disconnect());
+                _emit(SpeakingPhase.failure, failure: _unsupported);
+              } else if (targetAi?.id == event.turn.id &&
+                  event.turn.status == SpeakingTurnStatus.completed &&
+                  event.turn.audioStatus != SpeakingAudioStatus.pending) {
+                terminal = true;
+                unawaited(reconcile());
+              }
             } else if (event is SpeakingAudioEvent) {
               if (targetAi?.id == event.turnId) {
                 _emit(
@@ -520,6 +600,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
             } else if (event is SpeakingErrorEvent) {
               if (event.sessionId != session.id) return;
               terminal = true;
+              unawaited(_disconnect());
               _emit(
                 SpeakingPhase.failure,
                 failure: AppFailure(
@@ -540,7 +621,11 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
   }
 
   Future<void> reconcile() async {
-    if (_busy) return;
+    if (_busy) {
+      _resumePending = true;
+      await _disconnect();
+      return;
+    }
     await _reconcile();
   }
 
@@ -550,17 +635,25 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     }
     _reconciling = true;
     await _disconnect();
+    if (!_alive || _suspended) {
+      _reconciling = false;
+      return;
+    }
     final gen = _generation;
     final reportVisible = state.phase == SpeakingPhase.report;
     _emit(reportVisible ? SpeakingPhase.report : SpeakingPhase.recovering);
     final report = await _repository.report(_entry!.sessionId!);
     _reconciling = false;
+    _drainResume();
     if (!_current(gen)) return;
     if (report.isFailure) {
       _emit(SpeakingPhase.failure, failure: report.failureOrNull);
       return;
     }
     final session = report.dataOrNull!;
+    if (session.turns.any((turn) => turn.id == _localMessage?.turnId)) {
+      _localMessage = null;
+    }
     _emit(
       reportVisible ? SpeakingPhase.report : SpeakingPhase.waiting,
       session: session,
@@ -626,6 +719,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
   Future<void> suspend() async {
     _suspended = true;
     await _disconnect();
+    _repository.cancelPendingRequests();
   }
 
   Future<void> submitText(String text) async {
@@ -634,24 +728,27 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     }
     if (text.trim().isEmpty || text.length > 4000) return;
     _busy = true;
-    await _disconnect();
-    _emit(SpeakingPhase.uploading, pendingInput: true);
     final key = _newKey();
+    _localMessage = SpeakingPendingMessage(key: key, text: text);
+    _emit(SpeakingPhase.uploading, pendingInput: true);
+    await _disconnect();
+    if (!_alive) return;
     final retained = await _journal.retainText(text, key);
     if (!_alive) {
       if (retained.isSuccess) {
         await _journal.releaseRecording(retained.dataOrNull!);
       }
-      _busy = false;
+      _finishOperation();
       return;
     }
     if (retained.isFailure) {
+      _localMessage = null;
       _emit(
         SpeakingPhase.failure,
         failure: retained.failureOrNull,
         pendingInput: false,
       );
-      _busy = false;
+      _finishOperation();
       return;
     }
     final baseline = state.session!.turns.fold<int>(
@@ -662,6 +759,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     final stored = await _journal.write(entry);
     if (stored.isFailure) {
       await _journal.releaseRecording(retained.dataOrNull!);
+      _localMessage = null;
       _emit(
         SpeakingPhase.failure,
         failure: stored.failureOrNull,
@@ -671,7 +769,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
       _entry = entry;
       await _sendInputEntry();
     }
-    _busy = false;
+    _finishOperation();
   }
 
   Future<void> requestHints() async {
@@ -709,9 +807,15 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
         return;
       }
       _entry = entry;
+      if (_suspended) {
+        _emit(state.phase, hintsLoading: false);
+        return;
+      }
       final result = await _repository.hints(entry.sessionId!, entry.hintKey!);
       if (!_alive) return;
-      if (result.isFailure) {
+      if (isSpeakingCancellation(result.failureOrNull)) {
+        _emit(state.phase, hintsLoading: false, clearHintsFailure: true);
+      } else if (result.isFailure) {
         _emit(
           state.phase,
           hintsLoading: false,
@@ -733,7 +837,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
         );
       }
     } finally {
-      _busy = false;
+      _finishOperation();
     }
   }
 
@@ -785,7 +889,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
         await _reconcile();
       }
     } finally {
-      _busy = false;
+      _finishOperation();
     }
   }
 
@@ -819,7 +923,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
       _entry = entry;
       await _endRequest();
     } finally {
-      _busy = false;
+      _finishOperation();
     }
   }
 
@@ -872,6 +976,10 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     _emit(state.phase, activeLoading: true);
     final result = await _repository.active();
     if (!_alive || _entry != null) return;
+    if (isSpeakingCancellation(result.failureOrNull)) {
+      _emit(state.phase, activeLoading: false);
+      return;
+    }
     _emit(
       state.phase,
       activeLoading: false,
@@ -901,7 +1009,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     } else if (_alive) {
       _emit(SpeakingPhase.failure, failure: stored.failureOrNull);
     }
-    _busy = false;
+    _finishOperation();
   }
 
   bool get canLeaveSelection =>
@@ -926,27 +1034,45 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     final result = await _journal.clear();
     if (_alive && result.isSuccess) {
       _entry = null;
+      _localMessage = null;
       _processingTargetId = null;
       emit(const SpeakingSessionState());
       await loadActive();
     } else if (_alive) {
       _emit(SpeakingPhase.failure, failure: result.failureOrNull);
     }
-    _busy = false;
+    _finishOperation();
   }
 
   Future<void> foreground() async {
+    if (!_alive) return;
     _suspended = false;
     _retries = 0;
     _reportPolls = 0;
-    if (!_busy) await reconcile();
+    if (_busy || _reconciling) {
+      _resumePending = true;
+    } else {
+      await _resumeForeground();
+    }
+  }
+
+  Future<void> _resumeForeground() async {
+    if (_entry == null) {
+      await loadActive();
+    } else if (_entry!.sessionId == null) {
+      await resume();
+    } else {
+      await reconcile();
+    }
   }
 
   @override
-  Future<void> close() async {
+  Future<void> close() {
+    if (_closeFuture != null) return _closeFuture!;
     _closing = true;
-    await _disconnect();
-    return super.close();
+    unawaited(_disconnect());
+    _repository.cancelPendingRequests();
+    return _closeFuture = super.close();
   }
 
   static const _unconfirmed = AppFailure(

@@ -23,14 +23,16 @@ class _SpeakingApi implements SpeakingApi {
   Future<SpeakingEnvelopeDto<SpeakingScenarioPageDto>> scenarios(
     int page,
     int size,
-    bool active,
-  ) async {
+    bool active, {
+    CancelToken? cancelToken,
+  }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{
       r'page': page,
       r'size': size,
       r'isActive': active,
     };
+    queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
     final _options =
@@ -41,6 +43,7 @@ class _SpeakingApi implements SpeakingApi {
                 '/api/v1/speaking-scenarios',
                 queryParameters: queryParameters,
                 data: _data,
+                cancelToken: cancelToken,
               )
               .copyWith(
                 baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl),
@@ -64,10 +67,12 @@ class _SpeakingApi implements SpeakingApi {
   @override
   Future<SpeakingEnvelopeDto<SpeakingStartDto>> start(
     String key,
-    SpeakingStartRequestDto request,
-  ) async {
+    SpeakingStartRequestDto request, {
+    CancelToken? cancelToken,
+  }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
+    queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{r'Idempotency-Key': key};
     _headers.removeWhere((k, v) => v == null);
     final _data = <String, dynamic>{};
@@ -79,6 +84,7 @@ class _SpeakingApi implements SpeakingApi {
             '/api/v1/speaking-session/start',
             queryParameters: queryParameters,
             data: _data,
+            cancelToken: cancelToken,
           )
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );
@@ -97,9 +103,13 @@ class _SpeakingApi implements SpeakingApi {
   }
 
   @override
-  Future<SpeakingEnvelopeDto<SpeakingReportDto>> recover(String key) async {
+  Future<SpeakingEnvelopeDto<SpeakingReportDto>> recover(
+    String key, {
+    CancelToken? cancelToken,
+  }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
+    queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{r'Idempotency-Key': key};
     _headers.removeWhere((k, v) => v == null);
     const Map<String, dynamic>? _data = null;
@@ -110,6 +120,7 @@ class _SpeakingApi implements SpeakingApi {
             '/api/v1/speaking-session/recover',
             queryParameters: queryParameters,
             data: _data,
+            cancelToken: cancelToken,
           )
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );
@@ -128,9 +139,12 @@ class _SpeakingApi implements SpeakingApi {
   }
 
   @override
-  Future<SpeakingEnvelopeDto<List<SpeakingStartDto>>> active() async {
+  Future<SpeakingEnvelopeDto<List<SpeakingStartDto>>> active({
+    CancelToken? cancelToken,
+  }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
+    queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
     final _options =
@@ -141,6 +155,7 @@ class _SpeakingApi implements SpeakingApi {
                 '/api/v1/speaking-session/active',
                 queryParameters: queryParameters,
                 data: _data,
+                cancelToken: cancelToken,
               )
               .copyWith(
                 baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl),
@@ -167,9 +182,13 @@ class _SpeakingApi implements SpeakingApi {
   }
 
   @override
-  Future<SpeakingEnvelopeDto<SpeakingReportDto>> report(int id) async {
+  Future<SpeakingEnvelopeDto<SpeakingReportDto>> report(
+    int id, {
+    CancelToken? cancelToken,
+  }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
+    queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
     final _options = _setStreamType<SpeakingEnvelopeDto<SpeakingReportDto>>(
@@ -179,6 +198,7 @@ class _SpeakingApi implements SpeakingApi {
             '/api/v1/speaking-session/${id}/report',
             queryParameters: queryParameters,
             data: _data,
+            cancelToken: cancelToken,
           )
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );
@@ -197,9 +217,14 @@ class _SpeakingApi implements SpeakingApi {
   }
 
   @override
-  Future<SpeakingAcknowledgementDto> retryTurn(int id, int turnId) async {
+  Future<SpeakingAcknowledgementDto> retryTurn(
+    int id,
+    int turnId, {
+    CancelToken? cancelToken,
+  }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
+    queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
     final _options = _setStreamType<SpeakingAcknowledgementDto>(
@@ -209,6 +234,7 @@ class _SpeakingApi implements SpeakingApi {
             '/api/v1/speaking-session/${id}/turns/${turnId}/retry',
             queryParameters: queryParameters,
             data: _data,
+            cancelToken: cancelToken,
           )
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );
@@ -227,10 +253,12 @@ class _SpeakingApi implements SpeakingApi {
   Future<SpeakingEnvelopeDto<SpeakingInputDto>> textInput(
     int id,
     String key,
-    SpeakingTextRequestDto request,
-  ) async {
+    SpeakingTextRequestDto request, {
+    CancelToken? cancelToken,
+  }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
+    queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{r'Idempotency-Key': key};
     _headers.removeWhere((k, v) => v == null);
     final _data = <String, dynamic>{};
@@ -242,6 +270,7 @@ class _SpeakingApi implements SpeakingApi {
             '/api/v1/speaking-session/${id}/text-input',
             queryParameters: queryParameters,
             data: _data,
+            cancelToken: cancelToken,
           )
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );
@@ -262,10 +291,12 @@ class _SpeakingApi implements SpeakingApi {
   @override
   Future<SpeakingEnvelopeDto<SpeakingHintsDto>> hints(
     int id,
-    String key,
-  ) async {
+    String key, {
+    CancelToken? cancelToken,
+  }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
+    queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{r'Idempotency-Key': key};
     _headers.removeWhere((k, v) => v == null);
     const Map<String, dynamic>? _data = null;
@@ -276,6 +307,7 @@ class _SpeakingApi implements SpeakingApi {
             '/api/v1/speaking-session/${id}/hints',
             queryParameters: queryParameters,
             data: _data,
+            cancelToken: cancelToken,
           )
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );
@@ -294,9 +326,13 @@ class _SpeakingApi implements SpeakingApi {
   }
 
   @override
-  Future<SpeakingAcknowledgementDto> retrySession(int id) async {
+  Future<SpeakingAcknowledgementDto> retrySession(
+    int id, {
+    CancelToken? cancelToken,
+  }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
+    queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
     final _options = _setStreamType<SpeakingAcknowledgementDto>(
@@ -306,6 +342,7 @@ class _SpeakingApi implements SpeakingApi {
             '/api/v1/speaking-session/${id}/retry',
             queryParameters: queryParameters,
             data: _data,
+            cancelToken: cancelToken,
           )
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );
@@ -321,9 +358,13 @@ class _SpeakingApi implements SpeakingApi {
   }
 
   @override
-  Future<SpeakingEnvelopeDto<SpeakingReportDto>> end(int id) async {
+  Future<SpeakingEnvelopeDto<SpeakingReportDto>> end(
+    int id, {
+    CancelToken? cancelToken,
+  }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
+    queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
     final _options = _setStreamType<SpeakingEnvelopeDto<SpeakingReportDto>>(
@@ -333,6 +374,7 @@ class _SpeakingApi implements SpeakingApi {
             '/api/v1/speaking-session/${id}/end',
             queryParameters: queryParameters,
             data: _data,
+            cancelToken: cancelToken,
           )
           .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
     );

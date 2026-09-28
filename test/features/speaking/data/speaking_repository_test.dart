@@ -8,8 +8,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/auth/token_refresh_coordinator.dart';
 import 'package:nexlingo/core/logging/app_logger.dart';
+import 'package:nexlingo/core/network/interceptors/safe_logging_interceptor.dart';
 import 'package:nexlingo/features/speaking/data/repositories/speaking_repository_impl.dart';
 import 'package:nexlingo/features/speaking/domain/entities/speaking_models.dart';
+import 'package:nexlingo/features/speaking/domain/repositories/speaking_repository.dart';
 
 import '../../../helpers/fakes/fake_session_expiration_notifier.dart';
 import '../../../helpers/fakes/fake_token_storage.dart';
@@ -48,6 +50,82 @@ void main() {
     dio.close(force: true);
     await root.delete(recursive: true);
   });
+  test(
+    'owner cancellation is typed, silent and does not cancel another scope',
+    () async {
+      dio.interceptors.add(SafeLoggingInterceptor(logger));
+      adapter.waitForCancel = true;
+      final session = repo.scoped();
+      final media = repo.scoped();
+      final input = session.submitText(42, 'stable-input-key', 'private reply');
+      await adapter.requestArrived.future;
+      final audio = media.prepareAudio(42, 10);
+      while (adapter.requests.length < 2) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      session.cancelPendingRequests();
+      session.cancelPendingRequests();
+      expect(isSpeakingCancellation((await input).failureOrNull), true);
+      expect(adapter.requests.last.cancelToken!.isCancelled, false);
+      media.cancelPendingRequests();
+      expect(isSpeakingCancellation((await audio).failureOrNull), true);
+      expect(logger.warnings, isEmpty);
+      expect(logger.messages.join(), contains('private reply'));
+      expect(logger.messages.join(), isNot(contains('stable-input-key')));
+      expect(logger.messages.join(), isNot(contains('X API ERROR')));
+      final cancellations = logger.messages.where(
+        (message) => message.contains('Request cancelled intentionally'),
+      );
+      expect(cancellations, hasLength(2));
+      expect(cancellations.join(), isNot(contains('private reply')));
+      adapter.waitForCancel = false;
+      adapter.json = {
+        'success': true,
+        'data': {'turnId': 102, 'status': 'PENDING', 'transcript': 'reply'},
+      };
+      expect(
+        (await session.submitText(42, 'stable-input-key', 'reply')).isSuccess,
+        true,
+      );
+      expect(adapter.requests.last.cancelToken!.isCancelled, false);
+      expect(
+        adapter.requests.first.headers['Idempotency-Key'],
+        adapter.requests.last.headers['Idempotency-Key'],
+      );
+    },
+  );
+
+  for (final cancelScope in [false, true]) {
+    test('cancel an open SSE body silently (scope=$cancelScope)', () async {
+      final body = StreamController<Uint8List>();
+      adapter.body = body.stream;
+      adapter.mime = 'text/event-stream';
+      final events = <Object>[];
+      final first = Completer<void>();
+      final done = Completer<void>();
+      final sub = repo.watch(42).listen((event) {
+        events.add(event);
+        if (!first.isCompleted) first.complete();
+      }, onDone: done.complete);
+      await adapter.requestArrived.future;
+      body.add(
+        Uint8List.fromList(
+          utf8.encode(
+            'event: session\ndata: {"sessionId":42,"status":"ONGOING"}\n\n',
+          ),
+        ),
+      );
+      await first.future;
+      if (cancelScope) {
+        repo.cancelRequests();
+        await done.future;
+      }
+      await sub.cancel();
+      await sub.cancel();
+      expect(events, hasLength(1));
+      await body.close();
+    });
+  }
   test('Start uses typed body/key; 202 remains pending', () async {
     adapter.json = {
       'success': true,
@@ -363,12 +441,17 @@ void main() {
 
 class _Logger implements AppLogger {
   final messages = <String>[];
+  final warnings = <String>[];
   @override
   void debug(String message) => messages.add(message);
   @override
   void info(String message) => messages.add(message);
   @override
-  void warning(String message) => messages.add(message);
+  void warning(String message) {
+    messages.add(message);
+    warnings.add(message);
+  }
+
   @override
   void error(String message, {Object? error, StackTrace? stackTrace}) =>
       messages.add('$message $error $stackTrace');
@@ -382,6 +465,8 @@ class _Adapter implements HttpClientAdapter {
   String mime = 'application/json';
   bool waitForCancel = false;
   final cancelObserved = Completer<void>();
+  final requestArrived = Completer<void>();
+  Stream<Uint8List>? body;
   @override
   Future<ResponseBody> fetch(
     RequestOptions options,
@@ -389,9 +474,19 @@ class _Adapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     requests.add(options);
+    if (!requestArrived.isCompleted) requestArrived.complete();
     if (waitForCancel) {
       await cancelFuture;
-      cancelObserved.complete();
+      if (!cancelObserved.isCompleted) cancelObserved.complete();
+    }
+    if (this.body != null) {
+      return ResponseBody(
+        this.body!,
+        status,
+        headers: {
+          'content-type': [mime],
+        },
+      );
     }
     return ResponseBody.fromBytes(
       raw ?? utf8.encode(jsonEncode(json)),

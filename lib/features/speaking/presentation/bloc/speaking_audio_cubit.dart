@@ -6,6 +6,7 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playba
 import '../../domain/entities/speaking_models.dart';
 import '../../domain/repositories/speaking_journal.dart';
 import '../../domain/repositories/speaking_repository.dart';
+import 'speaking_cleanup.dart';
 
 enum SpeakingPlaybackPhase { idle, loading, playing, failure }
 
@@ -25,7 +26,7 @@ final class SpeakingAudioCubit extends Cubit<SpeakingAudioState> {
     required SpeakingRepository repository,
     required SpeakingJournal journal,
     required AudioPlaybackRepository player,
-  }) : _repository = repository,
+  }) : _repository = repository.scoped(),
        _journal = journal,
        _player = player,
        super(const SpeakingAudioState()) {
@@ -49,6 +50,7 @@ final class SpeakingAudioCubit extends Cubit<SpeakingAudioState> {
   SpeakingMedia? _media;
   int _generation = 0;
   bool _closing = false;
+  Future<void>? _closeFuture;
   Future<void> _operations = Future.value();
   final Set<String> _requestedAuto = {};
   bool _current(int gen) => !_closing && !isClosed && gen == _generation;
@@ -79,6 +81,7 @@ final class SpeakingAudioCubit extends Cubit<SpeakingAudioState> {
   Future<void> play(int sessionId, int turnId) async {
     if (_closing || isClosed) return;
     final gen = ++_generation;
+    _repository.cancelPendingRequests();
     emit(
       SpeakingAudioState(phase: SpeakingPlaybackPhase.loading, turnId: turnId),
     );
@@ -107,6 +110,7 @@ final class SpeakingAudioCubit extends Cubit<SpeakingAudioState> {
       return;
     }
     if (prepared.isFailure) {
+      if (isSpeakingCancellation(prepared.failureOrNull)) return;
       emit(
         SpeakingAudioState(
           phase: SpeakingPlaybackPhase.failure,
@@ -146,6 +150,7 @@ final class SpeakingAudioCubit extends Cubit<SpeakingAudioState> {
 
   Future<void> stop() async {
     ++_generation;
+    _repository.cancelPendingRequests();
     if (!_closing && !isClosed) emit(const SpeakingAudioState());
     await _serialize(() async {
       await _player.stop();
@@ -154,10 +159,12 @@ final class SpeakingAudioCubit extends Cubit<SpeakingAudioState> {
   }
 
   @override
-  Future<void> close() async {
+  Future<void> close() {
+    if (_closeFuture != null) return _closeFuture!;
     _closing = true;
-    await stop();
-    await _subscription.cancel();
-    return super.close();
+    // Detach events immediately, independently of a slow platform player.
+    unawaited(speakingCleanup(() => _subscription.cancel()));
+    unawaited(speakingCleanup(stop));
+    return _closeFuture = super.close();
   }
 }

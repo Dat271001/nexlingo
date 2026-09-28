@@ -6,6 +6,7 @@ import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/speaking/domain/entities/speaking_event.dart';
 import 'package:nexlingo/features/speaking/domain/entities/speaking_models.dart';
 import 'package:nexlingo/features/speaking/domain/repositories/speaking_journal.dart';
+import 'package:nexlingo/features/speaking/domain/repositories/speaking_repository.dart';
 import 'package:nexlingo/features/speaking/presentation/bloc/speaking_session_cubit.dart';
 import '../speaking_fakes.dart';
 
@@ -38,6 +39,114 @@ void main() {
     expect(cubit.state.canRecord, true);
   }
 
+  test(
+    'optimistic text merges only by accepted ID and silent cancel preserves retry identity',
+    () async {
+      await greet();
+      repo.uploadPending = Completer();
+      final sent = cubit.submitText('A room please.');
+      expect(cubit.state.localMessage!.text, 'A room please.');
+      expect(cubit.state.localMessage!.turnId, isNull);
+      await tick();
+      repo.uploadPending!.complete(
+        const Result.failure(
+          AppFailure(
+            code: AppErrorCode.unknown,
+            message: 'cancel',
+            cause: SpeakingRequestCancelled(),
+          ),
+        ),
+      );
+      await sent;
+      expect(cubit.state.failure, isNull);
+      expect(cubit.state.phase, isNot(SpeakingPhase.failure));
+      final key = repo.texts.single.$2;
+      repo.uploadPending = null;
+      await cubit.retryMutation();
+      expect(repo.texts.last.$2, key);
+      expect(cubit.state.localMessage!.turnId, 102);
+      repo.send(
+        SpeakingTurnEvent(
+          testTurn(
+            id: 102,
+            index: 2,
+            speaker: 'STUDENT',
+            text: 'Authoritative transcript',
+          ),
+        ),
+      );
+      expect(cubit.state.localMessage, isNull);
+      expect(
+        cubit.state.session!.turns.where((t) => t.id == 102),
+        hasLength(1),
+      );
+    },
+  );
+
+  test(
+    'terminal snapshot stops SSE without waiting for done or reconnecting',
+    () async {
+      await cubit.start(1);
+      repo.send(SpeakingTurnEvent(testTurn()));
+      await tick();
+      expect(repo.streams.single.hasListener, false);
+      expect(cubit.state.canRecord, true);
+      await tick();
+      expect(repo.streams, hasLength(1));
+      final previous = cubit.state;
+      await cubit.close();
+      await cubit.close();
+      repo.send(SpeakingTurnEvent(testTurn(text: 'late')));
+      expect(cubit.state, same(previous));
+    },
+  );
+
+  test(
+    'resume during hint cancellation unlocks composer and keeps hint key',
+    () async {
+      await greet();
+      repo.hintsPending = Completer();
+      final hints = cubit.requestHints();
+      await tick();
+      final key = repo.hintRequests.single.$2;
+      await cubit.suspend();
+      await cubit.foreground();
+      repo.hintsPending!.complete(
+        const Result.failure(
+          AppFailure(
+            code: AppErrorCode.unknown,
+            message: 'cancel',
+            cause: SpeakingRequestCancelled(),
+          ),
+        ),
+      );
+      await hints;
+      await tick();
+      expect(cubit.state.hintsLoading, false);
+      expect(cubit.state.hintsFailure, isNull);
+      expect(cubit.state.canRecord, true);
+      repo.hintsPending = null;
+      await cubit.requestHints();
+      expect(repo.hintRequests.last.$2, key);
+      expect(repo.starts, hasLength(1));
+    },
+  );
+  test(
+    'terminal SSE during hint request detaches once and reconciles when idle',
+    () async {
+      await cubit.start(1);
+      repo.hintsPending = Completer();
+      final hints = cubit.requestHints();
+      await tick();
+      repo.send(SpeakingTurnEvent(testTurn()));
+      expect(repo.streams.single.hasListener, false);
+      repo.hintsPending!.complete(const Result.success(['A room please.']));
+      await hints;
+      await tick();
+      expect(cubit.state.canRecord, true);
+      expect(repo.streams, hasLength(1));
+    },
+  );
   test(
     'Start persisted before one POST; double tap does not duplicate',
     () async {
