@@ -13,10 +13,11 @@ import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repo
 import 'package:nexlingo/features/vocabulary/presentation/bloc/mini_game_cubit.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_audio_cubit.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/mini_game_question_view.dart';
+import 'package:nexlingo/features/vocabulary/presentation/widgets/mini_game_reaction.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_session_frame.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_widgets.dart';
 import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
-import 'package:nexlingo/shared/widgets/nexlingo_dialog.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_bottom_sheet.dart';
 
 final class VocabularyGamesPage extends StatelessWidget {
   const VocabularyGamesPage({this.topicId, super.key});
@@ -82,7 +83,7 @@ final class _MiniGamePageState extends State<MiniGamePage> {
   late final audio = VocabularyAudioCubit(
     playbackRepository: widget.playbackRepository,
   );
-  final announcedResults = <int>{};
+  bool _showingInfo = false;
   String get _gamesLocation => Uri(
     path: AppRoutes.vocabularyGames,
     queryParameters: {
@@ -96,27 +97,20 @@ final class _MiniGamePageState extends State<MiniGamePage> {
     super.dispose();
   }
 
-  void _next() {
-    unawaited(audio.stop());
-    cubit.next();
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    cubit.reducedMotion = MediaQuery.disableAnimationsOf(context);
   }
 
   @override
   Widget build(BuildContext context) =>
       BlocConsumer<MiniGameCubit, MiniGameState>(
         bloc: cubit,
+        listenWhen: (previous, current) =>
+            previous.answerCount != current.answerCount,
         listener: (context, state) {
-          if (state.receipt?.levelUp == true &&
-              announcedResults.add(state.answerCount)) {
-            unawaited(
-              showNexLingoDialog(
-                context: context,
-                title: context.l10n.vocabLevelUp,
-                message: context.l10n.vocabLevelUpMessage,
-                primaryLabel: context.l10n.vocabDone,
-              ),
-            );
-          }
+          unawaited(audio.stop());
         },
         builder: (context, state) => VocabularySessionFrame(
           title: vocabularyGameLabel(context, widget.gameType),
@@ -124,12 +118,17 @@ final class _MiniGamePageState extends State<MiniGamePage> {
           audio: audio,
           active:
               state.current != null && state.status != MiniGameStatus.complete,
-          pending:
-              state.status == MiniGameStatus.submitting ||
-              (state.status == MiniGameStatus.failure && state.current != null),
+          pending: false,
           onPause: cubit.pause,
-          onResume: cubit.resume,
-          child: _content(context, state),
+          onResume: _resume,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              MiniGameReaction(cubit: cubit),
+              const SizedBox(height: AppSpacing.space3),
+              _content(context, state),
+            ],
+          ),
         ),
       );
   Widget _content(BuildContext context, MiniGameState state) {
@@ -138,18 +137,29 @@ final class _MiniGamePageState extends State<MiniGamePage> {
       return const AppLoadingIndicator();
     }
     if (state.status == MiniGameStatus.complete) {
-      return VocabularySessionResult(
-        count: state.answerCount,
-        backLabel: context.l10n.vocabBackToGames,
-        fallbackRoute: _gamesLocation,
-        xp: state.hasXp ? state.earnedXp : null,
-        accuracy: state.answerCount == 0
-            ? null
-            : state.correctCount / state.answerCount,
-        onAgain: () {
-          announcedResults.clear();
-          unawaited(cubit.load());
-        },
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '${state.correctCount} / ${state.answerCount}',
+            key: const Key('miniGameScore'),
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
+          Text(context.l10n.vocabCorrect, textAlign: TextAlign.center),
+          const SizedBox(height: AppSpacing.space3),
+          VocabularySessionResult(
+            count: state.answerCount,
+            backLabel: context.l10n.vocabBackToGames,
+            fallbackRoute: _gamesLocation,
+            accuracy: state.answerCount == 0
+                ? null
+                : state.correctCount / state.answerCount,
+            onAgain: () {
+              unawaited(cubit.load());
+            },
+          ),
+        ],
       );
     }
     final question = state.current;
@@ -162,9 +172,6 @@ final class _MiniGamePageState extends State<MiniGamePage> {
         onRetry: cubit.load,
       );
     }
-    final answer = question is MatchingFlashQuestion
-        ? question.pairs.where((w) => w.id == state.selectedWordId).firstOrNull
-        : question.target;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -177,108 +184,103 @@ final class _MiniGamePageState extends State<MiniGamePage> {
         const SizedBox(height: AppSpacing.space3),
         LinearProgressIndicator(value: state.index / state.questions.length),
         const SizedBox(height: AppSpacing.space5),
-        Text(vocabularyGameDescription(context, widget.gameType)),
+        Row(
+          children: [
+            Expanded(
+              child: Text(vocabularyGameDescription(context, widget.gameType)),
+            ),
+            if (question.target.definitionVi != null ||
+                question is FillContextQuestion)
+              IconButton(
+                key: const Key('miniGameInfo'),
+                tooltip: context.l10n.miniGameInfo,
+                onPressed: () => _showInfo(question),
+                icon: const Icon(Icons.info_outline),
+              ),
+          ],
+        ),
         const SizedBox(height: AppSpacing.space5),
         BlocBuilder<VocabularyAudioCubit, VocabularyAudioState>(
           bloc: audio,
-          builder: (context, audioState) => AnimatedSwitcher(
-            duration: MediaQuery.disableAnimationsOf(context)
-                ? Duration.zero
-                : const Duration(milliseconds: 220),
-            child: MiniGameQuestionView(
-              key: ValueKey(question),
-              question: question,
-              locked: !state.canAnswer,
-              selectedOptionId: state.selectedOptionId,
-              selectedTileIndices: state.tileIndices,
-              selectedWordId: state.selectedWordId,
-              selectedMeaningId: state.selectedMeaningId,
-              matchedWordIds: state.matched,
-              isCorrect: state.isCorrect,
-              onChoose: cubit.choose,
-              onSelectTile: cubit.selectTile,
-              onRemoveTile: cubit.removeTile,
-              onReset: cubit.resetTiles,
-              onCheck: cubit.check,
-              onSelectWord: cubit.selectWord,
-              onSelectMeaning: cubit.selectMeaning,
-              audioBusy: audioState.status == VocabularyAudioStatus.loading,
-              onReplay: question is ListenChooseQuestion
-                  ? () => audio.play(
-                      'vocabGame-${question.target.id}',
-                      question.audioUrl,
-                    )
-                  : null,
-            ),
+          builder: (context, audioState) => MiniGameQuestionView(
+            key: ValueKey(question),
+            question: question,
+            locked: !state.canAnswer,
+            selectedOptionId: state.selectedOptionId,
+            selectedTileIndices: state.tileIndices,
+            selectedWordId: state.selectedWordId,
+            selectedMeaningId: state.selectedMeaningId,
+            matchedWordIds: state.matched,
+            isCorrect: state.isCorrect,
+            onChoose: cubit.choose,
+            onSelectTile: cubit.selectTile,
+            onRemoveTile: cubit.removeTile,
+            onReset: cubit.resetTiles,
+            onCheck: cubit.check,
+            onSelectWord: cubit.selectWord,
+            onSelectMeaning: cubit.selectMeaning,
+            audioBusy: audioState.status == VocabularyAudioStatus.loading,
+            onReplay: question is ListenChooseQuestion && state.canAnswer
+                ? () => audio.play(
+                    'vocabGame-${question.target.id}',
+                    question.audioUrl,
+                  )
+                : null,
           ),
         ),
-        if (state.isCorrect != null) ...[
-          const SizedBox(height: AppSpacing.space5),
-          Semantics(
-            liveRegion: true,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      ],
+    );
+  }
+
+  Future<void> _showInfo(MiniGameQuestion question) async {
+    if (_showingInfo) return;
+    _showingInfo = true;
+    cubit.pause();
+    unawaited(audio.stop());
+    try {
+      await showNexLingoBottomSheet<void>(
+        context: context,
+        builder: (context) => SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.space5),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  state.isCorrect!
-                      ? Icons.check_circle_outline
-                      : Icons.info_outline,
-                ),
-                const SizedBox(width: AppSpacing.space2),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        state.isCorrect!
-                            ? context.l10n.vocabCorrect
-                            : context.l10n.vocabIncorrect,
-                        style: Theme.of(context).textTheme.titleMedium,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        question.target.word,
+                        style: Theme.of(context).textTheme.titleLarge,
                       ),
-                      if (!state.isCorrect! && answer != null)
-                        Text(
-                          '${context.l10n.vocabCorrectAnswer}: ${answer.word}${question is MatchingFlashQuestion ? ' - ${answer.definitionVi}' : ''}',
-                        ),
-                      if (answer?.definitionVi != null &&
-                          question is! MatchingFlashQuestion)
-                        Text(answer!.definitionVi!),
-                    ],
-                  ),
+                    ),
+                    CloseButton(onPressed: () => Navigator.of(context).pop()),
+                  ],
                 ),
+                if (question is FillContextQuestion)
+                  Text(question.originalSentence),
+                if (question.target.definitionVi case final meaning?) ...[
+                  const SizedBox(height: AppSpacing.space3),
+                  Text(meaning),
+                ],
               ],
             ),
           ),
-        ],
-        if (state.status == MiniGameStatus.submitting) ...[
-          const SizedBox(height: AppSpacing.space3),
-          const LinearProgressIndicator(),
-          Text(context.l10n.vocabSubmitting),
-        ],
-        if (state.status == MiniGameStatus.failure)
-          VocabularyNotice(
-            message: context.l10n.vocabSubmitError,
-            error: true,
-            onRetry: cubit.retry,
-          ),
-        if (state.receipt?.xpEarned != null)
-          Text(context.l10n.vocabEarnedXp(state.receipt!.xpEarned!)),
-        if (state.receipt?.currentStreak != null)
-          Text(context.l10n.vocabStreakDays(state.receipt!.currentStreak!)),
-        if (state.receipt?.newVocabularyStatus != null)
-          Text(
-            vocabularyStatusLabel(context, state.receipt!.newVocabularyStatus!),
-          ),
-        if (state.status == MiniGameStatus.submitted)
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.space5),
-            child: FilledButton.icon(
-              key: const Key('vocabNext'),
-              onPressed: _next,
-              icon: const Icon(Icons.arrow_forward),
-              label: Text(context.l10n.vocabNext),
-            ),
-          ),
-      ],
-    );
+        ),
+      );
+    } finally {
+      _showingInfo = false;
+      if (mounted) _resume();
+    }
+  }
+
+  void _resume() {
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (!_showingInfo &&
+        (lifecycle == null || lifecycle == AppLifecycleState.resumed)) {
+      cubit.resume();
+    }
   }
 }

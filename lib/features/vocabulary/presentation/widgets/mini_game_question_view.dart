@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_color_scheme.dart';
@@ -83,6 +81,17 @@ final class MiniGameQuestionView extends StatelessWidget {
             spacing: AppSpacing.space2,
             runSpacing: AppSpacing.space2,
             children: _answerTiles(context, q),
+          ),
+          Visibility(
+            visible: isCorrect == false,
+            maintainSize: true,
+            maintainAnimation: true,
+            maintainState: true,
+            child: Text(
+              '${context.l10n.vocabCorrectAnswer}: ${q.target.word}',
+              key: const Key('miniGameCorrectAnswer'),
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
           ),
           const Divider(height: AppSpacing.space8),
           Wrap(
@@ -180,6 +189,8 @@ final class MiniGameQuestionView extends StatelessWidget {
                         key: 'vocabMeaning-${word.id}',
                         text: word.definitionVi!,
                         selected: selectedMeaningId == word.id,
+                        correctAnswer:
+                            isCorrect != null && selectedWordId == word.id,
                         matched: matchedWordIds.contains(word.id),
                         onTap: () => onSelectMeaning(word.id),
                       ),
@@ -218,6 +229,15 @@ final class MiniGameQuestionView extends StatelessWidget {
         onTap: locked ? null : () => onRemoveTile(index),
         child: FilledButton.tonal(
           style: FilledButton.styleFrom(
+            disabledBackgroundColor: isCorrect == null
+                ? null
+                : isCorrect!
+                ? Theme.of(
+                        context,
+                      ).extension<AppColorScheme>()?.successSurface ??
+                      Theme.of(context).colorScheme.secondaryContainer
+                : Theme.of(context).colorScheme.errorContainer,
+            disabledForegroundColor: Theme.of(context).colorScheme.onSurface,
             minimumSize: const Size.square(48),
             fixedSize: const Size.square(48),
             padding: EdgeInsets.zero,
@@ -267,58 +287,41 @@ final class MiniGameQuestionView extends StatelessWidget {
         : theme.colorScheme.primary;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.space3),
-      child: TweenAnimationBuilder<double>(
-        key: ValueKey('$key-$feedback-$matched'),
-        tween: Tween(begin: 0, end: 1),
-        duration: MediaQuery.disableAnimationsOf(context) || !feedback
-            ? Duration.zero
-            : const Duration(milliseconds: 240),
-        builder: (_, value, child) => Transform.translate(
-          offset: Offset(
-            wrong ? math.sin(value * math.pi * 4) * 3 * (1 - value) : 0,
-            0,
-          ),
-          child: Transform.scale(
-            scale: feedback && !wrong ? 1 + math.sin(value * math.pi) * .02 : 1,
-            child: child,
-          ),
-        ),
-        child: Semantics(
-          selected: selected,
-          child: OutlinedButton(
-            key: Key(key),
-            onPressed: locked || matched ? null : onTap,
-            style: OutlinedButton.styleFrom(
-              alignment: Alignment.centerLeft,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.small),
-              ),
-              side: BorderSide(
-                color: selected || good
-                    ? color
-                    : theme.colorScheme.outlineVariant,
-              ),
-              disabledForegroundColor: theme.colorScheme.onSurface,
-              backgroundColor: selected || good
-                  ? color.withValues(alpha: .1)
-                  : null,
-              padding: const EdgeInsets.all(AppSpacing.space4),
+      child: Semantics(
+        selected: selected,
+        child: OutlinedButton(
+          key: Key(key),
+          onPressed: locked || matched ? null : onTap,
+          style: OutlinedButton.styleFrom(
+            alignment: Alignment.centerLeft,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.small),
             ),
-            child: Row(
-              children: [
-                Expanded(child: Text(text)),
-                if (good || wrong)
-                  Icon(
-                    wrong ? Icons.close : Icons.check,
-                    color: color,
-                    semanticLabel: matched
-                        ? context.l10n.vocabMatched
-                        : wrong
-                        ? context.l10n.vocabIncorrect
-                        : context.l10n.vocabCorrect,
-                  ),
-              ],
+            side: BorderSide(
+              color: selected || good
+                  ? color
+                  : theme.colorScheme.outlineVariant,
             ),
+            disabledForegroundColor: theme.colorScheme.onSurface,
+            backgroundColor: selected || good
+                ? color.withValues(alpha: .1)
+                : null,
+            padding: const EdgeInsets.all(AppSpacing.space4),
+          ),
+          child: Row(
+            children: [
+              Expanded(child: Text(text)),
+              if (good || wrong)
+                Icon(
+                  wrong ? Icons.close : Icons.check,
+                  color: color,
+                  semanticLabel: matched
+                      ? context.l10n.vocabMatched
+                      : wrong
+                      ? context.l10n.vocabIncorrect
+                      : context.l10n.vocabCorrect,
+                ),
+            ],
           ),
         ),
       ),
