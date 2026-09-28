@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:injectable/injectable.dart' hide Environment;
 import 'package:nexlingo/app/app_config.dart';
@@ -7,7 +8,6 @@ import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/auth/token_refresh_coordinator.dart';
 import 'package:nexlingo/core/cache/cache_storage.dart';
 import 'package:nexlingo/core/cache/swr_cache.dart';
-import 'package:nexlingo/core/config/environment.dart';
 import 'package:nexlingo/core/logging/app_logger.dart';
 import 'package:nexlingo/core/network/backend_dio_qualifiers.dart';
 import 'package:nexlingo/core/network/dio_factory.dart';
@@ -75,9 +75,7 @@ abstract class NetworkModule {
 
   @lazySingleton
   AppLogger appLogger(AppConfig config) {
-    return config.buildConfig.environment == Environment.development
-        ? const ConsoleAppLogger()
-        : const NoopAppLogger();
+    return kDebugMode ? const ConsoleAppLogger() : const NoopAppLogger();
   }
 
   @lazySingleton
@@ -104,7 +102,7 @@ abstract class NetworkModule {
     return factory.create(config)
       ..interceptors.addAll(<Interceptor>[
         requestIdInterceptor,
-        safeLoggingInterceptor,
+        if (kDebugMode) safeLoggingInterceptor,
       ]);
   }
 
@@ -121,7 +119,7 @@ abstract class NetworkModule {
     final dio = factory.create(config)
       ..interceptors.addAll(<Interceptor>[
         requestIdInterceptor,
-        safeLoggingInterceptor,
+        if (kDebugMode) safeLoggingInterceptor,
         AuthInterceptor(tokenManager),
       ]);
     dio.interceptors.add(

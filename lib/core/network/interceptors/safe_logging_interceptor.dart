@@ -1,37 +1,61 @@
-import 'dart:convert';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:nexlingo/core/logging/app_logger.dart';
+import 'package:nexlingo/core/network/expected_cancellation.dart';
+import 'package:nexlingo/core/network/network_log_formatter.dart';
+
+enum _Kind { request, success, warning, error, cancelled }
 
 final class SafeLoggingInterceptor extends Interceptor {
-  SafeLoggingInterceptor(this._logger);
-
-  static const String _redacted = '[REDACTED]';
-  static const Set<String> _sensitiveKeys = <String>{
-    'authorization',
-    'accesstoken',
-    'refreshtoken',
-    'password',
-    'oldpassword',
-    'newpassword',
-    'confirmpassword',
-    'token',
-  };
+  SafeLoggingInterceptor(
+    this._logger, {
+    this.enabled = true,
+    this.useColors,
+    this.maxBodyLength = 8000,
+    Stopwatch Function()? clock,
+  }) : _clock = clock ?? Stopwatch.new;
 
   final AppLogger _logger;
+  final bool enabled;
+  final bool? useColors;
+  final int maxBodyLength;
+  final Stopwatch Function() _clock;
+  final _timers = Expando<Stopwatch>();
+  late final _formatter = NetworkLogFormatter(maxLength: maxBodyLength);
+  bool get _active => kDebugMode && enabled;
+  late final bool _colors =
+      useColors ??
+      (const bool.hasEnvironment('NETWORK_LOG_COLORS')
+          ? const bool.fromEnvironment('NETWORK_LOG_COLORS')
+          : _supportsAnsi());
+
+  static bool _supportsAnsi() {
+    try {
+      return stdout.supportsAnsiEscapes;
+    } on Object {
+      return false;
+    }
+  }
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    if (_isSpeaking(options)) {
-      _logger.debug('-> ${_speakingMetadata(options)}');
-      handler.next(options);
-      return;
+    if (_active) {
+      _safe(() {
+        _timers[options] = _clock()..start();
+        final private = _private(options);
+        _write(_Kind.request, [
+          '-> REQUEST ${_endpoint(options)}',
+          'Request ID: ${_requestId(options)}',
+          'Time: ${DateTime.now().toIso8601String()}',
+          'Content-Type: ${_formatter.text(options.contentType ?? 'unspecified')}',
+          'Query:\n${_formatter.body(options.uri.queryParametersAll, private: private)}',
+          'Headers:\n${_formatter.body(options.headers, private: private)}',
+          'Body:\n${_formatter.body(options.data, private: private)}',
+        ]);
+      });
     }
-    _logger.debug(
-      '-> ${options.method} ${_sanitizeUri(options.uri)} '
-      'headers=${_summarizeData(options.headers)} '
-      'body=${_summarizeData(options.data)}',
-    );
     handler.next(options);
   }
 
@@ -40,125 +64,128 @@ final class SafeLoggingInterceptor extends Interceptor {
     Response<dynamic> response,
     ResponseInterceptorHandler handler,
   ) {
-    if (_isSpeaking(response.requestOptions)) {
-      _logger.debug(
-        '<- ${_speakingMetadata(response.requestOptions)} ${response.statusCode}',
-      );
-      handler.next(response);
-      return;
+    if (_active) {
+      _safe(() {
+        final status = response.statusCode ?? 0;
+        final kind = status >= 200 && status < 300
+            ? _Kind.success
+            : status >= 300 && status < 400
+            ? _Kind.warning
+            : _Kind.error;
+        final options = response.requestOptions;
+        _write(kind, [
+          '${kind == _Kind.success
+              ? 'OK SUCCESS'
+              : kind == _Kind.warning
+              ? '! REDIRECT'
+              : 'X API ERROR'} $status ${_endpoint(options)}',
+          'Duration: ${_duration(options)}',
+          'Request ID: ${_requestId(options)}',
+          if (options.responseType == ResponseType.stream)
+            'Timing: response headers only; stream not consumed',
+          'Headers:\n${_formatter.body(response.headers.map, private: _private(options))}',
+          'Response:\n${_formatter.body(response.data, private: _private(options))}',
+        ]);
+      });
     }
-    _logger.debug(
-      '<- ${response.requestOptions.method} '
-      '${_sanitizeUri(response.requestOptions.uri)} '
-      '${response.statusCode} headers=${_summarizeData(response.headers.map)} '
-      'body=${_summarizeData(response.data)}',
-    );
     handler.next(response);
   }
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
-    if (_isSpeaking(err.requestOptions)) {
-      _logger.warning(
-        '!! ${_speakingMetadata(err.requestOptions)} '
-        '${err.response?.statusCode ?? 'network-error'} error=${err.type.name}',
-      );
-      handler.next(err);
-      return;
+    if (_active) {
+      _safe(() {
+        final options = err.requestOptions;
+        final cancelled = isExpectedCancellation(err);
+        _write(cancelled ? _Kind.cancelled : _Kind.error, [
+          cancelled
+              ? '~ Request cancelled intentionally'
+              : 'X API ERROR ${err.response?.statusCode ?? 'N/A'}',
+          _endpoint(options),
+          'Type: ${err.type.name}',
+          if (!cancelled) 'Message: ${_reason(err.type)}',
+          'Duration: ${_duration(options)}',
+          'Request ID: ${_requestId(options)}',
+          if (!cancelled) ...[
+            'Headers:\n${_formatter.body(err.response?.headers.map, private: _private(options))}',
+            'Response:\n${_formatter.body(err.response?.data, private: _private(options))}',
+          ],
+        ]);
+      });
     }
-    _logger.warning(
-      '!! ${err.requestOptions.method} '
-      '${_sanitizeUri(err.requestOptions.uri)} '
-      '${err.response?.statusCode ?? 'network-error'} '
-      'error=${err.type.name} '
-      'requestHeaders=${_summarizeData(err.requestOptions.headers)} '
-      'responseHeaders=${_summarizeData(err.response?.headers.map)} '
-      'body=${_summarizeData(err.response?.data)}',
-    );
     handler.next(err);
   }
 
-  String _sanitizeUri(Uri uri) {
-    if (!uri.hasQuery) {
-      return uri.toString();
+  bool _private(RequestOptions options) =>
+      options.uri.path.startsWith('/api/v1/auth/oauth2/');
+
+  String _reason(DioExceptionType type) => switch (type) {
+    DioExceptionType.connectionTimeout => 'Connection timed out',
+    DioExceptionType.sendTimeout => 'Sending timed out',
+    DioExceptionType.receiveTimeout => 'Response timed out',
+    DioExceptionType.connectionError => 'Connection unavailable',
+    DioExceptionType.badCertificate => 'Certificate validation failed',
+    DioExceptionType.badResponse =>
+      'HTTP response rejected; see safe response below',
+    DioExceptionType.cancel => 'Request cancelled intentionally',
+    DioExceptionType.unknown => 'Unexpected network failure',
+  };
+
+  String _endpoint(RequestOptions options) =>
+      '${_formatter.text(options.method)} ${_formatter.endpoint(options.uri)}';
+
+  String _requestId(RequestOptions options) {
+    for (final entry in options.headers.entries) {
+      if (entry.key.toLowerCase() == 'x-request-id') {
+        final value = entry.value;
+        return value is String &&
+                RegExp(r'^[A-Za-z0-9_-]{1,100}$').hasMatch(value)
+            ? value
+            : 'unavailable';
+      }
     }
-    return uri.replace(queryParameters: <String, String>{}).toString();
+    return 'unavailable';
   }
 
-  // Speaking bodies can contain learner speech even on an error response.
-  // Do not inspect/serialize them, including multipart, bytes and SSE streams.
-  bool _isSpeaking(RequestOptions options) => RegExp(
-    r'^/api/v1/speaking-(session|scenarios)(/|$)',
-  ).hasMatch(options.uri.path);
-
-  String _speakingMetadata(RequestOptions options) {
-    final id = options.headers['X-Request-ID'];
-    final safeId =
-        id is String && RegExp(r'^[A-Za-z0-9_-]{1,100}$').hasMatch(id)
-        ? id
-        : 'unavailable';
-    return '${options.method} ${_sanitizeUri(options.uri)} '
-        'requestId=$safeId body=[REDACTED]';
+  String _duration(RequestOptions options) {
+    final timer = _timers[options];
+    _timers[options] = null;
+    timer?.stop();
+    return timer == null ? 'unavailable' : '${timer.elapsedMilliseconds} ms';
   }
 
-  String _summarizeData(Object? data) {
-    if (data == null) {
-      return 'null';
+  void _write(_Kind kind, List<String> lines) {
+    const border = '================================================';
+    final color = switch (kind) {
+      _Kind.request => 36,
+      _Kind.success => 32,
+      _Kind.warning => 33,
+      _Kind.error => 31,
+      _Kind.cancelled => 90,
+    };
+    // Reset each line so IDE prefixes/unrelated logs never inherit our color.
+    final block = [
+      border,
+      ...lines.join('\n').split('\n'),
+      border,
+    ].map((line) => _colors ? '\x1B[${color}m$line\x1B[0m' : line).join('\n');
+    switch (kind) {
+      case _Kind.request || _Kind.cancelled:
+        _logger.debug(block);
+      case _Kind.success:
+        _logger.info(block);
+      case _Kind.warning:
+        _logger.warning(block);
+      case _Kind.error:
+        _logger.error(block);
     }
-    if (data is FormData) {
-      return _summarizeFormData(data);
-    }
+  }
+
+  void _safe(void Function() log) {
     try {
-      return _truncate(jsonEncode(_redact(data)));
+      log();
     } on Object {
-      return _truncate(_redact(data).toString());
+      /* Diagnostics never interfere with transport. */
     }
-  }
-
-  String _summarizeFormData(FormData data) {
-    final fields = data.fields
-        .map(
-          (field) =>
-              '${field.key}=${_isSensitiveKey(field.key) ? _redacted : _redact(field.value)}',
-        )
-        .join(', ');
-    final files = data.files
-        .map(
-          (file) =>
-              '${file.key}=${_isSensitiveKey(file.key) ? _redacted : file.value.filename ?? 'file'}',
-        )
-        .join(', ');
-    return _truncate('FormData(fields=[$fields], files=[$files])');
-  }
-
-  Object? _redact(Object? value) {
-    if (value is Map) {
-      return Map<Object?, Object?>.fromEntries(
-        value.entries.map((entry) {
-          final key = entry.key;
-          return MapEntry<Object?, Object?>(
-            key,
-            key is String && _isSensitiveKey(key)
-                ? _redacted
-                : _redact(entry.value),
-          );
-        }),
-      );
-    }
-    if (value is Iterable) {
-      return value.map(_redact).toList(growable: false);
-    }
-    return value;
-  }
-
-  bool _isSensitiveKey(String key) =>
-      _sensitiveKeys.contains(key.toLowerCase());
-
-  String _truncate(String value) {
-    const maxLength = 2400;
-    if (value.length <= maxLength) {
-      return value;
-    }
-    return '${value.substring(0, maxLength)}...<truncated>';
   }
 }
