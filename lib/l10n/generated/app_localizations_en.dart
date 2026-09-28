@@ -9,6 +9,283 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get speakingAccepted => 'Received';
+
+  @override
+  String get speakingVoiceMessage => 'Voice message';
+
+  @override
+  String get setupCorrectAnswers => 'Correct answers';
+
+  @override
+  String get setupStopAudio => 'Stop listening';
+
+  @override
+  String get setupPlanDetails => 'Your learning journey';
+
+  @override
+  String get setupSavedSettings =>
+      'Your daily goal is saved. You can review it here.';
+
+  @override
+  String get setupLearningContent => 'Learning content';
+
+  @override
+  String setupWeekLabel(int week) {
+    return 'Week $week';
+  }
+
+  @override
+  String setupModuleCount(int count) {
+    return '$count activities';
+  }
+
+  @override
+  String setupItemCount(int count) {
+    return '$count items';
+  }
+
+  @override
+  String get setupPauseAudio => 'Pause audio';
+
+  @override
+  String get setupStepGoals => 'Goals';
+
+  @override
+  String get setupStepPlacement => 'Placement';
+
+  @override
+  String get setupStepRoadmap => 'Roadmap';
+
+  @override
+  String get setupStepDailyGoal => 'Daily goal';
+
+  @override
+  String get setupStepReady => 'Ready';
+
+  @override
+  String setupStepProgress(int step, int total, String label) {
+    return 'Step $step of $total · $label';
+  }
+
+  @override
+  String get setupWelcomeTitle => 'Let\'s build your learning plan';
+
+  @override
+  String get setupWelcomeBody =>
+      'A few questions and a short assessment will help us find your starting point and a routine that fits.';
+
+  @override
+  String get setupGetStarted => 'Get started';
+
+  @override
+  String get setupGoalsBody => 'A little about you, one question at a time.';
+
+  @override
+  String get setupGoalsSaved => 'Your goals are saved';
+
+  @override
+  String get setupGoalsSavedBody =>
+      'We know what you want to achieve. Let\'s find your starting point.';
+
+  @override
+  String get setupOptional => 'Optional';
+
+  @override
+  String get setupAssessmentTitle => 'Let\'s find your current level';
+
+  @override
+  String get setupAssessmentBody =>
+      'Answer naturally. Each question helps us build a plan at the right level for you.';
+
+  @override
+  String get setupAssessmentShort => 'A short assessment';
+
+  @override
+  String get setupAssessmentSkills => 'A mix of language skills';
+
+  @override
+  String get setupAssessmentPersonal => 'Your own starting point';
+
+  @override
+  String get setupCoachReady => 'Take your time. You\'ve got this.';
+
+  @override
+  String get setupCoachCorrect => 'Nice work. Keep going.';
+
+  @override
+  String setupCoachStreak(int count) {
+    return '$count in a row. You\'re doing well.';
+  }
+
+  @override
+  String get setupCoachEncourage => 'That one was tricky. Keep going.';
+
+  @override
+  String get setupCoachSupport =>
+      'Some questions are meant to be challenging. This helps us find the right level.';
+
+  @override
+  String get setupPreviousAnswer => 'About your previous answer';
+
+  @override
+  String get setupAssessmentComplete => 'Assessment complete';
+
+  @override
+  String get setupResultBody =>
+      'Here\'s your starting point. Your roadmap will build from here.';
+
+  @override
+  String get setupSkillOverview => 'Your skills';
+
+  @override
+  String get setupRoadmapBody =>
+      'Your starting level and learning duration, brought together in one plan.';
+
+  @override
+  String get setupRoadmapNext => 'Next, choose a daily goal you can keep.';
+
+  @override
+  String get setupStartingLevel => 'Starting level';
+
+  @override
+  String get setupPlanDuration => 'Learning duration';
+
+  @override
+  String get setupDailyTitle => 'Make room for a little English';
+
+  @override
+  String get setupDailyBody =>
+      'Choose a daily XP target that feels realistic for your routine.';
+
+  @override
+  String get setupGoalLight => 'Light';
+
+  @override
+  String get setupGoalRegular => 'Regular';
+
+  @override
+  String get setupGoalFocused => 'Focused';
+
+  @override
+  String get setupGoalIntensive => 'Intensive';
+
+  @override
+  String get setupGoalLightBody => 'A small daily target';
+
+  @override
+  String get setupGoalRegularBody => 'A steady daily target';
+
+  @override
+  String get setupGoalFocusedBody => 'More practice each day';
+
+  @override
+  String get setupGoalIntensiveBody => 'A higher daily target';
+
+  @override
+  String get setupReadyTitle => 'Your learning plan is ready';
+
+  @override
+  String get setupReadyBody =>
+      'One step at a time. Your learning journey starts here.';
+
+  @override
+  String get setupReadyAction => 'Start learning';
+
+  @override
+  String get setupRoadmapThinking => 'Bringing your goals and level together';
+
+  @override
+  String get setupRoadmapWaiting => 'Finding the right starting point';
+
+  @override
+  String get onboardingRoadmapFailedTitle =>
+      'Unable to create your learning plan yet';
+
+  @override
+  String get onboardingRoadmapFailedBody =>
+      'NexLingo couldn\'t finish preparing your learning plan. You can try again without repeating earlier steps.';
+
+  @override
+  String get onboardingRoadmapTitle => 'Your learning plan';
+
+  @override
+  String onboardingRoadmapWeeks(int weeks) {
+    return '$weeks weeks';
+  }
+
+  @override
+  String get onboardingRoadmapEmpty =>
+      'Your plan summary isn\'t available yet.';
+
+  @override
+  String get onboardingRoadmapLoadError =>
+      'Unable to load your plan. Please try again.';
+
+  @override
+  String get onboardingStudySettings => 'Learning preferences';
+
+  @override
+  String get onboardingReminder => 'Study reminder';
+
+  @override
+  String get onboardingReminderOff => 'Not set';
+
+  @override
+  String get onboardingFinishTitle => 'Ready to begin';
+
+  @override
+  String get onboardingFinishBody => 'Your learning plan and goals are set up.';
+
+  @override
+  String get onboardingFinishAction => 'Finish';
+
+  @override
+  String get onboardingRoadmapWaitingTitle => 'Preparing your learning plan';
+
+  @override
+  String get onboardingRoadmapWaitingBody =>
+      'NexLingo is bringing your results together to build a learning plan for you.';
+
+  @override
+  String get onboardingRoadmapReturnLater =>
+      'You can wait here or come back later.';
+
+  @override
+  String get onboardingRoadmapLongWait =>
+      'Your learning plan is taking longer than expected to prepare.';
+
+  @override
+  String get onboardingRecoveryNetworkTitle =>
+      'Unable to update your progress yet';
+
+  @override
+  String get onboardingRecoveryNetworkBody =>
+      'The connection is unstable. Please try again shortly.';
+
+  @override
+  String get onboardingRecoverySaved => 'Your results have been saved.';
+
+  @override
+  String get onboardingRecoveryCheckAgain => 'Check again';
+
+  @override
+  String get onboardingRecoveryBack => 'Go back';
+
+  @override
+  String get onboardingRecoveryHubTitle => 'Your setup progress';
+
+  @override
+  String get onboardingRecoveryHubBody =>
+      'Check for updates when you are ready to continue.';
+
+  @override
+  String get onboardingRecoveryCompleted => 'Completed';
+
+  @override
+  String get onboardingRecoveryPending => 'Not confirmed yet';
+
+  @override
   String get learnSubtitle =>
       'Learn every day, make a little progress each time!';
 
@@ -80,7 +357,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeQuickActions => 'Quick actions';
 
   @override
-  String get homeRecommended => 'Recommended for you';
+  String get homeQuickPronunciation => 'Sounds';
+
+  @override
+  String get homeQuickSpeaking => 'Speaking';
+
+  @override
+  String get homeQuickGames => 'Games';
+
+  @override
+  String get homeRecommended => 'For you';
+
+  @override
+  String get homeGreeting => 'Hello,';
+
+  @override
+  String get homeVocabularyProgress => 'Vocabulary progress';
 
   @override
   String get homeJourney => 'Your journey';
@@ -727,6 +1019,72 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationWarningLabel => 'Warning';
 
   @override
+  String get notificationInfoLabel => 'Information';
+
+  @override
+  String get premiumTitle => 'NexLingo Premium';
+
+  @override
+  String get premiumSubtitle =>
+      'Unlock the full learning path, pronunciation practice and advanced content.';
+
+  @override
+  String get premiumSixMonths => '6 months';
+
+  @override
+  String get premiumOneYear => '1 year';
+
+  @override
+  String get premiumLifetime => 'Lifetime';
+
+  @override
+  String get premiumFullAccess => 'Full access to features';
+
+  @override
+  String get premiumAdvancedAccess =>
+      'Full access to features and advanced content';
+
+  @override
+  String get premiumLifetimeAccess =>
+      'Permanent access. Buy once, use forever.';
+
+  @override
+  String get premiumPopular => 'Most popular plan';
+
+  @override
+  String get premiumSupportTitle => 'Need learning guidance or support?';
+
+  @override
+  String get premiumSupportSubtitle => 'NexLingo is here to help.';
+
+  @override
+  String get premiumSupportAction => 'Support';
+
+  @override
+  String get premiumUpgradeAction => 'Upgrade now';
+
+  @override
+  String get premiumSecurePayment => 'Safe and secure payment';
+
+  @override
+  String get premiumAnytime => 'Learn anytime';
+
+  @override
+  String get premiumUnlimited => 'Unlimited';
+
+  @override
+  String get premiumContent => 'Content';
+
+  @override
+  String get premiumExclusive => 'Exclusive';
+
+  @override
+  String get premiumProgress => 'Progress';
+
+  @override
+  String get premiumPersonalized => 'Personalized';
+
+  @override
   String get showPassword => 'Show password';
 
   @override
@@ -758,6 +1116,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loginButton => 'Log in';
+
+  @override
+  String get loginInProgress => 'Signing in...';
+
+  @override
+  String get authOr => 'or';
+
+  @override
+  String get loginWithGoogle => 'Continue with Google';
+
+  @override
+  String get oauthSessionExpired =>
+      'Your sign-in session has expired. Please try again.';
+
+  @override
+  String get oauthAccountLocked => 'Your account has been locked.';
+
+  @override
+  String get oauthLoginFailed =>
+      'Google sign-in could not finish. Please try again.';
+
+  @override
+  String get oauthNetworkError =>
+      'Unable to connect. Check your connection and try signing in again.';
 
   @override
   String get registerButton => 'Create account';
@@ -817,6 +1199,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get progressTab => 'Progress';
 
   @override
+  String get progressOverviewSection => 'Overview';
+
+  @override
+  String get progressDetailsSection => 'Learning details';
+
+  @override
   String get progressSnapshot => 'Your progress';
 
   @override
@@ -843,6 +1231,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileSettingsSummary => 'Language and appearance';
+
+  @override
+  String get profilePersonalInformation => 'Personal information';
+
+  @override
+  String get profileNotProvided => 'Not provided';
 
   @override
   String get practiceTab => 'Practice';
@@ -2210,6 +2604,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vocabCorrect => 'Correct!';
+
+  @override
+  String get miniGameGreat => 'Great job!';
+
+  @override
+  String get miniGameNextTry => 'Try the next one!';
+
+  @override
+  String get miniGameKeepGoing => 'It\'s okay, let\'s keep going!';
+
+  @override
+  String get miniGameInfo => 'Word information';
 
   @override
   String get vocabIncorrect => 'Not quite';

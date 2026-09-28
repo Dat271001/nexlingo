@@ -37,6 +37,7 @@ final class WidgetTestApp extends StatelessWidget {
           return BlocBuilder<LocaleCubit, LocaleState>(
             builder: (context, localeState) {
               return MaterialApp(
+                debugShowCheckedModeBanner: false,
                 scaffoldMessengerKey: scaffoldMessengerKey,
                 locale: localeState.locale,
                 localizationsDelegates: AppLocalizations.localizationsDelegates,

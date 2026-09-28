@@ -1,6 +1,9 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:nexlingo/design_system/foundations/app_metrics.dart';
+import 'package:nexlingo/design_system/foundations/app_radius.dart';
 
 final class AppBottomNavigationItem {
   const AppBottomNavigationItem({
@@ -31,14 +34,13 @@ final class AppBottomNavigationBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final labelStyle = theme.textTheme.labelSmall!.copyWith(
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w600,
       height: 1.15,
     );
     return DecoratedBox(
       key: const Key('appShellBottomBar'),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
         border: Border(
           top: BorderSide(color: theme.colorScheme.outlineVariant),
         ),
@@ -84,7 +86,13 @@ final class AppBottomNavigationBar extends StatelessWidget {
                                 color: Colors.transparent,
                                 child: InkWell(
                                   onTap: () => onSelected(index),
-                                  borderRadius: BorderRadius.circular(12),
+                                  splashFactory: NoSplash.splashFactory,
+                                  splashColor: Colors.transparent,
+                                  highlightColor: Colors.transparent,
+                                  hoverColor: Colors.transparent,
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.medium,
+                                  ),
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 4,
@@ -94,33 +102,15 @@ final class AppBottomNavigationBar extends StatelessWidget {
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
                                       children: [
-                                        AnimatedContainer(
-                                          duration:
-                                              MediaQuery.disableAnimationsOf(
-                                                context,
-                                              )
-                                              ? Duration.zero
-                                              : const Duration(
-                                                  milliseconds: 140,
-                                                ),
-                                          width: 48,
+                                        SizedBox(
+                                          width: AppMetrics.touchTarget,
                                           height: 28,
-                                          decoration: BoxDecoration(
-                                            color: selectedIndex == index
-                                                ? theme
-                                                      .colorScheme
-                                                      .primaryContainer
-                                                : Colors.transparent,
-                                            borderRadius: BorderRadius.circular(
-                                              14,
-                                            ),
-                                          ),
                                           child: Icon(
                                             selectedIndex == index
                                                 ? items[index].selectedIcon ??
                                                       items[index].icon
                                                 : items[index].icon,
-                                            size: 24,
+                                            size: AppMetrics.icon,
                                             color: selectedIndex == index
                                                 ? theme.colorScheme.primary
                                                 : theme
@@ -134,8 +124,8 @@ final class AppBottomNavigationBar extends StatelessWidget {
                                           textAlign: TextAlign.center,
                                           style: labelStyle.copyWith(
                                             fontWeight: selectedIndex == index
-                                                ? FontWeight.w800
-                                                : FontWeight.w600,
+                                                ? FontWeight.w600
+                                                : FontWeight.w400,
                                             color: selectedIndex == index
                                                 ? theme.colorScheme.primary
                                                 : theme

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 
@@ -24,7 +25,7 @@ final class NexLingoFeatureCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final color = accent ?? colors.primary;
+    final color = accent ?? colors.onSurfaceVariant;
     final radius = BorderRadius.circular(AppRadius.large);
     return Semantics(
       button: true,
@@ -54,8 +55,12 @@ final class NexLingoFeatureCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(AppRadius.medium),
                         ),
                         child: SizedBox.square(
-                          dimension: 44,
-                          child: Icon(icon, color: color, size: 26),
+                          dimension: AppMetrics.touchTarget,
+                          child: Icon(
+                            icon,
+                            color: color,
+                            size: AppMetrics.icon,
+                          ),
                         ),
                       ),
                       const Spacer(),
@@ -138,11 +143,13 @@ final class NexLingoNavigationRow extends StatelessWidget {
     required this.title,
     required this.onTap,
     this.subtitle,
+    this.tonalIcon = false,
     super.key,
   });
   final IconData icon;
   final String title;
   final String? subtitle;
+  final bool tonalIcon;
   final VoidCallback onTap;
 
   @override
@@ -152,7 +159,20 @@ final class NexLingoNavigationRow extends StatelessWidget {
       contentPadding: const EdgeInsets.symmetric(vertical: AppSpacing.space1),
       minTileHeight: 56,
       leading: ExcludeSemantics(
-        child: Icon(icon, color: Theme.of(context).colorScheme.primary),
+        child: tonalIcon
+            ? Container(
+                width: AppMetrics.touchTarget,
+                height: AppMetrics.touchTarget,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(AppRadius.medium),
+                ),
+                child: Icon(
+                  icon,
+                  color: Theme.of(context).colorScheme.onPrimaryContainer,
+                ),
+              )
+            : Icon(icon, color: Theme.of(context).colorScheme.onSurfaceVariant),
       ),
       title: Text(title),
       subtitle: subtitle == null ? null : Text(subtitle!),

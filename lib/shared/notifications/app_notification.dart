@@ -127,6 +127,7 @@ abstract final class AppNotification {
       AppNotificationType.error => const Duration(milliseconds: 4500),
       AppNotificationType.success => const Duration(milliseconds: 2800),
       AppNotificationType.warning => const Duration(seconds: 4),
+      AppNotificationType.information => const Duration(seconds: 4),
     };
   }
 }

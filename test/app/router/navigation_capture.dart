@@ -58,6 +58,25 @@ ThemeData navigationCaptureTheme(ThemeData theme) {
   return theme.copyWith(
     textTheme: text,
     primaryTextTheme: text,
+    chipTheme: theme.chipTheme.copyWith(
+      labelStyle: theme.chipTheme.labelStyle?.copyWith(fontFamily: 'Roboto'),
+      secondaryLabelStyle: theme.chipTheme.secondaryLabelStyle?.copyWith(
+        fontFamily: 'Roboto',
+      ),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: theme.segmentedButtonTheme.style?.copyWith(
+        textStyle: WidgetStatePropertyAll(text.labelLarge),
+      ),
+    ),
+    listTileTheme: theme.listTileTheme.copyWith(
+      titleTextStyle: theme.listTileTheme.titleTextStyle?.copyWith(
+        fontFamily: 'Roboto',
+      ),
+      subtitleTextStyle: theme.listTileTheme.subtitleTextStyle?.copyWith(
+        fontFamily: 'Roboto',
+      ),
+    ),
     appBarTheme: theme.appBarTheme.copyWith(
       titleTextStyle: theme.appBarTheme.titleTextStyle?.copyWith(
         fontFamily: 'Roboto',
@@ -76,6 +95,11 @@ ThemeData navigationCaptureTheme(ThemeData theme) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: theme.filledButtonTheme.style?.copyWith(
+        textStyle: WidgetStatePropertyAll(text.labelLarge),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: theme.outlinedButtonTheme.style?.copyWith(
         textStyle: WidgetStatePropertyAll(text.labelLarge),
       ),
     ),

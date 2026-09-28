@@ -15,6 +15,12 @@ final class AppColorScheme extends ThemeExtension<AppColorScheme> {
     required this.success,
     required this.warning,
     required this.info,
+    required this.primarySubtle,
+    required this.selectedBorder,
+    required this.progressSoft,
+    required this.surfaceMuted,
+    required this.textTertiary,
+    required this.textMuted,
   });
 
   factory AppColorScheme.light() {
@@ -31,23 +37,35 @@ final class AppColorScheme extends ThemeExtension<AppColorScheme> {
       success: AppColors.success,
       warning: AppColors.warning,
       info: AppColors.info,
+      primarySubtle: AppColors.blue10,
+      selectedBorder: AppColors.blue40,
+      progressSoft: AppColors.blue30,
+      surfaceMuted: AppNeutralPalette.tone10,
+      textTertiary: AppNeutralPalette.tone70,
+      textMuted: AppNeutralPalette.tone60,
     );
   }
 
   factory AppColorScheme.dark() {
     return const AppColorScheme(
-      background: Color(0xFF071311),
-      surface: Color(0xFF0B1F1C),
-      surfaceRaised: Color(0xFF102A26),
-      outline: Color(0xFF2E4A45),
-      title: Color(0xFFF8FAFC),
-      body: Color(0xFFD6E4E1),
-      muted: Color(0xFF9AB0AB),
+      background: AppColors.darkBackground,
+      surface: AppColors.darkSurface,
+      surfaceRaised: AppColors.darkSurfaceRaised,
+      outline: AppColors.darkOutline,
+      title: AppColors.neutral50,
+      body: AppColors.darkText,
+      muted: AppColors.darkMuted,
       inverseText: AppColors.ink900,
-      link: AppColors.teal100,
-      success: Color(0xFF4ADE80),
-      warning: Color(0xFFFBBF24),
-      info: Color(0xFF93C5FD),
+      link: AppColors.darkPrimary,
+      success: AppColors.darkSuccess,
+      warning: AppColors.darkWarning,
+      info: AppColors.darkPrimary,
+      primarySubtle: AppColors.darkPrimarySurface,
+      selectedBorder: AppColors.blue80,
+      progressSoft: AppColors.darkPrimarySurface,
+      surfaceMuted: AppColors.darkBackground,
+      textTertiary: AppColors.darkMuted,
+      textMuted: AppColors.neutral400,
     );
   }
 
@@ -63,6 +81,17 @@ final class AppColorScheme extends ThemeExtension<AppColorScheme> {
   final Color success;
   final Color warning;
   final Color info;
+  final Color primarySubtle, selectedBorder, progressSoft, surfaceMuted;
+  final Color textTertiary, textMuted;
+  Color get textSecondary => muted;
+  Color get primaryPressed => link;
+
+  Color get successSurface =>
+      Color.alphaBlend(success.withValues(alpha: .10), surface);
+  Color get warningSurface =>
+      Color.alphaBlend(warning.withValues(alpha: .10), surface);
+  Color get infoSurface =>
+      Color.alphaBlend(info.withValues(alpha: .08), surface);
 
   @override
   AppColorScheme copyWith({
@@ -78,6 +107,12 @@ final class AppColorScheme extends ThemeExtension<AppColorScheme> {
     Color? success,
     Color? warning,
     Color? info,
+    Color? primarySubtle,
+    Color? selectedBorder,
+    Color? progressSoft,
+    Color? surfaceMuted,
+    Color? textTertiary,
+    Color? textMuted,
   }) {
     return AppColorScheme(
       background: background ?? this.background,
@@ -92,6 +127,12 @@ final class AppColorScheme extends ThemeExtension<AppColorScheme> {
       success: success ?? this.success,
       warning: warning ?? this.warning,
       info: info ?? this.info,
+      primarySubtle: primarySubtle ?? this.primarySubtle,
+      selectedBorder: selectedBorder ?? this.selectedBorder,
+      progressSoft: progressSoft ?? this.progressSoft,
+      surfaceMuted: surfaceMuted ?? this.surfaceMuted,
+      textTertiary: textTertiary ?? this.textTertiary,
+      textMuted: textMuted ?? this.textMuted,
     );
   }
 
@@ -113,6 +154,12 @@ final class AppColorScheme extends ThemeExtension<AppColorScheme> {
       success: Color.lerp(success, other.success, t)!,
       warning: Color.lerp(warning, other.warning, t)!,
       info: Color.lerp(info, other.info, t)!,
+      primarySubtle: Color.lerp(primarySubtle, other.primarySubtle, t)!,
+      selectedBorder: Color.lerp(selectedBorder, other.selectedBorder, t)!,
+      progressSoft: Color.lerp(progressSoft, other.progressSoft, t)!,
+      surfaceMuted: Color.lerp(surfaceMuted, other.surfaceMuted, t)!,
+      textTertiary: Color.lerp(textTertiary, other.textTertiary, t)!,
+      textMuted: Color.lerp(textMuted, other.textMuted, t)!,
     );
   }
 }

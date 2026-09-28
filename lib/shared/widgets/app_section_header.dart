@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/design_system/foundations/app_typography.dart';
 
 final class AppSectionHeader extends StatelessWidget {
   const AppSectionHeader({required this.title, this.trailing, super.key});
@@ -12,8 +14,12 @@ final class AppSectionHeader extends StatelessWidget {
     return Row(
       children: <Widget>[
         Expanded(
-          child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+          child: Semantics(
+            header: true,
+            child: Text(title, style: AppTypography.sectionTitle(context)),
+          ),
         ),
+        if (trailing != null) const SizedBox(width: AppSpacing.space2),
         ?trailing,
       ],
     );

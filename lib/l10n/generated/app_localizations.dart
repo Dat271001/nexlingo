@@ -98,6 +98,498 @@ abstract class AppLocalizations {
     Locale('vi'),
   ];
 
+  /// No description provided for @speakingAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get speakingAccepted;
+
+  /// No description provided for @speakingVoiceMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice message'**
+  String get speakingVoiceMessage;
+
+  /// No description provided for @setupCorrectAnswers.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct answers'**
+  String get setupCorrectAnswers;
+
+  /// No description provided for @setupStopAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop listening'**
+  String get setupStopAudio;
+
+  /// No description provided for @setupPlanDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Your learning journey'**
+  String get setupPlanDetails;
+
+  /// No description provided for @setupSavedSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Your daily goal is saved. You can review it here.'**
+  String get setupSavedSettings;
+
+  /// No description provided for @setupLearningContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning content'**
+  String get setupLearningContent;
+
+  /// No description provided for @setupWeekLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Week {week}'**
+  String setupWeekLabel(int week);
+
+  /// No description provided for @setupModuleCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} activities'**
+  String setupModuleCount(int count);
+
+  /// No description provided for @setupItemCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} items'**
+  String setupItemCount(int count);
+
+  /// No description provided for @setupPauseAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause audio'**
+  String get setupPauseAudio;
+
+  /// No description provided for @setupStepGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'Goals'**
+  String get setupStepGoals;
+
+  /// No description provided for @setupStepPlacement.
+  ///
+  /// In en, this message translates to:
+  /// **'Placement'**
+  String get setupStepPlacement;
+
+  /// No description provided for @setupStepRoadmap.
+  ///
+  /// In en, this message translates to:
+  /// **'Roadmap'**
+  String get setupStepRoadmap;
+
+  /// No description provided for @setupStepDailyGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily goal'**
+  String get setupStepDailyGoal;
+
+  /// No description provided for @setupStepReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get setupStepReady;
+
+  /// No description provided for @setupStepProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {total} · {label}'**
+  String setupStepProgress(int step, int total, String label);
+
+  /// No description provided for @setupWelcomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let\'s build your learning plan'**
+  String get setupWelcomeTitle;
+
+  /// No description provided for @setupWelcomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A few questions and a short assessment will help us find your starting point and a routine that fits.'**
+  String get setupWelcomeBody;
+
+  /// No description provided for @setupGetStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Get started'**
+  String get setupGetStarted;
+
+  /// No description provided for @setupGoalsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A little about you, one question at a time.'**
+  String get setupGoalsBody;
+
+  /// No description provided for @setupGoalsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your goals are saved'**
+  String get setupGoalsSaved;
+
+  /// No description provided for @setupGoalsSavedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We know what you want to achieve. Let\'s find your starting point.'**
+  String get setupGoalsSavedBody;
+
+  /// No description provided for @setupOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get setupOptional;
+
+  /// No description provided for @setupAssessmentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let\'s find your current level'**
+  String get setupAssessmentTitle;
+
+  /// No description provided for @setupAssessmentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer naturally. Each question helps us build a plan at the right level for you.'**
+  String get setupAssessmentBody;
+
+  /// No description provided for @setupAssessmentShort.
+  ///
+  /// In en, this message translates to:
+  /// **'A short assessment'**
+  String get setupAssessmentShort;
+
+  /// No description provided for @setupAssessmentSkills.
+  ///
+  /// In en, this message translates to:
+  /// **'A mix of language skills'**
+  String get setupAssessmentSkills;
+
+  /// No description provided for @setupAssessmentPersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own starting point'**
+  String get setupAssessmentPersonal;
+
+  /// No description provided for @setupCoachReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Take your time. You\'ve got this.'**
+  String get setupCoachReady;
+
+  /// No description provided for @setupCoachCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Nice work. Keep going.'**
+  String get setupCoachCorrect;
+
+  /// No description provided for @setupCoachStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} in a row. You\'re doing well.'**
+  String setupCoachStreak(int count);
+
+  /// No description provided for @setupCoachEncourage.
+  ///
+  /// In en, this message translates to:
+  /// **'That one was tricky. Keep going.'**
+  String get setupCoachEncourage;
+
+  /// No description provided for @setupCoachSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Some questions are meant to be challenging. This helps us find the right level.'**
+  String get setupCoachSupport;
+
+  /// No description provided for @setupPreviousAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'About your previous answer'**
+  String get setupPreviousAnswer;
+
+  /// No description provided for @setupAssessmentComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Assessment complete'**
+  String get setupAssessmentComplete;
+
+  /// No description provided for @setupResultBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Here\'s your starting point. Your roadmap will build from here.'**
+  String get setupResultBody;
+
+  /// No description provided for @setupSkillOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Your skills'**
+  String get setupSkillOverview;
+
+  /// No description provided for @setupRoadmapBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your starting level and learning duration, brought together in one plan.'**
+  String get setupRoadmapBody;
+
+  /// No description provided for @setupRoadmapNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next, choose a daily goal you can keep.'**
+  String get setupRoadmapNext;
+
+  /// No description provided for @setupStartingLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting level'**
+  String get setupStartingLevel;
+
+  /// No description provided for @setupPlanDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning duration'**
+  String get setupPlanDuration;
+
+  /// No description provided for @setupDailyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make room for a little English'**
+  String get setupDailyTitle;
+
+  /// No description provided for @setupDailyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a daily XP target that feels realistic for your routine.'**
+  String get setupDailyBody;
+
+  /// No description provided for @setupGoalLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get setupGoalLight;
+
+  /// No description provided for @setupGoalRegular.
+  ///
+  /// In en, this message translates to:
+  /// **'Regular'**
+  String get setupGoalRegular;
+
+  /// No description provided for @setupGoalFocused.
+  ///
+  /// In en, this message translates to:
+  /// **'Focused'**
+  String get setupGoalFocused;
+
+  /// No description provided for @setupGoalIntensive.
+  ///
+  /// In en, this message translates to:
+  /// **'Intensive'**
+  String get setupGoalIntensive;
+
+  /// No description provided for @setupGoalLightBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A small daily target'**
+  String get setupGoalLightBody;
+
+  /// No description provided for @setupGoalRegularBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A steady daily target'**
+  String get setupGoalRegularBody;
+
+  /// No description provided for @setupGoalFocusedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'More practice each day'**
+  String get setupGoalFocusedBody;
+
+  /// No description provided for @setupGoalIntensiveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A higher daily target'**
+  String get setupGoalIntensiveBody;
+
+  /// No description provided for @setupReadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your learning plan is ready'**
+  String get setupReadyTitle;
+
+  /// No description provided for @setupReadyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'One step at a time. Your learning journey starts here.'**
+  String get setupReadyBody;
+
+  /// No description provided for @setupReadyAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Start learning'**
+  String get setupReadyAction;
+
+  /// No description provided for @setupRoadmapThinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Bringing your goals and level together'**
+  String get setupRoadmapThinking;
+
+  /// No description provided for @setupRoadmapWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding the right starting point'**
+  String get setupRoadmapWaiting;
+
+  /// No description provided for @onboardingRoadmapFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to create your learning plan yet'**
+  String get onboardingRoadmapFailedTitle;
+
+  /// No description provided for @onboardingRoadmapFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'NexLingo couldn\'t finish preparing your learning plan. You can try again without repeating earlier steps.'**
+  String get onboardingRoadmapFailedBody;
+
+  /// No description provided for @onboardingRoadmapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your learning plan'**
+  String get onboardingRoadmapTitle;
+
+  /// No description provided for @onboardingRoadmapWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'{weeks} weeks'**
+  String onboardingRoadmapWeeks(int weeks);
+
+  /// No description provided for @onboardingRoadmapEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan summary isn\'t available yet.'**
+  String get onboardingRoadmapEmpty;
+
+  /// No description provided for @onboardingRoadmapLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load your plan. Please try again.'**
+  String get onboardingRoadmapLoadError;
+
+  /// No description provided for @onboardingStudySettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning preferences'**
+  String get onboardingStudySettings;
+
+  /// No description provided for @onboardingReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Study reminder'**
+  String get onboardingReminder;
+
+  /// No description provided for @onboardingReminderOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get onboardingReminderOff;
+
+  /// No description provided for @onboardingFinishTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to begin'**
+  String get onboardingFinishTitle;
+
+  /// No description provided for @onboardingFinishBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your learning plan and goals are set up.'**
+  String get onboardingFinishBody;
+
+  /// No description provided for @onboardingFinishAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish'**
+  String get onboardingFinishAction;
+
+  /// No description provided for @onboardingRoadmapWaitingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing your learning plan'**
+  String get onboardingRoadmapWaitingTitle;
+
+  /// No description provided for @onboardingRoadmapWaitingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'NexLingo is bringing your results together to build a learning plan for you.'**
+  String get onboardingRoadmapWaitingBody;
+
+  /// No description provided for @onboardingRoadmapReturnLater.
+  ///
+  /// In en, this message translates to:
+  /// **'You can wait here or come back later.'**
+  String get onboardingRoadmapReturnLater;
+
+  /// No description provided for @onboardingRoadmapLongWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Your learning plan is taking longer than expected to prepare.'**
+  String get onboardingRoadmapLongWait;
+
+  /// No description provided for @onboardingRecoveryNetworkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to update your progress yet'**
+  String get onboardingRecoveryNetworkTitle;
+
+  /// No description provided for @onboardingRecoveryNetworkBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection is unstable. Please try again shortly.'**
+  String get onboardingRecoveryNetworkBody;
+
+  /// No description provided for @onboardingRecoverySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your results have been saved.'**
+  String get onboardingRecoverySaved;
+
+  /// No description provided for @onboardingRecoveryCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get onboardingRecoveryCheckAgain;
+
+  /// No description provided for @onboardingRecoveryBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get onboardingRecoveryBack;
+
+  /// No description provided for @onboardingRecoveryHubTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your setup progress'**
+  String get onboardingRecoveryHubTitle;
+
+  /// No description provided for @onboardingRecoveryHubBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates when you are ready to continue.'**
+  String get onboardingRecoveryHubBody;
+
+  /// No description provided for @onboardingRecoveryCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get onboardingRecoveryCompleted;
+
+  /// No description provided for @onboardingRecoveryPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Not confirmed yet'**
+  String get onboardingRecoveryPending;
+
   /// No description provided for @learnSubtitle.
   ///
   /// In en, this message translates to:
@@ -230,11 +722,41 @@ abstract class AppLocalizations {
   /// **'Quick actions'**
   String get homeQuickActions;
 
+  /// No description provided for @homeQuickPronunciation.
+  ///
+  /// In en, this message translates to:
+  /// **'Sounds'**
+  String get homeQuickPronunciation;
+
+  /// No description provided for @homeQuickSpeaking.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaking'**
+  String get homeQuickSpeaking;
+
+  /// No description provided for @homeQuickGames.
+  ///
+  /// In en, this message translates to:
+  /// **'Games'**
+  String get homeQuickGames;
+
   /// No description provided for @homeRecommended.
   ///
   /// In en, this message translates to:
-  /// **'Recommended for you'**
+  /// **'For you'**
   String get homeRecommended;
+
+  /// No description provided for @homeGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello,'**
+  String get homeGreeting;
+
+  /// No description provided for @homeVocabularyProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocabulary progress'**
+  String get homeVocabularyProgress;
 
   /// No description provided for @homeJourney.
   ///
@@ -1418,6 +1940,132 @@ abstract class AppLocalizations {
   /// **'Warning'**
   String get notificationWarningLabel;
 
+  /// No description provided for @notificationInfoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Information'**
+  String get notificationInfoLabel;
+
+  /// No description provided for @premiumTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'NexLingo Premium'**
+  String get premiumTitle;
+
+  /// No description provided for @premiumSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock the full learning path, pronunciation practice and advanced content.'**
+  String get premiumSubtitle;
+
+  /// No description provided for @premiumSixMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'6 months'**
+  String get premiumSixMonths;
+
+  /// No description provided for @premiumOneYear.
+  ///
+  /// In en, this message translates to:
+  /// **'1 year'**
+  String get premiumOneYear;
+
+  /// No description provided for @premiumLifetime.
+  ///
+  /// In en, this message translates to:
+  /// **'Lifetime'**
+  String get premiumLifetime;
+
+  /// No description provided for @premiumFullAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Full access to features'**
+  String get premiumFullAccess;
+
+  /// No description provided for @premiumAdvancedAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Full access to features and advanced content'**
+  String get premiumAdvancedAccess;
+
+  /// No description provided for @premiumLifetimeAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanent access. Buy once, use forever.'**
+  String get premiumLifetimeAccess;
+
+  /// No description provided for @premiumPopular.
+  ///
+  /// In en, this message translates to:
+  /// **'Most popular plan'**
+  String get premiumPopular;
+
+  /// No description provided for @premiumSupportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Need learning guidance or support?'**
+  String get premiumSupportTitle;
+
+  /// No description provided for @premiumSupportSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'NexLingo is here to help.'**
+  String get premiumSupportSubtitle;
+
+  /// No description provided for @premiumSupportAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Support'**
+  String get premiumSupportAction;
+
+  /// No description provided for @premiumUpgradeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade now'**
+  String get premiumUpgradeAction;
+
+  /// No description provided for @premiumSecurePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe and secure payment'**
+  String get premiumSecurePayment;
+
+  /// No description provided for @premiumAnytime.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn anytime'**
+  String get premiumAnytime;
+
+  /// No description provided for @premiumUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited'**
+  String get premiumUnlimited;
+
+  /// No description provided for @premiumContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Content'**
+  String get premiumContent;
+
+  /// No description provided for @premiumExclusive.
+  ///
+  /// In en, this message translates to:
+  /// **'Exclusive'**
+  String get premiumExclusive;
+
+  /// No description provided for @premiumProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress'**
+  String get premiumProgress;
+
+  /// No description provided for @premiumPersonalized.
+  ///
+  /// In en, this message translates to:
+  /// **'Personalized'**
+  String get premiumPersonalized;
+
   /// No description provided for @showPassword.
   ///
   /// In en, this message translates to:
@@ -1483,6 +2131,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Log in'**
   String get loginButton;
+
+  /// No description provided for @loginInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in...'**
+  String get loginInProgress;
+
+  /// No description provided for @authOr.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get authOr;
+
+  /// No description provided for @loginWithGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get loginWithGoogle;
+
+  /// No description provided for @oauthSessionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sign-in session has expired. Please try again.'**
+  String get oauthSessionExpired;
+
+  /// No description provided for @oauthAccountLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account has been locked.'**
+  String get oauthAccountLocked;
+
+  /// No description provided for @oauthLoginFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in could not finish. Please try again.'**
+  String get oauthLoginFailed;
+
+  /// No description provided for @oauthNetworkError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to connect. Check your connection and try signing in again.'**
+  String get oauthNetworkError;
 
   /// No description provided for @registerButton.
   ///
@@ -1592,6 +2282,18 @@ abstract class AppLocalizations {
   /// **'Progress'**
   String get progressTab;
 
+  /// No description provided for @progressOverviewSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get progressOverviewSection;
+
+  /// No description provided for @progressDetailsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning details'**
+  String get progressDetailsSection;
+
   /// No description provided for @progressSnapshot.
   ///
   /// In en, this message translates to:
@@ -1645,6 +2347,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Language and appearance'**
   String get profileSettingsSummary;
+
+  /// No description provided for @profilePersonalInformation.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal information'**
+  String get profilePersonalInformation;
+
+  /// No description provided for @profileNotProvided.
+  ///
+  /// In en, this message translates to:
+  /// **'Not provided'**
+  String get profileNotProvided;
 
   /// No description provided for @practiceTab.
   ///
@@ -4195,6 +4909,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Correct!'**
   String get vocabCorrect;
+
+  /// No description provided for @miniGameGreat.
+  ///
+  /// In en, this message translates to:
+  /// **'Great job!'**
+  String get miniGameGreat;
+
+  /// No description provided for @miniGameNextTry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try the next one!'**
+  String get miniGameNextTry;
+
+  /// No description provided for @miniGameKeepGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s okay, let\'s keep going!'**
+  String get miniGameKeepGoing;
+
+  /// No description provided for @miniGameInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Word information'**
+  String get miniGameInfo;
 
   /// No description provided for @vocabIncorrect.
   ///

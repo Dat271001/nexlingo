@@ -11,6 +11,7 @@ Do not catalog every feature-local widget. Do not create a new shared abstractio
 - `AppTypography`: Material text theme mapping.
 - `AppSpacing`: spacing scale and screen padding values.
 - `AppRadius`: radius scale and pill radius.
+- `AppMetrics`: standard icon/touch/button/app-bar/modal dimensions and small state motion.
 - `AppTheme`: Material 3 light/dark theme wiring.
 - `AppThemeExtensions`: `BuildContext` access to app color extensions.
 
@@ -26,9 +27,19 @@ Use these before hardcoded visual values.
 
 ### `AppLoadingIndicator`
 
-Use for centered loading states with optional semantic label.
+Use for short, unpredictable operations with optional semantic label. Prefer
+`NexLingoSkeleton` for first reads of predictable lists/sections; retain action
+spinners and real upload progress.
 
 Relevant states: loading, slow network, submission progress when a feature-specific progress component is not needed.
+
+### `NexLingoSkeleton`
+
+`lib/shared/widgets/nexlingo_skeleton.dart`: predictable first-read row shapes,
+localized semantics and one lightweight color pulse per region. `SkeletonBox`
+and `SkeletonLine` expose reusable shapes. Respects reduced motion, route
+visibility, TickerMode and lifecycle. No shader/blur or per-row controller.
+Do not render over cached data; caller owns loading, scrolling and padding.
 
 ### `AppEmptyState`
 
@@ -44,16 +55,33 @@ Relevant states: error, retry, network failure presentation when retry is suppor
 
 ### `AppSectionHeader`
 
-Use for simple section headings with optional trailing action.
+Use for 18px section headings with header semantics and optional trailing action.
+
+## Shared Controls
+
+`NexLingoPrimaryButton` owns full-width wrapped labels, stable loading geometry
+and disabled submission. Callers own async state and effects. `AuthPrimaryButton`
+delegates to it without changing its existing API. Other button/input/filter
+variants use native Material widgets with `AppTheme` component themes; do not
+create naming-only wrappers.
 
 ## Overview Surfaces
 
 `lib/shared/widgets/nexlingo_surfaces.dart` supplies `NexLingoFeatureCard`
 (single destination, optional backend metric), `NexLingoSummaryBand` (opaque,
 unframed summary) and `NexLingoNavigationRow` (compact secondary destination).
+`NexLingoNavigationRow.tonalIcon` opts into a subtle rounded icon background for
+grouped account actions; default rows keep their existing plain icon treatment.
 Use existing theme/spacing/radius tokens, natural text height and Material ink.
 No shadow, forced clipping, animation or nested card sections. Feature pages
 still own state, data, navigation and any primary hero layout.
+
+`NexLingoLayeredContent` in `nexlingo_layered_content.dart` provides content-sized
+soft-blue header plus Material content sheet with 24dp rounded top corners. A
+Stack extends the header behind the corners without fixed text heights. This is
+an unframed page band, not a floating card. Caller owns SafeArea/scrolling/state.
+Used on Home, Progress, Profile, Premium, IPA overview, placement/speaking results.
+No shadow, intrinsic sizing, extra clipping or animation is added.
 
 ## Shared Feedback
 
@@ -70,9 +98,39 @@ remain feature-owned.
 
 ### `AppNotification`
 
-Use the shared overlay notification presenter for global operation feedback from presentation listeners. Supported variants are error, success, and warning. Keep field validation inline, keep data/domain layers unaware of UI notifications, and route success/error/warning surface feedback through `AppNotification` instead of feature-local SnackBars.
+Use the shared overlay notification presenter for global operation feedback from presentation listeners. Supported variants are error, success, warning and information. Keep field validation inline, keep data/domain layers unaware of UI notifications, and route operation feedback through `AppNotification` instead of feature-local SnackBars. Opaque semantic surfaces and icons support light/dark themes.
+
+### `NexLingoNotice`
+
+Inline info/success/warning/error message, semantic icon, wrapping text and an
+optional existing action. Use with retained content, not as a new error/retry
+state owner. `VocabularyNotice` delegates its localized empty/retry presentation.
+
+### `showNexLingoBottomSheet`
+
+Shared Material sheet chrome uses the theme, top radius, drag handle and safe
+area. The feature builder owns title/content/scrolling, bottom safe padding and
+keyboard insets. Speaking hints/text composer retain their specialized content
+and typed outcomes. Do not migrate complex learning state into the helper.
 
 ## Feature-Local Families To Inspect
+
+### Onboarding Presentation
+
+`SetupStage` provides a readable scroll viewport with a fixed action footer when
+height is bounded; the caller owns Scaffold, SafeArea and keyboard resizing.
+It can also embed naturally in an existing scroll. `OnboardingStepHeader` and
+`SetupHero` share localized progress and one lifecycle-owned mascot. Keep the
+question scroll/controller stable across answers; reset its offset without
+remounting the mascot. Backend destinations remain owned by the setup resolver.
+
+`NexLingoSelectionOption` is the neutral/selected option primitive used by goal
+survey, placement answers and daily XP. Callers own selection, validation and
+pending guards. It wraps large text, exposes selection semantics, respects
+reduced motion and uses no shadow. It does not grade answers or persist state.
+
+`PlacementCoachReaction` is feature-local presentation derived only from
+accepted server feedback. It never calculates CEFR, XP or learning progress.
 
 ### Auth UI Family
 

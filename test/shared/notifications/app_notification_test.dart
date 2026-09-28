@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/design_system/foundations/app_color_scheme.dart';
 import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
@@ -9,6 +10,34 @@ void main() {
   tearDown(AppNotification.removeCurrent);
 
   group('AppNotification', () {
+    testWidgets(
+      'information uses a semantic icon, surface and dismiss action',
+      (tester) async {
+        await _pumpNotificationHost(tester, themeMode: ThemeMode.dark);
+        AppNotification.show(
+          const AppNotificationData(
+            type: AppNotificationType.information,
+            message: 'Your current work is still available.',
+            duration: Duration.zero,
+          ),
+        );
+        await _pumpBannerAnimation(tester);
+        final semantics = tester.ensureSemantics();
+        expect(find.byIcon(Icons.info_outline), findsOneWidget);
+        expect(find.bySemanticsLabel('Information'), findsOneWidget);
+        expect(
+          tester
+              .widget<Material>(find.byKey(const Key('appNotificationSurface')))
+              .color,
+          AppColorScheme.dark().infoSurface,
+        );
+        await tester.tap(find.byKey(const Key('appNotificationCloseButton')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('appNotificationBanner')), findsNothing);
+        semantics.dispose();
+      },
+    );
+
     testWidgets('renders error notification with semantic styling and icon', (
       tester,
     ) async {
@@ -64,7 +93,7 @@ void main() {
           tester
               .widget<Material>(find.byKey(const Key('appNotificationSurface')))
               .color,
-          AppColors.successBackground,
+          AppColorScheme.light().successSurface,
         );
       } finally {
         semantics.dispose();
@@ -92,7 +121,7 @@ void main() {
           tester
               .widget<Material>(find.byKey(const Key('appNotificationSurface')))
               .color,
-          AppColors.warningBackground,
+          AppColorScheme.light().warningSurface,
         );
       } finally {
         semantics.dispose();

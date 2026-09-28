@@ -4,6 +4,49 @@ import 'package:nexlingo/design_system/foundations/app_color_scheme.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 
 void main() {
+  test('semantic foregrounds retain AA contrast in both themes', () {
+    double contrast(Color a, Color b) {
+      final values = [a.computeLuminance(), b.computeLuminance()]..sort();
+      return (values.last + .05) / (values.first + .05);
+    }
+
+    for (final theme in [AppTheme.light(), AppTheme.dark()]) {
+      final c = theme.colorScheme;
+      final app = theme.extension<AppColorScheme>()!;
+      for (final pair in [
+        (c.onSurface, c.surface),
+        (c.onSurfaceVariant, c.surface),
+        (c.onPrimary, c.primary),
+        (c.onPrimaryContainer, c.primaryContainer),
+        (c.onSecondary, c.secondary),
+        (c.onSecondaryContainer, c.secondaryContainer),
+        (c.onError, c.error),
+        (c.onErrorContainer, c.errorContainer),
+        (app.success, app.successSurface),
+        (app.warning, app.warningSurface),
+        (app.info, app.infoSurface),
+      ]) {
+        expect(
+          contrast(pair.$1, pair.$2),
+          greaterThanOrEqualTo(4.5),
+          reason: '${theme.brightness}: $pair',
+        );
+      }
+      expect(c.surface, app.surface);
+      expect(c.outlineVariant, app.outline);
+      expect(c.surfaceTint, Colors.transparent);
+      expect(theme.appBarTheme.scrolledUnderElevation, 0);
+      expect(theme.cardTheme.elevation, 0);
+      expect(theme.navigationRailTheme.selectedIconTheme?.color, c.primary);
+      expect(theme.navigationRailTheme.indicatorColor, c.primaryContainer);
+      expect(
+        theme.segmentedButtonTheme.style?.backgroundColor?.resolve({
+          WidgetState.selected,
+        }),
+        c.primaryContainer,
+      );
+    }
+  });
   group('AppTheme typography and colors', () {
     test('light theme exposes semantic text colors and text roles', () {
       final theme = AppTheme.light();
@@ -11,9 +54,9 @@ void main() {
 
       expect(colors, isNotNull);
       expect(theme.textTheme.headlineMedium?.color, colors?.title);
-      expect(theme.textTheme.titleLarge?.fontWeight, FontWeight.w700);
-      expect(theme.textTheme.bodyMedium?.color, colors?.body);
-      expect(theme.textTheme.bodySmall?.color, colors?.muted);
+      expect(theme.textTheme.titleLarge?.fontWeight, FontWeight.w600);
+      expect(theme.textTheme.bodyMedium?.color, colors?.textSecondary);
+      expect(theme.textTheme.bodySmall?.color, colors?.textTertiary);
       expect(theme.textTheme.labelLarge?.fontWeight, FontWeight.w600);
       expect(theme.textTheme.bodyLarge?.height, 1.5);
       expect(theme.cardTheme.color, colors?.surface);
