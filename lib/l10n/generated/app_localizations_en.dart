@@ -9,6 +9,9 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get loadingLabel => 'Loading';
+
+  @override
   String get speakingAccepted => 'Received';
 
   @override

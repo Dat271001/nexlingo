@@ -1,0 +1,17 @@
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/logo/generated/nexlingo_app_icon.png
+  adaptive_icon_background: "#0154EF"
+  adaptive_icon_foreground: assets/logo/generated/nexlingo_adaptive_foreground.png
+  # Safe-area padding is already baked into the transparent foreground.
+  adaptive_icon_foreground_inset: 0
+  adaptive_icon_monochrome: assets/logo/generated/nexlingo_monochrome.png
+  remove_alpha_ios: true
+  background_color_ios: "#0154EF"
+  web:
+    generate: false
+  windows:
+    generate: false
+  macos:
+    generate: false

@@ -12,6 +12,7 @@ import 'package:nexlingo/core/localization/locale_cubit.dart';
 import 'package:nexlingo/core/localization/locale_storage.dart';
 import 'package:nexlingo/core/theme/theme_cubit.dart';
 import 'package:nexlingo/core/theme/theme_mode_storage.dart';
+import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/register_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
@@ -33,7 +34,7 @@ void main() {
     ) async {
       await _pumpRegisterPage(tester);
 
-      expect(find.text('Start learning today'), findsOneWidget);
+      expect(find.byKey(const Key('registerBackground')), findsOneWidget);
       expect(find.text('Create your account'), findsOneWidget);
       expect(
         find.text('Create your account, then log in to continue.'),
@@ -327,10 +328,13 @@ Future<_RegisterPageFixture> _pumpRegisterPage(
       localeCubit: localeCubit,
       child: MediaQuery(
         data: MediaQueryData(textScaler: textScaler ?? TextScaler.noScaling),
-        child: RegisterPage(
-          registerBloc: registerBloc,
-          onRegistrationSucceeded: onRegistrationSucceeded ?? () {},
-          onLoginPressed: onLoginPressed,
+        child: Theme(
+          data: AppTheme.light(),
+          child: RegisterPage(
+            registerBloc: registerBloc,
+            onRegistrationSucceeded: onRegistrationSucceeded ?? () {},
+            onLoginPressed: onLoginPressed,
+          ),
         ),
       ),
     ),

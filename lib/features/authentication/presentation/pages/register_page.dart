@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/authentication/domain/validators/email_validator.dart';
 import 'package:nexlingo/features/authentication/domain/validators/password_validator.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/register/register_bloc.dart';
-import 'package:nexlingo/features/authentication/presentation/widgets/auth_background.dart';
-import 'package:nexlingo/features/authentication/presentation/widgets/auth_navigation_prompt.dart';
-import 'package:nexlingo/features/authentication/presentation/widgets/auth_primary_button.dart';
+import 'package:nexlingo/features/authentication/presentation/widgets/auth_card.dart';
+import 'package:nexlingo/features/authentication/presentation/widgets/auth_gradient_button.dart';
+import 'package:nexlingo/features/authentication/presentation/widgets/auth_scaffold.dart';
+import 'package:nexlingo/features/authentication/presentation/widgets/auth_secondary_button.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_text_field.dart';
 import 'package:nexlingo/shared/notifications/notifications.dart';
 
@@ -32,6 +34,7 @@ final class _RegisterPageState extends State<RegisterPage> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmController = TextEditingController();
+
   bool _acceptedTerms = false;
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
@@ -48,6 +51,7 @@ final class _RegisterPageState extends State<RegisterPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+
     return BlocProvider<RegisterBloc>.value(
       value: widget.registerBloc,
       child: BlocListener<RegisterBloc, RegisterState>(
@@ -58,188 +62,43 @@ final class _RegisterPageState extends State<RegisterPage> {
             widget.onRegistrationSucceeded();
           }
         },
-        child: AuthBackground(
-          headerTitle: l10n.registerHeaderTitle,
-          headerSubtitle: l10n.registerHeaderSubtitle,
-          headerIcon: Icons.school_outlined,
-          child: _form(context),
+        child: Builder(
+          builder: (context) => AuthScaffold(
+            backgroundKey: const Key('registerBackground'),
+            child: _RegisterCard(
+              nameController: _nameController,
+              emailController: _emailController,
+              passwordController: _passwordController,
+              confirmController: _confirmController,
+              acceptedTerms: _acceptedTerms,
+              obscurePassword: _obscurePassword,
+              obscureConfirmPassword: _obscureConfirmPassword,
+              onTermsChanged: (value) {
+                setState(() {
+                  _acceptedTerms = value;
+                });
+              },
+              onTogglePassword: () {
+                setState(() {
+                  _obscurePassword = !_obscurePassword;
+                });
+              },
+              onToggleConfirmPassword: () {
+                setState(() {
+                  _obscureConfirmPassword = !_obscureConfirmPassword;
+                });
+              },
+              onFieldEdited: () {
+                if (widget.registerBloc.state.wasSubmitted) {
+                  setState(() {});
+                }
+              },
+              onSubmit: () => _submit(context),
+              onLoginPressed: widget.onLoginPressed,
+            ),
+          ),
         ),
       ),
-    );
-  }
-
-  Widget _form(BuildContext context) {
-    return BlocBuilder<RegisterBloc, RegisterState>(
-      builder: (context, state) {
-        final l10n = context.l10n;
-        final nameError =
-            state.wasSubmitted && _nameController.text.trim().isEmpty
-            ? l10n.requiredField
-            : null;
-        final emailError =
-            state.wasSubmitted &&
-                EmailValidator.validate(_emailController.text) != null
-            ? l10n.invalidEmail
-            : null;
-        final passwordError =
-            state.wasSubmitted &&
-                PasswordValidator.validate(_passwordController.text) != null
-            ? l10n.invalidPassword
-            : null;
-        final confirmError =
-            state.wasSubmitted &&
-                _confirmController.text != _passwordController.text
-            ? l10n.passwordMismatch
-            : null;
-        final termsError = state.wasSubmitted && !_acceptedTerms
-            ? l10n.termsRequired
-            : null;
-        final hasLocalValidationErrors =
-            nameError != null ||
-            emailError != null ||
-            passwordError != null ||
-            confirmError != null ||
-            termsError != null;
-        final showRegisterFailure =
-            state.status == RegisterStatus.failure &&
-            state.failure != null &&
-            !hasLocalValidationErrors;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Text(
-              l10n.registerTitle,
-              style: Theme.of(
-                context,
-              ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: AppSpacing.space1),
-            Text(
-              l10n.registerFormDescription,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            const SizedBox(height: AppSpacing.space4),
-            AuthTextField(
-              fieldKey: const Key('registerFullNameField'),
-              controller: _nameController,
-              label: l10n.fullNameLabel,
-              prefixIcon: Icons.person_outline,
-              autofillHints: const <String>[AutofillHints.name],
-              textInputAction: TextInputAction.next,
-              errorText: nameError,
-            ),
-            const SizedBox(height: AppSpacing.space3),
-            AuthTextField(
-              fieldKey: const Key('registerEmailField'),
-              controller: _emailController,
-              label: l10n.emailLabel,
-              prefixIcon: Icons.mail_outline,
-              keyboardType: TextInputType.emailAddress,
-              autofillHints: const <String>[AutofillHints.email],
-              textInputAction: TextInputAction.next,
-              errorText: emailError,
-            ),
-            const SizedBox(height: AppSpacing.space3),
-            AuthTextField(
-              fieldKey: const Key('registerPasswordField'),
-              controller: _passwordController,
-              label: l10n.passwordLabel,
-              prefixIcon: Icons.lock_outline,
-              obscureText: _obscurePassword,
-              autofillHints: const <String>[AutofillHints.newPassword],
-              textInputAction: TextInputAction.next,
-              errorText: passwordError,
-              suffixIcon: IconButton(
-                key: const Key('toggleRegisterPasswordVisibility'),
-                tooltip: _obscurePassword
-                    ? l10n.showPassword
-                    : l10n.hidePassword,
-                onPressed: () {
-                  setState(() => _obscurePassword = !_obscurePassword);
-                },
-                icon: Icon(
-                  _obscurePassword
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.space3),
-            AuthTextField(
-              fieldKey: const Key('registerConfirmPasswordField'),
-              controller: _confirmController,
-              label: l10n.confirmPasswordLabel,
-              prefixIcon: Icons.lock_outline,
-              obscureText: _obscureConfirmPassword,
-              autofillHints: const <String>[AutofillHints.newPassword],
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _submit(context),
-              errorText: confirmError,
-              suffixIcon: IconButton(
-                key: const Key('toggleRegisterConfirmPasswordVisibility'),
-                tooltip: _obscureConfirmPassword
-                    ? l10n.showPassword
-                    : l10n.hidePassword,
-                onPressed: () {
-                  setState(
-                    () => _obscureConfirmPassword = !_obscureConfirmPassword,
-                  );
-                },
-                icon: Icon(
-                  _obscureConfirmPassword
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                ),
-              ),
-            ),
-            Material(
-              type: MaterialType.transparency,
-              child: CheckboxListTile(
-                value: _acceptedTerms,
-                onChanged: (value) {
-                  setState(() => _acceptedTerms = value ?? false);
-                },
-                title: Text(l10n.termsLabel),
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-              ),
-            ),
-            if (termsError != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.space2),
-                child: Text(
-                  termsError,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ),
-            if (showRegisterFailure)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.space2),
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    l10n.registerFailed,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-                ),
-              ),
-            const SizedBox(height: AppSpacing.space1),
-            AuthPrimaryButton(
-              label: l10n.registerButton,
-              isLoading: state.status == RegisterStatus.loading,
-              onPressed: () => _submit(context),
-            ),
-            const SizedBox(height: AppSpacing.space3),
-            AuthNavigationPrompt(
-              prompt: l10n.alreadyHaveAccountPrompt,
-              actionLabel: l10n.loginButton,
-              onPressed: widget.onLoginPressed,
-            ),
-          ],
-        );
-      },
     );
   }
 
@@ -252,6 +111,261 @@ final class _RegisterPageState extends State<RegisterPage> {
         confirmPassword: _confirmController.text,
         acceptedTerms: _acceptedTerms,
       ),
+    );
+  }
+}
+
+final class _RegisterCard extends StatelessWidget {
+  const _RegisterCard({
+    required this.nameController,
+    required this.emailController,
+    required this.passwordController,
+    required this.confirmController,
+    required this.acceptedTerms,
+    required this.obscurePassword,
+    required this.obscureConfirmPassword,
+    required this.onTermsChanged,
+    required this.onTogglePassword,
+    required this.onToggleConfirmPassword,
+    required this.onFieldEdited,
+    required this.onSubmit,
+    required this.onLoginPressed,
+  });
+
+  final TextEditingController nameController;
+  final TextEditingController emailController;
+  final TextEditingController passwordController;
+  final TextEditingController confirmController;
+
+  final bool acceptedTerms;
+  final bool obscurePassword;
+  final bool obscureConfirmPassword;
+
+  final ValueChanged<bool> onTermsChanged;
+  final VoidCallback onTogglePassword;
+  final VoidCallback onToggleConfirmPassword;
+  final VoidCallback onFieldEdited;
+  final VoidCallback onSubmit;
+  final VoidCallback? onLoginPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<RegisterBloc, RegisterState>(
+      builder: (context, state) {
+        final l10n = context.l10n;
+
+        final nameError =
+            state.wasSubmitted && nameController.text.trim().isEmpty
+            ? l10n.requiredField
+            : null;
+
+        final emailError =
+            state.wasSubmitted &&
+                EmailValidator.validate(emailController.text) != null
+            ? l10n.invalidEmail
+            : null;
+
+        final passwordError =
+            state.wasSubmitted &&
+                PasswordValidator.validate(passwordController.text) != null
+            ? l10n.invalidPassword
+            : null;
+
+        final confirmError =
+            state.wasSubmitted &&
+                confirmController.text != passwordController.text
+            ? l10n.passwordMismatch
+            : null;
+
+        final termsError = state.wasSubmitted && !acceptedTerms
+            ? l10n.termsRequired
+            : null;
+
+        final hasLocalValidationErrors =
+            nameError != null ||
+            emailError != null ||
+            passwordError != null ||
+            confirmError != null ||
+            termsError != null;
+
+        final showRegisterFailure =
+            state.status == RegisterStatus.failure &&
+            state.failure != null &&
+            !hasLocalValidationErrors;
+
+        final isLoading = state.status == RegisterStatus.loading;
+
+        final theme = Theme.of(context);
+        return PopScope(
+          canPop: !isLoading,
+          child: AuthCard(
+            child: AutofillGroup(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    l10n.registerTitle,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.headlineMedium,
+                  ),
+                  const SizedBox(height: AppSpacing.space2),
+                  Text(
+                    l10n.registerFormDescription,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: AppSpacing.space5),
+                  AuthTextField(
+                    compact: true,
+                    fieldKey: const Key('registerFullNameField'),
+                    controller: nameController,
+                    enabled: !isLoading,
+                    autofillHints: const [AutofillHints.name],
+                    textCapitalization: TextCapitalization.words,
+                    textInputAction: TextInputAction.next,
+                    label: l10n.fullNameLabel,
+                    prefixIcon: Icons.person_outline_rounded,
+                    errorText: nameError,
+                    onChanged: (_) => onFieldEdited(),
+                  ),
+                  const SizedBox(height: AppSpacing.space3),
+                  AuthTextField(
+                    compact: true,
+                    fieldKey: const Key('registerEmailField'),
+                    controller: emailController,
+                    enabled: !isLoading,
+                    keyboardType: TextInputType.emailAddress,
+                    autofillHints: const [AutofillHints.email],
+                    textCapitalization: TextCapitalization.none,
+                    autocorrect: false,
+                    textInputAction: TextInputAction.next,
+                    label: l10n.emailLabel,
+                    prefixIcon: Icons.mail_outline_rounded,
+                    errorText: emailError,
+                    onChanged: (_) => onFieldEdited(),
+                  ),
+                  const SizedBox(height: AppSpacing.space3),
+                  AuthTextField(
+                    compact: true,
+                    fieldKey: const Key('registerPasswordField'),
+                    controller: passwordController,
+                    enabled: !isLoading,
+                    obscureText: obscurePassword,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    autofillHints: const [AutofillHints.newPassword],
+                    textInputAction: TextInputAction.next,
+                    label: l10n.passwordLabel,
+                    prefixIcon: Icons.lock_outline_rounded,
+                    errorText: passwordError,
+                    suffixIcon: IconButton(
+                      key: const Key('toggleRegisterPasswordVisibility'),
+                      tooltip: obscurePassword
+                          ? l10n.showPassword
+                          : l10n.hidePassword,
+                      onPressed: isLoading ? null : onTogglePassword,
+                      icon: Icon(
+                        obscurePassword
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined,
+                        size: AppMetrics.iconSmall,
+                      ),
+                    ),
+                    onChanged: (_) => onFieldEdited(),
+                  ),
+                  const SizedBox(height: AppSpacing.space3),
+                  AuthTextField(
+                    compact: true,
+                    fieldKey: const Key('registerConfirmPasswordField'),
+                    controller: confirmController,
+                    enabled: !isLoading,
+                    obscureText: obscureConfirmPassword,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    autofillHints: const [AutofillHints.newPassword],
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) {
+                      if (!isLoading) {
+                        onSubmit();
+                      }
+                    },
+                    label: l10n.confirmPasswordLabel,
+                    prefixIcon: Icons.verified_user_outlined,
+                    errorText: confirmError,
+                    suffixIcon: IconButton(
+                      key: const Key('toggleRegisterConfirmPasswordVisibility'),
+                      tooltip: obscureConfirmPassword
+                          ? l10n.showPassword
+                          : l10n.hidePassword,
+                      onPressed: isLoading ? null : onToggleConfirmPassword,
+                      icon: Icon(
+                        obscureConfirmPassword
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined,
+                        size: AppMetrics.iconSmall,
+                      ),
+                    ),
+                    onChanged: (_) => onFieldEdited(),
+                  ),
+                  const SizedBox(height: AppSpacing.space2),
+                  Material(
+                    type: MaterialType.transparency,
+                    child: CheckboxListTile(
+                      value: acceptedTerms,
+                      onChanged: isLoading
+                          ? null
+                          : (value) => onTermsChanged(value ?? false),
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      title: Text(
+                        l10n.termsLabel,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
+                  ),
+                  if (termsError != null) ...[
+                    const SizedBox(height: AppSpacing.space1),
+                    Text(
+                      termsError,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.error,
+                      ),
+                    ),
+                  ],
+                  if (showRegisterFailure) ...[
+                    const SizedBox(height: AppSpacing.space2),
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        l10n.registerFailed,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.error,
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.space4),
+                  AuthGradientButton(
+                    buttonKey: const Key('registerSubmitButton'),
+                    label: l10n.registerButton,
+                    loading: isLoading,
+                    onPressed: isLoading ? null : onSubmit,
+                  ),
+                  const SizedBox(height: AppSpacing.space3),
+                  AuthSecondaryButton(
+                    buttonKey: const Key('registerLoginButton'),
+                    label:
+                        '${l10n.alreadyHaveAccountPrompt} ${l10n.loginButton}',
+                    onPressed: isLoading ? null : onLoginPressed,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

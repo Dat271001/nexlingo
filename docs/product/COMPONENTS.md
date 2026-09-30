@@ -33,6 +33,17 @@ spinners and real upload progress.
 
 Relevant states: loading, slow network, submission progress when a feature-specific progress component is not needed.
 
+### `NexLingoLoader`
+
+`nexlingo_loader.dart` provides a rounded, two-tone blue painted ring (46dp,
+3.5dp stroke, 1100ms cycle) above a one-line navy/blue `NexLingoWordmark`.
+`showBrand: false` hides the wordmark; `size` controls ring size and an optional
+`semanticLabel` describes the operation. Splash uses the branded variant;
+`AppLoadingIndicator` reuses the ring while retaining existing size/caption APIs.
+Only the ring repaints, isolated by RepaintBoundary. Reduced motion is static;
+hidden routes, TickerMode and inactive lifecycle pause the loop. Keep action
+spinners, content skeletons and determinate progress in their existing roles.
+
 ### `NexLingoSkeleton`
 
 `lib/shared/widgets/nexlingo_skeleton.dart`: predictable first-read row shapes,
@@ -135,6 +146,13 @@ accepted server feedback. It never calculates CEFR, XP or learning progress.
 ### Auth UI Family
 
 Inspect before auth-related UI changes: `AuthBackground`, `AuthCard`, `AuthHeader`, `AuthTextField`, `AuthPrimaryButton`, `AuthNavigationPrompt`.
+
+Login/Register use `AuthScaffold` for a fixed image backdrop and keyboard-safe,
+bottom-anchored scroll layout, plus the naturally sized `AuthCard` (28dp radius).
+`AuthTextField.compact` shares their input appearance without changing Change
+Password's default fields. `AuthGradientButton` and `AuthSecondaryButton` own the
+repeated auth action styling; callers own loading, validation and callbacks.
+Google's SVG or spinner occupies the secondary button's balanced leading slot.
 
 ### Pronunciation UI Families
 

@@ -7,6 +7,9 @@ abstract final class AppMetrics {
   static const double modalWidth = 460;
   static const double setupMascot = 112;
   static const double coachMascot = 64;
+  static const double loaderSize = 46;
+  static const double loaderStroke = 3.5;
+  static const Duration loaderCycle = Duration(milliseconds: 1100);
   static const double homeHeroViewportFraction = .74;
   static const double homeHeroMaxHeight = 700;
   static const double homeLearningCardMaxWidth = 300;

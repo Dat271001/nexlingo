@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/app/account_setup/account_setup_cache.dart';
 import 'package:nexlingo/app/account_setup/account_setup_resolver.dart';
@@ -69,6 +70,14 @@ void main() {
         await tester.tap(find.byKey(const Key('loginGoogleButton')));
         await tester.pump();
         expect(browser.openCount, 1);
+        expect(find.byType(SvgPicture), findsNothing);
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('loginGoogleButton')),
+            matching: find.byType(CircularProgressIndicator),
+          ),
+          findsOneWidget,
+        );
         expect(
           tester
               .widget<OutlinedButton>(
@@ -86,6 +95,7 @@ void main() {
         pending.complete(null);
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('loginErrorNotice')), findsNothing);
+        expect(find.byType(SvgPicture), findsOneWidget);
         expect(
           tester
               .widget<TextField>(find.byKey(const Key('loginPasswordField')))
@@ -323,7 +333,12 @@ void main() {
         onRegisterPressed: () => registerPressed = true,
       );
 
-      expect(find.text('NexLingo'), findsOneWidget);
+      expect(find.byKey(const Key('login-background')), findsOneWidget);
+      final googleLogo = tester.widget<SvgPicture>(find.byType(SvgPicture));
+      expect(
+        (googleLogo.bytesLoader as SvgAssetLoader).assetName,
+        'assets/svg/ic_google.svg',
+      );
       expect(find.text('Continue with Google'), findsOneWidget);
       expect(find.byKey(const Key('loginEmailField')), findsOneWidget);
       expect(find.byKey(const Key('loginPasswordField')), findsOneWidget);

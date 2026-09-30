@@ -44,6 +44,7 @@ import 'package:nexlingo/features/vocabulary/presentation/vocabulary_routes.dart
 import 'package:nexlingo/shared/system_ui/system_ui.dart';
 import 'package:nexlingo/shared/widgets/app_empty_state.dart';
 import 'package:nexlingo/shared/widgets/focused_learning_surface.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_loader.dart';
 
 abstract final class AppRoutes {
   static const String splash = '/splash';
@@ -125,6 +126,8 @@ GoRouter createAppRouter(AppDependencies dependencies) {
       GoRoute(
         path: AppRoutes.appIntro,
         builder: (context, state) => BlocBuilder<SessionBloc, SessionState>(
+          // Keep the current slide/CTA state while the root resolves the session.
+          buildWhen: (_, current) => current is SessionAppIntroRequired,
           builder: (context, sessionState) {
             return AppOnboardingPage(
               hasStarted:
@@ -444,10 +447,10 @@ String? _redirect(SessionState sessionState, String location) {
 
   return switch (sessionState) {
     SessionInitial() ||
-    SessionRestoring() ||
     SessionRestorationFailure() => isSplash ? null : AppRoutes.splash,
+    SessionRestoring() => isIntro || isSplash ? null : AppRoutes.splash,
     SessionOnboardingResolving() =>
-      isAuthRoute || isSplash ? null : AppRoutes.splash,
+      isAuthRoute || isIntro || isSplash ? null : AppRoutes.splash,
     SessionAppIntroRequired() => isIntro ? null : AppRoutes.appIntro,
     SessionOnboardingRequired() || SessionOnboardingStatusFailure() =>
       isOnboarding ? null : AppRoutes.onboarding,
@@ -496,9 +499,9 @@ final class SplashPage extends StatelessWidget {
             builder: (context, state) => Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('NexLingo', style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: AppSpacing.space4),
                 if (state is SessionRestorationFailure) ...[
+                  const NexLingoWordmark(),
+                  const SizedBox(height: AppSpacing.space4),
                   TextButton.icon(
                     onPressed: () => context.read<SessionBloc>().add(
                       const SessionRestorationRequested(),
@@ -512,7 +515,7 @@ final class SplashPage extends StatelessWidget {
                     label: Text(context.l10n.logoutButton),
                   ),
                 ] else
-                  const CircularProgressIndicator(),
+                  const NexLingoLoader(),
               ],
             ),
           ),

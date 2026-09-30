@@ -9,6 +9,9 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get loadingLabel => 'Đang tải';
+
+  @override
   String get speakingAccepted => 'Đã nhận';
 
   @override

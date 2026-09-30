@@ -141,7 +141,9 @@ void main() {
     expect(find.byKey(const Key('appOnboardingNextButton')), findsOneWidget);
   });
 
-  testWidgets('keeps tablet layout constrained', (tester) async {
+  testWidgets('keeps tablet slides constrained and Welcome edge-to-edge', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1024, 768);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -149,6 +151,12 @@ void main() {
 
     await tester.pumpOnboarding(hasStarted: false);
 
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getSize(find.byKey(const Key('appOnboardingWelcome'))).width,
+      1024,
+    );
+    await tester.pumpOnboarding(hasStarted: true);
     expect(tester.takeException(), isNull);
     final contentSize = tester.getSize(
       find.byKey(const Key('appOnboardingContent')),
@@ -192,7 +200,7 @@ void main() {
       expect(imageProvider, isA<AssetImage>());
       expect(
         (imageProvider as AssetImage).assetName,
-        contains('ic_launcher.png'),
+        'assets/logo/generated/nexlingo_splash_logo.png',
       );
     },
   );

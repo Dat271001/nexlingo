@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:nexlingo/design_system/foundations/app_metrics.dart';
+import 'package:nexlingo/design_system/foundations/app_radius.dart';
+import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 
 final class AuthTextField extends StatelessWidget {
   const AuthTextField({
@@ -15,6 +18,10 @@ final class AuthTextField extends StatelessWidget {
     this.suffixIcon,
     this.onChanged,
     this.onSubmitted,
+    this.compact = false,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
+    this.textCapitalization = TextCapitalization.none,
     super.key,
   });
 
@@ -31,11 +38,23 @@ final class AuthTextField extends StatelessWidget {
   final Widget? suffixIcon;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
+  final bool compact;
+  final bool autocorrect;
+  final bool enableSuggestions;
+  final TextCapitalization textCapitalization;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppRadius.large),
+      borderSide: BorderSide(color: colors.outlineVariant),
+    );
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 54),
+      constraints: BoxConstraints(
+        minHeight: compact ? AppMetrics.touchTarget : 54,
+      ),
       child: TextField(
         key: fieldKey,
         controller: controller,
@@ -46,12 +65,46 @@ final class AuthTextField extends StatelessWidget {
         enabled: enabled,
         onChanged: onChanged,
         onSubmitted: onSubmitted,
-        decoration: InputDecoration(
-          labelText: label,
-          errorText: errorText,
-          prefixIcon: Icon(prefixIcon),
-          suffixIcon: suffixIcon,
-        ),
+        autocorrect: autocorrect,
+        enableSuggestions: enableSuggestions,
+        textCapitalization: textCapitalization,
+        style: compact
+            ? theme.textTheme.bodyMedium?.copyWith(color: colors.onSurface)
+            : null,
+        decoration: compact
+            ? InputDecoration(
+                hintText: label,
+                hintMaxLines: 4,
+                hintStyle: theme.textTheme.bodyMedium,
+                error: errorText == null ? null : Text(errorText!),
+                prefixIcon: Icon(prefixIcon, size: AppMetrics.iconSmall),
+                suffixIcon: suffixIcon,
+                filled: true,
+                fillColor: colors.surfaceContainerLow,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.space4,
+                  vertical: AppSpacing.space3,
+                ),
+                isDense: true,
+                border: border,
+                enabledBorder: border,
+                disabledBorder: border,
+                focusedBorder: border.copyWith(
+                  borderSide: BorderSide(color: colors.primary),
+                ),
+                errorBorder: border.copyWith(
+                  borderSide: BorderSide(color: colors.error),
+                ),
+                focusedErrorBorder: border.copyWith(
+                  borderSide: BorderSide(color: colors.error),
+                ),
+              )
+            : InputDecoration(
+                labelText: label,
+                errorText: errorText,
+                prefixIcon: Icon(prefixIcon),
+                suffixIcon: suffixIcon,
+              ),
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/shared/widgets/app_empty_state.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
 import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_loader.dart';
 
 void main() {
   testWidgets('AppEmptyState renders title, message, icon, and action', (
@@ -53,7 +54,13 @@ void main() {
       const MaterialApp(home: AppLoadingIndicator(label: 'Loading lessons')),
     );
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(NexLingoLoader), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(
+      tester.widget<NexLingoLoader>(find.byType(NexLingoLoader)).showBrand,
+      isFalse,
+    );
+    expect(find.bySemanticsLabel('Loading lessons'), findsOneWidget);
     expect(find.text('Loading lessons'), findsOneWidget);
   });
 }
