@@ -10,14 +10,13 @@ import 'package:nexlingo/features/authentication/domain/validators/email_validat
 import 'package:nexlingo/features/authentication/domain/validators/password_validator.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/login/login_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
-import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_card.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_gradient_button.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_scaffold.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_secondary_button.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_text_field.dart';
-import 'package:nexlingo/shared/widgets/nexlingo_notice.dart';
+import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 
 final class LoginPage extends StatefulWidget {
   const LoginPage({required this.loginBloc, this.onRegisterPressed, super.key});
@@ -32,17 +31,19 @@ final class LoginPage extends StatefulWidget {
 final class _LoginPageState extends State<LoginPage> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
-
-  @override
-  void initState() {
-    super.initState();
-    widget.loginBloc.add(const LoginOAuthCallbackResumed());
-  }
+  final FocusNode _emailFocusNode = FocusNode();
+  final FocusNode _passwordFocusNode = FocusNode();
+  late final Listenable _fieldFocus = Listenable.merge([
+    _emailFocusNode,
+    _passwordFocusNode,
+  ]);
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _emailFocusNode.dispose();
+    _passwordFocusNode.dispose();
     super.dispose();
   }
 
@@ -50,24 +51,23 @@ final class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     return BlocProvider<LoginBloc>.value(
       value: widget.loginBloc,
-      child: BlocListener<LoginBloc, LoginState>(
-        listenWhen: (previous, current) => previous.status != current.status,
-        listener: (context, state) {
-          final user = state.user;
-          if (state.status == LoginStatus.success && user != null) {
-            context.read<SessionBloc>().add(
-              SessionAuthenticatedDetected(user, snapshot: state.snapshot),
-            );
-          }
-        },
-        child: AuthScaffold(
+      child: ListenableBuilder(
+        listenable: _fieldFocus,
+        builder: (context, child) => AuthScaffold(
           backgroundKey: const Key('login-background'),
-          child: AutofillGroup(
-            child: _LoginCard(
-              emailController: _emailController,
-              passwordController: _passwordController,
-              onRegisterPressed: widget.onRegisterPressed,
-            ),
+          keyboardCardLift:
+              _emailFocusNode.hasFocus || _passwordFocusNode.hasFocus
+              ? AppSpacing.space10
+              : 0,
+          child: child!,
+        ),
+        child: AutofillGroup(
+          child: _LoginCard(
+            emailController: _emailController,
+            emailFocusNode: _emailFocusNode,
+            passwordController: _passwordController,
+            passwordFocusNode: _passwordFocusNode,
+            onRegisterPressed: widget.onRegisterPressed,
           ),
         ),
       ),
@@ -78,12 +78,16 @@ final class _LoginPageState extends State<LoginPage> {
 final class _LoginCard extends StatefulWidget {
   const _LoginCard({
     required this.emailController,
+    required this.emailFocusNode,
     required this.passwordController,
+    required this.passwordFocusNode,
     required this.onRegisterPressed,
   });
 
   final TextEditingController emailController;
+  final FocusNode emailFocusNode;
   final TextEditingController passwordController;
+  final FocusNode passwordFocusNode;
   final VoidCallback? onRegisterPressed;
 
   @override
@@ -135,6 +139,7 @@ final class _LoginCardState extends State<_LoginCard> {
                   compact: true,
                   fieldKey: const Key('loginEmailField'),
                   controller: widget.emailController,
+                  focusNode: widget.emailFocusNode,
                   enabled: state.status != LoginStatus.loading,
                   autofillHints: const [AutofillHints.email],
                   keyboardType: TextInputType.emailAddress,
@@ -151,13 +156,13 @@ final class _LoginCardState extends State<_LoginCard> {
                   compact: true,
                   fieldKey: const Key('loginPasswordField'),
                   controller: widget.passwordController,
+                  focusNode: widget.passwordFocusNode,
                   enabled: state.status != LoginStatus.loading,
                   autofillHints: const [AutofillHints.password],
                   obscureText: state.obscurePassword,
                   autocorrect: false,
                   enableSuggestions: false,
                   textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _submit(context, state),
                   label: l10n.passwordLabel,
                   prefixIcon: Icons.lock_outline_rounded,
                   errorText: _passwordValidationMessage(context, state),
@@ -181,14 +186,12 @@ final class _LoginCardState extends State<_LoginCard> {
                   onChanged: (_) => _onCredentialEdited(context),
                 ),
                 const SizedBox(height: AppSpacing.space5),
-                if (state.failure != null) ...[
-                  NexLingoNotice(
+                if (state.failure != null)
+                  AppErrorFeedback(
                     key: const Key('loginErrorNotice'),
-                    tone: NexLingoNoticeTone.error,
                     message: _failureMessage(context, state),
+                    errorIdentity: state.failure,
                   ),
-                  const SizedBox(height: AppSpacing.space4),
-                ],
                 AuthGradientButton(
                   buttonKey: const Key('loginSubmitButton'),
                   label: l10n.loginButton,

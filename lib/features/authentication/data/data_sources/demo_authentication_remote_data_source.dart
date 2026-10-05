@@ -27,6 +27,11 @@ final class DemoAuthenticationRemoteDataSource
       throw UnsupportedError('OAuth requires the production API data source.');
   DemoAuthenticationRemoteDataSource();
 
+  @override
+  Future<void> deleteAccount(String refreshToken) => throw UnsupportedError(
+    'Account deletion requires the production API data source.',
+  );
+
   static const String demoEmail = 'demo@nexlingo.app';
   static const String demoPassword = 'English1';
   static const String demoOtp = '123456';
@@ -140,7 +145,7 @@ final class DemoAuthenticationRemoteDataSource
   }
 
   @override
-  Future<void> logout(String refreshToken) async {}
+  Future<void> logout(String refreshToken, {String? accessToken}) async {}
 
   @override
   Future<void> changePassword(ChangePasswordRequestDto request) async {

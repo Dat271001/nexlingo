@@ -39,8 +39,11 @@ sealed class SessionState with _$SessionState {
 
   const factory SessionState.unauthenticated() = SessionUnauthenticated;
 
-  const factory SessionState.authenticated({required AuthenticatedUser user}) =
-      SessionAuthenticated;
+  const factory SessionState.authenticated({
+    required AuthenticatedUser user,
+    @Default(false) bool isDeletingAccount,
+    AppFailure? accountDeletionFailure,
+  }) = SessionAuthenticated;
 
   const factory SessionState.expired() = SessionExpired;
 }

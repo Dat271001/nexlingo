@@ -20,4 +20,7 @@ final class FakeOAuthBrowser implements OAuthBrowser {
     pending = null;
     return value;
   }
+
+  @override
+  Future<void> dispose() async {}
 }

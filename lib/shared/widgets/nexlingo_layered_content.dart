@@ -10,11 +10,13 @@ final class NexLingoLayeredContent extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(AppSpacing.space5),
     this.headerPadding = const EdgeInsets.all(AppSpacing.space5),
+    this.brandedHeader = false,
     super.key,
   });
 
   final Widget header, child;
   final EdgeInsetsGeometry padding, headerPadding;
+  final bool brandedHeader;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -26,7 +28,11 @@ final class NexLingoLayeredContent extends StatelessWidget {
           // Extend behind the sheet corners without measuring or fixing text height.
           Positioned.fill(
             bottom: -AppSpacing.space6,
-            child: ColoredBox(color: context.appColors.primarySubtle),
+            child: ColoredBox(
+              color: brandedHeader
+                  ? context.appColors.primarySubtle
+                  : Theme.of(context).colorScheme.surface,
+            ),
           ),
           Padding(padding: headerPadding, child: header),
         ],

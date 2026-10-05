@@ -4,11 +4,127 @@ import 'package:nexlingo/features/onboarding/data/api/onboarding_api.dart';
 import 'package:nexlingo/features/onboarding/data/data_sources/onboarding_remote_data_source.dart';
 import 'package:nexlingo/features/onboarding/data/dto/onboarding_dtos.dart';
 import 'package:nexlingo/features/onboarding/data/onboarding_repository_impl.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_roadmap.dart';
 
 import '../../../../helpers/network/fake_dio_adapter.dart';
 
 void main() {
   group('OnboardingApi', () {
+    test(
+      'roadmap progress GET preserves contract values and typed statuses',
+      () async {
+        final fixture = _ApiFixture.response({
+          'success': true,
+          'data': {
+            'roadmapVersion': 2,
+            'cefrLevel': 'A2',
+            'totalWeeks': 6,
+            'completedWeeks': 1,
+            'currentWeek': 2,
+            'totalModules': 8,
+            'completedModules': 2,
+            'percentCompleted': 35.5,
+            'nextSuggestedModule': 'opaque-value',
+            'milestones': [
+              {
+                'weekNumber': 2,
+                'title': 'Week title',
+                'description': 'Description',
+                'modules': [
+                  for (final status in [
+                    'COMPLETED',
+                    'IN_PROGRESS',
+                    'AVAILABLE',
+                    'LOCKED',
+                    'FUTURE_STATUS',
+                  ])
+                    {
+                      'type': 'VOCABULARY',
+                      'title': 'Daily routines',
+                      'topicId': 9,
+                      'itemCount': 15,
+                      'cefrLevel': 'A2',
+                      'moduleKey': 'vocab-9',
+                      'contentItemIds': [42],
+                      'contentVersion': 'v1',
+                      'status': status,
+                      'doneCount': 2,
+                      'totalCount': 15,
+                      'progressPercent': 64.0,
+                    },
+                  {'type': 'NEW_TYPE', 'status': 'AVAILABLE'},
+                  {'type': 'PRONUNCIATION', 'status': 'AVAILABLE'},
+                  {'type': 'SPEAKING', 'status': 'AVAILABLE'},
+                ],
+              },
+            ],
+          },
+        });
+        final repository = OnboardingRepositoryImpl(
+          remoteDataSource: ApiOnboardingRemoteDataSource(fixture.api),
+        );
+        final data = (await repository.getRoadmapProgress()).dataOrNull!;
+        expect(fixture.singleRequest.method, 'GET');
+        expect(
+          fixture.singleRequest.path,
+          '/api/v1/onboarding/roadmap/progress',
+        );
+        expect(data.roadmapVersion, 2);
+        expect(data.cefrLevel, 'A2');
+        expect(data.percentCompleted, 35.5);
+        expect(data.nextSuggestedModule, 'opaque-value');
+        expect(data.currentWeek, 2);
+        expect(data.totalWeeks, 6);
+        expect(data.completedWeeks, 1);
+        expect(data.totalModules, 8);
+        expect(data.completedModules, 2);
+        final modules = data.milestones.single.modules;
+        expect(
+          modules.take(5).map((m) => m.status),
+          RoadmapModuleStatus.values,
+        );
+        expect(modules.first.topicId, 9);
+        expect(modules.first.contentItemIds, [42]);
+        expect(modules.first.contentVersion, 'v1');
+        expect(modules.first.moduleKey, 'vocab-9');
+        expect(modules.first.doneCount, 2);
+        expect(modules.first.totalCount, 15);
+        expect(modules.first.progressPercent, 64);
+        expect(modules[5].kind, RoadmapModuleKind.unknown);
+        expect(modules[5].itemCount, isNull);
+        expect(modules[6].kind, RoadmapModuleKind.pronunciation);
+        expect(modules[7].kind, RoadmapModuleKind.speaking);
+        expect(() => data.milestones.clear(), throwsUnsupportedError);
+        expect(() => modules.clear(), throwsUnsupportedError);
+      },
+    );
+
+    test(
+      'roadmap progress missing data fails; empty milestones stay empty',
+      () async {
+        for (final data in [
+          null,
+          <String, Object?>{},
+          {'percentCompleted': 150.0},
+        ]) {
+          final fixture = _ApiFixture.response({'success': true, 'data': data});
+          final repository = OnboardingRepositoryImpl(
+            remoteDataSource: ApiOnboardingRemoteDataSource(fixture.api),
+          );
+          final result = await repository.getRoadmapProgress();
+          if (data == null) {
+            expect(result.isFailure, isTrue);
+          } else {
+            expect(result.dataOrNull!.milestones, isEmpty);
+            expect(
+              result.dataOrNull!.percentCompleted,
+              data['percentCompleted'],
+            );
+          }
+        }
+      },
+    );
+
     test('roadmap GET maps only real summary fields', () async {
       final fixture = _ApiFixture.response({
         'success': true,

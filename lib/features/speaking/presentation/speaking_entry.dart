@@ -5,6 +5,7 @@ import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/permission_repository.dart';
+import '../data/services/mlkit_translation_service.dart';
 import '../data/storage/speaking_journal_impl.dart';
 import '../domain/repositories/speaking_repository.dart';
 import 'pages/speaking_page.dart';
@@ -23,7 +24,24 @@ final class SpeakingEntry extends StatelessWidget {
         recorder: dependencies.audioRecordingRepository,
         player: dependencies.audioPlaybackRepository,
         permissions: getIt<PermissionRepository>(),
+        createTranslationService: MlKitTranslationService.new,
+        studentName: state.user.fullName,
+        studentAvatarUrl: state.user.avatarUrl,
       );
     },
+  );
+}
+
+final class SpeakingReportsEntry extends StatelessWidget {
+  const SpeakingReportsEntry({required this.builder, super.key});
+  final Widget Function(SpeakingRepository repository) builder;
+  @override
+  Widget build(BuildContext context) => BlocBuilder<SessionBloc, SessionState>(
+    builder: (context, state) => state is! SessionAuthenticated
+        ? const SizedBox.shrink()
+        : KeyedSubtree(
+            key: ValueKey(state.user.id),
+            child: builder(getIt<SpeakingRepository>()),
+          ),
   );
 }

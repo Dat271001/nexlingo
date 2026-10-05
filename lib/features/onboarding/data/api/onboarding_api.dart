@@ -12,8 +12,14 @@ abstract class OnboardingApi {
   @GET('/api/v1/onboarding/status')
   Future<ApiResponseOnboardingStatusResponseDto> getStatus();
 
+  @GET('/api/v1/onboarding/roadmap/progress')
+  Future<ApiResponseRoadmapProgressDto> getRoadmapProgress();
+
   @GET('/api/v1/onboarding/roadmap')
   Future<ApiResponseOnboardingRoadmapDto> getRoadmap();
+
+  @GET('/api/v1/onboarding/roadmap/status')
+  Future<ApiResponseRoadmapGenerationStatusDto> getRoadmapStatus();
 
   @POST('/api/v1/onboarding/roadmap/retry')
   Future<ApiResponseVoidDto> retryRoadmap();
@@ -23,11 +29,6 @@ abstract class OnboardingApi {
 
   @POST('/api/v1/onboarding/placement-test/skip')
   Future<ApiResponseVoidDto> skipPlacementTest();
-
-  @GET('/api/v1/onboarding/placement-test/next-question')
-  Future<ApiResponsePlacementQuestionResponseDto> getNextQuestion(
-    @Query('sessionId') int sessionId,
-  );
 
   @POST('/api/v1/onboarding/placement-test/submit-answer')
   Future<ApiResponsePlacementQuestionResponseDto> submitAnswer(

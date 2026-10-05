@@ -122,23 +122,25 @@ abstract final class AppTheme {
         space: AppSpacing.space6,
       ),
       appBarTheme: AppBarTheme(
-        centerTitle: false,
-        backgroundColor: scaffoldBackgroundColor,
-        foregroundColor: appColors.title,
+        centerTitle: true,
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
+        iconTheme: IconThemeData(color: scheme.onPrimary),
+        actionsIconTheme: IconThemeData(color: scheme.onPrimary),
         elevation: 0,
         scrolledUnderElevation: 0,
         toolbarHeight: AppMetrics.appBarHeight,
         surfaceTintColor: Colors.transparent,
         systemOverlayStyle: AppSystemUiOverlay.statusBar(
           style: StatusBarStyle.auto,
-          backgroundColor: scaffoldBackgroundColor,
+          backgroundColor: scheme.primary,
         ),
-        titleTextStyle: textTheme.titleLarge,
+        titleTextStyle: AppTypography.appBarTitle(scheme.onPrimary),
       ),
       cardTheme: CardThemeData(
         color: appColors.surface,
         surfaceTintColor: Colors.transparent,
-        shadowColor: AppColors.neutral900.withValues(alpha: 0.05),
+        shadowColor: AppColors.blue100.withValues(alpha: 0.04),
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
@@ -148,7 +150,7 @@ abstract final class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: appColors.surface,
+        fillColor: appColors.surfaceMuted,
         labelStyle: textTheme.bodyMedium?.copyWith(color: appColors.muted),
         floatingLabelStyle: textTheme.labelLarge?.copyWith(
           color: scheme.primary,
@@ -164,7 +166,11 @@ abstract final class AppTheme {
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.large),
-          borderSide: BorderSide(color: scheme.surfaceContainerHighest),
+          borderSide: BorderSide(
+            color: scheme.brightness == Brightness.dark
+                ? scheme.outlineVariant
+                : AppColors.inputBorder,
+          ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.large),

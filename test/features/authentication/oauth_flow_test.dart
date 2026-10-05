@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/app/account_setup/account_setup_cache.dart';
 import 'package:nexlingo/app/account_setup/account_setup_destination.dart';
@@ -22,6 +21,7 @@ import 'package:nexlingo/features/authentication/data/repositories/authenticatio
 import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
 import 'package:nexlingo/features/authentication/domain/entities/oauth_callback.dart';
 import 'package:nexlingo/features/authentication/domain/entities/oauth_failure.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/delete_account_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/exchange_oauth_code_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
@@ -30,6 +30,7 @@ import 'package:nexlingo/features/authentication/presentation/bloc/login/login_b
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fakes/fake_app_preferences.dart';
@@ -67,7 +68,6 @@ void main() {
             email: 'old@test.com',
             updatedAt: DateTime.utc(2026),
             onboardingCompleted: true,
-            nextStep: 'COMPLETED',
           ),
         ),
         next: 'GOAL_SURVEY',
@@ -164,33 +164,29 @@ void main() {
   );
 
   test(
-    'system bridge uses root HTTPS authorization URL and consumes cold callback',
+    'system browser uses root HTTPS authorization URL and consumes cold callback',
     () async {
-      const channel = MethodChannel('oauth-test');
-      final calls = <MethodCall>[];
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(channel, (call) async {
-            calls.add(call);
-            return switch (call.method) {
-              'hasPendingCallback' => true,
-              _ => callback,
-            };
-          });
-      addTearDown(
-        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(channel, null),
-      );
+      final calls = <Uri>[];
       final browser = SystemOAuthBrowser(
         baseUrl: 'https://backend.test/api/v1?secret=no#no',
-        channel: channel,
+        launch: (uri) async {
+          calls.add(uri);
+          return true;
+        },
       );
-      expect(await browser.open(), callback);
+      addTearDown(browser.dispose);
+      final result = browser.open();
+      browser.handleIncomingOAuthUri(Uri.parse(callback));
+      expect(await result, callback);
       expect(
-        calls.single.arguments,
+        calls.single.toString(),
         'https://backend.test/oauth2/authorization/google',
       );
+      const second =
+          'englishapp://oauth2/redirect?code=550e8400-e29b-41d4-a716-446655440001';
+      browser.attach(initialUri: second);
       expect(await browser.hasPendingCallback(), isTrue);
-      expect(await browser.takePendingCallback(), callback);
+      expect(await browser.takePendingCallback(), second);
       expect(
         () =>
             SystemOAuthBrowser(baseUrl: 'http://backend.test').authorizationUri,
@@ -209,7 +205,7 @@ void main() {
     'COMPLETE',
   ]) {
     test(
-      'Google $next uses one exchange and shared secure routing without me/status',
+      'Google $next uses one exchange and shared aggregate/status routing without me',
       () async {
         final f = await _Fixture.create(next: next);
         final destination = f.session.stream.firstWhere(
@@ -229,8 +225,11 @@ void main() {
         );
         expect(f.storage.writeCount, 1);
         expect(f.storage.tokenPair?.snapshot?.provider, 'GOOGLE');
-        expect(f.storage.tokenPair?.snapshot?.nextStep, next);
-        expect(f.onboarding.statusCallCount, 0);
+        expect(
+          f.storage.tokenPair?.snapshot?.toJson().containsKey('nextStep'),
+          false,
+        );
+        expect(f.onboarding.statusCallCount, next == 'COMPLETED' ? 0 : 1);
         if (state is SessionOnboardingRequired) {
           expect(state.destination.kind, switch (next) {
             'GOAL_SURVEY' => AccountSetupDestinationKind.goalSurvey,
@@ -442,7 +441,6 @@ final class _Fixture {
                 'provider': 'GOOGLE',
                 'avatarUrl': null,
                 'onboardingCompleted': next == 'COMPLETED',
-                'nextStep': next,
               },
             };
       },
@@ -468,16 +466,30 @@ final class _Fixture {
     final cache = SharedPreferencesAccountSetupCache(
       await SharedPreferences.getInstance(),
     );
-    final onboarding = FakeOnboardingRepository();
+    final onboarding = FakeOnboardingRepository(
+      status: OnboardingStatus(
+        nextStep: OnboardingStep.fromRaw(next),
+        onboardingCompleted: next == 'COMPLETED',
+        goalSurveyCompleted: false,
+        placementTestCompleted: false,
+        settingsCompleted: false,
+        stepNumber: 1,
+        totalSteps: 5,
+        userName: null,
+        placementCefrLevel: null,
+        dailyGoalXp: null,
+        roadmapGenerated: false,
+      ),
+    );
     final session = SessionBloc(
       appPreferences: FakeAppPreferences(),
       restoreSession: RestoreSessionUseCase(repository),
+      deleteAccount: DeleteAccountUseCase(repository),
       logout: LogoutUseCase(repository),
       accountSetupResolver: AccountSetupResolver(
         repository: onboarding,
         cache: cache,
       ),
-      accountSetupCache: cache,
       sessionExpirationNotifier: SessionExpirationNotifier(),
     );
     final subscription = login.stream

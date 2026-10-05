@@ -21,6 +21,7 @@ import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/delete_account_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
@@ -33,11 +34,13 @@ import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_rou
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/mascot/nexlingo_mascot.dart';
 import 'package:nexlingo/shared/mascot/src/mascot_controller.dart';
+import 'package:nexlingo/shared/widgets/app_avatar.dart';
 import 'package:rive/rive.dart' as rive;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../helpers/fakes/fake_app_preferences.dart';
 import '../../../helpers/fakes/fake_authentication_repository.dart';
+import '../../../helpers/fakes/fake_network_image_cache.dart';
 import '../../../helpers/fakes/fake_onboarding_repository.dart';
 import '../../vocabulary/helpers/vocabulary_fakes.dart';
 
@@ -83,6 +86,56 @@ class _Repository extends VocabularyFakeRepository {
 }
 
 void main() {
+  testWidgets(
+    'Home avatar uses shared cache and follows updated identity URL',
+    (tester) async {
+      final cache = installNetworkImageCache();
+      late SessionBloc session;
+      await _pump(
+        tester,
+        onSession: (value) => session = value,
+        user: const AuthenticatedUser(
+          id: 'u',
+          fullName: 'Mina',
+          email: '',
+          avatarUrl: 'https://images.example.test/avatar-v1.png',
+        ),
+      );
+      final avatar = find.descendant(
+        of: find.byKey(const Key('homeAvatar')),
+        matching: find.byType(AppAvatar),
+      );
+      expect(
+        tester.widget<AppAvatar>(avatar).url,
+        'https://images.example.test/avatar-v1.png',
+      );
+      expect(find.text('M'), findsOneWidget);
+      final size = tester.getSize(avatar);
+      session.add(
+        const SessionUserUpdated(
+          AuthenticatedUser(
+            id: 'u',
+            fullName: 'Alex',
+            email: '',
+            avatarUrl: 'https://images.example.test/avatar-v2.png',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<AppAvatar>(avatar).url,
+        'https://images.example.test/avatar-v2.png',
+      );
+      expect(tester.getSize(avatar), size);
+      expect(find.text('A'), findsOneWidget);
+      expect(cache.requests, [
+        'https://images.example.test/avatar-v1.png',
+        'https://images.example.test/avatar-v2.png',
+      ]);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   for (final (width, height) in [
     (320.0, 568.0),
     (360.0, 780.0),
@@ -226,7 +279,7 @@ void main() {
   });
 
   testWidgets(
-    'layered Home uses real identity, progress and an illustrated background',
+    'Home uses real identity and progress on an opaque white canvas',
     (tester) async {
       final repo = _Repository();
       await _pump(tester, repo: repo);
@@ -242,10 +295,10 @@ void main() {
       expect(repo.summaryCalls, 1);
       expect(repo.searches, isEmpty);
       expect(repo.games, isEmpty);
-      final surface = tester.widget<Image>(
+      final surface = tester.widget<ColoredBox>(
         find.byKey(const Key('homeBackgroundImage')),
       );
-      expect(surface.fit, BoxFit.cover);
+      expect(surface.color, Colors.white);
       expect(find.byKey(const Key('homeContentSheet')), findsOneWidget);
       expect(
         tester
@@ -261,11 +314,18 @@ void main() {
       expect(character.state, NexLingoMascotState.greeting);
       expect(find.byType(NexLingoMascot), findsOneWidget);
       expect(find.byKey(const Key('homeRecommendationArt')), findsOneWidget);
-      final hero = tester.widget<DecoratedBox>(
-        find.byKey(const Key('homeHeroSurface')),
+      final hero = tester.widget<Material>(
+        find
+            .descendant(
+              of: find.byKey(const Key('homeHeroSurface')),
+              matching: find.byType(Material),
+            )
+            .first,
       );
-      final background = (hero.decoration as BoxDecoration).color!;
-      expect(background.a, closeTo(AppMetrics.homeHeroSurfaceOpacity, .01));
+      final background = hero.color!;
+      expect(background, Colors.white);
+      expect(hero.elevation, 2);
+      expect((hero.shape! as RoundedRectangleBorder).side.width, 1);
       final foreground = tester
           .widget<Text>(find.byKey(const Key('homeHeroSubtitle')))
           .style!
@@ -278,7 +338,7 @@ void main() {
         expect(
           (luminances.last + .05) / (luminances.first + .05),
           greaterThanOrEqualTo(4.5),
-          reason: 'Translucent hero text must contrast even at image extremes.',
+          reason: 'Opaque hero text must retain AA contrast.',
         );
       }
       expect(find.textContaining('Premium'), findsNothing);
@@ -450,7 +510,7 @@ void main() {
     ('homeQuick-games', AppRoutes.vocabularyGames),
     ('homeUpgradeAction', AppRoutes.premium),
     ('appShellNavItem-3', AppRoutes.progress),
-    ('appShellNavItem-1', AppRoutes.learning),
+    ('appShellNavItem-1', AppRoutes.roadmap),
     ('homeContinueAction', AppRoutes.vocabularyReview),
     ('homeRecommendationAction', AppRoutes.vocabularyReview),
   ]) {
@@ -630,17 +690,17 @@ void main() {
       theme.textTheme.titleLarge!.fontSize,
     );
     final shortcuts = find.byKey(const Key('homeShortcutsSurface'));
-    final surface = tester.widget<Material>(shortcuts);
-    expect(
-      surface.color!.a,
-      closeTo(AppMetrics.homeShortcutSurfaceOpacity, .01),
+    final surface = tester.widget<Material>(
+      find.descendant(of: shortcuts, matching: find.byType(Material)).first,
     );
+    expect(surface.color, theme.colorScheme.surface);
+    expect(surface.elevation, 0);
     final notification = tester.widget<IconButton>(
       find.byKey(const Key('homeNotificationsUnavailable')),
     );
     expect(
       notification.style!.backgroundColor!.resolve({WidgetState.disabled})!.a,
-      closeTo(AppMetrics.homeHeaderSurfaceOpacity, .01),
+      1,
     );
     expect(
       notification.style!.foregroundColor!.resolve({WidgetState.disabled}),
@@ -660,8 +720,8 @@ void main() {
       final circle = tester.widget<CircleAvatar>(
         find.descendant(of: item, matching: find.byType(CircleAvatar)),
       );
-      expect(circle.backgroundColor, theme.colorScheme.surface);
-      expect(circle.foregroundColor, theme.colorScheme.onSurface);
+      expect(circle.backgroundColor, theme.colorScheme.primaryContainer);
+      expect(circle.foregroundColor, theme.colorScheme.primary);
       expect(circle.backgroundColor!.a, 1);
       expect((circle.child! as Icon).size, AppMetrics.iconSmall);
     }
@@ -973,12 +1033,12 @@ Future<GoRouter> _pump(
   final session = SessionBloc(
     appPreferences: FakeAppPreferences(),
     restoreSession: RestoreSessionUseCase(auth),
+    deleteAccount: DeleteAccountUseCase(auth),
     logout: LogoutUseCase(auth),
     accountSetupResolver: AccountSetupResolver(
       repository: FakeOnboardingRepository(),
       cache: cache,
     ),
-    accountSetupCache: cache,
     sessionExpirationNotifier: SessionExpirationNotifier(),
   )..add(SessionAuthenticatedDetected(user));
   onSession?.call(session);
@@ -1006,7 +1066,7 @@ Future<GoRouter> _pump(
         branches: [
           for (final path in [
             AppRoutes.home,
-            AppRoutes.learning,
+            AppRoutes.roadmap,
             AppRoutes.practice,
             AppRoutes.progress,
             AppRoutes.profile,
@@ -1026,6 +1086,7 @@ Future<GoRouter> _pump(
         ],
       ),
       for (final path in {
+        AppRoutes.learning,
         AppRoutes.vocabularyWords,
         AppRoutes.pronunciationList,
         AppRoutes.speaking,

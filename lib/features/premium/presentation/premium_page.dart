@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
-import 'package:nexlingo/design_system/theme/app_theme_extensions.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_layered_content.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
@@ -59,8 +59,8 @@ final class _PremiumPageState extends State<PremiumPage> {
     ];
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
-      appBar: AppBar(
-        backgroundColor: context.appColors.primarySubtle,
+      appBar: nexLingoAppBar(
+        context,
         title: Text(l.premiumTitle),
         leading: IconButton(
           icon: const Icon(Icons.close_rounded),

@@ -5,9 +5,12 @@ import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 
 /// One subtle color pulse per region. No shader, opacity layer or per-row ticker.
 final class NexLingoSkeleton extends StatefulWidget {
-  const NexLingoSkeleton({this.label, this.rows = 3, super.key});
+  const NexLingoSkeleton({this.label, this.rows = 3, this.child, super.key});
   final String? label;
   final int rows;
+
+  /// Optional layout of SkeletonBox/Line shapes sharing this region's pulse.
+  final Widget? child;
 
   @override
   State<NexLingoSkeleton> createState() => _NexLingoSkeletonState();
@@ -75,33 +78,37 @@ final class _NexLingoSkeletonState extends State<NexLingoSkeleton>
             )!,
             child: child!,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (var i = 0; i < widget.rows; i++)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: AppSpacing.space3),
-                  child: Row(
-                    children: [
-                      SkeletonBox(width: 48, height: 48),
-                      SizedBox(width: AppSpacing.space4),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SkeletonLine(fraction: .6),
-                            SizedBox(height: AppSpacing.space3),
-                            SkeletonLine(),
-                            SizedBox(height: AppSpacing.space2),
-                            SkeletonLine(fraction: .8),
-                          ],
-                        ),
+          child:
+              widget.child ??
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < widget.rows; i++)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(
+                        vertical: AppSpacing.space3,
                       ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
+                      child: Row(
+                        children: [
+                          SkeletonBox(width: 48, height: 48),
+                          SizedBox(width: AppSpacing.space4),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                SkeletonLine(fraction: .6),
+                                SizedBox(height: AppSpacing.space3),
+                                SkeletonLine(),
+                                SizedBox(height: AppSpacing.space2),
+                                SkeletonLine(fraction: .8),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
         ),
       ),
     );

@@ -15,6 +15,7 @@ import 'package:nexlingo/core/theme/theme_mode_storage.dart';
 import 'package:nexlingo/features/authentication/domain/entities/auth_session.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/change_password_use_case.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/delete_account_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/change_password/change_password_bloc.dart';
@@ -296,7 +297,7 @@ void main() {
           find.byKey(const Key('changePasswordCurrentPasswordField')),
           'Changed1!',
         );
-        await tester.pump();
+        await tester.pumpAndSettle();
 
         expect(
           find.text(
@@ -406,12 +407,12 @@ Future<_ChangePasswordPageFixture> _pumpChangePasswordPage(
   final sessionBloc = SessionBloc(
     appPreferences: FakeAppPreferences(),
     restoreSession: RestoreSessionUseCase(authRepository),
+    deleteAccount: DeleteAccountUseCase(authRepository),
     logout: LogoutUseCase(authRepository),
     accountSetupResolver: AccountSetupResolver(
       repository: onboardingRepository,
       cache: accountSetupCache,
     ),
-    accountSetupCache: accountSetupCache,
     sessionExpirationNotifier: SessionExpirationNotifier(),
   );
   final localeCubit = LocaleCubit(LocaleStorage(preferences));
@@ -453,6 +454,9 @@ final class _ChangePasswordPageFixture {
 
 final class _PendingChangePasswordRepository
     implements AuthenticationRepository {
+  @override
+  Future<Result<void>> deleteAccount() => throw UnimplementedError();
+
   @override
   Future<Result<AuthSession>> exchangeOAuthCode(String code) =>
       throw UnimplementedError('OAuth is not configured in this fixture.');

@@ -11,7 +11,11 @@ import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.d
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_list_cubit.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_progress_cubit.dart';
+import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_revision.dart';
+import 'package:nexlingo/features/vocabulary/presentation/widgets/game_history_body.dart';
+import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_games_app_bar.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_widgets.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 
 final class VocabularyProgressPage extends StatefulWidget {
   const VocabularyProgressPage({required this.repository, super.key});
@@ -23,6 +27,14 @@ final class VocabularyProgressPage extends StatefulWidget {
 final class _VocabularyProgressPageState extends State<VocabularyProgressPage> {
   late final cubit = VocabularyProgressCubit(repository: widget.repository)
     ..load();
+  Future<void> _openWord(int id) async {
+    final revision = VocabularyRevision.shared.state;
+    await context.push<void>(AppRoutes.vocabularyDetail(id));
+    if (mounted && revision != VocabularyRevision.shared.state) {
+      await cubit.refresh();
+    }
+  }
+
   @override
   void dispose() {
     unawaited(cubit.close());
@@ -31,11 +43,7 @@ final class _VocabularyProgressPageState extends State<VocabularyProgressPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Color.alphaBlend(
-      Theme.of(context).colorScheme.primary.withValues(alpha: .025),
-      Theme.of(context).colorScheme.surface,
-    ),
-    appBar: AppBar(title: Text(context.l10n.vocabProgress)),
+    appBar: nexLingoAppBar(context, title: Text(context.l10n.vocabProgress)),
     body: VocabularyPagedBody<VocabularyProgress>(
       cubit: cubit,
       emptyMessage: context.l10n.vocabEmptyProgress,
@@ -61,11 +69,8 @@ final class _VocabularyProgressPageState extends State<VocabularyProgressPage> {
               ],
             ),
           ),
-      itemBuilder: (context, item) => _ProgressCard(
-        item: item,
-        onTap: () =>
-            context.push(AppRoutes.vocabularyDetail(item.vocabularyId)),
-      ),
+      itemBuilder: (context, item) =>
+          _ProgressCard(item: item, onTap: () => _openWord(item.vocabularyId)),
     ),
   );
 }
@@ -213,40 +218,21 @@ final class _VocabularyGameHistoryPageState
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(context.l10n.vocabHistory)),
-    body: VocabularyPagedBody<MiniGameHistoryItem>(
-      cubit: cubit,
-      emptyMessage: context.l10n.vocabEmptyHistory,
-      itemBuilder: (context, item) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.space4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              item.gameType == null
-                  ? context.l10n.vocabGames
-                  : vocabularyGameLabel(context, item.gameType!),
-              style: Theme.of(context).textTheme.titleMedium,
+    appBar: vocabularyGamesAppBar(context, context.l10n.vocabHistory),
+    body: VocabularyBody(
+      child:
+          BlocBuilder<
+            VocabularyGameHistoryCubit,
+            VocabularyPageState<MiniGameHistoryItem>
+          >(
+            bloc: cubit,
+            builder: (context, state) => GameHistoryBody(
+              state: state,
+              onRefresh: cubit.refresh,
+              onLoadMore: cubit.loadMore,
+              onPlay: () => context.push(AppRoutes.vocabularyGames),
             ),
-            if (item.topicName != null) Text(item.topicName!),
-            if (item.playedAt != null)
-              Text(
-                MaterialLocalizations.of(
-                  context,
-                ).formatMediumDate(item.playedAt!.toLocal()),
-              ),
-            Wrap(
-              spacing: AppSpacing.space4,
-              children: [
-                if (item.xpEarned != null)
-                  Text(context.l10n.vocabEarnedXp(item.xpEarned!)),
-                if (item.durationSeconds != null)
-                  Text(context.l10n.vocabSeconds(item.durationSeconds!)),
-              ],
-            ),
-          ],
-        ),
-      ),
+          ),
     ),
   );
 }

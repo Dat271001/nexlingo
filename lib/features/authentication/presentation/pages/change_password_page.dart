@@ -6,6 +6,8 @@ import 'package:nexlingo/features/authentication/domain/validators/password_vali
 import 'package:nexlingo/features/authentication/presentation/bloc/change_password/change_password_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_primary_button.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_text_field.dart';
+import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 
 final class ChangePasswordPage extends StatefulWidget {
   const ChangePasswordPage({required this.changePasswordBloc, super.key});
@@ -42,7 +44,10 @@ final class _ChangePasswordPageState extends State<ChangePasswordPage> {
           }
         },
         child: Scaffold(
-          appBar: AppBar(title: Text(context.l10n.changePasswordTitle)),
+          appBar: nexLingoAppBar(
+            context,
+            title: Text(context.l10n.changePasswordTitle),
+          ),
           body: SafeArea(
             child: BlocBuilder<ChangePasswordBloc, ChangePasswordState>(
               builder: (context, state) {
@@ -150,17 +155,9 @@ final class _ChangePasswordPageState extends State<ChangePasswordPage> {
                       ),
                     ),
                     if (state.status == ChangePasswordStatus.failure)
-                      Padding(
-                        padding: const EdgeInsets.only(top: AppSpacing.space4),
-                        child: Semantics(
-                          liveRegion: true,
-                          child: Text(
-                            l10n.changePasswordFailed,
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.error,
-                            ),
-                          ),
-                        ),
+                      AppErrorFeedback(
+                        message: l10n.changePasswordFailed,
+                        errorIdentity: state.failure,
                       ),
                     const SizedBox(height: AppSpacing.space6),
                     AuthPrimaryButton(

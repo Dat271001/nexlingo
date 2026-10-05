@@ -14,6 +14,7 @@ import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/delete_account_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/register_use_case.dart';
@@ -26,6 +27,7 @@ import 'package:nexlingo/features/authentication/presentation/pages/register_pag
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_card.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_gradient_button.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_scaffold.dart';
+import 'package:nexlingo/features/authentication/presentation/widgets/registration_legal_notice.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -36,6 +38,101 @@ import '../../../helpers/fakes/fake_onboarding_repository.dart';
 
 void main() {
   setUpAll(loadNavigationCaptureFonts);
+
+  for (final register in [false, true]) {
+    testWidgets('keyboard Done only dismisses, register=$register', (
+      tester,
+    ) async {
+      final repository = FakeAuthenticationRepository();
+      await _pumpAuth(
+        tester,
+        size: const Size(390, 844),
+        initialRegister: register,
+        repository: repository,
+      );
+      final prefix = register ? 'register' : 'login';
+      for (final entry in {
+        if (register) 'registerFullNameField': 'Test Learner',
+        '${prefix}EmailField': 'learner@example.test',
+        '${prefix}PasswordField': 'Password1!',
+        if (register) 'registerConfirmPasswordField': 'Password1!',
+      }.entries) {
+        await tester.enterText(find.byKey(Key(entry.key)), entry.value);
+      }
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(tester.testTextInput.isVisible, isFalse);
+      expect(repository.loginCallCount, 0);
+      expect(repository.registerCallCount, 0);
+      final submit = find.byKey(Key('${prefix}SubmitButton'));
+      await tester.ensureVisible(submit);
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(
+        register ? repository.registerCallCount : repository.loginCallCount,
+        1,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final size in [const Size(320, 568), const Size(390, 844)]) {
+    testWidgets('keyboard input focus lifts only Login card $size', (
+      tester,
+    ) async {
+      final capture = GlobalKey();
+      await _pumpAuth(tester, size: size, captureKey: capture, language: 'vi');
+      final background = find.byKey(const Key('login-background'));
+      final backgroundRect = tester.getRect(background);
+      final email = find.byKey(const Key('loginEmailField'));
+      await tester.ensureVisible(email);
+      await tester.tap(email);
+      await tester.pumpAndSettle();
+      final before = tester.getRect(find.byType(AuthCard));
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(background), backgroundRect);
+      expect(
+        tester.widget<AuthScaffold>(find.byType(AuthScaffold)).keyboardCardLift,
+        40,
+      );
+      if (size.height == 844) {
+        expect(
+          tester.getRect(find.byType(AuthCard)).top,
+          closeTo(before.top - 40, .01),
+        );
+      }
+      expect(
+        tester.getRect(email).bottom,
+        lessThanOrEqualTo(size.height - 300),
+      );
+      await captureNavigation(
+        tester,
+        capture,
+        'login-email-keyboard-${size.width}',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.next);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<AuthScaffold>(find.byType(AuthScaffold)).keyboardCardLift,
+        40,
+      );
+      final password = tester.widget<EditableText>(
+        find.descendant(
+          of: find.byKey(const Key('loginPasswordField')),
+          matching: find.byType(EditableText),
+        ),
+      );
+      expect(password.focusNode.hasFocus, isTrue);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<AuthScaffold>(find.byType(AuthScaffold)).keyboardCardLift,
+        0,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('Register loading locks actions and preserves submit payload', (
     tester,
@@ -63,9 +160,6 @@ void main() {
     }.entries) {
       await tester.enterText(find.byKey(Key(entry.key)), entry.value);
     }
-    await tester.ensureVisible(find.byType(CheckboxListTile));
-    await tester.tap(find.byType(CheckboxListTile));
-    await tester.pump();
     final submit = find.byKey(const Key('registerSubmitButton'));
     await tester.ensureVisible(submit);
     final size = tester.getSize(submit);
@@ -78,8 +172,10 @@ void main() {
       expect(field.enabled, isFalse);
     }
     expect(
-      tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).onChanged,
-      isNull,
+      tester
+          .widget<RegistrationLegalNotice>(find.byType(RegistrationLegalNotice))
+          .enabled,
+      isFalse,
     );
     expect(
       tester
@@ -119,7 +215,7 @@ void main() {
       await tester.pumpAndSettle();
       final register = tester.getRect(find.byType(AuthCard));
       expect(register.bottom, closeTo(login.bottom, .01));
-      expect(register.bottom, closeTo(1000 - 24 - AppSpacing.space5, .01));
+      expect(register.bottom, closeTo(1000 - 24 - AppSpacing.space12, .01));
       expect(register.left, login.left);
       expect(register.width, login.width);
       expect(register.width, lessThanOrEqualTo(AuthScaffold.maxCardWidth));
@@ -176,6 +272,11 @@ void main() {
             'registerSubmitButton',
             'registerLoginButton',
           ]);
+          await tester.ensureVisible(
+            find.byKey(const Key('registrationLegalNotice')),
+          );
+          await tester.pumpAndSettle();
+          await captureNavigation(tester, capture, 'register-legal-$name');
           await tester.ensureVisible(
             find.byKey(const Key('registerSubmitButton')),
           );
@@ -325,12 +426,12 @@ Future<void> _pumpAuth(
   final session = SessionBloc(
     appPreferences: FakeAppPreferences(),
     restoreSession: RestoreSessionUseCase(repository),
+    deleteAccount: DeleteAccountUseCase(repository),
     logout: LogoutUseCase(repository),
     accountSetupResolver: AccountSetupResolver(
       repository: FakeOnboardingRepository(),
       cache: cache,
     ),
-    accountSetupCache: cache,
     sessionExpirationNotifier: SessionExpirationNotifier(),
   );
   addTearDown(() {

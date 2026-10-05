@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_failure.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_roadmap.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_submissions.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
+import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_layered_content.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_notice.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
@@ -132,14 +134,13 @@ final class OnboardingSettingsView extends StatefulWidget {
     required this.repository,
     required this.onSaved,
     this.initialDailyGoalXp,
-    this.readOnly = false,
-    this.startOnDailyGoal = false,
+    this.initialRoadmap,
     super.key,
   });
   final OnboardingRepository repository;
   final VoidCallback onSaved;
   final int? initialDailyGoalXp;
-  final bool readOnly, startOnDailyGoal;
+  final OnboardingRoadmap? initialRoadmap;
 
   @override
   State<OnboardingSettingsView> createState() => OnboardingSettingsViewState();
@@ -157,21 +158,17 @@ final class OnboardingSettingsViewState extends State<OnboardingSettingsView> {
   bool _saveFailed = false;
   bool _saved = false;
 
-  bool goBack() {
-    if (_saving) return true;
-    if (!_reviewed) return false;
-    setState(() => _reviewed = false);
-    return true;
-  }
+  // Settings is forward-only, including system Back from the daily goal form.
+  bool goBack() => true;
 
   @override
   void initState() {
     super.initState();
-    _reviewed = widget.startOnDailyGoal;
     _goal = _goals.contains(widget.initialDailyGoalXp)
         ? widget.initialDailyGoalXp!
         : 20;
-    _loadRoadmap();
+    _roadmap = widget.initialRoadmap;
+    if (_roadmap == null) _loadRoadmap();
   }
 
   Future<void> _loadRoadmap() async {
@@ -187,11 +184,14 @@ final class OnboardingSettingsViewState extends State<OnboardingSettingsView> {
       _loadFailed = !result.isSuccess;
       _roadmap = result.dataOrNull;
     });
+    if (_requiresStatusRefresh(result.failureOrNull?.cause)) widget.onSaved();
   }
 
   Future<void> _save() async {
-    if (_saving) return;
-    if (_saved || widget.readOnly) {
+    if (_saving || _roadmap == null || _loading || !_goals.contains(_goal)) {
+      return;
+    }
+    if (_saved) {
       widget.onSaved();
       return;
     }
@@ -214,8 +214,17 @@ final class OnboardingSettingsViewState extends State<OnboardingSettingsView> {
       _saveFailed = !result.isSuccess;
       _saved = result.isSuccess;
     });
-    if (_saved) widget.onSaved();
+    if (_saved || _requiresStatusRefresh(result.failureOrNull?.cause)) {
+      widget.onSaved();
+    }
   }
+
+  bool _requiresStatusRefresh(Object? cause) => const {
+    OnboardingFailure.roadmapGenerating,
+    OnboardingFailure.roadmapFailed,
+    OnboardingFailure.incompleteTest,
+    OnboardingFailure.goalRequired,
+  }.contains(cause);
 
   Future<void> _pickReminder() async {
     final value = await showTimePicker(
@@ -239,9 +248,12 @@ final class OnboardingSettingsViewState extends State<OnboardingSettingsView> {
           buttonKey: const Key('roadmapContinueButton'),
           label: l10n.continueToNext,
           icon: Icons.arrow_forward,
-          onPressed: () => setState(() => _reviewed = true),
+          onPressed: _roadmap == null || _loading
+              ? null
+              : () => setState(() => _reviewed = true),
         ),
         child: NexLingoLayeredContent(
+          brandedHeader: true,
           header: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -264,6 +276,9 @@ final class OnboardingSettingsViewState extends State<OnboardingSettingsView> {
                 )
               else if (_loadFailed || roadmap == null || !roadmap.hasSummary)
                 NexLingoNotice(
+                  tone: _loadFailed
+                      ? NexLingoNoticeTone.error
+                      : NexLingoNoticeTone.information,
                   message: _loadFailed
                       ? l10n.onboardingRoadmapLoadError
                       : l10n.onboardingRoadmapEmpty,
@@ -342,70 +357,45 @@ final class OnboardingSettingsViewState extends State<OnboardingSettingsView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                key: const Key('settingsReviewRoadmap'),
-                onPressed: _saving
-                    ? null
-                    : () => setState(() => _reviewed = false),
-                icon: const Icon(Icons.arrow_back),
-                label: Text(l10n.onboardingRoadmapTitle),
-              ),
-            ),
             Text(l10n.setupDailyTitle, style: theme.textTheme.headlineMedium),
             const SizedBox(height: AppSpacing.space2),
             Text(l10n.setupDailyBody, style: theme.textTheme.bodyLarge),
             const SizedBox(height: AppSpacing.space5),
-            if (widget.readOnly) ...[
-              NexLingoNotice(message: l10n.setupSavedSettings),
-              const SizedBox(height: AppSpacing.space4),
-              if (widget.initialDailyGoalXp case final goal?)
-                SetupMetricCard(
-                  label: l10n.settingsDailyGoalLabel,
-                  value: l10n.dailyGoalXpOption(goal),
-                  icon: Icons.today_outlined,
-                ),
-            ],
-            if (!widget.readOnly)
-              for (var i = 0; i < _goals.length; i++) ...[
-                NexLingoSelectionOption(
-                  key: Key('dailyGoalChip-${_goals[i]}'),
-                  label: '${labels[i]} · ${l10n.dailyGoalXpOption(_goals[i])}',
-                  subtitle: descriptions[i],
-                  selected: _goal == _goals[i],
-                  onTap: _saving || _saved
-                      ? null
-                      : () => setState(() => _goal = _goals[i]),
-                ),
-                const SizedBox(height: AppSpacing.space3),
-              ],
-            if (!widget.readOnly)
-              ListTile(
-                key: const Key('onboardingReminder'),
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.notifications_none),
-                title: Text(l10n.onboardingReminder),
-                subtitle: Text(
-                  _reminder?.format(context) ?? l10n.onboardingReminderOff,
-                ),
-                onTap: _saving || _saved ? null : _pickReminder,
-                trailing: _reminder == null
-                    ? const Icon(Icons.chevron_right)
-                    : IconButton(
-                        tooltip: MaterialLocalizations.of(
-                          context,
-                        ).deleteButtonTooltip,
-                        onPressed: _saving || _saved
-                            ? null
-                            : () => setState(() => _reminder = null),
-                        icon: const Icon(Icons.close),
-                      ),
+            for (var i = 0; i < _goals.length; i++) ...[
+              NexLingoSelectionOption(
+                key: Key('dailyGoalChip-${_goals[i]}'),
+                label: '${labels[i]} · ${l10n.dailyGoalXpOption(_goals[i])}',
+                subtitle: descriptions[i],
+                selected: _goal == _goals[i],
+                onTap: _saving || _saved
+                    ? null
+                    : () => setState(() => _goal = _goals[i]),
               ),
-            if (_saveFailed) ...[
-              const SizedBox(height: AppSpacing.space4),
-              NexLingoNotice(message: l10n.onboardingRecoveryNetworkBody),
+              const SizedBox(height: AppSpacing.space3),
             ],
+            ListTile(
+              key: const Key('onboardingReminder'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.notifications_none),
+              title: Text(l10n.onboardingReminder),
+              subtitle: Text(
+                _reminder?.format(context) ?? l10n.onboardingReminderOff,
+              ),
+              onTap: _saving || _saved ? null : _pickReminder,
+              trailing: _reminder == null
+                  ? const Icon(Icons.chevron_right)
+                  : IconButton(
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).deleteButtonTooltip,
+                      onPressed: _saving || _saved
+                          ? null
+                          : () => setState(() => _reminder = null),
+                      icon: const Icon(Icons.close),
+                    ),
+            ),
+            if (_saveFailed)
+              AppErrorFeedback(message: l10n.onboardingRecoveryNetworkBody),
           ],
         ),
       ),

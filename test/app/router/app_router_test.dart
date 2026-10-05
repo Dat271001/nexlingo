@@ -6,9 +6,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/account_setup/account_setup_cache.dart';
+import 'package:nexlingo/app/account_setup/account_setup_page.dart';
 import 'package:nexlingo/app/account_setup/account_setup_recovery_view.dart';
 import 'package:nexlingo/app/account_setup/account_setup_resolver.dart';
 import 'package:nexlingo/app/app_dependencies.dart';
+import 'package:nexlingo/app/authentication_flow.dart';
 import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
@@ -30,16 +32,19 @@ import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/app_onboarding/presentation/app_onboarding_page.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart';
+import 'package:nexlingo/features/authentication/data/data_sources/system_oauth_browser.dart';
 import 'package:nexlingo/features/authentication/data/dto/authentication_dtos.dart';
 import 'package:nexlingo/features/authentication/data/repositories/authentication_repository_impl.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/oauth_browser.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/change_password_use_case.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/delete_account_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/exchange_oauth_code_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/register_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
+import 'package:nexlingo/features/authentication/presentation/bloc/login/login_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
@@ -47,6 +52,8 @@ import 'package:nexlingo/features/goal_survey/domain/entities/goal_survey_submis
 import 'package:nexlingo/features/goal_survey/domain/repositories/goal_survey_repository.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/roadmap_generation_status.dart';
+import 'package:nexlingo/features/practice/presentation/practice_page.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/backend_localized_text.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_bookmark.dart';
@@ -64,6 +71,7 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playba
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/permission_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart';
+import 'package:nexlingo/features/roadmap/presentation/roadmap_page.dart';
 import 'package:nexlingo/features/speaking/domain/repositories/speaking_repository.dart';
 import 'package:nexlingo/features/speaking/presentation/pages/speaking_page.dart';
 import 'package:nexlingo/features/vocabulary/data/repositories/cached_vocabulary_repository.dart';
@@ -84,7 +92,6 @@ import '../../features/speaking/speaking_fakes.dart';
 import '../../features/vocabulary/helpers/vocabulary_fakes.dart';
 import '../../helpers/fakes/fake_app_preferences.dart';
 import '../../helpers/fakes/fake_authentication_repository.dart';
-import '../../helpers/fakes/fake_oauth_browser.dart';
 import '../../helpers/fakes/fake_onboarding_repository.dart';
 import '../../helpers/fakes/fake_placement_test_repository.dart';
 import '../../helpers/fakes/fake_token_storage.dart';
@@ -94,6 +101,7 @@ const String _routerLoginEmail = 'learner@example.test';
 const String _routerLoginPassword = 'English1';
 
 void main() {
+  _roadmapNavigationTests();
   _navigationTests();
   setUp(() {
     final dispatcher =
@@ -116,59 +124,99 @@ void main() {
       'PLACEMENT_TEST',
       'ROADMAP_GENERATING',
     ]) {
-      testWidgets('Google callback cold=$cold routes $next using exchange only', (
-        tester,
-      ) async {
-        final storage = FakeTokenStorage();
-        final remote = _RouterAuthenticationRemoteDataSource()
-          ..oauthNextStep = next;
-        final repository = AuthenticationRepositoryImpl(
-          remoteDataSource: remote,
-          tokenManager: TokenManager(storage),
-        );
-        const callback =
-            'englishapp://oauth2/redirect?code=550e8400-e29b-41d4-a716-446655440000';
-        final browser = FakeOAuthBrowser()..onOpen = () async => callback;
-        if (cold) browser.pending = callback;
-        final onboarding = FakeOnboardingRepository();
-        final dependencies = await _createDependencies(
-          repository: repository,
-          oauthBrowser: browser,
-          onboardingRepository: onboarding,
-        );
-        addTearDown(() => _closeDependencies(dependencies));
-        final router = createAppRouter(dependencies);
-        addTearDown(router.dispose);
-        await tester.pumpWidget(
-          _RouterTestApp(dependencies: dependencies, router: router),
-        );
-        dependencies.sessionBloc.add(
-          cold
-              ? const SessionLoginRequested()
-              : const SessionRestorationRequested(),
-        );
-        await tester.pumpAndSettle();
-        if (!cold) {
-          await tester.ensureVisible(
-            find.byKey(const Key('loginGoogleButton')),
+      testWidgets(
+        'Google callback cold=$cold routes $next using the shared auth/status coordinator',
+        (tester) async {
+          final storage = FakeTokenStorage();
+          final remote = _RouterAuthenticationRemoteDataSource()
+            ..oauthNextStep = next;
+          final repository = AuthenticationRepositoryImpl(
+            remoteDataSource: remote,
+            tokenManager: TokenManager(storage),
           );
-          await tester.tap(find.byKey(const Key('loginGoogleButton')));
+          const callback =
+              'englishapp://oauth2/redirect?code=550e8400-e29b-41d4-a716-446655440000';
+          var openCount = 0;
+          late final SystemOAuthBrowser browser;
+          browser = SystemOAuthBrowser(
+            baseUrl: 'https://backend.test',
+            launch: (_) async {
+              openCount++;
+              browser.handleIncomingOAuthUri(Uri.parse(callback));
+              browser.handleIncomingOAuthUri(Uri.parse(callback));
+              return true;
+            },
+          )..attach(initialUri: cold ? callback : '/');
+          addTearDown(browser.dispose);
+          if (cold) {
+            tester.binding.platformDispatcher.defaultRouteNameTestValue =
+                callback;
+            addTearDown(
+              tester.binding.platformDispatcher.clearDefaultRouteNameTestValue,
+            );
+          }
+          final onboarding = FakeOnboardingRepository(
+            status: _status(
+              placementTestCompleted: false,
+              goalSurveyCompleted: false,
+              settingsCompleted: false,
+              onboardingCompleted: next == 'COMPLETED',
+              nextStep: next,
+            ),
+          );
+          final dependencies = await _createDependencies(
+            repository: repository,
+            oauthBrowser: browser,
+            onboardingRepository: onboarding,
+          );
+          addTearDown(() => _closeDependencies(dependencies));
+          final router = createAppRouter(dependencies);
+          addTearDown(router.dispose);
+          final destinations = <String>[];
+          router.routerDelegate.addListener(() {
+            final path = router.routerDelegate.currentConfiguration.uri.path;
+            if (path == AppRoutes.home || path == AppRoutes.onboarding) {
+              destinations.add(path);
+            }
+          });
+          dependencies.sessionBloc.add(
+            cold
+                ? const SessionLoginRequested()
+                : const SessionRestorationRequested(),
+          );
+          await tester.pumpWidget(
+            _RouterTestApp(dependencies: dependencies, router: router),
+          );
           await tester.pumpAndSettle();
-        }
-        expect(remote.exchangeCount, 1);
-        expect(remote.loginCount, 0);
-        expect(remote.meCount, 0);
-        expect(onboarding.statusCallCount, 0);
-        expect(storage.writeCount, 1);
-        expect(browser.openCount, cold ? 0 : 1);
-        expect(
-          router.routeInformationProvider.value.uri.path,
-          next == 'COMPLETED' ? AppRoutes.home : AppRoutes.onboarding,
-        );
-        expect(find.byKey(const Key('loginEmailField')), findsNothing);
-        expect(tester.takeException(), isNull);
-        await tester.pumpWidget(const SizedBox());
-      });
+          if (!cold) {
+            await tester.ensureVisible(
+              find.byKey(const Key('loginGoogleButton')),
+            );
+            await tester.tap(find.byKey(const Key('loginGoogleButton')));
+            await tester.pumpAndSettle();
+          }
+          expect(remote.exchangeCount, 1);
+          expect(remote.loginCount, 0);
+          expect(remote.meCount, 0);
+          expect(onboarding.statusCallCount, next == 'COMPLETED' ? 0 : 1);
+          expect(storage.writeCount, 1);
+          expect(openCount, cold ? 0 : 1);
+          expect(
+            router.routeInformationProvider.value.uri.path,
+            next == 'COMPLETED' ? AppRoutes.home : AppRoutes.onboarding,
+          );
+          expect(find.byKey(const Key('loginEmailField')), findsNothing);
+          await browser.didPushRouteInformation(
+            RouteInformation(uri: Uri.parse(callback)),
+          );
+          await tester.pumpAndSettle();
+          expect(remote.exchangeCount, 1);
+          expect(destinations, hasLength(1));
+          expect(router.canPop(), false);
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox());
+        },
+      );
     }
   }
 
@@ -508,7 +556,7 @@ void main() {
   });
 
   testWidgets(
-    'cached Home is usable while status is pending and survives a failed reconcile',
+    'authoritative completed auth opens Home without reconciliation',
     (tester) async {
       final pending = Completer<Result<OnboardingStatus>>();
       final repository = FakeOnboardingRepository(statusCompleter: pending);
@@ -523,7 +571,6 @@ void main() {
               fullName: user.fullName,
               email: user.email,
               onboardingCompleted: true,
-              nextStep: 'COMPLETED',
               updatedAt: DateTime.utc(2026, 9, 26),
             ),
           ),
@@ -546,15 +593,11 @@ void main() {
       dependencies.sessionBloc.add(const SessionRestorationRequested());
       await tester.pumpAndSettle();
       expect(find.byType(HomePage), findsOneWidget);
-      expect(
-        find.byKey(const Key('homeUpgradeAction')).hitTestable(),
-        findsOneWidget,
-      );
-      expect(repository.statusCallCount, 1);
+      expect(repository.statusCallCount, 0);
       final home = tester.state(find.byType(HomePage));
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
-      expect(repository.statusCallCount, 1);
+      expect(repository.statusCallCount, 0);
       await captureNavigation(tester, captureKey, 'fast-boot-home-pending');
       pending.complete(
         const Result.failure(
@@ -603,7 +646,6 @@ void main() {
             fullName: user.fullName,
             email: user.email,
             onboardingCompleted: false,
-            nextStep: 'PRIVATE_FUTURE_STEP',
             updatedAt: DateTime.now().toUtc(),
           ),
         ),
@@ -786,8 +828,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('onboardingRecoveryHub')), findsNothing);
       expect(find.byKey(const Key('dailyGoalChip-30')), findsNothing);
-      await tester.tap(find.byKey(const Key('settingsSubmitButton')));
-      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('settingsSubmitButton')), findsNothing);
       expect(repository.completeCallCount, 0);
       await tester.tap(
         find.byKey(const Key('accountSetupStartLearningButton')),
@@ -797,6 +838,11 @@ void main() {
       expect(find.byType(HomePage), findsOneWidget);
       expect(repository.statusCallCount, 4);
       expect(repository.settingsCallCount, 1);
+      expect(router.canPop(), false);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(router.routeInformationProvider.value.uri.path, AppRoutes.home);
+      expect(find.byType(AccountSetupPage), findsNothing);
       expect(
         (dependencies.placementTestRepository as FakePlacementTestRepository)
             .startCallCount,
@@ -806,28 +852,29 @@ void main() {
   );
 
   testWidgets(
-    'roadmap recovery stays on route, Back reviews result, GET follows backend completion',
+    'roadmap polling keeps Back forward-only and follows nextStep after READY',
     (tester) async {
-      var status = _status(
-        placementTestCompleted: true,
-        goalSurveyCompleted: true,
-        settingsCompleted: false,
-        onboardingCompleted: false,
-        nextStep: 'ROADMAP_GENERATING',
-      );
-      Completer<Result<OnboardingStatus>>? pending;
+      var ready = false;
+      final pending = Completer<Result<RoadmapGenerationStatus>>();
       final repository = FakeOnboardingRepository(
-        statusLoader: () async =>
-            pending == null ? Result.success(status) : pending.future,
+        statusLoader: () async => Result.success(
+          _status(
+            placementTestCompleted: true,
+            goalSurveyCompleted: true,
+            settingsCompleted: ready,
+            onboardingCompleted: ready,
+            nextStep: ready ? 'COMPLETE' : 'ROADMAP_GENERATING',
+          ),
+        ),
+        roadmapStatusLoader: () => pending.future,
       );
-      final storage = FakeTokenStorage()
-        ..tokenPair = const TokenPair(
-          accessToken: 'access-token',
-          refreshToken: 'refresh-token',
-        );
       final dependencies = await _createDependencies(
         hasSeenAppIntro: true,
-        tokenStorage: storage,
+        tokenStorage: FakeTokenStorage()
+          ..tokenPair = const TokenPair(
+            accessToken: 'access-token',
+            refreshToken: 'refresh-token',
+          ),
         onboardingRepository: repository,
         accountSetupAcknowledged: false,
       );
@@ -852,51 +899,31 @@ void main() {
         findsOneWidget,
       );
       final owner = tester.state(find.byType(AccountSetupRecoveryView));
-      pending = Completer<Result<OnboardingStatus>>();
       await tester.pump(const Duration(seconds: 2));
       await tester.pump();
-      expect(repository.statusCallCount, 2);
-      expect(
-        router.routeInformationProvider.value.uri.path,
-        AppRoutes.onboarding,
-      );
+      expect(repository.statusCallCount, 1);
+      expect(repository.roadmapStatusCallCount, 1);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
       expect(tester.state(find.byType(AccountSetupRecoveryView)), same(owner));
+      expect(find.byKey(const Key('placementCefrLevelText')), findsNothing);
+      ready = true;
       pending.complete(
-        const Result.failure(
-          AppFailure(code: AppErrorCode.timeout, message: 'raw timeout'),
+        const Result.success(
+          RoadmapGenerationStatus(kind: RoadmapGenerationKind.ready),
         ),
       );
       await tester.pumpAndSettle();
       expect(
-        find.byKey(const Key('onboardingStatusRetryButton')),
+        find.byKey(const Key('accountSetupCongratulations')),
         findsOneWidget,
       );
-      expect(find.text('raw timeout'), findsNothing);
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('placementCefrLevelText')), findsOneWidget);
-      expect(find.byKey(const Key('onboardingRecoveryHub')), findsNothing);
-      await tester.pump(const Duration(seconds: 10));
+      expect(find.byType(HomePage), findsNothing);
+      expect(repository.roadmapCallCount, 1);
       expect(repository.statusCallCount, 2);
-      pending = null;
-      status = _status(
-        placementTestCompleted: true,
-        goalSurveyCompleted: true,
-        settingsCompleted: true,
-        onboardingCompleted: true,
-        nextStep: 'COMPLETE',
-      );
-      await tester.tap(find.byKey(const Key('placementContinueToGoalButton')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('onboardingStatusRetryButton')));
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const Key('accountSetupCongratulations')),
-        findsNothing,
-      );
-      expect(find.byType(HomePage), findsOneWidget);
-      expect(repository.statusCallCount, 3);
       expect(repository.completeCallCount, 0);
+      await tester.pump(const Duration(seconds: 15));
+      expect(repository.roadmapStatusCallCount, 1);
       final placement =
           dependencies.placementTestRepository as FakePlacementTestRepository;
       expect(placement.startCallCount, 0);
@@ -1119,12 +1146,12 @@ void main() {
     final sessionBloc = SessionBloc(
       appPreferences: FakeAppPreferences(),
       restoreSession: RestoreSessionUseCase(repository),
+      deleteAccount: DeleteAccountUseCase(repository),
       logout: LogoutUseCase(repository),
       accountSetupResolver: AccountSetupResolver(
         repository: onboardingRepository,
         cache: accountSetupCache,
       ),
-      accountSetupCache: accountSetupCache,
       sessionExpirationNotifier: SessionExpirationNotifier(),
     );
     addTearDown(sessionBloc.close);
@@ -1215,7 +1242,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Trang chủ'), findsWidgets);
-    expect(find.text('Học'), findsWidgets);
+    expect(find.text('Lộ trình'), findsWidgets);
     expect(find.text('Luyện tập'), findsWidgets);
     expect(find.text('Tiến độ'), findsWidgets);
     expect(find.text('Cá nhân'), findsWidgets);
@@ -1231,17 +1258,7 @@ void main() {
       addTearDown(router.dispose);
 
       await tester.pumpWidget(
-        BlocProvider<SessionBloc>.value(
-          value: dependencies.sessionBloc,
-          child: MaterialApp.router(
-            routerConfig: router,
-            theme: AppTheme.light(),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            builder: (context, child) =>
-                AppNotificationHost(child: child ?? const SizedBox()),
-          ),
-        ),
+        _RouterTestApp(dependencies: dependencies, router: router),
       );
       dependencies.sessionBloc.add(const SessionRestorationRequested());
       await tester.pumpAndSettle();
@@ -1264,8 +1281,6 @@ void main() {
         find.byKey(const Key('registerConfirmPasswordField')),
         'Password1!',
       );
-      await tester.ensureVisible(find.byType(CheckboxListTile));
-      await tester.tap(find.byType(CheckboxListTile));
       await tester.ensureVisible(find.text('Create account'));
       await tester.tap(find.text('Create account'));
       await tester.pumpAndSettle();
@@ -1424,7 +1439,7 @@ void main() {
     },
   );
 
-  testWidgets('Learning tab opens the vocabulary learning hub', (tester) async {
+  testWidgets('Practice hub opens the vocabulary learning hub', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -1441,7 +1456,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('appShellNavItem-1')));
+    await tester.tap(find.byKey(const Key('appShellNavItem-2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('practiceVocabulary')));
     await tester.pumpAndSettle();
 
     expect(router.routeInformationProvider.value.uri.path, AppRoutes.learning);
@@ -1449,7 +1466,7 @@ void main() {
     expect(find.text('Coming soon'), findsNothing);
   });
 
-  testWidgets('mobile AppShell uses a flat five item bottom bar', (
+  testWidgets('AppShell keeps the same bottom bar and branch on rotation', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -1504,6 +1521,23 @@ void main() {
     );
     expect(activePracticeLabel.style?.color, AppColors.primary);
     expect(activePracticeLabel.style?.fontWeight, FontWeight.w600);
+
+    final shell = tester.element(find.byType(StatefulNavigationShell));
+    for (final size in [const Size(844, 390), const Size(390, 844)]) {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+      expect(find.byType(NavigationRail), findsNothing);
+      expect(find.byType(AppBottomNavigationBar), findsOneWidget);
+      expect(
+        tester
+            .widget<AppBottomNavigationBar>(find.byType(AppBottomNavigationBar))
+            .selectedIndex,
+        2,
+      );
+      expect(tester.element(find.byType(StatefulNavigationShell)), same(shell));
+      expect(router.state.uri.path, AppRoutes.practice);
+      expect(tester.takeException(), isNull);
+    }
 
     await tester.tap(find.byKey(const Key('appShellNavItem-0')));
     await tester.pumpAndSettle();
@@ -1690,7 +1724,7 @@ void main() {
       expect(tester.element(find.byType(HomePage)), same(home));
       expect(
         tester
-            .widget<NavigationRail>(find.byType(NavigationRail))
+            .widget<AppBottomNavigationBar>(find.byType(AppBottomNavigationBar))
             .selectedIndex,
         0,
       );
@@ -2043,7 +2077,7 @@ void main() {
       expect(repository.detailCalls, <int>[101]);
       expect(repository.historyCalls, <int>[101, 101]);
       expect(find.byKey(const Key('ipaHistoryEmpty')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('ipaHistoryBackToDetail')));
+      await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('ipaDetailScreen')), findsOneWidget);
       expect(router.state.uri.path, AppRoutes.pronunciationIpaDetail(101));
@@ -2177,12 +2211,16 @@ void _navigationTests() {
     WidgetTester tester, {
     GlobalKey? boundary,
     Locale locale = const Locale('en'),
+    AuthenticationRepository? repository,
   }) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final dependencies = await _createDependencies(locale: locale);
+    final dependencies = await _createDependencies(
+      locale: locale,
+      repository: repository,
+    );
     addTearDown(() => _closeDependencies(dependencies));
     dependencies.sessionBloc.add(
       const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
@@ -2213,6 +2251,27 @@ void _navigationTests() {
     expect(find.byType(NavigationRail), findsNothing);
   }
 
+  testWidgets(
+    'Profile account deletion opens Login and removes protected Back stack',
+    (tester) async {
+      final auth = FakeAuthenticationRepository();
+      final (router, _) = await open(tester, repository: auth);
+      await tester.tap(find.byKey(const Key('appShellNavItem-4')));
+      await tester.pumpAndSettle();
+      final delete = find.byKey(const Key('profileDeleteAccount'));
+      await tester.ensureVisible(delete);
+      await tester.tap(delete);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('deleteAccountConfirmButton')));
+      await tester.pumpAndSettle();
+      expect(auth.deleteAccountCallCount, 1);
+      expect(auth.logoutCallCount, 0);
+      expect(router.state.uri.path, AppRoutes.login);
+      expect(router.canPop(), isFalse);
+      expect(find.byKey(const Key('profileDeleteAccount')), findsNothing);
+    },
+  );
+
   for (final source in ['home', 'learn', 'direct']) {
     testWidgets(
       'game completion returns to picker and preserves $source caller',
@@ -2228,7 +2287,7 @@ void _navigationTests() {
           router.go('${AppRoutes.vocabularyGame('LISTEN_CHOOSE')}?topicId=1');
         } else {
           if (source == 'learn') {
-            await tester.tap(find.byKey(const Key('appShellNavItem-1')));
+            router.go(AppRoutes.learning);
             await tester.pumpAndSettle();
           }
           final entry = find.byKey(
@@ -2283,8 +2342,7 @@ void _navigationTests() {
           );
         }
         final picker = tester.element(find.byType(VocabularyGamesPage));
-        await tester.ensureVisible(find.text(l.vocabHistory));
-        await tester.tap(find.text(l.vocabHistory));
+        await tester.tap(find.byTooltip(l.vocabHistory));
         await tester.pumpAndSettle();
         expect(find.byType(VocabularyGameHistoryPage), findsOneWidget);
         hidden(tester);
@@ -2293,7 +2351,12 @@ void _navigationTests() {
         expect(tester.element(find.byType(VocabularyGamesPage)), same(picker));
         await tester.tap(find.byType(BackButton));
         await tester.pumpAndSettle();
-        selected(tester, source == 'home' ? 0 : 1);
+        if (source == 'home') {
+          selected(tester, 0);
+        } else {
+          hidden(tester);
+          expect(router.state.uri.path, AppRoutes.learning);
+        }
         expect(router.canPop(), isFalse);
         expect(repo.games, hasLength(vocabularyTestWords.length));
         expect(tester.takeException(), isNull);
@@ -2305,7 +2368,7 @@ void _navigationTests() {
     'Progress word detail returns to the retained filters and Learn caller',
     (tester) async {
       final (router, _) = await open(tester);
-      await tester.tap(find.byKey(const Key('appShellNavItem-1')));
+      router.go(AppRoutes.learning);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('learnProgressSummary')));
       await tester.pumpAndSettle();
@@ -2330,7 +2393,8 @@ void _navigationTests() {
       );
       await tester.pageBack();
       await tester.pumpAndSettle();
-      selected(tester, 1);
+      hidden(tester);
+      expect(router.state.uri.path, AppRoutes.learning);
       expect(router.canPop(), isFalse);
     },
   );
@@ -2436,14 +2500,11 @@ void _navigationTests() {
       await tester.tap(find.byKey(const Key('ipaMasteryRow-101')));
       await tester.pumpAndSettle();
       final detail = tester.element(find.byKey(const Key('ipaDetailScreen')));
-      await tester.ensureVisible(
-        find.byKey(const Key('ipaDetailHistoryAction')),
-      );
       await tester.tap(find.byKey(const Key('ipaDetailHistoryAction')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('ipaHistoryEmpty')), findsOneWidget);
       hidden(tester);
-      await tester.tap(find.byKey(const Key('ipaHistoryBackToDetail')));
+      await tester.pageBack();
       await tester.pumpAndSettle();
       expect(
         tester.element(find.byKey(const Key('ipaDetailScreen'))),
@@ -2475,12 +2536,34 @@ void _navigationTests() {
     });
   }
 
+  for (final action in ['homePlanAction', 'homeContinueAction']) {
+    testWidgets('Home $action vocabulary Back returns to Home', (tester) async {
+      await getIt.unregister<VocabularyRepository>();
+      getIt.registerSingleton<VocabularyRepository>(
+        _NoDueVocabularyRepository(),
+      );
+      final (router, _) = await open(tester);
+      final home = tester.element(find.byType(HomePage));
+      final button = find.byKey(Key(action));
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.learning);
+      hidden(tester);
+      await tester.tap(find.byType(BackButton).first);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.home);
+      expect(tester.element(find.byType(HomePage)), same(home));
+      selected(tester, 0);
+    });
+  }
+
   testWidgets(
     'Home review guarded exit returns Home without a learning mutation',
     (tester) async {
       final (router, _) = await open(tester);
       final home = tester.element(find.byType(HomePage));
-      await tester.tap(find.byKey(const Key('homeContinueAction')));
+      await tester.tap(find.byKey(const Key('homePlanAction')));
       await tester.pumpAndSettle();
       expect(router.state.uri.path, AppRoutes.vocabularyReview);
       hidden(tester);
@@ -2512,9 +2595,10 @@ void _navigationTests() {
     final (router, _) = await open(tester);
     for (final (root, index, paths) in [
       (
-        AppRoutes.learning,
-        1,
+        AppRoutes.practice,
+        2,
         [
+          AppRoutes.learning,
           AppRoutes.vocabularyTopics,
           AppRoutes.vocabularyTopic(1),
           AppRoutes.vocabularyWords,
@@ -2609,7 +2693,11 @@ void _navigationTests() {
       hidden(tester);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      selected(tester, 1);
+      hidden(tester);
+      expect(router.state.uri.path, AppRoutes.learning);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      selected(tester, 2);
       await tester.tap(find.byKey(const Key('appShellNavItem-3')));
       await tester.pumpAndSettle();
       final summaries = repo.summaries;
@@ -2627,7 +2715,7 @@ void _navigationTests() {
       final (router, _) = await open(tester);
       final repo = getIt<VocabularyRepository>() as VocabularyFakeRepository;
       for (final (index, path) in [
-        (1, AppRoutes.learning),
+        (1, AppRoutes.roadmap),
         (2, AppRoutes.practice),
         (3, AppRoutes.progress),
         (4, AppRoutes.profile),
@@ -2638,13 +2726,13 @@ void _navigationTests() {
         selected(tester, index);
         expect(router.routeInformationProvider.value.uri.path, path);
       }
-      await tester.tap(find.byKey(const Key('appShellNavItem-1')));
+      router.go(AppRoutes.practice);
       await tester.pumpAndSettle();
-      selected(tester, 1);
+      selected(tester, 2);
       final searches = repo.searches.length;
       final summaries = repo.summaries;
       for (var i = 0; i < 3; i++) {
-        await tester.tap(find.byKey(const Key('appShellNavItem-1')));
+        await tester.tap(find.byKey(const Key('appShellNavItem-2')));
         await tester.pumpAndSettle();
       }
       expect(repo.searches.length, searches);
@@ -2660,7 +2748,11 @@ void _navigationTests() {
       hidden(tester);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      selected(tester, 1);
+      hidden(tester);
+      expect(router.state.uri.path, AppRoutes.learning);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      selected(tester, 2);
     },
   );
 
@@ -2669,7 +2761,7 @@ void _navigationTests() {
     ('/settings/change-password', AppRoutes.changePassword, 4),
     ('/learning/vocabulary/progress', AppRoutes.progressVocabulary, 3),
     ('/learning/vocabulary/game-history', AppRoutes.progressHistory, 3),
-    ('/learning/vocabulary', AppRoutes.learning, 1),
+    ('/learning/vocabulary', AppRoutes.learning, 2),
   ]) {
     testWidgets('legacy $legacy retains IA context and safe Back', (
       tester,
@@ -2678,10 +2770,12 @@ void _navigationTests() {
       router.go(legacy);
       await tester.pumpAndSettle();
       expect(router.routeInformationProvider.value.uri.path, canonical);
+      hidden(tester);
       if (canonical == AppRoutes.learning) {
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, AppRoutes.practice);
         selected(tester, index);
-      } else {
-        hidden(tester);
       }
       while (router.canPop()) {
         await tester.pageBack();
@@ -2723,6 +2817,16 @@ void _navigationTests() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       hidden(tester);
+      expect(tester.element(find.byType(SpeakingPage)), same(element));
+      final history = find.byKey(const Key('speakingHistoryAction'));
+      expect(history, findsOneWidget);
+      await tester.tap(history);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.speakingHistory);
+      hidden(tester);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.speaking);
       expect(tester.element(find.byType(SpeakingPage)), same(element));
       expect(speaking.starts, isEmpty);
       expect(speaking.uploads, isEmpty);
@@ -2787,7 +2891,8 @@ void _navigationTests() {
     expect(find.byType(NexLingoDialog), findsOneWidget);
     await tester.tap(find.text(l10n.vocabLeave));
     await tester.pumpAndSettle();
-    selected(tester, 1);
+    hidden(tester);
+    expect(router.state.uri.path, AppRoutes.learning);
   });
 
   for (final (width, height, scale) in [
@@ -2826,35 +2931,20 @@ void _navigationTests() {
         );
         await tester.pumpAndSettle();
         for (var index = 0; index < 5; index++) {
-          if (width < 600) {
-            await tester.tap(find.byKey(Key('appShellNavItem-$index')));
-          } else {
-            tester
-                .widget<NavigationRail>(find.byType(NavigationRail))
-                .onDestinationSelected!(index);
-          }
+          await tester.tap(find.byKey(Key('appShellNavItem-$index')));
           await tester.pumpAndSettle();
-          if (width < 600) {
-            selected(tester, index);
-            for (var item = 0; item < 5; item++) {
-              final target = find.byKey(Key('appShellNavItem-$item'));
-              expect(target.hitTestable(), findsOneWidget);
-              expect(
-                tester.getSize(target).shortestSide,
-                greaterThanOrEqualTo(48),
-              );
-              expect(tester.getSize(target).height, greaterThanOrEqualTo(72));
-              expect(
-                tester.getRect(target).bottom,
-                lessThanOrEqualTo(height - 24),
-              );
-            }
-          } else {
+          selected(tester, index);
+          for (var item = 0; item < 5; item++) {
+            final target = find.byKey(Key('appShellNavItem-$item'));
+            expect(target.hitTestable(), findsOneWidget);
             expect(
-              tester
-                  .widget<NavigationRail>(find.byType(NavigationRail))
-                  .selectedIndex,
-              index,
+              tester.getSize(target).shortestSide,
+              greaterThanOrEqualTo(48),
+            );
+            expect(tester.getSize(target).height, greaterThanOrEqualTo(72));
+            expect(
+              tester.getRect(target).bottom,
+              lessThanOrEqualTo(height - 24),
             );
           }
           await captureNavigation(
@@ -2862,7 +2952,7 @@ void _navigationTests() {
             boundary,
             '${width.toInt()}-$scale-$language-tab$index',
           );
-          if (index == 1) {
+          if (index == 2) {
             final result = router.push<void>(AppRoutes.vocabularyWords);
             await tester.pumpAndSettle();
             hidden(tester);
@@ -2878,16 +2968,7 @@ void _navigationTests() {
             await tester.binding.handlePopRoute();
             await tester.pumpAndSettle();
             await result;
-            if (width < 600) {
-              selected(tester, 1);
-            } else {
-              expect(
-                tester
-                    .widget<NavigationRail>(find.byType(NavigationRail))
-                    .selectedIndex,
-                1,
-              );
-            }
+            selected(tester, 2);
           }
           expect(tester.takeException(), isNull);
         }
@@ -2931,7 +3012,14 @@ double _focusTraversalOrderFor(WidgetTester tester, Key key) {
   return (focusOrder as NumericFocusOrder).order;
 }
 
-final class _RouterTestApp extends StatelessWidget {
+final class _NoDueVocabularyRepository extends VocabularyFakeRepository {
+  @override
+  Future<Result<VocabularySummary>> getSummary() async => const Result.success(
+    VocabularySummary(total: 4, masteredCount: 0, dueTodayCount: 0),
+  );
+}
+
+final class _RouterTestApp extends StatefulWidget {
   const _RouterTestApp({
     required this.dependencies,
     this.router,
@@ -2948,31 +3036,59 @@ final class _RouterTestApp extends StatelessWidget {
   final bool? disableAnimations;
 
   @override
+  State<_RouterTestApp> createState() => _RouterTestAppState();
+}
+
+final class _RouterTestAppState extends State<_RouterTestApp> {
+  AppDependencies get dependencies => widget.dependencies;
+  GoRouter? get router => widget.router;
+  double get scale => widget.scale;
+  double get inset => widget.inset;
+  bool get dark => widget.dark;
+  bool? get disableAnimations => widget.disableAnimations;
+  late final LoginBloc _loginBloc = LoginBloc(
+    login: dependencies.loginUseCase,
+    exchangeOAuthCode: dependencies.exchangeOAuthCode,
+    oauthBrowser: dependencies.oauthBrowser,
+  );
+
+  @override
+  void dispose() {
+    unawaited(_loginBloc.close());
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MultiBlocProvider(
-      providers: <BlocProvider<dynamic>>[
-        BlocProvider<SessionBloc>.value(value: dependencies.sessionBloc),
-        BlocProvider<ThemeCubit>.value(value: dependencies.themeCubit),
-        BlocProvider<LocaleCubit>.value(value: dependencies.localeCubit),
-      ],
-      child: MaterialApp.router(
-        debugShowCheckedModeBanner: false,
-        title: 'Nexlingo',
-        routerConfig: router ?? createAppRouter(dependencies),
-        locale: dependencies.localeCubit.state.locale,
-        theme: navigationCaptureTheme(
-          dark ? AppTheme.dark() : AppTheme.light(),
-        ),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            textScaler: TextScaler.linear(scale),
-            disableAnimations: disableAnimations,
-            padding: EdgeInsets.only(bottom: inset),
-            viewPadding: EdgeInsets.only(bottom: inset),
+    return AuthenticationFlow(
+      loginBloc: _loginBloc,
+      sessionBloc: dependencies.sessionBloc,
+      oauthBrowser: dependencies.oauthBrowser,
+      child: MultiBlocProvider(
+        providers: <BlocProvider<dynamic>>[
+          BlocProvider<SessionBloc>.value(value: dependencies.sessionBloc),
+          BlocProvider<ThemeCubit>.value(value: dependencies.themeCubit),
+          BlocProvider<LocaleCubit>.value(value: dependencies.localeCubit),
+        ],
+        child: MaterialApp.router(
+          debugShowCheckedModeBanner: false,
+          title: 'Nexlingo',
+          routerConfig: router ?? createAppRouter(dependencies),
+          locale: dependencies.localeCubit.state.locale,
+          theme: navigationCaptureTheme(
+            dark ? AppTheme.dark() : AppTheme.light(),
           ),
-          child: AppNotificationHost(child: child ?? const SizedBox()),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(scale),
+              disableAnimations: disableAnimations,
+              padding: EdgeInsets.only(bottom: inset),
+              viewPadding: EdgeInsets.only(bottom: inset),
+            ),
+            child: AppNotificationHost(child: child ?? const SizedBox()),
+          ),
         ),
       ),
     );
@@ -3003,6 +3119,7 @@ Future<AppDependencies> _createDependencies({
         userId: DemoAuthenticatedUsers.learner.id,
         fullName: DemoAuthenticatedUsers.learner.fullName,
         email: DemoAuthenticatedUsers.learner.email,
+        hasOnboardingStatus: false,
         updatedAt: DateTime.utc(2026),
       ),
     );
@@ -3033,12 +3150,12 @@ Future<AppDependencies> _createDependencies({
   final sessionBloc = SessionBloc(
     appPreferences: SharedPreferencesAppPreferences(preferences),
     restoreSession: RestoreSessionUseCase(authRepository),
+    deleteAccount: DeleteAccountUseCase(authRepository),
     logout: LogoutUseCase(authRepository),
     accountSetupResolver: AccountSetupResolver(
       repository: resolvedOnboardingRepository,
       cache: accountSetupCache,
     ),
-    accountSetupCache: accountSetupCache,
     sessionExpirationNotifier: SessionExpirationNotifier(),
   );
   return AppDependencies(
@@ -3192,6 +3309,9 @@ OnboardingStatus _status({
 final class _RouterAuthenticationRemoteDataSource
     implements AuthenticationRemoteDataSource {
   @override
+  Future<void> deleteAccount(String refreshToken) async {}
+
+  @override
   Future<AuthSessionDto> exchangeOAuthCode(String code) async {
     exchangeCount++;
     return AuthSessionDto(
@@ -3210,7 +3330,6 @@ final class _RouterAuthenticationRemoteDataSource
         fullName: 'Google Learner',
         email: _routerLoginEmail,
         provider: 'GOOGLE',
-        nextStep: oauthNextStep,
         onboardingCompleted: oauthNextStep == 'COMPLETED',
         updatedAt: DateTime.now().toUtc(),
       ),
@@ -3235,7 +3354,6 @@ final class _RouterAuthenticationRemoteDataSource
         fullName: 'Test Learner',
         email: _routerLoginEmail,
         onboardingCompleted: true,
-        nextStep: 'COMPLETED',
         updatedAt: DateTime.now().toUtc(),
       ),
       user: const UserDto(
@@ -3271,7 +3389,7 @@ final class _RouterAuthenticationRemoteDataSource
   }
 
   @override
-  Future<void> logout(String refreshToken) async {}
+  Future<void> logout(String refreshToken, {String? accessToken}) async {}
 
   @override
   Future<void> changePassword(ChangePasswordRequestDto request) {
@@ -3457,5 +3575,101 @@ IpaMasterySummary _routerMastery() {
         status: IpaMasteryStatusValue.fromRaw('LEARNING'),
       ),
     ],
+  );
+}
+
+void _roadmapNavigationTests() {
+  testWidgets('roadmap navigation uses five tabs and preserves branch state', (
+    tester,
+  ) async {
+    final repo = FakeOnboardingRepository();
+    final deps = await _createDependencies(
+      locale: const Locale('vi'),
+      onboardingRepository: repo,
+    );
+    addTearDown(() => _closeDependencies(deps));
+    deps.sessionBloc.add(
+      const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+    );
+    await tester.pump();
+    await tester.pump();
+    final router = createAppRouter(deps);
+    addTearDown(router.dispose);
+    router.go(AppRoutes.roadmap);
+    await tester.pumpWidget(_RouterTestApp(dependencies: deps, router: router));
+    await tester.pumpAndSettle();
+    expect(find.byType(RoadmapPage), findsOneWidget);
+    final bar = tester.widget<AppBottomNavigationBar>(
+      find.byType(AppBottomNavigationBar),
+    );
+    expect(bar.items.map((item) => item.label), [
+      'Trang chủ',
+      'Lộ trình',
+      'Luyện tập',
+      'Tiến độ',
+      'Hồ sơ',
+    ]);
+    expect(bar.selectedIndex, 1);
+    final roadmapState = tester.state(find.byType(RoadmapPage));
+    await tester.tap(find.byKey(const Key('appShellNavItem-2')));
+    await tester.pumpAndSettle();
+    expect(find.byType(PracticePage), findsOneWidget);
+    expect(router.state.uri.path, AppRoutes.practice);
+    await tester.tap(find.byKey(const Key('practiceVocabulary')));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, AppRoutes.learning);
+    expect(find.byType(AppBottomNavigationBar), findsNothing);
+    await tester.ensureVisible(find.byKey(const Key('vocabBrowseWords')));
+    expect(find.text('Từ điển'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('vocabBrowseWords')));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, AppRoutes.vocabularyWords);
+    expect(find.byType(AppBottomNavigationBar), findsNothing);
+    expect(
+      find.descendant(of: find.byType(AppBar), matching: find.text('Từ điển')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, AppRoutes.learning);
+    expect(find.byType(AppBottomNavigationBar), findsNothing);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(PracticePage), findsOneWidget);
+    await tester.tap(find.byKey(const Key('appShellNavItem-1')));
+    await tester.pumpAndSettle();
+    expect(tester.state(find.byType(RoadmapPage)), same(roadmapState));
+    expect(repo.progressCallCount, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'roadmap navigation retains legacy vocabulary deep links in Practice',
+    (tester) async {
+      final deps = await _createDependencies();
+      addTearDown(() => _closeDependencies(deps));
+      deps.sessionBloc.add(
+        const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+      );
+      await tester.pump();
+      await tester.pump();
+      final router = createAppRouter(deps);
+      addTearDown(router.dispose);
+      router.go(AppRoutes.vocabularyWords);
+      await tester.pumpWidget(
+        _RouterTestApp(dependencies: deps, router: router),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(VocabularyListPage), findsOneWidget);
+      expect(find.byType(AppBottomNavigationBar), findsNothing);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.learning);
+      expect(find.byType(AppBottomNavigationBar), findsNothing);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(PracticePage), findsOneWidget);
+      expect(router.state.uri.path, AppRoutes.practice);
+    },
   );
 }

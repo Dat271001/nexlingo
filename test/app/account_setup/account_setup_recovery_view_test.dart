@@ -13,6 +13,33 @@ import '../router/navigation_capture.dart';
 void main() {
   setUpAll(loadNavigationCaptureFonts);
 
+  testWidgets(
+    'fallback backoff is bounded and terminal failure stops polling',
+    (tester) async {
+      var calls = 0;
+      final host = _RecoveryHost(_pending(), () => calls++);
+      await host.mount(tester);
+      for (final seconds in [2, 4, 8, 10, 10]) {
+        final before = calls;
+        await tester.pump(Duration(seconds: seconds - 1));
+        expect(calls, before);
+        await tester.pump(const Duration(seconds: 1));
+        expect(calls, before + 1);
+        host.update(_pending());
+        await tester.pump();
+      }
+      host.update(
+        const AccountSetupDestination(
+          kind: AccountSetupDestinationKind.roadmapFailed,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(minutes: 1));
+      expect(calls, 5);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
   testWidgets('failed to generating starts a fresh wait clock', (tester) async {
     var calls = 0;
     final host = _RecoveryHost(
@@ -30,10 +57,7 @@ void main() {
     await tester.pump(const Duration(seconds: 29));
     expect(find.byKey(const Key('onboardingRoadmapProgress')), findsOneWidget);
     await tester.pump(const Duration(seconds: 1));
-    expect(
-      find.byKey(const Key('onboardingStatusRetryButton')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const Key('onboardingStatusRetryButton')), findsNothing);
     expect(calls, 0);
     await tester.pump(const Duration(seconds: 30));
     expect(calls, 1);
@@ -41,7 +65,7 @@ void main() {
   });
 
   testWidgets(
-    'long server delay exposes manual recovery without an early GET',
+    'long server delay keeps shimmer without controls or an early GET',
     (tester) async {
       var calls = 0;
       final host = _RecoveryHost(_pending(retryMs: 60000), () => calls++);
@@ -50,13 +74,22 @@ void main() {
       expect(calls, 0);
       expect(
         find.byKey(const Key('onboardingStatusRetryButton')),
+        findsNothing,
+      );
+      expect(find.byKey(const Key('onboardingRecoveryBack')), findsNothing);
+      expect(
+        find.byKey(const Key('onboardingRecoveryBackButton')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const Key('onboardingRoadmapProgress')),
         findsOneWidget,
       );
       await tester.pumpWidget(const SizedBox());
     },
   );
 
-  testWidgets('slow in-flight GET still shows long-wait copy and safe Back', (
+  testWidgets('slow in-flight GET keeps long-wait copy without a Back button', (
     tester,
   ) async {
     final host = _RecoveryHost(_pending(), () {});
@@ -73,7 +106,7 @@ void main() {
     );
     expect(
       find.byKey(const Key('onboardingRecoveryBack')).hitTestable(),
-      findsOneWidget,
+      findsNothing,
     );
     await tester.pumpWidget(const SizedBox());
   });
@@ -112,9 +145,9 @@ void main() {
       );
       expect(
         find.byKey(const Key('onboardingStatusRetryButton')),
-        findsOneWidget,
+        findsNothing,
       );
-      expect(find.byKey(const Key('onboardingRecoveryBack')), findsOneWidget);
+      expect(find.byKey(const Key('onboardingRecoveryBack')), findsNothing);
       await tester.pump(const Duration(minutes: 1));
       expect(calls, 6, reason: 'No parallel request while response is pending');
       host.update(_pending(retryMs: 5000));
@@ -123,9 +156,47 @@ void main() {
       expect(calls, 7);
       host.update(_pending(retryMs: 5000));
       await tester.pump();
-      await tester.tap(find.byKey(const Key('onboardingStatusRetryButton')));
-      await tester.pump();
+      await tester.pump(const Duration(seconds: 5));
       expect(calls, 8);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'network failure keeps shimmer and automatically retries without overlap',
+    (tester) async {
+      var calls = 0;
+      final host = _RecoveryHost(_pending(), () => calls++);
+      await host.mount(tester);
+      await tester.pump(const Duration(seconds: 2));
+      expect(calls, 1);
+      host.update(
+        _pending().withActivity(
+          failure: const AppFailure(
+            code: AppErrorCode.networkUnavailable,
+            message: 'Connection unavailable',
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(
+        find.byKey(const Key('onboardingRoadmapProgress')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('onboardingStatusRetryButton')),
+        findsNothing,
+      );
+      await tester.pump(const Duration(seconds: 9));
+      expect(calls, 1);
+      await tester.pump(const Duration(seconds: 1));
+      expect(calls, 2);
+      await tester.pump(const Duration(seconds: 20));
+      expect(calls, 2);
+      host.update(_pending());
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 8));
+      expect(calls, 3);
       await tester.pumpWidget(const SizedBox());
     },
   );
@@ -291,11 +362,12 @@ void main() {
             host.captureKey,
             'waiting-$language-$width-$scale',
           );
-          await tester.ensureVisible(
+          expect(
             find.byKey(const Key('onboardingRecoveryBackButton')),
+            findsNothing,
           );
           expect(
-            find.byKey(const Key('onboardingRecoveryBackButton')).hitTestable(),
+            find.byKey(const Key('onboardingRecoveryLogout')).hitTestable(),
             findsOneWidget,
           );
           host.update(_unknown(network: true));

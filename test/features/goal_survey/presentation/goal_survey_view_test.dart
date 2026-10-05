@@ -24,7 +24,7 @@ void main() {
     await tester.tap(find.byKey(const Key('onboardingGetStarted')));
     await tester.pumpAndSettle();
     expect(
-      find.byKey(const Key('goalSurveyOption-learningPurpose-career')),
+      find.byKey(const Key('goalSurveyOption-learningPurpose-work')),
       findsOneWidget,
     );
   });
@@ -45,8 +45,8 @@ void main() {
         'previousExperience',
         'dailyStudyMinutes',
       ];
-      const first = ['career', 'speaking', 'guided', 'basic', '10'];
-      const lengths = [5, 7, 4, 4, 5];
+      const first = ['work', 'speaking', 'guided', 'basic', '10'];
+      const lengths = [5, 6, 4, 4, 5];
       for (var step = 0; step < groups.length; step++) {
         for (final label in labels.skip(offset).take(lengths[step])) {
           expect(find.text(label), findsOneWidget);
@@ -66,10 +66,10 @@ void main() {
     tester,
   ) async {
     await tester.pumpGoalSurvey();
-    await tester.tapGoalSurveyOption('learningPurpose', 'career');
+    await tester.tapGoalSurveyOption('learningPurpose', 'work');
     await tester.tapGoalSurveyOption('learningPurpose', 'travel');
     expect(
-      find.byKey(const Key('goalSurveySelected-learningPurpose-career')),
+      find.byKey(const Key('goalSurveySelected-learningPurpose-work')),
       findsNothing,
     );
     expect(
@@ -91,28 +91,22 @@ void main() {
     );
   });
 
-  testWidgets('focusSkills enforces max five and supports deselection', (
+  testWidgets('focusSkills enforces max three and supports deselection', (
     tester,
   ) async {
     await tester.pumpGoalSurvey();
-    await tester.tapGoalSurveyOption('learningPurpose', 'career');
+    await tester.tapGoalSurveyOption('learningPurpose', 'work');
     await tester.tapGoalSurveySubmit();
-    for (final skill in [
-      'speaking',
-      'listening',
-      'pronunciation',
-      'vocabulary',
-      'grammar',
-    ]) {
+    for (final skill in ['speaking', 'listening', 'pronunciation']) {
       await tester.tapGoalSurveyOption('focusSkills', skill);
     }
     await tester.tapGoalSurveyOption('focusSkills', 'reading');
-    expect(find.text('Choose up to 5 focus skills.'), findsOneWidget);
+    expect(find.text('Choose up to 3 focus skills.'), findsOneWidget);
     expect(
       find.byKey(const Key('goalSurveySelected-focusSkills-reading')),
       findsNothing,
     );
-    await tester.tapGoalSurveyOption('focusSkills', 'grammar');
+    await tester.tapGoalSurveyOption('focusSkills', 'pronunciation');
     await tester.tapGoalSurveyOption('focusSkills', 'reading');
     expect(
       find.byKey(const Key('goalSurveySelected-focusSkills-reading')),
@@ -126,7 +120,7 @@ void main() {
     final repository = _GoalSurveyRepositorySpy();
     await tester.pumpGoalSurvey(repository: repository);
     const choices = [
-      ('learningPurpose', 'career'),
+      ('learningPurpose', 'work'),
       ('focusSkills', 'speaking'),
       ('preferredEnvironment', 'guided'),
       ('previousExperience', 'basic'),
@@ -151,7 +145,7 @@ void main() {
         onSetupStatusRefreshRequested: () => refreshes++,
       );
       await tester.selectRequiredGoalSurveyFields(
-        learningPurpose: 'career',
+        learningPurpose: 'work',
         focusSkills: ['speaking', 'listening'],
         preferredEnvironment: 'mobile',
         previousExperience: 'beginner',
@@ -162,8 +156,11 @@ void main() {
       await tester.tapGoalSurveySubmit();
       expect(repository.submitCalls, 1);
       final submission = repository.lastSubmission!;
-      expect(submission.learningPurpose, 'career');
-      expect(submission.focusSkills, ['speaking', 'listening']);
+      expect(submission.learningGoal, LearningGoal.work);
+      expect(submission.focusSkills, [
+        FocusSkill.speaking,
+        FocusSkill.listening,
+      ]);
       expect(submission.preferredEnvironment, 'mobile');
       expect(submission.previousExperience, 'beginner');
       expect(submission.dailyStudyMinutes, minutes);
@@ -209,7 +206,7 @@ void main() {
       ('previousExperience', 'basic'),
       ('preferredEnvironment', 'guided'),
       ('focusSkills', 'speaking'),
-      ('learningPurpose', 'daily_communication'),
+      ('learningPurpose', 'communication'),
     ];
     for (final choice in previous) {
       await tester.tap(find.byKey(const Key('goalSurveyPrevious')));
@@ -295,7 +292,6 @@ const List<String> _englishOptionLabels = <String>[
   'Vocabulary',
   'Grammar',
   'Reading',
-  'Writing',
   'Mobile & flexible',
   'Guided learning',
   'Practice-first',
@@ -323,7 +319,6 @@ const List<String> _vietnameseOptionLabels = <String>[
   'Từ vựng',
   'Ngữ pháp',
   'Đọc',
-  'Viết',
   'Học linh hoạt trên điện thoại',
   'Học theo lộ trình hướng dẫn',
   'Học chủ yếu qua luyện tập',
@@ -381,7 +376,7 @@ extension on WidgetTester {
   }
 
   Future<void> selectRequiredGoalSurveyFields({
-    String learningPurpose = 'daily_communication',
+    String learningPurpose = 'communication',
     List<String> focusSkills = const <String>['speaking'],
     String preferredEnvironment = 'guided',
     String previousExperience = 'basic',

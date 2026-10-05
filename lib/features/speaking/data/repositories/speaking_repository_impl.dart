@@ -16,6 +16,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../domain/entities/speaking_event.dart';
 import '../../domain/entities/speaking_models.dart';
+import '../../domain/entities/speaking_report_summary.dart';
 import '../../domain/repositories/speaking_repository.dart';
 import '../api/speaking_api.dart';
 import '../dto/speaking_dtos.dart';
@@ -212,6 +213,17 @@ final class SpeakingRepositoryImpl
           totalPages: dto.totalPages!,
         );
       });
+
+  @override
+  Future<Result<SpeakingReportPageResult>> reports({
+    int page = 0,
+    int size = 20,
+  }) => _call((cancel) async {
+    if (page < 0 || size < 1) throw const FormatException('Invalid page.');
+    final dto = _data(await _api.reports(page, size, cancelToken: cancel));
+    if (dto.currentPage != page) throw const FormatException('Page mismatch.');
+    return dto.toDomain();
+  });
 
   @override
   Future<Result<SpeakingSession>> start(int scenarioId, String key) =>
@@ -561,13 +573,19 @@ final class SpeakingRepositoryImpl
   AppFailure _failure(Object error) {
     final mapped = ExceptionMapper.toFailure(error);
     int? code, status;
+    String? symbolicCode;
     if (error is DioException) {
       status = error.response?.statusCode;
       try {
         var body = error.response?.data;
         if (body is List<int>) body = jsonDecode(utf8.decode(body));
         if (body is Map<String, dynamic>) {
-          code = SpeakingErrorDto.fromJson(body).code;
+          code = body['code'] is int ? body['code'] as int : null;
+          final symbolic = body['errorCode'] ?? body['code'];
+          if (symbolic is String &&
+              RegExp(r'^[A-Z0-9_]{1,100}$').hasMatch(symbolic)) {
+            symbolicCode = symbolic;
+          }
         }
       } on Object {
         /* Proxy and binary error bodies need not be application JSON. */
@@ -576,7 +594,11 @@ final class SpeakingRepositoryImpl
     return AppFailure(
       code: mapped.code,
       message: 'Speaking request could not complete.',
-      cause: SpeakingError(httpStatus: status, code: code),
+      cause: SpeakingError(
+        httpStatus: status,
+        code: code,
+        symbolicCode: symbolicCode,
+      ),
     );
   }
 

@@ -8,7 +8,9 @@ import 'package:nexlingo/design_system/theme/app_theme_extensions.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_audio_cubit.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_list_cubit.dart';
+import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
+import 'package:nexlingo/shared/widgets/app_network_image.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_notice.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
@@ -71,20 +73,32 @@ final class VocabularyNotice extends StatelessWidget {
   final VoidCallback? onRetry;
   final bool error;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: AppSpacing.space3),
-    child: NexLingoNotice(
-      message: message,
-      tone: error ? NexLingoNoticeTone.error : NexLingoNoticeTone.information,
-      action: onRetry == null
-          ? null
-          : TextButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh),
-              label: Text(context.l10n.vocabRetry),
-            ),
-    ),
-  );
+  Widget build(BuildContext context) => error
+      ? AppErrorFeedback(
+          message: message,
+          retryLabel: context.l10n.vocabRetry,
+          onRetry: onRetry,
+          child: onRetry == null
+              ? const SizedBox.shrink()
+              : TextButton.icon(
+                  onPressed: onRetry,
+                  icon: const Icon(Icons.refresh),
+                  label: Text(context.l10n.vocabRetry),
+                ),
+        )
+      : Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.space3),
+          child: NexLingoNotice(
+            message: message,
+            action: onRetry == null
+                ? null
+                : TextButton.icon(
+                    onPressed: onRetry,
+                    icon: const Icon(Icons.refresh),
+                    label: Text(context.l10n.vocabRetry),
+                  ),
+          ),
+        );
 }
 
 final class VocabularyImage extends StatelessWidget {
@@ -101,26 +115,19 @@ final class VocabularyImage extends StatelessWidget {
   final Color? placeholderColor;
   @override
   Widget build(BuildContext context) {
-    final fallback = ColoredBox(
-      color:
-          placeholderColor ?? Theme.of(context).colorScheme.surfaceContainerLow,
-      child: const Center(child: Icon(Icons.image_outlined)),
-    );
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: AspectRatio(
-        aspectRatio: aspectRatio,
-        child: url == null
-            ? fallback
-            : Image.network(
-                url!,
-                fit: BoxFit.cover,
-                excludeFromSemantics: true,
-                cacheWidth: aspectRatio == 1 ? 160 : 1024,
-                errorBuilder: (_, _, _) => fallback,
-                loadingBuilder: (_, child, progress) =>
-                    progress == null ? child : fallback,
-              ),
+    final fallback = placeholderColor == null
+        ? null
+        : ColoredBox(
+            color: placeholderColor!,
+            child: const Center(child: Icon(Icons.image_outlined)),
+          );
+    return AspectRatio(
+      aspectRatio: aspectRatio,
+      child: AppNetworkImage(
+        url: url,
+        borderRadius: BorderRadius.circular(radius),
+        placeholder: fallback,
+        errorWidget: fallback,
       ),
     );
   }
@@ -204,13 +211,7 @@ final class VocabularyAudioFailure extends StatelessWidget {
         bloc: audio,
         builder: (context, state) =>
             state.status == VocabularyAudioStatus.failure
-            ? Semantics(
-                liveRegion: true,
-                child: Text(
-                  context.l10n.vocabAudioError,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              )
+            ? AppErrorFeedback(message: context.l10n.vocabAudioError)
             : const SizedBox.shrink(),
       );
 }

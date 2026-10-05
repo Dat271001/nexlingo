@@ -7,6 +7,7 @@ import 'package:nexlingo/core/localization/locale_cubit.dart';
 import 'package:nexlingo/core/localization/locale_storage.dart';
 import 'package:nexlingo/core/theme/theme_cubit.dart';
 import 'package:nexlingo/core/theme/theme_mode_storage.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/delete_account_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
@@ -20,23 +21,15 @@ import '../../../helpers/widget_test_app.dart';
 
 void main() {
   group('SettingsPage', () {
-    testWidgets('logout needs confirmation; cancel performs no auth cleanup', (
+    testWidgets('logout is only available from Profile, not Settings', (
       tester,
     ) async {
       final repository = FakeAuthenticationRepository();
       await _pumpSettingsPage(tester, authenticationRepository: repository);
-      await tester.tap(find.text('Log out'));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('logoutConfirmationDialog')), findsOneWidget);
+      expect(find.text('Log out'), findsNothing);
+      expect(find.byIcon(Icons.logout_rounded), findsNothing);
+      expect(find.byKey(const Key('logoutConfirmationDialog')), findsNothing);
       expect(repository.logoutCallCount, 0);
-      await tester.tap(find.byKey(const Key('logoutCancelButton')));
-      await tester.pumpAndSettle();
-      expect(repository.logoutCallCount, 0);
-      await tester.tap(find.text('Log out'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('logoutConfirmButton')));
-      await tester.pumpAndSettle();
-      expect(repository.logoutCallCount, 1);
     });
     testWidgets('shows one localized Change Password action', (tester) async {
       await _pumpSettingsPage(tester);
@@ -110,12 +103,12 @@ Future<void> _pumpSettingsPage(
   final sessionBloc = SessionBloc(
     appPreferences: FakeAppPreferences(),
     restoreSession: RestoreSessionUseCase(repository),
+    deleteAccount: DeleteAccountUseCase(repository),
     logout: LogoutUseCase(repository),
     accountSetupResolver: AccountSetupResolver(
       repository: onboardingRepository,
       cache: accountSetupCache,
     ),
-    accountSetupCache: accountSetupCache,
     sessionExpirationNotifier: SessionExpirationNotifier(),
   );
   final localeCubit = LocaleCubit(LocaleStorage(preferences));
@@ -128,10 +121,7 @@ Future<void> _pumpSettingsPage(
       localeCubit: localeCubit,
       child: MediaQuery(
         data: MediaQueryData(textScaler: textScaler ?? TextScaler.noScaling),
-        child: SettingsPage(
-          logoutUseCase: LogoutUseCase(repository),
-          onChangePasswordPressed: onChangePasswordPressed,
-        ),
+        child: SettingsPage(onChangePasswordPressed: onChangePasswordPressed),
       ),
     ),
   );

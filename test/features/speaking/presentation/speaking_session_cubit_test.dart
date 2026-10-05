@@ -40,13 +40,12 @@ void main() {
   }
 
   test(
-    'optimistic text merges only by accepted ID and silent cancel preserves retry identity',
+    'text bubble waits for accepted ID and silent cancel preserves retry identity',
     () async {
       await greet();
       repo.uploadPending = Completer();
       final sent = cubit.submitText('A room please.');
-      expect(cubit.state.localMessage!.text, 'A room please.');
-      expect(cubit.state.localMessage!.turnId, isNull);
+      expect(cubit.state.localMessage, isNull);
       await tick();
       repo.uploadPending!.complete(
         const Result.failure(
@@ -305,8 +304,9 @@ void main() {
         startKey: 'persisted-key',
       );
       cubit = SpeakingSessionCubit(repository: repo, journal: journal);
+      repo.activeCandidates = [repo.snapshot];
       await cubit.initialize();
-      await cubit.resume();
+      await cubit.recoverPrevious();
       expect(repo.starts, isEmpty);
       expect(repo.order, contains('recover'));
       expect(journal.entry!.startKey, 'persisted-key');

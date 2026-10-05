@@ -2,6 +2,7 @@ import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import '../entities/speaking_event.dart';
 import '../entities/speaking_models.dart';
+import '../entities/speaking_report_summary.dart';
 
 /// Transport capability: each screen owner gets independent request ownership.
 abstract interface class SpeakingRequestScope {
@@ -30,6 +31,10 @@ bool isSpeakingCancellation(AppFailure? failure) =>
 
 abstract interface class SpeakingRepository {
   Future<Result<SpeakingScenarioPage>> scenarios({int page = 0});
+  Future<Result<SpeakingReportPageResult>> reports({
+    int page = 0,
+    int size = 20,
+  });
   Future<Result<SpeakingSession>> start(int scenarioId, String key);
   Future<Result<SpeakingSession>> recover(String startKey);
   Future<Result<List<SpeakingSession>>> active();

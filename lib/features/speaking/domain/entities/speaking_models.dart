@@ -68,6 +68,28 @@ final class SpeakingTurn {
   final List<SpeakingGrammarCorrection> grammarErrors;
   final List<SpeakingVocabularySuggestion> vocabularySuggestions;
   final bool unsupportedContent;
+  bool get hasNoSpeech =>
+      errorCode == 'SPEAKING_AUDIO_NO_SPEECH' ||
+      audioAnalysisStatus == SpeakingAnalysisStatus.noSpeech;
+
+  SpeakingTurn withAudio(String url) => SpeakingTurn(
+    id: id,
+    turnIndex: turnIndex,
+    speaker: speaker,
+    status: status,
+    audioStatus: SpeakingAudioStatus.ready,
+    evaluationStatus: evaluationStatus,
+    audioAnalysisStatus: audioAnalysisStatus,
+    transcriptText: transcriptText,
+    audioUrl: url,
+    errorCode: errorCode,
+    audioMetrics: audioMetrics,
+    durationSeconds: durationSeconds,
+    createdAt: createdAt,
+    grammarErrors: grammarErrors,
+    vocabularySuggestions: vocabularySuggestions,
+    unsupportedContent: unsupportedContent,
+  );
 }
 
 final class SpeakingSession {
@@ -83,6 +105,8 @@ final class SpeakingSession {
     this.intonationScore,
     this.xpEarned,
     this.evaluation,
+    this.startedAt,
+    this.turnsIncluded = true,
     this.unsupportedContent = false,
   });
   final int id;
@@ -96,7 +120,30 @@ final class SpeakingSession {
       intonationScore,
       xpEarned;
   final SpeakingEvaluation? evaluation;
+  // Preserve the backend LocalDateTime without inventing an offset.
+  final String? startedAt;
   final bool unsupportedContent;
+  final bool turnsIncluded;
+  int get studentTurnCount =>
+      turns.where((turn) => turn.speaker == SpeakingRole.student).length;
+  bool get canEvaluateAndEndSession => status == SpeakingSessionStatus.ongoing;
+  bool get hasReport =>
+      status == SpeakingSessionStatus.evaluating ||
+      status == SpeakingSessionStatus.evaluationFailed ||
+      status == SpeakingSessionStatus.completed;
+  bool get hasGeneratedReport =>
+      status == SpeakingSessionStatus.completed &&
+      (evaluation != null ||
+          taskCompletionScore != null ||
+          fluencyScore != null ||
+          intonationScore != null ||
+          xpEarned != null);
+  bool get endedWithoutStudentTurns =>
+      status == SpeakingSessionStatus.completed &&
+      turnsIncluded &&
+      studentTurnCount == 0 &&
+      turns.every((turn) => turn.speaker == SpeakingRole.ai) &&
+      !hasGeneratedReport;
   bool get canSubmit =>
       status == SpeakingSessionStatus.ongoing &&
       turns.isNotEmpty &&
@@ -109,20 +156,38 @@ final class SpeakingSession {
   SpeakingSession replace({
     SpeakingSessionStatus? status,
     List<SpeakingTurn>? turns,
+    int? scenarioId,
+    int? greetingTurnId,
+    String? startedAt,
   }) => SpeakingSession(
     id: id,
     status: status ?? this.status,
     turns: turns ?? this.turns,
-    scenarioId: scenarioId,
-    greetingTurnId: greetingTurnId,
+    scenarioId: scenarioId ?? this.scenarioId,
+    greetingTurnId: greetingTurnId ?? this.greetingTurnId,
     hintUsedCount: hintUsedCount,
     taskCompletionScore: taskCompletionScore,
     fluencyScore: fluencyScore,
     intonationScore: intonationScore,
     xpEarned: xpEarned,
     evaluation: evaluation,
+    startedAt: startedAt ?? this.startedAt,
+    turnsIncluded: turnsIncluded,
     unsupportedContent: unsupportedContent,
   );
+}
+
+/// A backend-selected snapshot shared by every Continue surface.
+final class SpeakingResumeCandidate {
+  const SpeakingResumeCandidate(this.session);
+
+  final SpeakingSession session;
+  int get sessionId => session.id;
+  int? get scenarioId => session.scenarioId;
+  SpeakingSessionStatus get status => session.status;
+  String? get startedAt => session.startedAt;
+  int get studentTurnCount => session.studentTurnCount;
+  bool get canEvaluateAndEndSession => session.canEvaluateAndEndSession;
 }
 
 final class SpeakingInputAccepted {

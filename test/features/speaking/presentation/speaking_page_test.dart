@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
@@ -20,14 +21,20 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/audio_record
 import 'package:nexlingo/features/pronunciation/domain/repositories/permission_repository.dart';
 import 'package:nexlingo/features/speaking/data/dto/speaking_dtos.dart';
 import 'package:nexlingo/features/speaking/domain/entities/speaking_event.dart';
+import 'package:nexlingo/features/speaking/domain/entities/speaking_feedback.dart';
 import 'package:nexlingo/features/speaking/domain/entities/speaking_models.dart';
 import 'package:nexlingo/features/speaking/domain/repositories/speaking_journal.dart';
+import 'package:nexlingo/features/speaking/domain/repositories/translation_service.dart';
 import 'package:nexlingo/features/speaking/presentation/bloc/speaking_session_cubit.dart';
 import 'package:nexlingo/features/speaking/presentation/pages/speaking_page.dart';
+import 'package:nexlingo/features/speaking/presentation/pages/speaking_report_page.dart';
+import 'package:nexlingo/features/speaking/presentation/widgets/speaking_chat_primitives.dart';
+import 'package:nexlingo/features/speaking/presentation/widgets/speaking_voice_composer.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/mascot/nexlingo_mascot.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/widgets/focused_learning_surface.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
 import '../speaking_fakes.dart';
 import 'speaking_audio_recorder_test.dart' show TestSpeakingPlayer;
@@ -87,7 +94,682 @@ class _SlowPlayer extends TestSpeakingPlayer {
   }
 }
 
+class _TwoScenarios extends SpeakingFakeRepository {
+  @override
+  Future<Result<SpeakingScenarioPage>> scenarios({int page = 0}) async =>
+      const Result.success(
+        SpeakingScenarioPage(
+          items: [
+            SpeakingScenario(id: 1, titleEn: 'Hotel check-in', cefrLevel: 'A2'),
+            SpeakingScenario(id: 2, titleEn: 'Coffee shop', cefrLevel: 'A1'),
+          ],
+          page: 0,
+          totalPages: 1,
+        ),
+      );
+}
+
+class _Translation extends Fake implements TranslationService {
+  final requests = <String>[];
+  @override
+  Future<Result<String>> translateEnglishToVietnamese(String text) async {
+    requests.add(text);
+    return const Result.success('Xin chao');
+  }
+
+  @override
+  Future<void> close() async {}
+}
+
 void main() {
+  for (final greetingReady in [false, true]) {
+    testWidgets(
+      'End before learner message returns to scenarios, greeting=$greetingReady',
+      (tester) async {
+        final repo = _TwoScenarios();
+        final journal = SpeakingFakeJournal();
+        final player = TestSpeakingPlayer();
+        final recorder = _Recorder();
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: _testTheme(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: SpeakingPage(
+              repository: repo,
+              journal: journal,
+              recorder: recorder,
+              player: player,
+              permissions: _Permission(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('speakingScenario-1')));
+        await tester.pumpAndSettle();
+        if (greetingReady) {
+          repo.send(SpeakingTurnEvent(testTurn(), textFinal: true));
+          await tester.pumpAndSettle();
+        }
+        final reportsBefore = repo.reportIds.length;
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+        repo.endPending = Completer();
+        await tester.tap(find.byKey(const Key('speakingConfirmEnd')));
+        await tester.pumpAndSettle();
+        expect(repo.ends, [42]);
+        expect(find.byKey(const Key('speakingReportSkeleton')), findsNothing);
+        expect(
+          find.byKey(const Key('speakingEvaluationPending')),
+          findsNothing,
+        );
+        expect(find.byKey(const Key('speakingTimeline')), findsOneWidget);
+        repo.endPending!.complete(
+          Result.success(
+            repo.snapshot.replace(status: SpeakingSessionStatus.evaluating),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('speakingTimeline')), findsNothing);
+        expect(find.byKey(const Key('speakingScenario-1')), findsOneWidget);
+        expect(find.byKey(const Key('speakingScenario-2')), findsOneWidget);
+        expect(find.byKey(const Key('speakingResume')), findsNothing);
+        expect(
+          find.byKey(const Key('speakingEvaluationPending')),
+          findsNothing,
+        );
+        expect(repo.reportIds, hasLength(reportsBefore));
+        expect(journal.entry, isNull);
+        await tester.tap(
+          find.byKey(Key('speakingScenario-${greetingReady ? 1 : 2}')),
+        );
+        await tester.pumpAndSettle();
+        expect(repo.starts, hasLength(2));
+        expect(repo.starts.last.$1, greetingReady ? 1 : 2);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpAndSettle();
+        await tester.runAsync(() async {
+          await repo.dispose();
+          await player.states.close();
+          await recorder.durations.close();
+          await recorder.levels.close();
+        });
+      },
+    );
+  }
+
+  for (final hasActiveSession in [false, true]) {
+    testWidgets(
+      'active lookup stays silent until resolved (active: $hasActiveSession)',
+      (tester) async {
+        final repo = SpeakingFakeRepository()..activePending = Completer();
+        final player = TestSpeakingPlayer();
+        final recorder = _Recorder();
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: _testTheme(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: SpeakingPage(
+              repository: repo,
+              journal: SpeakingFakeJournal(),
+              recorder: recorder,
+              player: player,
+              permissions: _Permission(),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(repo.activeCalls, 1);
+        expect(find.byKey(const Key('speakingScenario-1')), findsOneWidget);
+        expect(find.byType(NexLingoSkeleton), findsNothing);
+        expect(find.byKey(const Key('speakingResume')), findsNothing);
+
+        repo.activePending!.complete(
+          Result.success(
+            hasActiveSession
+                ? [
+                    testSession([testTurn()]),
+                  ]
+                : [],
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('speakingResume')),
+          hasActiveSession ? findsOneWidget : findsNothing,
+        );
+        expect(find.byType(NexLingoSkeleton), findsNothing);
+        expect(repo.starts, isEmpty);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpAndSettle();
+        await tester.runAsync(() async {
+          await repo.dispose();
+          await player.states.close();
+          await recorder.durations.close();
+          await recorder.levels.close();
+        });
+      },
+    );
+  }
+  testWidgets(
+    'active EVALUATING session opens a visible report with pull refresh',
+    (tester) async {
+      final repo = SpeakingFakeRepository();
+      repo.snapshot = SpeakingReportDto.fromJson({
+        'sessionId': 3,
+        'status': 'EVALUATING',
+        'hintUsedCount': 5,
+        'taskCompletionScore': null,
+        'fluencyScore': null,
+        'intonationScore': null,
+        'xpEarned': null,
+        'evaluation': null,
+        'turns': <Object>[],
+      }).toDomain();
+      repo.activeCandidates = [
+        SpeakingStartDto.fromJson({
+          'id': 3,
+          'scenarioId': 4,
+          'greetingTurnId': null,
+          'status': 'EVALUATING',
+          'turns': <Object>[],
+        }).toDomain(),
+      ];
+      final player = TestSpeakingPlayer();
+      final recorder = _Recorder();
+      final router = GoRouter(
+        initialLocation: AppRoutes.speaking,
+        routes: [
+          GoRoute(
+            path: AppRoutes.speaking,
+            builder: (_, _) => SpeakingPage(
+              repository: repo,
+              journal: SpeakingFakeJournal(),
+              recorder: recorder,
+              player: player,
+              permissions: _Permission(),
+            ),
+            routes: [
+              GoRoute(
+                path: 'reports/:id',
+                builder: (_, state) => SpeakingReportPage(
+                  repository: repo,
+                  sessionId: int.parse(state.pathParameters['id']!),
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(
+          routerConfig: router,
+          theme: _testTheme(),
+          locale: const Locale('vi'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: child!,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      repo.reportPending = Completer();
+      await tester.tap(find.byKey(const Key('speakingOpenReport-3')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      final l = AppLocalizations.of(
+        tester.element(find.byType(SpeakingReportPage)),
+      );
+      expect(find.byKey(const Key('speakingReportSkeleton')), findsOneWidget);
+      expect(find.byKey(const Key('speakingTimeline')), findsNothing);
+      expect(find.text(l.speakingReport), findsOneWidget);
+      expect(find.text(l.speakingCheckStatus), findsNothing);
+      expect(repo.order.where((op) => op == 'report'), hasLength(1));
+      repo.reportPending!.complete(Result.success(repo.snapshot));
+      await tester.pumpAndSettle();
+      repo.reportPending = null;
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(find.byKey(const Key('speakingFluencyScore')), findsNothing);
+      await tester.pump(const Duration(seconds: 1));
+      expect(repo.order.where((op) => op == 'report'), hasLength(1));
+      // Only a completed backend evaluation replaces the pending view.
+      repo.snapshot = SpeakingReportDto.fromJson({
+        'sessionId': 3,
+        'status': 'COMPLETED',
+        'fluencyScore': 72,
+        'taskCompletionScore': 80,
+        'turns': <Object>[],
+        'evaluation': {
+          'general_feedback': {'overall_feedback': 'Clear speech.'},
+        },
+      }).toDomain();
+      repo.reportPending = Completer();
+      await tester.drag(
+        find.byKey(const Key('speakingEvaluationPending')),
+        const Offset(0, 500),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(repo.order.where((op) => op == 'report'), hasLength(2));
+      expect(find.byType(RefreshProgressIndicator), findsOneWidget);
+      repo.reportPending!.complete(Result.success(repo.snapshot));
+      await tester.pumpAndSettle();
+      repo.reportPending = null;
+      expect(find.text('80/100'), findsOneWidget);
+      expect(find.text('72'), findsOneWidget);
+      expect(find.text('Clear speech.'), findsOneWidget);
+      expect(find.text(l.speakingDone), findsNothing);
+      expect(repo.order.where((op) => op == 'report'), hasLength(2));
+      expect(repo.ends, isEmpty);
+      for (final systemBack in [false, true]) {
+        if (systemBack) {
+          await tester.tap(find.byKey(const Key('speakingOpenReport-3')));
+          await tester.pumpAndSettle();
+          await tester.binding.handlePopRoute();
+        } else {
+          await tester.tap(find.byType(BackButton));
+        }
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('speakingReportContent')), findsNothing);
+        expect(find.byKey(const Key('speakingKeepPracticing')), findsNothing);
+        expect(find.byKey(const Key('speakingConfirmLeave')), findsNothing);
+        expect(find.byKey(const Key('speakingConfirmEnd')), findsNothing);
+        expect(find.byKey(const Key('speakingOpenReport-3')), findsOneWidget);
+        expect(repo.ends, isEmpty);
+      }
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        await repo.dispose();
+        await player.states.close();
+        await recorder.durations.close();
+        await recorder.levels.close();
+      });
+    },
+  );
+
+  for (final (width, scale) in [(390.0, 1.0), (320.0, 1.6)]) {
+    testWidgets(
+      'Messenger actions, autoplay and hint message at $width/$scale',
+      (tester) async {
+        tester.view.physicalSize = Size(width, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final repo = SpeakingFakeRepository();
+        final student = testTurn(
+          id: 102,
+          index: 2,
+          speaker: 'STUDENT',
+          text: 'I would like a room, please.',
+        );
+        final answer = testTurn(
+          id: 103,
+          index: 3,
+          status: 'PENDING',
+          audio: 'PENDING',
+          text: 'Of course. How many nights would you like to stay?',
+        );
+        repo.snapshot = testSession([
+          testTurn(text: 'Welcome! How can I help you?'),
+          student,
+          answer,
+        ]);
+        repo.activeCandidates = [repo.snapshot];
+        final player = TestSpeakingPlayer();
+        final recorder = _Recorder();
+        final translation = _Translation();
+        final key = GlobalKey();
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: key,
+            child: MaterialApp(
+              debugShowCheckedModeBanner: false,
+              theme: _testTheme(),
+              locale: const Locale('vi'),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  textScaler: TextScaler.linear(scale),
+                  disableAnimations: true,
+                ),
+                child: child!,
+              ),
+              home: SpeakingPage(
+                repository: repo,
+                journal: SpeakingFakeJournal(),
+                recorder: recorder,
+                player: player,
+                permissions: _Permission(),
+                createTranslationService: () => translation,
+                studentName: 'Test Learner',
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('speakingResume')));
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(seconds: 1));
+        repo.send(SpeakingTurnEvent(answer, textFinal: true));
+        await tester.pumpAndSettle();
+        expect(repo.prepared, isEmpty);
+        expect(find.byKey(const Key('speakingAudio-102')), findsNothing);
+        expect(find.byKey(const Key('speakingAudio-103')), findsNothing);
+        repo.send(const SpeakingAudioEvent(103, '/audio/103'));
+        await tester.pumpAndSettle();
+        expect(repo.prepared, [103]);
+        expect(player.played, hasLength(1));
+        repo.send(const SpeakingAudioEvent(103, '/audio/103'));
+        await tester.pumpAndSettle();
+        expect(repo.prepared, [103]);
+
+        final text = find.byKey(const Key('speakingText-103'));
+        final session = tester.element(text).read<SpeakingSessionCubit>();
+        repo.snapshot = repo.snapshot.replace(
+          turns: [
+            repo.snapshot.turns.first,
+            student,
+            testTurn(id: 103, index: 3, text: answer.transcriptText),
+          ],
+        );
+        await session.reconcile();
+        await tester.pumpAndSettle();
+        final bubble = find
+            .ancestor(of: text, matching: find.byType(Material))
+            .first;
+        final translate = find.byKey(const Key('speakingTranslate-103'));
+        final audio = find.byKey(const Key('speakingAudio-103'));
+        await tester.ensureVisible(translate);
+        await tester.pumpAndSettle();
+        expect(
+          tester.getRect(translate).left,
+          greaterThan(tester.getRect(bubble).right),
+        );
+        expect(
+          (tester.widget<Text>(text).textSpan! as TextSpan).children!.first,
+          isA<WidgetSpan>(),
+        );
+        expect(
+          tester.getRect(audio).top,
+          lessThan(tester.getRect(text).top + 8),
+        );
+        await tester.tap(translate);
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('speakingTranslation-103')),
+          findsOneWidget,
+        );
+        expect(translation.requests, [answer.transcriptText]);
+        expect(repo.prepared, [103]);
+        await _capture(tester, key, '${width.toInt()}-$scale-messenger');
+        await tester.ensureVisible(translate);
+        await tester.pumpAndSettle();
+        await tester.tap(translate);
+        await tester.pumpAndSettle();
+
+        final hints = find.byKey(const Key('speakingHints'));
+        final hintMessage = find.byKey(const Key('speakingHintMessage'));
+        final composer = find.byType(SpeakingVoiceComposer);
+        final composerRect = tester.getRect(composer);
+        final originalTurns = session.state.session!.turns;
+        repo.hintsPending = Completer();
+        await tester.tap(hints);
+        await tester.pumpAndSettle();
+        expect(hintMessage, findsOneWidget);
+        expect(
+          tester.widget<SpeakingMessageShell>(hintMessage).student,
+          isTrue,
+        );
+        expect(
+          (tester.widget<SpeakingMessageShell>(hintMessage).avatar
+                  as SpeakingAvatar)
+              .ai,
+          isFalse,
+        );
+        expect(repo.hintRequests, hasLength(1));
+        expect(tester.getRect(composer), composerRect);
+        // Tapping again also hides a pending hint without a second request.
+        await tester.tap(hints);
+        await tester.pumpAndSettle();
+        expect(hintMessage, findsNothing);
+        repo.hintsPending!.complete(
+          const Result.success(['Two nights, please.']),
+        );
+        await tester.pumpAndSettle();
+        expect(hintMessage, findsNothing);
+        await tester.tap(hints);
+        await tester.pumpAndSettle();
+        expect(find.text('Two nights, please.'), findsOneWidget);
+        expect(
+          find.descendant(of: composer, matching: hintMessage),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('speakingTimeline')),
+            matching: hintMessage,
+          ),
+          findsOneWidget,
+        );
+        expect(tester.getRect(composer), composerRect);
+        expect(repo.hintRequests, hasLength(1));
+        await _capture(tester, key, '${width.toInt()}-$scale-messenger-hints');
+        expect(session.state.session!.turns, orderedEquals(originalTurns));
+        expect(session.state.localMessage, isNull);
+        expect(repo.texts, isEmpty);
+        expect(repo.uploads, isEmpty);
+        await tester.tap(hints);
+        await tester.pumpAndSettle();
+        expect(hintMessage, findsNothing);
+        await tester.tap(hints);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('speakingMic')));
+        await tester.pumpAndSettle();
+        expect(hintMessage, findsNothing);
+        expect(hints, findsNothing);
+        expect(
+          tester.widget<SpeakingVoiceComposer>(composer).hintsVisible,
+          isFalse,
+        );
+        final l10n = AppLocalizations.of(tester.element(composer));
+        await tester.tap(find.byTooltip(l10n.speakingCancel));
+        await tester.pumpAndSettle();
+        expect(tester.widget<IconButton>(hints).isSelected, isFalse);
+        expect(hintMessage, findsNothing);
+        expect(session.state.session!.turns, orderedEquals(originalTurns));
+        expect(repo.texts, isEmpty);
+        expect(repo.uploads, isEmpty);
+        expect(repo.prepared, [103]);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+        await tester.runAsync(() async {
+          await repo.dispose();
+          await player.states.close();
+          await recorder.durations.close();
+          await recorder.levels.close();
+        });
+      },
+    );
+  }
+  for (final action in ['cancel', 'resume', 'switch', 'card', 'empty']) {
+    testWidgets('different scenario gives immediate sheet: $action', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(action == 'empty' ? 320 : 390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final repo = _TwoScenarios();
+      if (action == 'switch') {
+        repo.snapshot = testSession([
+          testTurn(),
+          testTurn(id: 12, index: 2, speaker: 'STUDENT'),
+          testTurn(id: 13, index: 3),
+        ]);
+      }
+      repo.activeCandidates = [repo.snapshot];
+      final journal = SpeakingFakeJournal();
+      if (action == 'resume' || action == 'card') {
+        journal.entry = const SpeakingJournalEntry(
+          scenarioId: 2,
+          startKey: 'uncertain-start',
+        );
+        repo.recoverResult = const Result.success(
+          SpeakingSession(
+            id: 99,
+            scenarioId: 2,
+            status: SpeakingSessionStatus.ongoing,
+            turns: [],
+          ),
+        );
+        repo.reportResults[99] = repo.recoverResult!;
+      }
+      final player = TestSpeakingPlayer();
+      final recorder = _Recorder();
+      final translation = _Translation();
+      final key = GlobalKey();
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: key,
+          child: MaterialApp(
+            theme: _testTheme(),
+            locale: const Locale('vi'),
+            debugShowCheckedModeBanner: false,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                disableAnimations: true,
+                textScaler: TextScaler.linear(action == 'empty' ? 1.6 : 1),
+              ),
+              child: child!,
+            ),
+            home: SpeakingPage(
+              repository: repo,
+              journal: journal,
+              recorder: recorder,
+              player: player,
+              permissions: _Permission(),
+              createTranslationService: () => translation,
+              studentName: 'Test Learner',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('speakingResume')), findsOneWidget);
+      if (action != 'switch') {
+        expect(find.text('Chưa có lượt trả lời'), findsOneWidget);
+        expect(find.text('0 lượt'), findsNothing);
+      } else {
+        expect(find.text('1 lượt trả lời'), findsOneWidget);
+      }
+      if (action != 'card') {
+        await tester.tap(find.byKey(const Key('speakingScenario-2')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('speakingConflictResume')), findsOneWidget);
+      }
+      expect(repo.starts, isEmpty);
+      expect(repo.ends, isEmpty);
+      await _capture(tester, key, 'conflict-$action');
+      if (action == 'cancel' || action == 'empty') {
+        expect(
+          tester
+              .widget<OutlinedButton>(
+                find.byKey(const Key('speakingEndAndStart')),
+              )
+              .onPressed,
+          isNotNull,
+        );
+        await tester.ensureVisible(
+          find.byKey(const Key('speakingConflictCancel')),
+        );
+        await tester.tap(find.byKey(const Key('speakingConflictCancel')));
+        await tester.pumpAndSettle();
+        expect(repo.order, isEmpty);
+        expect(journal.writes, isEmpty);
+      } else if (action == 'resume' || action == 'card') {
+        final resumeKey = action == 'card'
+            ? 'speakingResume'
+            : 'speakingConflictResume';
+        final duplicateTap = tester
+            .widget<FilledButton>(find.byKey(Key(resumeKey)))
+            .onPressed!;
+        await tester.tap(find.byKey(Key(resumeKey)));
+        // A queued tap cannot pop the underlying page or start another read.
+        duplicateTap();
+        await tester.pumpAndSettle();
+        expect(repo.starts, isEmpty);
+        expect(repo.ends, isEmpty);
+        expect(repo.recoverKeys, ['uncertain-start']);
+        expect(repo.reportIds.where((id) => id == 42), [42]);
+        expect(repo.reportIds.last, 42);
+        expect(journal.entry!.sessionId, 42);
+        expect(find.byKey(const Key('speakingTimeline')), findsOneWidget);
+        expect(find.byType(TextField), findsNothing);
+        final mic = tester.getCenter(find.byKey(const Key('speakingMic')));
+        final controls = tester.getCenter(
+          find.byKey(const Key('speakingVoiceControls')),
+        );
+        expect(mic.dx, closeTo(controls.dx, 1));
+        expect(translation.requests, isEmpty);
+        await tester.tap(find.byKey(const Key('speakingTranslate-10')));
+        await tester.pumpAndSettle();
+        expect(find.text('Xin chao'), findsOneWidget);
+        expect(translation.requests, ['Hello']);
+        await tester.tap(find.byKey(const Key('speakingTranslate-10')));
+        await tester.pumpAndSettle();
+        expect(find.text('Xin chao'), findsNothing);
+        expect(translation.requests, hasLength(1));
+        await tester.tap(find.byKey(const Key('speakingMic')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('speakingHints')), findsNothing);
+        expect(find.byKey(const Key('speakingWaveform')), findsOneWidget);
+      } else {
+        repo.endPending = Completer();
+        await tester.tap(find.byKey(const Key('speakingEndAndStart')));
+        await tester.pump();
+        expect(repo.starts, isEmpty);
+        expect(
+          tester
+              .widget<OutlinedButton>(
+                find.byKey(const Key('speakingEndAndStart')),
+              )
+              .onPressed,
+          isNull,
+        );
+        await tester.tap(find.byKey(const Key('speakingEndAndStart')));
+        await tester.pump();
+        expect(repo.ends, [42]);
+        repo.endPending!.complete(
+          Result.success(
+            repo.snapshot.replace(status: SpeakingSessionStatus.evaluating),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(repo.starts.single.$1, 2);
+        expect(find.byKey(const Key('speakingTimeline')), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(() async {
+        await repo.dispose();
+        await player.states.close();
+        await recorder.durations.close();
+        await recorder.levels.close();
+      });
+    });
+  }
   for (final phase in ['idle', 'waiting', 'uploading', 'recording']) {
     testWidgets(
       'Back returns from $phase to the correct level without waiting',
@@ -165,6 +847,17 @@ void main() {
         }
         await tester.pumpAndSettle();
         if (phase != 'idle') {
+          expect(find.byKey(const Key('speakingMenu')), findsNothing);
+          expect(
+            find.byKey(const Key('speakingKeepPracticing')),
+            findsOneWidget,
+          );
+          expect(
+            tester
+                .widget<TextButton>(find.byKey(const Key('speakingConfirmEnd')))
+                .onPressed,
+            phase == 'waiting' ? isNotNull : isNull,
+          );
           expect(find.byKey(const Key('speakingConfirmLeave')), findsOneWidget);
           await tester.tap(find.byKey(const Key('speakingConfirmLeave')));
           await tester.pump();
@@ -262,6 +955,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final repo = SpeakingFakeRepository();
+      repo.activeCandidates = [repo.snapshot];
       final journal = SpeakingFakeJournal()
         ..entry = const SpeakingJournalEntry(
           scenarioId: 1,
@@ -349,6 +1043,8 @@ void main() {
       expect(find.byKey(const Key('speakingTimeline')), findsOneWidget);
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('speakingConfirmLeave')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('speakingConfirmLeave')));
       await tester.pumpAndSettle();
       expect(resume, findsOneWidget);
@@ -396,7 +1092,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       final repo = SpeakingFakeRepository();
       final journal = SpeakingFakeJournal();
-      final player = TestSpeakingPlayer();
+      final player = _SlowPlayer();
       final recorder = _Recorder();
       final key = GlobalKey();
       final focus = LearningFocusController();
@@ -433,15 +1129,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(focus.focused, isFalse);
-      await tester.tap(find.text('Nhan phong khach san'));
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('speakingStart')),
-        150,
-      );
-      await tester.pumpAndSettle();
       await _capture(tester, key, '${width.toInt()}-$scale-setup');
-      await tester.tap(find.byKey(const Key('speakingStart')));
+      await tester.tap(find.byKey(const Key('speakingScenario-1')));
       await tester.pumpAndSettle();
       expect(focus.focused, isTrue);
       final greeting = testTurn(
@@ -454,10 +1143,12 @@ void main() {
       repo.snapshot = testSession([
         testTurn(status: 'FAILED', text: greeting.transcriptText),
       ]);
-      await tester.runAsync(session.reconcile);
+      await session.reconcile();
       await tester.pumpAndSettle();
       final retryButton = find.byKey(const Key('speakingRetryProcessing'));
       await tester.ensureVisible(retryButton);
+      await tester.pumpAndSettle();
+      expect(retryButton.hitTestable(), findsOneWidget);
       expect(session.canRetryGreeting, true);
       expect(session.state.canRecord, false);
       await _capture(tester, key, '${width.toInt()}-$scale-greeting-failed');
@@ -549,7 +1240,7 @@ void main() {
           audio: 'FAILED',
         ),
       ]);
-      await tester.runAsync(session.reconcile);
+      await session.reconcile();
       await tester.pumpAndSettle();
       expect(find.text(answer.transcriptText), findsOneWidget);
       expect(session.state.canRecord, true);
@@ -565,7 +1256,7 @@ void main() {
           student,
           testTurn(id: 505, index: 3, status: 'FAILED', text: text),
         ]);
-        await tester.runAsync(session.reconcile);
+        await session.reconcile();
         await tester.pumpAndSettle();
         final l10n = AppLocalizations.of(
           tester.element(find.byType(SpeakingPage)),
@@ -601,6 +1292,25 @@ void main() {
       }
       repo.snapshot = testSession([
         greeting,
+        testTurn(
+          id: 102,
+          index: 2,
+          speaker: 'STUDENT',
+          status: 'FAILED',
+          text: '',
+          errorCode: 'SPEAKING_AUDIO_NO_SPEECH',
+          audioAnalysisStatus: 'NO_SPEECH',
+        ),
+        testTurn(id: 505, index: 3, status: 'PENDING', text: ''),
+      ]);
+      await session.reconcile();
+      await tester.pumpAndSettle();
+      expect(find.byType(SpeakingTypingDots), findsNothing);
+      expect(find.byKey(const Key('speakingTimeline')), findsOneWidget);
+      expect(session.state.canRecord, false);
+      await _capture(tester, key, '${width.toInt()}-$scale-no-speech');
+      repo.snapshot = testSession([
+        greeting,
         student,
         testTurn(id: 505, index: 3),
         for (var i = 0; i < 18; i++)
@@ -614,7 +1324,7 @@ void main() {
             ).join(' '),
           ),
       ]);
-      await tester.runAsync(session.reconcile);
+      await session.reconcile();
       await tester.pumpAndSettle();
       final l10n = AppLocalizations.of(
         tester.element(find.byType(SpeakingPage)),
@@ -622,8 +1332,13 @@ void main() {
       final conversation = tester
           .widget<ListView>(find.byType(ListView).first)
           .controller!;
+      // A narrow viewport may have left the reader above the newest turn.
+      if (find.text(l10n.speakingNewResponse).evaluate().isNotEmpty) {
+        await tester.tap(find.text(l10n.speakingNewResponse));
+        await tester.pumpAndSettle();
+      }
       conversation.jumpTo(0);
-      await tester.runAsync(session.reconcile);
+      await session.reconcile();
       await tester.pumpAndSettle();
       expect(find.text(l10n.speakingNewResponse), findsNothing);
       expect(conversation.offset, 0);
@@ -633,49 +1348,15 @@ void main() {
           testTurn(id: 900, index: 22, text: 'Your reservation is confirmed.'),
         ],
       );
-      await tester.runAsync(session.reconcile);
+      await session.reconcile();
       await tester.pumpAndSettle();
       expect(conversation.offset, 0);
       await tester.tap(find.text(l10n.speakingNewResponse));
       await tester.pumpAndSettle();
       expect(conversation.position.extentAfter, lessThan(1));
       expect(find.text(l10n.speakingNewResponse), findsNothing);
-      await tester.ensureVisible(find.byTooltip(l10n.speakingTextInput));
-      await tester.tap(find.byTooltip(l10n.speakingTextInput));
-      await tester.pumpAndSettle();
-      tester.view.viewInsets = const FakeViewPadding(bottom: 230);
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byType(TextField),
-        'Please include breakfast.',
-      );
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const Key('speakingTextSend')));
-      expect(tester.takeException(), isNull);
-      await _capture(tester, key, '${width.toInt()}-$scale-text-keyboard');
-      repo.nextInput = 601;
-      await tester.tap(find.byKey(const Key('speakingTextSend')));
-      await tester.pumpAndSettle();
-      tester.view.resetViewInsets();
-      expect(repo.texts.single.$3, 'Please include breakfast.');
-      final textTurn = testTurn(
-        id: 601,
-        index: 4,
-        speaker: 'STUDENT',
-        text: 'Please include breakfast.',
-      );
-      final textReply = testTurn(id: 700, index: 5);
-      repo.snapshot = testSession([
-        greeting,
-        student,
-        testTurn(id: 505, index: 3),
-        textTurn,
-        textReply,
-      ]);
-      await tester.runAsync(session.reconcile);
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip(l10n.speakingMic));
-      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNothing);
+      expect(repo.texts, isEmpty);
       await tester.ensureVisible(find.byTooltip(l10n.speakingHints));
       await tester.tap(find.byTooltip(l10n.speakingHints));
       await tester.pumpAndSettle();
@@ -685,26 +1366,92 @@ void main() {
       await _capture(tester, key, '${width.toInt()}-$scale-hints');
       await tester.tap(find.byTooltip(l10n.speakingHints));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip(l10n.speakingEnd));
+      expect(find.byKey(const Key('speakingMenu')), findsNothing);
+      await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
       expect(repo.ends, isEmpty);
-      final confirmEnd = find.widgetWithText(FilledButton, l10n.speakingEnd);
+      expect(find.byKey(const Key('speakingConfirmLeave')), findsOneWidget);
+      await tester.ensureVisible(
+        find.byKey(const Key('speakingKeepPracticing')),
+      );
+      await tester.tap(find.byKey(const Key('speakingKeepPracticing')));
+      await tester.pumpAndSettle();
+      expect(repo.ends, isEmpty);
+      expect(find.byKey(const Key('speakingTimeline')), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      final confirmEnd = find.byKey(const Key('speakingConfirmEnd'));
       await tester.ensureVisible(confirmEnd);
       await tester.pumpAndSettle();
       expect(confirmEnd.hitTestable(), findsOneWidget);
+      expect(tester.widget<TextButton>(confirmEnd).onPressed, isNotNull);
       await _capture(tester, key, '${width.toInt()}-$scale-end-confirm');
-      await tester.tap(confirmEnd);
+      player.stopping = Completer();
+      final endAction = tester.widget<TextButton>(confirmEnd).onPressed!;
+      endAction();
+      endAction();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(repo.ends, [42]);
-      expect(find.text(l10n.speakingEvaluating), findsOneWidget);
+      expect(find.text(l10n.speakingEvaluationTitle), findsOneWidget);
+      expect(find.text(l10n.speakingReport), findsOneWidget);
+      expect(
+        find.byKey(const Key('speakingEvaluationPending')),
+        findsOneWidget,
+      );
       await _capture(tester, key, '${width.toInt()}-$scale-report-pending');
+      expect(find.byKey(const Key('speakingTimeline')), findsNothing);
+      player.stopping!.complete(const Result.success(null));
+      player.stopping = null;
+      repo.snapshot = repo.snapshot.replace(
+        status: SpeakingSessionStatus.evaluating,
+      );
+      final reportReads = repo.order.where((op) => op == 'report').length;
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(repo.order.where((op) => op == 'report'), hasLength(reportReads));
+      expect(session.state.failure, isNull);
+      expect(find.byKey(const Key('speakingFluencyScore')), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      await _capture(tester, key, '${width.toInt()}-$scale-report-idle');
+      repo.reportResult = const Result.failure(
+        AppFailure(
+          code: AppErrorCode.networkUnavailable,
+          message: 'Network unavailable',
+        ),
+      );
+      await tester.drag(
+        find.byKey(const Key('speakingEvaluationPending')),
+        const Offset(0, 500),
+      );
+      await tester.pumpAndSettle();
+      expect(session.state.phase, SpeakingPhase.report);
+      expect(session.state.failure!.code, AppErrorCode.networkUnavailable);
+      expect(find.text(l10n.speakingReport), findsOneWidget);
+      expect(
+        repo.order.where((op) => op == 'report'),
+        hasLength(reportReads + 1),
+      );
+      expect(find.byKey(const Key('speakingTimeline')), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(repo.ends, [42]);
+      expect(tester.takeException(), isNull);
+      await _capture(tester, key, '${width.toInt()}-$scale-report-offline');
+      repo.reportResult = null;
       repo.snapshot = repo.snapshot.replace(
         status: SpeakingSessionStatus.evaluationFailed,
       );
-      await tester.runAsync(session.reconcile);
+      await session.reconcile();
       await tester.pumpAndSettle();
-      expect(find.text(l10n.speakingRetrySession), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('speakingEvaluationRetry')),
+        200,
+        scrollable: find.descendant(
+          of: find.byKey(const Key('speakingEvaluationPending')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      expect(find.byKey(const Key('speakingEvaluationRetry')), findsOneWidget);
       await _capture(tester, key, '${width.toInt()}-$scale-report-failed');
       repo.snapshot = SpeakingReportDto.fromJson({
         'sessionId': 42,
@@ -730,19 +1477,20 @@ void main() {
           },
         },
       }).toDomain();
-      await tester.runAsync(session.reconcile);
+      await session.reconcile();
       await tester.pumpAndSettle();
       expect(
-        find.text('${l10n.speakingFluencyScore}: ${l10n.speakingNotAssessed}'),
+        find.descendant(
+          of: find.byKey(const Key('speakingFluencyScore')),
+          matching: find.text(l10n.speakingNotAssessed),
+        ),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
       await _capture(tester, key, '${width.toInt()}-$scale-report-completed');
-      await tester.scrollUntilVisible(find.text(l10n.speakingDone), 150);
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text(l10n.speakingDone));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(l10n.speakingDone));
+      expect(find.text(l10n.speakingDone), findsNothing);
+      expect(find.byKey(const Key('speakingEvaluationLeave')), findsNothing);
+      await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
       expect(journal.entry, isNull);
       expect(focus.focused, isFalse);
@@ -768,6 +1516,13 @@ ThemeData _testTheme() {
   if (!const bool.fromEnvironment('SPEAKING_CAPTURE')) return theme;
   // Use Android fonts instead of test-only Ahem placeholders for raw styles.
   return theme.copyWith(
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: theme.outlinedButtonTheme.style?.copyWith(
+        textStyle: WidgetStatePropertyAll(
+          theme.textTheme.labelLarge?.copyWith(fontFamily: 'Roboto'),
+        ),
+      ),
+    ),
     listTileTheme: theme.listTileTheme.copyWith(
       titleTextStyle: theme.listTileTheme.titleTextStyle?.copyWith(
         fontFamily: 'Roboto',

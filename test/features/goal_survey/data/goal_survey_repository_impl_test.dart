@@ -8,153 +8,102 @@ import 'package:nexlingo/features/onboarding/data/data_sources/onboarding_remote
 import 'package:nexlingo/features/onboarding/data/dto/onboarding_dtos.dart';
 
 void main() {
-  group('GoalSurveyRepositoryImpl', () {
-    test(
-      'GoalSurveyRequest serialization omits unsupported custom Other text',
-      () {
-        const request = GoalSurveyRequestDto(
-          learningPurpose: 'career',
-          focusSkills: <String>['speaking', 'listening'],
-          dailyStudyMinutes: 20,
-          preferredEnvironment: 'mobile',
-          previousExperience: 'beginner',
-        );
-
-        final json = request.toJson();
-
-        expect(json, <String, Object?>{
-          'learningPurpose': 'career',
-          'focusSkills': <String>['speaking', 'listening'],
-          'dailyStudyMinutes': 20,
-          'preferredEnvironment': 'mobile',
-          'previousExperience': 'beginner',
-        });
-        expect(json.containsKey('other'), false);
-        expect(json.containsKey('customText'), false);
-        expect(json.containsKey('customGoal'), false);
-      },
-    );
-
-    test('submitGoalSurvey maps only backend-supported fields', () async {
-      final remote = _FakeGoalSurveyRemoteDataSource();
-      final repository = GoalSurveyRepositoryImpl(remoteDataSource: remote);
-
-      final result = await repository.submitGoalSurvey(
-        const GoalSurveySubmission(
-          learningPurpose: 'career',
-          focusSkills: <String>['speaking', 'listening'],
-          dailyStudyMinutes: 20,
-          preferredEnvironment: 'mobile',
-          previousExperience: 'beginner',
-        ),
-      );
-
-      expect(result, isA<Success<void>>());
-      expect(remote.submitGoalSurveyCalls, 1);
-      expect(remote.statusCalls, 0);
-      expect(remote.lastGoalSurveyRequest?.toJson(), <String, Object?>{
-        'learningPurpose': 'career',
-        'focusSkills': <String>['speaking', 'listening'],
-        'dailyStudyMinutes': 20,
-        'preferredEnvironment': 'mobile',
-        'previousExperience': 'beginner',
-      });
-    });
-
-    test('submitGoalSurvey sends only OpenAPI-supported fields', () async {
-      final remote = _FakeGoalSurveyRemoteDataSource();
-      final repository = GoalSurveyRepositoryImpl(remoteDataSource: remote);
-
-      await repository.submitGoalSurvey(
-        const GoalSurveySubmission(
-          learningPurpose: 'daily_communication',
-          focusSkills: <String>[
-            'speaking',
-            'listening',
-            'pronunciation',
-            'vocabulary',
-            'grammar',
-          ],
-          dailyStudyMinutes: 60,
-          preferredEnvironment: 'practice_first',
-          previousExperience: 'returning',
-        ),
-      );
-
-      final request = remote.lastGoalSurveyRequest;
-      expect(request, isNotNull);
-      expect(request!.toJson().keys.toSet(), <String>{
-        'learningPurpose',
-        'focusSkills',
-        'dailyStudyMinutes',
-        'preferredEnvironment',
-        'previousExperience',
-      });
-      expect(request.toJson(), <String, Object?>{
-        'learningPurpose': 'daily_communication',
-        'focusSkills': <String>[
-          'speaking',
-          'listening',
-          'pronunciation',
-          'vocabulary',
-          'grammar',
-        ],
-        'dailyStudyMinutes': 60,
-        'preferredEnvironment': 'practice_first',
-        'previousExperience': 'returning',
-      });
-    });
-
-    test(
-      'dailyStudyMinutes null is omitted and never serialized as an empty string',
-      () {
-        const request = GoalSurveyRequestDto(
-          learningPurpose: 'travel',
-          focusSkills: <String>['reading'],
-          preferredEnvironment: 'balanced',
-          previousExperience: 'intermediate',
-        );
-
-        final json = request.toJson();
-
-        expect(json.containsKey('dailyStudyMinutes'), false);
-        expect(json.values, isNot(contains('')));
-      },
-    );
-
-    test(
-      'submitGoalSurvey rejects focusSkills above verified OpenAPI max of 5 before remote call',
-      () async {
-        final remote = _FakeGoalSurveyRemoteDataSource();
-        final repository = GoalSurveyRepositoryImpl(remoteDataSource: remote);
-
-        final result = await repository.submitGoalSurvey(
-          const GoalSurveySubmission(
-            learningPurpose: 'daily_communication',
-            focusSkills: <String>[
-              'speaking',
-              'listening',
-              'pronunciation',
-              'vocabulary',
-              'grammar',
-              'reading',
-            ],
-            dailyStudyMinutes: null,
+  test('serializes every supported goal and skill to backend codes', () {
+    for (final goal in LearningGoal.values) {
+      for (final skill in FocusSkill.values) {
+        final json = GoalSurveyRequestDto.fromDomain(
+          GoalSurveySubmission(
+            learningGoal: goal,
+            focusSkills: [skill],
             preferredEnvironment: 'guided',
             previousExperience: 'basic',
+            otherGoalText: 'An optional personal goal',
           ),
-        );
-
-        expect(result, isA<Failure<void>>());
-        expect(result.failureOrNull?.code, AppErrorCode.validation);
-        expect(remote.submitGoalSurveyCalls, 0);
-      },
+        ).toJson();
+        expect(json['learningGoal'], goal.name.toUpperCase());
+        expect(json['focusSkills'], [skill.name.toUpperCase()]);
+        expect(json['otherGoalText'], 'An optional personal goal');
+        expect(json.containsKey('learningPurpose'), false);
+        expect(json.containsKey('dailyStudyMinutes'), false);
+      }
+    }
+  });
+  test('repository sends typed payload once without a status read', () async {
+    final remote = _FakeGoalSurveyRemoteDataSource();
+    final repository = GoalSurveyRepositoryImpl(remoteDataSource: remote);
+    final result = await repository.submitGoalSurvey(
+      const GoalSurveySubmission(
+        learningGoal: LearningGoal.work,
+        focusSkills: [FocusSkill.speaking, FocusSkill.listening],
+        dailyStudyMinutes: 20,
+        preferredEnvironment: 'mobile',
+        previousExperience: 'beginner',
+      ),
+    );
+    expect(result, isA<Success<void>>());
+    expect(remote.submitGoalSurveyCalls, 1);
+    expect(remote.statusCalls, 0);
+    expect(remote.lastGoalSurveyRequest?.toJson(), {
+      'learningGoal': 'WORK',
+      'focusSkills': ['SPEAKING', 'LISTENING'],
+      'dailyStudyMinutes': 20,
+      'preferredEnvironment': 'mobile',
+      'previousExperience': 'beginner',
+    });
+  });
+  test('invalid skills, minutes and custom text never reach HTTP', () async {
+    for (final skills in <List<FocusSkill>>[
+      [],
+      [FocusSkill.reading, FocusSkill.reading],
+      FocusSkill.values,
+    ]) {
+      final remote = _FakeGoalSurveyRemoteDataSource();
+      final result = await GoalSurveyRepositoryImpl(remoteDataSource: remote)
+          .submitGoalSurvey(
+            GoalSurveySubmission(
+              learningGoal: LearningGoal.general,
+              focusSkills: skills,
+              preferredEnvironment: 'guided',
+              previousExperience: 'basic',
+            ),
+          );
+      expect(result.failureOrNull?.code, AppErrorCode.validation);
+      expect(remote.submitGoalSurveyCalls, 0);
+    }
+    for (final minutes in [4, 121]) {
+      expect(
+        GoalSurveySubmission(
+          learningGoal: LearningGoal.general,
+          focusSkills: const [FocusSkill.reading],
+          dailyStudyMinutes: minutes,
+          preferredEnvironment: 'guided',
+          previousExperience: 'basic',
+        ).isValid,
+        false,
+      );
+    }
+    expect(
+      GoalSurveySubmission(
+        learningGoal: LearningGoal.general,
+        focusSkills: const [FocusSkill.reading],
+        otherGoalText: 'a' * 201,
+        preferredEnvironment: 'guided',
+        previousExperience: 'basic',
+      ).isValid,
+      false,
     );
   });
 }
 
 final class _FakeGoalSurveyRemoteDataSource
     implements OnboardingRemoteDataSource {
+  @override
+  Future<RoadmapGenerationStatusDto> getRoadmapStatus() async =>
+      const RoadmapGenerationStatusDto(status: 'PROCESSING');
+  @override
+  Future<RoadmapProgressDto> getRoadmapProgress() async =>
+      const RoadmapProgressDto();
+
   @override
   Future<OnboardingRoadmapDto> getRoadmap() async =>
       throw StateError('Goal must not load roadmap');
@@ -173,11 +122,6 @@ final class _FakeGoalSurveyRemoteDataSource
     int sessionId,
   ) async {
     return const PlacementResultResponseDto();
-  }
-
-  @override
-  Future<PlacementQuestionResponseDto> getNextQuestion(int sessionId) async {
-    return _questionDto();
   }
 
   @override

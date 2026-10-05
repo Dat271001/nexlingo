@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:nexlingo/design_system/foundations/app_color_scheme.dart';
 
 abstract final class AppTypography {
+  static TextStyle appBarTitle(Color color) =>
+      _style(18, 24, FontWeight.w600, color);
+
   static TextTheme textTheme(AppColorScheme colors) {
     return TextTheme(
       displayLarge: _style(32, 40, FontWeight.w700, colors.title),

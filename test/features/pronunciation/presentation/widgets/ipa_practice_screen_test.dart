@@ -26,10 +26,12 @@ import 'package:nexlingo/features/pronunciation/presentation/bloc/ipa_practice_s
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_practice_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_practice_result_panel.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
+import 'package:nexlingo/shared/notifications/notifications.dart';
 
 import 'pronunciation_learning_widget_test_app.dart';
 
 void main() {
+  tearDown(AppNotification.removeCurrent);
   testWidgets('renders loading target while detail is pending', (tester) async {
     final detailCompleter = Completer<Result<IpaPhonemeDetail>>();
     final repository = FakePronunciationLearningRepository(
@@ -244,20 +246,14 @@ void main() {
       find.byKey(const Key('ipaPracticePlayRecordingButton')),
       findsOneWidget,
     );
-    expect(
-      find.widgetWithText(OutlinedButton, 'Play recording'),
-      findsOneWidget,
-    );
+    expect(find.widgetWithText(OutlinedButton, 'Play'), findsOneWidget);
     expect(
       find.byKey(const Key('ipaPracticeRecordAgainButton')),
       findsOneWidget,
     );
-    expect(find.widgetWithText(OutlinedButton, 'Record again'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Redo'), findsOneWidget);
     expect(find.byKey(const Key('ipaPracticeSubmitButton')), findsOneWidget);
-    expect(
-      find.widgetWithText(FilledButton, 'Submit recording'),
-      findsOneWidget,
-    );
+    expect(find.widgetWithText(FilledButton, 'Send'), findsOneWidget);
   });
 
   testWidgets('submit uploads recording and renders result in practice route', (
@@ -272,10 +268,31 @@ void main() {
     await tester.pumpAndSettle();
     await recordAndStopPractice(tester);
 
-    await tester.tap(find.byKey(const Key('ipaPracticeSubmitButton')));
+    final submit = find.byKey(const Key('ipaPracticeSubmitButton'));
+    final bounds = tester.getRect(submit);
+    await tester.tap(submit);
+    await tester.tap(submit);
     await tester.pump();
 
-    expect(find.text('Submitting recording'), findsOneWidget);
+    expect(tester.getRect(submit), bounds);
+    expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+    expect(
+      find.descendant(
+        of: submit,
+        matching: find.byType(CircularProgressIndicator),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Submitting recording'), findsNothing);
+    for (final key in [
+      'ipaPracticePlayRecordingButton',
+      'ipaPracticeRecordAgainButton',
+    ]) {
+      expect(
+        tester.widget<OutlinedButton>(find.byKey(Key(key))).onPressed,
+        isNull,
+      );
+    }
 
     submitCompleter.complete(
       const Result<IpaPracticeResult>.success(
@@ -583,6 +600,7 @@ Future<void> pumpIpaPractice(
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light(),
+      builder: (_, child) => AppNotificationHost(child: child!),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: MediaQuery(

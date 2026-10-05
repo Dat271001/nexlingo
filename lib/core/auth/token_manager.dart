@@ -83,8 +83,7 @@ final class TokenManager {
       var snapshot = tokenPair.snapshot ?? previous;
       if (snapshot != null &&
           previous != null &&
-          snapshot.onboardingCompleted == null &&
-          snapshot.nextStep == null) {
+          !snapshot.hasOnboardingStatus) {
         snapshot = SessionSnapshot(
           userId: snapshot.userId,
           fullName: snapshot.fullName,
@@ -93,7 +92,7 @@ final class TokenManager {
           provider: snapshot.provider,
           avatarUrl: snapshot.avatarUrl,
           onboardingCompleted: previous.onboardingCompleted,
-          nextStep: previous.nextStep,
+          hasOnboardingStatus: previous.hasOnboardingStatus,
           updatedAt: previous.updatedAt,
         );
       }

@@ -7,7 +7,9 @@ import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_list_cubit.dart';
+import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_revision.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_widgets.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 
 final class VocabularyTopicsPage extends StatefulWidget {
   const VocabularyTopicsPage({required this.repository, super.key});
@@ -20,6 +22,14 @@ final class _VocabularyTopicsPageState extends State<VocabularyTopicsPage> {
   late final cubit = VocabularyTopicsCubit(repository: widget.repository)
     ..load();
   final search = TextEditingController();
+  Future<void> _openTopic(int id) async {
+    final revision = VocabularyRevision.shared.state;
+    await context.push<void>(AppRoutes.vocabularyTopic(id));
+    if (mounted && revision != VocabularyRevision.shared.state) {
+      await cubit.refresh();
+    }
+  }
+
   @override
   void dispose() {
     search.dispose();
@@ -29,7 +39,7 @@ final class _VocabularyTopicsPageState extends State<VocabularyTopicsPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(context.l10n.vocabAllTopics)),
+    appBar: nexLingoAppBar(context, title: Text(context.l10n.vocabAllTopics)),
     body: VocabularyPagedBody<VocabularyTopic>(
       cubit: cubit,
       emptyMessage: context.l10n.vocabEmptyTopics,
@@ -42,7 +52,7 @@ final class _VocabularyTopicsPageState extends State<VocabularyTopicsPage> {
         padding: const EdgeInsets.only(bottom: AppSpacing.space3),
         child: VocabularyTopicTile(
           topic: topic,
-          onTap: () => context.push(AppRoutes.vocabularyTopic(topic.id)),
+          onTap: () => _openTopic(topic.id),
         ),
       ),
     ),

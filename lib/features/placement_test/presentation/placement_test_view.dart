@@ -9,6 +9,7 @@ import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/authentication/presentation/show_logout_confirmation.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_failure.dart';
 import 'package:nexlingo/features/placement_test/domain/entities/placement_question.dart';
 import 'package:nexlingo/features/placement_test/domain/repositories/placement_test_repository.dart';
 import 'package:nexlingo/features/placement_test/presentation/bloc/placement_test_bloc.dart';
@@ -17,6 +18,7 @@ import 'package:nexlingo/features/pronunciation/domain/entities/playback_state.d
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/shared/mascot/nexlingo_mascot.dart';
+import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/notifications/app_notification_data.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
@@ -62,7 +64,7 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
   bool _dialogOpen = false;
   bool _hasEnteredTest = false;
   bool _exiting = false;
-  AppNotificationData? _introFailureNotification;
+  AppNotificationData? _failureNotification;
 
   @override
   void initState() {
@@ -89,22 +91,19 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
   void dispose() {
     _audioGeneration++;
     // The overlay host may still be mounted while this subtree is locked.
-    scheduleMicrotask(_dismissIntroFailureNotification);
+    scheduleMicrotask(_dismissFailureNotification);
     unawaited(_playbackSubscription?.cancel());
     unawaited(widget.audioPlaybackRepository.stop());
     _bloc.close();
     super.dispose();
   }
 
-  void _dismissIntroFailureNotification() {
-    if (_introFailureNotification != null &&
-        identical(
-          AppNotification.listenable.value,
-          _introFailureNotification,
-        )) {
+  void _dismissFailureNotification() {
+    if (_failureNotification != null &&
+        identical(AppNotification.listenable.value, _failureNotification)) {
       AppNotification.dismissCurrent();
     }
-    _introFailureNotification = null;
+    _failureNotification = null;
   }
 
   @override
@@ -122,8 +121,8 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
                   state.status == PlacementTestStatus.result)) {
             unawaited(_stopListeningAudio());
           }
-          if (state.status == PlacementTestStatus.loading) {
-            _dismissIntroFailureNotification();
+          if (state.failure == null) {
+            _dismissFailureNotification();
           }
           if (state.status == PlacementTestStatus.failure &&
               state.question == null &&
@@ -131,16 +130,18 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
             AppNotification.showError(
               message: context.l10n.placementIntroFailureMessage,
             );
-            _introFailureNotification = AppNotification.listenable.value;
+            _failureNotification = AppNotification.listenable.value;
           }
-          if (state.status == PlacementTestStatus.skipSucceeded) {
+          if (state.status == PlacementTestStatus.skipSucceeded ||
+              state.status == PlacementTestStatus.syncRequired ||
+              state.status == PlacementTestStatus.result) {
             widget.onSetupStatusRefreshRequested();
           }
           if (state.question != null) _hasEnteredTest = true;
           if (state.status == PlacementTestStatus.question &&
               state.failure != null &&
               state.failedAction != null) {
-            unawaited(_showSubmitFailure());
+            _showSubmitFailure();
           }
         },
         builder: (context, state) {
@@ -231,7 +232,8 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
             const PlacementTestSkipped(),
           ),
         ),
-      PlacementTestStatus.skipSucceeded => SetupStage(
+      PlacementTestStatus.skipSucceeded ||
+      PlacementTestStatus.syncRequired => SetupStage(
         header: const OnboardingStepHeader(step: 2),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.space4),
@@ -273,7 +275,7 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
         message: l10n.placementExitMessage,
         primaryLabel: l10n.placementExitAction,
         primaryKey: const Key('placementExitConfirmButton'),
-        secondaryLabel: l10n.placementLogoutCancel,
+        secondaryLabel: l10n.placementContinueTest,
         secondaryKey: const Key('placementExitCancelButton'),
         destructive: true,
       );
@@ -283,28 +285,24 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
     }
   }
 
-  Future<void> _showSubmitFailure() async {
+  void _showSubmitFailure() {
     if (_dialogOpen || _exiting) return;
-    _dialogOpen = true;
     final l10n = context.l10n;
-    try {
-      final action = await showNexLingoDialog(
-        context: context,
-        barrierDismissible: false,
-        dialogKey: const Key('placementSubmitFailureDialog'),
-        title: l10n.placementSubmitFailureTitle,
-        message: l10n.placementSubmitFailureMessage,
-        primaryLabel: l10n.placementContinueTest,
-        primaryKey: const Key('placementErrorContinueButton'),
-        secondaryLabel: l10n.placementExitLater,
-        secondaryKey: const Key('placementErrorExitButton'),
-      );
-      if (action == NexLingoDialogResult.secondary && mounted) {
-        await _exitToIntro();
-      }
-    } finally {
-      _dialogOpen = false;
-    }
+    AppNotification.showError(
+      title: l10n.placementSubmitFailureTitle,
+      message: switch (_bloc.state.failure?.cause) {
+        OnboardingFailure.invalidAudio => l10n.placementInvalidAudio,
+        OnboardingFailure.pronunciationUnavailable =>
+          l10n.placementServiceUnavailable,
+        OnboardingFailure.submissionProcessing =>
+          l10n.placementSubmissionProcessing,
+        OnboardingFailure.submissionConflict =>
+          l10n.placementSubmissionConflict,
+        OnboardingFailure.invalidPayload => l10n.placementInvalidPayload,
+        _ => l10n.placementSubmitFailureMessage,
+      },
+    );
+    _failureNotification = AppNotification.listenable.value;
   }
 
   Future<void> _exitToIntro() async {
@@ -403,6 +401,7 @@ final class _PlacementIntroCard extends StatelessWidget {
         ],
       ),
       child: NexLingoLayeredContent(
+        brandedHeader: true,
         header: SetupHero(
           titleKey: const Key('placementHeaderTitle'),
           title: l10n.setupAssessmentTitle,
@@ -487,9 +486,7 @@ final class _PlacementQuestionCardState extends State<_PlacementQuestionCard> {
     final theme = Theme.of(context);
     final isPronunciation =
         question.type == PlacementQuestionType.pronunciation;
-    final completing =
-        state.failedAction == PlacementTestAction.complete ||
-        state.failedAction == PlacementTestAction.result;
+    final completing = state.failedAction == PlacementTestAction.start;
     final coach = state.coach;
     final coachText = switch (coach.correct) {
       true when coach.correctStreak >= 3 => l10n.setupCoachStreak(
@@ -698,10 +695,11 @@ final class _PlacementQuestionCardState extends State<_PlacementQuestionCard> {
                     ),
                   ),
               ],
-              if (state.failure != null && state.failedAction == null) ...[
-                const SizedBox(height: AppSpacing.space4),
-                NexLingoNotice(message: l10n.errorUnexpected),
-              ],
+              if (state.failure != null && state.failedAction == null)
+                AppErrorFeedback(
+                  message: l10n.errorUnexpected,
+                  errorIdentity: state.failure,
+                ),
             ],
           ),
         ),
@@ -1026,11 +1024,9 @@ final class _ListeningAudioPanel extends StatelessWidget {
                   style: theme.textTheme.labelLarge,
                 ),
                 if (failure != null)
-                  Text(
-                    l10n.errorUnexpected,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.error,
-                    ),
+                  AppErrorFeedback(
+                    message: l10n.errorUnexpected,
+                    errorIdentity: failure,
                   ),
               ],
             ),

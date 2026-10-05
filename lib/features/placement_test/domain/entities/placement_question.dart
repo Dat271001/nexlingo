@@ -23,7 +23,6 @@ final class PlacementQuestion {
     required this.answers,
     required this.progress,
     required this.previousAnswerCorrect,
-    required this.previousCorrectAnswer,
     required this.previousExplanation,
     required this.isCompleted,
     required this.result,
@@ -41,7 +40,6 @@ final class PlacementQuestion {
   final List<PlacementAnswer> answers;
   final PlacementProgress progress;
   final bool? previousAnswerCorrect;
-  final String? previousCorrectAnswer;
   final String? previousExplanation;
   final bool isCompleted;
   final PlacementResult? result;
@@ -113,15 +111,11 @@ final class PlacementPronunciationSubmission {
     required this.submissionId,
     required this.sessionId,
     required this.questionId,
-    required this.word,
-    required this.wordIndex,
     required this.audio,
   });
 
   final int sessionId;
   final int questionId;
-  final String word;
-  final int wordIndex;
   final RecordedAudio audio;
   final String submissionId;
 }

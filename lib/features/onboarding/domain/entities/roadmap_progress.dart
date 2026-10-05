@@ -1,0 +1,22 @@
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_roadmap.dart';
+
+final class RoadmapProgress {
+  RoadmapProgress({
+    this.roadmapVersion,
+    this.cefrLevel,
+    this.totalWeeks,
+    this.completedWeeks,
+    this.currentWeek,
+    this.totalModules,
+    this.completedModules,
+    this.percentCompleted,
+    this.nextSuggestedModule,
+    List<OnboardingMilestone> milestones = const [],
+  }) : milestones = List.unmodifiable(milestones);
+
+  final int? roadmapVersion, totalWeeks, completedWeeks, currentWeek;
+  final int? totalModules, completedModules;
+  final String? cefrLevel, nextSuggestedModule;
+  final double? percentCompleted;
+  final List<OnboardingMilestone> milestones;
+}

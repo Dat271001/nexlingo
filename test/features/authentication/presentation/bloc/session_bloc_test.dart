@@ -16,6 +16,7 @@ import 'package:nexlingo/features/authentication/data/data_sources/demo_authenti
 import 'package:nexlingo/features/authentication/data/repositories/authentication_repository_impl.dart';
 import 'package:nexlingo/features/authentication/domain/entities/auth_session.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/delete_account_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
@@ -72,12 +73,14 @@ final class _CompletingAppPreferences implements AppPreferences {
 }
 
 final class _FakeAccountSetupCache implements AccountSetupCache {
+  final clearedKeys = <String>[];
   final Map<String, AccountSetupSnapshot> snapshots =
       <String, AccountSetupSnapshot>{};
   int markCompletionAcknowledgedCount = 0;
 
   @override
   Future<void> clear(String accountKey) async {
+    clearedKeys.add(accountKey);
     snapshots.remove(accountKey);
   }
 
@@ -121,12 +124,12 @@ SessionBloc _createSessionBloc({
   return SessionBloc(
     appPreferences: appPreferences,
     restoreSession: RestoreSessionUseCase(authenticationRepository),
+    deleteAccount: DeleteAccountUseCase(authenticationRepository),
     logout: LogoutUseCase(authenticationRepository),
     accountSetupResolver: AccountSetupResolver(
       repository: resolvedOnboardingRepository,
       cache: resolvedAccountSetupCache,
     ),
-    accountSetupCache: resolvedAccountSetupCache,
     sessionExpirationNotifier:
         sessionExpirationNotifier ?? SessionExpirationNotifier(),
   );
@@ -383,6 +386,136 @@ void main() {
     );
   }
   group('SessionBloc', () {
+    for (final succeed in [true, false]) {
+      late FakeAuthenticationRepository auth;
+      late _FakeAccountSetupCache deletionCache;
+      final pending = Completer<Result<void>>();
+      final started = Completer<void>();
+      const failure = AppFailure(
+        code: AppErrorCode.timeout,
+        message: 'private',
+      );
+      blocTest<SessionBloc, SessionState>(
+        'account deletion success=$succeed blocks duplicate submit and logout',
+        build: () {
+          auth = FakeAuthenticationRepository()
+            ..onDeleteAccount = () {
+              started.complete();
+              return pending.future;
+            };
+          return _createSessionBloc(
+            appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
+            authenticationRepository: auth,
+            accountSetupCache: deletionCache = _FakeAccountSetupCache(),
+          );
+        },
+        seed: () => const SessionState.authenticated(
+          user: DemoAuthenticatedUsers.learner,
+        ),
+        act: (bloc) async {
+          final event = SessionAccountDeletionRequested(
+            userId: DemoAuthenticatedUsers.learner.id,
+          );
+          bloc.add(event);
+          bloc.add(event);
+          bloc.add(const SessionLogoutRequested());
+          await started.future;
+          pending.complete(
+            succeed
+                ? const Result.success(null)
+                : const Result.failure(failure),
+          );
+        },
+        expect: () => [
+          const SessionState.authenticated(
+            user: DemoAuthenticatedUsers.learner,
+            isDeletingAccount: true,
+          ),
+          if (succeed)
+            const SessionState.unauthenticated()
+          else
+            const SessionState.authenticated(
+              user: DemoAuthenticatedUsers.learner,
+              accountDeletionFailure: failure,
+            ),
+        ],
+        verify: (_) {
+          expect(auth.deleteAccountCallCount, 1);
+          expect(auth.logoutCallCount, 0);
+          expect(
+            deletionCache.clearedKeys,
+            succeed
+                ? [
+                    AccountSetupCache.accountKeyFor(
+                      DemoAuthenticatedUsers.learner,
+                    ),
+                  ]
+                : isEmpty,
+          );
+        },
+      );
+    }
+
+    late FakeAuthenticationRepository staleDeletionAuth;
+    final staleDeletion = Completer<Result<void>>();
+    blocTest<SessionBloc, SessionState>(
+      'late deletion response cannot override a changed session',
+      build: () {
+        staleDeletionAuth = FakeAuthenticationRepository()
+          ..onDeleteAccount = () => staleDeletion.future;
+        return _createSessionBloc(
+          appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
+          authenticationRepository: staleDeletionAuth,
+        );
+      },
+      seed: () => const SessionState.authenticated(
+        user: DemoAuthenticatedUsers.learner,
+      ),
+      act: (bloc) async {
+        final busy = bloc.stream.firstWhere(
+          (s) => s is SessionAuthenticated && s.isDeletingAccount,
+        );
+        bloc.add(
+          SessionAccountDeletionRequested(
+            userId: DemoAuthenticatedUsers.learner.id,
+          ),
+        );
+        await busy;
+        final changed = bloc.stream.firstWhere(
+          (s) => s is SessionUnauthenticated,
+        );
+        bloc.add(const SessionLoginRequested());
+        await changed;
+        staleDeletion.complete(const Result.success(null));
+      },
+      expect: () => [
+        const SessionState.authenticated(
+          user: DemoAuthenticatedUsers.learner,
+          isDeletingAccount: true,
+        ),
+        const SessionState.unauthenticated(),
+      ],
+      verify: (_) => expect(staleDeletionAuth.deleteAccountCallCount, 1),
+    );
+
+    late FakeAuthenticationRepository wrongAccountAuth;
+    blocTest<SessionBloc, SessionState>(
+      'account deletion rejects a stale confirmation identity',
+      build: () => _createSessionBloc(
+        appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
+        authenticationRepository: wrongAccountAuth =
+            FakeAuthenticationRepository(),
+      ),
+      seed: () => const SessionState.authenticated(
+        user: DemoAuthenticatedUsers.learner,
+      ),
+      act: (bloc) => bloc.add(
+        const SessionAccountDeletionRequested(userId: 'another-account'),
+      ),
+      expect: () => <SessionState>[],
+      verify: (_) => expect(wrongAccountAuth.deleteAccountCallCount, 0),
+    );
+
     for (final target in [
       (
         'ROADMAP_GENERATING',
@@ -408,7 +541,9 @@ void main() {
         },
         seed: () => SessionState.onboardingRequired(
           user: DemoAuthenticatedUsers.learner,
-          destination: _waitingDestination(),
+          destination: _waitingDestination().withActivity(
+            needsStatusRefresh: true,
+          ),
         ),
         act: (bloc) async {
           bloc.add(const SessionOnboardingStatusRetryRequested());
@@ -457,7 +592,9 @@ void main() {
       },
       seed: () => SessionState.onboardingRequired(
         user: DemoAuthenticatedUsers.learner,
-        destination: _waitingDestination(),
+        destination: _waitingDestination().withActivity(
+          needsStatusRefresh: true,
+        ),
       ),
       act: (bloc) async {
         bloc.add(const SessionOnboardingStatusRetryRequested());
@@ -508,7 +645,9 @@ void main() {
       },
       seed: () => SessionState.onboardingRequired(
         user: DemoAuthenticatedUsers.learner,
-        destination: _waitingDestination(),
+        destination: _waitingDestination().withActivity(
+          needsStatusRefresh: true,
+        ),
       ),
       act: (bloc) async {
         bloc.add(const SessionOnboardingStatusRetryRequested());
@@ -824,7 +963,7 @@ void main() {
     late FakeAuthenticationRepository cacheFastPathAuthRepository;
     late FakeOnboardingRepository cacheFastPathOnboardingRepository;
     blocTest<SessionBloc, SessionState>(
-      'cached Home mounts before background status can reconcile its route',
+      'legacy cache cannot route before authoritative status is available',
       build: () {
         cacheFastPathAuthRepository = FakeAuthenticationRepository(
           restoreSessionResult: const Result<AuthSession?>.success(
@@ -857,13 +996,10 @@ void main() {
         );
       },
       act: (bloc) async {
-        final home = bloc.stream.firstWhere(
-          (state) => state is SessionAuthenticated,
-        );
         bloc.add(const SessionRestorationRequested());
-        await home;
-        expect(cacheFastPathOnboardingRepository.statusCallCount, 0);
-        bloc.add(const SessionDestinationMounted());
+        await Future<void>.delayed(Duration.zero);
+        expect(bloc.state, isA<SessionOnboardingResolving>());
+        expect(cacheFastPathOnboardingRepository.statusCallCount, 1);
         final resolved = bloc.stream.firstWhere(
           (state) => state is SessionOnboardingRequired,
         );
@@ -881,7 +1017,6 @@ void main() {
       expect: () => <Matcher>[
         isA<SessionRestoring>(),
         isA<SessionOnboardingResolving>(),
-        isA<SessionAuthenticated>(),
         isA<SessionOnboardingRequired>().having(
           (s) => s.destination.kind,
           'goal',
@@ -1000,7 +1135,7 @@ void main() {
 
     late _FakeAccountSetupCache acknowledgementCache;
     blocTest<SessionBloc, SessionState>(
-      'explicit completion posts then persists authoritative backend routing',
+      'explicit completion posts then resolves without persisting detailed routing',
       build: () {
         final repository = FakeAuthenticationRepository(
           restoreSessionResult: const Result<AuthSession?>.success(
@@ -1053,7 +1188,7 @@ void main() {
         expect(snapshot?.placementCompleted, isTrue);
         expect(snapshot?.goalCompleted, isTrue);
         expect(snapshot?.settingsCompleted, isTrue);
-        expect(snapshot?.nextStep, 'COMPLETE');
+        expect(snapshot?.nextStep, isNull);
       },
     );
 

@@ -25,6 +25,30 @@ Use these before hardcoded visual values.
 
 ## Shared State Widgets
 
+### Network Images
+
+`AppNetworkImage` in `lib/shared/widgets/app_network_image.dart` is the only remote
+image renderer. It uses `cached_network_image` with its shared default cache;
+features pass URLs only. Null/blank/non-HTTP(S)/malformed URLs and failed loads
+use a neutral fallback, with no banner or per-rebuild logging. Loading is static;
+the success fade uses `AppMetrics.stateChange` and respects reduced motion.
+Width/height or tight parent constraints reserve image bounds; otherwise an image
+reserves 16:9 space. Decode width follows slot width times DPR, not a fixed
+thumbnail cap. Optional physical-pixel cacheWidth/cacheHeight override decoding.
+Fit, alignment, radius, semantics and custom placeholders/fallbacks remain small
+presentation options; local assets/icons/SVGs do not use this component.
+
+`AppAvatar` composes that renderer with circular clipping and initials/person or
+an existing asset fallback. Home and Speaking reuse it; VocabularyImage remains
+an aspect-ratio adapter. Rule Markdown routes remote images through the same
+renderer and retains the package behavior for local images.
+
+Use new/versioned URLs for changed images. There is no Mobile avatar upload/edit
+flow to invalidate today. A future successful same-URL update must evict only its
+cached URL and resized memory variants, not the full cache. Do not clear image
+caches on navigation, refresh, login or startup; this is independent of the
+account-scoped metadata/SWR cache and does not grant offline-learning capability.
+
 ### `AppLoadingIndicator`
 
 Use for short, unpredictable operations with optional semantic label. Prefer
@@ -51,6 +75,8 @@ localized semantics and one lightweight color pulse per region. `SkeletonBox`
 and `SkeletonLine` expose reusable shapes. Respects reduced motion, route
 visibility, TickerMode and lifecycle. No shader/blur or per-row controller.
 Do not render over cached data; caller owns loading, scrolling and padding.
+An optional `child` supplies feature-specific SkeletonBox/Line layouts while
+reusing the same region-level pulse; the default row layout is unchanged.
 
 ### `AppEmptyState`
 
@@ -60,7 +86,9 @@ Relevant states: empty, no result, not found.
 
 ### `AppErrorState`
 
-Use for recoverable full-screen errors with optional retry.
+Legacy recoverable-error entry point: sends its title/message to the shared
+transient banner, never inserts an error panel. Retains a quiet retry control
+when provided, so recovery remains available after the banner expires.
 
 Relevant states: error, retry, network failure presentation when retry is supported.
 
@@ -70,9 +98,22 @@ Use for 18px section headings with header semantics and optional trailing action
 
 ## Shared Controls
 
+`nexLingoAppBar` uses the global primary/onPrimary AppBar theme for detail screens.
+Titles are centered, 18px semibold; preserve caller-owned Back/actions.
+`nexLingoTabAppBar` is for tab roots with an existing AppBar: a surface/onSurface
+background and title aligned to the leading edge, without Back, tint or shadow.
+In light mode the root background is white; dark mode uses its readable surface.
+Status-bar contrast follows each background. Home/Roadmap retain custom headers.
+
 `NexLingoPrimaryButton` owns full-width wrapped labels, stable loading geometry
-and disabled submission. Callers own async state and effects. `AuthPrimaryButton`
-delegates to it without changing its existing API. Other button/input/filter
+and disabled submission. Callers own async state and effects. Its shared
+`NexLingoButtonAction` also tracks a returned Future and locks repeated taps until
+settled; BLoC-driven actions must still pass `loading`. Return the Future from
+async callbacks instead of discarding it. Synchronous navigation is immediate.
+Auth gradient/secondary buttons use the same guard. `NexLingoButtonContent`
+preserves label geometry while painting a semantic spinner inside the button;
+it does not own business effects or error notifications. `AuthPrimaryButton`
+delegates to the primary button without changing its existing API. Other button/input/filter
 variants use native Material widgets with `AppTheme` component themes; do not
 create naming-only wrappers.
 
@@ -83,12 +124,21 @@ create naming-only wrappers.
 unframed summary) and `NexLingoNavigationRow` (compact secondary destination).
 `NexLingoNavigationRow.tonalIcon` opts into a subtle rounded icon background for
 grouped account actions; default rows keep their existing plain icon treatment.
+Set `onTap: null` to disable a pending action; optional `trailing` can show its
+accessible progress indicator in place of the default chevron.
 Use existing theme/spacing/radius tokens, natural text height and Material ink.
-No shadow, forced clipping, animation or nested card sections. Feature pages
+`NexLingoCard` centralizes standard (border only), interactive (elevation 1) and
+featured (elevation 2) opaque surfaces with theme shadow, 16/20dp radius and 1px
+border. Feature/game destination cards and Home reuse it; grouped account options
+use one standard surface. An optional `color` supports semantic featured cards;
+callers must supply matching readable foregrounds. No forced clipping, animation or nested card sections. Feature pages
 still own state, data, navigation and any primary hero layout.
+An optional `borderRadius` supports approved feature-specific token overrides;
+Roadmap module cards use 24dp and match their InkWell radius to the surface.
 
 `NexLingoLayeredContent` in `nexlingo_layered_content.dart` provides content-sized
-soft-blue header plus Material content sheet with 24dp rounded top corners. A
+white header plus Material content sheet with 24dp rounded top corners. Setup
+flows explicitly opt into `brandedHeader: true` to retain their soft-blue band. A
 Stack extends the header behind the corners without fixed text heights. This is
 an unframed page band, not a floating card. Caller owns SafeArea/scrolling/state.
 Used on Home, Progress, Profile, Premium, IPA overview, placement/speaking results.
@@ -106,16 +156,28 @@ stacked actions on narrow/large-text layouts and equal-width horizontal actions
 when space permits. Supports message or custom body, optional icon, semantic
 destructive styling and per-flow barrier dismissal. Complex interactive sheets
 remain feature-owned.
+Optional `onPrimary` runs a feature-owned async operation after a busy frame.
+While pending, the pressed button shows a spinner and repeat/Cancel/Back/barrier
+actions are blocked. Return false to retain the dialog after a recoverable
+failure, true to close only this current dialog. Caller owns failure banners.
+Without this callback, confirmation/navigation behavior remains immediate.
 
 ### `AppNotification`
 
 Use the shared overlay notification presenter for global operation feedback from presentation listeners. Supported variants are error, success, warning and information. Keep field validation inline, keep data/domain layers unaware of UI notifications, and route operation feedback through `AppNotification` instead of feature-local SnackBars. Opaque semantic surfaces and icons support light/dark themes.
 
+Errors expire after 4.5 seconds by default. Do not also insert an error card/text
+into page content. `AppErrorFeedback` bridges render-state failures to this
+presenter without taking layout space, reports each visible failure once, and
+guards dismissal/retry on route or tab changes. Prefer existing Bloc listeners
+where they already own the notification. Preserve domain/learning status content
+and field validation; those are not transient operation errors.
+
 ### `NexLingoNotice`
 
-Inline info/success/warning/error message, semantic icon, wrapping text and an
-optional existing action. Use with retained content, not as a new error/retry
-state owner. `VocabularyNotice` delegates its localized empty/retry presentation.
+Inline info/success/warning message with an optional existing action. The legacy
+error tone delegates to the transient banner and keeps only the recovery action
+in layout. `VocabularyNotice` follows the same rule. Neither owns retry state.
 
 ### `showNexLingoBottomSheet`
 
@@ -173,5 +235,25 @@ These are feature-local references unless a future approved plan extracts shared
 fallbacks, localized retry/empty presentation, flashcard reveal, typed game
 questions, and the learning-session frame/result. These are feature-local,
 not additions to the shared design system. Audio uses the existing shared
-playback repository with one active owner. Session failures remain next to
-the retained answer and its retry control; server awards remain session data.
+playback repository with one active owner. Session failures use the transient
+banner while retaining the card/answer; flashcard failures have no retry button,
+and the learner can tap the rating again. Server awards remain
+session data. `FlashcardView` isolates its 250ms reveal animation and preserves
+IPA/audio on both compact faces with a pinned flip hint. An optional answer input
+and Check reveal the answer with local green/red border feedback against the
+provided meaning, ignoring case and extra whitespace, without submitting ratings.
+Check requires nonblank input; editing resets feedback. `ReviewRatingControls` is always
+visible and lays out five labeled ratings with 48dp minimum targets. Only the
+selected rating shows the shared circular loader, without resizing; all ratings
+are disabled in flight. The shared assessment Cubit owns the frozen submission,
+500ms transition and lifecycle-aware advance for learning and due-review. No
+loading/receipt panel is appended below the card. `FlashcardResultPage` replaces
+the completed study screen inside the same route, reusing the session frame,
+mascot and statistic cards; only acknowledged count/XP appear in its summary.
+
+Vocabulary game selection uses `VocabularyGameCard` with local, reduced-motion
+aware press feedback and `VocabularyGameIcon`. `GameHistoryItemCard`,
+`GameHistorySummary` and `GameHistorySkeleton` render existing result fields and
+paged totals without deriving new game statistics. History reuses shared empty,
+error, summary and skeleton components; its feature body owns only presentation
+and callbacks, while the existing Cubit retains fetching/pagination ownership.

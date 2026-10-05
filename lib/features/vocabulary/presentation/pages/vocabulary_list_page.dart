@@ -15,6 +15,7 @@ import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_list_c
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_revision.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_widgets.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 final class VocabularyListPage extends StatefulWidget {
@@ -83,11 +84,8 @@ final class _VocabularyListPageState extends State<VocabularyListPage> {
     audio: audio,
     onReturn: _onReturn,
     child: Scaffold(
-      backgroundColor: Color.alphaBlend(
-        Theme.of(context).colorScheme.primary.withValues(alpha: .025),
-        Theme.of(context).colorScheme.surface,
-      ),
-      appBar: AppBar(
+      appBar: nexLingoAppBar(
+        context,
         centerTitle: true,
         // Reserve the same space as Back so long titles stay centered.
         actions: const [SizedBox(width: kToolbarHeight)],
@@ -95,7 +93,9 @@ final class _VocabularyListPageState extends State<VocabularyListPage> {
           (Localizations.localeOf(context).languageCode == 'vi'
                   ? topic?.nameVi
                   : topic?.nameEn) ??
-              context.l10n.vocabTitle,
+              (widget.topicId == null
+                  ? context.l10n.vocabDictionary
+                  : context.l10n.vocabTitle),
         ),
       ),
       body: VocabularyPagedBody<VocabularyWord>(

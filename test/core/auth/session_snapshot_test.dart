@@ -12,7 +12,7 @@ import '../../helpers/fakes/fake_token_storage.dart';
 
 void main() {
   test('secure envelope roundtrips identity and routing together', () {
-    final original = _tokens(_snapshot('42', step: 'SETTINGS'));
+    final original = _tokens(_snapshot('42', completed: false));
     final restored = TokenPair.fromJson(
       jsonDecode(jsonEncode(original.toJson())) as Map<String, Object?>,
     );
@@ -27,6 +27,26 @@ void main() {
       }).snapshot,
       isNull,
     );
+  });
+
+  test('legacy route hints require fresh aggregate metadata', () {
+    final json = _snapshot('42', completed: false).toJson()
+      ..remove('authContractVersion')
+      ..['nextStep'] = 'SETTINGS';
+    final restored = SessionSnapshot.fromJson(json)!;
+    expect(restored.hasOnboardingStatus, false);
+    expect(restored.toJson().containsKey('nextStep'), false);
+  });
+
+  test('explicit null from refresh replaces incomplete aggregate', () async {
+    final manager = TokenManager(FakeTokenStorage());
+    await manager.establishSession(_tokens(_snapshot('42', completed: false)));
+    await manager.writeTokenPairFromRefresh(
+      _tokens(_snapshot('42')),
+      expectedRevision: manager.sessionRevision,
+    );
+    expect(manager.currentTokenPair?.snapshot?.hasOnboardingStatus, true);
+    expect(manager.currentTokenPair?.snapshot?.onboardingCompleted, isNull);
   });
 
   test('corrupt identity metadata is not trusted as a local identity', () {
@@ -46,13 +66,13 @@ void main() {
     'refresh without routing keeps the original route and timestamp',
     () async {
       final manager = TokenManager(FakeTokenStorage());
-      final old = _snapshot('42', step: 'SETTINGS');
+      final old = _snapshot('42', completed: false);
       await manager.establishSession(_tokens(old));
       await manager.writeTokenPairFromRefresh(
-        _tokens(_snapshot('42')),
+        _tokens(_snapshot('42', authoritative: false)),
         expectedRevision: manager.sessionRevision,
       );
-      expect(manager.currentTokenPair?.snapshot?.nextStep, 'SETTINGS');
+      expect(manager.currentTokenPair?.snapshot?.onboardingCompleted, false);
       expect(manager.currentTokenPair?.snapshot?.updatedAt, old.updatedAt);
     },
   );
@@ -62,9 +82,9 @@ void main() {
     () async {
       final manager = TokenManager(FakeTokenStorage());
       await manager.establishSession(
-        _tokens(_snapshot('42', step: 'SETTINGS')),
+        _tokens(_snapshot('42', completed: false)),
       );
-      final fresh = _snapshot('42', step: 'COMPLETED', completed: true);
+      final fresh = _snapshot('42', completed: true);
       await manager.writeTokenPairFromRefresh(
         _tokens(fresh),
         expectedRevision: manager.sessionRevision,
@@ -103,7 +123,7 @@ void main() {
       await manager.establishSession(_tokens(_snapshot('99')));
       await coordinator.refreshOnce();
       expect(calls, 2);
-      pending.complete(_tokens(_snapshot('42', step: 'COMPLETED')));
+      pending.complete(_tokens(_snapshot('42', completed: true)));
       await oldFailure;
       expect(storage.tokenPair?.snapshot?.userId, '99');
     },
@@ -116,15 +136,18 @@ TokenPair _tokens(SessionSnapshot snapshot) => TokenPair(
   snapshot: snapshot,
 );
 
-SessionSnapshot _snapshot(String id, {String? step, bool? completed}) =>
-    SessionSnapshot(
-      userId: id,
-      fullName: 'Test Learner',
-      email: 'test@example.test',
-      role: 'LEARNER',
-      provider: 'LOCAL',
-      avatarUrl: 'https://example.test/avatar.png',
-      nextStep: step,
-      onboardingCompleted: completed,
-      updatedAt: DateTime.now().toUtc(),
-    );
+SessionSnapshot _snapshot(
+  String id, {
+  bool? completed,
+  bool authoritative = true,
+}) => SessionSnapshot(
+  userId: id,
+  fullName: 'Test Learner',
+  email: 'test@example.test',
+  role: 'LEARNER',
+  provider: 'LOCAL',
+  avatarUrl: 'https://example.test/avatar.png',
+  hasOnboardingStatus: authoritative,
+  onboardingCompleted: completed,
+  updatedAt: DateTime.now().toUtc(),
+);

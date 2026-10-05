@@ -3,9 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_color_scheme.dart';
+import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
-import 'package:nexlingo/shared/widgets/nexlingo_layered_content.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 final class PronunciationHomeScreen extends StatelessWidget {
   const PronunciationHomeScreen({super.key});
@@ -18,10 +20,7 @@ final class PronunciationHomeScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: colors.surface,
-      appBar: AppBar(
-        backgroundColor: colors.primarySubtle,
-        title: Text(l10n.pronunciationTitle),
-      ),
+      appBar: nexLingoAppBar(context, title: Text(l10n.pronunciationTitle)),
       body: SafeArea(
         top: false,
         child: ListView(
@@ -31,26 +30,8 @@ final class PronunciationHomeScreen extends StatelessWidget {
               child: ConstrainedBox(
                 key: const Key('pronunciationHomeScreen'),
                 constraints: const BoxConstraints(maxWidth: 560),
-                child: NexLingoLayeredContent(
-                  header: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      Text(
-                        l10n.pronunciationTitle,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          color: colors.title,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.space2),
-                      Text(
-                        l10n.pronunciationPractice,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: colors.muted,
-                        ),
-                      ),
-                    ],
-                  ),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.space4),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -59,6 +40,7 @@ final class PronunciationHomeScreen extends StatelessWidget {
                           'pronunciationHomeIpaLibraryAction',
                         ),
                         icon: Icons.library_books_rounded,
+                        accent: theme.colorScheme.primary,
                         title: l10n.pronunciationHomeIpaLibraryTitle,
                         description:
                             l10n.pronunciationHomeIpaLibraryDescription,
@@ -69,6 +51,7 @@ final class PronunciationHomeScreen extends StatelessWidget {
                       _PronunciationHomeAction(
                         actionKey: const Key('pronunciationHomeRulesAction'),
                         icon: Icons.menu_book_rounded,
+                        accent: theme.colorScheme.secondary,
                         title: l10n.pronunciationHomeRulesTitle,
                         description: l10n.pronunciationHomeRulesDescription,
                         onTap: () => context.push(AppRoutes.pronunciationRules),
@@ -79,6 +62,7 @@ final class PronunciationHomeScreen extends StatelessWidget {
                           'pronunciationHomeMinimalPairsAction',
                         ),
                         icon: Icons.compare_arrows_rounded,
+                        accent: theme.colorScheme.primary,
                         title: l10n.pronunciationHomeMinimalPairsTitle,
                         description:
                             l10n.pronunciationHomeMinimalPairsDescription,
@@ -89,6 +73,7 @@ final class PronunciationHomeScreen extends StatelessWidget {
                       _PronunciationHomeAction(
                         actionKey: const Key('pronunciationHomeMasteryAction'),
                         icon: Icons.insights_rounded,
+                        accent: theme.colorScheme.secondary,
                         title: l10n.pronunciationHomeMasteryTitle,
                         description: l10n.pronunciationHomeMasteryDescription,
                         onTap: () =>
@@ -100,6 +85,7 @@ final class PronunciationHomeScreen extends StatelessWidget {
                           'pronunciationHomeBookmarksAction',
                         ),
                         icon: Icons.bookmark_outline_rounded,
+                        accent: colors.warning,
                         title: l10n.pronunciationHomeBookmarksTitle,
                         description: l10n.pronunciationHomeBookmarksDescription,
                         onTap: () =>
@@ -121,6 +107,7 @@ final class _PronunciationHomeAction extends StatelessWidget {
   const _PronunciationHomeAction({
     required this.actionKey,
     required this.icon,
+    required this.accent,
     required this.title,
     required this.description,
     required this.onTap,
@@ -128,6 +115,7 @@ final class _PronunciationHomeAction extends StatelessWidget {
 
   final Key actionKey;
   final IconData icon;
+  final Color accent;
   final String title;
   final String description;
   final VoidCallback onTap;
@@ -136,43 +124,69 @@ final class _PronunciationHomeAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.extension<AppColorScheme>() ?? AppColorScheme.light();
-    return Material(
-      color: colors.surfaceRaised,
-      borderRadius: BorderRadius.circular(AppRadius.large),
+    final iconTile = ExcludeSemantics(
+      child: Container(
+        width: AppMetrics.touchTarget,
+        height: AppMetrics.touchTarget,
+        decoration: BoxDecoration(
+          color: Color.alphaBlend(
+            accent.withValues(alpha: .10),
+            colors.surface,
+          ),
+          borderRadius: BorderRadius.circular(AppRadius.medium),
+        ),
+        child: Icon(icon, color: accent, size: AppMetrics.icon),
+      ),
+    );
+    final copy = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: theme.textTheme.titleMedium),
+        const SizedBox(height: AppSpacing.space1),
+        Text(
+          description,
+          style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
+        ),
+      ],
+    );
+    final chevron = ExcludeSemantics(
+      child: Icon(
+        Icons.chevron_right_rounded,
+        color: colors.muted,
+        size: AppMetrics.iconSmall,
+      ),
+    );
+    return NexLingoCard(
+      level: NexLingoCardLevel.interactive,
       child: InkWell(
         key: actionKey,
         borderRadius: BorderRadius.circular(AppRadius.large),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.space4),
-          child: Row(
-            children: <Widget>[
-              Icon(icon, color: colors.muted),
-              const SizedBox(width: AppSpacing.space3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      title,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: colors.title,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.space1),
-                    Text(
-                      description,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colors.muted,
-                      ),
-                    ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth < 240 ||
+                  MediaQuery.textScalerOf(context).scale(16) > 22) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(children: [iconTile, const Spacer(), chevron]),
+                    const SizedBox(height: AppSpacing.space3),
+                    copy,
                   ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.space2),
-              Icon(Icons.chevron_right_rounded, color: colors.muted),
-            ],
+                );
+              }
+              return Row(
+                children: [
+                  iconTile,
+                  const SizedBox(width: AppSpacing.space4),
+                  Expanded(child: copy),
+                  const SizedBox(width: AppSpacing.space2),
+                  chevron,
+                ],
+              );
+            },
           ),
         ),
       ),

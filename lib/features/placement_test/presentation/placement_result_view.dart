@@ -53,6 +53,7 @@ final class PlacementResultView extends StatelessWidget {
         label: l10n.placementContinueGoal,
       ),
       child: NexLingoLayeredContent(
+        brandedHeader: true,
         header: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

@@ -5,10 +5,11 @@ import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/goal_survey/domain/entities/goal_survey_submission.dart';
 import 'package:nexlingo/features/goal_survey/domain/goal_survey_option_catalog.dart';
 import 'package:nexlingo/features/goal_survey/domain/repositories/goal_survey_repository.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_failure.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/mascot/nexlingo_mascot.dart';
+import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_layered_content.dart';
-import 'package:nexlingo/shared/widgets/nexlingo_notice.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_selection_option.dart';
 import 'package:nexlingo/shared/widgets/setup_stage.dart';
@@ -29,8 +30,8 @@ final class GoalSurveyView extends StatefulWidget {
 
 final class GoalSurveyViewState extends State<GoalSurveyView> {
   int _questionIndex = -1;
-  String? _learningPurpose;
-  final Set<String> _focusSkills = <String>{};
+  LearningGoal? _learningPurpose;
+  final Set<FocusSkill> _focusSkills = <FocusSkill>{};
   String? _preferredEnvironment;
   String? _previousExperience;
   int? _dailyStudyMinutes;
@@ -72,6 +73,7 @@ final class GoalSurveyViewState extends State<GoalSurveyView> {
               : () => setState(() => _questionIndex = 0),
         ),
         child: NexLingoLayeredContent(
+          brandedHeader: true,
           header: SetupHero(
             title: _submissionAccepted
                 ? l10n.setupGoalsSaved
@@ -110,54 +112,54 @@ final class GoalSurveyViewState extends State<GoalSurveyView> {
       );
     }
     final groups = <Widget>[
-      _OptionGroup(
+      _OptionGroup<LearningGoal>(
         groupKey: 'learningPurpose',
         title: l10n.goalLearningPurposeLabel,
         options: GoalSurveyOptionCatalog.learningPurposes,
-        selectedCodes: _learningPurpose == null
+        selectedValues: _learningPurpose == null
             ? const {}
             : {_learningPurpose!},
         enabled: !_isSubmitting,
         errorText: _singleSelectionRequiredError(_learningPurpose),
         onSelected: (option) => setState(() {
-          _learningPurpose = option.code;
+          _learningPurpose = option.value;
           _failure = null;
         }),
       ),
-      _OptionGroup(
+      _OptionGroup<FocusSkill>(
         groupKey: 'focusSkills',
         title: l10n.goalFocusSkillsLabel,
         options: GoalSurveyOptionCatalog.focusSkills,
-        selectedCodes: _focusSkills,
+        selectedValues: _focusSkills,
         enabled: !_isSubmitting,
         errorText: _focusSkillsError(l10n),
         onSelected: _toggleFocusSkill,
       ),
-      _OptionGroup(
+      _OptionGroup<String>(
         groupKey: 'preferredEnvironment',
         title: l10n.goalEnvironmentLabel,
         options: GoalSurveyOptionCatalog.preferredEnvironments,
-        selectedCodes: _preferredEnvironment == null
+        selectedValues: _preferredEnvironment == null
             ? const {}
             : {_preferredEnvironment!},
         enabled: !_isSubmitting,
         errorText: _singleSelectionRequiredError(_preferredEnvironment),
         onSelected: (option) => setState(() {
-          _preferredEnvironment = option.code;
+          _preferredEnvironment = option.value;
           _failure = null;
         }),
       ),
-      _OptionGroup(
+      _OptionGroup<String>(
         groupKey: 'previousExperience',
         title: l10n.goalExperienceLabel,
         options: GoalSurveyOptionCatalog.previousExperiences,
-        selectedCodes: _previousExperience == null
+        selectedValues: _previousExperience == null
             ? const {}
             : {_previousExperience!},
         enabled: !_isSubmitting,
         errorText: _singleSelectionRequiredError(_previousExperience),
         onSelected: (option) => setState(() {
-          _previousExperience = option.code;
+          _previousExperience = option.value;
           _failure = null;
         }),
       ),
@@ -236,10 +238,11 @@ final class GoalSurveyViewState extends State<GoalSurveyView> {
               const SizedBox(height: AppSpacing.space2),
             ],
             groups[_questionIndex],
-            if (_failure != null) ...[
-              const SizedBox(height: AppSpacing.space4),
-              NexLingoNotice(message: l10n.onboardingRecoveryNetworkBody),
-            ],
+            if (_failure != null)
+              AppErrorFeedback(
+                message: l10n.onboardingRecoveryNetworkBody,
+                errorIdentity: _failure,
+              ),
           ],
         ),
       ),
@@ -271,7 +274,7 @@ final class GoalSurveyViewState extends State<GoalSurveyView> {
     }
   }
 
-  String? _singleSelectionRequiredError(String? value) {
+  String? _singleSelectionRequiredError(Object? value) {
     if (!_wasSubmitted || value != null) return null;
     return context.l10n.requiredField;
   }
@@ -286,11 +289,11 @@ final class GoalSurveyViewState extends State<GoalSurveyView> {
     return l10n.requiredField;
   }
 
-  void _toggleFocusSkill(GoalSurveyOption option) {
+  void _toggleFocusSkill(GoalSurveyOption<FocusSkill> option) {
     setState(() {
       _failure = null;
-      if (_focusSkills.contains(option.code)) {
-        _focusSkills.remove(option.code);
+      if (_focusSkills.contains(option.value)) {
+        _focusSkills.remove(option.value);
         _showFocusSkillsMaxError = false;
         return;
       }
@@ -298,7 +301,7 @@ final class GoalSurveyViewState extends State<GoalSurveyView> {
         _showFocusSkillsMaxError = true;
         return;
       }
-      _focusSkills.add(option.code);
+      _focusSkills.add(option.value);
       _showFocusSkillsMaxError = false;
     });
   }
@@ -328,8 +331,8 @@ final class GoalSurveyViewState extends State<GoalSurveyView> {
     setState(() => _isSubmitting = true);
     final result = await widget.repository.submitGoalSurvey(
       GoalSurveySubmission(
-        learningPurpose: _learningPurpose!,
-        focusSkills: List<String>.unmodifiable(_focusSkills),
+        learningGoal: _learningPurpose!,
+        focusSkills: List<FocusSkill>.unmodifiable(_focusSkills),
         dailyStudyMinutes: _dailyStudyMinutes,
         preferredEnvironment: _preferredEnvironment!,
         previousExperience: _previousExperience!,
@@ -349,18 +352,25 @@ final class GoalSurveyViewState extends State<GoalSurveyView> {
         setState(() {
           _isSubmitting = false;
           _failure = failure;
+          if (failure.cause == OnboardingFailure.goalLocked) {
+            _submissionAccepted = true;
+          }
         });
+        if (failure.cause == OnboardingFailure.goalLocked ||
+            failure.cause == OnboardingFailure.goalRequired) {
+          widget.onSetupStatusRefreshRequested();
+        }
       },
     );
   }
 }
 
-final class _OptionGroup extends StatelessWidget {
+final class _OptionGroup<T> extends StatelessWidget {
   const _OptionGroup({
     required this.groupKey,
     required this.title,
     required this.options,
-    required this.selectedCodes,
+    required this.selectedValues,
     required this.enabled,
     required this.onSelected,
     this.errorText,
@@ -368,10 +378,10 @@ final class _OptionGroup extends StatelessWidget {
 
   final String groupKey;
   final String title;
-  final List<GoalSurveyOption> options;
-  final Set<String> selectedCodes;
+  final List<GoalSurveyOption<T>> options;
+  final Set<T> selectedValues;
   final bool enabled;
-  final ValueChanged<GoalSurveyOption> onSelected;
+  final ValueChanged<GoalSurveyOption<T>> onSelected;
   final String? errorText;
 
   @override
@@ -393,7 +403,7 @@ final class _OptionGroup extends StatelessWidget {
             groupKey: groupKey,
             code: option.code,
             label: option.localizedLabel(context.l10n),
-            selected: selectedCodes.contains(option.code),
+            selected: selectedValues.contains(option.value),
             enabled: enabled,
             onTap: () => onSelected(option),
           ),
@@ -492,7 +502,7 @@ final class _ValidationText extends StatelessWidget {
   }
 }
 
-extension on GoalSurveyOption {
+extension<T> on GoalSurveyOption<T> {
   String localizedLabel(AppLocalizations l10n) {
     return switch (labelKey) {
       GoalSurveyOptionLabelKey.learningPurposeDailyCommunication =>
@@ -517,8 +527,6 @@ extension on GoalSurveyOption {
         l10n.goalSurveyFocusSkillGrammar,
       GoalSurveyOptionLabelKey.focusSkillReading =>
         l10n.goalSurveyFocusSkillReading,
-      GoalSurveyOptionLabelKey.focusSkillWriting =>
-        l10n.goalSurveyFocusSkillWriting,
       GoalSurveyOptionLabelKey.preferredEnvironmentMobile =>
         l10n.goalSurveyPreferredEnvironmentMobile,
       GoalSurveyOptionLabelKey.preferredEnvironmentGuided =>

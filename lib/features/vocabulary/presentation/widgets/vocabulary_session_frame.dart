@@ -8,6 +8,7 @@ import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_audio_cubit.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_widgets.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_dialog.dart';
 
 final class VocabularySessionFrame extends StatefulWidget {
@@ -20,14 +21,19 @@ final class VocabularySessionFrame extends StatefulWidget {
     this.fallbackRoute = AppRoutes.learning,
     this.onPause,
     this.onResume,
+    this.onRefresh,
+    this.useBackButton = false,
+    this.centerContent = false,
     super.key,
   });
   final String title;
   final String fallbackRoute;
   final Widget child;
   final bool active, pending;
+  final bool useBackButton, centerContent;
   final VocabularyAudioCubit audio;
   final VoidCallback? onPause, onResume;
+  final Future<void> Function()? onRefresh;
   @override
   State<VocabularySessionFrame> createState() => _VocabularySessionFrameState();
 }
@@ -35,6 +41,28 @@ final class VocabularySessionFrame extends StatefulWidget {
 final class _VocabularySessionFrameState extends State<VocabularySessionFrame>
     with WidgetsBindingObserver {
   bool _leaving = false, _dialogOpen = false;
+
+  void _syncActivity() {
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    final active =
+        !_dialogOpen &&
+        !_leaving &&
+        (lifecycle == null || lifecycle == AppLifecycleState.resumed) &&
+        TickerMode.valuesOf(context).enabled &&
+        (ModalRoute.isCurrentOf(context) ?? true);
+    if (active) {
+      widget.onResume?.call();
+    } else {
+      widget.onPause?.call();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncActivity();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -49,11 +77,7 @@ final class _VocabularySessionFrameState extends State<VocabularySessionFrame>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && !_dialogOpen) {
-      widget.onResume?.call();
-    } else {
-      widget.onPause?.call();
-    }
+    _syncActivity();
   }
 
   Future<void> _exit() async {
@@ -70,16 +94,17 @@ final class _VocabularySessionFrameState extends State<VocabularySessionFrame>
             : context.l10n.vocabExitMessage,
         primaryLabel: context.l10n.vocabLeave,
         secondaryLabel: context.l10n.vocabStay,
-        destructive: true,
+        primaryOutlined: true,
       );
       _dialogOpen = false;
       if (!mounted) return;
       if (leave != NexLingoDialogResult.primary) {
-        widget.onResume?.call();
+        _syncActivity();
         return;
       }
     }
     setState(() => _leaving = true);
+    widget.onPause?.call();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (context.canPop()) {
@@ -99,27 +124,56 @@ final class _VocabularySessionFrameState extends State<VocabularySessionFrame>
     child: VocabularyRouteScope(
       audio: widget.audio,
       child: Scaffold(
-        appBar: AppBar(
+        appBar: nexLingoAppBar(
+          context,
           automaticallyImplyLeading: false,
-          leading: IconButton(
-            tooltip: context.l10n.vocabClose,
-            onPressed: _exit,
-            icon: const Icon(Icons.close),
-          ),
+          leading: widget.useBackButton
+              ? BackButton(onPressed: _exit)
+              : IconButton(
+                  tooltip: context.l10n.vocabClose,
+                  onPressed: _exit,
+                  icon: const Icon(Icons.close),
+                ),
           title: Text(widget.title),
         ),
         body: VocabularyBody(
-          child: SingleChildScrollView(
-            padding: ContentConstraints.pagePadding(
-              MediaQuery.sizeOf(context).width,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                widget.child,
-                const SizedBox(height: AppSpacing.space4),
-                VocabularyAudioFailure(audio: widget.audio),
-              ],
+          child: RefreshIndicator(
+            onRefresh: widget.onRefresh ?? () async {},
+            notificationPredicate: (notification) =>
+                widget.onRefresh != null && notification.depth == 0,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final padding = ContentConstraints.pagePadding(
+                  MediaQuery.sizeOf(context).width,
+                );
+                return SingleChildScrollView(
+                  physics: widget.onRefresh == null
+                      ? null
+                      : const AlwaysScrollableScrollPhysics(),
+                  padding: padding,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight:
+                          widget.centerContent &&
+                              constraints.maxHeight > padding.vertical
+                          ? constraints.maxHeight - padding.vertical
+                          : 0,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: widget.centerContent
+                          ? MainAxisAlignment.center
+                          : MainAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        widget.child,
+                        if (!widget.centerContent)
+                          const SizedBox(height: AppSpacing.space4),
+                        VocabularyAudioFailure(audio: widget.audio),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
           ),
         ),
@@ -136,6 +190,8 @@ final class VocabularySessionResult extends StatelessWidget {
     this.accuracy,
     this.review = false,
     this.backLabel,
+    this.countLabel,
+    this.againLabel,
     this.fallbackRoute = AppRoutes.learning,
     super.key,
   });
@@ -144,6 +200,7 @@ final class VocabularySessionResult extends StatelessWidget {
   final double? accuracy;
   final bool review;
   final String? backLabel;
+  final String? countLabel, againLabel;
   final String fallbackRoute;
   final VoidCallback onAgain;
   @override
@@ -155,16 +212,19 @@ final class VocabularySessionResult extends StatelessWidget {
       Semantics(
         header: true,
         child: Text(
-          context.l10n.vocabSessionComplete,
+          review
+              ? context.l10n.vocabReviewBatchComplete
+              : context.l10n.vocabSessionComplete,
           style: Theme.of(context).textTheme.headlineSmall,
           textAlign: TextAlign.center,
         ),
       ),
       const SizedBox(height: AppSpacing.space4),
       Text(
-        accuracy == null
-            ? context.l10n.vocabWordCount(count)
-            : context.l10n.vocabAnswerCount(count),
+        countLabel ??
+            (accuracy == null
+                ? context.l10n.vocabWordCount(count)
+                : context.l10n.vocabAnswerCount(count)),
         textAlign: TextAlign.center,
       ),
       if (accuracy != null)
@@ -174,23 +234,16 @@ final class VocabularySessionResult extends StatelessWidget {
         ),
       if (xp != null)
         Text(context.l10n.vocabEarnedXp(xp!), textAlign: TextAlign.center),
-      if (review)
-        Padding(
-          padding: const EdgeInsets.only(top: AppSpacing.space4),
-          child: Text(
-            context.l10n.vocabReviewBatchComplete,
-            textAlign: TextAlign.center,
-          ),
-        ),
       const SizedBox(height: AppSpacing.space6),
       FilledButton.icon(
         key: const Key('vocabSessionAgain'),
         onPressed: onAgain,
         icon: const Icon(Icons.replay),
         label: Text(
-          review
-              ? context.l10n.vocabCheckMoreReviews
-              : context.l10n.vocabPlayAgain,
+          againLabel ??
+              (review
+                  ? context.l10n.vocabCheckMoreReviews
+                  : context.l10n.vocabPlayAgain),
         ),
       ),
       TextButton(

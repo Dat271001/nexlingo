@@ -25,6 +25,7 @@ void main() {
               builds++;
               return FlashcardView(
                 word: 'resilient',
+                showImage: false,
                 definition: 'Able to recover after difficulty',
                 revealed: revealed,
                 onReveal: () => setState(() {
@@ -56,7 +57,7 @@ void main() {
       );
       final state = tester.state(find.byType(FlashcardView));
       final size = tester.getSize(find.byType(FlashcardView));
-      await tester.tap(find.byKey(const Key('vocabReveal')));
+      await tester.tap(find.text('Tap to flip'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('Able to recover after difficulty'), findsNothing);
@@ -85,16 +86,17 @@ void main() {
         find.bySemanticsLabel('Word meaning. Tap to return to the front'),
         findsOneWidget,
       );
-      expect(find.byIcon(Icons.volume_up_outlined), findsNothing);
+      expect(find.byIcon(Icons.volume_up_outlined), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.volume_up_outlined));
       for (var i = 0; i < 3; i++) {
-        await tester.tap(find.byKey(const Key('vocabReveal')));
+        await tester.tap(find.text('Tap to flip'));
         await tester.pumpAndSettle();
         expect(find.text('Able to recover after difficulty'), findsNothing);
         expect(
           find.bySemanticsLabel('Able to recover after difficulty'),
           findsNothing,
         );
-        await tester.tap(find.byKey(const Key('vocabReveal')));
+        await tester.tap(find.text('Tap to flip'));
         await tester.pumpAndSettle();
         expect(find.text('Able to recover after difficulty'), findsOneWidget);
         expect(tester.getSize(find.byType(FlashcardView)), size);
@@ -102,7 +104,7 @@ void main() {
       expect(tester.state(find.byType(FlashcardView)), same(state));
       expect(reveals, 1);
       expect(builds, 2);
-      expect(replays, 1);
+      expect(replays, 2);
     } finally {
       semantics.dispose();
     }
@@ -142,13 +144,10 @@ void main() {
       tester.state<ScrollableState>(scroll).position.maxScrollExtent,
       greaterThan(0),
     );
-    await tester.scrollUntilVisible(
-      find.text('Tap to flip back'),
-      200,
-      scrollable: scroll,
-    );
+    expect(find.text('Tap to flip').hitTestable(), findsOneWidget);
+    await tester.drag(scroll, const Offset(0, -200));
     await tester.pump();
-    expect(find.text('Tap to flip back').hitTestable(), findsOneWidget);
+    expect(find.text('Tap to flip').hitTestable(), findsOneWidget);
     final animation =
         tester
                 .widget<AnimatedBuilder>(
@@ -259,6 +258,7 @@ void main() {
             key: boundary,
             child: FlashcardView(
               word: 'Routine',
+              showImage: false,
               ipa: '/ru:ti:n/',
               definition: 'A regular pattern of daily activities.',
               revealed: false,

@@ -15,7 +15,6 @@ import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repo
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_home_cubit.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_widgets.dart';
-import 'package:nexlingo/shared/mascot/nexlingo_mascot.dart';
 import 'package:nexlingo/shared/system_ui/system_ui.dart';
 import 'package:nexlingo/shared/widgets/app_section_header.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
@@ -65,7 +64,7 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
       child: Scaffold(
         backgroundColor: _background(context),
         body: SafeArea(
-          bottom: false,
+          top: false,
           child: VocabularyBody(
             child: BlocBuilder<VocabularyHomeCubit, VocabularyHomeState>(
               bloc: cubit,
@@ -75,7 +74,6 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
                 final l = context.l10n;
                 final summary = state.summary.data;
                 final due = summary?.dueTodayCount;
-                final hasDue = due != null && due > 0;
                 return RefreshIndicator(
                   onRefresh: () => _refresh(force: true),
                   child: ListView(
@@ -85,8 +83,6 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
                     ),
                     physics: const AlwaysScrollableScrollPhysics(),
                     children: [
-                      const _LearningHeader(),
-                      const SizedBox(height: AppSpacing.space4),
                       if (state.summary.loading && summary == null)
                         const NexLingoSkeleton(rows: 1)
                       else if (state.summary.loading)
@@ -101,6 +97,7 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
                       _LearningProgress(
                         summary: summary,
                         onTap: () => _open(AppRoutes.vocabularyProgress),
+                        onReview: () => _open(AppRoutes.vocabularyReview),
                       ),
                       const SizedBox(height: AppSpacing.space4),
                       AppSectionHeader(title: l.learnModes),
@@ -108,8 +105,8 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
                       _LearningModeCard(
                         key: const Key('vocabBrowseWords'),
                         icon: Icons.auto_stories_rounded,
-                        title: l.vocabTitle,
-                        subtitle: l.homeVocabularySubtitle,
+                        title: l.vocabDictionary,
+                        subtitle: l.vocabDictionarySubtitle,
                         metric: summary?.total == null
                             ? null
                             : l.vocabWordCount(summary!.total!),
@@ -119,7 +116,7 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
                       _LearningModeCard(
                         key: const Key('vocabReviewNow'),
                         icon: Icons.replay_rounded,
-                        accent: Theme.of(context).colorScheme.onSurfaceVariant,
+                        accent: Theme.of(context).colorScheme.primary,
                         title: l.vocabReviewTitle,
                         subtitle: l.learnReviewSubtitle,
                         metric: due == null
@@ -127,17 +124,13 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
                             : due == 0
                             ? l.vocabReviewClear
                             : l.vocabDueCount(due),
-                        onTap: () => _open(
-                          hasDue
-                              ? AppRoutes.vocabularyReview
-                              : AppRoutes.vocabularyWords,
-                        ),
+                        onTap: () => _open(AppRoutes.vocabularyReview),
                       ),
                       const SizedBox(height: AppSpacing.space3),
                       _LearningModeCard(
                         key: const Key('learnGames'),
                         icon: Icons.sports_esports_rounded,
-                        accent: Theme.of(context).colorScheme.onSurfaceVariant,
+                        accent: Theme.of(context).colorScheme.primary,
                         title: l.vocabGames,
                         subtitle: l.homeGamesSubtitle,
                         onTap: () => _open(AppRoutes.vocabularyGames),
@@ -165,59 +158,22 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
 Color _background(BuildContext context) =>
     Theme.of(context).scaffoldBackgroundColor;
 
-final class _LearningHeader extends StatelessWidget {
-  const _LearningHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final theme = Theme.of(context);
-    final copy = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          l.learningTab,
-          key: const Key('learnTitle'),
-          style: theme.textTheme.headlineSmall,
-        ),
-        const SizedBox(height: AppSpacing.space1),
-        Text(
-          l.learnSubtitle,
-          key: const Key('learnSubtitle'),
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ],
-    );
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return Row(
-          key: const Key('learnHeader'),
-          children: [
-            Expanded(child: copy),
-            const SizedBox(width: AppSpacing.space3),
-            NexLingoMascot(
-              key: const Key('learnMascot'),
-              state: NexLingoMascotState.greeting,
-              size: constraints.maxWidth < 320 ? 72 : 88,
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
 final class _LearningProgress extends StatelessWidget {
-  const _LearningProgress({required this.summary, required this.onTap});
+  const _LearningProgress({
+    required this.summary,
+    required this.onTap,
+    required this.onReview,
+  });
   final VocabularySummary? summary;
   final VoidCallback onTap;
+  final VoidCallback onReview;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final trackColor = colors.onPrimary.withValues(alpha: .24);
     final total = summary?.total;
     final mastered = summary?.masteredCount;
     final valid =
@@ -234,7 +190,7 @@ final class _LearningProgress extends StatelessWidget {
         : l.learnProgressUnavailable;
     final ring = ExcludeSemantics(
       child: SizedBox.square(
-        dimension: 64,
+        dimension: AppSpacing.space16,
         child: Stack(
           alignment: Alignment.center,
           children: [
@@ -245,7 +201,8 @@ final class _LearningProgress extends StatelessWidget {
                   value: ratio,
                   strokeWidth: 6,
                   strokeCap: StrokeCap.round,
-                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                  color: colors.onPrimary,
+                  backgroundColor: trackColor,
                 ),
               ),
               Padding(
@@ -254,15 +211,17 @@ final class _LearningProgress extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   child: Text(
                     '$mastered/$total',
-                    style: theme.textTheme.titleMedium,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: colors.onPrimary,
+                    ),
                   ),
                 ),
               ),
             ] else
               Icon(
                 Icons.school_outlined,
-                size: 28,
-                color: theme.colorScheme.primary,
+                size: AppMetrics.icon,
+                color: colors.onPrimary,
               ),
           ],
         ),
@@ -274,9 +233,7 @@ final class _LearningProgress extends StatelessWidget {
         Text(
           description,
           key: valid ? const Key('learnProgressCount') : null,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+          style: theme.textTheme.bodyMedium?.copyWith(color: colors.onPrimary),
         ),
         if (ratio != null) ...[
           const SizedBox(height: AppSpacing.space2),
@@ -285,13 +242,16 @@ final class _LearningProgress extends StatelessWidget {
             minHeight: 6,
             borderRadius: BorderRadius.circular(AppRadius.small),
             semanticsLabel: description,
-            backgroundColor: theme.colorScheme.surfaceContainerHighest,
+            color: colors.onPrimary,
+            backgroundColor: trackColor,
           ),
         ],
       ],
     );
     return _LearningSurface(
       key: const Key('learnProgressSummary'),
+      framed: true,
+      color: colors.primary,
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -301,10 +261,12 @@ final class _LearningProgress extends StatelessWidget {
               Expanded(
                 child: Text(
                   l.learnProgressTitle,
-                  style: theme.textTheme.titleMedium,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: colors.onPrimary,
+                  ),
                 ),
               ),
-              const _Chevron(),
+              _Chevron(color: colors.onPrimary),
             ],
           ),
           const SizedBox(height: AppSpacing.space3),
@@ -315,6 +277,45 @@ final class _LearningProgress extends StatelessWidget {
               Expanded(child: detail),
             ],
           ),
+          const SizedBox(height: AppSpacing.space4),
+          Wrap(
+            key: const Key('learnStatusCounts'),
+            spacing: AppSpacing.space4,
+            runSpacing: AppSpacing.space2,
+            children: [
+              for (final (label, count) in [
+                (l.vocabNew, summary?.newCount),
+                (l.vocabLearning, summary?.learningCount),
+                (l.vocabReviewing, summary?.reviewingCount),
+                (l.vocabMastered, summary?.masteredCount),
+                (l.vocabReviewToday, summary?.dueTodayCount),
+              ])
+                if (count != null)
+                  Text(
+                    '$label: $count',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.onPrimary,
+                    ),
+                  ),
+            ],
+          ),
+          if (summary?.dueTodayCount != 0) ...[
+            const SizedBox(height: AppSpacing.space3),
+            FilledButton.icon(
+              key: const Key('vocabPrimaryStudy'),
+              onPressed: onReview,
+              style: FilledButton.styleFrom(
+                backgroundColor: colors.onPrimary,
+                foregroundColor: colors.primary,
+              ),
+              icon: const Icon(Icons.replay_rounded),
+              label: Text(
+                summary?.dueTodayCount == null
+                    ? l.vocabReviewNow
+                    : l.vocabReviewDueCount(summary!.dueTodayCount!),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -398,6 +399,7 @@ final class _LearningModeCard extends StatelessWidget {
       ],
     );
     return _LearningSurface(
+      framed: true,
       onTap: onTap,
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -508,39 +510,59 @@ final class _LearningExplore extends StatelessWidget {
 }
 
 final class _LearningSurface extends StatelessWidget {
-  const _LearningSurface({required this.child, required this.onTap, super.key});
+  const _LearningSurface({
+    required this.child,
+    required this.onTap,
+    this.framed = false,
+    this.color,
+    super.key,
+  });
   final Widget child;
   final VoidCallback onTap;
+  final bool framed;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final radius = BorderRadius.circular(AppRadius.xLarge);
+    final content = InkWell(
+      borderRadius: radius,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.space4),
+        child: child,
+      ),
+    );
     return Semantics(
       button: true,
-      child: Material(
-        color: colors.surface,
-        borderRadius: radius,
-        child: InkWell(
-          borderRadius: radius,
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.space4),
-            child: child,
-          ),
-        ),
-      ),
+      child: framed
+          ? NexLingoCard(
+              level: NexLingoCardLevel.featured,
+              color: color,
+              border: color == null ? null : BorderSide(color: color!),
+              shadowColor: colors.shadow.withValues(
+                alpha: AppMetrics.raisedCardShadowOpacity,
+              ),
+              child: content,
+            )
+          : Material(
+              color: colors.surface,
+              borderRadius: radius,
+              child: content,
+            ),
     );
   }
 }
 
 final class _Chevron extends StatelessWidget {
-  const _Chevron();
+  const _Chevron({this.color});
+  final Color? color;
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: Icon(
       Icons.chevron_right_rounded,
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
+      color: color ?? Theme.of(context).colorScheme.onSurfaceVariant,
     ),
   );
 }

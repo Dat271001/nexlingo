@@ -385,9 +385,7 @@ BooleanMapEnvelopeDto _$BooleanMapEnvelopeDtoFromJson(
 ) => BooleanMapEnvelopeDto(
   success: json['success'] as bool?,
   message: json['message'] as String?,
-  data: (json['data'] as Map<String, dynamic>?)?.map(
-    (k, e) => MapEntry(k, e as bool),
-  ),
+  data: json['data'] as Map<String, dynamic>?,
   timestamp: json['timestamp'] as String?,
 );
 

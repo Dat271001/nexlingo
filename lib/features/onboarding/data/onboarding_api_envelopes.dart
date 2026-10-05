@@ -1,5 +1,41 @@
 import 'package:nexlingo/features/onboarding/data/dto/onboarding_dtos.dart';
 
+final class ApiResponseRoadmapProgressDto {
+  const ApiResponseRoadmapProgressDto({required this.success, this.data});
+  final bool success;
+  final RoadmapProgressDto? data;
+  factory ApiResponseRoadmapProgressDto.fromJson(Map<String, dynamic> json) =>
+      ApiResponseRoadmapProgressDto(
+        success: json['success'] as bool,
+        data: json['data'] == null
+            ? null
+            : RoadmapProgressDto.fromJson(json['data'] as Map<String, dynamic>),
+      );
+  RoadmapProgressDto requireData() =>
+      _requireData(success: success, data: data);
+}
+
+final class ApiResponseRoadmapGenerationStatusDto {
+  const ApiResponseRoadmapGenerationStatusDto({
+    required this.success,
+    this.data,
+  });
+  final bool success;
+  final RoadmapGenerationStatusDto? data;
+  factory ApiResponseRoadmapGenerationStatusDto.fromJson(
+    Map<String, dynamic> json,
+  ) => ApiResponseRoadmapGenerationStatusDto(
+    success: json['success'] as bool,
+    data: json['data'] == null
+        ? null
+        : RoadmapGenerationStatusDto.fromJson(
+            json['data'] as Map<String, dynamic>,
+          ),
+  );
+  RoadmapGenerationStatusDto requireData() =>
+      _requireData(success: success, data: data);
+}
+
 final class ApiResponseOnboardingRoadmapDto {
   const ApiResponseOnboardingRoadmapDto({required this.success, this.data});
 

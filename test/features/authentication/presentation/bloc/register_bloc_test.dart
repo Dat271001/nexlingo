@@ -26,7 +26,6 @@ void main() {
           email: 'bad',
           password: 'short',
           confirmPassword: 'short',
-          acceptedTerms: true,
         ),
       ),
       expect: () => <Matcher>[
@@ -41,7 +40,7 @@ void main() {
     );
 
     blocTest<RegisterBloc, RegisterState>(
-      'terms acceptance remains local validation',
+      'password confirmation remains local validation',
       build: () {
         repository = FakeAuthenticationRepository();
         return RegisterBloc(register: RegisterUseCase(repository));
@@ -51,8 +50,7 @@ void main() {
           fullName: 'Test Learner',
           email: 'learner@example.test',
           password: 'Password1!',
-          confirmPassword: 'Password1!',
-          acceptedTerms: false,
+          confirmPassword: 'Different1!',
         ),
       ),
       expect: () => <Matcher>[
@@ -81,7 +79,6 @@ void main() {
           email: 'learner@example.test',
           password: 'Password1!',
           confirmPassword: 'Password1!',
-          acceptedTerms: true,
         ),
       ),
       expect: () => <Matcher>[
@@ -116,7 +113,6 @@ void main() {
           email: 'learner@example.test',
           password: 'Password1!',
           confirmPassword: 'Password1!',
-          acceptedTerms: true,
         ),
       ),
       expect: () => <Matcher>[

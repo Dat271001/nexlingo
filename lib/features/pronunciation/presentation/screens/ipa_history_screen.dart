@@ -16,6 +16,7 @@ import 'package:nexlingo/features/pronunciation/presentation/bloc/ipa_history_cu
 import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_score_color_chip.dart';
 import 'package:nexlingo/shared/widgets/app_empty_state.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
 final class IpaHistoryScreen extends StatelessWidget {
@@ -41,7 +42,10 @@ final class _IpaHistoryView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.ipaHistoryTitle)),
+      appBar: nexLingoAppBar(
+        context,
+        title: Text(context.l10n.ipaHistoryTitle),
+      ),
       body: SafeArea(
         top: false,
         child: BlocBuilder<IpaHistoryCubit, IpaHistoryState>(
@@ -75,9 +79,8 @@ final class _IpaHistoryView extends StatelessWidget {
                 retryLabel: context.l10n.tryAgain,
                 retryButtonKey: const Key('ipaHistoryRetryButton'),
               ),
-              IpaHistoryStatus.ready when state.items.isEmpty => _EmptyHistory(
-                phonemeId: state.phonemeId,
-              ),
+              IpaHistoryStatus.ready when state.items.isEmpty =>
+                const _EmptyHistory(),
               IpaHistoryStatus.ready => _LoadedHistory(items: state.items),
             };
           },
@@ -88,9 +91,7 @@ final class _IpaHistoryView extends StatelessWidget {
 }
 
 final class _EmptyHistory extends StatelessWidget {
-  const _EmptyHistory({required this.phonemeId});
-
-  final int? phonemeId;
+  const _EmptyHistory();
 
   @override
   Widget build(BuildContext context) {
@@ -99,20 +100,6 @@ final class _EmptyHistory extends StatelessWidget {
       icon: Icons.history_outlined,
       title: context.l10n.ipaHistoryEmptyTitle,
       message: context.l10n.ipaHistoryEmptyMessage,
-      action: phonemeId == null
-          ? null
-          : FilledButton.icon(
-              key: const Key('ipaHistoryBackToDetail'),
-              onPressed: () {
-                if (context.canPop()) {
-                  context.pop();
-                } else {
-                  context.go(AppRoutes.pronunciationIpaDetail(phonemeId!));
-                }
-              },
-              icon: const Icon(Icons.arrow_back_rounded),
-              label: Text(context.l10n.ipaHistoryBackToDetail),
-            ),
     );
   }
 }

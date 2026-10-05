@@ -16,7 +16,8 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciatio
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_rules_cubit.dart';
 import 'package:nexlingo/shared/widgets/app_empty_state.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
-import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
 final class PronunciationRulesScreen extends StatelessWidget {
   const PronunciationRulesScreen({this.repository, super.key});
@@ -45,40 +46,22 @@ final class _PronunciationRulesView extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: colors.background,
-      appBar: AppBar(title: Text(l10n.pronunciationRulesTitle)),
+      appBar: nexLingoAppBar(
+        context,
+        title: Text(l10n.pronunciationRulesTitle),
+      ),
       body: SafeArea(
         top: false,
         child: BlocBuilder<PronunciationRulesCubit, PronunciationRulesState>(
-          builder: (context, state) {
-            if (state.status == PronunciationRulesStatus.initial ||
-                state.status == PronunciationRulesStatus.loading) {
-              return AppLoadingIndicator(
-                key: const Key('pronunciationRulesLoading'),
-                label: l10n.pronunciationRulesTitle,
-              );
-            }
-            if (state.isError) {
-              return KeyedSubtree(
-                key: const Key('pronunciationRulesError'),
-                child: AppErrorState(
-                  title: l10n.pronunciationRulesErrorTitle,
-                  message: state.error?.message ?? l10n.errorUnexpected,
-                  onRetry: context.read<PronunciationRulesCubit>().retry,
-                  retryLabel: l10n.tryAgain,
-                  retryButtonKey: const Key('pronunciationRulesRetryButton'),
-                ),
-              );
-            }
-            return _ReadyPronunciationRules(state: state);
-          },
+          builder: (context, state) => _PronunciationRulesContent(state: state),
         ),
       ),
     );
   }
 }
 
-final class _ReadyPronunciationRules extends StatelessWidget {
-  const _ReadyPronunciationRules({required this.state});
+final class _PronunciationRulesContent extends StatelessWidget {
+  const _PronunciationRulesContent({required this.state});
 
   final PronunciationRulesState state;
 
@@ -96,17 +79,41 @@ final class _ReadyPronunciationRules extends StatelessWidget {
               child: CustomScrollView(
                 key: const Key('pronunciationRulesScreen'),
                 slivers: <Widget>[
-                  const SliverToBoxAdapter(child: _PronunciationRulesHeader()),
-                  const SliverToBoxAdapter(
-                    child: SizedBox(height: AppSpacing.space5),
-                  ),
                   SliverToBoxAdapter(
                     child: _PronunciationRuleFilters(state: state),
                   ),
                   const SliverToBoxAdapter(
-                    child: SizedBox(height: AppSpacing.space6),
+                    child: SizedBox(height: AppSpacing.space4),
                   ),
-                  if (state.rules.isEmpty)
+                  if (state.status == PronunciationRulesStatus.initial ||
+                      state.status == PronunciationRulesStatus.loading)
+                    SliverToBoxAdapter(
+                      child: NexLingoSkeleton(
+                        key: const Key('pronunciationRulesLoading'),
+                        label: context.l10n.pronunciationRulesTitle,
+                      ),
+                    )
+                  else if (state.isError)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: KeyedSubtree(
+                        key: const Key('pronunciationRulesError'),
+                        child: AppErrorState(
+                          title: context.l10n.pronunciationRulesErrorTitle,
+                          message:
+                              state.error?.message ??
+                              context.l10n.errorUnexpected,
+                          onRetry: context
+                              .read<PronunciationRulesCubit>()
+                              .retry,
+                          retryLabel: context.l10n.tryAgain,
+                          retryButtonKey: const Key(
+                            'pronunciationRulesRetryButton',
+                          ),
+                        ),
+                      ),
+                    )
+                  else if (state.rules.isEmpty)
                     SliverFillRemaining(
                       hasScrollBody: false,
                       child: KeyedSubtree(
@@ -141,33 +148,6 @@ final class _ReadyPronunciationRules extends StatelessWidget {
   }
 }
 
-final class _PronunciationRulesHeader extends StatelessWidget {
-  const _PronunciationRulesHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.extension<AppColorScheme>() ?? AppColorScheme.light();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(
-          context.l10n.pronunciationRulesTitle,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            color: colors.title,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.space2),
-        Text(
-          context.l10n.pronunciationRulesSubtitle,
-          style: theme.textTheme.bodyLarge?.copyWith(color: colors.muted),
-        ),
-      ],
-    );
-  }
-}
-
 final class _PronunciationRuleFilters extends StatelessWidget {
   const _PronunciationRuleFilters({required this.state});
 
@@ -176,6 +156,8 @@ final class _PronunciationRuleFilters extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<PronunciationRulesCubit>();
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final options = <({String keySuffix, String label, String? backendValue})>[
       (
         keySuffix: 'all',
@@ -209,27 +191,38 @@ final class _PronunciationRuleFilters extends StatelessWidget {
       ),
     ];
 
-    return Wrap(
-      spacing: AppSpacing.space2,
-      runSpacing: AppSpacing.space2,
-      children: <Widget>[
-        for (final option in options)
-          ChoiceChip(
-            key: Key('pronunciationRulesFilter-${option.keySuffix}'),
-            label: Text(option.label),
-            selected:
-                state.selectedCategory?.backendValue == option.backendValue,
-            onSelected: (_) {
-              cubit.selectCategory(
-                option.backendValue == null
-                    ? null
-                    : PronunciationRuleCategoryValue.fromRaw(
-                        option.backendValue,
-                      ),
-              );
-            },
-          ),
-      ],
+    return SingleChildScrollView(
+      key: const PageStorageKey('pronunciationRulesFilters'),
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        spacing: AppSpacing.space2,
+        children: <Widget>[
+          for (final option in options)
+            ChoiceChip(
+              key: Key('pronunciationRulesFilter-${option.keySuffix}'),
+              label: Text(option.label),
+              selected:
+                  state.selectedCategory?.backendValue == option.backendValue,
+              showCheckmark: true,
+              checkmarkColor: colors.primary,
+              labelStyle: theme.textTheme.labelLarge?.copyWith(
+                color:
+                    state.selectedCategory?.backendValue == option.backendValue
+                    ? colors.primary
+                    : colors.onSurfaceVariant,
+              ),
+              onSelected: (_) {
+                cubit.selectCategory(
+                  option.backendValue == null
+                      ? null
+                      : PronunciationRuleCategoryValue.fromRaw(
+                          option.backendValue,
+                        ),
+                );
+              },
+            ),
+        ],
+      ),
     );
   }
 }

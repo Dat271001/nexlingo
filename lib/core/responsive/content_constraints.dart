@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 abstract final class ContentConstraints {
+  static const double readableMaxWidth = 720;
   static const double formMaxWidth = 480;
   static const double pageMaxWidth = 1180;
 

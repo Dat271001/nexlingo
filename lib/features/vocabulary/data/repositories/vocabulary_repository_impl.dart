@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
@@ -6,6 +7,7 @@ import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/vocabulary/data/data_sources/vocabulary_remote_data_source.dart';
 import 'package:nexlingo/features/vocabulary/data/dto/vocabulary_dtos.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
+import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_review_failure.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 
 final class VocabularyRepositoryImpl implements VocabularyRepository {
@@ -162,6 +164,10 @@ final class VocabularyRepositoryImpl implements VocabularyRepository {
     );
     final dueCount = _count(dto.dueCount);
     if (dueCount == null) throw const FormatException('Missing due count.');
+    if (dueCount < mapped.items.length ||
+        (mapped.page == 0 && dueCount > 0 && mapped.items.isEmpty)) {
+      throw const FormatException('Inconsistent due queue.');
+    }
     return VocabularyDuePage(
       items: mapped.items,
       dueCount: dueCount,
@@ -178,16 +184,30 @@ final class VocabularyRepositoryImpl implements VocabularyRepository {
     required int durationSeconds,
   }) => _call(() async {
     _attempt(vocabularyId, attemptId, durationSeconds);
-    final dto = _data(
-      await _remote.submitReview(
-        VocabularyReviewRequestDto(
-          vocabularyId: vocabularyId,
-          rating: rating.backendValue,
-          attemptId: attemptId,
-          durationSeconds: durationSeconds,
+    final VocabularyReviewReceiptDto dto;
+    try {
+      dto = _data(
+        await _remote.submitReview(
+          VocabularyReviewRequestDto(
+            vocabularyId: vocabularyId,
+            rating: rating.backendValue,
+            attemptId: attemptId,
+            durationSeconds: durationSeconds,
+          ),
         ),
-      ),
-    );
+      );
+    } on DioException catch (error) {
+      if (error.response?.data case {
+        'code': 8005,
+      } when error.response?.statusCode == 404) {
+        throw const AppFailure(
+          code: AppErrorCode.validation,
+          message: 'Vocabulary learning progress was not found.',
+          cause: VocabularyReviewFailure.progressMissing,
+        );
+      }
+      rethrow;
+    }
     if (_id(dto.vocabularyId) != vocabularyId) {
       throw const FormatException('Review identity mismatch.');
     }

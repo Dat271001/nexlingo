@@ -1,130 +1,267 @@
 import 'package:flutter/material.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
-import 'package:nexlingo/shared/widgets/nexlingo_layered_content.dart';
+import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_notice.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 import '../../domain/entities/speaking_feedback.dart';
 import '../../domain/entities/speaking_models.dart';
+import '../widgets/speaking_evaluation_pending.dart';
 
 final class SpeakingReportView extends StatelessWidget {
   const SpeakingReportView({
     required this.session,
     required this.onRefresh,
-    required this.onDone,
     this.onRetry,
+    this.onRetryEnd,
+    this.refreshing = false,
+    this.ending = false,
+    this.failureMessage,
     super.key,
   });
   final SpeakingSession session;
-  final VoidCallback onRefresh, onDone;
-  final VoidCallback? onRetry;
+  final Future<void> Function() onRefresh;
+  final VoidCallback? onRetry, onRetryEnd;
+  final bool refreshing, ending;
+  final String? failureMessage;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final complete = session.status == SpeakingSessionStatus.completed;
+    final complete = session.hasGeneratedReport;
+    if (!complete) {
+      return SpeakingEvaluationPending(
+        onRefresh: onRefresh,
+        onRetry: onRetry ?? onRetryEnd,
+        failed:
+            session.status == SpeakingSessionStatus.evaluationFailed ||
+            (session.status != SpeakingSessionStatus.evaluating && !ending),
+        ending: ending,
+        refreshing: refreshing,
+        failureMessage: failureMessage,
+      );
+    }
     final evaluation = session.evaluation;
     final feedback = evaluation?.generalFeedback;
-    Widget value(String label, Object? value) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-      child: Text('$label: ${value ?? l.speakingNotAssessed}'),
-    );
-    return ListView(
-      padding: EdgeInsets.zero,
-      children: [
-        NexLingoLayeredContent(
-          header: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                l.speakingReport,
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              if (complete) ...[
-                const SizedBox(height: AppSpacing.space4),
-                Text(
-                  l.speakingTaskScore,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                Text(
-                  session.taskCompletionScore == null
-                      ? l.speakingNotAssessed
-                      : '${session.taskCompletionScore}/100',
-                  style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                ),
-              ],
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (!complete) ...[
-                Text(
-                  session.status == SpeakingSessionStatus.evaluationFailed
-                      ? l.speakingEvaluationFailed
-                      : l.speakingEvaluating,
-                ),
-                if (session.status == SpeakingSessionStatus.evaluating)
-                  const LinearProgressIndicator(),
-                TextButton.icon(
-                  onPressed: onRefresh,
-                  icon: const Icon(Icons.refresh),
-                  label: Text(l.speakingCheckStatus),
-                ),
-                if (onRetry != null)
-                  TextButton.icon(
-                    onPressed: onRetry,
-                    icon: const Icon(Icons.replay),
-                    label: Text(l.speakingRetrySession),
-                  ),
-              ] else ...[
-                value(l.speakingFluencyScore, session.fluencyScore),
-                value(l.speakingIntonationScore, session.intonationScore),
-                value(l.speakingXp, session.xpEarned),
-                const Divider(),
-                for (final criterion
-                    in evaluation?.criteria ?? const <SpeakingCriterion>[]) ...[
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(
-                      criterion.achieved == true
-                          ? Icons.check_circle_outline
-                          : Icons.radio_button_unchecked,
-                    ),
-                    title: Text(criterion.goal ?? l.speakingNotAssessed),
-                    subtitle: criterion.explanation == null
-                        ? null
-                        : Text(criterion.explanation!),
-                  ),
-                  if (criterion.evidence?.isNotEmpty == true)
-                    Text(criterion.evidence!),
-                ],
-                if (feedback?.strengths != null)
-                  value(l.speakingStrengths, feedback!.strengths),
-                if (feedback?.weaknesses != null)
-                  value(l.speakingWeaknesses, feedback!.weaknesses),
-                if (feedback?.overallFeedback != null)
-                  value(l.speakingFeedback, feedback!.overallFeedback),
-                if (evaluation?.fluency?.wpm != null)
-                  value(l.speakingWpm, evaluation!.fluency!.wpm),
-                if (evaluation?.fluency?.durationSeconds != null)
-                  value(
-                    l.speakingDuration,
-                    evaluation!.fluency!.durationSeconds,
-                  ),
-                if (session.unsupportedContent) Text(l.speakingNotAssessed),
-                const SizedBox(height: AppSpacing.lg),
-                FilledButton.icon(
-                  onPressed: onDone,
-                  icon: const Icon(Icons.done),
-                  label: Text(l.speakingDone),
-                ),
-              ],
-            ],
-          ),
+    final theme = Theme.of(context);
+    final cards = <Widget>[
+      if (session.hasReport) ...[
+        _ScoreRow(
+          children: [
+            _ScoreCard(
+              key: const Key('speakingTaskScore'),
+              icon: Icons.flag_outlined,
+              label: l.speakingTaskScore,
+              value: session.taskCompletionScore,
+              suffix: '/100',
+            ),
+            _ScoreCard(
+              key: const Key('speakingXp'),
+              icon: Icons.star_outline_rounded,
+              label: l.speakingXp,
+              value: session.xpEarned,
+              color: theme.colorScheme.tertiary,
+            ),
+          ],
         ),
+        _ScoreRow(
+          children: [
+            _ScoreCard(
+              key: const Key('speakingFluencyScore'),
+              icon: Icons.graphic_eq_rounded,
+              label: l.speakingFluencyScore,
+              value: session.fluencyScore,
+            ),
+            _ScoreCard(
+              key: const Key('speakingIntonationScore'),
+              icon: Icons.multitrack_audio_rounded,
+              label: l.speakingIntonationScore,
+              value: session.intonationScore,
+            ),
+          ],
+        ),
+        for (final criterion
+            in evaluation?.criteria ?? const <SpeakingCriterion>[])
+          _ReportCard(
+            icon: criterion.achieved == true
+                ? Icons.check_circle_outline
+                : Icons.radio_button_unchecked,
+            title: criterion.goal ?? l.speakingNotAssessed,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (criterion.explanation?.isNotEmpty == true)
+                  Text(criterion.explanation!),
+                if (criterion.evidence?.isNotEmpty == true) ...[
+                  const Divider(height: AppSpacing.space6),
+                  Text(
+                    criterion.evidence!,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        if (feedback?.strengths?.isNotEmpty == true)
+          _ReportCard(
+            icon: Icons.thumb_up_outlined,
+            title: l.speakingStrengths,
+            child: Text(feedback!.strengths!),
+          ),
+        if (feedback?.weaknesses?.isNotEmpty == true)
+          _ReportCard(
+            icon: Icons.trending_up_rounded,
+            title: l.speakingWeaknesses,
+            child: Text(feedback!.weaknesses!),
+          ),
+        if (feedback?.overallFeedback?.isNotEmpty == true)
+          _ReportCard(
+            icon: Icons.chat_bubble_outline_rounded,
+            title: l.speakingFeedback,
+            child: Text(feedback!.overallFeedback!),
+          ),
+        if (evaluation?.fluency?.wpm != null)
+          _ReportCard(
+            icon: Icons.speed_rounded,
+            title: l.speakingWpm,
+            child: Text('${evaluation!.fluency!.wpm}'),
+          ),
+        if (evaluation?.fluency?.durationSeconds != null)
+          _ReportCard(
+            icon: Icons.timer_outlined,
+            title: l.speakingDuration,
+            child: Text('${evaluation!.fluency!.durationSeconds}'),
+          ),
+        if (session.unsupportedContent)
+          NexLingoNotice(message: l.speakingNotAssessed),
       ],
+    ];
+    return AppErrorFeedback(
+      message: failureMessage,
+      child: RefreshIndicator(
+        key: const Key('speakingReportRefresh'),
+        onRefresh: () async {
+          if (!refreshing) await onRefresh();
+        },
+        child: ListView.separated(
+          key: const Key('speakingReportContent'),
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(AppSpacing.space4),
+          itemCount: cards.length,
+          separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.space3),
+          itemBuilder: (_, index) => cards[index],
+        ),
+      ),
+    );
+  }
+}
+
+final class _ScoreRow extends StatelessWidget {
+  const _ScoreRow({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(child: children.first),
+        const SizedBox(width: AppSpacing.space3),
+        Expanded(child: children.last),
+      ],
+    ),
+  );
+}
+
+final class _ScoreCard extends StatelessWidget {
+  const _ScoreCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.suffix = '',
+    this.color,
+    super.key,
+  });
+  final IconData icon;
+  final String label, suffix;
+  final int? value;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = color ?? theme.colorScheme.primary;
+    return NexLingoCard(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.space4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ExcludeSemantics(child: Icon(icon, color: accent)),
+            const SizedBox(height: AppSpacing.space2),
+            Text(
+              label,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.space2),
+            const Spacer(),
+            Text(
+              value == null
+                  ? context.l10n.speakingNotAssessed
+                  : '$value$suffix',
+              style: value == null
+                  ? theme.textTheme.bodyMedium
+                  : theme.textTheme.headlineSmall?.copyWith(color: accent),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+final class _ReportCard extends StatelessWidget {
+  const _ReportCard({
+    required this.icon,
+    required this.title,
+    required this.child,
+  });
+  final IconData icon;
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return NexLingoCard(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.space4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  icon,
+                  size: AppMetrics.iconSmall,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(width: AppSpacing.space2),
+                Expanded(child: Text(title, style: theme.textTheme.titleSmall)),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.space3),
+            DefaultTextStyle(style: theme.textTheme.bodyMedium!, child: child),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -115,7 +115,6 @@ PlacementQuestion _placementQuestion({int id = 1}) {
     ],
     progress: const PlacementProgress(current: 1, total: 1),
     previousAnswerCorrect: null,
-    previousCorrectAnswer: null,
     previousExplanation: null,
     isCompleted: false,
     result: null,

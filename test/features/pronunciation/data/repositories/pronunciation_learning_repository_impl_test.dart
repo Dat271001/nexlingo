@@ -260,7 +260,7 @@ void main() {
   );
 
   test(
-    'bookmark response with isBookmarked plus extra booleans fails',
+    'bookmark response accepts extra metadata with an explicit state',
     () async {
       final remote = FakePronunciationLearningRemoteDataSource(
         phonemes: const IpaPhonemeListEnvelopeDto(),
@@ -276,9 +276,39 @@ void main() {
 
       final result = await repository.toggleBookmark(1);
 
-      expect(result.failureOrNull, isNotNull);
+      expect(result.isSuccess, isTrue);
+      expect(result.dataOrNull?.isBookmarked, isTrue);
     },
   );
+
+  for (final bookmarked in [true, false]) {
+    test(
+      'bookmark JSON with phonemeId maps $bookmarked without error',
+      () async {
+        final remote = FakePronunciationLearningRemoteDataSource(
+          phonemes: const IpaPhonemeListEnvelopeDto(),
+          bookmark: BooleanMapEnvelopeDto.fromJson({
+            'success': true,
+            'message': 'OK',
+            'data': {
+              'phonemeId': 6,
+              'bookmarked': bookmarked,
+              'isBookmarked': bookmarked,
+            },
+          }),
+        );
+        final repository = PronunciationLearningRepositoryImpl(
+          remoteDataSource: remote,
+        );
+
+        final result = await repository.toggleBookmark(6);
+
+        expect(result.isSuccess, isTrue);
+        expect(result.dataOrNull?.phonemeId, 6);
+        expect(result.dataOrNull?.isBookmarked, bookmarked);
+      },
+    );
+  }
 
   test(
     'non-success bookmark response fails even with isBookmarked data',

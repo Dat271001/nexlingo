@@ -6,7 +6,9 @@ Screen contracts are task-local reasoning tools. For meaningful feature/UI work,
 
 Current Contextual Vocabulary contracts and applicable state matrix:
 [Module 3 design](../superpowers/specs/2026-09-11-contextual-vocabulary-design.md).
-The Learning shell slot is its production entry; results stay inside their
+The approved learning/review assessment update is recorded in the
+[October 4 SRS audit](../superpowers/specs/2026-10-04-vocabulary-srs-audit.md).
+The Practice hub is its production entry; results stay inside their
 learning/game route. No new auth, placement, or pronunciation screen contract is
 introduced by Module 3.
 
@@ -14,7 +16,16 @@ Create or derive a contract before implementing a new screen, substantially chan
 
 For very small UI changes, the contract may be short, but the user goal, entry/exit path, primary action, and applicable states must still be understood.
 
+The Roadmap tab and consolidated Practice hub contract is recorded in
+[Roadmap tab design](../superpowers/specs/2026-10-03-roadmap-tab-practice-hub.md).
+It includes backend-only progression, safe unknown statuses and retained-data refresh.
+
 ## Contract Template
+
+Operation/API failures follow the shared
+[transient error banner contract](../superpowers/specs/2026-10-03-transient-error-banners.md).
+Do not insert error panels into page content; preserve validation, domain status
+and existing recovery actions.
 
 ```text
 Screen:

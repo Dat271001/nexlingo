@@ -15,10 +15,48 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playba
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_rule_detail_screen.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
+import 'package:nexlingo/shared/notifications/app_notification.dart';
+import 'package:nexlingo/shared/widgets/app_network_image.dart';
 
+import '../../../../helpers/fakes/fake_network_image_cache.dart';
 import 'pronunciation_learning_widget_test_app.dart';
 
 void main() {
+  setUp(AppNotification.removeCurrent);
+  tearDown(AppNotification.removeCurrent);
+
+  testWidgets(
+    'Markdown remote images use shared cache and local assets stay local',
+    (tester) async {
+      final cache = installNetworkImageCache();
+      final repository = FakePronunciationLearningRepository(
+        detail: ruleDetail(
+          contentMarkdown:
+              '![Mouth position](https://images.example.test/mouth.png)\n\n'
+              '![](resource:assets/logo/generated/nexlingo_splash_logo.png)',
+        ),
+      );
+      await pumpRuleDetail(tester, repository: repository);
+      await tester.pumpAndSettle();
+      expect(find.byType(AppNetworkImage), findsOneWidget);
+      expect(
+        tester
+            .widget<AppNetworkImage>(find.byType(AppNetworkImage))
+            .semanticLabel,
+        'Mouth position',
+      );
+      expect(cache.requests, ['https://images.example.test/mouth.png']);
+      expect(find.byIcon(Icons.image_outlined), findsOneWidget);
+      expect(
+        tester
+            .widgetList<Image>(find.byType(Image))
+            .any((image) => image.image is AssetImage),
+        isTrue,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('invalid rule ID makes no repository call', (tester) async {
     final repository = FakePronunciationLearningRepository();
 
@@ -51,8 +89,10 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('detail renders contentMarkdown as text', (tester) async {
-    const markdown = '# Backend heading\n\nBackend body.';
+  testWidgets('detail renders formatted Markdown and its own AppBar title', (
+    tester,
+  ) async {
+    const markdown = '### Backend heading\n\n- **Stress** in `record`';
     final repository = FakePronunciationLearningRepository(
       detail: ruleDetail(contentMarkdown: markdown),
     );
@@ -66,7 +106,31 @@ void main() {
     );
     expect(find.text('Word stress'), findsWidgets);
     expect(find.text('Backend summary'), findsOneWidget);
-    expect(find.text(markdown), findsOneWidget);
+    expect(find.text('Rule details'), findsOneWidget);
+    expect(find.text(markdown), findsNothing);
+    expect(
+      find.textContaining('Backend heading', findRichText: true),
+      findsWidgets,
+    );
+    expect(find.textContaining('Stress', findRichText: true), findsWidgets);
+  });
+
+  testWidgets('renders backend LaTeX right arrow as readable text', (
+    tester,
+  ) async {
+    const markdown =
+        '### Examples\n\n- Hold on '
+        r'$\rightarrow$'
+        ' read as one word.';
+    final repository = FakePronunciationLearningRepository(
+      detail: ruleDetail(contentMarkdown: markdown),
+    );
+
+    await pumpRuleDetail(tester, repository: repository);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('rightarrow', findRichText: true), findsNothing);
+    expect(find.textContaining('\u2192', findRichText: true), findsWidgets);
   });
 
   testWidgets('unknown category renders generic category label', (
@@ -124,6 +188,55 @@ void main() {
     expect(repository.audioRequests.single.text, 'asked');
   });
 
+  testWidgets('example cards have equal size and compact audio action', (
+    tester,
+  ) async {
+    final repository = FakePronunciationLearningRepository(
+      detail: ruleDetail(
+        examples: const <PronunciationRuleExample>[
+          PronunciationRuleExample(
+            word: 'asked',
+            audioUrl: 'https://audio.example.test/asked.mp3',
+          ),
+          PronunciationRuleExample(
+            word: 'worked',
+            ipa: '/wɜːrkt/',
+            meaning: 'A longer meaning that wraps on a narrow phone.',
+          ),
+        ],
+      ),
+    );
+
+    await pumpRuleDetail(
+      tester,
+      repository: repository,
+      size: const Size(320, 568),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const Key('pronunciationRuleExample-1')),
+    );
+    await tester.pumpAndSettle();
+
+    final first = find.byKey(const Key('pronunciationRuleExample-0'));
+    final second = find.byKey(const Key('pronunciationRuleExample-1'));
+    final audio = find.byKey(const Key('pronunciationRuleExampleAudio-0'));
+    expect(tester.getSize(first), tester.getSize(second));
+    expect(
+      find.descendant(of: audio, matching: find.byType(IconButton)),
+      findsOneWidget,
+    );
+    expect(
+      tester.getRect(audio).center.dx,
+      greaterThan(tester.getRect(first).center.dx),
+    );
+    expect(
+      tester.getRect(audio).center.dy,
+      lessThan(tester.getRect(first).center.dy),
+    );
+    expect(find.text('Play example'), findsNothing);
+  });
+
   testWidgets('renders error state and retries detail load', (tester) async {
     final repository = FakePronunciationLearningRepository(
       queuedResults: <Result<PronunciationRuleDetail>>[
@@ -141,8 +254,12 @@ void main() {
       find.byKey(const Key('pronunciationRuleDetailError')),
       findsOneWidget,
     );
-    expect(find.text('Could not load pronunciation rule'), findsOneWidget);
-    expect(find.text('Backend down'), findsOneWidget);
+    expect(
+      AppNotification.listenable.value?.title,
+      'Could not load pronunciation rule',
+    );
+    expect(AppNotification.listenable.value?.message, 'Backend down');
+    expect(find.text('Backend down'), findsNothing);
 
     await tester.tap(
       find.byKey(const Key('pronunciationRuleDetailRetryButton')),

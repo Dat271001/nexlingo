@@ -217,6 +217,42 @@ class _SpeakingApi implements SpeakingApi {
   }
 
   @override
+  Future<SpeakingEnvelopeDto<SpeakingReportPageDto>> reports(
+    int page,
+    int size, {
+    CancelToken? cancelToken,
+  }) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{r'page': page, r'size': size};
+    queryParameters.removeWhere((k, v) => v == null);
+    final _headers = <String, dynamic>{};
+    const Map<String, dynamic>? _data = null;
+    final _options = _setStreamType<SpeakingEnvelopeDto<SpeakingReportPageDto>>(
+      Options(method: 'GET', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/api/v1/speaking-session/reports',
+            queryParameters: queryParameters,
+            data: _data,
+            cancelToken: cancelToken,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, dynamic>>(_options);
+    late SpeakingEnvelopeDto<SpeakingReportPageDto> _value;
+    try {
+      _value = SpeakingEnvelopeDto<SpeakingReportPageDto>.fromJson(
+        _result.data!,
+        (json) => SpeakingReportPageDto.fromJson(json as Map<String, dynamic>),
+      );
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
   Future<SpeakingAcknowledgementDto> retryTurn(
     int id,
     int turnId, {

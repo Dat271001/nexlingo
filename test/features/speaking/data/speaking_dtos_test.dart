@@ -5,6 +5,51 @@ import 'package:nexlingo/features/speaking/domain/entities/speaking_models.dart'
 import '../speaking_fixtures.dart';
 
 void main() {
+  test('empty completion requires explicit turns and no evaluated report', () {
+    final base = <String, dynamic>{'sessionId': 42, 'status': 'COMPLETED'};
+    expect(
+      SpeakingReportDto.fromJson(base).toDomain().endedWithoutStudentTurns,
+      false,
+    );
+    expect(
+      SpeakingReportDto.fromJson({
+        ...base,
+        'turns': <Object>[],
+      }).toDomain().endedWithoutStudentTurns,
+      true,
+    );
+    expect(
+      SpeakingReportDto.fromJson({
+        ...base,
+        'turns': [speakingTurnJson(speaker: 'FUTURE')],
+      }).toDomain().endedWithoutStudentTurns,
+      false,
+    );
+    final evaluatedZero = SpeakingReportDto.fromJson({
+      ...base,
+      'turns': <Object>[],
+      'taskCompletionScore': 0,
+    }).toDomain();
+    expect(evaluatedZero.hasGeneratedReport, true);
+    expect(evaluatedZero.endedWithoutStudentTurns, false);
+  });
+  test(
+    'active candidate retains backend timestamp and counts only students',
+    () {
+      final active = SpeakingStartDto.fromJson({
+        'id': 42,
+        'scenarioId': 1,
+        'status': 'ONGOING',
+        'startedAt': '2026-10-01T14:00:00',
+        'turns': [speakingTurnJson(speaker: 'AI')],
+      }).toDomain();
+      final candidate = SpeakingResumeCandidate(active);
+      expect(candidate.startedAt, '2026-10-01T14:00:00');
+      expect(candidate.studentTurnCount, 0);
+      expect(candidate.canEvaluateAndEndSession, true);
+      expect(active.replace().startedAt, candidate.startedAt);
+    },
+  );
   test('start, report and input use their own identity field', () {
     expect(
       SpeakingStartDto.fromJson({'id': 42, 'status': 'ONGOING'}).toDomain().id,

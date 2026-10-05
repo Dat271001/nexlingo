@@ -15,14 +15,12 @@ final class RegisterSubmitted extends RegisterEvent {
     required this.email,
     required this.password,
     required this.confirmPassword,
-    required this.acceptedTerms,
   });
 
   final String fullName;
   final String email;
   final String password;
   final String confirmPassword;
-  final bool acceptedTerms;
 }
 
 enum RegisterStatus { initial, loading, success, failure }
@@ -92,7 +90,6 @@ final class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
         fullName: event.fullName,
         email: event.email,
         password: event.password,
-        acceptedTerms: event.acceptedTerms,
       ),
     );
     result.fold(
@@ -109,7 +106,6 @@ final class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
     return event.fullName.trim().isEmpty ||
         EmailValidator.validate(event.email) != null ||
         PasswordValidator.validate(event.password) != null ||
-        event.password != event.confirmPassword ||
-        !event.acceptedTerms;
+        event.password != event.confirmPassword;
   }
 }

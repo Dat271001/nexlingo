@@ -184,8 +184,6 @@ void main() {
             submissionId: '550e8400-e29b-41d4-a716-446655440004',
             sessionId: 91,
             questionId: 13,
-            word: 'hello',
-            wordIndex: 0,
             audio: RecordedAudio(
               filePath: audio.path,
               duration: const Duration(seconds: 2),
@@ -252,6 +250,13 @@ void main() {
 final class _FakePlacementRemoteDataSource
     implements OnboardingRemoteDataSource {
   @override
+  Future<RoadmapGenerationStatusDto> getRoadmapStatus() async =>
+      const RoadmapGenerationStatusDto(status: 'PROCESSING');
+  @override
+  Future<RoadmapProgressDto> getRoadmapProgress() async =>
+      const RoadmapProgressDto();
+
+  @override
   Future<OnboardingRoadmapDto> getRoadmap() async =>
       throw StateError('Placement must not load roadmap');
   @override
@@ -292,11 +297,6 @@ final class _FakePlacementRemoteDataSource
     completeCalls += 1;
     completedSessionIds.add(sessionId);
     return result;
-  }
-
-  @override
-  Future<PlacementQuestionResponseDto> getNextQuestion(int sessionId) async {
-    throw StateError('Submission must use the POST response');
   }
 
   @override
@@ -420,6 +420,7 @@ Map<String, Object?> _completedSessionEnvelopeJson({
       'sessionId': sessionId,
       'submittedQuestionId': submittedQuestionId,
       'sessionStatus': 'COMPLETED',
+      'isTestCompleted': true,
       'questionId': null,
       'questionIndex': 0,
       'totalQuestions': 0,

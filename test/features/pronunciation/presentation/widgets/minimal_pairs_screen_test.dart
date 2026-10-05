@@ -228,9 +228,9 @@ Future<void> _pumpMinimalPairs(
   );
 }
 
-OutlinedButton _audioButton(WidgetTester tester, Key key) {
-  return tester.widget<OutlinedButton>(
-    find.descendant(of: find.byKey(key), matching: find.byType(OutlinedButton)),
+IconButton _audioButton(WidgetTester tester, Key key) {
+  return tester.widget<IconButton>(
+    find.descendant(of: find.byKey(key), matching: find.byType(IconButton)),
   );
 }
 

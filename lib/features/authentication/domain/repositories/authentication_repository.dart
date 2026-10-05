@@ -19,6 +19,8 @@ abstract interface class AuthenticationRepository {
 
   Future<Result<void>> logout();
 
+  Future<Result<void>> deleteAccount();
+
   Future<Result<void>> changePassword({
     required String oldPassword,
     required String newPassword,

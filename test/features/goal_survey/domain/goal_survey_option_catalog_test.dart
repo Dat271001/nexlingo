@@ -5,11 +5,11 @@ void main() {
   group('GoalSurveyOptionCatalog', () {
     test('catalog uses approved stable option codes from Task 7 brief', () {
       expect(_codes(GoalSurveyOptionCatalog.learningPurposes), <String>[
-        'daily_communication',
-        'career',
+        'communication',
+        'work',
         'travel',
-        'study_exam',
-        'self_improvement',
+        'exam',
+        'general',
       ]);
       expect(_codes(GoalSurveyOptionCatalog.focusSkills), <String>[
         'speaking',
@@ -18,7 +18,6 @@ void main() {
         'vocabulary',
         'grammar',
         'reading',
-        'writing',
       ]);
       expect(_codes(GoalSurveyOptionCatalog.preferredEnvironments), <String>[
         'mobile',
@@ -39,7 +38,7 @@ void main() {
         45,
         60,
       ]);
-      expect(GoalSurveyOptionCatalog.maxFocusSkills, 5);
+      expect(GoalSurveyOptionCatalog.maxFocusSkills, 3);
     });
 
     test(
@@ -55,7 +54,7 @@ void main() {
           ),
         ];
 
-        expect(stableValues, hasLength(25));
+        expect(stableValues, hasLength(24));
         expect(stableValues, isNot(contains('other')));
         expect(stableValues, isNot(contains('customText')));
         expect(stableValues, isNot(contains('customGoal')));
@@ -64,6 +63,6 @@ void main() {
   });
 }
 
-List<String> _codes(List<GoalSurveyOption> options) {
+List<String> _codes<T>(List<GoalSurveyOption<T>> options) {
   return options.map((option) => option.code).toList(growable: false);
 }

@@ -14,6 +14,8 @@ import 'package:nexlingo/features/vocabulary/presentation/bloc/mini_game_cubit.d
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_audio_cubit.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/mini_game_question_view.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/mini_game_reaction.dart';
+import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_game_card.dart';
+import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_games_app_bar.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_session_frame.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_widgets.dart';
 import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
@@ -24,7 +26,16 @@ final class VocabularyGamesPage extends StatelessWidget {
   final int? topicId;
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(context.l10n.vocabGames)),
+    appBar: vocabularyGamesAppBar(
+      context,
+      context.l10n.vocabGames,
+      action: IconButton(
+        key: const Key('vocabGameHistoryAction'),
+        tooltip: context.l10n.vocabHistory,
+        onPressed: () => context.push(AppRoutes.vocabularyGameHistory),
+        icon: const Icon(Icons.history_rounded),
+      ),
+    ),
     body: VocabularyBody(
       child: ListView(
         padding: ContentConstraints.pagePadding(
@@ -32,24 +43,21 @@ final class VocabularyGamesPage extends StatelessWidget {
         ),
         children: [
           for (final type in MiniGameType.values)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(vocabularyGameIcon(type)),
-              title: Text(vocabularyGameLabel(context, type)),
-              subtitle: Text(vocabularyGameDescription(context, type)),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push(
-                Uri(
-                  path: AppRoutes.vocabularyGame(type.backendValue),
-                  queryParameters: {if (topicId != null) 'topicId': '$topicId'},
-                ).toString(),
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.space3),
+              child: VocabularyGameCard(
+                key: ValueKey('vocabGame-${type.name}'),
+                type: type,
+                onTap: () => context.push(
+                  Uri(
+                    path: AppRoutes.vocabularyGame(type.backendValue),
+                    queryParameters: {
+                      if (topicId != null) 'topicId': '$topicId',
+                    },
+                  ).toString(),
+                ),
               ),
             ),
-          TextButton.icon(
-            onPressed: () => context.push(AppRoutes.vocabularyGameHistory),
-            icon: const Icon(Icons.history),
-            label: Text(context.l10n.vocabHistory),
-          ),
         ],
       ),
     ),

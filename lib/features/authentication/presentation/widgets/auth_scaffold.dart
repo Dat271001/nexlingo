@@ -2,14 +2,19 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:nexlingo/design_system/foundations/app_colors.dart';
-import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 
 final class AuthScaffold extends StatelessWidget {
-  const AuthScaffold({required this.child, this.backgroundKey, super.key});
+  const AuthScaffold({
+    required this.child,
+    this.backgroundKey,
+    this.keyboardCardLift = 0,
+    super.key,
+  }) : assert(keyboardCardLift >= 0);
 
   final Widget child;
   final Key? backgroundKey;
+  final double keyboardCardLift;
 
   static const maxCardWidth = 430.0;
 
@@ -25,28 +30,34 @@ final class AuthScaffold extends StatelessWidget {
           _AuthBackdrop(imageKey: backgroundKey),
           SafeArea(
             maintainBottomViewPadding: true,
-            child: AnimatedPadding(
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : AppMetrics.stateChange,
-              curve: Curves.easeOutCubic,
-              padding: EdgeInsets.only(
-                bottom: math.max(0, keyboardInset - bottomSafeArea),
-              ),
-              child: LayoutBuilder(
-                builder: (context, constraints) => SingleChildScrollView(
+            child: LayoutBuilder(
+              builder: (context, constraints) => Padding(
+                padding: EdgeInsets.only(
+                  bottom: math.max(0, keyboardInset - bottomSafeArea),
+                ),
+                child: SingleChildScrollView(
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight,
+                      // Keep the card anchored; EditableText reveals only the
+                      // focused field inside the keyboard-reduced viewport.
+                      minHeight: math.max(
+                        0,
+                        constraints.maxHeight -
+                            (keyboardInset > 0 ? keyboardCardLift : 0),
+                      ),
                     ),
                     child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: constraints.maxWidth < 360
+                      padding: EdgeInsets.fromLTRB(
+                        constraints.maxWidth < 360
                             ? AppSpacing.space4
                             : AppSpacing.space5,
-                        vertical: AppSpacing.space5,
+                        AppSpacing.space5,
+                        constraints.maxWidth < 360
+                            ? AppSpacing.space4
+                            : AppSpacing.space5,
+                        AppSpacing.space12,
                       ),
                       child: Align(
                         alignment: Alignment.bottomCenter,

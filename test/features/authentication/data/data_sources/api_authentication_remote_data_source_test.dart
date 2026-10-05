@@ -75,15 +75,25 @@ void main() {
     });
 
     test(
-      'uses the authenticated API for logout with logout metadata',
+      'logout uses the captured bearer without token injection or refresh',
       () async {
         final fixture = _RemoteFixture();
 
-        await fixture.dataSource.logout('refresh-token-for-test');
+        await fixture.dataSource.logout(
+          'refresh-token-for-test',
+          accessToken: 'captured-access-token',
+        );
 
         final request = fixture.authenticatedAdapter.requests.single;
         expect(request.path, '/api/v1/auth/logout');
-        expect(request.extra, AuthenticationRequestExtras.logout);
+        expect(request.extra, {
+          ...AuthenticationRequestExtras.logout,
+          RequestExtraKeys.skipAuthentication: true,
+        });
+        expect(
+          request.headers['authorization'],
+          'Bearer captured-access-token',
+        );
         expect(
           request.queryParameters['refreshToken'],
           'refresh-token-for-test',

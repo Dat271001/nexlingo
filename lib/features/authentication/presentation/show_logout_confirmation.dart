@@ -21,9 +21,11 @@ Future<void> showLogoutConfirmation(BuildContext context) async {
       title: l10n.logoutConfirmationTitle,
       message: l10n.logoutConfirmationMessage,
       primaryLabel: l10n.logoutButton,
+      destructive: true,
       primaryKey: const Key('logoutConfirmButton'),
       secondaryLabel: l10n.placementLogoutCancel,
       secondaryKey: const Key('logoutCancelButton'),
+      onPrimary: () async => true,
     );
     if (confirmed == NexLingoDialogResult.primary &&
         context.mounted &&

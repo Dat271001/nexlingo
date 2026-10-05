@@ -33,34 +33,28 @@ void main() {
     expect(find.text('This IPA sound link is not valid.'), findsOneWidget);
   });
 
-  testWidgets('empty history renders truthful empty state with detail action', (
-    tester,
-  ) async {
-    final repository = _FakePronunciationLearningRepository();
+  testWidgets(
+    'empty history renders truthful empty state without extra action',
+    (tester) async {
+      final repository = _FakePronunciationLearningRepository();
 
-    final router = await _pumpHistoryRoute(
-      tester,
-      repository: repository,
-      initialLocation: AppRoutes.pronunciationIpaHistory(42),
-    );
+      await _pumpHistoryRoute(
+        tester,
+        repository: repository,
+        initialLocation: AppRoutes.pronunciationIpaHistory(42),
+      );
 
-    expect(repository.historyCalls, <int>[42]);
-    expect(find.byKey(const Key('ipaHistoryEmpty')), findsOneWidget);
-    expect(find.text('No practice history yet'), findsOneWidget);
-    expect(
-      find.text('Practice results for this IPA sound will appear here.'),
-      findsOneWidget,
-    );
+      expect(repository.historyCalls, <int>[42]);
+      expect(find.byKey(const Key('ipaHistoryEmpty')), findsOneWidget);
+      expect(find.text('No practice history yet'), findsOneWidget);
+      expect(
+        find.text('Practice results for this IPA sound will appear here.'),
+        findsOneWidget,
+      );
 
-    await tester.tap(find.byKey(const Key('ipaHistoryBackToDetail')));
-    await tester.pumpAndSettle();
-
-    expect(
-      router.routeInformationProvider.value.uri.path,
-      AppRoutes.pronunciationIpaDetail(42),
-    );
-    expect(find.byKey(const Key('ipaDetailPlaceholder-42')), findsOneWidget);
-  });
+      expect(find.byKey(const Key('ipaHistoryBackToDetail')), findsNothing);
+    },
+  );
 
   testWidgets('loaded history renders backend fields only', (tester) async {
     final repository = _FakePronunciationLearningRepository(
@@ -141,7 +135,7 @@ void main() {
           size: const Size(320, 568),
         );
         expect(find.byKey(const Key('ipaHistoryEmpty')), findsOneWidget);
-        expect(find.byKey(const Key('ipaHistoryBackToDetail')), findsOneWidget);
+        expect(find.byKey(const Key('ipaHistoryBackToDetail')), findsNothing);
 
         await resetPronunciationLearningWidgetTree(tester);
         await _pumpHistoryRoute(

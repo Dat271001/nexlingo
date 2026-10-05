@@ -375,6 +375,9 @@ void main() {
 final class _FakeAuthenticationRemoteDataSource
     implements AuthenticationRemoteDataSource {
   @override
+  Future<void> deleteAccount(String refreshToken) => throw UnimplementedError();
+
+  @override
   Future<AuthSessionDto> exchangeOAuthCode(String code) =>
       throw UnimplementedError('OAuth is not configured in this fixture.');
   RegisterRequestDto? registerRequest;
@@ -416,7 +419,7 @@ final class _FakeAuthenticationRemoteDataSource
   }
 
   @override
-  Future<void> logout(String refreshToken) async {
+  Future<void> logout(String refreshToken, {String? accessToken}) async {
     logoutCallCount += 1;
     logoutRefreshToken = refreshToken;
     final error = logoutError;
@@ -436,7 +439,6 @@ SessionSnapshot _snapshot() => SessionSnapshot(
   fullName: 'Test Learner',
   email: 'learner@example.test',
   onboardingCompleted: true,
-  nextStep: 'COMPLETED',
   updatedAt: DateTime.utc(2026, 9, 26),
 );
 

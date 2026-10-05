@@ -15,6 +15,7 @@ import 'package:nexlingo/features/pronunciation/presentation/bloc/ipa_library_cu
 import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_phoneme_card.dart';
 import 'package:nexlingo/shared/widgets/app_empty_state.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
 final class IpaLibraryScreen extends StatelessWidget {
@@ -44,41 +45,19 @@ final class _IpaLibraryView extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: colors.background,
-      appBar: AppBar(title: Text(l10n.ipaLibraryTitle)),
+      appBar: nexLingoAppBar(context, title: Text(l10n.ipaLibraryTitle)),
       body: SafeArea(
         top: false,
         child: BlocBuilder<IpaLibraryCubit, IpaLibraryState>(
-          builder: (context, state) {
-            return switch (state.status) {
-              IpaLibraryStatus.initial ||
-              IpaLibraryStatus.loading => SingleChildScrollView(
-                key: const Key('ipaLibraryLoading'),
-                padding: ContentConstraints.pagePadding(
-                  MediaQuery.sizeOf(context).width,
-                ),
-                child: NexLingoSkeleton(label: l10n.ipaLibraryTitle),
-              ),
-              IpaLibraryStatus.failure => KeyedSubtree(
-                key: const Key('ipaLibraryFailure'),
-                child: AppErrorState(
-                  title: l10n.ipaLibraryErrorTitle,
-                  message: state.failure?.message ?? l10n.errorUnexpected,
-                  onRetry: context.read<IpaLibraryCubit>().retry,
-                  retryLabel: l10n.tryAgain,
-                  retryButtonKey: const Key('ipaLibraryRetryButton'),
-                ),
-              ),
-              IpaLibraryStatus.ready => _ReadyIpaLibrary(state: state),
-            };
-          },
+          builder: (context, state) => _IpaLibraryContent(state: state),
         ),
       ),
     );
   }
 }
 
-final class _ReadyIpaLibrary extends StatelessWidget {
-  const _ReadyIpaLibrary({required this.state});
+final class _IpaLibraryContent extends StatelessWidget {
+  const _IpaLibraryContent({required this.state});
 
   final IpaLibraryState state;
 
@@ -95,95 +74,106 @@ final class _ReadyIpaLibrary extends StatelessWidget {
             ),
             child: Padding(
               padding: ContentConstraints.pagePadding(info.width),
-              child: CustomScrollView(
-                key: const Key('ipaLibraryScreen'),
-                slivers: <Widget>[
-                  const SliverToBoxAdapter(child: _IpaLibraryHeader()),
-                  const SliverToBoxAdapter(
-                    child: SizedBox(height: AppSpacing.space5),
-                  ),
-                  SliverToBoxAdapter(child: _IpaLibraryFilters(state: state)),
-                  const SliverToBoxAdapter(
-                    child: SizedBox(height: AppSpacing.space6),
-                  ),
-                  if (state.phonemes.isEmpty)
-                    SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: KeyedSubtree(
-                        key: const Key('ipaLibraryEmpty'),
-                        child: AppEmptyState(
-                          icon: Icons.library_books_outlined,
-                          title: context.l10n.ipaLibraryEmptyTitle,
-                          message: context.l10n.ipaLibraryEmptyMessage,
-                        ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final columns =
+                      ((constraints.maxWidth + AppSpacing.space3) /
+                              (info.textScaler.scale(128) + AppSpacing.space3))
+                          .floor()
+                          .clamp(1, 4)
+                          .toInt();
+                  final tileWidth =
+                      (constraints.maxWidth -
+                          AppSpacing.space3 * (columns - 1)) /
+                      columns;
+                  final tileHeight = IpaPhonemeCard.compactHeight(
+                    context,
+                    phonemes: state.phonemes,
+                    width: tileWidth,
+                  );
+                  return CustomScrollView(
+                    key: const Key('ipaLibraryScreen'),
+                    slivers: <Widget>[
+                      SliverToBoxAdapter(
+                        child: _IpaLibraryFilters(state: state),
                       ),
-                    )
-                  else
-                    for (final group in groups) ...<Widget>[
-                      SliverToBoxAdapter(child: _IpaLibraryGroupHeader(group)),
-                      SliverPadding(
-                        padding: const EdgeInsets.only(
-                          top: AppSpacing.space3,
-                          bottom: AppSpacing.space5,
-                        ),
-                        sliver: SliverGrid(
-                          gridDelegate:
-                              SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: _gridColumnCount(info.width),
-                                crossAxisSpacing: AppSpacing.space3,
-                                mainAxisSpacing: AppSpacing.space3,
-                                mainAxisExtent: _cardExtent(info.textScaler),
-                              ),
-                          delegate: SliverChildBuilderDelegate((
-                            context,
-                            index,
-                          ) {
-                            final phoneme = group.phonemes[index];
-                            return IpaPhonemeCard(
-                              key: Key('ipaPhonemeCard-${phoneme.id}'),
-                              phoneme: phoneme,
-                              onTap: () => context.push(
-                                AppRoutes.pronunciationIpaDetail(phoneme.id),
-                              ),
-                            );
-                          }, childCount: group.phonemes.length),
-                        ),
+                      const SliverToBoxAdapter(
+                        child: SizedBox(height: AppSpacing.space4),
                       ),
+                      if (state.status == IpaLibraryStatus.initial ||
+                          state.status == IpaLibraryStatus.loading)
+                        SliverToBoxAdapter(
+                          child: NexLingoSkeleton(
+                            key: const Key('ipaLibraryLoading'),
+                            label: context.l10n.ipaLibraryTitle,
+                          ),
+                        )
+                      else if (state.status == IpaLibraryStatus.failure)
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: KeyedSubtree(
+                            key: const Key('ipaLibraryFailure'),
+                            child: AppErrorState(
+                              title: context.l10n.ipaLibraryErrorTitle,
+                              message:
+                                  state.failure?.message ??
+                                  context.l10n.errorUnexpected,
+                              onRetry: context.read<IpaLibraryCubit>().retry,
+                              retryLabel: context.l10n.tryAgain,
+                              retryButtonKey: const Key(
+                                'ipaLibraryRetryButton',
+                              ),
+                            ),
+                          ),
+                        )
+                      else if (state.phonemes.isEmpty)
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: KeyedSubtree(
+                            key: const Key('ipaLibraryEmpty'),
+                            child: AppEmptyState(
+                              icon: Icons.library_books_outlined,
+                              title: context.l10n.ipaLibraryEmptyTitle,
+                              message: context.l10n.ipaLibraryEmptyMessage,
+                            ),
+                          ),
+                        )
+                      else
+                        for (final group in groups) ...<Widget>[
+                          SliverToBoxAdapter(
+                            child: _IpaLibraryGroupHeader(group),
+                          ),
+                          SliverPadding(
+                            padding: const EdgeInsets.only(
+                              top: AppSpacing.space3,
+                              bottom: AppSpacing.space5,
+                            ),
+                            sliver: SliverGrid(
+                              gridDelegate:
+                                  SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: columns,
+                                    crossAxisSpacing: AppSpacing.space3,
+                                    mainAxisSpacing: AppSpacing.space3,
+                                    mainAxisExtent: tileHeight,
+                                  ),
+                              delegate: SliverChildBuilderDelegate(
+                                (context, index) => _phonemeCard(
+                                  context,
+                                  group.phonemes[index],
+                                ),
+                                childCount: group.phonemes.length,
+                              ),
+                            ),
+                          ),
+                        ],
                     ],
-                ],
+                  );
+                },
               ),
             ),
           ),
         );
       },
-    );
-  }
-}
-
-final class _IpaLibraryHeader extends StatelessWidget {
-  const _IpaLibraryHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.extension<AppColorScheme>() ?? AppColorScheme.light();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(
-          context.l10n.ipaLibraryTitle,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            color: colors.title,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.space2),
-        Text(
-          context.l10n.ipaLibrarySubtitle,
-          style: theme.textTheme.bodyLarge?.copyWith(color: colors.muted),
-        ),
-      ],
     );
   }
 }
@@ -196,6 +186,8 @@ final class _IpaLibraryFilters extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<IpaLibraryCubit>();
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final filters = <({String keySuffix, String label, String? backendValue})>[
       (
         keySuffix: 'all',
@@ -224,30 +216,47 @@ final class _IpaLibraryFilters extends StatelessWidget {
       ),
     ];
 
-    return Wrap(
-      spacing: AppSpacing.space2,
-      runSpacing: AppSpacing.space2,
-      children: <Widget>[
-        for (final filter in filters)
-          ChoiceChip(
-            key: Key('ipaLibraryFilter-${filter.keySuffix}'),
-            label: Text(filter.label),
-            selected: state.selectedType?.backendValue == filter.backendValue,
-            onSelected: (_) {
-              cubit.selectType(
-                filter.backendValue == null
-                    ? null
-                    : IpaPhonemeTypeValue.fromRaw(filter.backendValue),
-              );
-            },
+    return SingleChildScrollView(
+      key: const PageStorageKey('ipaLibraryFilters'),
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        spacing: AppSpacing.space2,
+        children: <Widget>[
+          for (final filter in filters)
+            ChoiceChip(
+              key: Key('ipaLibraryFilter-${filter.keySuffix}'),
+              label: Text(filter.label),
+              selected: state.selectedType?.backendValue == filter.backendValue,
+              showCheckmark: true,
+              checkmarkColor: colors.primary,
+              labelStyle: theme.textTheme.labelLarge?.copyWith(
+                color: state.selectedType?.backendValue == filter.backendValue
+                    ? colors.primary
+                    : colors.onSurfaceVariant,
+              ),
+              onSelected: (_) {
+                cubit.selectType(
+                  filter.backendValue == null
+                      ? null
+                      : IpaPhonemeTypeValue.fromRaw(filter.backendValue),
+                );
+              },
+            ),
+          FilterChip(
+            key: const Key('ipaLibraryFilter-commonErrors'),
+            label: Text(context.l10n.ipaLibraryFilterCommonErrors),
+            selected: state.commonErrorsOnly,
+            showCheckmark: true,
+            checkmarkColor: colors.primary,
+            labelStyle: theme.textTheme.labelLarge?.copyWith(
+              color: state.commonErrorsOnly
+                  ? colors.primary
+                  : colors.onSurfaceVariant,
+            ),
+            onSelected: (_) => cubit.toggleCommonErrorsOnly(),
           ),
-        FilterChip(
-          key: const Key('ipaLibraryFilter-commonErrors'),
-          label: Text(context.l10n.ipaLibraryFilterCommonErrors),
-          selected: state.commonErrorsOnly,
-          onSelected: (_) => cubit.toggleCommonErrorsOnly(),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -342,16 +351,9 @@ String _labelForKnownType(BuildContext context, String backendValue) {
   };
 }
 
-int _gridColumnCount(double width) {
-  if (width >= 840) {
-    return 3;
-  }
-  if (width >= 600) {
-    return 2;
-  }
-  return 1;
-}
-
-double _cardExtent(TextScaler textScaler) {
-  return textScaler.scale(176).clamp(176.0, 260.0);
-}
+Widget _phonemeCard(BuildContext context, IpaPhoneme phoneme) => IpaPhonemeCard(
+  key: Key('ipaPhonemeCard-${phoneme.id}'),
+  phoneme: phoneme,
+  compact: true,
+  onTap: () => context.push(AppRoutes.pronunciationIpaDetail(phoneme.id)),
+);

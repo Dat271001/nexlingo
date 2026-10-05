@@ -1,6 +1,41 @@
 import 'package:json_annotation/json_annotation.dart';
+import 'package:nexlingo/features/goal_survey/domain/entities/goal_survey_submission.dart';
 
 part 'onboarding_dtos.g.dart';
+
+@JsonSerializable(explicitToJson: true)
+final class RoadmapProgressDto {
+  const RoadmapProgressDto({
+    this.roadmapVersion,
+    this.cefrLevel,
+    this.totalWeeks,
+    this.completedWeeks,
+    this.currentWeek,
+    this.totalModules,
+    this.completedModules,
+    this.percentCompleted,
+    this.nextSuggestedModule,
+    this.milestones = const [],
+  });
+  final int? roadmapVersion, totalWeeks, completedWeeks, currentWeek;
+  final int? totalModules, completedModules;
+  final String? cefrLevel, nextSuggestedModule;
+  final double? percentCompleted;
+  final List<OnboardingMilestoneDto> milestones;
+  factory RoadmapProgressDto.fromJson(Map<String, dynamic> json) =>
+      _$RoadmapProgressDtoFromJson(json);
+  Map<String, dynamic> toJson() => _$RoadmapProgressDtoToJson(this);
+}
+
+@JsonSerializable()
+final class RoadmapGenerationStatusDto {
+  const RoadmapGenerationStatusDto({required this.status, this.retryAfterMs});
+  final String? status;
+  final int? retryAfterMs;
+  factory RoadmapGenerationStatusDto.fromJson(Map<String, dynamic> json) =>
+      _$RoadmapGenerationStatusDtoFromJson(json);
+  Map<String, dynamic> toJson() => _$RoadmapGenerationStatusDtoToJson(this);
+}
 
 @JsonSerializable(explicitToJson: true)
 final class OnboardingRoadmapDto {
@@ -42,9 +77,18 @@ final class OnboardingRoadmapModuleDto {
     this.topicId,
     this.itemCount,
     this.cefrLevel,
+    this.moduleKey,
+    this.contentItemIds = const [],
+    this.contentVersion,
+    this.status,
+    this.doneCount,
+    this.totalCount,
+    this.progressPercent,
   });
-  final String? type, title, cefrLevel;
-  final int? topicId, itemCount;
+  final String? type, title, cefrLevel, moduleKey, contentVersion, status;
+  final int? topicId, itemCount, doneCount, totalCount;
+  final List<int> contentItemIds;
+  final double? progressPercent;
   factory OnboardingRoadmapModuleDto.fromJson(Map<String, dynamic> json) =>
       _$OnboardingRoadmapModuleDtoFromJson(json);
   Map<String, dynamic> toJson() => _$OnboardingRoadmapModuleDtoToJson(this);
@@ -107,9 +151,9 @@ final class PlacementQuestionResponseDto {
     this.placementResult,
     this.nextQuestion,
     this.previousAnswerCorrect,
-    this.previousCorrectAnswer,
     this.previousExplanation,
     this.testCompleted,
+    this.isTestCompleted,
   });
 
   final int? sessionId;
@@ -126,9 +170,9 @@ final class PlacementQuestionResponseDto {
   final PlacementResultResponseDto? placementResult;
   final PlacementQuestionResponseDto? nextQuestion;
   final bool? previousAnswerCorrect;
-  final String? previousCorrectAnswer;
   final String? previousExplanation;
   final bool? testCompleted;
+  final bool? isTestCompleted;
 
   factory PlacementQuestionResponseDto.fromJson(Map<String, dynamic> json) =>
       _$PlacementQuestionResponseDtoFromJson(json);
@@ -231,18 +275,47 @@ final class PronunciationScoreResultDto {
 @JsonSerializable(includeIfNull: false)
 final class GoalSurveyRequestDto {
   const GoalSurveyRequestDto({
-    required this.learningPurpose,
+    required this.learningGoal,
     required this.focusSkills,
     this.dailyStudyMinutes,
     required this.preferredEnvironment,
     required this.previousExperience,
+    this.otherGoalText,
   });
 
-  final String learningPurpose;
+  final String learningGoal;
+  final String? otherGoalText;
   final List<String> focusSkills;
   final int? dailyStudyMinutes;
   final String preferredEnvironment;
   final String previousExperience;
+
+  factory GoalSurveyRequestDto.fromDomain(GoalSurveySubmission value) =>
+      GoalSurveyRequestDto(
+        learningGoal: switch (value.learningGoal) {
+          LearningGoal.communication => 'COMMUNICATION',
+          LearningGoal.work => 'WORK',
+          LearningGoal.travel => 'TRAVEL',
+          LearningGoal.exam => 'EXAM',
+          LearningGoal.general => 'GENERAL',
+        },
+        focusSkills: value.focusSkills
+            .map(
+              (skill) => switch (skill) {
+                FocusSkill.vocabulary => 'VOCABULARY',
+                FocusSkill.speaking => 'SPEAKING',
+                FocusSkill.pronunciation => 'PRONUNCIATION',
+                FocusSkill.reading => 'READING',
+                FocusSkill.listening => 'LISTENING',
+                FocusSkill.grammar => 'GRAMMAR',
+              },
+            )
+            .toList(growable: false),
+        dailyStudyMinutes: value.dailyStudyMinutes,
+        preferredEnvironment: value.preferredEnvironment,
+        previousExperience: value.previousExperience,
+        otherGoalText: value.otherGoalText,
+      );
 
   factory GoalSurveyRequestDto.fromJson(Map<String, dynamic> json) =>
       _$GoalSurveyRequestDtoFromJson(json);

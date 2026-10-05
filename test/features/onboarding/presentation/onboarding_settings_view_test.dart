@@ -16,7 +16,7 @@ import '../../../helpers/fakes/fake_onboarding_repository.dart';
 void main() {
   setUpAll(loadNavigationCaptureFonts);
   testWidgets(
-    'roadmap loading and failure stay local, retry does not reset goal',
+    'roadmap must load before settings; retry and unsaved Back preserve choices',
     (tester) async {
       final pending = Completer<Result<OnboardingRoadmap>>();
       var calls = 0;
@@ -30,13 +30,8 @@ void main() {
       await _pump(tester, repo);
       expect(find.byKey(const Key('roadmapLoading')), findsOneWidget);
       await _advance(tester);
-      await tester.ensureVisible(find.byKey(const Key('dailyGoalChip-30')));
-      await tester.tap(find.byKey(const Key('dailyGoalChip-30')));
-      await tester.ensureVisible(
-        find.byKey(const Key('settingsReviewRoadmap')),
-      );
-      await tester.tap(find.byKey(const Key('settingsReviewRoadmap')));
-      await tester.pump();
+      expect(find.byKey(const Key('dailyGoalChip-30')), findsNothing);
+      expect(repo.settingsCallCount, 0);
       pending.complete(
         const Result.failure(
           AppFailure(code: AppErrorCode.timeout, message: 'raw DioException'),
@@ -49,6 +44,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('B2'), findsOneWidget);
       expect(find.text('12 weeks'), findsOneWidget);
+      await _advance(tester);
+      await tester.ensureVisible(find.byKey(const Key('dailyGoalChip-30')));
+      await tester.tap(find.byKey(const Key('dailyGoalChip-30')));
+      await tester.ensureVisible(
+        find.byKey(const Key('settingsReviewRoadmap')),
+      );
+      await tester.tap(find.byKey(const Key('settingsReviewRoadmap')));
+      await tester.pumpAndSettle();
       await _advance(tester);
       expect(
         tester
@@ -86,6 +89,18 @@ void main() {
       pending.complete(const Result.success(null));
       await tester.pumpAndSettle();
       expect(refreshes, 1);
+      final state = tester.state<OnboardingSettingsViewState>(
+        find.byType(OnboardingSettingsView),
+      );
+      expect(state.goBack(), true);
+      await tester.pump();
+      expect(find.byKey(const Key('settingsSubmitButton')), findsOneWidget);
+      expect(
+        tester
+            .widget<TextButton>(find.byKey(const Key('settingsReviewRoadmap')))
+            .onPressed,
+        isNull,
+      );
       await tester.tap(button);
       await tester.pumpAndSettle();
       expect(refreshes, 2);

@@ -2,11 +2,15 @@ abstract final class AppMetrics {
   static const double iconSmall = 20;
   static const double icon = 24;
   static const double touchTarget = 48;
+  static const double practiceSkillMinWidth = 144;
   static const double buttonHeight = 52;
   static const double appBarHeight = 56;
   static const double modalWidth = 460;
   static const double setupMascot = 112;
   static const double coachMascot = 64;
+  static const double speakingAvatar = 36;
+  static const double speakingMicrophone = 72;
+  static const double speakingWaveformWidth = 132;
   static const double loaderSize = 46;
   static const double loaderStroke = 3.5;
   static const Duration loaderCycle = Duration(milliseconds: 1100);
@@ -16,10 +20,16 @@ abstract final class AppMetrics {
   static const double homeLearningCardWidthFraction = .86;
   static const double homeLearningCardAspectRatio = 1.12;
   static const double homeContentMaxWidth = 720;
-  static const double homeHeroSurfaceOpacity = .70;
-  static const double homeShortcutSurfaceOpacity = .30;
-  static const double homeHeaderSurfaceOpacity = .82;
+  static const double homeAvatarSize = 52;
+  static const double homePlanIconSize = 40;
+  static const double homeSuggestionMinWidth = 180;
+  static const double homeSuggestionMaxWidth = 220;
+  static const double homeSuggestionWidthFraction = .62;
+  static const double homeInlineActionsMinWidth = 300;
+  static const double homeCompactButtonHeight = 36;
+  static const double raisedCardShadowOpacity = .2;
   static const Duration questionChange = Duration(milliseconds: 220);
   static const Duration stateChange = Duration(milliseconds: 160);
+  static const double gameCardPressedScale = .985;
   static const Duration skeletonPulse = Duration(milliseconds: 1600);
 }
