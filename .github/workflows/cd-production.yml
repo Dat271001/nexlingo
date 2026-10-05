@@ -1,0 +1,50 @@
+name: Production Gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      ci_run_id:
+        description: 'Successful push CI run ID for the current main SHA (preflight only)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: nexlingo-production-gate
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Manual production preflight (no publishing)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: production
+    steps:
+      - name: Require main and successful exact-commit CI
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        env:
+          CI_RUN_ID: ${{ inputs.ci_run_id }}
+        with:
+          script: |
+            if (context.ref !== 'refs/heads/main') throw new Error('Production preflight must run on main.');
+            if (!/^[1-9][0-9]*$/.test(process.env.CI_RUN_ID) || !Number.isSafeInteger(Number(process.env.CI_RUN_ID))) {
+              throw new Error('ci_run_id must be a valid GitHub Actions run ID.');
+            }
+            const {data: ci} = await github.rest.actions.getWorkflowRun({...context.repo, run_id: Number(process.env.CI_RUN_ID)});
+            const {data: workflow} = await github.rest.actions.getWorkflow({...context.repo, workflow_id: 'ci.yml'});
+            const {data: head} = await github.rest.git.getRef({...context.repo, ref: 'heads/main'});
+            const repository = `${context.repo.owner}/${context.repo.repo}`;
+            if (ci.workflow_id !== workflow.id || ci.path !== '.github/workflows/ci.yml' ||
+                ci.event !== 'push' || ci.head_branch !== 'main' || ci.status !== 'completed' ||
+                ci.conclusion !== 'success' || ci.head_repository?.full_name !== repository ||
+                ci.repository?.full_name !== repository || ci.head_sha !== context.sha || head.object.sha !== context.sha) {
+              throw new Error('Require successful same-repository push CI on the exact current main SHA.');
+            }
+            await core.summary.addHeading('Production publishing is disabled (Phase 1)')
+              .addRaw(`Verified main SHA: ${context.sha}\n\n`)
+              .addRaw('No bundle was built, no Play credentials were read, and no public release was created.\n\n')
+              .addRaw('Phase 2 requires explicit approval and promotion of the QA-approved Closed Testing artifact/version code.\n')
+              .write();

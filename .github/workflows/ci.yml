@@ -1,0 +1,94 @@
+name: Flutter CI
+
+on:
+  pull_request:
+    branches: [main-dev, main-staging, main]
+  push:
+    branches: [main-dev, main-staging, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  validate:
+    name: Format, Analyze, Test, Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install Java
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version-file: .fvmrc
+          channel: stable
+          cache: true
+
+      - name: Show Flutter version
+        run: flutter --version
+
+      - name: Restore pub dependencies
+        run: flutter pub get
+
+      - name: Run code generation
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Verify generated files are current
+        run: git diff --exit-code
+
+      - name: Check formatting
+        run: git ls-files -z '*.dart' | xargs -0 -r dart format --output=none --set-exit-if-changed
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Prepare Rive test runtime
+        # A restored Pub cache may contain Rive's setup marker without this
+        # workspace's test libraries. Force setup to run its copy step again.
+        run: |
+          dart run rive_native:setup --verbose --clean --platform linux
+          test -s build/rive_native/native/build/linux/bin/lib/debug_shared/librive_native.so
+
+      - name: Test
+        run: |
+          set -o pipefail
+          flutter test --no-pub --reporter expanded 2>&1 | tee flutter-test.log
+
+      - name: Upload test log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: flutter-test-${{ github.run_id }}-${{ github.run_attempt }}
+          path: flutter-test.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # Preserve the existing intentional Android integration smoke build.
+      - name: Build Android profile APK
+        run: flutter build apk --profile --flavor development -t lib/main_development.dart
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: nexlingo-profile-apk
+          path: build/app/outputs/flutter-apk/app-development-profile.apk
+          if-no-files-found: error
+          retention-days: 14
