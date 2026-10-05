@@ -44,6 +44,52 @@ Production release command after signing is configured:
 
 Release signing reads `android/key.properties`, which is intentionally gitignored. Use `android/key.properties.example` as a template and provide real values from local secure storage or CI secrets.
 
+### Android Signing Requirements
+
+- Restore the existing production/upload keystore; never substitute a debug key
+  or generate a replacement signing identity to fix an unsigned APK.
+- Required properties: `storeFile`, `storePassword`, `keyAlias`, `keyPassword`.
+  Do not commit their real values or the keystore.
+- `storeFile` is relative to `android/app`, preserving the existing convention.
+  Thus `../release/nexlingo-upload-key.jks` means
+  `android/release/nexlingo-upload-key.jks`. Absolute paths are supported; use
+  forward slashes in Windows paths to avoid Java properties escape sequences.
+- Every release build uses `signingConfigs.release`. Release pre-build tasks
+  validate required properties and keystore readability; debug/profile tasks do
+  not depend on this validation. Android's signing validation still checks the
+  password and key alias against the supplied keystore.
+- `android/gradlew.bat -p android signingReport` must show `productionRelease`,
+  `Config: release`, the intended store/alias and certificate fingerprints.
+  A successful report command alone does not prove credentials are present:
+  missing store/alias or an error in that variant still blocks release readiness.
+
+After configuring the existing key, run from the repository root:
+
+```powershell
+fvm flutter clean
+fvm flutter pub get
+fvm flutter build apk --flavor production --release
+$apksigner = Get-ChildItem "$env:LOCALAPPDATA/Android/Sdk/build-tools/*/apksigner.bat" |
+    Sort-Object { [version]$_.Directory.Name } -Descending | Select-Object -First 1
+& $apksigner.FullName verify --verbose --print-certs build/app/outputs/flutter-apk/app-production-release.apk
+# Install only after verification succeeds and the certificate matches the intended identity.
+adb install -r build/app/outputs/flutter-apk/app-production-release.apk
+```
+
+The old unsigned APK is not repaired by editing Gradle. Rebuild it before sharing.
+
+Signing audit (2026-10-05): the existing `app-production-release.apk` failed
+`apksigner verify --verbose --print-certs` with `DOES NOT VERIFY` and
+`Missing META-INF/MANIFEST.MF`. Before the fix, `productionRelease` reported
+`Config: null`, `Store: null`, `Alias: null`. After the fix it resolves
+`Config: release`, but Store/Alias remain null because this machine has no
+`android/key.properties` and no release/upload keystore was found in the checked
+project, Downloads, Documents or Desktop locations. Only debug keystores were
+found and none were used for release. The existing signing key and credentials
+must be restored before a signed artifact can be verified. No APK build or
+device installation was performed; the release-only validation task was not
+executed under the no-build command policy.
+
 Before Android production release:
 
 - [x] Replace the default `com.example.nexlingo` package identity.
