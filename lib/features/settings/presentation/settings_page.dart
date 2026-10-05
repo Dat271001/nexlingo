@@ -60,7 +60,9 @@ final class SettingsPage extends StatelessWidget {
                         builder: (context, state) {
                           return SegmentedButton<ThemeMode>(
                             direction: direction,
-                            expandedInsets: EdgeInsets.zero,
+                            expandedInsets: direction == Axis.horizontal
+                                ? EdgeInsets.zero
+                                : null,
                             showSelectedIcon: false,
                             style: optionStyle,
                             segments: <ButtonSegment<ThemeMode>>[
@@ -97,7 +99,9 @@ final class SettingsPage extends StatelessWidget {
                               state.locale?.languageCode ?? 'system';
                           return SegmentedButton<String>(
                             direction: direction,
-                            expandedInsets: EdgeInsets.zero,
+                            expandedInsets: direction == Axis.horizontal
+                                ? EdgeInsets.zero
+                                : null,
                             showSelectedIcon: false,
                             style: optionStyle,
                             segments: <ButtonSegment<String>>[

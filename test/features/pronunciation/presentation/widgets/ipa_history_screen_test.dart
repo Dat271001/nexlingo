@@ -14,9 +14,11 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciatio
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_history_screen.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 
+import '../../../../helpers/notification_test_support.dart';
 import 'pronunciation_learning_widget_test_app.dart';
 
 void main() {
+  setUpNotificationTests();
   testWidgets('invalid ID renders invalid route and makes no repository call', (
     tester,
   ) async {
@@ -244,6 +246,8 @@ Future<GoRouter> _pumpHistoryRoute(
       theme: AppTheme.light(),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      builder: (context, child) =>
+          buildTestNotificationHost(context, child, textScaler: textScaler),
     ),
   );
   await tester.pumpAndSettle();

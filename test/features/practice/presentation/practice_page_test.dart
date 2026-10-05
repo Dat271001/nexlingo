@@ -82,6 +82,8 @@ void main() {
         find.byKey(const Key('practiceTopics')),
         300,
       );
+      // Apply the final ensureVisible scroll offset before hit testing.
+      await tester.pumpAndSettle();
       expect(
         find.byKey(const Key('practiceTopics')).hitTestable(),
         findsOneWidget,

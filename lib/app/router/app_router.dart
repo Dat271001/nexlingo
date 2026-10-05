@@ -244,8 +244,14 @@ GoRouter createAppRouter(AppDependencies dependencies) {
         builder: (context, state, navigationShell) {
           return AppShell(
             navigationShell: navigationShell,
+            // Root overlays must not resize the shell they cover.
             showNavigation: AppRoutes.tabRootPaths.contains(
-              state.topRoute?.path,
+              navigationShell
+                  .shellRouteContext
+                  .match
+                  .matches
+                  .last
+                  .matchedLocation,
             ),
             onBranchChanging: dependencies.audioPlaybackRepository.stop,
           );

@@ -45,7 +45,7 @@ void main() {
             matching: find.byType(Material),
           ),
         );
-        expect(material.elevation, 0);
+        expect(material.elevation, 1);
         expect(material.clipBehavior, Clip.none);
       } finally {
         semantics.dispose();

@@ -12,8 +12,10 @@ import 'package:nexlingo/features/goal_survey/presentation/goal_survey_view.dart
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 
 import '../../../app/router/navigation_capture.dart';
+import '../../../helpers/notification_test_support.dart';
 
 void main() {
+  setUpNotificationTests();
   setUpAll(loadNavigationCaptureFonts);
   testWidgets('welcome starts the survey without a mutation', (tester) async {
     final repository = _GoalSurveyRepositorySpy();
@@ -194,6 +196,7 @@ void main() {
     await tester.tapGoalSurveySubmit();
     expect(repository.submitCalls, 1);
     expect(find.text('raw failure'), findsNothing);
+    expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
     expect(
       find.text('The connection is unstable. Please try again shortly.'),
       findsOneWidget,
@@ -202,6 +205,8 @@ void main() {
       find.byKey(const Key('goalSurveySelected-dailyStudyMinutes-45')),
       findsOneWidget,
     );
+    await tester.tap(find.byKey(const Key('appNotificationCloseButton')));
+    await tester.pumpAndSettle();
     const previous = [
       ('previousExperience', 'basic'),
       ('preferredEnvironment', 'guided'),
@@ -355,7 +360,7 @@ extension on WidgetTester {
             data: MediaQuery.of(
               context,
             ).copyWith(textScaler: textScaler, disableAnimations: true),
-            child: child!,
+            child: buildTestNotificationHost(context, child),
           ),
         ),
         home: Scaffold(

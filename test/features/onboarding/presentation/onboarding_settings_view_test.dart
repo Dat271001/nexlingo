@@ -16,7 +16,7 @@ import '../../../helpers/fakes/fake_onboarding_repository.dart';
 void main() {
   setUpAll(loadNavigationCaptureFonts);
   testWidgets(
-    'roadmap must load before settings; retry and unsaved Back preserve choices',
+    'roadmap must load before settings; retry and forward-only Back preserve choices',
     (tester) async {
       final pending = Completer<Result<OnboardingRoadmap>>();
       var calls = 0;
@@ -47,12 +47,13 @@ void main() {
       await _advance(tester);
       await tester.ensureVisible(find.byKey(const Key('dailyGoalChip-30')));
       await tester.tap(find.byKey(const Key('dailyGoalChip-30')));
-      await tester.ensureVisible(
-        find.byKey(const Key('settingsReviewRoadmap')),
+      expect(find.byKey(const Key('settingsReviewRoadmap')), findsNothing);
+      final state = tester.state<OnboardingSettingsViewState>(
+        find.byType(OnboardingSettingsView),
       );
-      await tester.tap(find.byKey(const Key('settingsReviewRoadmap')));
+      expect(state.goBack(), true);
       await tester.pumpAndSettle();
-      await _advance(tester);
+      expect(find.byKey(const Key('roadmapContinueButton')), findsNothing);
       expect(
         tester
             .widget<NexLingoSelectionOption>(
@@ -95,12 +96,7 @@ void main() {
       expect(state.goBack(), true);
       await tester.pump();
       expect(find.byKey(const Key('settingsSubmitButton')), findsOneWidget);
-      expect(
-        tester
-            .widget<TextButton>(find.byKey(const Key('settingsReviewRoadmap')))
-            .onPressed,
-        isNull,
-      );
+      expect(find.byKey(const Key('settingsReviewRoadmap')), findsNothing);
       await tester.tap(button);
       await tester.pumpAndSettle();
       expect(refreshes, 2);

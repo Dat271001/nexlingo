@@ -19,9 +19,11 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciatio
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_bookmarks_screen.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 
+import '../../../../helpers/notification_test_support.dart';
 import 'pronunciation_learning_widget_test_app.dart';
 
 void main() {
+  setUpNotificationTests();
   testWidgets('renders loading while bookmarks are being fetched', (
     tester,
   ) async {
@@ -232,6 +234,8 @@ Future<GoRouter> pumpIpaBookmarks(
       theme: AppTheme.light(),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      builder: (context, child) =>
+          buildTestNotificationHost(context, child, textScaler: textScaler),
     ),
   );
   return router;

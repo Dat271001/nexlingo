@@ -12,9 +12,11 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciatio
 import 'package:nexlingo/features/pronunciation/presentation/screens/minimal_pairs_screen.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 
+import '../../../../helpers/notification_test_support.dart';
 import 'pronunciation_learning_widget_test_app.dart';
 
 void main() {
+  setUpNotificationTests();
   testWidgets('loads minimal pairs and renders both sides', (tester) async {
     final repository = _FakePronunciationLearningRepository(
       result: Result<List<IpaMinimalPair>>.success(<IpaMinimalPair>[
@@ -215,6 +217,8 @@ Future<void> _pumpMinimalPairs(
       theme: AppTheme.light(),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      builder: (context, child) =>
+          buildTestNotificationHost(context, child, textScaler: textScaler),
       home: MediaQuery(
         data: MediaQueryData(size: size, textScaler: textScaler),
         child: MinimalPairsScreen(

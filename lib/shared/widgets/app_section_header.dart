@@ -11,17 +11,32 @@ final class AppSectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final trailing = this.trailing;
-    return Row(
-      children: <Widget>[
-        Expanded(
-          child: Semantics(
-            header: true,
-            child: Text(title, style: AppTypography.sectionTitle(context)),
-          ),
-        ),
-        if (trailing != null) const SizedBox(width: AppSpacing.space2),
-        ?trailing,
-      ],
+    final heading = Semantics(
+      header: true,
+      child: Text(title, style: AppTypography.sectionTitle(context)),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (trailing != null &&
+            constraints.maxWidth < 360 &&
+            MediaQuery.textScalerOf(context).scale(14) > 21) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              heading,
+              const SizedBox(height: AppSpacing.space2),
+              Align(alignment: Alignment.centerRight, child: trailing),
+            ],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: heading),
+            if (trailing != null) const SizedBox(width: AppSpacing.space2),
+            ?trailing,
+          ],
+        );
+      },
     );
   }
 }

@@ -78,6 +78,7 @@ import 'package:nexlingo/features/vocabulary/data/repositories/cached_vocabulary
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/mini_game_page.dart';
+import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_home_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_list_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_progress_page.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
@@ -708,16 +709,21 @@ void main() {
     final scroll = tester.state<ScrollableState>(
       find.descendant(
         of: find.byKey(const Key('homeScroll')),
-        matching: find.byType(Scrollable),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Scrollable &&
+              widget.axisDirection == AxisDirection.down,
+        ),
       ),
     );
     // Use an interior offset: offstage viewport changes can clamp an edge offset.
     scroll.position.jumpTo(scroll.position.maxScrollExtent / 2);
     await tester.pumpAndSettle();
-    // Home header/actions now scroll with the illustrated hero and sheet.
+    // Premium is in the page content, below the horizontal suggestions.
     await tester.ensureVisible(find.byKey(const Key('homeUpgradeAction')));
     await tester.pumpAndSettle();
     final offset = scroll.position.pixels;
+    final viewport = scroll.position.viewportDimension;
     expect(offset, greaterThan(0));
     final home = tester.state(find.byType(HomePage));
     await tester.tap(find.byKey(const Key('homeUpgradeAction')));
@@ -726,6 +732,8 @@ void main() {
     expect(router.canPop(), true);
     expect(find.byType(AppBottomNavigationBar), findsNothing);
     expect(find.byType(NavigationRail), findsNothing);
+    expect(scroll.position.viewportDimension, viewport);
+    expect(scroll.position.pixels, closeTo(offset, .01));
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
     expect(router.routerDelegate.currentConfiguration.uri.path, AppRoutes.home);
@@ -800,8 +808,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('onboardingRecoveryHub')), findsNothing);
-      await tester.tap(find.byKey(const Key('roadmapContinueButton')));
-      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('roadmapContinueButton')), findsNothing);
       expect(
         tester
             .widget<NexLingoSelectionOption>(
@@ -1176,15 +1183,7 @@ void main() {
     addTearDown(router.dispose);
 
     await tester.pumpWidget(
-      BlocProvider<SessionBloc>.value(
-        value: sessionBloc,
-        child: MaterialApp.router(
-          routerConfig: router,
-          theme: AppTheme.light(),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-        ),
-      ),
+      _RouterTestApp(dependencies: dependencies, router: router),
     );
     sessionBloc.add(const SessionRestorationRequested());
     await tester.pumpAndSettle();
@@ -1241,11 +1240,16 @@ void main() {
     await tester.pumpWidget(_RouterTestApp(dependencies: dependencies));
     await tester.pumpAndSettle();
 
-    expect(find.text('Trang chủ'), findsWidgets);
-    expect(find.text('Lộ trình'), findsWidgets);
-    expect(find.text('Luyện tập'), findsWidgets);
-    expect(find.text('Tiến độ'), findsWidgets);
-    expect(find.text('Cá nhân'), findsWidgets);
+    const labels = ['Trang chủ', 'Lộ trình', 'Luyện tập', 'Tiến độ', 'Hồ sơ'];
+    for (var index = 0; index < labels.length; index++) {
+      expect(
+        find.descendant(
+          of: find.byKey(Key('appShellNavItem-$index')),
+          matching: find.text(labels[index]),
+        ),
+        findsOneWidget,
+      );
+    }
     expect(find.text('Home'), findsNothing);
   });
 
@@ -1322,15 +1326,7 @@ void main() {
     addTearDown(router.dispose);
 
     await tester.pumpWidget(
-      BlocProvider<SessionBloc>.value(
-        value: dependencies.sessionBloc,
-        child: MaterialApp.router(
-          routerConfig: router,
-          theme: AppTheme.light(),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-        ),
-      ),
+      _RouterTestApp(dependencies: dependencies, router: router),
     );
     dependencies.sessionBloc.add(const SessionRestorationRequested());
     await tester.pumpAndSettle();
@@ -1458,12 +1454,31 @@ void main() {
 
     await tester.tap(find.byKey(const Key('appShellNavItem-2')));
     await tester.pumpAndSettle();
+    final practice = tester.element(find.byType(PracticePage));
     await tester.tap(find.byKey(const Key('practiceVocabulary')));
     await tester.pumpAndSettle();
 
-    expect(router.routeInformationProvider.value.uri.path, AppRoutes.learning);
+    expect(router.state.uri.path, AppRoutes.learning);
+    expect(find.byType(VocabularyHomePage), findsOneWidget);
     expect(find.text('Vocabulary'), findsWidgets);
     expect(find.text('Coming soon'), findsNothing);
+    expect(find.byType(AppBottomNavigationBar), findsNothing);
+    expect(router.canPop(), isTrue);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, AppRoutes.practice);
+    expect(tester.element(find.byType(PracticePage)), same(practice));
+    expect(
+      tester
+          .widget<AppBottomNavigationBar>(find.byType(AppBottomNavigationBar))
+          .selectedIndex,
+      2,
+    );
+    final repository =
+        getIt<VocabularyRepository>() as VocabularyFakeRepository;
+    expect(repository.reviews, isEmpty);
+    expect(repository.games, isEmpty);
   });
 
   testWidgets('AppShell keeps the same bottom bar and branch on rotation', (
@@ -1674,6 +1689,12 @@ void main() {
     testWidgets('Home $action action opens real destination and returns', (
       tester,
     ) async {
+      if (action == 'vocabulary') {
+        await getIt.unregister<VocabularyRepository>();
+        getIt.registerSingleton<VocabularyRepository>(
+          _NoDueVocabularyRepository(),
+        );
+      }
       final dependencies = await _createDependencies();
       final speaking = SpeakingFakeRepository();
       if (action == 'speaking') {
@@ -1708,9 +1729,16 @@ void main() {
       await tester.pumpAndSettle();
 
       final home = tester.element(find.byType(HomePage));
-      await tester.ensureVisible(find.byKey(Key('homeQuick-$action')));
+      final entry = find.byKey(
+        Key(
+          action == 'vocabulary'
+              ? 'homeRecommendationAction'
+              : 'homeQuick-$action',
+        ),
+      );
+      await tester.ensureVisible(entry);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(Key('homeQuick-$action')));
+      await tester.tap(entry);
       await tester.pumpAndSettle();
 
       expect(destination, findsOneWidget);
@@ -2558,34 +2586,41 @@ void _navigationTests() {
     });
   }
 
-  testWidgets(
-    'Home review guarded exit returns Home without a learning mutation',
-    (tester) async {
-      final (router, _) = await open(tester);
-      final home = tester.element(find.byType(HomePage));
-      await tester.tap(find.byKey(const Key('homePlanAction')));
-      await tester.pumpAndSettle();
-      expect(router.state.uri.path, AppRoutes.vocabularyReview);
-      hidden(tester);
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      final l = AppLocalizations.of(
-        tester.element(find.byType(NexLingoDialog)),
-      );
-      await tester.tap(find.text(l.vocabStay));
-      await tester.pumpAndSettle();
-      expect(router.state.uri.path, AppRoutes.vocabularyReview);
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(l.vocabLeave));
-      await tester.pumpAndSettle();
-      expect(tester.element(find.byType(HomePage)), same(home));
-      selected(tester, 0);
-      final repo = getIt<VocabularyRepository>() as VocabularyFakeRepository;
-      expect(repo.reviews, isEmpty);
-      expect(repo.games, isEmpty);
-    },
-  );
+  for (final (action, description) in [
+    ('homePlanAction', 'Home review'),
+    ('homeRecommendationAction', 'Home recommendation review'),
+  ]) {
+    testWidgets(
+      '$description guarded exit returns Home without a learning mutation',
+      (tester) async {
+        final (router, _) = await open(tester);
+        final home = tester.element(find.byType(HomePage));
+        final entry = find.byKey(Key(action));
+        await tester.ensureVisible(entry);
+        await tester.tap(entry);
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, AppRoutes.vocabularyReview);
+        hidden(tester);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        final l = AppLocalizations.of(
+          tester.element(find.byType(NexLingoDialog)),
+        );
+        await tester.tap(find.text(l.vocabStay));
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, AppRoutes.vocabularyReview);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(l.vocabLeave));
+        await tester.pumpAndSettle();
+        expect(tester.element(find.byType(HomePage)), same(home));
+        selected(tester, 0);
+        final repo = getIt<VocabularyRepository>() as VocabularyFakeRepository;
+        expect(repo.reviews, isEmpty);
+        expect(repo.games, isEmpty);
+      },
+    );
+  }
 
   testWidgets('root queries keep tabs and pushed detail routes hide them', (
     tester,

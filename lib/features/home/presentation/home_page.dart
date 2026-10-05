@@ -425,7 +425,9 @@ final class _DailyPlanCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.space4),
             LayoutBuilder(
               builder: (context, constraints) {
-                final compact = MediaQuery.textScalerOf(context).scale(16) > 24;
+                final compact =
+                    constraints.maxWidth < 300 ||
+                    MediaQuery.textScalerOf(context).scale(16) > 24;
                 return compact
                     ? Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -673,51 +675,58 @@ final class _Suggestions extends StatelessWidget {
                     width: width,
                     child: NexLingoCard(
                       level: NexLingoCardLevel.featured,
-                      child: InkWell(
+                      child: Semantics(
                         key: ValueKey(items[i].id),
-                        borderRadius: BorderRadius.circular(AppRadius.xLarge),
-                        onTap: () => context.push(items[i].route),
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppSpacing.space4),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _ActivityIcon(
-                                icon: items[i].icon,
-                                color: items[i].color,
-                              ),
-                              const SizedBox(height: AppSpacing.space3),
-                              Text(
-                                items[i].title,
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                              const SizedBox(height: AppSpacing.space1),
-                              Text(
-                                items[i].subtitle,
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(color: colors.onSurfaceVariant),
-                              ),
-                              const SizedBox(height: AppSpacing.space3),
-                              const Spacer(),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      l.homeBegin,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .labelMedium
-                                          ?.copyWith(color: colors.primary),
+                        button: true,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(AppRadius.xLarge),
+                          onTap: () => context.push(items[i].route),
+                          child: Padding(
+                            padding: const EdgeInsets.all(AppSpacing.space4),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _ActivityIcon(
+                                  icon: items[i].icon,
+                                  color: items[i].color,
+                                ),
+                                const SizedBox(height: AppSpacing.space3),
+                                Text(
+                                  items[i].title,
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.titleMedium,
+                                ),
+                                const SizedBox(height: AppSpacing.space1),
+                                Text(
+                                  items[i].subtitle,
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: colors.onSurfaceVariant,
+                                      ),
+                                ),
+                                const SizedBox(height: AppSpacing.space3),
+                                const Spacer(),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        l.homeBegin,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelMedium
+                                            ?.copyWith(color: colors.primary),
+                                      ),
                                     ),
-                                  ),
-                                  Icon(
-                                    Icons.arrow_forward_rounded,
-                                    size: AppMetrics.iconSmall,
-                                    color: colors.primary,
-                                  ),
-                                ],
-                              ),
-                            ],
+                                    Icon(
+                                      Icons.arrow_forward_rounded,
+                                      size: AppMetrics.iconSmall,
+                                      color: colors.primary,
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
