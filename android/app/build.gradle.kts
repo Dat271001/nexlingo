@@ -8,10 +8,40 @@ plugins {
 
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
-val hasReleaseSigning = keystorePropertiesFile.exists()
-if (hasReleaseSigning) {
+if (keystorePropertiesFile.isFile) {
     keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
 }
+// Preserve the existing app-module-relative path convention (android/app).
+val releaseStoreFile = keystoreProperties.getProperty("storeFile")
+    ?.trim()?.takeIf { it.isNotEmpty() }?.let { file(it) }
+
+val validateReleaseSigningConfiguration = tasks.register("validateReleaseSigningConfiguration") {
+    group = "verification"
+    description = "Require the existing release signing identity before packaging a release."
+    doLast {
+        if (!keystorePropertiesFile.isFile) {
+            throw GradleException(
+                "Release signing requires android/key.properties. Configure the existing " +
+                    "production/upload keystore using android/key.properties.example; do not use a debug key."
+            )
+        }
+        val missing = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+            .filter { keystoreProperties.getProperty(it).isNullOrBlank() }
+        if (missing.isNotEmpty()) {
+            throw GradleException("Release signing: missing properties in android/key.properties: ${missing.joinToString()}.")
+        }
+        if (releaseStoreFile?.isFile != true || !releaseStoreFile.canRead()) {
+            throw GradleException(
+                "Release signing: storeFile must reference a readable existing keystore. " +
+                    "Relative paths resolve from android/app; absolute paths are also supported."
+            )
+        }
+    }
+}
+
+// Debug/profile and signingReport remain usable without release credentials.
+tasks.matching { it.name.startsWith("pre") && it.name.endsWith("ReleaseBuild") }
+    .configureEach { dependsOn(validateReleaseSigningConfiguration) }
 
 android {
     namespace = "app.nexlingo"
@@ -53,20 +83,16 @@ android {
 
     signingConfigs {
         create("release") {
-            if (hasReleaseSigning) {
-                keyAlias = keystoreProperties.getProperty("keyAlias")
-                keyPassword = keystoreProperties.getProperty("keyPassword")
-                storeFile = file(keystoreProperties.getProperty("storeFile"))
-                storePassword = keystoreProperties.getProperty("storePassword")
-            }
+            keyAlias = keystoreProperties.getProperty("keyAlias")
+            keyPassword = keystoreProperties.getProperty("keyPassword")
+            storeFile = releaseStoreFile
+            storePassword = keystoreProperties.getProperty("storePassword")
         }
     }
 
     buildTypes {
         release {
-            if (hasReleaseSigning) {
-                signingConfig = signingConfigs.getByName("release")
-            }
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }

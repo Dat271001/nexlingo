@@ -1,3 +1,6 @@
+# Relative to android/app: this example points to android/release/nexlingo-upload-key.jks.
+# Absolute paths are supported; on Windows use forward slashes (D:/secure/existing-key.jks).
+# Use your EXISTING production/upload key and alias. Do not create a replacement identity.
 storeFile=../release/nexlingo-upload-key.jks
 storePassword=replace-with-ci-secret
 keyAlias=nexlingo
