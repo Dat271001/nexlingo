@@ -87,6 +87,9 @@ dev_dependencies:
 # following page: https://dart.dev/tools/pub/pubspec
 
 # The following section is specific to Flutter packages.
+  path_provider_platform_interface: any
+  file: any
+  flutter_cache_manager: any
 flutter:
   default-flavor: development
   generate: true

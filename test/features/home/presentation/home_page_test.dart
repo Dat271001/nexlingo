@@ -36,11 +36,11 @@ import 'package:nexlingo/shared/mascot/nexlingo_mascot.dart';
 import 'package:nexlingo/shared/widgets/app_avatar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../helpers/notification_test_support.dart';
 import '../../../helpers/fakes/fake_app_preferences.dart';
 import '../../../helpers/fakes/fake_authentication_repository.dart';
 import '../../../helpers/fakes/fake_network_image_cache.dart';
 import '../../../helpers/fakes/fake_onboarding_repository.dart';
+import '../../../helpers/notification_test_support.dart';
 import '../../vocabulary/helpers/vocabulary_fakes.dart';
 
 class _Repository extends VocabularyFakeRepository {
@@ -656,8 +656,8 @@ void main() {
           .getSemantics(find.byKey(const Key('homeQuick-speaking')))
           .getSemanticsData();
       expect(data.label, contains('AI Speaking'));
-      expect(data.hasFlag(ui.SemanticsFlag.isButton), isTrue);
-      expect(data.hasFlag(ui.SemanticsFlag.isFocusable), isTrue);
+      expect(data.flagsCollection.isButton, isTrue);
+      expect(data.flagsCollection.isFocused, isNot(ui.Tristate.none));
       expect(data.hasAction(ui.SemanticsAction.tap), isTrue);
       expect(data.hasAction(ui.SemanticsAction.focus), isTrue);
     } finally {
