@@ -1,144 +1,265 @@
 # Release Guide
 
-This guide documents the current release path and the gaps that must be closed before production distribution.
+## Branches and Toolchain
 
-## Prerequisites
+Phase 1 ships Google Play **Closed Testing**, never public production.
+No workflow merges branches or changes app behavior.
 
-- Flutter 3.44.2 from `.fvmrc`.
-- Dart 3.12.2 from the bundled Flutter SDK.
-- Android SDK and JDK compatible with `android/settings.gradle.kts`.
-- Xcode and Apple signing assets for iOS builds.
-- Final package IDs, bundle IDs, signing identities, and API base URLs.
-
-## Validation Before Any Release Candidate
-
-Run from the repository root:
-
-```powershell
-.\.fvm\flutter_sdk\bin\flutter.bat pub get
-.\.fvm\flutter_sdk\bin\dart.bat run build_runner build --delete-conflicting-outputs
-.\.fvm\flutter_sdk\bin\dart.bat format --output=none --set-exit-if-changed .
-.\.fvm\flutter_sdk\bin\flutter.bat analyze
-.\.fvm\flutter_sdk\bin\flutter.bat test
+```text
+feature/* -> PR -> main-dev -> PR -> main-staging -> PR -> main
+                   CI              CI + Closed Testing    CI + manual gate
 ```
 
-Check generated files:
+- Flutter: exact version from `.fvmrc` (currently 3.44.2), with its bundled Dart.
+- Java: Temurin 17, matching Android's configured Java target.
+- Production application ID: **app.nexlingo**.
+- Play testing uses the **production** flavor, NOT `staging` (which is a
+  different app, `app.nexlingo.staging`).
+- External actions are pinned to immutable SHAs; review updates deliberately.
 
-```powershell
-git diff --exit-code
-```
+## Workflows
 
-## Android Builds
+### CI: ci.yml
 
-Current profile build command:
+`Flutter CI` replaces `flutter_ci.yml`; do not keep both. It runs on PRs
+targeting and pushes to main-dev, main-staging and main. New runs cancel
+outdated CI for the same PR/ref.
 
-```powershell
-.\.fvm\flutter_sdk\bin\flutter.bat build apk --profile --flavor production -t lib/main_production.dart
-```
-
-Production release command after signing is configured:
-
-```powershell
-.\.fvm\flutter_sdk\bin\flutter.bat build appbundle --release --flavor production -t lib/main_production.dart --obfuscate --split-debug-info=build/symbols/android
-```
-
-Release signing reads `android/key.properties`, which is intentionally gitignored. Use `android/key.properties.example` as a template and provide real values from local secure storage or CI secrets.
-
-### Android Signing Requirements
-
-- Restore the existing production/upload keystore; never substitute a debug key
-  or generate a replacement signing identity to fix an unsigned APK.
-- Required properties: `storeFile`, `storePassword`, `keyAlias`, `keyPassword`.
-  Do not commit their real values or the keystore.
-- `storeFile` is relative to `android/app`, preserving the existing convention.
-  Thus `../release/nexlingo-upload-key.jks` means
-  `android/release/nexlingo-upload-key.jks`. Absolute paths are supported; use
-  forward slashes in Windows paths to avoid Java properties escape sequences.
-- Every release build uses `signingConfigs.release`. Release pre-build tasks
-  validate required properties and keystore readability; debug/profile tasks do
-  not depend on this validation. Android's signing validation still checks the
-  password and key alias against the supplied keystore.
-- `android/gradlew.bat -p android signingReport` must show `productionRelease`,
-  `Config: release`, the intended store/alias and certificate fingerprints.
-  A successful report command alone does not prove credentials are present:
-  missing store/alias or an error in that variant still blocks release readiness.
-
-After configuring the existing key, run from the repository root:
-
-```powershell
-fvm flutter clean
-fvm flutter pub get
-fvm flutter build apk --flavor production --release
-$apksigner = Get-ChildItem "$env:LOCALAPPDATA/Android/Sdk/build-tools/*/apksigner.bat" |
-    Sort-Object { [version]$_.Directory.Name } -Descending | Select-Object -First 1
-& $apksigner.FullName verify --verbose --print-certs build/app/outputs/flutter-apk/app-production-release.apk
-# Install only after verification succeeds and the certificate matches the intended identity.
-adb install -r build/app/outputs/flutter-apk/app-production-release.apk
-```
-
-The old unsigned APK is not repaired by editing Gradle. Rebuild it before sharing.
-
-Signing audit (2026-10-05): the existing `app-production-release.apk` failed
-`apksigner verify --verbose --print-certs` with `DOES NOT VERIFY` and
-`Missing META-INF/MANIFEST.MF`. Before the fix, `productionRelease` reported
-`Config: null`, `Store: null`, `Alias: null`. After the fix it resolves
-`Config: release`, but Store/Alias remain null because this machine has no
-`android/key.properties` and no release/upload keystore was found in the checked
-project, Downloads, Documents or Desktop locations. Only debug keystores were
-found and none were used for release. The existing signing key and credentials
-must be restored before a signed artifact can be verified. No APK build or
-device installation was performed; the release-only validation task was not
-executed under the no-build command policy.
-
-Before Android production release:
-
-- [x] Replace the default `com.example.nexlingo` package identity.
-- [x] Add development, staging, and production product flavors.
-- [ ] Provide real release signing values from environment variables or CI secrets.
-- [ ] Enable and validate R8/ProGuard rules when required by dependencies.
-- [ ] Store `build/symbols/android` with release artifacts.
-- [ ] Upload app bundle to internal testing before staged rollout.
-
-## iOS Builds
-
-Run on macOS with Xcode installed:
+Steps: checkout, Java/Flutter, pub get, build_runner, generated diff check,
+tracked-file formatting, analyze, native Rive setup, full tests, then the
+existing intentional development profile APK smoke build. CI has no Play or
+signing secrets. Formatting never recursively traverses the repository:
 
 ```bash
-./.fvm/flutter_sdk/bin/flutter build ipa --release -t lib/main_production.dart --obfuscate --split-debug-info=build/symbols/ios
+git ls-files -z '*.dart' | xargs -0 -r dart format --output=none --set-exit-if-changed
 ```
 
-Before iOS production release:
+Tests use `pipefail` and `tee flutter-test.log`, preserving failure exit status.
+Logs upload even after test failure and stay for 14 days. If an earlier step
+fails before tests start, there is no log to upload. Profile APKs are retained
+14 days; they are not Play release candidates.
 
-- [ ] Add development, staging, and production schemes if multiple environments ship.
-- [ ] Configure bundle IDs and signing teams.
-- [ ] Verify provisioning profiles are managed outside git.
-- [ ] Archive and validate in Xcode.
-- [ ] Upload symbols to the selected crash reporter.
-- [ ] Submit to TestFlight before App Store review.
+### Closed Testing: cd-closed-testing.yml
 
-## Versioning
+Automatic deployment follows successful `Flutter CI` completion on
+main-staging. Before accessing the staging environment, the gate verifies
+the run's workflow ID/path, repository, successful conclusion, **push** event
+(not PR/fork), branch, and exact SHA against current main-staging.
 
-Update `pubspec.yaml`:
+CD checks out that verified SHA, restores dependencies/generated code, restores
+the existing key/config, builds a signed production AAB, saves it as an
+artifact, rechecks CI/head/version ordering, then uploads with
+`status: completed`. Play review/publishing controls may still delay delivery;
+a successful upload is not a review approval.
 
-```yaml
-version: 1.0.0+1
+Deployments share a concurrency group with `cancel-in-progress: false`.
+GitHub may replace pending runs and does not guarantee FIFO order. A final
+guard rejects runs older than a newer CD run, even if that newer run failed.
+Stale branch SHAs cannot upload. Do not edit the same Play track manually
+while an upload is active.
+
+Manual retry: Actions > Closed Testing CD > Run workflow, select
+**main-staging**, and enter `ci_run_id` from the successful **push CI** URL
+`.../actions/runs/<id>` for its current SHA. Prefer a fresh dispatch over
+rerunning an older workflow. PR run IDs and stale commits are rejected.
+
+### Production: cd-production.yml
+
+Manual dispatch only. Choose **main** and supply a successful push CI run ID
+for the exact current main SHA. The production environment requests configured
+reviewer approval. Preflight rejects PR/fork CI, failures, other branches and
+stale SHAs. It only records a summary: **no build, no Play credentials,
+no upload, no public release**, even after approval. Merging main runs CI only.
+
+## GitHub Settings: One-Time Setup
+
+1. Settings > Actions > General: enable Actions and allow the pinned actions
+   from `actions/*`, `subosito/flutter-action` and
+   `r0adkll/upload-google-play`. Keep default GITHUB_TOKEN read-only.
+   CI uses contents read; CD adds actions read. No write permission is needed.
+2. Settings > Environments: create **staging** and **production**.
+   Add the six secrets and track variable below to **staging**.
+3. Add staging reviewers if desired. Under deployment branches/tags, allow
+   **main-staging and the repository default branch**: automatic workflow_run
+   executes from the default branch, although checkout uses the independently
+   verified staging SHA. Protect both branches; do not allow arbitrary refs.
+4. Restrict production deployments to **main**. Enable Required reviewers and
+   prevent self-review where your GitHub plan supports it. No production
+   secrets are needed in this phase. Approval alone cannot publish.
+5. Settings > Rules > Rulesets (or Branches > Branch protection): protect
+   main-dev, main-staging and main. Require PRs, reviews, resolved conversations,
+   up-to-date branches, and GitHub Actions check **Format, Analyze, Test, Build**.
+   Select the actual check after its first run registers it. Disallow force
+   pushes/deletion and avoid bypasses. Review workflow changes carefully.
+6. Bootstrap the new workflow definitions onto the **default branch** via a
+   reviewed PR before expecting automatic CD: GitHub only triggers workflow_run
+   when its workflow file exists there. Keep definitions on the development
+   and staging branches as well. An initial merge to main (if default) cannot
+   auto-publish. Do not rename branches or change the branch model.
+
+### Staging Secrets and Variables
+
+| Type | Name | Value |
+| --- | --- | --- |
+| Secret | `ANDROID_UPLOAD_KEYSTORE_BASE64` | Base64 of the EXISTING upload keystore bytes |
+| Secret | `ANDROID_STORE_PASSWORD` | Existing store password |
+| Secret | `ANDROID_KEY_PASSWORD` | Existing key password |
+| Secret | `ANDROID_KEY_ALIAS` | Existing upload key alias |
+| Secret | `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | Full service-account JSON key, NOT base64 |
+| Secret | `PRODUCTION_ENV_BASE64` | Base64 of the existing production env file bytes |
+| Variable | `PLAY_CLOSED_TRACK` | Exact Play API ID for the closed track |
+
+Use `alpha` or a configured custom closed track's **API identifier**, not its
+display label. The guard permits letters/digits/underscore/hyphen and rejects
+production, beta/open, internal, internalsharing, multi-track lists and
+form-factor-prefixed tracks. There is no default target.
+`PLAY_RELEASE_STATUS` is not used; the workflow explicitly uses completed.
+
+The existing `.env.production` remains ignored/untracked. It must contain
+a valid HTTPS `API_BASE_URL` or `BACKEND_BASE_URL` fallback in the existing
+config format. Keep private build inputs in secrets, but never embed server
+credentials in Flutter defines: compiled values are extractable from the app.
+Do not enable temporary diagnostic logging for a distributed release.
+
+To prepare base64 on Windows without printing secrets to the terminal, use
+trusted local paths and paste into the corresponding GitHub secret editor:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes('D:/secure/existing-upload-key.jks')) | Set-Clipboard
+# Paste into ANDROID_UPLOAD_KEYSTORE_BASE64, then repeat for configuration:
+[Convert]::ToBase64String([IO.File]::ReadAllBytes('.env.production')) | Set-Clipboard
+# Paste into PRODUCTION_ENV_BASE64; clear the clipboard afterward.
+Set-Clipboard -Value ''
 ```
 
-Use semantic app versioning for `build-name` and monotonically increasing build numbers for stores.
+Never attach keys/passwords to logs or issues. Rotate an exposed service-account
+key. Upload-key changes require Play's reset process, not silently generating
+a replacement identity.
 
-## Release Notes
+## Play Console: One-Time Setup
 
-Every release candidate should include:
+1. Create Nexlingo in your developer account. Its production package must be
+   **app.nexlingo**, not the dev/staging variants.
+2. Enable/accept **Play App Signing**. Register the existing upload certificate
+   and verify its fingerprint against the upload keystore. CI never generates
+   a new key or falls back to debug signing.
+3. Testing > Closed testing: create/select the track, record its exact API ID,
+   add a tester email list or Google Group. Configure PLAY_CLOSED_TRACK in GitHub.
+   Share the opt-in URL when the release is available.
+4. Complete required setup: store listing, app access, content rating, target
+   audience, ads declarations, data safety, privacy policy, countries and any
+   developer-account/app-specific requirements displayed in Play Console.
+5. **Upload the first signed production AAB manually** and complete the initial
+   closed release/setup. The upload action requires the package to exist in
+   Play already. Keep this bootstrap code below the first CI code: current
+   pubspec build number is 1, CI starts at 101. Use the build command below
+   with build number 1 and existing local signing/config. These are manual
+   instructions, not commands executed by this task.
+6. In Google Cloud, enable **Google Play Android Developer API**, create a
+   service account and its JSON key. Do not grant broad project-owner access.
+   Put the complete JSON in the staging environment secret.
+7. Play Console > Users and permissions > Invite new user: enter that service
+   account email. Grant access only to Nexlingo, with permissions to view app
+   information and **release apps to testing tracks**, plus track management
+   if required. Do NOT grant public production release permission. This is a
+   second guard against accidental public publishing.
+8. Resolve first-release/draft/setup requirements before CD. If Play rejects
+   completed, finish setup/review in Console; do not target production or
+   weaken CI. Availability remains subject to Play review and publishing controls.
 
-- Git commit SHA.
-- App version and build number.
-- Environment and API base URL.
-- Migration notes.
-- Known limitations.
-- Test summary.
-- MobSF/security scan summary.
-- Rollback plan.
+See the [upload action's prerequisites and inputs](https://github.com/r0adkll/upload-google-play),
+Google's [track/status reference](https://developers.google.com/android-publisher/tracks)
+and [service-account setup](https://developers.google.com/android-publisher/getting_started).
 
-## Rollback
+## Signing, Build and Traceability
 
-Rollback should use the previous signed store artifact when possible. If backend compatibility changes are involved, confirm the previous mobile build can still authenticate, restore session, and call required APIs before rollback.
+CD writes the existing key to `android/app/upload-keystore.jks` and generates
+`android/key.properties` with `storeFile=upload-keystore.jks`. Store paths
+resolve relative to android/app, preserving the current Gradle convention.
+The template is `android/key.properties.example`; absolute local paths remain
+supported (use forward slashes on Windows). Real local signing files are
+not modified.
+
+Missing secrets/track fail before build. Base64, service-account JSON and
+HTTPS config are validated without printing values. Existing Gradle release
+validation rejects missing/unreadable signing configuration; Gradle validates
+password/alias as well. There is no unsigned or debug fallback.
+
+CD builds:
+
+```bash
+flutter build appbundle --flavor production --release \
+  -t lib/main_production.dart \
+  --dart-define-from-file=.env.production \
+  --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER"
+```
+
+BUILD_NAME is the pubspec version; BUILD_NUMBER follows the strategy below.
+For a manual build, prefix with `fvm` and supply explicit values.
+
+Output: `build/app/outputs/bundle/productionRelease/app-production-release.aab`.
+Only this AAB is saved in
+`nexlingo-production-<full SHA>-<version code>-closed`, retained for 30 days.
+Saving happens before Play upload so a Play failure still leaves the candidate.
+The Actions summary records branch, SHA, version name/code, source CI ID,
+CD run number/attempt/URL and track. Play notes record short SHA, version and
+code. An artifact alone does not prove upload success; inspect the Play step.
+
+An always-run cleanup removes temporary signing properties/keystore,
+production env and service-account JSON from the ephemeral runner. None is
+uploaded. Existing ignores cover `.env.production`, `android/key.properties`,
+`*.jks` and `*.keystore`.
+
+## Version Codes and Promotion
+
+**versionCode = Closed Testing CD github.run_number * 100 + run_attempt**.
+
+Run 1 attempt 1 is 101; attempt 2 is 102; run 2 starts at 201.
+Attempts 1-99 are allowed; Android's 2,100,000,000 limit is enforced.
+Skipped/failed runs consume numbers; gaps are harmless.
+
+Serialized uploads and the pre-upload newer-run guard reject historical reruns
+that would publish lower codes. Prefer fresh dispatches. A newer rejected or
+cancelled run can supersede an older candidate too; dispatch again for the
+currently tested staging head. Run numbers belong to this workflow: do not
+delete/recreate/reset it, introduce another publisher, or manually upload
+arbitrary larger codes without migrating above Play's highest used code.
+
+Phase 2 should **promote the exact QA-approved Closed Testing artifact and
+version code**, not rebuild the main merge commit with a competing counter.
+The main merge SHA can differ from staging; future approval must link the
+approved staging SHA/artifact to that merge. Public promotion is intentionally
+not implemented. Any future separately built releases need a coordinated
+cross-track numbering strategy.
+
+GitHub's [workflow_run reference](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run)
+explains default-branch behavior and privileged-run security. CD does not
+restore PR-populated caches or consume PR-provided artifacts.
+
+## First Safe Deployment
+
+1. Complete GitHub/Play setup, including the initial manual Play upload.
+2. Ensure workflows exist on the default branch and main-staging.
+3. Review/merge feature -> main-dev, pass CI; PR main-dev -> main-staging.
+4. Merge after PR checks. Wait for **push CI on the resulting staging SHA**,
+   not just PR merge-ref CI. Avoid changing staging during this deployment.
+5. Approve staging if configured. Verify SHA/code in CD's summary and the
+   matching closed release in Play; finish any Play review/publish requirement.
+   Have an opted-in tester install it.
+6. If bootstrap missed the automatic trigger, manually dispatch from
+   main-staging with that successful push CI run ID. Never bypass the gate.
+7. After QA, PR staging -> main. Production remains preflight-only pending
+   explicitly approved Phase-2 work.
+
+## iOS and Recovery
+
+iOS remains manual on macOS/Xcode; this task adds no iOS CI/CD. Configure
+bundle ID, signing team/provisioning outside git, validate through TestFlight,
+and include `-t lib/main_production.dart --dart-define-from-file=.env.production`
+for production builds. Preserve symbols when obfuscation is enabled.
+
+Do not attempt a Play downgrade by re-uploading a lower code. Halt a bad
+release where Play permits, then ship a corrected candidate with a greater
+code. Check backend compatibility before reusing older application code.
+Archive approved AABs/traceability separately if needed beyond the 30-day
+GitHub retention window.
