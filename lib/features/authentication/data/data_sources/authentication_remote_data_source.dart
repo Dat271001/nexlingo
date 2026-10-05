@@ -9,7 +9,9 @@ abstract interface class AuthenticationRemoteDataSource {
 
   Future<UserResponseDto> me();
 
-  Future<void> logout(String refreshToken);
+  Future<void> logout(String refreshToken, {String? accessToken});
+
+  Future<void> deleteAccount(String refreshToken);
 
   Future<void> changePassword(ChangePasswordRequestDto request);
 }

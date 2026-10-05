@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_color_scheme.dart';
+import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_practice_result.dart';
@@ -84,24 +87,49 @@ final class IpaPracticeResultPanel extends StatelessWidget {
               ...result.phonemeScores.map(_PhonemeScoreRow.new),
             ],
             const SizedBox(height: AppSpacing.space5),
-            Wrap(
-              alignment: WrapAlignment.end,
-              spacing: AppSpacing.space2,
-              runSpacing: AppSpacing.space2,
-              children: <Widget>[
-                OutlinedButton.icon(
-                  key: const Key('ipaPracticeAgainButton'),
-                  onPressed: onPracticeAgain,
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: Text(l10n.ipaPracticeAgain),
-                ),
-                FilledButton.icon(
-                  key: const Key('ipaPracticeDoneButton'),
-                  onPressed: onDone,
-                  icon: const Icon(Icons.check_rounded),
-                  label: Text(l10n.ipaPracticeDone),
-                ),
-              ],
+            SizedBox(
+              height: math.max(
+                AppMetrics.buttonHeight,
+                MediaQuery.textScalerOf(context).scale(AppMetrics.buttonHeight),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Expanded(
+                    child: OutlinedButton(
+                      key: const Key('ipaPracticeAgainButton'),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.space2,
+                        ),
+                        textStyle: theme.textTheme.labelMedium,
+                      ),
+                      onPressed: onPracticeAgain,
+                      child: Text(
+                        l10n.ipaPracticeAgain,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.space2),
+                  Expanded(
+                    child: FilledButton(
+                      key: const Key('ipaPracticeDoneButton'),
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.space2,
+                        ),
+                        textStyle: theme.textTheme.labelMedium,
+                      ),
+                      onPressed: onDone,
+                      child: Text(
+                        l10n.ipaPracticeDone,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

@@ -9,6 +9,174 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get placementInvalidAudio =>
+      'No usable speech was found. Please record your answer again.';
+
+  @override
+  String get placementServiceUnavailable =>
+      'Pronunciation assessment is temporarily unavailable. Try sending the same recording again.';
+
+  @override
+  String get placementSubmissionProcessing =>
+      'Your answer is still being processed. Please wait a moment, then try again.';
+
+  @override
+  String get placementSubmissionConflict =>
+      'This answer could not be matched to its submission. Reload the current question before continuing.';
+
+  @override
+  String get placementInvalidPayload =>
+      'Please check your answer before submitting again.';
+
+  @override
+  String get speakingHistoryTitle => 'Speaking history';
+
+  @override
+  String get speakingHistoryEmpty => 'No speaking reports yet';
+
+  @override
+  String get speakingHistoryEmptyBody =>
+      'Complete a conversation to see your feedback and progress here.';
+
+  @override
+  String get speakingHistoryError => 'Couldn\'t load history';
+
+  @override
+  String get speakingHistoryErrorBody =>
+      'There was a problem loading your speaking sessions.';
+
+  @override
+  String get speakingHistoryTask => 'Task';
+
+  @override
+  String get speakingHistoryFluency => 'Fluency';
+
+  @override
+  String get speakingHistoryIntonation => 'Intonation';
+
+  @override
+  String get speakingStartPractice => 'Start speaking';
+
+  @override
+  String get speakingEvaluationTitle => 'AI is evaluating your conversation';
+
+  @override
+  String get speakingEvaluationBody =>
+      'NexLingo is analyzing your fluency, task completion and intonation.';
+
+  @override
+  String get speakingEvaluationFailedBody =>
+      'There was a problem analyzing your conversation.';
+
+  @override
+  String get speakingEvaluationCanLeave =>
+      'You don\'t need to wait here. You can check your result later.';
+
+  @override
+  String get speakingReturnToList => 'Back to Speaking';
+
+  @override
+  String get speakingReportChecking => 'Loading your report';
+
+  @override
+  String get speakingReportNotReady => 'Your report isn\'t ready yet.';
+
+  @override
+  String get speakingReportComeBackLater =>
+      'Please come back later to view your results.';
+
+  @override
+  String get speakingReportLoadError =>
+      'Couldn\'t update your report. Pull down to try again.';
+
+  @override
+  String get speakingEndEmptyConfirm =>
+      'End this conversation? This session will not generate an evaluation report because you haven\'t spoken yet.';
+
+  @override
+  String get speakingEndSpokenConfirm =>
+      'AI will evaluate your conversation and prepare a report. You won\'t be able to add more answers.';
+
+  @override
+  String get speakingCheckingActive => 'Checking your conversations...';
+
+  @override
+  String get speakingUnfinishedTitle => 'You have an unfinished conversation';
+
+  @override
+  String get speakingUnfinishedMessage =>
+      'Continue your current conversation, or end it to begin a new topic.';
+
+  @override
+  String get speakingEndAndStart => 'End & start new topic';
+
+  @override
+  String get speakingSwitchFailed =>
+      'Could not confirm that the current conversation has ended. Check its status before starting a new one.';
+
+  @override
+  String get speakingTask => 'View task';
+
+  @override
+  String get speakingAllScenarios => 'Choose a topic';
+
+  @override
+  String get speakingRecognizing => 'Recognizing your speech...';
+
+  @override
+  String get speakingRecordingTapStop => 'Recording, tap to stop';
+
+  @override
+  String get speakingTranslate => 'Translate to Vietnamese';
+
+  @override
+  String get speakingHideTranslation => 'Hide translation';
+
+  @override
+  String get speakingTranslationFailed =>
+      'Translation unavailable. Tap to retry.';
+
+  @override
+  String get speakingTranslating => 'Preparing translation...';
+
+  @override
+  String get speakingRecoverPrevious => 'Check previous conversation';
+
+  @override
+  String get speakingRecoveryNeeded =>
+      'Your previous action needs confirmation. Check its status to continue safely.';
+
+  @override
+  String speakingTurnCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count replies',
+      one: '1 reply',
+      zero: 'No replies yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get speakingEmptySessionEndUnavailable =>
+      'This conversation has no replies yet. Say at least one sentence, then try ending it again.';
+
+  @override
+  String get deleteAccountButton => 'Delete account';
+
+  @override
+  String get deleteAccountConfirmationTitle => 'Delete your account?';
+
+  @override
+  String get deleteAccountConfirmationMessage =>
+      'Submit a request to delete your NexLingo account. You will be signed out once the request is accepted.';
+
+  @override
+  String get deleteAccountFailed =>
+      'Could not confirm your account deletion request. Please check your connection and try again.';
+
+  @override
   String get loadingLabel => 'Loading';
 
   @override
@@ -189,8 +357,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setupReadyTitle => 'Your learning plan is ready';
 
   @override
-  String get setupReadyBody =>
-      'One step at a time. Your learning journey starts here.';
+  String get setupReadyBody => 'Your learning journey starts here.';
 
   @override
   String get setupReadyAction => 'Start learning';
@@ -375,6 +542,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeGreeting => 'Hello,';
 
   @override
+  String get homeGreetingMorning => 'Good morning,';
+
+  @override
+  String get homeGreetingAfternoon => 'Good afternoon,';
+
+  @override
+  String get homeGreetingEvening => 'Good evening,';
+
+  @override
+  String get homeLearnEveryDay => 'Learn a little every day';
+
+  @override
+  String get homeDailyPlan => 'Today\'s plan';
+
+  @override
+  String get homeReadyToBegin => 'Ready to get started?';
+
+  @override
+  String get homeExploreWords => 'Discover new words';
+
+  @override
+  String get homeBuildHabit => 'Keep your learning going';
+
+  @override
+  String get homeReviewWords => 'Vocabulary review';
+
+  @override
+  String get homeSuggestions => 'Recommended for you';
+
+  @override
   String get homeVocabularyProgress => 'Vocabulary progress';
 
   @override
@@ -453,6 +650,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get speakingEnding => 'Ending conversation...';
+
+  @override
+  String get speakingEvaluationDelayed =>
+      'Evaluation is taking longer than expected. Check again or leave and view the result later.';
+
+  @override
+  String get speakingEndUnconfirmed =>
+      'The conversation end has not been confirmed. Check its status to continue.';
+
+  @override
+  String get speakingResponseDelayed =>
+      'No response has arrived yet. Check the status or leave and continue later.';
 
   @override
   String get speakingReport => 'Conversation report';
@@ -567,6 +776,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get speakingCancel => 'Cancel recording';
 
   @override
+  String get speakingDismiss => 'Cancel';
+
+  @override
   String get speakingReplay => 'Replay response';
 
   @override
@@ -620,7 +832,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get speakingSilence =>
-      'No speech was detected. Please record in a quiet place.';
+      'No speech detected. Please speak before sending.';
+
+  @override
+  String get speakingEndQueued =>
+      'Finishing the current reply before ending this conversation.';
 
   @override
   String get speakingFormat =>
@@ -642,7 +858,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get speakingLeaveMessage =>
-      'An unfinished recording will be discarded. Sent replies may continue processing.';
+      'Leave to continue this conversation later. Ending prevents further replies. Unsent recordings will be discarded; sent replies may continue processing.';
 
   @override
   String get speakingStay => 'Keep practicing';
@@ -1154,7 +1370,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get haveAccountPrompt => 'Already have an account?';
 
   @override
-  String get termsLabel => 'I agree to the terms';
+  String get registrationLegalPrefix => 'By continuing, you agree to our ';
+
+  @override
+  String get registrationLegalTerms => 'Terms';
+
+  @override
+  String get registrationLegalPrivacy => 'Privacy policy';
+
+  @override
+  String get registrationLegalJoiner => ' and ';
+
+  @override
+  String get registrationLegalSuffix => '.';
 
   @override
   String get invalidEmail => 'Enter a valid email address.';
@@ -1171,9 +1399,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passwordMismatch => 'Passwords do not match.';
-
-  @override
-  String get termsRequired => 'Accept the terms to continue.';
 
   @override
   String get loginFailed =>
@@ -1234,6 +1459,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileSettingsSummary => 'Language and appearance';
+
+  @override
+  String get profileOtherSection => 'Other';
+
+  @override
+  String get profileTermsOfService => 'Terms of service';
+
+  @override
+  String get profilePrivacyPolicy => 'Privacy policy';
+
+  @override
+  String get profileCustomerSupport => 'Customer support';
+
+  @override
+  String get profileOpenLinkFailed =>
+      'Could not open the page. Please try again.';
 
   @override
   String get profilePersonalInformation => 'Personal information';
@@ -1369,7 +1610,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placementExitMessage =>
-      'Your current test is not finished. Are you sure you want to exit?';
+      'Your saved progress is preserved. You can resume the current question when you return.';
 
   @override
   String get placementSubmitFailureTitle => 'Unable to submit answer';
@@ -1808,6 +2049,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not load pronunciation rule';
 
   @override
+  String get pronunciationRuleDetailTitle => 'Rule details';
+
+  @override
   String get pronunciationRuleInvalidRouteTitle =>
       'Pronunciation rule unavailable';
 
@@ -1894,7 +2138,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ipaMasteryUnlearned => 'Unlearned';
 
   @override
-  String get ipaMasteryOverallPercent => 'Overall mastery';
+  String get ipaMasteryOverallPercent => 'Overall';
+
+  @override
+  String get ipaMasteryPhonemeDetails => 'Phoneme details';
 
   @override
   String get ipaMasteryUnknownStatus => 'Unknown status';
@@ -2125,6 +2372,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ipaPracticePlayRecording => 'Play recording';
+
+  @override
+  String get ipaPracticePlayShort => 'Play';
+
+  @override
+  String get ipaPracticeStopShort => 'Stop';
+
+  @override
+  String get ipaPracticeRedoShort => 'Redo';
+
+  @override
+  String get ipaPracticeSendShort => 'Send';
 
   @override
   String get ipaPracticeSubmit => 'Submit recording';
@@ -2483,7 +2742,74 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vocabEmptyHistory => 'No game results yet.';
 
   @override
-  String get vocabEmptyReview => 'No words are due for review.';
+  String get vocabHistoryEmptyMessage =>
+      'Play a game to practice vocabulary and see your results here.';
+
+  @override
+  String get vocabPlayNow => 'Play now';
+
+  @override
+  String get vocabHistoryErrorTitle => 'Could not load game history';
+
+  @override
+  String get vocabHistoryErrorMessage =>
+      'Something went wrong while loading your results. Please try again.';
+
+  @override
+  String get vocabHistoryRecordedResults => 'Recorded results';
+
+  @override
+  String get vocabHistoryLoadedResults => 'Results loaded';
+
+  @override
+  String vocabGameScore(int score) {
+    return 'Score: $score';
+  }
+
+  @override
+  String get vocabEmptyReview => 'You\'re all caught up on due words';
+
+  @override
+  String get vocabLearnNewWords => 'Learn new words';
+
+  @override
+  String get vocabStudyAgain => 'Study again';
+
+  @override
+  String vocabReviewedCount(int count) {
+    return 'You reviewed $count words';
+  }
+
+  @override
+  String vocabReviewDueCount(int count) {
+    return 'Review $count due words';
+  }
+
+  @override
+  String get vocabRecallPrompt => 'Can you recall this word\'s meaning?';
+
+  @override
+  String get vocabRecallInput => 'Type your answer';
+
+  @override
+  String get vocabCheckRecall => 'Check';
+
+  @override
+  String get vocabProgressMissing =>
+      'Learning progress for this word was not found (8005). Your rating has not been saved.';
+
+  @override
+  String vocabUnconfirmedRating(String rating) {
+    return 'The previous rating is unconfirmed. Tap \"$rating\" again to avoid saving twice.';
+  }
+
+  @override
+  String get vocabRateRecall => 'How well did you remember?';
+
+  @override
+  String vocabReviewInterval(int days) {
+    return 'Review again in $days days';
+  }
 
   @override
   String get vocabEmptyGame =>
@@ -2538,7 +2864,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vocabStopAudio => 'Stop audio';
 
   @override
-  String get vocabReveal => 'Reveal meaning';
+  String get vocabReveal => 'Reveal answer';
 
   @override
   String get vocabFlipHint => 'Tap to flip';
@@ -2589,6 +2915,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vocabSessionComplete => 'Session complete';
+
+  @override
+  String get vocabResultTitle => 'Session result';
+
+  @override
+  String get vocabSessionEncouragement =>
+      'A little practice, another step forward.';
 
   @override
   String get vocabReviewBatchComplete => 'Review batch complete';
@@ -2775,4 +3108,140 @@ class AppLocalizationsEn extends AppLocalizations {
   String vocabRemoveLetter(String letter) {
     return 'Return letter $letter';
   }
+
+  @override
+  String get roadmapTab => 'Roadmap';
+
+  @override
+  String get profileNavigationTab => 'Profile';
+
+  @override
+  String get roadmapTitle => 'Personalized roadmap';
+
+  @override
+  String roadmapLevel(String level) {
+    return 'Level $level';
+  }
+
+  @override
+  String get roadmapOverallProgress => 'Overall progress';
+
+  @override
+  String roadmapWeek(int week) {
+    return 'Week $week';
+  }
+
+  @override
+  String get roadmapUpcoming => 'Upcoming';
+
+  @override
+  String roadmapUpcomingWeek(int week) {
+    return 'Week $week · Upcoming';
+  }
+
+  @override
+  String roadmapCurrentWeek(int week) {
+    return 'Week $week · In progress';
+  }
+
+  @override
+  String get roadmapMilestone => 'Milestone';
+
+  @override
+  String get roadmapCompleted => 'Done';
+
+  @override
+  String get roadmapAvailable => 'Ready';
+
+  @override
+  String get roadmapLocked => 'Not yet available';
+
+  @override
+  String get roadmapUnavailable => 'Unavailable';
+
+  @override
+  String get roadmapContinue => 'Continue';
+
+  @override
+  String get roadmapEmptyTitle => 'No roadmap yet';
+
+  @override
+  String get roadmapEmptyBody => 'Your learning roadmap is not ready yet.';
+
+  @override
+  String get roadmapErrorTitle => 'Could not load roadmap';
+
+  @override
+  String get roadmapErrorBody =>
+      'Something went wrong while loading your learning roadmap.';
+
+  @override
+  String get roadmapModule => 'Learning module';
+
+  @override
+  String roadmapVocabularyCount(int count) {
+    return '$count vocabulary words';
+  }
+
+  @override
+  String roadmapPronunciationCount(int count) {
+    return '$count pronunciation activities';
+  }
+
+  @override
+  String roadmapSpeakingCount(int count) {
+    return '$count speaking activities';
+  }
+
+  @override
+  String roadmapDoneCount(int done, int total) {
+    return '$done / $total completed';
+  }
+
+  @override
+  String get practiceLearningSection => 'Learn';
+
+  @override
+  String get practiceTrainingSection => 'Build your skills';
+
+  @override
+  String get practiceVocabularyDescription =>
+      'Build your vocabulary with words and topics.';
+
+  @override
+  String get practiceSubtitle => 'Choose a skill to work on today';
+
+  @override
+  String get practiceOtherActivities => 'Other activities';
+
+  @override
+  String get practiceWordLookup => 'Vocabulary lookup';
+
+  @override
+  String get vocabDictionary => 'Dictionary';
+
+  @override
+  String get vocabDictionarySubtitle => 'Look up meanings and pronunciation';
+
+  @override
+  String get practiceVocabularyCardDescription =>
+      'Review and remember words with spaced repetition';
+
+  @override
+  String get practicePronunciationCardDescription =>
+      'Explore IPA sounds and improve pronunciation';
+
+  @override
+  String get practiceSpeakingCardTitle => 'AI Speaking';
+
+  @override
+  String get practiceSpeakingCardDescription =>
+      'Practise real-life conversations by scenario';
+
+  @override
+  String get practiceGamesCardTitle => 'Mini Games';
+
+  @override
+  String get practiceGamesCardDescription =>
+      'Build your vocabulary through playful challenges';
 }

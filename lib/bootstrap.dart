@@ -22,6 +22,7 @@ import 'package:nexlingo/core/theme/theme_mode_storage.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/system_oauth_browser.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/change_password_use_case.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/delete_account_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/exchange_oauth_code_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
@@ -46,6 +47,9 @@ Future<void> bootstrap(AppConfig config) async {
   await runZonedGuarded<Future<void>>(
     () async {
       WidgetsFlutterBinding.ensureInitialized();
+      final oauthBrowser = SystemOAuthBrowser(
+        baseUrl: 'https://api.englishapp.id.vn',
+      )..attach();
       await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
       SystemChrome.setSystemUIOverlayStyle(
         AppSystemUiOverlay.statusBar(style: StatusBarStyle.dark),
@@ -66,9 +70,6 @@ Future<void> bootstrap(AppConfig config) async {
 
       final preferences = await SharedPreferences.getInstance();
       final repository = getIt<AuthenticationRepository>();
-      final oauthBrowser = SystemOAuthBrowser(
-        baseUrl: config.buildConfig.baseUrl,
-      );
       final onboardingRemoteDataSource = getIt<OnboardingRemoteDataSource>();
       final onboardingRepository = getIt<OnboardingRepository>();
       final GoalSurveyRepository goalSurveyRepository =
@@ -98,9 +99,9 @@ Future<void> bootstrap(AppConfig config) async {
       final sessionBloc = SessionBloc(
         appPreferences: appPreferences,
         restoreSession: restoreSession,
+        deleteAccount: DeleteAccountUseCase(repository),
         logout: logout,
         accountSetupResolver: accountSetupResolver,
-        accountSetupCache: accountSetupCache,
         sessionExpirationNotifier: sessionExpirationNotifier,
       );
       final dependencies = AppDependencies(
@@ -122,12 +123,6 @@ Future<void> bootstrap(AppConfig config) async {
         profileRepository: getIt<ProfileRepository>(),
       );
 
-      // The callback stays buffered natively; the signal contains no URL/code.
-      oauthBrowser.callbacks.listen((_) {
-        if (!sessionBloc.isClosed) {
-          sessionBloc.add(const SessionLoginRequested());
-        }
-      });
       final hasOAuthCallback = await oauthBrowser.hasPendingCallback();
       runApp(NexlingoApp(config: config, dependencies: dependencies));
       sessionBloc.add(

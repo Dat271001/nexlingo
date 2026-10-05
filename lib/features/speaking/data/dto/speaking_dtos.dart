@@ -1,6 +1,7 @@
 import 'package:json_annotation/json_annotation.dart';
 import '../../domain/entities/speaking_feedback.dart';
 import '../../domain/entities/speaking_models.dart';
+import '../../domain/entities/speaking_report_summary.dart';
 
 part 'speaking_dtos.g.dart';
 
@@ -428,10 +429,12 @@ final class SpeakingStartDto {
     this.scenarioId,
     this.status,
     this.turns,
+    this.startedAt,
   });
   final int? id;
   final int? greetingTurnId;
   final int? scenarioId;
+  final String? startedAt;
   final String? status;
   final List<SpeakingTurnDto>? turns;
   factory SpeakingStartDto.fromJson(Map<String, dynamic> json) =>
@@ -560,6 +563,8 @@ extension SpeakingStartMapping on SpeakingStartDto {
     status: sessionStatus(status),
     scenarioId: scenarioId,
     greetingTurnId: greetingTurnId,
+    startedAt: startedAt,
+    turnsIncluded: turns != null,
     turns: List.unmodifiable((turns ?? []).map((e) => e.toDomain())),
   );
 }
@@ -569,6 +574,7 @@ extension SpeakingReportMapping on SpeakingReportDto {
     id: speakingId(sessionId),
     status: sessionStatus(status),
     turns: List.unmodifiable((turns ?? []).map((e) => e.toDomain())),
+    turnsIncluded: turns != null,
     hintUsedCount: hintUsedCount,
     taskCompletionScore: taskCompletionScore,
     fluencyScore: fluencyScore,
@@ -590,4 +596,78 @@ extension SpeakingInputMapping on SpeakingInputDto {
     status: turnStatus(status),
     transcript: transcript ?? '',
   );
+}
+
+@JsonSerializable(checked: true, createToJson: false)
+@SpeakingInteger()
+final class SpeakingReportSummaryDto {
+  const SpeakingReportSummaryDto({
+    required this.sessionId,
+    this.scenarioId,
+    this.scenarioTitleVi,
+    this.scenarioTitleEn,
+    this.cefrLevel,
+    this.startedAt,
+    this.endedAt,
+    this.hintUsedCount,
+    this.taskCompletionScore,
+    this.fluencyScore,
+    this.intonationScore,
+    this.xpEarned,
+  });
+  final int sessionId;
+  final int? scenarioId,
+      hintUsedCount,
+      taskCompletionScore,
+      fluencyScore,
+      intonationScore,
+      xpEarned;
+  final String? scenarioTitleVi, scenarioTitleEn, cefrLevel, startedAt, endedAt;
+  factory SpeakingReportSummaryDto.fromJson(Map<String, dynamic> json) =>
+      _$SpeakingReportSummaryDtoFromJson(json);
+  SpeakingReportSummary toDomain() => SpeakingReportSummary(
+    sessionId: speakingId(sessionId),
+    scenarioId: scenarioId,
+    scenarioTitleVi: scenarioTitleVi,
+    scenarioTitleEn: scenarioTitleEn,
+    cefrLevel: cefrLevel,
+    startedAt: startedAt,
+    endedAt: endedAt,
+    hintUsedCount: hintUsedCount,
+    taskCompletionScore: taskCompletionScore,
+    fluencyScore: fluencyScore,
+    intonationScore: intonationScore,
+    xpEarned: xpEarned,
+  );
+}
+
+@JsonSerializable(checked: true, createToJson: false)
+@SpeakingInteger()
+final class SpeakingReportPageDto {
+  const SpeakingReportPageDto({
+    required this.currentPage,
+    required this.pageSize,
+    required this.totalPages,
+    required this.totalElements,
+    required this.content,
+  });
+  final int currentPage, pageSize, totalPages, totalElements;
+  final List<SpeakingReportSummaryDto> content;
+  factory SpeakingReportPageDto.fromJson(Map<String, dynamic> json) =>
+      _$SpeakingReportPageDtoFromJson(json);
+  SpeakingReportPageResult toDomain() {
+    if (currentPage < 0 ||
+        pageSize < 1 ||
+        totalPages < 0 ||
+        totalElements < 0) {
+      throw const FormatException('Invalid report page.');
+    }
+    return SpeakingReportPageResult(
+      items: List.unmodifiable(content.map((e) => e.toDomain())),
+      page: currentPage,
+      pageSize: pageSize,
+      totalPages: totalPages,
+      totalElements: totalElements,
+    );
+  }
 }

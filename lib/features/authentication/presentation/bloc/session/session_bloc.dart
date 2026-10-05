@@ -11,10 +11,12 @@ import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/core/logging/boot_trace.dart';
 import 'package:nexlingo/core/preferences/app_preferences.dart';
 import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/delete_account_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_failure.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 
 final class SessionBloc extends Bloc<SessionEvent, SessionState> {
@@ -22,12 +24,13 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
     required AppPreferences appPreferences,
     required RestoreSessionUseCase restoreSession,
     required LogoutUseCase logout,
+    required DeleteAccountUseCase deleteAccount,
     required AccountSetupResolver accountSetupResolver,
-    required AccountSetupCache accountSetupCache,
     required this.sessionExpirationNotifier,
   }) : _appPreferences = appPreferences,
        _restoreSession = restoreSession,
        _logout = logout,
+       _deleteAccount = deleteAccount,
        _accountSetupResolver = accountSetupResolver,
        super(const SessionState.initial()) {
     on<SessionRestorationRequested>(_onRestorationRequested);
@@ -41,14 +44,13 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
     on<SessionOnboardingCompleted>(_onOnboardingCompleted);
     on<SessionAccountSetupAcknowledged>(_onAccountSetupAcknowledged);
     on<SessionRoadmapRetryRequested>(_onRoadmapRetryRequested);
-    on<SessionAccountSetupRevalidated>(_onAccountSetupRevalidated);
     on<SessionOnboardingStatusRetryRequested>(
       _onOnboardingStatusRetryRequested,
     );
     on<SessionLogoutRequested>(_onLogoutRequested);
+    on<SessionAccountDeletionRequested>(_onAccountDeletionRequested);
     on<SessionExpiredDetected>(_onExpiredDetected);
     on<SessionUserUpdated>(_onUserUpdated);
-    on<SessionDestinationMounted>(_onDestinationMounted);
 
     _expirationSubscription = sessionExpirationNotifier.stream.listen((_) {
       add(const SessionExpiredDetected());
@@ -58,6 +60,7 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
   final AppPreferences _appPreferences;
   final RestoreSessionUseCase _restoreSession;
   final LogoutUseCase _logout;
+  final DeleteAccountUseCase _deleteAccount;
   final AccountSetupResolver _accountSetupResolver;
   final SessionExpirationNotifier sessionExpirationNotifier;
   late final StreamSubscription<void> _expirationSubscription;
@@ -65,9 +68,7 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
   bool _restorationInProgress = false;
   bool _appIntroCompletionInProgress = false;
   bool _statusRefreshInProgress = false;
-  bool _backgroundRefreshInProgress = false;
   int _sessionGeneration = 0;
-  bool _reconcileOnMount = false;
 
   Future<void> _onRestorationRequested(
     SessionRestorationRequested event,
@@ -147,7 +148,6 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
         emit: emit,
         generation: generation,
         snapshot: session.tokenPair.snapshot,
-        restoring: true,
       );
       return;
     }
@@ -189,7 +189,6 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
     required Emitter<SessionState> emit,
     required int generation,
     SessionSnapshot? snapshot,
-    bool restoring = false,
   }) async {
     if (!_isCurrentSession(generation)) return;
     final previousStatus = switch (state) {
@@ -198,13 +197,13 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
       _ => null,
     };
     emit(SessionState.onboardingResolving(user: user));
-    final result = restoring
-        ? await _accountSetupResolver.fromStoredSession(user, snapshot)
-        : await _accountSetupResolver.fromLogin(user, snapshot);
+    final result = await _accountSetupResolver.resolveAfterAuthentication(
+      user,
+      snapshot,
+    );
     if (!_isCurrentSession(generation)) return;
     _emitAccountSetupResult(
       user: user,
-      generation: generation,
       result: result,
       emit: emit,
       previousStatus: previousStatus,
@@ -213,7 +212,6 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
 
   void _emitAccountSetupResult({
     required AuthenticatedUser user,
-    required int generation,
     required Result<AccountSetupDestination> result,
     required Emitter<SessionState> emit,
     OnboardingStatus? previousStatus,
@@ -221,7 +219,6 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
     BootTrace.mark(BootMarker.routeResolved);
     result.fold(
       onSuccess: (destination) {
-        _reconcileOnMount = destination.fromCache;
         if (destination.kind == AccountSetupDestinationKind.mainApp) {
           emit(SessionState.authenticated(user: user));
           return;
@@ -237,92 +234,6 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
           status: previousStatus,
         ),
       ),
-    );
-  }
-
-  void _onDestinationMounted(
-    SessionDestinationMounted event,
-    Emitter<SessionState> emit,
-  ) {
-    final user = switch (state) {
-      SessionAuthenticated(:final user) => user,
-      SessionOnboardingRequired(:final user) => user,
-      _ => null,
-    };
-    if (user == null || !_reconcileOnMount) return;
-    _reconcileOnMount = false;
-    _revalidateAccountSetup(user, _sessionGeneration);
-  }
-
-  void _revalidateAccountSetup(AuthenticatedUser user, int generation) {
-    if (_statusRefreshInProgress || _backgroundRefreshInProgress) return;
-    _backgroundRefreshInProgress = true;
-    BootTrace.mark(BootMarker.backgroundReconcileStart);
-    unawaited(
-      _accountSetupResolver
-          .revalidate(user)
-          .then((result) {
-            if (isClosed) return;
-            BootTrace.mark(BootMarker.backgroundReconcileDone);
-            add(
-              SessionAccountSetupRevalidated(
-                user: user,
-                generation: generation,
-                result: result,
-              ),
-            );
-          })
-          .catchError((Object _) {})
-          .whenComplete(() {
-            if (_isCurrentSession(generation)) {
-              _backgroundRefreshInProgress = false;
-            }
-          }),
-    );
-  }
-
-  Future<void> _onAccountSetupRevalidated(
-    SessionAccountSetupRevalidated event,
-    Emitter<SessionState> emit,
-  ) async {
-    if (!_isCurrentSession(event.generation)) return;
-    final currentState = state;
-    final user = switch (currentState) {
-      SessionAuthenticated(:final user) => user,
-      SessionOnboardingRequired(:final user) => user,
-      _ => null,
-    };
-    if (user?.id != event.user.id) {
-      return;
-    }
-    event.result.fold(
-      onSuccess: (destination) {
-        if (destination.kind == AccountSetupDestinationKind.mainApp) {
-          if (currentState is! SessionAuthenticated) {
-            emit(SessionState.authenticated(user: event.user));
-          }
-          return;
-        }
-        if (destination.kind == AccountSetupDestinationKind.unsupported) return;
-        // Do not remount an active placement task just because its session ID
-        // became visible to the background status read.
-        const placementKinds = {
-          AccountSetupDestinationKind.placementIntro,
-          AccountSetupDestinationKind.placementResume,
-        };
-        if (currentState is SessionOnboardingRequired &&
-            placementKinds.contains(currentState.destination.kind) &&
-            placementKinds.contains(destination.kind)) {
-          return;
-        }
-        emit(
-          SessionState.onboardingRequired(
-            user: event.user,
-            destination: destination,
-          ),
-        );
-      },
-      onFailure: (_) {},
     );
   }
 
@@ -381,6 +292,21 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
       final mutation = await action();
       if (!_isCurrentSession(generation) || emit.isDone) return;
       if (!mutation.isSuccess) {
+        if (const {
+          OnboardingFailure.incompleteTest,
+          OnboardingFailure.goalRequired,
+          OnboardingFailure.goalLocked,
+          OnboardingFailure.roadmapGenerating,
+          OnboardingFailure.roadmapFailed,
+        }.contains(mutation.failureOrNull?.cause)) {
+          await _refreshSetup(
+            currentState.user,
+            currentState.destination.withActivity(needsStatusRefresh: true),
+            generation,
+            emit,
+          );
+          return;
+        }
         emit(
           currentState.copyWith(
             destination: currentState.destination.withActivity(
@@ -407,13 +333,13 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
   ) async {
     final currentState = state;
     if (_statusRefreshInProgress ||
-        currentState is SessionOnboardingResolving) {
+        currentState is SessionOnboardingResolving ||
+        currentState is SessionAuthenticated) {
       return;
     }
     final user = switch (currentState) {
       SessionOnboardingStatusFailure(:final user) => user,
       SessionOnboardingRequired(:final user) => user,
-      SessionAuthenticated(:final user) => user,
       _ => null,
     };
     if (user == null) return;
@@ -438,7 +364,6 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
       }
       return;
     }
-    _revalidateAccountSetup(user, _sessionGeneration);
   }
 
   Future<void> _refreshSetup(
@@ -456,21 +381,30 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
         ),
       ),
     );
-    final result = await _accountSetupResolver.revalidate(user);
+    final result =
+        previous.kind == AccountSetupDestinationKind.roadmapWaiting &&
+            !previous.needsStatusRefresh
+        ? await _accountSetupResolver.pollRoadmap(user, previous)
+        : await _accountSetupResolver.revalidate(user);
     if (!_isCurrentSession(generation) || emit.isDone) return;
     final destination = result.dataOrNull;
     if (destination == null) {
       emit(
         SessionState.onboardingRequired(
           user: user,
-          destination: previous.withActivity(failure: result.failureOrNull),
+          destination: result.failureOrNull?.code == AppErrorCode.parsing
+              ? AccountSetupDestination(
+                  kind: AccountSetupDestinationKind.unsupported,
+                  failure: result.failureOrNull,
+                  status: previous.status,
+                )
+              : previous.withActivity(failure: result.failureOrNull),
         ),
       );
       return;
     }
     _emitAccountSetupResult(
       user: user,
-      generation: generation,
       result: Result.success(
         destination.kind == previous.kind && previous.needsStatusRefresh
             ? destination.withActivity(needsStatusRefresh: true)
@@ -484,18 +418,57 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
     SessionLogoutRequested event,
     Emitter<SessionState> emit,
   ) async {
-    if (_logoutInProgress) {
+    if (_logoutInProgress ||
+        state is SessionUnauthenticated ||
+        state is SessionAuthenticated &&
+            (state as SessionAuthenticated).isDeletingAccount) {
       return;
     }
     final user = _currentUser;
     _invalidateSession();
     _logoutInProgress = true;
+    // Revoke in-memory credentials before the router exposes Login. Remote
+    // logout belongs to the repository and cannot change a replacement session.
+    final cleanup = _logout();
+    unawaited(_clearHint(user));
+    emit(const SessionState.unauthenticated());
     try {
-      await _clearHint(user);
-      await _logout();
-      emit(const SessionState.unauthenticated());
+      await cleanup;
     } finally {
       _logoutInProgress = false;
+    }
+  }
+
+  Future<void> _onAccountDeletionRequested(
+    SessionAccountDeletionRequested event,
+    Emitter<SessionState> emit,
+  ) async {
+    final current = state;
+    if (_logoutInProgress ||
+        current is! SessionAuthenticated ||
+        current.isDeletingAccount ||
+        current.user.id != event.userId) {
+      return;
+    }
+    _invalidateSession();
+    final generation = _sessionGeneration;
+    emit(
+      current.copyWith(isDeletingAccount: true, accountDeletionFailure: null),
+    );
+    final result = await _deleteAccount();
+    if (!_isCurrentSession(generation) || emit.isDone) return;
+    if (!result.isSuccess) {
+      emit(current.copyWith(accountDeletionFailure: result.failureOrNull));
+      return;
+    }
+    try {
+      await _clearHint(current.user);
+    } finally {
+      // Keep the existing sign-out after an accepted deletion request, even
+      // when clearing the local setup hint fails.
+      if (_isCurrentSession(generation) && !emit.isDone) {
+        emit(const SessionState.unauthenticated());
+      }
     }
   }
 
@@ -513,11 +486,12 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
     final current = state;
     if (_logoutInProgress ||
         current is! SessionAuthenticated ||
+        current.isDeletingAccount ||
         current.user.id != event.user.id ||
         current.user == event.user) {
       return;
     }
-    emit(SessionState.authenticated(user: event.user));
+    emit(current.copyWith(user: event.user));
   }
 
   AuthenticatedUser? get _currentUser => switch (state) {
@@ -541,9 +515,7 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
   void _invalidateSession() {
     _sessionGeneration += 1;
     _restorationInProgress = false;
-    _reconcileOnMount = false;
     _statusRefreshInProgress = false;
-    _backgroundRefreshInProgress = false;
     _accountSetupResolver.invalidate();
   }
 

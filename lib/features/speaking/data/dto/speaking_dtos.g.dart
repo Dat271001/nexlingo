@@ -391,6 +391,7 @@ SpeakingStartDto _$SpeakingStartDtoFromJson(Map<String, dynamic> json) =>
               ?.map((e) => SpeakingTurnDto.fromJson(e as Map<String, dynamic>))
               .toList(),
         ),
+        startedAt: $checkedConvert('startedAt', (v) => v as String?),
       );
       return val;
     });
@@ -522,6 +523,97 @@ SpeakingScenarioPageDto _$SpeakingScenarioPageDtoFromJson(
       'content',
       (v) => (v as List<dynamic>?)
           ?.map((e) => SpeakingScenarioDto.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    ),
+  );
+  return val;
+});
+
+SpeakingReportSummaryDto _$SpeakingReportSummaryDtoFromJson(
+  Map<String, dynamic> json,
+) => $checkedCreate('SpeakingReportSummaryDto', json, ($checkedConvert) {
+  final val = SpeakingReportSummaryDto(
+    sessionId: $checkedConvert(
+      'sessionId',
+      (v) => const SpeakingInteger().fromJson(v as Object),
+    ),
+    scenarioId: $checkedConvert(
+      'scenarioId',
+      (v) => _$JsonConverterFromJson<Object, int>(
+        v,
+        const SpeakingInteger().fromJson,
+      ),
+    ),
+    scenarioTitleVi: $checkedConvert('scenarioTitleVi', (v) => v as String?),
+    scenarioTitleEn: $checkedConvert('scenarioTitleEn', (v) => v as String?),
+    cefrLevel: $checkedConvert('cefrLevel', (v) => v as String?),
+    startedAt: $checkedConvert('startedAt', (v) => v as String?),
+    endedAt: $checkedConvert('endedAt', (v) => v as String?),
+    hintUsedCount: $checkedConvert(
+      'hintUsedCount',
+      (v) => _$JsonConverterFromJson<Object, int>(
+        v,
+        const SpeakingInteger().fromJson,
+      ),
+    ),
+    taskCompletionScore: $checkedConvert(
+      'taskCompletionScore',
+      (v) => _$JsonConverterFromJson<Object, int>(
+        v,
+        const SpeakingInteger().fromJson,
+      ),
+    ),
+    fluencyScore: $checkedConvert(
+      'fluencyScore',
+      (v) => _$JsonConverterFromJson<Object, int>(
+        v,
+        const SpeakingInteger().fromJson,
+      ),
+    ),
+    intonationScore: $checkedConvert(
+      'intonationScore',
+      (v) => _$JsonConverterFromJson<Object, int>(
+        v,
+        const SpeakingInteger().fromJson,
+      ),
+    ),
+    xpEarned: $checkedConvert(
+      'xpEarned',
+      (v) => _$JsonConverterFromJson<Object, int>(
+        v,
+        const SpeakingInteger().fromJson,
+      ),
+    ),
+  );
+  return val;
+});
+
+SpeakingReportPageDto _$SpeakingReportPageDtoFromJson(
+  Map<String, dynamic> json,
+) => $checkedCreate('SpeakingReportPageDto', json, ($checkedConvert) {
+  final val = SpeakingReportPageDto(
+    currentPage: $checkedConvert(
+      'currentPage',
+      (v) => const SpeakingInteger().fromJson(v as Object),
+    ),
+    pageSize: $checkedConvert(
+      'pageSize',
+      (v) => const SpeakingInteger().fromJson(v as Object),
+    ),
+    totalPages: $checkedConvert(
+      'totalPages',
+      (v) => const SpeakingInteger().fromJson(v as Object),
+    ),
+    totalElements: $checkedConvert(
+      'totalElements',
+      (v) => const SpeakingInteger().fromJson(v as Object),
+    ),
+    content: $checkedConvert(
+      'content',
+      (v) => (v as List<dynamic>)
+          .map(
+            (e) => SpeakingReportSummaryDto.fromJson(e as Map<String, dynamic>),
+          )
           .toList(),
     ),
   );

@@ -5,6 +5,11 @@ final class OAuthCallback {
   final String? code;
   final OAuthFailure? failure;
 
+  static bool isOAuthUri(Uri uri) =>
+      uri.scheme == 'englishapp' &&
+      uri.host == 'oauth2' &&
+      uri.path == '/redirect';
+
   static OAuthCallback parse(String value) {
     try {
       final uri = Uri.parse(value);
@@ -35,7 +40,7 @@ final class OAuthCallback {
           ).hasMatch(codes.single)) {
         return const OAuthCallback._(null, OAuthFailure.invalidCallback);
       }
-      return OAuthCallback._(codes.single, null);
+      return OAuthCallback._(codes.single.toLowerCase(), null);
     } on FormatException {
       return const OAuthCallback._(null, OAuthFailure.invalidCallback);
     }

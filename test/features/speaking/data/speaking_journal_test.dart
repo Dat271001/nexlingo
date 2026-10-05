@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/features/speaking/data/storage/speaking_journal_impl.dart';
+import 'package:nexlingo/features/speaking/domain/entities/speaking_models.dart';
 import 'package:nexlingo/features/speaking/domain/repositories/speaking_journal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -79,7 +80,7 @@ void main() {
     'retained bytes never change; cannot overwrite or delete another file',
     () async {
       final original = File('${root.path}/original.wav');
-      final bytes = List.generate(256, (i) => i);
+      final bytes = List.generate(32044, (i) => i % 256);
       await original.writeAsBytes(bytes);
       final retained = (await journal.retainRecording(
         original.path,
@@ -116,4 +117,29 @@ void main() {
       expect((await other.claimAutoplay(42, 103)).dataOrNull, true);
     },
   );
+  test('deferred End and independent report IDs survive recreation', () async {
+    await journal.write(
+      const SpeakingJournalEntry(
+        scenarioId: 1,
+        startKey: 'original-key',
+        sessionId: 42,
+        pendingEnd: true,
+        sessionStatus: SpeakingSessionStatus.ongoing,
+      ),
+    );
+    await journal.writeReports(const [
+      SpeakingReportReference(9, 2, SpeakingSessionStatus.evaluating),
+    ]);
+    final next = SpeakingJournalImpl(
+      accountId: 'account-a',
+      supportDirectory: () async => root,
+    );
+    expect((await next.read()).dataOrNull!.pendingEnd, true);
+    expect(
+      (await next.read()).dataOrNull!.sessionStatus,
+      SpeakingSessionStatus.ongoing,
+    );
+    await next.clear();
+    expect((await next.readReports()).dataOrNull!.single.sessionId, 9);
+  });
 }

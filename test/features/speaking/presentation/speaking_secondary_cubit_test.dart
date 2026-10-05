@@ -19,6 +19,7 @@ void main() {
   Future<void> tick() => Future<void>.delayed(const Duration(milliseconds: 5));
   setUp(() async {
     repo = SpeakingFakeRepository();
+    repo.activeCandidates = [repo.snapshot];
     journal = SpeakingFakeJournal()
       ..entry = const SpeakingJournalEntry(
         scenarioId: 1,
@@ -33,7 +34,7 @@ void main() {
       newKey: () => 'next-key-${++n}',
     );
     await cubit.initialize();
-    await cubit.resume();
+    await cubit.resumeSpeakingSession(42);
   });
   tearDown(() async {
     await cubit.close();
@@ -75,7 +76,7 @@ void main() {
       await cubit.close();
       cubit = SpeakingSessionCubit(repository: repo, journal: journal);
       await cubit.initialize();
-      await cubit.resume();
+      await cubit.resumeSpeakingSession(42);
       expect(repo.texts, hasLength(1));
       expect(cubit.state.canRecord, false);
       repo.uploadResult = null;
@@ -112,6 +113,7 @@ void main() {
     repo.snapshot = testSession([
       testTurn(),
       testTurn(id: 35, index: 2, speaker: 'STUDENT'),
+      testTurn(id: 36, index: 3),
     ]);
     await cubit.reconcile();
   }
@@ -138,6 +140,7 @@ void main() {
         scenarioId: 1,
         startKey: 'original-start-key',
       );
+      repo.activeCandidates = [];
       repo.recoverResult = const Result.failure(
         AppFailure(
           code: AppErrorCode.server,
@@ -151,21 +154,20 @@ void main() {
         reconnectDelay: const Duration(milliseconds: 1),
       );
       await cubit.initialize();
-      await cubit.resume();
       expect(repo.order.where((v) => v == 'recover'), hasLength(3));
+      await cubit.recoverPrevious();
+      expect(repo.order.where((v) => v == 'recover'), hasLength(6));
       expect(repo.starts, isEmpty);
       await cubit.retryMutation();
-      expect(repo.order.where((v) => v == 'recover'), hasLength(6));
+      expect(repo.order.where((v) => v == 'recover'), hasLength(9));
       expect(repo.starts, [(1, 'original-start-key')]);
     },
   );
 
   test(
-    'End requires student, persists intent, locks input, does not complete on 202',
+    'End allows zero turns, persists intent, locks input, waits for evaluation',
     () async {
-      expect(cubit.canEnd, false);
-      await cubit.endSession();
-      expect(repo.ends, isEmpty);
+      expect(cubit.canEnd, true);
       await student();
       expect(cubit.canEnd, true);
       await cubit.endSession();
@@ -250,7 +252,7 @@ void main() {
       await cubit.initialize();
       expect(cubit.state.activeSessions, hasLength(1));
       expect(cubit.state.session, isNull);
-      await cubit.selectActive(repo.snapshot);
+      await cubit.resumeSpeakingSession(repo.snapshot.id);
       expect(journal.entry!.sessionId, 42);
       expect(cubit.state.session!.id, 42);
       expect(repo.starts, isEmpty);

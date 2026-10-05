@@ -13,6 +13,16 @@ final class FakeAuthenticationRepository implements AuthenticationRepository {
 
   Result<AuthSession>? exchangeResult;
   int exchangeCallCount = 0;
+  Result<void> deleteAccountResult = const Result.success(null);
+  Future<Result<void>> Function()? onDeleteAccount;
+  int deleteAccountCallCount = 0;
+
+  @override
+  Future<Result<void>> deleteAccount() async {
+    deleteAccountCallCount++;
+    return onDeleteAccount?.call() ?? deleteAccountResult;
+  }
+
   FakeAuthenticationRepository({
     Result<AuthSession>? loginResult,
     Result<void>? registerResult,

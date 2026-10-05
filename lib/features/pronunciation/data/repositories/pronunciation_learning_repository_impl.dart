@@ -91,12 +91,16 @@ final class PronunciationLearningRepositoryImpl
       final value = await _remoteDataSource.toggleBookmark(phonemeId);
       if (value.success != true) throw _contract(value.message);
       final data = value.data;
-      if (data == null || data.length != 1) {
+      if (data == null) {
         throw _contract('Bookmark response shape is not verified.');
       }
       final isBookmarked = data['isBookmarked'];
-      if (isBookmarked == null) {
+      if (isBookmarked is! bool ||
+          (data['bookmarked'] != null && data['bookmarked'] != isBookmarked)) {
         throw _contract('Bookmark response semantics are not verified.');
+      }
+      if (data['phonemeId'] != null && data['phonemeId'] != phonemeId) {
+        throw _contract('Bookmark response belongs to a different phoneme.');
       }
       return IpaBookmarkState(phonemeId: phonemeId, isBookmarked: isBookmarked);
     },

@@ -13,9 +13,8 @@ import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_home_page.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
-import 'package:nexlingo/shared/mascot/nexlingo_mascot.dart';
-import 'package:nexlingo/shared/mascot/src/mascot_controller.dart';
-import 'package:rive/rive.dart' as rive;
+import 'package:nexlingo/shared/widgets/app_bottom_navigation_bar.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 
 import '../../../app/router/navigation_capture.dart';
 import '../helpers/vocabulary_fakes.dart';
@@ -69,90 +68,42 @@ void main() {
     expect(find.text("Today's progress"), findsNothing);
     expect(repo.summaries, 1);
     expect(repo.searches, isEmpty);
-    final mascot = tester.widget<NexLingoMascot>(
-      find.byKey(const Key('learnMascot')),
+    expect(find.byKey(const Key('learnMascot')), findsNothing);
+    expect(find.byKey(const Key('learnHeader')), findsNothing);
+    expect(find.byType(AppBottomNavigationBar), findsNothing);
+    final material = tester.widget<Material>(
+      find
+          .descendant(
+            of: find.byKey(const Key('learnProgressSummary')),
+            matching: find.byType(Material),
+          )
+          .first,
     );
-    expect(mascot.state, NexLingoMascotState.greeting);
-    expect(mascot.size, lessThanOrEqualTo(88));
-    expect(find.byType(rive.RiveArtboardWidget), findsNothing);
     expect(
-      find.descendant(
-        of: find.byType(NexLingoMascot),
-        matching: find.byType(Image),
-      ),
-      findsOneWidget,
+      material.color,
+      Theme.of(
+        tester.element(find.byType(VocabularyHomePage)),
+      ).colorScheme.primary,
     );
+    expect(material.elevation, 2);
   });
 
-  testWidgets('real Learn mascot survives refresh and pauses off route', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final boundary = GlobalKey();
-    final repo = _Repository();
-    final router = await _pump(
-      tester,
-      repo,
-      locale: const Locale('vi'),
-      reducedMotion: false,
-      settle: false,
-      boundary: boundary,
-    );
-    // Wait for actual native readiness, not a fixed animation delay.
-    for (
-      var i = 0;
-      i < 100 && find.byType(rive.RiveArtboardWidget).evaluate().isEmpty;
-      i++
-    ) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump();
-    }
-    expect(find.byType(rive.RiveArtboardWidget), findsOneWidget);
-    final controller =
-        tester
-                .widget<rive.RiveArtboardWidget>(
-                  find.byType(rive.RiveArtboardWidget),
-                )
-                .painter
-            as MascotController;
-    expect(controller.active, isTrue);
-    for (var i = 0; i < 24; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-    }
-    controller.active = false;
-    await tester.pump();
-    await captureNavigation(tester, boundary, 'compact-real-rive');
-    repo.summary = const VocabularySummary(total: 40, masteredCount: 13);
-    await tester
-        .widget<RefreshIndicator>(find.byType(RefreshIndicator))
-        .onRefresh();
-    await tester.pump();
-    expect(
-      tester
-          .widget<rive.RiveArtboardWidget>(find.byType(rive.RiveArtboardWidget))
-          .painter,
-      same(controller),
-    );
-    router.go(AppRoutes.profile);
-    await tester.pump();
-    expect(controller.active, isFalse);
-    router.go(AppRoutes.learning);
-    await tester.pump();
-    expect(
-      tester
-          .widget<rive.RiveArtboardWidget>(find.byType(rive.RiveArtboardWidget))
-          .painter,
-      same(controller),
-    );
-    expect(controller.active, isTrue);
-    await tester.pumpWidget(const SizedBox());
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'overview refresh keeps the card without restoring introduction',
+    (tester) async {
+      final repo = _Repository();
+      await _pump(tester, repo);
+      repo.summary = const VocabularySummary(total: 40, masteredCount: 13);
+      await tester
+          .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+          .onRefresh();
+      await tester.pumpAndSettle();
+      expect(find.text('13/40'), findsOneWidget);
+      expect(find.byKey(const Key('learnHeader')), findsNothing);
+      expect(find.byType(AppBottomNavigationBar), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   for (final summary in [
     const VocabularySummary(),
@@ -176,23 +127,26 @@ void main() {
     );
   }
 
-  testWidgets('zero due keeps browse route, not an invented review', (
-    tester,
-  ) async {
-    await _pump(
-      tester,
-      _Repository()
-        ..summary = const VocabularySummary(
-          total: 20,
-          masteredCount: 0,
-          dueTodayCount: 0,
-        ),
-    );
-    await _reveal(tester, 'vocabReviewNow');
-    await tester.tap(find.byKey(const Key('vocabReviewNow')));
-    await tester.pumpAndSettle();
-    expect(find.text(AppRoutes.vocabularyWords), findsOneWidget);
-  });
+  testWidgets(
+    'zero due has no learn-new button but review still opens the due queue',
+    (tester) async {
+      await _pump(
+        tester,
+        _Repository()
+          ..summary = const VocabularySummary(
+            total: 20,
+            masteredCount: 0,
+            dueTodayCount: 0,
+          ),
+      );
+      expect(find.text('Learn new words'), findsNothing);
+      expect(find.byKey(const Key('vocabPrimaryStudy')), findsNothing);
+      await _reveal(tester, 'vocabReviewNow');
+      await tester.tap(find.byKey(const Key('vocabReviewNow')));
+      await tester.pumpAndSettle();
+      expect(find.text(AppRoutes.vocabularyReview), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'pending reads stay single flight and refresh failure retains summary',
@@ -257,51 +211,28 @@ void main() {
           dark: dark,
           boundary: boundary,
         );
-        final art = tester.getRect(find.byKey(const Key('learnMascot')));
-        final header = tester.getRect(find.byKey(const Key('learnHeader')));
-        expect(art.size.longestSide, lessThanOrEqualTo(88));
-        expect(art.center.dy, closeTo(header.center.dy, .01));
-        for (final key in ['learnTitle', 'learnSubtitle']) {
-          final copy = tester.getRect(find.byKey(Key(key)));
-          expect(art.overlaps(copy), isFalse);
-          expect(copy.right, lessThan(art.left));
-        }
-        final title = tester.getRect(find.byKey(const Key('learnTitle')));
-        final subtitle = tester.getRect(find.byKey(const Key('learnSubtitle')));
-        final copyHeight = subtitle.bottom - title.top;
-        expect(
-          header.height,
-          closeTo(copyHeight > art.height ? copyHeight : art.height, .01),
-        );
-        expect(
-          tester
-              .widget<Text>(find.byKey(const Key('learnTitle')))
-              .style!
-              .fontSize,
-          24,
-        );
+        expect(find.byKey(const Key('learnMascot')), findsNothing);
+        expect(find.byKey(const Key('learnHeader')), findsNothing);
+        expect(find.byType(AppBottomNavigationBar), findsNothing);
         final ring = tester.getRect(find.byKey(const Key('learnProgressRing')));
         final count = tester.getRect(
           find.byKey(const Key('learnProgressCount')),
         );
-        final progressTitle = tester.getSize(
-          find.text(
-            language == 'vi' ? 'Tiến độ từ vựng' : 'Vocabulary progress',
-          ),
-        );
         expect(ring.size, const Size.square(64));
         expect(count.left, greaterThan(ring.right));
-        final detailHeight = count.height + 8 + 6;
-        expect(
-          tester.getSize(find.byKey(const Key('learnProgressSummary'))).height,
-          closeTo(
-            32 +
-                progressTitle.height +
-                12 +
-                (detailHeight > 64 ? detailHeight : 64),
-            .01,
-          ),
+        final counts = tester.getRect(
+          find.byKey(const Key('learnStatusCounts')),
         );
+        final primary = tester.getRect(
+          find.byKey(const Key('vocabPrimaryStudy')),
+        );
+        expect(find.byKey(const Key('vocabLearnNewWords')), findsNothing);
+        final summary = tester.getRect(
+          find.byKey(const Key('learnProgressSummary')),
+        );
+        expect(counts.top, greaterThanOrEqualTo(ring.bottom));
+        expect(primary.top, greaterThan(counts.bottom));
+        expect(primary.bottom, lessThanOrEqualTo(summary.bottom - 16));
         final suffix = '${width.toInt()}-$scale-$language';
         await captureNavigation(tester, boundary, '$suffix-top');
         for (final key in [
@@ -398,8 +329,19 @@ Future<GoRouter> _pump(
               routes: [
                 GoRoute(
                   path: path,
-                  builder: (_, _) => path == AppRoutes.learning
-                      ? VocabularyHomePage(repository: repo)
+                  builder: (context, _) => path == AppRoutes.learning
+                      ? Scaffold(
+                          appBar: nexLingoAppBar(
+                            context,
+                            title: Text(
+                              AppLocalizations.of(context).vocabTitle,
+                            ),
+                            leading: BackButton(
+                              onPressed: () => context.go(AppRoutes.practice),
+                            ),
+                          ),
+                          body: VocabularyHomePage(repository: repo),
+                        )
                       : Scaffold(body: Text(path)),
                 ),
               ],

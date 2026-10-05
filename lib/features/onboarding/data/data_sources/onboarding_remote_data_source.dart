@@ -5,15 +5,17 @@ import 'package:nexlingo/features/onboarding/data/dto/onboarding_dtos.dart';
 abstract interface class OnboardingRemoteDataSource {
   Future<OnboardingStatusResponseDto> getStatus();
 
+  Future<RoadmapProgressDto> getRoadmapProgress();
+
   Future<OnboardingRoadmapDto> getRoadmap();
+
+  Future<RoadmapGenerationStatusDto> getRoadmapStatus();
 
   Future<void> retryRoadmap();
 
   Future<PlacementQuestionResponseDto> startPlacementTest();
 
   Future<void> skipPlacementTest();
-
-  Future<PlacementQuestionResponseDto> getNextQuestion(int sessionId);
 
   Future<PlacementQuestionResponseDto> submitPlacementAnswer(
     PlacementAnswerRequestDto request,
@@ -44,6 +46,14 @@ final class ApiOnboardingRemoteDataSource
   final OnboardingApi _api;
 
   @override
+  Future<RoadmapProgressDto> getRoadmapProgress() async =>
+      (await _api.getRoadmapProgress()).requireData();
+
+  @override
+  Future<RoadmapGenerationStatusDto> getRoadmapStatus() async =>
+      (await _api.getRoadmapStatus()).requireData();
+
+  @override
   Future<OnboardingRoadmapDto> getRoadmap() async =>
       (await _api.getRoadmap()).requireData();
 
@@ -63,12 +73,6 @@ final class ApiOnboardingRemoteDataSource
     int sessionId,
   ) async {
     final response = await _api.completePlacementTest(sessionId);
-    return response.requireData();
-  }
-
-  @override
-  Future<PlacementQuestionResponseDto> getNextQuestion(int sessionId) async {
-    final response = await _api.getNextQuestion(sessionId);
     return response.requireData();
   }
 

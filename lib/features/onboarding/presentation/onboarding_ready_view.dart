@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_layered_content.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
@@ -23,6 +24,9 @@ final class OnboardingReadyView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final hasLevel = cefrLevel?.trim().isNotEmpty ?? false;
+    final hasGoal = dailyGoalXp != null && dailyGoalXp! > 0;
     return SetupStage(
       key: const Key('accountSetupCongratulations'),
       header: const OnboardingStepHeader(step: 5),
@@ -36,47 +40,56 @@ final class OnboardingReadyView extends StatelessWidget {
         onPressed: onContinue,
       ),
       child: NexLingoLayeredContent(
-        header: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        brandedHeader: true,
+        header: Row(
           children: [
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Icon(
-                Icons.task_alt,
-                color: Theme.of(context).colorScheme.primary,
+            Icon(
+              Icons.task_alt,
+              size: AppMetrics.iconSmall,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(width: AppSpacing.space3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.setupReadyTitle, style: theme.textTheme.titleLarge),
+                  const SizedBox(height: AppSpacing.space1),
+                  Text(l10n.setupReadyBody, style: theme.textTheme.bodyMedium),
+                ],
               ),
-            ),
-            const SizedBox(height: AppSpacing.space4),
-            Text(
-              l10n.setupReadyTitle,
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            const SizedBox(height: AppSpacing.space2),
-            Text(
-              l10n.setupReadyBody,
-              style: Theme.of(context).textTheme.bodyLarge,
             ),
           ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SetupMetricGrid(
-              children: [
-                if (cefrLevel?.trim().isNotEmpty ?? false)
-                  SetupMetricCard(
-                    label: l10n.setupStartingLevel,
-                    value: cefrLevel!,
-                    icon: Icons.flag_outlined,
-                  ),
-                if (dailyGoalXp != null && dailyGoalXp! > 0)
-                  SetupMetricCard(
-                    label: l10n.settingsDailyGoalLabel,
-                    value: l10n.dailyGoalXpOption(dailyGoalXp!),
-                    icon: Icons.today_outlined,
-                  ),
-              ],
-            ),
+            if (hasLevel || hasGoal)
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (hasLevel)
+                      Expanded(
+                        child: SetupMetricCard(
+                          label: l10n.setupStartingLevel,
+                          value: cefrLevel!,
+                          icon: Icons.flag_outlined,
+                        ),
+                      ),
+                    if (hasLevel && hasGoal)
+                      const SizedBox(width: AppSpacing.space3),
+                    if (hasGoal)
+                      Expanded(
+                        child: SetupMetricCard(
+                          label: l10n.settingsDailyGoalLabel,
+                          value: l10n.dailyGoalXpOption(dailyGoalXp!),
+                          icon: Icons.today_outlined,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             const SizedBox(height: AppSpacing.space4),
             Text(l10n.onboardingFinishBody),
           ],

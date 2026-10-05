@@ -4,9 +4,9 @@ import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_roadmap.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_submissions.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/roadmap_generation_status.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/roadmap_progress.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
-import 'package:nexlingo/features/placement_test/domain/entities/placement_question.dart';
-import 'package:nexlingo/features/placement_test/domain/entities/placement_result.dart';
 
 final class FakeOnboardingRepository implements OnboardingRepository {
   FakeOnboardingRepository({
@@ -16,15 +16,28 @@ final class FakeOnboardingRepository implements OnboardingRepository {
     Completer<Result<OnboardingStatus>>? statusCompleter,
     Result<void>? completeResult,
     this.statusLoader,
+    this.progressLoader,
     this.roadmapLoader,
     this.roadmapRetryAction,
     this.completeAction,
     this.settingsAction,
+    this.roadmapStatusLoader,
   }) : _completed = completed,
        _status = status,
        _statusResult = statusResult,
        _statusCompleter = statusCompleter,
        _completeResult = completeResult;
+
+  final Future<Result<RoadmapProgress>> Function()? progressLoader;
+  int progressCallCount = 0;
+
+  @override
+  Future<Result<RoadmapProgress>> getRoadmapProgress() async {
+    progressCallCount++;
+    return progressLoader == null
+        ? Result.success(RoadmapProgress())
+        : progressLoader!();
+  }
 
   bool _completed;
   final OnboardingStatus? _status;
@@ -34,6 +47,19 @@ final class FakeOnboardingRepository implements OnboardingRepository {
   int statusCallCount = 0;
   int completeCallCount = 0;
   int roadmapCallCount = 0;
+  int roadmapStatusCallCount = 0;
+  final Future<Result<RoadmapGenerationStatus>> Function()? roadmapStatusLoader;
+
+  @override
+  Future<Result<RoadmapGenerationStatus>> getRoadmapStatus() async {
+    roadmapStatusCallCount++;
+    return roadmapStatusLoader == null
+        ? const Result.success(
+            RoadmapGenerationStatus(kind: RoadmapGenerationKind.processing),
+          )
+        : roadmapStatusLoader!();
+  }
+
   int roadmapRetryCallCount = 0;
   int settingsCallCount = 0;
   OnboardingSettingsSubmission? lastSettings;
@@ -57,21 +83,6 @@ final class FakeOnboardingRepository implements OnboardingRepository {
     }
     _completed = true;
     return const Result<void>.success(null);
-  }
-
-  @override
-  Future<Result<PlacementResult>> completePlacementTest(int sessionId) async {
-    return Result<PlacementResult>.success(_placementResult());
-  }
-
-  @override
-  Future<Result<PlacementQuestion>> getNextQuestion(int sessionId) async {
-    return Result<PlacementQuestion>.success(_placementQuestion());
-  }
-
-  @override
-  Future<Result<PlacementResult>> getPlacementResult() async {
-    return Result<PlacementResult>.success(_placementResult());
   }
 
   @override
@@ -118,30 +129,6 @@ final class FakeOnboardingRepository implements OnboardingRepository {
         ? const Result.success(null)
         : roadmapRetryAction!();
   }
-
-  @override
-  Future<Result<PlacementQuestion>> startPlacementTest() async {
-    return Result<PlacementQuestion>.success(_placementQuestion());
-  }
-
-  @override
-  Future<Result<void>> submitGoalSurvey(GoalSurveySubmission submission) async {
-    return const Result<void>.success(null);
-  }
-
-  @override
-  Future<Result<PlacementQuestion>> submitPlacementAnswer(
-    PlacementAnswerSubmission submission,
-  ) async {
-    return Result<PlacementQuestion>.success(_placementQuestion());
-  }
-
-  @override
-  Future<Result<PlacementQuestion>> submitPlacementPronunciationAnswer(
-    PlacementPronunciationSubmission submission,
-  ) async {
-    return Result<PlacementQuestion>.success(_placementQuestion());
-  }
 }
 
 OnboardingStatus _defaultStatus({required bool completed}) {
@@ -150,65 +137,14 @@ OnboardingStatus _defaultStatus({required bool completed}) {
     placementTestCompleted: completed,
     settingsCompleted: completed,
     onboardingCompleted: completed,
-    nextStep: OnboardingStep.fromRaw(completed ? 'COMPLETE' : 'PLACEMENT_TEST'),
+    nextStep: OnboardingStep.fromRaw(
+      completed ? 'COMPLETED' : 'PLACEMENT_TEST',
+    ),
     stepNumber: completed ? 3 : 1,
     totalSteps: 3,
     userName: null,
     placementCefrLevel: completed ? 'A2' : null,
     dailyGoalXp: completed ? 20 : null,
     roadmapGenerated: completed,
-  );
-}
-
-PlacementQuestion _placementQuestion() {
-  return const PlacementQuestion(
-    sessionId: 1,
-    id: 1,
-    type: PlacementQuestionType.multipleChoice,
-    rawType: 'MULTIPLE_CHOICE',
-    cefrLevel: 'A1',
-    skill: 'GRAMMAR',
-    timeoutSeconds: 30,
-    content: PlacementQuestionContent(
-      prompt: 'Choose the correct answer.',
-      passage: null,
-      audioUrl: null,
-      word: null,
-      ipaTranscription: null,
-      instruction: null,
-      audioGuideUrl: null,
-      explanation: null,
-      raw: <String, dynamic>{},
-    ),
-    answers: <PlacementAnswer>[
-      PlacementAnswer(id: '0', label: 'A', value: 'A'),
-    ],
-    progress: PlacementProgress(current: 1, total: 1),
-    previousAnswerCorrect: null,
-    previousCorrectAnswer: null,
-    previousExplanation: null,
-    isCompleted: false,
-    result: null,
-  );
-}
-
-PlacementResult _placementResult() {
-  return const PlacementResult(
-    cefrLevel: 'A2',
-    totalQuestions: 1,
-    correctAnswers: 1,
-    vocabScore: 1,
-    grammarScore: 1,
-    readingScore: 0,
-    listeningScore: 0,
-    pronunciationScore: 0,
-    radarChartData: <String, int>{},
-    message: 'Done',
-    cefrDescription: 'Elementary',
-    strengths: <String>[],
-    weaknesses: <String>[],
-    roadmapGenerated: true,
-    suggestedModules: <String>[],
-    diagnosticTips: <String>[],
   );
 }

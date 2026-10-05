@@ -26,6 +26,11 @@ If this file, `docs/design.md`, and implemented tokens/components disagree, use 
 - Preserve the existing friendly, modern, focused learning identity.
 - Blue is the primary brand. Features use semantic ColorScheme/appColors roles
   for light/dark support; neutral surfaces and border separation come first.
+- Normal light-mode pages use pure white. All AppBars use primary/onPrimary,
+  centered 18px semibold titles and matching status-bar contrast. Preserve scenic auth,
+  splash, Welcome/setup headers and intentional immersive backgrounds. Dark mode
+  retains its dark roles. Cards use the shared opaque hierarchy: standard border
+  only, interactive elevation 1, featured elevation 2; never translucent glass.
 - Premium Blue uses blue sparingly for actions, selection and progress; default
   icons/text are neutral. Use shared layered page bands on approved overview/result
   surfaces, not decorative nested cards. Predictable first loads use the shared

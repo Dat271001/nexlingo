@@ -7,6 +7,7 @@ import 'package:nexlingo/features/pronunciation/domain/entities/microphone_permi
 import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/permission_repository.dart';
+import '../../domain/entities/speaking_models.dart';
 import 'speaking_audio_cubit.dart';
 import 'speaking_cleanup.dart';
 
@@ -67,6 +68,12 @@ final class SpeakingRecorderCubit extends Cubit<SpeakingRecorderState> {
         return;
       }
       final values = [...state.amplitudes, value.clamp(0.0, 1.0)];
+      if (value.isFinite) {
+        _amplitudeSamples++;
+        // Recorder normalizes dBFS as (dB + 160) / 160. -60dB is a
+        // conservative silence floor, not a claim of recognized speech.
+        if (value >= .625) _audibleSamples++;
+      }
       emit(
         SpeakingRecorderState(
           phase: state.phase,
@@ -88,6 +95,7 @@ final class SpeakingRecorderCubit extends Cubit<SpeakingRecorderState> {
   Future<void>? _closeFuture;
   Future<Result<void>>? _startingRecorder;
   Future<void>? _cancellation;
+  int _amplitudeSamples = 0, _audibleSamples = 0;
   bool _current(int gen) => !_closing && !isClosed && gen == _generation;
   Future<void> start() async {
     if (_closing ||
@@ -101,6 +109,8 @@ final class SpeakingRecorderCubit extends Cubit<SpeakingRecorderState> {
       return;
     }
     final gen = ++_generation;
+    _amplitudeSamples = 0;
+    _audibleSamples = 0;
     emit(const SpeakingRecorderState(phase: SpeakingRecordPhase.preparing));
     await _audio.stop();
     if (!_current(gen)) return;
@@ -153,6 +163,24 @@ final class SpeakingRecorderCubit extends Cubit<SpeakingRecorderState> {
       return;
     }
     final recording = result.dataOrNull;
+    if (recording != null &&
+        (recording.duration < const Duration(milliseconds: 500) ||
+            (_amplitudeSamples >= 2 && _audibleSamples < 2))) {
+      await _recorder.deleteRecording(recording.filePath);
+      if (_current(gen)) {
+        emit(
+          const SpeakingRecorderState(
+            phase: SpeakingRecordPhase.failure,
+            failure: AppFailure(
+              code: AppErrorCode.validation,
+              message: 'No speech detected.',
+              cause: SpeakingError(symbolicCode: 'SPEAKING_AUDIO_NO_SPEECH'),
+            ),
+          ),
+        );
+      }
+      return;
+    }
     emit(
       SpeakingRecorderState(
         phase: result.isSuccess

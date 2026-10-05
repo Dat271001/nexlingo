@@ -10,7 +10,10 @@ import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/progress/presentation/progress_page.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
+import 'package:nexlingo/shared/notifications/app_notification.dart';
+import 'package:nexlingo/shared/notifications/app_notification_host.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 import '../../app/router/navigation_capture.dart';
 import '../vocabulary/helpers/vocabulary_fakes.dart';
@@ -73,7 +76,7 @@ Future<void> _pump(
           data: MediaQuery.of(
             context,
           ).copyWith(textScaler: TextScaler.linear(scale)),
-          child: child!,
+          child: AppNotificationHost(child: child!),
         ),
       ),
       home: ProgressPage(repository: repo),
@@ -84,6 +87,61 @@ Future<void> _pump(
 
 void main() {
   setUpAll(loadNavigationCaptureFonts);
+  tearDown(AppNotification.removeCurrent);
+
+  testWidgets('overview precedes vocabulary and uses primary icon badges', (
+    tester,
+  ) async {
+    await _pump(tester, _Repository());
+    await tester.pumpAndSettle();
+    final overview = find.byKey(const Key('progressOverviewCard'));
+    final vocabulary = find.byKey(const Key('progressVocabularySummary'));
+    expect(
+      tester.getBottomLeft(overview).dy,
+      lessThan(tester.getTopLeft(vocabulary).dy),
+    );
+    final gradient =
+        tester
+                .widget<Ink>(
+                  find.descendant(of: overview, matching: find.byType(Ink)),
+                )
+                .decoration!
+            as BoxDecoration;
+    expect(gradient.gradient, isA<LinearGradient>());
+    final colors = Theme.of(tester.element(overview)).colorScheme;
+    expect(gradient.gradient!.colors.first, colors.primary);
+    final xp = tester.widget<Text>(find.text('127'));
+    expect(xp.style!.color, colors.onPrimary);
+    for (final icon in [
+      Icons.star_rounded,
+      Icons.local_fire_department_rounded,
+      Icons.emoji_events_outlined,
+    ]) {
+      final finder = find.descendant(of: overview, matching: find.byIcon(icon));
+      expect(tester.widget<Icon>(finder).color, colors.primary);
+      final badge = tester.widget<Container>(
+        find.ancestor(of: finder, matching: find.byType(Container)).first,
+      );
+      expect(
+        (badge.decoration! as BoxDecoration).color,
+        colors.primaryContainer,
+      );
+    }
+    for (final key in [
+      'progressVocabulary',
+      'progressPronunciation',
+      'progressHistory',
+    ]) {
+      final card = find.byKey(Key(key));
+      await tester.scrollUntilVisible(card, 200);
+      expect(
+        tester.widget<NexLingoCard>(card).level,
+        NexLingoCardLevel.interactive,
+      );
+      expect(card.hitTestable(), findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
+  });
   for (final width in [320.0, 360.0, 390.0, 430.0]) {
     for (final scale in [1.0, 1.6]) {
       testWidgets('progress cards $width/$scale fit and history is reachable', (
@@ -105,6 +163,8 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('15%'), findsOneWidget);
+        expect(find.text('Chuỗi ngày'), findsOneWidget);
+        expect(find.text('Chuỗi ngày học'), findsNothing);
         if (width >= 360 && scale == 1) {
           expect(
             tester.getSize(find.byKey(const Key('progressXp'))).height,
@@ -183,7 +243,9 @@ void main() {
       expect(find.text('private backend text'), findsNothing);
       expect(find.text('20'), findsOneWidget);
       repo.fail = false;
-      await tester.tap(find.byType(TextButton));
+      // Errors are transient banners rather than an inline retry card.
+      expect(AppNotification.listenable.value, isNotNull);
+      AppNotification.listenable.value!.onAction!();
       await tester.pumpAndSettle();
       expect(find.text('127'), findsOneWidget);
       expect(repo.statsCalls, 2);

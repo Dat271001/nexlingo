@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/core/navigation/app_external_links.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/authentication/domain/validators/email_validator.dart';
@@ -11,6 +12,7 @@ import 'package:nexlingo/features/authentication/presentation/widgets/auth_gradi
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_scaffold.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_secondary_button.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_text_field.dart';
+import 'package:nexlingo/features/authentication/presentation/widgets/registration_legal_notice.dart';
 import 'package:nexlingo/shared/notifications/notifications.dart';
 
 final class RegisterPage extends StatefulWidget {
@@ -18,12 +20,14 @@ final class RegisterPage extends StatefulWidget {
     required this.registerBloc,
     required this.onRegistrationSucceeded,
     this.onLoginPressed,
+    this.openExternalLink = openAppExternalLink,
     super.key,
   });
 
   final RegisterBloc registerBloc;
   final VoidCallback onRegistrationSucceeded;
   final VoidCallback? onLoginPressed;
+  final Future<bool> Function(Uri) openExternalLink;
 
   @override
   State<RegisterPage> createState() => _RegisterPageState();
@@ -35,7 +39,6 @@ final class _RegisterPageState extends State<RegisterPage> {
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmController = TextEditingController();
 
-  bool _acceptedTerms = false;
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
 
@@ -70,14 +73,8 @@ final class _RegisterPageState extends State<RegisterPage> {
               emailController: _emailController,
               passwordController: _passwordController,
               confirmController: _confirmController,
-              acceptedTerms: _acceptedTerms,
               obscurePassword: _obscurePassword,
               obscureConfirmPassword: _obscureConfirmPassword,
-              onTermsChanged: (value) {
-                setState(() {
-                  _acceptedTerms = value;
-                });
-              },
               onTogglePassword: () {
                 setState(() {
                   _obscurePassword = !_obscurePassword;
@@ -95,6 +92,7 @@ final class _RegisterPageState extends State<RegisterPage> {
               },
               onSubmit: () => _submit(context),
               onLoginPressed: widget.onLoginPressed,
+              openExternalLink: widget.openExternalLink,
             ),
           ),
         ),
@@ -109,7 +107,6 @@ final class _RegisterPageState extends State<RegisterPage> {
         email: _emailController.text,
         password: _passwordController.text,
         confirmPassword: _confirmController.text,
-        acceptedTerms: _acceptedTerms,
       ),
     );
   }
@@ -121,15 +118,14 @@ final class _RegisterCard extends StatelessWidget {
     required this.emailController,
     required this.passwordController,
     required this.confirmController,
-    required this.acceptedTerms,
     required this.obscurePassword,
     required this.obscureConfirmPassword,
-    required this.onTermsChanged,
     required this.onTogglePassword,
     required this.onToggleConfirmPassword,
     required this.onFieldEdited,
     required this.onSubmit,
     required this.onLoginPressed,
+    required this.openExternalLink,
   });
 
   final TextEditingController nameController;
@@ -137,16 +133,15 @@ final class _RegisterCard extends StatelessWidget {
   final TextEditingController passwordController;
   final TextEditingController confirmController;
 
-  final bool acceptedTerms;
   final bool obscurePassword;
   final bool obscureConfirmPassword;
 
-  final ValueChanged<bool> onTermsChanged;
   final VoidCallback onTogglePassword;
   final VoidCallback onToggleConfirmPassword;
   final VoidCallback onFieldEdited;
   final VoidCallback onSubmit;
   final VoidCallback? onLoginPressed;
+  final Future<bool> Function(Uri) openExternalLink;
 
   @override
   Widget build(BuildContext context) {
@@ -177,16 +172,11 @@ final class _RegisterCard extends StatelessWidget {
             ? l10n.passwordMismatch
             : null;
 
-        final termsError = state.wasSubmitted && !acceptedTerms
-            ? l10n.termsRequired
-            : null;
-
         final hasLocalValidationErrors =
             nameError != null ||
             emailError != null ||
             passwordError != null ||
-            confirmError != null ||
-            termsError != null;
+            confirmError != null;
 
         final showRegisterFailure =
             state.status == RegisterStatus.failure &&
@@ -284,11 +274,6 @@ final class _RegisterCard extends StatelessWidget {
                     enableSuggestions: false,
                     autofillHints: const [AutofillHints.newPassword],
                     textInputAction: TextInputAction.done,
-                    onSubmitted: (_) {
-                      if (!isLoading) {
-                        onSubmit();
-                      }
-                    },
                     label: l10n.confirmPasswordLabel,
                     prefixIcon: Icons.verified_user_outlined,
                     errorText: confirmError,
@@ -307,45 +292,11 @@ final class _RegisterCard extends StatelessWidget {
                     ),
                     onChanged: (_) => onFieldEdited(),
                   ),
-                  const SizedBox(height: AppSpacing.space2),
-                  Material(
-                    type: MaterialType.transparency,
-                    child: CheckboxListTile(
-                      value: acceptedTerms,
-                      onChanged: isLoading
-                          ? null
-                          : (value) => onTermsChanged(value ?? false),
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      title: Text(
-                        l10n.termsLabel,
-                        style: theme.textTheme.bodySmall,
-                      ),
+                  if (showRegisterFailure)
+                    AppErrorFeedback(
+                      message: l10n.registerFailed,
+                      errorIdentity: state.failure,
                     ),
-                  ),
-                  if (termsError != null) ...[
-                    const SizedBox(height: AppSpacing.space1),
-                    Text(
-                      termsError,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.error,
-                      ),
-                    ),
-                  ],
-                  if (showRegisterFailure) ...[
-                    const SizedBox(height: AppSpacing.space2),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        l10n.registerFailed,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.error,
-                        ),
-                      ),
-                    ),
-                  ],
                   const SizedBox(height: AppSpacing.space4),
                   AuthGradientButton(
                     buttonKey: const Key('registerSubmitButton'),
@@ -359,6 +310,11 @@ final class _RegisterCard extends StatelessWidget {
                     label:
                         '${l10n.alreadyHaveAccountPrompt} ${l10n.loginButton}',
                     onPressed: isLoading ? null : onLoginPressed,
+                  ),
+                  const SizedBox(height: AppSpacing.space4),
+                  RegistrationLegalNotice(
+                    enabled: !isLoading,
+                    openExternalLink: openExternalLink,
                   ),
                 ],
               ),

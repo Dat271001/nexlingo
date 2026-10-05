@@ -7,13 +7,88 @@ import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/onboarding/data/data_sources/onboarding_remote_data_source.dart';
 import 'package:nexlingo/features/onboarding/data/dto/onboarding_dtos.dart';
 import 'package:nexlingo/features/onboarding/data/onboarding_api_envelopes.dart';
+import 'package:nexlingo/features/onboarding/data/onboarding_failure_mapper.dart';
 import 'package:nexlingo/features/onboarding/data/onboarding_repository_impl.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_failure.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_submissions.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/roadmap_generation_status.dart';
+import 'package:nexlingo/features/placement_test/data/placement_test_repository_impl.dart';
 import 'package:nexlingo/features/placement_test/domain/entities/placement_question.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
 
 void main() {
+  test(
+    'maps all explicit onboarding backend failures without transport in domain',
+    () {
+      const codes = {
+        4000: OnboardingFailure.invalidPayload,
+        4001: OnboardingFailure.invalidPayload,
+        5012: OnboardingFailure.invalidAudio,
+        5013: OnboardingFailure.pronunciationUnavailable,
+        5016: OnboardingFailure.questionMismatch,
+        5017: OnboardingFailure.incompleteTest,
+        5018: OnboardingFailure.roadmapGenerating,
+        5019: OnboardingFailure.roadmapFailed,
+        5020: OnboardingFailure.submissionConflict,
+        5021: OnboardingFailure.submissionProcessing,
+        5022: OnboardingFailure.goalRequired,
+        5023: OnboardingFailure.goalLocked,
+      };
+      for (final entry in codes.entries) {
+        final options = RequestOptions(path: '/onboarding');
+        final failure = mapOnboardingFailure(
+          DioException(
+            requestOptions: options,
+            type: DioExceptionType.badResponse,
+            response: Response<Object?>(
+              requestOptions: options,
+              statusCode: 400,
+              data: {'code': entry.key, 'message': 'private fixture'},
+            ),
+          ),
+        );
+        expect(failure.cause, entry.value);
+      }
+    },
+  );
+  test('settings rejects arbitrary XP without sending a request', () async {
+    final remote = _FakeOnboardingRemoteDataSource();
+    final repository = OnboardingRepositoryImpl(remoteDataSource: remote);
+    for (final xp in [-1, 0, 15, 100]) {
+      expect(
+        (await repository.saveSettings(
+          OnboardingSettingsSubmission(dailyGoalXp: xp),
+        )).isFailure,
+        true,
+      );
+    }
+    expect(remote.settingsCalls, 0);
+    for (final xp in [10, 20, 30, 50]) {
+      expect(
+        (await repository.saveSettings(
+          OnboardingSettingsSubmission(dailyGoalXp: xp),
+        )).isSuccess,
+        true,
+      );
+    }
+    expect(remote.settingsCalls, 4);
+  });
+  test(
+    'roadmap status maps typed lifecycle and preserves retry delay',
+    () async {
+      final remote = _FakeOnboardingRemoteDataSource();
+      final repository = OnboardingRepositoryImpl(remoteDataSource: remote);
+      for (final kind in RoadmapGenerationKind.values) {
+        remote.generationStatus = kind.name.toUpperCase();
+        final result = await repository.getRoadmapStatus();
+        expect(result.dataOrNull?.kind, kind);
+        expect(result.dataOrNull?.retryAfterMs, 3200);
+      }
+    },
+  );
+
   group('OnboardingRepositoryImpl', () {
     test('status JSON preserves optional roadmap polling metadata', () async {
       final dto = OnboardingStatusResponseDto.fromJson({
@@ -52,7 +127,7 @@ void main() {
             )
             ..['sessionId'] = null
             ..['submittedQuestionId'] = null;
-      final repository = OnboardingRepositoryImpl(
+      final repository = PlacementTestRepositoryImpl(
         remoteDataSource: _FakeOnboardingRemoteDataSource(
           startQuestion: PlacementQuestionResponseDto.fromJson(json),
         ),
@@ -71,7 +146,7 @@ void main() {
       for (final value in <int?>[null, 0, -1]) {
         test('active start rejects $field=$value', () async {
           final json = _questionDto().toJson()..[field] = value;
-          final repository = OnboardingRepositoryImpl(
+          final repository = PlacementTestRepositoryImpl(
             remoteDataSource: _FakeOnboardingRemoteDataSource(
               startQuestion: PlacementQuestionResponseDto.fromJson(json),
             ),
@@ -86,7 +161,7 @@ void main() {
     }
 
     test('maps backend multiple-choice content into domain answers', () async {
-      final repository = OnboardingRepositoryImpl(
+      final repository = PlacementTestRepositoryImpl(
         remoteDataSource: _FakeOnboardingRemoteDataSource(
           startQuestion: _questionDto(),
         ),
@@ -123,7 +198,9 @@ void main() {
             nextQuestion: _questionDto(questionId: 12, questionIndex: 2),
           ),
         );
-        final repository = OnboardingRepositoryImpl(remoteDataSource: remote);
+        final repository = PlacementTestRepositoryImpl(
+          remoteDataSource: remote,
+        );
 
         final result = await repository.submitPlacementAnswer(
           const PlacementAnswerSubmission(
@@ -148,7 +225,7 @@ void main() {
     test(
       'submit answer maps backend completion result without client scoring',
       () async {
-        final repository = OnboardingRepositoryImpl(
+        final repository = PlacementTestRepositoryImpl(
           remoteDataSource: _FakeOnboardingRemoteDataSource(
             submitQuestion: _questionDto(
               testCompleted: true,
@@ -177,7 +254,7 @@ void main() {
     test(
       'submit answer maps completed session response with nullable question fields',
       () async {
-        final repository = OnboardingRepositoryImpl(
+        final repository = PlacementTestRepositoryImpl(
           remoteDataSource: _FakeOnboardingRemoteDataSource(
             submitQuestionEnvelopeJson: _completedSessionEnvelopeJson(),
           ),
@@ -229,15 +306,15 @@ void main() {
             nextQuestion: _questionDto(questionId: 14, questionIndex: 3),
           ),
         );
-        final repository = OnboardingRepositoryImpl(remoteDataSource: remote);
+        final repository = PlacementTestRepositoryImpl(
+          remoteDataSource: remote,
+        );
 
         final result = await repository.submitPlacementPronunciationAnswer(
           PlacementPronunciationSubmission(
             submissionId: '550e8400-e29b-41d4-a716-446655440003',
             sessionId: 91,
             questionId: 13,
-            word: 'hello',
-            wordIndex: 0,
             audio: RecordedAudio(
               filePath: audioFile.path,
               duration: const Duration(seconds: 2),
@@ -343,6 +420,13 @@ void main() {
 final class _FakeOnboardingRemoteDataSource
     implements OnboardingRemoteDataSource {
   @override
+  Future<RoadmapGenerationStatusDto> getRoadmapStatus() async =>
+      RoadmapGenerationStatusDto(status: generationStatus, retryAfterMs: 3200);
+  @override
+  Future<RoadmapProgressDto> getRoadmapProgress() async =>
+      const RoadmapProgressDto();
+
+  @override
   Future<OnboardingRoadmapDto> getRoadmap() async => roadmap;
   @override
   Future<void> retryRoadmap() async {}
@@ -372,6 +456,8 @@ final class _FakeOnboardingRemoteDataSource
   final PlacementQuestionResponseDto submitQuestion;
   final Map<String, Object?>? submitQuestionEnvelopeJson;
   final OnboardingStatusResponseDto status;
+  String generationStatus = 'PROCESSING';
+  int settingsCalls = 0;
   int submitAnswerCalls = 0;
   int submitPronunciationCalls = 0;
   int nextQuestionCalls = 0;
@@ -385,12 +471,6 @@ final class _FakeOnboardingRemoteDataSource
 
   @override
   Future<void> skipPlacementTest() async {}
-
-  @override
-  Future<PlacementQuestionResponseDto> getNextQuestion(int sessionId) async {
-    nextQuestionCalls++;
-    return startQuestion;
-  }
 
   @override
   Future<PlacementQuestionResponseDto> submitPlacementAnswer(
@@ -440,7 +520,9 @@ final class _FakeOnboardingRemoteDataSource
   Future<void> submitGoalSurvey(GoalSurveyRequestDto request) async {}
 
   @override
-  Future<void> saveSettings(OnboardingSettingsRequestDto request) async {}
+  Future<void> saveSettings(OnboardingSettingsRequestDto request) async {
+    settingsCalls++;
+  }
 
   @override
   Future<void> completeOnboarding() async {}
@@ -499,6 +581,7 @@ Map<String, Object?> _completedSessionEnvelopeJson() {
       'sessionId': 91,
       'submittedQuestionId': 68,
       'sessionStatus': 'COMPLETED',
+      'isTestCompleted': true,
       'questionId': null,
       'questionIndex': 0,
       'totalQuestions': 0,

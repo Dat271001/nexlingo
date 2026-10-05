@@ -1,0 +1,1536 @@
+{
+  "baselineCommit": "722a808",
+  "branch": "feat/speaking-conversation-ux",
+  "platform": "Windows; local reproduction using CI Flutter 3.44.2, not a Linux CI run",
+  "command": "fvm flutter test --no-pub --reporter expanded --file-reporter json:.dart_tool/ci-stabilization-baseline.jsonl",
+  "passed": 1594,
+  "failed": 99,
+  "log": ".dart_tool/ci-stabilization-baseline.log",
+  "machineLog": ".dart_tool/ci-stabilization-baseline.jsonl",
+  "classificationNote": "A production bug; B stale test; C nondeterminism; D test infrastructure. Classification is triage; not a post-fix verification. Later batches may reveal further failures.",
+  "batch1Verification": {
+    "passed": 9,
+    "failed": 0,
+    "log": ".dart_tool/ci-stabilization-batch1-verification.log",
+    "machineLog": ".dart_tool/ci-stabilization-batch1-verification.jsonl"
+  },
+  "batch2Verification": {
+    "file": "test/app/router/app_router_test.dart",
+    "namePattern": "^(Home Pro opens Premium and Back preserves Home scroll|AppShell uses localized navigation labels|Practice hub opens the vocabulary learning hub|Home (pronunciation|vocabulary|games|speaking) action opens real destination and returns|Home (homePlanAction|homeContinueAction) vocabulary Back returns to Home|Home (recommendation )?review guarded exit returns Home without a learning mutation|AppShell keeps the same bottom bar and branch on rotation|mobile AppShell exposes navigation traversal order by shell index|five root tabs retain repeated taps and nested Learn hides navigation|root queries keep tabs and pushed detail routes hide them|full-screen list preserves scroll on detail Back and Progress reads on tab returns|Speaking legacy selection is full-screen and retains its owner under an overlay|IPA and Progress direct routes hide navigation until their roots|SRS is full-screen and retains its existing guarded exit)$",
+    "passed": 19,
+    "failed": 0,
+    "baselineFailuresResolved": 4,
+    "remainingBaselineFailures": 86,
+    "log": ".dart_tool/ci-stabilization-batch2-navigation-fixed.log",
+    "machineLog": ".dart_tool/ci-stabilization-batch2-navigation-fixed.jsonl"
+  },
+  "homeSharedVerification": {
+    "command": "fvm flutter test --no-pub test/features/home test/shared/widgets --reporter expanded",
+    "passed": 183,
+    "failed": 0,
+    "baselineFailuresResolved": 71,
+    "remainingBaselineFailures": 15,
+    "log": ".dart_tool/stabilization-home-shared.log"
+  },
+  "ipaVerification": {
+    "command": "fvm flutter test --no-pub test/features/pronunciation --reporter expanded",
+    "passed": 216,
+    "failed": 0,
+    "baselineFailuresResolved": 6,
+    "remainingBaselineFailures": 9,
+    "log": ".dart_tool/stabilization-ipa.log"
+  },
+  "settingsVerification": {
+    "command": "fvm flutter test --no-pub test/features/settings/presentation/settings_page_test.dart test/app/router/app_router_test.dart --name \"SettingsPage|rendered five tabs\" --reporter expanded",
+    "passed": 20,
+    "failed": 0,
+    "baselineFailuresResolved": 4,
+    "remainingBaselineFailures": 5,
+    "log": ".dart_tool/stabilization-settings.log"
+  },
+  "remainingClustersVerification": {
+    "command": "fvm flutter test --no-pub test/features/onboarding test/features/goal_survey test/features/practice test/features/vocabulary/presentation/session_cubits_test.dart test/app/router/app_router_test.dart --reporter expanded",
+    "passed": 175,
+    "failed": 0,
+    "baselineFailuresResolved": 5,
+    "remainingBaselineFailures": 0,
+    "log": ".dart_tool/stabilization-remaining.log"
+  },
+  "finalVerification": {
+    "date": "2026-10-05",
+    "command": "fvm flutter test --no-pub --reporter expanded --file-reporter json:.dart_tool/ci-stabilization-final.jsonl",
+    "passed": 1716,
+    "failed": 0,
+    "skipped": 0,
+    "exitCode": 0,
+    "fullSuiteGreen": true,
+    "durationSeconds": 262.783,
+    "remainingBaselineFailures": 0,
+    "newFailures": [],
+    "log": ".dart_tool/ci-stabilization-final.log",
+    "machineLog": ".dart_tool/ci-stabilization-final.jsonl",
+    "note": "One full run after all targeted clusters passed. Windows local verification; Linux CI not executed."
+  },
+  "failures": [
+    {
+      "id": 710,
+      "file": "test/app/router/app_router_test.dart",
+      "test": "rendered five tabs 320.0/1.0/en",
+      "category": "A",
+      "cluster": "settings-constraints",
+      "primaryException": "The following assertion was thrown during performLayout(): BoxConstraints forces an infinite height. These invalid constraints were provided to RenderMergeSemantics's layout() function by the following function, which probably computed the invalid constraints in question:   _RenderSegmentedButton.performLayout (package:flutter/src/material/segmented_button.dart:1054:13) The offending constraints were:",
+      "allExceptionSummaries": [
+        "The following assertion was thrown during performLayout(): BoxConstraints forces an infinite height. These invalid constraints were provided to RenderMergeSemantics's layout() function by the following function, which probably computed the invalid constraints in question:   _RenderSegmentedButton.performLayout (package:flutter/src/material/segmented_button.dart:1054:13) The offending constraints were:",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: _RenderSegmentedButton<ThemeMode>#54343 relayoutBoundary=up14 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderPadding#2afe6 relayoutBoundary=up13 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: _RenderInkFeatures#ccae7 relayoutBoundary=up12 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderCustomPaint#804e3 relayoutBoundary=up11 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderClipPath#c279f relayoutBoundary=up10 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderFlex#a2ff2 relayoutBoundary=up9 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderPadding#16220 relayoutBoundary=up8 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: _RenderInkFeatures#4e55c relayoutBoundary=up7 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderCustomPaint#d1a0a relayoutBoundary=up6 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderPhysicalShape#bf7a5 relayoutBoundary=up5 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderRepaintBoundary#2a5c3 relayoutBoundary=up4 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): 'package:flutter/src/rendering/sliver_multi_box_adaptor.dart': Failed assertion: line 629 pos 12: 'child.hasSize': is not true.  Either the assertion indicates an error in the framework itself, or we should provide substantially more information in this error message to help you determine and fix the underlying cause.",
+        "The following _TypeError was thrown during performLayout(): Null check operator used on a null value  The relevant error-causing widget was:   ListView   ListView:file:///D:/Flutter_Projects/nexlingo/lib/features/settings/presentation/settings_page.dart:53:24",
+        "The following _TypeError was thrown during paint(): Null check operator used on a null value  The relevant error-causing widget was:   ListView   ListView:file:///D:/Flutter_Projects/nexlingo/lib/features/settings/presentation/settings_page.dart:53:24",
+        "The following _TypeError was thrown during a scheduler callback: Null check operator used on a null value  ",
+        "The following assertion was thrown running a test: 'package:flutter_test/src/matchers.dart': Failed assertion: line 1377 pos 14: 'min != null && min! > 0': is not true.  ",
+        "The following message was thrown: Multiple exceptions (18) were detected during the running of the current test, and at least one was unexpected. \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
+      ],
+      "likelyRootCause": "Vertical SegmentedButton has expandedInsets inside an unbounded-height ListView.",
+      "sharedDependency": "SettingsPage theme/language SegmentedButton",
+      "status": "verified; Settings and router matrix 20 passed, 0 failed"
+    },
+    {
+      "id": 782,
+      "file": "test/features/goal_survey/presentation/goal_survey_view_test.dart",
+      "test": "failed submit retains all choices and retries only on tap",
+      "category": "D",
+      "cluster": "notification-test-host",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"The connection is unstable. Please try again shortly.\": []>    Which: means none were found but one was expected ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"The connection is unstable. Please try again shortly.\": []>    Which: means none were found but one was expected "
+      ],
+      "likelyRootCause": "MaterialApp test harness omits AppNotificationHost; production emits transient banner rather than inline text.",
+      "sharedDependency": "AppErrorFeedback, AppNotificationHost, MaterialApp test builders",
+      "status": "verified: Batch-1 targeted rerun passed; 9/9, exit 0"
+    },
+    {
+      "id": 754,
+      "file": "test/features/onboarding/presentation/onboarding_settings_view_test.dart",
+      "test": "roadmap must load before settings; retry and unsaved Back preserve choices",
+      "category": "B",
+      "cluster": "setup-step-contract",
+      "primaryException": "The following StateError was thrown running a test: Bad state: No element  ",
+      "allExceptionSummaries": [
+        "The following StateError was thrown running a test: Bad state: No element  "
+      ],
+      "likelyRootCause": "Tests look for removed settingsReviewRoadmap action; committed-step Back was intentionally removed.",
+      "sharedDependency": "OnboardingSettingsView",
+      "status": "verified; remaining targeted clusters 175 passed, 0 failed"
+    },
+    {
+      "id": 755,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "real Home Rive 320.0/1.0 remains separate from text and CTA",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 805,
+      "file": "test/features/onboarding/presentation/onboarding_settings_view_test.dart",
+      "test": "save is single flight, then only status refresh; no complete POST",
+      "category": "B",
+      "cluster": "setup-step-contract",
+      "primaryException": "The following StateError was thrown running a test: Bad state: No element  ",
+      "allExceptionSummaries": [
+        "The following StateError was thrown running a test: Bad state: No element  "
+      ],
+      "likelyRootCause": "Tests look for removed settingsReviewRoadmap action; committed-step Back was intentionally removed.",
+      "sharedDependency": "OnboardingSettingsView",
+      "status": "verified; remaining targeted clusters 175 passed, 0 failed"
+    },
+    {
+      "id": 807,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "real Home Rive 320.0/1.3 remains separate from text and CTA",
+      "category": "A",
+      "cluster": "home-responsive",
+      "primaryException": "The following assertion was thrown during layout: A RenderFlex overflowed by 27 pixels on the right.  The relevant error-causing widget was:   Row Row:file:///D:/Flutter_Projects/nexlingo/lib/features/home/presentation/home_page.dart:304:20 ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown during layout: A RenderFlex overflowed by 27 pixels on the right.  The relevant error-causing widget was:   Row Row:file:///D:/Flutter_Projects/nexlingo/lib/features/home/presentation/home_page.dart:304:20 ",
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  ",
+        "The following message was thrown: Multiple exceptions (2) were detected during the running of the current test, and at least one was unexpected. \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
+      ],
+      "likelyRootCause": "Daily-plan metric/action Row overflows at 320dp, text scale 1.3; stale Home assertions are secondary and must also be updated.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 783,
+      "file": "test/app/router/app_router_test.dart",
+      "test": "rendered five tabs 320.0/1.0/vi",
+      "category": "A",
+      "cluster": "settings-constraints",
+      "primaryException": "The following assertion was thrown during performLayout(): BoxConstraints forces an infinite height. These invalid constraints were provided to RenderMergeSemantics's layout() function by the following function, which probably computed the invalid constraints in question:   _RenderSegmentedButton.performLayout (package:flutter/src/material/segmented_button.dart:1054:13) The offending constraints were:",
+      "allExceptionSummaries": [
+        "The following assertion was thrown during performLayout(): BoxConstraints forces an infinite height. These invalid constraints were provided to RenderMergeSemantics's layout() function by the following function, which probably computed the invalid constraints in question:   _RenderSegmentedButton.performLayout (package:flutter/src/material/segmented_button.dart:1054:13) The offending constraints were:",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: _RenderSegmentedButton<ThemeMode>#58d33 relayoutBoundary=up14 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderPadding#458a3 relayoutBoundary=up13 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: _RenderInkFeatures#83d5d relayoutBoundary=up12 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderCustomPaint#86f39 relayoutBoundary=up11 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderClipPath#ffc7a relayoutBoundary=up10 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderFlex#48a1c relayoutBoundary=up9 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderPadding#fbe55 relayoutBoundary=up8 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: _RenderInkFeatures#e256d relayoutBoundary=up7 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderCustomPaint#6bfe2 relayoutBoundary=up6 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderPhysicalShape#91c4b relayoutBoundary=up5 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderRepaintBoundary#e2f7a relayoutBoundary=up4 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): 'package:flutter/src/rendering/sliver_multi_box_adaptor.dart': Failed assertion: line 629 pos 12: 'child.hasSize': is not true.  Either the assertion indicates an error in the framework itself, or we should provide substantially more information in this error message to help you determine and fix the underlying cause.",
+        "The following _TypeError was thrown during performLayout(): Null check operator used on a null value  The relevant error-causing widget was:   ListView   ListView:file:///D:/Flutter_Projects/nexlingo/lib/features/settings/presentation/settings_page.dart:53:24",
+        "The following _TypeError was thrown during paint(): Null check operator used on a null value  The relevant error-causing widget was:   ListView   ListView:file:///D:/Flutter_Projects/nexlingo/lib/features/settings/presentation/settings_page.dart:53:24",
+        "The following _TypeError was thrown during a scheduler callback: Null check operator used on a null value  ",
+        "The following assertion was thrown running a test: 'package:flutter_test/src/matchers.dart': Failed assertion: line 1377 pos 14: 'min != null && min! > 0': is not true.  ",
+        "The following message was thrown: Multiple exceptions (18) were detected during the running of the current test, and at least one was unexpected. \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
+      ],
+      "likelyRootCause": "Vertical SegmentedButton has expandedInsets inside an unbounded-height ListView.",
+      "sharedDependency": "SettingsPage theme/language SegmentedButton",
+      "status": "verified; Settings and router matrix 20 passed, 0 failed"
+    },
+    {
+      "id": 858,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "real Home Rive 320.0/1.6 remains separate from text and CTA",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 861,
+      "file": "test/app/router/app_router_test.dart",
+      "test": "rendered five tabs 320.0/1.6/en",
+      "category": "A",
+      "cluster": "settings-constraints",
+      "primaryException": "The following assertion was thrown during performLayout(): BoxConstraints forces an infinite height. These invalid constraints were provided to RenderMergeSemantics's layout() function by the following function, which probably computed the invalid constraints in question:   _RenderSegmentedButton.performLayout (package:flutter/src/material/segmented_button.dart:1054:13) The offending constraints were:",
+      "allExceptionSummaries": [
+        "The following assertion was thrown during performLayout(): BoxConstraints forces an infinite height. These invalid constraints were provided to RenderMergeSemantics's layout() function by the following function, which probably computed the invalid constraints in question:   _RenderSegmentedButton.performLayout (package:flutter/src/material/segmented_button.dart:1054:13) The offending constraints were:",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: _RenderSegmentedButton<ThemeMode>#5fc86 relayoutBoundary=up14 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderPadding#2a7e4 relayoutBoundary=up13 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: _RenderInkFeatures#03c99 relayoutBoundary=up12 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderCustomPaint#fdb88 relayoutBoundary=up11 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderClipPath#be238 relayoutBoundary=up10 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderFlex#19b73 relayoutBoundary=up9 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderPadding#3b765 relayoutBoundary=up8 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: _RenderInkFeatures#23673 relayoutBoundary=up7 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderCustomPaint#535ec relayoutBoundary=up6 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderPhysicalShape#ff771 relayoutBoundary=up5 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderRepaintBoundary#7f541 relayoutBoundary=up4 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): 'package:flutter/src/rendering/sliver_multi_box_adaptor.dart': Failed assertion: line 629 pos 12: 'child.hasSize': is not true.  Either the assertion indicates an error in the framework itself, or we should provide substantially more information in this error message to help you determine and fix the underlying cause.",
+        "The following _TypeError was thrown during performLayout(): Null check operator used on a null value  The relevant error-causing widget was:   ListView   ListView:file:///D:/Flutter_Projects/nexlingo/lib/features/settings/presentation/settings_page.dart:53:24",
+        "The following _TypeError was thrown during paint(): Null check operator used on a null value  The relevant error-causing widget was:   ListView   ListView:file:///D:/Flutter_Projects/nexlingo/lib/features/settings/presentation/settings_page.dart:53:24",
+        "The following _TypeError was thrown during a scheduler callback: Null check operator used on a null value  ",
+        "The following assertion was thrown running a test: 'package:flutter_test/src/matchers.dart': Failed assertion: line 1377 pos 14: 'min != null && min! > 0': is not true.  ",
+        "The following message was thrown: Multiple exceptions (18) were detected during the running of the current test, and at least one was unexpected. \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
+      ],
+      "likelyRootCause": "Vertical SegmentedButton has expandedInsets inside an unbounded-height ListView.",
+      "sharedDependency": "SettingsPage theme/language SegmentedButton",
+      "status": "verified; Settings and router matrix 20 passed, 0 failed"
+    },
+    {
+      "id": 877,
+      "file": "test/features/practice/presentation/practice_page_test.dart",
+      "test": "practice cards fit 320.0/2.0/vi/false",
+      "category": "B",
+      "cluster": "practice-hit-target",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _HitTestableWidgetFinder:<Found 0 widgets with key [<'practiceTopics'>] (considering only hit-testable widgets with a RenderBox): []>    Which: means none were found but one was expected ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _HitTestableWidgetFinder:<Found 0 widgets with key [<'practiceTopics'>] (considering only hit-testable widgets with a RenderBox): []>    Which: means none were found but one was expected "
+      ],
+      "likelyRootCause": "At 320dp/2.0, ensureVisible followed by card-center hit test misses practiceTopics; investigate scroll alignment and actual action hit target before changing layout.",
+      "sharedDependency": "PracticePage, ensureVisible/hitTestable",
+      "status": "verified; remaining targeted clusters 175 passed, 0 failed"
+    },
+    {
+      "id": 878,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "real Home Rive 360.0/1.0 remains separate from text and CTA",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 883,
+      "file": "test/app/router/app_router_test.dart",
+      "test": "rendered five tabs 320.0/1.6/vi",
+      "category": "A",
+      "cluster": "settings-constraints",
+      "primaryException": "The following assertion was thrown during performLayout(): BoxConstraints forces an infinite height. These invalid constraints were provided to RenderMergeSemantics's layout() function by the following function, which probably computed the invalid constraints in question:   _RenderSegmentedButton.performLayout (package:flutter/src/material/segmented_button.dart:1054:13) The offending constraints were:",
+      "allExceptionSummaries": [
+        "The following assertion was thrown during performLayout(): BoxConstraints forces an infinite height. These invalid constraints were provided to RenderMergeSemantics's layout() function by the following function, which probably computed the invalid constraints in question:   _RenderSegmentedButton.performLayout (package:flutter/src/material/segmented_button.dart:1054:13) The offending constraints were:",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: _RenderSegmentedButton<ThemeMode>#d4319 relayoutBoundary=up14 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderPadding#2a0f6 relayoutBoundary=up13 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: _RenderInkFeatures#2ee08 relayoutBoundary=up12 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderCustomPaint#1c074 relayoutBoundary=up11 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderClipPath#59d8e relayoutBoundary=up10 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderFlex#d09eb relayoutBoundary=up9 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderPadding#bc85b relayoutBoundary=up8 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: _RenderInkFeatures#3ba57 relayoutBoundary=up7 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderCustomPaint#956e1 relayoutBoundary=up6 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderPhysicalShape#6b08c relayoutBoundary=up5 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): RenderBox was not laid out: RenderRepaintBoundary#2b553 relayoutBoundary=up4 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE 'package:flutter/src/rendering/box.dart': Failed assertion: line 2251 pos 12: 'hasSize' ",
+        "The following assertion was thrown during performLayout(): 'package:flutter/src/rendering/sliver_multi_box_adaptor.dart': Failed assertion: line 629 pos 12: 'child.hasSize': is not true.  Either the assertion indicates an error in the framework itself, or we should provide substantially more information in this error message to help you determine and fix the underlying cause.",
+        "The following _TypeError was thrown during performLayout(): Null check operator used on a null value  The relevant error-causing widget was:   ListView   ListView:file:///D:/Flutter_Projects/nexlingo/lib/features/settings/presentation/settings_page.dart:53:24",
+        "The following _TypeError was thrown during paint(): Null check operator used on a null value  The relevant error-causing widget was:   ListView   ListView:file:///D:/Flutter_Projects/nexlingo/lib/features/settings/presentation/settings_page.dart:53:24",
+        "The following _TypeError was thrown during a scheduler callback: Null check operator used on a null value  ",
+        "The following assertion was thrown running a test: 'package:flutter_test/src/matchers.dart': Failed assertion: line 1377 pos 14: 'min != null && min! > 0': is not true.  ",
+        "The following message was thrown: Multiple exceptions (18) were detected during the running of the current test, and at least one was unexpected. \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
+      ],
+      "likelyRootCause": "Vertical SegmentedButton has expandedInsets inside an unbounded-height ListView.",
+      "sharedDependency": "SettingsPage theme/language SegmentedButton",
+      "status": "verified; Settings and router matrix 20 passed, 0 failed"
+    },
+    {
+      "id": 897,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "real Home Rive 360.0/1.3 remains separate from text and CTA",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 929,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "real Home Rive 360.0/1.6 remains separate from text and CTA",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 962,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "real Home Rive 390.0/1.0 remains separate from text and CTA",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1024,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "real Home Rive 390.0/1.3 remains separate from text and CTA",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1095,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "real Home Rive 390.0/1.6 remains separate from text and CTA",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1150,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "real Home Rive 430.0/1.0 remains separate from text and CTA",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1204,
+      "file": "test/app/router/app_router_test.dart",
+      "test": "Home Pro opens Premium and Back preserves Home scroll",
+      "category": "A",
+      "cluster": "shell-navigation-contract",
+      "primaryException": "The following StateError was thrown running a test: Bad state: Too many elements  ",
+      "allExceptionSummaries": [
+        "The following StateError was thrown running a test: Bad state: Too many elements  "
+      ],
+      "likelyRootCause": "Unscoped Scrollable finder initially masked a production bug: global topRoute hides the covered shell bottom bar on Premium push, enlarging Home viewport and clamping scroll by 72px.",
+      "sharedDependency": "AppRouter shell match visibility; Home vertical page scroll",
+      "status": "verified: Batch-2 navigation rerun passed; 19/19, exit 0"
+    },
+    {
+      "id": 1219,
+      "file": "test/app/router/app_router_test.dart",
+      "test": "roadmap retry -> settings -> explicit COMPLETE -> COMPLETED, no guessed Home",
+      "category": "B",
+      "cluster": "router-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'roadmapContinueButton'>]: []\" (used in a call to \"tap()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'roadmapContinueButton'>]: []\" (used in a call to \"tap()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Legacy route/label/scroll finders and setup fixtures need alignment with current Profile/Home/Practice and imperative push routes; investigate each without changing navigation semantics.",
+      "sharedDependency": "AppRouter, _RouterTestApp, Home/Practice/setup",
+      "status": "verified; remaining targeted clusters 175 passed, 0 failed"
+    },
+    {
+      "id": 1199,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "real Home Rive 430.0/1.3 remains separate from text and CTA",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1243,
+      "file": "test/app/router/app_router_test.dart",
+      "test": "Login submits through real auth flow and reaches Home shell",
+      "category": "D",
+      "cluster": "auth-test-host",
+      "primaryException": "The following ProviderNotFoundException was thrown building _LoginRoute(dirty): Error: Could not find the correct Provider<LoginBloc> above this _LoginRoute Widget  This happens because you used a `BuildContext` that does not include the provider of your choice. There are a few common scenarios: ",
+      "allExceptionSummaries": [
+        "The following ProviderNotFoundException was thrown building _LoginRoute(dirty): Error: Could not find the correct Provider<LoginBloc> above this _LoginRoute Widget  This happens because you used a `BuildContext` that does not include the provider of your choice. There are a few common scenarios: ",
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _KeyWidgetFinder:<Found 0 widgets with key [<'loginEmailField'>]: []>    Which: means none were found but one was expected  ",
+        "The following message was thrown: Multiple exceptions (2) were detected during the running of the current test, and at least one was unexpected. \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
+      ],
+      "likelyRootCause": "Inline router harness omits app-lifetime LoginBloc/AuthenticationFlow; reuse existing _RouterTestApp.",
+      "sharedDependency": "AuthenticationFlow, _LoginRoute, _RouterTestApp",
+      "status": "verified: Batch-1 targeted rerun passed; 9/9, exit 0"
+    },
+    {
+      "id": 1244,
+      "file": "test/app/router/app_router_test.dart",
+      "test": "AppShell uses localized navigation labels",
+      "category": "B",
+      "cluster": "shell-navigation-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: at least one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"C\u00e1 nh\u00e2n\": []>    Which: means none were found but some were expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: at least one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"C\u00e1 nh\u00e2n\": []>    Which: means none were found but some were expected  "
+      ],
+      "likelyRootCause": "Tab label intentionally changed from Ca nhan to Ho so; assert profileNavigationTab within each navigation item.",
+      "sharedDependency": "AppShell localized tab keys",
+      "status": "verified: Batch-2 navigation rerun passed; 19/19, exit 0"
+    },
+    {
+      "id": 1274,
+      "file": "test/app/router/app_router_test.dart",
+      "test": "unauthenticated Change Password access redirects to Login",
+      "category": "D",
+      "cluster": "auth-test-host",
+      "primaryException": "The following ProviderNotFoundException was thrown building _LoginRoute(dirty): Error: Could not find the correct Provider<LoginBloc> above this _LoginRoute Widget  This happens because you used a `BuildContext` that does not include the provider of your choice. There are a few common scenarios: ",
+      "allExceptionSummaries": [
+        "The following ProviderNotFoundException was thrown building _LoginRoute(dirty): Error: Could not find the correct Provider<LoginBloc> above this _LoginRoute Widget  This happens because you used a `BuildContext` that does not include the provider of your choice. There are a few common scenarios: "
+      ],
+      "likelyRootCause": "Inline router harness omits app-lifetime LoginBloc/AuthenticationFlow; reuse existing _RouterTestApp.",
+      "sharedDependency": "AuthenticationFlow, _LoginRoute, _RouterTestApp",
+      "status": "verified: Batch-1 targeted rerun passed; 9/9, exit 0"
+    },
+    {
+      "id": 1242,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "real Home Rive 430.0/1.6 remains separate from text and CTA",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1300,
+      "file": "test/app/router/app_router_test.dart",
+      "test": "Practice hub opens the vocabulary learning hub",
+      "category": "B",
+      "cluster": "shell-navigation-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: '/learning'   Actual: '/practice'    Which: is different.           Expected: /learning             Actual: /practice",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: '/learning'   Actual: '/practice'    Which: is different.           Expected: /learning             Actual: /practice"
+      ],
+      "likelyRootCause": "Imperative push retains the base route-information URI; assert the active router state, actual VocabularyHomePage and Back to Practice.",
+      "sharedDependency": "GoRouter active state; Practice vocabulary push",
+      "status": "verified: Batch-2 navigation rerun passed; 19/19, exit 0"
+    },
+    {
+      "id": 1296,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "real Home Rive 600.0/1.0 remains separate from text and CTA",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1322,
+      "file": "test/features/pronunciation/presentation/widgets/ipa_bookmarks_screen_test.dart",
+      "test": "failure state retries bookmark loading",
+      "category": "D",
+      "cluster": "notification-test-host",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"Network down\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"Network down\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "MaterialApp test harness omits AppNotificationHost; production emits transient banner rather than inline text.",
+      "sharedDependency": "AppErrorFeedback, AppNotificationHost, MaterialApp test builders",
+      "status": "verified: Batch-1 targeted rerun passed; 9/9, exit 0"
+    },
+    {
+      "id": 1330,
+      "file": "test/features/pronunciation/presentation/widgets/ipa_history_screen_test.dart",
+      "test": "failure state offers retry",
+      "category": "D",
+      "cluster": "notification-test-host",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"Network unavailable.\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"Network unavailable.\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "MaterialApp test harness omits AppNotificationHost; production emits transient banner rather than inline text.",
+      "sharedDependency": "AppErrorFeedback, AppNotificationHost, MaterialApp test builders",
+      "status": "verified: Batch-1 targeted rerun passed; 9/9, exit 0"
+    },
+    {
+      "id": 1313,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "real Home Rive 600.0/1.3 remains separate from text and CTA",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1329,
+      "file": "test/app/router/app_router_test.dart",
+      "test": "Home vocabulary action opens real destination and returns",
+      "category": "B",
+      "cluster": "shell-navigation-contract",
+      "primaryException": "The following StateError was thrown running a test: Bad state: No element  ",
+      "allExceptionSummaries": [
+        "The following StateError was thrown running a test: Bad state: No element  "
+      ],
+      "likelyRootCause": "homeQuick-vocabulary was replaced by homeRecommendationAction; dictionary requires the zero-due fixture, positive due routes to guarded SRS review.",
+      "sharedDependency": "Home recommendation key and due-count fixture",
+      "status": "verified: Batch-2 navigation rerun passed; 19/19, exit 0"
+    },
+    {
+      "id": 1337,
+      "file": "test/features/pronunciation/presentation/widgets/ipa_library_screen_test.dart",
+      "test": "renders loaded phonemes, filters, badges, unknown group, and no old cards",
+      "category": "B",
+      "cluster": "ipa-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"Browse IPA sounds, filter by type, and open details to practice.\": []>    Which: means none were found but one was expected ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"Browse IPA sounds, filter by type, and open details to practice.\": []>    Which: means none were found but one was expected "
+      ],
+      "likelyRootCause": "Assertions target removed explanatory headings/subtitles; preserve backend data/label checks.",
+      "sharedDependency": "IPA/rules compact filters, independent content scrolls",
+      "status": "verified; pronunciation directory 216 passed, 0 failed"
+    },
+    {
+      "id": 1349,
+      "file": "test/features/pronunciation/presentation/widgets/ipa_library_screen_test.dart",
+      "test": "renders failure state and retries the same operation",
+      "category": "D",
+      "cluster": "notification-test-host",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"Could not load IPA library\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"Could not load IPA library\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "MaterialApp test harness omits AppNotificationHost; production emits transient banner rather than inline text.",
+      "sharedDependency": "AppErrorFeedback, AppNotificationHost, MaterialApp test builders",
+      "status": "verified: Batch-1 targeted rerun passed; 9/9, exit 0"
+    },
+    {
+      "id": 1357,
+      "file": "test/features/pronunciation/presentation/widgets/ipa_library_screen_test.dart",
+      "test": "rendered empty state reports no errors at narrow width",
+      "category": "B",
+      "cluster": "ipa-ui-contract",
+      "primaryException": "The following StateError was thrown running a test: Bad state: Too many elements  ",
+      "allExceptionSummaries": [
+        "The following StateError was thrown running a test: Bad state: Too many elements  "
+      ],
+      "likelyRootCause": "Unscoped scrollUntilVisible now matches both horizontal filter and vertical content Scrollables.",
+      "sharedDependency": "IPA/rules compact filters, independent content scrolls",
+      "status": "verified; pronunciation directory 216 passed, 0 failed"
+    },
+    {
+      "id": 1336,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "real Home Rive 600.0/1.6 remains separate from text and CTA",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1366,
+      "file": "test/features/pronunciation/presentation/widgets/ipa_library_screen_test.dart",
+      "test": "renders without overflow at supported viewport extremes",
+      "category": "B",
+      "cluster": "ipa-ui-contract",
+      "primaryException": "The following StateError was thrown running a test: Bad state: Too many elements  ",
+      "allExceptionSummaries": [
+        "The following StateError was thrown running a test: Bad state: Too many elements  "
+      ],
+      "likelyRootCause": "Unscoped scrollUntilVisible now matches both horizontal filter and vertical content Scrollables.",
+      "sharedDependency": "IPA/rules compact filters, independent content scrolls",
+      "status": "verified; pronunciation directory 216 passed, 0 failed"
+    },
+    {
+      "id": 1372,
+      "file": "test/features/pronunciation/presentation/widgets/ipa_mastery_screen_test.dart",
+      "test": "loaded mastery renders backend counts and percentage",
+      "category": "B",
+      "cluster": "ipa-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"Backend-reported IPA mastery status.\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"Backend-reported IPA mastery status.\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "Assertions target removed explanatory headings/subtitles; preserve backend data/label checks.",
+      "sharedDependency": "IPA/rules compact filters, independent content scrolls",
+      "status": "verified; pronunciation directory 216 passed, 0 failed"
+    },
+    {
+      "id": 1365,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "real Home Rive 1024.0/1.0 remains separate from text and CTA",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1397,
+      "file": "test/features/pronunciation/presentation/widgets/ipa_mastery_screen_test.dart",
+      "test": "renders failure state and retries loading mastery",
+      "category": "D",
+      "cluster": "notification-test-host",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"Could not load mastery\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"Could not load mastery\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "MaterialApp test harness omits AppNotificationHost; production emits transient banner rather than inline text.",
+      "sharedDependency": "AppErrorFeedback, AppNotificationHost, MaterialApp test builders",
+      "status": "verified: Batch-1 targeted rerun passed; 9/9, exit 0"
+    },
+    {
+      "id": 1407,
+      "file": "test/features/pronunciation/presentation/widgets/minimal_pairs_screen_test.dart",
+      "test": "failure response renders retryable error state",
+      "category": "D",
+      "cluster": "notification-test-host",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"Backend unavailable\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"Backend unavailable\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "MaterialApp test harness omits AppNotificationHost; production emits transient banner rather than inline text.",
+      "sharedDependency": "AppErrorFeedback, AppNotificationHost, MaterialApp test builders",
+      "status": "verified: Batch-1 targeted rerun passed; 9/9, exit 0"
+    },
+    {
+      "id": 1395,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "real Home Rive 1024.0/1.3 remains separate from text and CTA",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1423,
+      "file": "test/features/pronunciation/presentation/widgets/pronunciation_rules_screen_test.dart",
+      "test": "renders backend rules, known filters, and generic unknown category label",
+      "category": "B",
+      "cluster": "ipa-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"Browse pronunciation guidance.\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"Browse pronunciation guidance.\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "Assertions target removed explanatory headings/subtitles; preserve backend data/label checks.",
+      "sharedDependency": "IPA/rules compact filters, independent content scrolls",
+      "status": "verified; pronunciation directory 216 passed, 0 failed"
+    },
+    {
+      "id": 1418,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "real Home Rive 1024.0/1.6 remains separate from text and CTA",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TypeWidgetFinder:<Found 0 widgets with type \"RiveArtboardWidget\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1441,
+      "file": "test/features/pronunciation/presentation/widgets/pronunciation_rules_screen_test.dart",
+      "test": "renders error state and retries the same category",
+      "category": "D",
+      "cluster": "notification-test-host",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"Could not load pronunciation rules\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"Could not load pronunciation rules\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "MaterialApp test harness omits AppNotificationHost; production emits transient banner rather than inline text.",
+      "sharedDependency": "AppErrorFeedback, AppNotificationHost, MaterialApp test builders",
+      "status": "verified: Batch-1 targeted rerun passed; 9/9, exit 0"
+    },
+    {
+      "id": 1446,
+      "file": "test/features/pronunciation/presentation/widgets/pronunciation_rules_screen_test.dart",
+      "test": "rendered rules states stay stable across viewports and text scale",
+      "category": "B",
+      "cluster": "ipa-ui-contract",
+      "primaryException": "The following StateError was thrown running a test: Bad state: Too many elements  ",
+      "allExceptionSummaries": [
+        "The following StateError was thrown running a test: Bad state: Too many elements  "
+      ],
+      "likelyRootCause": "Unscoped scrollUntilVisible now matches both horizontal filter and vertical content Scrollables.",
+      "sharedDependency": "IPA/rules compact filters, independent content scrolls",
+      "status": "verified; pronunciation directory 216 passed, 0 failed"
+    },
+    {
+      "id": 1444,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "Home uses real identity and progress on an opaque white canvas",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"NexLingo\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"NexLingo\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1467,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "renders exactly 3 available stats without invented fields",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly 3 matching candidates   Actual: _WidgetPredicateWidgetFinder:<Found 2 widgets with widget matching predicate: [             Row-[<'homeMetric-Day streak'>](direction: horizontal, mainAxisAlignment: start, mainAxisSize: min, crossAxisAlignment: center, dependencies: [Directionality], renderObject: RenderFlex#8eec9 relayoutBoundary=up19),",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly 3 matching candidates   Actual: _WidgetPredicateWidgetFinder:<Found 2 widgets with widget matching predicate: [             Row-[<'homeMetric-Day streak'>](direction: horizontal, mainAxisAlignment: start, mainAxisSize: min, crossAxisAlignment: center, dependencies: [Directionality], renderObject: RenderFlex#8eec9 relayoutBoundary=up19),"
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1490,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "long names and compact returned numbers fit narrow Home",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following StateError was thrown running a test: Bad state: No element  ",
+      "allExceptionSummaries": [
+        "The following StateError was thrown running a test: Bad state: No element  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1532,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "loading is local and retains usable learning actions",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _ElementPredicateWidgetFinder:<Found 0 widgets with a semantics label named \"Checking your review queue...\": []>    Which: means none were found but one was expected ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _ElementPredicateWidgetFinder:<Found 0 widgets with a semantics label named \"Checking your review queue...\": []>    Which: means none were found but one was expected "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1580,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "partial failure keeps summary and scoped retry reads only stats",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"12\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"12\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1601,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "summary error offers retry and stable Speaking recommendation",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"770\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"770\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1614,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "homeQuick-vocabulary navigates to /learning/vocabulary/words",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following StateError was thrown running a test: Bad state: No element  ",
+      "allExceptionSummaries": [
+        "The following StateError was thrown running a test: Bad state: No element  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1664,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "homeContinueAction navigates to /learning/vocabulary/review",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"/learning/vocabulary/review\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"/learning/vocabulary/review\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1674,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "no due data: hero chooses Learning, recommendation chooses Speaking",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: '/learning'   Actual: '/home'    Which: is different.           Expected: /learning             Actual: /home",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: '/learning'   Actual: '/home'    Which: is different.           Expected: /learning             Actual: /home"
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1706,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "return refreshes server stats without any mutation",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"800\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"800\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1709,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "refresh retains current content and shares in-flight reads",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"770\": []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _TextWidgetFinder:<Found 0 widgets with text \"770\": []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1726,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "retry and pull refresh share an in-flight stats read",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following StateError was thrown running a test: Bad state: No element  ",
+      "allExceptionSummaries": [
+        "The following StateError was thrown running a test: Bad state: No element  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1751,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "account-keyed Home ignores previous account delayed stats",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _KeyWidgetFinder:<Found 0 widgets with key [<'homeBrand'>]: []>    Which: means none were found but one was expected  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: exactly one matching candidate   Actual: _KeyWidgetFinder:<Found 0 widgets with key [<'homeBrand'>]: []>    Which: means none were found but one was expected  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1754,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "compact CTA trails and four shortcuts precede the lower sheet",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: a value greater than <20.0>   Actual: <20.0>    Which: is not a value greater than <20.0>  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: a value greater than <20.0>   Actual: <20.0>    Which: is not a value greater than <20.0>  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1771,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "hero background reaches notch but header respects safe area",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeBackgroundImage'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeBackgroundImage'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1804,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "quick action semantics identify a named button",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: has semantics with label: Speaking with actions: [tap, focus]  without actions: [longPress, scrollLeft, scrollRight, scrollUp, scrollDown, increase, decrease, showOnScreen, moveCursorForwardByCharacter, moveCursorBackwardByCharacter, setSelection, copy, cut, paste, didGainAccessibilityFocus, didLoseAccessibilityFocus, dismiss, moveCursorForwardByWord, moveCursorBackwardByWord, setText]  with flags: isButton,isFocusable  without flags:",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: has semantics with label: Speaking with actions: [tap, focus]  without actions: [longPress, scrollLeft, scrollRight, scrollUp, scrollDown, increase, decrease, showOnScreen, moveCursorForwardByCharacter, moveCursorBackwardByCharacter, setSelection, copy, cut, paste, didGainAccessibilityFocus, didLoseAccessibilityFocus, dismiss, moveCursorForwardByWord, moveCursorBackwardByWord, setText]  with flags: isButton,isFocusable  without flags:"
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1819,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 320.0/1.0/en scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1828,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 320.0/1.0/vi scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1836,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 320.0/1.3/en scroll and text fit",
+      "category": "A",
+      "cluster": "home-responsive",
+      "primaryException": "The following assertion was thrown during layout: A RenderFlex overflowed by 27 pixels on the right.  The relevant error-causing widget was:   Row Row:file:///D:/Flutter_Projects/nexlingo/lib/features/home/presentation/home_page.dart:304:20 ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown during layout: A RenderFlex overflowed by 27 pixels on the right.  The relevant error-causing widget was:   Row Row:file:///D:/Flutter_Projects/nexlingo/lib/features/home/presentation/home_page.dart:304:20 ",
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+        "The following message was thrown: Multiple exceptions (2) were detected during the running of the current test, and at least one was unexpected. \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550"
+      ],
+      "likelyRootCause": "Daily-plan metric/action Row overflows at 320dp, text scale 1.3; stale Home assertions are secondary and must also be updated.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1851,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 320.0/1.3/vi scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1858,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 320.0/1.6/en scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1870,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 320.0/1.6/vi scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1874,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 360.0/1.0/en scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1885,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 360.0/1.0/vi scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1890,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 360.0/1.3/en scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1896,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 360.0/1.3/vi scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1901,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 360.0/1.6/en scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1910,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 360.0/1.6/vi scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1913,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 390.0/1.0/en scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1923,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 390.0/1.0/vi scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1926,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 390.0/1.3/en scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1931,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 390.0/1.3/vi scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1934,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 390.0/1.6/en scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1937,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 390.0/1.6/vi scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1941,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 430.0/1.0/en scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1944,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 430.0/1.0/vi scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1950,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 430.0/1.3/en scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1952,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 430.0/1.3/vi scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1958,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 430.0/1.6/en scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1963,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 430.0/1.6/vi scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1972,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 600.0/1.0/en scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1975,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 600.0/1.0/vi scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1980,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 600.0/1.3/en scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1838,
+      "file": "test/features/vocabulary/presentation/session_cubits_test.dart",
+      "test": "rating requires reveal and locks duplicate submission while pending",
+      "category": "B",
+      "cluster": "srs-contract-timeout",
+      "primaryException": "TimeoutException after 0:00:30.000000: Test timed out after 30 seconds. See https://pub.dev/packages/test#timeouts",
+      "allExceptionSummaries": [
+        "TimeoutException after 0:00:30.000000: Test timed out after 30 seconds. See https://pub.dev/packages/test#timeouts"
+      ],
+      "likelyRootCause": "Test awaits an unresolved rating before completing its fake response; ratings now work before reveal, by approved contract.",
+      "sharedDependency": "SrsReviewCubit, pendingReview Completer",
+      "status": "verified; remaining targeted clusters 175 passed, 0 failed"
+    },
+    {
+      "id": 1982,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 600.0/1.3/vi scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1990,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 600.0/1.6/en scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 1998,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 600.0/1.6/vi scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 2006,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 1024.0/1.0/en scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 2014,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 1024.0/1.0/vi scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 2020,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 1024.0/1.3/en scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 2022,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 1024.0/1.3/vi scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 2026,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 1024.0/1.6/en scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 2043,
+      "file": "test/features/home/presentation/home_page_test.dart",
+      "test": "rendered Home 1024.0/1.6/vi scroll and text fit",
+      "category": "B",
+      "cluster": "home-ui-contract",
+      "primaryException": "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  ",
+      "allExceptionSummaries": [
+        "The following assertion was thrown running a test: The finder \"Found 0 widgets with key [<'homeContentSheet'>]: []\" (used in a call to \"getTopLeft()\") could not find any matching widgets.  "
+      ],
+      "likelyRootCause": "Tests target removed scenic hero/Rive/sheet or old stats/quick-action/navigation contracts; retain behavior assertions against the current daily-plan Home.",
+      "sharedDependency": "HomePage, legacy Home test fixtures/finders",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    },
+    {
+      "id": 2231,
+      "file": "test/shared/widgets/nexlingo_surfaces_test.dart",
+      "test": "feature surface has named tap feedback and optional real metric",
+      "category": "B",
+      "cluster": "shared-card-contract",
+      "primaryException": "The following TestFailure was thrown running a test: Expected: <0>   Actual: <1.0>  ",
+      "allExceptionSummaries": [
+        "The following TestFailure was thrown running a test: Expected: <0>   Actual: <1.0>  "
+      ],
+      "likelyRootCause": "Interactive feature card intentionally uses elevation 1; test expects the old elevation 0.",
+      "sharedDependency": "NexLingoCard / NexLingoFeatureCard",
+      "status": "verified; Home/shared targeted run 183 passed, 0 failed"
+    }
+  ]
+}

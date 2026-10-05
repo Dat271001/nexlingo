@@ -15,9 +15,11 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciatio
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_library_screen.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 
+import '../../../../helpers/notification_test_support.dart';
 import 'pronunciation_learning_widget_test_app.dart';
 
 void main() {
+  setUpNotificationTests();
   testWidgets('first-load skeleton scrolls in a short viewport', (
     tester,
   ) async {
@@ -94,7 +96,7 @@ void main() {
         find.text(
           'Browse IPA sounds, filter by type, and open details to practice.',
         ),
-        findsOneWidget,
+        findsNothing,
       );
       expect(find.text('All'), findsOneWidget);
       expect(find.text('Monophthongs'), findsWidgets);
@@ -109,7 +111,7 @@ void main() {
       expect(find.text('/future/'), findsOneWidget);
       expect(find.text('Long ee'), findsOneWidget);
       expect(find.text('Am moi'), findsOneWidget);
-      expect(find.text('Common Vietnamese error'), findsOneWidget);
+      expect(find.byTooltip('Common Vietnamese error'), findsOneWidget);
       expect(find.text('A1'), findsOneWidget);
       expect(find.byKey(const Key('pronunciationExerciseList')), findsNothing);
     },
@@ -193,6 +195,9 @@ void main() {
       await tester.scrollUntilVisible(
         find.byKey(const Key('ipaLibraryEmpty')),
         80,
+        scrollable: pronunciationContentScrollable(
+          const Key('ipaLibraryScreen'),
+        ),
       );
       expect(find.byKey(const Key('ipaLibraryEmpty')), findsOneWidget);
     });
@@ -293,12 +298,18 @@ void main() {
         await tester.scrollUntilVisible(
           find.byKey(const Key('ipaPhonemeCard-6')),
           80,
+          scrollable: pronunciationContentScrollable(
+            const Key('ipaLibraryScreen'),
+          ),
         );
         expect(find.byKey(const Key('ipaPhonemeCard-6')), findsOneWidget);
         expect(find.byKey(const Key('ipaLibraryFilter-all')), findsOneWidget);
         await tester.scrollUntilVisible(
           find.byKey(const Key('ipaLibraryGroup-other')),
           80,
+          scrollable: pronunciationContentScrollable(
+            const Key('ipaLibraryScreen'),
+          ),
         );
         expect(find.byKey(const Key('ipaLibraryGroup-other')), findsOneWidget);
       }
@@ -372,6 +383,8 @@ Future<void> pumpIpaLibrary(
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      builder: (context, child) =>
+          buildTestNotificationHost(context, child, textScaler: textScaler),
       home: MediaQuery(
         data: MediaQueryData(size: size, textScaler: textScaler),
         child: IpaLibraryScreen(key: screenKey, repository: repository),

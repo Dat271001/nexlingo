@@ -6,7 +6,6 @@ import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/register_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/register/register_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/pages/register_page.dart';
-import 'package:nexlingo/features/authentication/presentation/widgets/auth_primary_button.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_home_screen.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 
@@ -81,13 +80,11 @@ void main() {
           expect(target.hitTestable(), findsOneWidget);
           expect(tester.getRect(target).bottom, lessThanOrEqualTo(564));
         }
-        await tester.ensureVisible(find.byType(AuthPrimaryButton));
+        final submit = find.byKey(const Key('registerSubmitButton'));
+        await tester.ensureVisible(submit);
         await tester.pumpAndSettle();
-        expect(find.byType(AuthPrimaryButton).hitTestable(), findsOneWidget);
-        expect(
-          tester.getSize(find.byType(AuthPrimaryButton)).height,
-          greaterThanOrEqualTo(48),
-        );
+        expect(submit.hitTestable(), findsOneWidget);
+        expect(tester.getSize(submit).height, greaterThanOrEqualTo(48));
         await captureNavigation(tester, key, 'register-$label-keyboard');
         expect(repository.registerCallCount, 0);
         expect(tester.takeException(), isNull);

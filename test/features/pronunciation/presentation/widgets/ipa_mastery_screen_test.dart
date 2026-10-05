@@ -17,9 +17,11 @@ import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/l10n/generated/app_localizations_en.dart';
 import 'package:nexlingo/l10n/generated/app_localizations_vi.dart';
 
+import '../../../../helpers/notification_test_support.dart';
 import 'pronunciation_learning_widget_test_app.dart';
 
 void main() {
+  setUpNotificationTests();
   testWidgets('renders loading while mastery is being fetched', (tester) async {
     final completer = Completer<Result<IpaMasterySummary>>();
     final repository = FakePronunciationLearningRepository(
@@ -48,10 +50,17 @@ void main() {
 
     expect(find.byKey(const Key('ipaMasteryScreen')), findsOneWidget);
     expect(find.text(l10n.ipaMasteryTitle), findsWidgets);
-    expect(find.text(l10n.ipaMasterySubtitle), findsOneWidget);
+    expect(find.text(l10n.ipaMasterySubtitle), findsNothing);
     expect(find.text(l10n.ipaMasteryTotalPhonemes), findsOneWidget);
     expect(find.text('12'), findsOneWidget);
-    expect(find.text(l10n.ipaMasteryMastered), findsOneWidget);
+    expect(find.text(l10n.ipaMasteryMastered), findsNWidgets(2));
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('ipaMasteryRow-7')),
+        matching: find.text(l10n.ipaMasteryMastered),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('3'), findsNWidgets(2));
     expect(find.text(l10n.ipaMasteryLearning), findsOneWidget);
     expect(find.text('4'), findsOneWidget);
@@ -389,6 +398,8 @@ Future<void> pumpIpaMastery(
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      builder: (context, child) =>
+          buildTestNotificationHost(context, child, textScaler: textScaler),
       home: MediaQuery(
         data: MediaQueryData(size: size, textScaler: textScaler),
         child: IpaMasteryScreen(key: screenKey, repository: repository),

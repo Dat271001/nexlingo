@@ -14,18 +14,22 @@ final class FlashcardView extends StatefulWidget {
     this.definition,
     this.ipa,
     this.imageUrl,
+    this.showImage = true,
+    this.revealRequest = 0,
     this.contextContent = const <Widget>[],
     this.audioActions = const <Widget>[],
     super.key,
   });
 
   final String word;
-  // Session acknowledgement unlocks existing actions; it is not the visible face.
+  // Session acknowledgement is independent of the visible face.
   final bool revealed;
+  final int revealRequest;
   final VoidCallback? onReveal;
   final String? definition;
   final String? ipa;
   final String? imageUrl;
+  final bool showImage;
   final List<Widget> contextContent;
   final List<Widget> audioActions;
 
@@ -71,6 +75,10 @@ final class _FlashcardViewState extends State<FlashcardView>
       _flip.value = 0;
       if (_frontScroll.hasClients) _frontScroll.jumpTo(0);
       if (_backScroll.hasClients) _backScroll.jumpTo(0);
+    } else if (oldWidget.revealRequest != widget.revealRequest &&
+        !_backRequested) {
+      _reportedReveal = _reportedReveal || widget.revealed;
+      _toggle();
     }
   }
 
@@ -105,21 +113,22 @@ final class _FlashcardViewState extends State<FlashcardView>
       key: 'vocabFlashcardFront',
       centered: true,
       children: [
-        ExcludeSemantics(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 320),
-              child: VocabularyImage(
-                url: widget.imageUrl?.trim().isNotEmpty == true
-                    ? widget.imageUrl
-                    : null,
-                radius: AppRadius.large,
-                placeholderColor: theme.colorScheme.surfaceContainer,
+        if (widget.showImage)
+          ExcludeSemantics(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 320),
+                child: VocabularyImage(
+                  url: widget.imageUrl?.trim().isNotEmpty == true
+                      ? widget.imageUrl
+                      : null,
+                  radius: AppRadius.large,
+                  placeholderColor: theme.colorScheme.surfaceContainer,
+                ),
               ),
             ),
           ),
-        ),
-        const SizedBox(height: AppSpacing.space5),
+        if (widget.showImage) const SizedBox(height: AppSpacing.space5),
         _word(context, centered: true),
         if (widget.ipa?.trim().isNotEmpty == true) ...[
           const SizedBox(height: AppSpacing.space2),
@@ -138,14 +147,24 @@ final class _FlashcardViewState extends State<FlashcardView>
             children: widget.audioActions,
           ),
         ],
-        const SizedBox(height: AppSpacing.space4),
-        _hint(context, context.l10n.vocabFlipHint),
       ],
     );
     final back = _face(
       key: 'vocabFlashcardBack',
       children: [
         _word(context),
+        if (widget.ipa?.trim().isNotEmpty == true) ...[
+          const SizedBox(height: AppSpacing.space2),
+          Text(widget.ipa!, style: theme.textTheme.bodyLarge),
+        ],
+        if (widget.audioActions.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.space2),
+          Wrap(
+            spacing: AppSpacing.space2,
+            runSpacing: AppSpacing.space2,
+            children: widget.audioActions,
+          ),
+        ],
         const SizedBox(height: AppSpacing.space3),
         Text(
           widget.definition?.trim().isNotEmpty == true
@@ -158,54 +177,55 @@ final class _FlashcardViewState extends State<FlashcardView>
           const SizedBox(height: AppSpacing.space4),
           ...widget.contextContent,
         ],
-        const SizedBox(height: AppSpacing.space5),
-        _hint(context, context.l10n.vocabFlipBackHint),
       ],
     );
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.x2Large),
       side: BorderSide(color: theme.colorScheme.outlineVariant),
     );
-    return SizedBox(
-      // A stable viewport avoids moving the rating controls during a flip.
-      height: (MediaQuery.sizeOf(context).height * .6).clamp(360, 560),
-      child: AnimatedBuilder(
-        animation: _flip,
-        builder: (context, _) {
-          final backVisible = _flip.value >= .5;
-          final angle = math.pi * (_flip.value - (backVisible ? 1 : 0));
-          return Semantics(
-            container: true,
-            explicitChildNodes: true,
-            button: true,
-            label: backVisible
-                ? context.l10n.vocabFlipBackSemantics
-                : context.l10n.vocabFlipFrontSemantics,
-            onTap: _canFlip ? _toggle : null,
-            child: Transform(
-              key: const Key('vocabFlipTransform'),
-              alignment: Alignment.center,
-              transform: Matrix4.rotationY(angle),
-              child: Material(
-                color: theme.colorScheme.surface,
-                shape: shape,
-                child: InkWell(
-                  key: const Key('vocabReveal'),
-                  customBorder: shape,
-                  excludeFromSemantics: true,
-                  onTap: _canFlip ? _toggle : null,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Offstage(offstage: backVisible, child: front),
-                      Offstage(offstage: !backVisible, child: back),
-                    ],
+    return RepaintBoundary(
+      child: SizedBox(
+        // A stable viewport avoids moving the rating controls during a flip.
+        height: (MediaQuery.sizeOf(context).height * .36).clamp(250, 320),
+        child: AnimatedBuilder(
+          animation: _flip,
+          builder: (context, _) {
+            final backVisible = _flip.value >= .5;
+            final angle = math.pi * (_flip.value - (backVisible ? 1 : 0));
+            return Semantics(
+              liveRegion: backVisible,
+              container: true,
+              explicitChildNodes: true,
+              button: true,
+              label: backVisible
+                  ? context.l10n.vocabFlipBackSemantics
+                  : context.l10n.vocabFlipFrontSemantics,
+              onTap: _canFlip ? _toggle : null,
+              child: Transform(
+                key: const Key('vocabFlipTransform'),
+                alignment: Alignment.center,
+                transform: Matrix4.rotationY(angle),
+                child: Material(
+                  color: theme.colorScheme.surface,
+                  shape: shape,
+                  child: InkWell(
+                    key: const Key('vocabReveal'),
+                    customBorder: shape,
+                    excludeFromSemantics: true,
+                    onTap: _canFlip ? _toggle : null,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Offstage(offstage: backVisible, child: front),
+                        Offstage(offstage: !backVisible, child: back),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
@@ -235,22 +255,30 @@ final class _FlashcardViewState extends State<FlashcardView>
     bool centered = false,
   }) => Padding(
     padding: const EdgeInsets.all(AppSpacing.space4),
-    child: LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        key: PageStorageKey(key),
-        controller: centered ? _frontScroll : _backScroll,
-        primary: false,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: constraints.maxHeight),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisAlignment: centered
-                ? MainAxisAlignment.center
-                : MainAxisAlignment.start,
-            children: children,
+    child: Column(
+      children: [
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              key: PageStorageKey(key),
+              controller: centered ? _frontScroll : _backScroll,
+              primary: false,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisAlignment: centered
+                      ? MainAxisAlignment.center
+                      : MainAxisAlignment.start,
+                  children: children,
+                ),
+              ),
+            ),
           ),
         ),
-      ),
+        const SizedBox(height: AppSpacing.space3),
+        _hint(context, context.l10n.vocabFlipHint),
+      ],
     ),
   );
 }

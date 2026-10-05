@@ -19,6 +19,7 @@ import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_phoneme
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/widgets/app_empty_state.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
 final class IpaBookmarksScreen extends StatelessWidget {
@@ -46,7 +47,10 @@ final class _IpaBookmarksView extends StatelessWidget {
         Theme.of(context).extension<AppColorScheme>() ?? AppColorScheme.light();
     return Scaffold(
       backgroundColor: colors.background,
-      appBar: AppBar(title: Text(context.l10n.ipaBookmarksTitle)),
+      appBar: nexLingoAppBar(
+        context,
+        title: Text(context.l10n.ipaBookmarksTitle),
+      ),
       body: SafeArea(
         top: false,
         child: BlocListener<IpaBookmarksCubit, IpaBookmarksState>(
@@ -120,6 +124,7 @@ final class _ReadyIpaBookmarks extends StatelessWidget {
       );
     }
 
+    final phonemes = state.items.map(_phonemeFromBookmark).toList();
     return ResponsiveBuilder(
       builder: (context, info) {
         return Center(
@@ -129,43 +134,68 @@ final class _ReadyIpaBookmarks extends StatelessWidget {
             ),
             child: Padding(
               padding: ContentConstraints.pagePadding(info.width),
-              child: CustomScrollView(
-                key: const Key('ipaBookmarksScreen'),
-                slivers: <Widget>[
-                  SliverGrid(
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: _gridColumnCount(info.width),
-                      crossAxisSpacing: AppSpacing.space3,
-                      mainAxisSpacing: AppSpacing.space3,
-                      mainAxisExtent: _cardExtent(info.textScaler),
-                    ),
-                    delegate: SliverChildBuilderDelegate((context, index) {
-                      final bookmark = state.items[index];
-                      return IpaPhonemeCard(
-                        key: Key('ipaBookmarkCard-${bookmark.phonemeId}'),
-                        phoneme: _phonemeFromBookmark(bookmark),
-                        trailing: IpaBookmarkButton(
-                          key: Key('ipaBookmarkToggle-${bookmark.phonemeId}'),
-                          isBookmarked: true,
-                          isPending: state.pendingPhonemeIds.contains(
-                            bookmark.phonemeId,
-                          ),
-                          addLabel: context.l10n.ipaBookmarkAdd,
-                          removeLabel: context.l10n.ipaBookmarkRemove,
-                          onPressed: () {
-                            context.read<IpaBookmarksCubit>().toggleBookmark(
-                              bookmark.phonemeId,
-                            );
-                          },
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final columns =
+                      ((constraints.maxWidth + AppSpacing.space3) /
+                              (info.textScaler.scale(128) + AppSpacing.space3))
+                          .floor()
+                          .clamp(1, 4)
+                          .toInt();
+                  final tileWidth =
+                      (constraints.maxWidth -
+                          AppSpacing.space3 * (columns - 1)) /
+                      columns;
+                  final tileHeight = IpaPhonemeCard.compactHeight(
+                    context,
+                    phonemes: phonemes,
+                    width: tileWidth,
+                    hasTrailing: true,
+                  );
+                  return CustomScrollView(
+                    key: const Key('ipaBookmarksScreen'),
+                    slivers: <Widget>[
+                      SliverGrid(
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: columns,
+                          crossAxisSpacing: AppSpacing.space3,
+                          mainAxisSpacing: AppSpacing.space3,
+                          mainAxisExtent: tileHeight,
                         ),
-                        onTap: () => _open(
-                          context,
-                          AppRoutes.pronunciationIpaDetail(bookmark.phonemeId),
-                        ),
-                      );
-                    }, childCount: state.items.length),
-                  ),
-                ],
+                        delegate: SliverChildBuilderDelegate((context, index) {
+                          final bookmark = state.items[index];
+                          return IpaPhonemeCard(
+                            key: Key('ipaBookmarkCard-${bookmark.phonemeId}'),
+                            phoneme: phonemes[index],
+                            compact: true,
+                            trailing: IpaBookmarkButton(
+                              key: Key(
+                                'ipaBookmarkToggle-${bookmark.phonemeId}',
+                              ),
+                              isBookmarked: true,
+                              isPending: state.pendingPhonemeIds.contains(
+                                bookmark.phonemeId,
+                              ),
+                              addLabel: context.l10n.ipaBookmarkAdd,
+                              removeLabel: context.l10n.ipaBookmarkRemove,
+                              onPressed: () {
+                                context
+                                    .read<IpaBookmarksCubit>()
+                                    .toggleBookmark(bookmark.phonemeId);
+                              },
+                            ),
+                            onTap: () => _open(
+                              context,
+                              AppRoutes.pronunciationIpaDetail(
+                                bookmark.phonemeId,
+                              ),
+                            ),
+                          );
+                        }, childCount: state.items.length),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ),
@@ -186,18 +216,4 @@ IpaPhoneme _phonemeFromBookmark(IpaBookmark bookmark) {
     audioFemaleUrl: bookmark.audioFemaleUrl,
     cefrIntroLevel: bookmark.cefrIntroLevel,
   );
-}
-
-int _gridColumnCount(double width) {
-  if (width >= 840) {
-    return 3;
-  }
-  if (width >= 600) {
-    return 2;
-  }
-  return 1;
-}
-
-double _cardExtent(TextScaler textScaler) {
-  return textScaler.scale(176).clamp(176.0, 260.0);
 }

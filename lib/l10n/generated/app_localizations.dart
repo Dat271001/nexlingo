@@ -98,6 +98,282 @@ abstract class AppLocalizations {
     Locale('vi'),
   ];
 
+  /// No description provided for @placementInvalidAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'No usable speech was found. Please record your answer again.'**
+  String get placementInvalidAudio;
+
+  /// No description provided for @placementServiceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation assessment is temporarily unavailable. Try sending the same recording again.'**
+  String get placementServiceUnavailable;
+
+  /// No description provided for @placementSubmissionProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer is still being processed. Please wait a moment, then try again.'**
+  String get placementSubmissionProcessing;
+
+  /// No description provided for @placementSubmissionConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This answer could not be matched to its submission. Reload the current question before continuing.'**
+  String get placementSubmissionConflict;
+
+  /// No description provided for @placementInvalidPayload.
+  ///
+  /// In en, this message translates to:
+  /// **'Please check your answer before submitting again.'**
+  String get placementInvalidPayload;
+
+  /// No description provided for @speakingHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaking history'**
+  String get speakingHistoryTitle;
+
+  /// No description provided for @speakingHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No speaking reports yet'**
+  String get speakingHistoryEmpty;
+
+  /// No description provided for @speakingHistoryEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete a conversation to see your feedback and progress here.'**
+  String get speakingHistoryEmptyBody;
+
+  /// No description provided for @speakingHistoryError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load history'**
+  String get speakingHistoryError;
+
+  /// No description provided for @speakingHistoryErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'There was a problem loading your speaking sessions.'**
+  String get speakingHistoryErrorBody;
+
+  /// No description provided for @speakingHistoryTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Task'**
+  String get speakingHistoryTask;
+
+  /// No description provided for @speakingHistoryFluency.
+  ///
+  /// In en, this message translates to:
+  /// **'Fluency'**
+  String get speakingHistoryFluency;
+
+  /// No description provided for @speakingHistoryIntonation.
+  ///
+  /// In en, this message translates to:
+  /// **'Intonation'**
+  String get speakingHistoryIntonation;
+
+  /// No description provided for @speakingStartPractice.
+  ///
+  /// In en, this message translates to:
+  /// **'Start speaking'**
+  String get speakingStartPractice;
+
+  /// No description provided for @speakingEvaluationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AI is evaluating your conversation'**
+  String get speakingEvaluationTitle;
+
+  /// No description provided for @speakingEvaluationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'NexLingo is analyzing your fluency, task completion and intonation.'**
+  String get speakingEvaluationBody;
+
+  /// No description provided for @speakingEvaluationFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'There was a problem analyzing your conversation.'**
+  String get speakingEvaluationFailedBody;
+
+  /// No description provided for @speakingEvaluationCanLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t need to wait here. You can check your result later.'**
+  String get speakingEvaluationCanLeave;
+
+  /// No description provided for @speakingReturnToList.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Speaking'**
+  String get speakingReturnToList;
+
+  /// No description provided for @speakingReportChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your report'**
+  String get speakingReportChecking;
+
+  /// No description provided for @speakingReportNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Your report isn\'t ready yet.'**
+  String get speakingReportNotReady;
+
+  /// No description provided for @speakingReportComeBackLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Please come back later to view your results.'**
+  String get speakingReportComeBackLater;
+
+  /// No description provided for @speakingReportLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t update your report. Pull down to try again.'**
+  String get speakingReportLoadError;
+
+  /// No description provided for @speakingEndEmptyConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'End this conversation? This session will not generate an evaluation report because you haven\'t spoken yet.'**
+  String get speakingEndEmptyConfirm;
+
+  /// No description provided for @speakingEndSpokenConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'AI will evaluate your conversation and prepare a report. You won\'t be able to add more answers.'**
+  String get speakingEndSpokenConfirm;
+
+  /// No description provided for @speakingCheckingActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your conversations...'**
+  String get speakingCheckingActive;
+
+  /// No description provided for @speakingUnfinishedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You have an unfinished conversation'**
+  String get speakingUnfinishedTitle;
+
+  /// No description provided for @speakingUnfinishedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue your current conversation, or end it to begin a new topic.'**
+  String get speakingUnfinishedMessage;
+
+  /// No description provided for @speakingEndAndStart.
+  ///
+  /// In en, this message translates to:
+  /// **'End & start new topic'**
+  String get speakingEndAndStart;
+
+  /// No description provided for @speakingSwitchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not confirm that the current conversation has ended. Check its status before starting a new one.'**
+  String get speakingSwitchFailed;
+
+  /// No description provided for @speakingTask.
+  ///
+  /// In en, this message translates to:
+  /// **'View task'**
+  String get speakingTask;
+
+  /// No description provided for @speakingAllScenarios.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a topic'**
+  String get speakingAllScenarios;
+
+  /// No description provided for @speakingRecognizing.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognizing your speech...'**
+  String get speakingRecognizing;
+
+  /// No description provided for @speakingRecordingTapStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording, tap to stop'**
+  String get speakingRecordingTapStop;
+
+  /// No description provided for @speakingTranslate.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate to Vietnamese'**
+  String get speakingTranslate;
+
+  /// No description provided for @speakingHideTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide translation'**
+  String get speakingHideTranslation;
+
+  /// No description provided for @speakingTranslationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation unavailable. Tap to retry.'**
+  String get speakingTranslationFailed;
+
+  /// No description provided for @speakingTranslating.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing translation...'**
+  String get speakingTranslating;
+
+  /// No description provided for @speakingRecoverPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Check previous conversation'**
+  String get speakingRecoverPrevious;
+
+  /// No description provided for @speakingRecoveryNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Your previous action needs confirmation. Check its status to continue safely.'**
+  String get speakingRecoveryNeeded;
+
+  /// No description provided for @speakingTurnCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No replies yet} =1{1 reply} other{{count} replies}}'**
+  String speakingTurnCount(int count);
+
+  /// No description provided for @speakingEmptySessionEndUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This conversation has no replies yet. Say at least one sentence, then try ending it again.'**
+  String get speakingEmptySessionEndUnavailable;
+
+  /// No description provided for @deleteAccountButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccountButton;
+
+  /// No description provided for @deleteAccountConfirmationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account?'**
+  String get deleteAccountConfirmationTitle;
+
+  /// No description provided for @deleteAccountConfirmationMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit a request to delete your NexLingo account. You will be signed out once the request is accepted.'**
+  String get deleteAccountConfirmationMessage;
+
+  /// No description provided for @deleteAccountFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not confirm your account deletion request. Please check your connection and try again.'**
+  String get deleteAccountFailed;
+
   /// No description provided for @loadingLabel.
   ///
   /// In en, this message translates to:
@@ -425,7 +701,7 @@ abstract class AppLocalizations {
   /// No description provided for @setupReadyBody.
   ///
   /// In en, this message translates to:
-  /// **'One step at a time. Your learning journey starts here.'**
+  /// **'Your learning journey starts here.'**
   String get setupReadyBody;
 
   /// No description provided for @setupReadyAction.
@@ -758,6 +1034,66 @@ abstract class AppLocalizations {
   /// **'Hello,'**
   String get homeGreeting;
 
+  /// No description provided for @homeGreetingMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning,'**
+  String get homeGreetingMorning;
+
+  /// No description provided for @homeGreetingAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon,'**
+  String get homeGreetingAfternoon;
+
+  /// No description provided for @homeGreetingEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening,'**
+  String get homeGreetingEvening;
+
+  /// No description provided for @homeLearnEveryDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn a little every day'**
+  String get homeLearnEveryDay;
+
+  /// No description provided for @homeDailyPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s plan'**
+  String get homeDailyPlan;
+
+  /// No description provided for @homeReadyToBegin.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to get started?'**
+  String get homeReadyToBegin;
+
+  /// No description provided for @homeExploreWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Discover new words'**
+  String get homeExploreWords;
+
+  /// No description provided for @homeBuildHabit.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your learning going'**
+  String get homeBuildHabit;
+
+  /// No description provided for @homeReviewWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocabulary review'**
+  String get homeReviewWords;
+
+  /// No description provided for @homeSuggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended for you'**
+  String get homeSuggestions;
+
   /// No description provided for @homeVocabularyProgress.
   ///
   /// In en, this message translates to:
@@ -907,6 +1243,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ending conversation...'**
   String get speakingEnding;
+
+  /// No description provided for @speakingEvaluationDelayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Evaluation is taking longer than expected. Check again or leave and view the result later.'**
+  String get speakingEvaluationDelayed;
+
+  /// No description provided for @speakingEndUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'The conversation end has not been confirmed. Check its status to continue.'**
+  String get speakingEndUnconfirmed;
+
+  /// No description provided for @speakingResponseDelayed.
+  ///
+  /// In en, this message translates to:
+  /// **'No response has arrived yet. Check the status or leave and continue later.'**
+  String get speakingResponseDelayed;
 
   /// No description provided for @speakingReport.
   ///
@@ -1130,6 +1484,12 @@ abstract class AppLocalizations {
   /// **'Cancel recording'**
   String get speakingCancel;
 
+  /// No description provided for @speakingDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get speakingDismiss;
+
   /// No description provided for @speakingReplay.
   ///
   /// In en, this message translates to:
@@ -1229,8 +1589,14 @@ abstract class AppLocalizations {
   /// No description provided for @speakingSilence.
   ///
   /// In en, this message translates to:
-  /// **'No speech was detected. Please record in a quiet place.'**
+  /// **'No speech detected. Please speak before sending.'**
   String get speakingSilence;
+
+  /// No description provided for @speakingEndQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Finishing the current reply before ending this conversation.'**
+  String get speakingEndQueued;
 
   /// No description provided for @speakingFormat.
   ///
@@ -1265,7 +1631,7 @@ abstract class AppLocalizations {
   /// No description provided for @speakingLeaveMessage.
   ///
   /// In en, this message translates to:
-  /// **'An unfinished recording will be discarded. Sent replies may continue processing.'**
+  /// **'Leave to continue this conversation later. Ending prevents further replies. Unsent recordings will be discarded; sent replies may continue processing.'**
   String get speakingLeaveMessage;
 
   /// No description provided for @speakingStay.
@@ -2198,11 +2564,35 @@ abstract class AppLocalizations {
   /// **'Already have an account?'**
   String get haveAccountPrompt;
 
-  /// No description provided for @termsLabel.
+  /// No description provided for @registrationLegalPrefix.
   ///
   /// In en, this message translates to:
-  /// **'I agree to the terms'**
-  String get termsLabel;
+  /// **'By continuing, you agree to our '**
+  String get registrationLegalPrefix;
+
+  /// No description provided for @registrationLegalTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms'**
+  String get registrationLegalTerms;
+
+  /// No description provided for @registrationLegalPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get registrationLegalPrivacy;
+
+  /// No description provided for @registrationLegalJoiner.
+  ///
+  /// In en, this message translates to:
+  /// **' and '**
+  String get registrationLegalJoiner;
+
+  /// No description provided for @registrationLegalSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'.'**
+  String get registrationLegalSuffix;
 
   /// No description provided for @invalidEmail.
   ///
@@ -2233,12 +2623,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Passwords do not match.'**
   String get passwordMismatch;
-
-  /// No description provided for @termsRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Accept the terms to continue.'**
-  String get termsRequired;
 
   /// No description provided for @loginFailed.
   ///
@@ -2353,6 +2737,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Language and appearance'**
   String get profileSettingsSummary;
+
+  /// No description provided for @profileOtherSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get profileOtherSection;
+
+  /// No description provided for @profileTermsOfService.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of service'**
+  String get profileTermsOfService;
+
+  /// No description provided for @profilePrivacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get profilePrivacyPolicy;
+
+  /// No description provided for @profileCustomerSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer support'**
+  String get profileCustomerSupport;
+
+  /// No description provided for @profileOpenLinkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the page. Please try again.'**
+  String get profileOpenLinkFailed;
 
   /// No description provided for @profilePersonalInformation.
   ///
@@ -2603,7 +3017,7 @@ abstract class AppLocalizations {
   /// No description provided for @placementExitMessage.
   ///
   /// In en, this message translates to:
-  /// **'Your current test is not finished. Are you sure you want to exit?'**
+  /// **'Your saved progress is preserved. You can resume the current question when you return.'**
   String get placementExitMessage;
 
   /// No description provided for @placementSubmitFailureTitle.
@@ -3422,6 +3836,12 @@ abstract class AppLocalizations {
   /// **'Could not load pronunciation rule'**
   String get pronunciationRuleDetailErrorTitle;
 
+  /// No description provided for @pronunciationRuleDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule details'**
+  String get pronunciationRuleDetailTitle;
+
   /// No description provided for @pronunciationRuleInvalidRouteTitle.
   ///
   /// In en, this message translates to:
@@ -3587,8 +4007,14 @@ abstract class AppLocalizations {
   /// No description provided for @ipaMasteryOverallPercent.
   ///
   /// In en, this message translates to:
-  /// **'Overall mastery'**
+  /// **'Overall'**
   String get ipaMasteryOverallPercent;
+
+  /// No description provided for @ipaMasteryPhonemeDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Phoneme details'**
+  String get ipaMasteryPhonemeDetails;
 
   /// No description provided for @ipaMasteryUnknownStatus.
   ///
@@ -3985,6 +4411,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Play recording'**
   String get ipaPracticePlayRecording;
+
+  /// No description provided for @ipaPracticePlayShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get ipaPracticePlayShort;
+
+  /// No description provided for @ipaPracticeStopShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get ipaPracticeStopShort;
+
+  /// No description provided for @ipaPracticeRedoShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get ipaPracticeRedoShort;
+
+  /// No description provided for @ipaPracticeSendShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get ipaPracticeSendShort;
 
   /// No description provided for @ipaPracticeSubmit.
   ///
@@ -4670,11 +5120,119 @@ abstract class AppLocalizations {
   /// **'No game results yet.'**
   String get vocabEmptyHistory;
 
+  /// No description provided for @vocabHistoryEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Play a game to practice vocabulary and see your results here.'**
+  String get vocabHistoryEmptyMessage;
+
+  /// No description provided for @vocabPlayNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Play now'**
+  String get vocabPlayNow;
+
+  /// No description provided for @vocabHistoryErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load game history'**
+  String get vocabHistoryErrorTitle;
+
+  /// No description provided for @vocabHistoryErrorMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong while loading your results. Please try again.'**
+  String get vocabHistoryErrorMessage;
+
+  /// No description provided for @vocabHistoryRecordedResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded results'**
+  String get vocabHistoryRecordedResults;
+
+  /// No description provided for @vocabHistoryLoadedResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Results loaded'**
+  String get vocabHistoryLoadedResults;
+
+  /// No description provided for @vocabGameScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Score: {score}'**
+  String vocabGameScore(int score);
+
   /// No description provided for @vocabEmptyReview.
   ///
   /// In en, this message translates to:
-  /// **'No words are due for review.'**
+  /// **'You\'re all caught up on due words'**
   String get vocabEmptyReview;
+
+  /// No description provided for @vocabLearnNewWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn new words'**
+  String get vocabLearnNewWords;
+
+  /// No description provided for @vocabStudyAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Study again'**
+  String get vocabStudyAgain;
+
+  /// No description provided for @vocabReviewedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'You reviewed {count} words'**
+  String vocabReviewedCount(int count);
+
+  /// No description provided for @vocabReviewDueCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Review {count} due words'**
+  String vocabReviewDueCount(int count);
+
+  /// No description provided for @vocabRecallPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Can you recall this word\'s meaning?'**
+  String get vocabRecallPrompt;
+
+  /// No description provided for @vocabRecallInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Type your answer'**
+  String get vocabRecallInput;
+
+  /// No description provided for @vocabCheckRecall.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get vocabCheckRecall;
+
+  /// No description provided for @vocabProgressMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning progress for this word was not found (8005). Your rating has not been saved.'**
+  String get vocabProgressMissing;
+
+  /// No description provided for @vocabUnconfirmedRating.
+  ///
+  /// In en, this message translates to:
+  /// **'The previous rating is unconfirmed. Tap \"{rating}\" again to avoid saving twice.'**
+  String vocabUnconfirmedRating(String rating);
+
+  /// No description provided for @vocabRateRecall.
+  ///
+  /// In en, this message translates to:
+  /// **'How well did you remember?'**
+  String get vocabRateRecall;
+
+  /// No description provided for @vocabReviewInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Review again in {days} days'**
+  String vocabReviewInterval(int days);
 
   /// No description provided for @vocabEmptyGame.
   ///
@@ -4781,7 +5339,7 @@ abstract class AppLocalizations {
   /// No description provided for @vocabReveal.
   ///
   /// In en, this message translates to:
-  /// **'Reveal meaning'**
+  /// **'Reveal answer'**
   String get vocabReveal;
 
   /// No description provided for @vocabFlipHint.
@@ -4879,6 +5437,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Session complete'**
   String get vocabSessionComplete;
+
+  /// No description provided for @vocabResultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Session result'**
+  String get vocabResultTitle;
+
+  /// No description provided for @vocabSessionEncouragement.
+  ///
+  /// In en, this message translates to:
+  /// **'A little practice, another step forward.'**
+  String get vocabSessionEncouragement;
 
   /// No description provided for @vocabReviewBatchComplete.
   ///
@@ -5197,6 +5767,234 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Return letter {letter}'**
   String vocabRemoveLetter(String letter);
+
+  /// No description provided for @roadmapTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Roadmap'**
+  String get roadmapTab;
+
+  /// No description provided for @profileNavigationTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profileNavigationTab;
+
+  /// No description provided for @roadmapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Personalized roadmap'**
+  String get roadmapTitle;
+
+  /// No description provided for @roadmapLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Level {level}'**
+  String roadmapLevel(String level);
+
+  /// No description provided for @roadmapOverallProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall progress'**
+  String get roadmapOverallProgress;
+
+  /// No description provided for @roadmapWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Week {week}'**
+  String roadmapWeek(int week);
+
+  /// No description provided for @roadmapUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get roadmapUpcoming;
+
+  /// No description provided for @roadmapUpcomingWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Week {week} · Upcoming'**
+  String roadmapUpcomingWeek(int week);
+
+  /// No description provided for @roadmapCurrentWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Week {week} · In progress'**
+  String roadmapCurrentWeek(int week);
+
+  /// No description provided for @roadmapMilestone.
+  ///
+  /// In en, this message translates to:
+  /// **'Milestone'**
+  String get roadmapMilestone;
+
+  /// No description provided for @roadmapCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get roadmapCompleted;
+
+  /// No description provided for @roadmapAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get roadmapAvailable;
+
+  /// No description provided for @roadmapLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet available'**
+  String get roadmapLocked;
+
+  /// No description provided for @roadmapUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get roadmapUnavailable;
+
+  /// No description provided for @roadmapContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get roadmapContinue;
+
+  /// No description provided for @roadmapEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No roadmap yet'**
+  String get roadmapEmptyTitle;
+
+  /// No description provided for @roadmapEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your learning roadmap is not ready yet.'**
+  String get roadmapEmptyBody;
+
+  /// No description provided for @roadmapErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load roadmap'**
+  String get roadmapErrorTitle;
+
+  /// No description provided for @roadmapErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong while loading your learning roadmap.'**
+  String get roadmapErrorBody;
+
+  /// No description provided for @roadmapModule.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning module'**
+  String get roadmapModule;
+
+  /// No description provided for @roadmapVocabularyCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} vocabulary words'**
+  String roadmapVocabularyCount(int count);
+
+  /// No description provided for @roadmapPronunciationCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} pronunciation activities'**
+  String roadmapPronunciationCount(int count);
+
+  /// No description provided for @roadmapSpeakingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} speaking activities'**
+  String roadmapSpeakingCount(int count);
+
+  /// No description provided for @roadmapDoneCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} / {total} completed'**
+  String roadmapDoneCount(int done, int total);
+
+  /// No description provided for @practiceLearningSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn'**
+  String get practiceLearningSection;
+
+  /// No description provided for @practiceTrainingSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Build your skills'**
+  String get practiceTrainingSection;
+
+  /// No description provided for @practiceVocabularyDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Build your vocabulary with words and topics.'**
+  String get practiceVocabularyDescription;
+
+  /// No description provided for @practiceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a skill to work on today'**
+  String get practiceSubtitle;
+
+  /// No description provided for @practiceOtherActivities.
+  ///
+  /// In en, this message translates to:
+  /// **'Other activities'**
+  String get practiceOtherActivities;
+
+  /// No description provided for @practiceWordLookup.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocabulary lookup'**
+  String get practiceWordLookup;
+
+  /// No description provided for @vocabDictionary.
+  ///
+  /// In en, this message translates to:
+  /// **'Dictionary'**
+  String get vocabDictionary;
+
+  /// No description provided for @vocabDictionarySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Look up meanings and pronunciation'**
+  String get vocabDictionarySubtitle;
+
+  /// No description provided for @practiceVocabularyCardDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Review and remember words with spaced repetition'**
+  String get practiceVocabularyCardDescription;
+
+  /// No description provided for @practicePronunciationCardDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore IPA sounds and improve pronunciation'**
+  String get practicePronunciationCardDescription;
+
+  /// No description provided for @practiceSpeakingCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Speaking'**
+  String get practiceSpeakingCardTitle;
+
+  /// No description provided for @practiceSpeakingCardDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Practise real-life conversations by scenario'**
+  String get practiceSpeakingCardDescription;
+
+  /// No description provided for @practiceGamesCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mini Games'**
+  String get practiceGamesCardTitle;
+
+  /// No description provided for @practiceGamesCardDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Build your vocabulary through playful challenges'**
+  String get practiceGamesCardDescription;
 }
 
 class _AppLocalizationsDelegate

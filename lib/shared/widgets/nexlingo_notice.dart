@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/design_system/theme/app_theme_extensions.dart';
+import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 
 enum NexLingoNoticeTone { information, success, warning, error }
 
-/// Persistent inline feedback. It never replaces or clears retained feature data.
+/// Informational inline feedback. Errors use the shared transient banner.
 final class NexLingoNotice extends StatelessWidget {
   const NexLingoNotice({
     required this.message,
@@ -19,6 +20,12 @@ final class NexLingoNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (tone == NexLingoNoticeTone.error) {
+      return AppErrorFeedback(
+        message: message,
+        child: action ?? const SizedBox.shrink(),
+      );
+    }
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final semantic = context.appColors;

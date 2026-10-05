@@ -6,6 +6,7 @@ import 'package:nexlingo/features/speaking/data/dto/speaking_dtos.dart';
 import 'package:nexlingo/features/speaking/domain/entities/speaking_event.dart';
 import 'package:nexlingo/features/speaking/domain/entities/speaking_feedback.dart';
 import 'package:nexlingo/features/speaking/domain/entities/speaking_models.dart';
+import 'package:nexlingo/features/speaking/domain/entities/speaking_report_summary.dart';
 import 'package:nexlingo/features/speaking/domain/repositories/speaking_journal.dart';
 import 'package:nexlingo/features/speaking/domain/repositories/speaking_repository.dart';
 
@@ -18,8 +19,10 @@ SpeakingTurn testTurn({
   String status = 'COMPLETED',
   String text = 'Hello',
   String? audio,
-}) => SpeakingTurnDto.fromJson(
-  speakingTurnJson(
+  String? errorCode,
+  String? audioAnalysisStatus,
+}) => SpeakingTurnDto.fromJson({
+  ...speakingTurnJson(
     id: id,
     index: index,
     speaker: speaker,
@@ -27,7 +30,9 @@ SpeakingTurn testTurn({
     text: text,
     audio: audio ?? (status == 'COMPLETED' ? 'READY' : 'PENDING'),
   ),
-).toDomain();
+  'errorCode': ?errorCode,
+  'audioAnalysisStatus': ?audioAnalysisStatus,
+}).toDomain();
 SpeakingSession testSession(List<SpeakingTurn> turns) => SpeakingSession(
   id: 42,
   status: SpeakingSessionStatus.ongoing,
@@ -37,6 +42,29 @@ SpeakingSession testSession(List<SpeakingTurn> turns) => SpeakingSession(
 );
 
 class SpeakingFakeRepository extends Fake implements SpeakingRepository {
+  final historyRequests = <(int, int)>[];
+  final historyPages = <int, Result<SpeakingReportPageResult>>{};
+  Completer<Result<SpeakingReportPageResult>>? historyPending;
+  @override
+  Future<Result<SpeakingReportPageResult>> reports({
+    int page = 0,
+    int size = 20,
+  }) async {
+    historyRequests.add((page, size));
+    return historyPending != null
+        ? historyPending!.future
+        : historyPages[page] ??
+              Result.success(
+                SpeakingReportPageResult(
+                  items: const [],
+                  page: page,
+                  pageSize: size,
+                  totalPages: 0,
+                  totalElements: 0,
+                ),
+              );
+  }
+
   final streams = <StreamController<Result<SpeakingEvent>>>[];
   Completer<void>? streamCancellation;
   final starts = <(int, String)>[];
@@ -45,7 +73,12 @@ class SpeakingFakeRepository extends Fake implements SpeakingRepository {
   final hintRequests = <(int, String)>[];
   final sessionRetries = <int>[];
   final ends = <int>[];
+  final reportIds = <int>[];
+  final recoverKeys = <String>[];
+  int activeCalls = 0;
   List<SpeakingSession> activeCandidates = [];
+  Result<List<SpeakingSession>>? activeResult;
+  Completer<Result<List<SpeakingSession>>>? activePending;
   Completer<Result<List<String>>>? hintsPending;
   Result<List<String>> hintsResult = const Result.success(['A room, please.']);
   Result<SpeakingSession>? endResult;
@@ -59,6 +92,9 @@ class SpeakingFakeRepository extends Fake implements SpeakingRepository {
   Completer<Result<void>>? retryPending;
   Result<void> retryResult = const Result.success(null);
   Completer<Result<SpeakingSession>>? reportPending;
+  Result<SpeakingSession>? reportResult;
+  final reportResults = <int, Result<SpeakingSession>>{};
+  Completer<Result<SpeakingSession>>? endPending;
   Result<SpeakingInputAccepted>? uploadResult;
   Result<SpeakingSession>? recoverResult;
   int nextInput = 102;
@@ -80,8 +116,11 @@ class SpeakingFakeRepository extends Fake implements SpeakingRepository {
         ),
       );
   @override
-  Future<Result<List<SpeakingSession>>> active() async =>
-      Result.success(activeCandidates);
+  Future<Result<List<SpeakingSession>>> active() async {
+    activeCalls++;
+    if (activePending != null) return activePending!.future;
+    return activeResult ?? Result.success(activeCandidates);
+  }
 
   @override
   Future<Result<SpeakingInputAccepted>> submitText(
@@ -118,25 +157,38 @@ class SpeakingFakeRepository extends Fake implements SpeakingRepository {
   @override
   Future<Result<SpeakingSession>> end(int id) async {
     ends.add(id);
-    return endResult ??
-        Result.success(
-          snapshot.replace(status: SpeakingSessionStatus.evaluating),
-        );
+    final result = endPending == null
+        ? endResult ??
+              Result.success(
+                snapshot.replace(status: SpeakingSessionStatus.evaluating),
+              )
+        : await endPending!.future;
+    if (result.isSuccess &&
+        result.dataOrNull!.status != SpeakingSessionStatus.ongoing) {
+      activeCandidates = activeCandidates.where((s) => s.id != id).toList();
+    }
+    return result;
   }
 
   @override
-  Future<Result<SpeakingSession>> start(int id, String key) {
+  Future<Result<SpeakingSession>> start(int id, String key) async {
     starts.add((id, key));
     order.add('start');
-    return startPending?.future ??
-        Future.value(Result.success(testSession([])));
+    final result = startPending == null
+        ? Result.success(testSession([]).replace(scenarioId: id))
+        : await startPending!.future;
+    if (result.isSuccess) {
+      activeCandidates = [result.dataOrNull!, ...activeCandidates];
+    }
+    return result;
   }
 
   @override
   Future<Result<SpeakingSession>> report(int id) async {
+    reportIds.add(id);
     order.add('report');
     return reportPending == null
-        ? Result.success(snapshot)
+        ? reportResults[id] ?? reportResult ?? Result.success(snapshot)
         : await reportPending!.future;
   }
 
@@ -149,6 +201,7 @@ class SpeakingFakeRepository extends Fake implements SpeakingRepository {
 
   @override
   Future<Result<SpeakingSession>> recover(String key) async {
+    recoverKeys.add(key);
     order.add('recover');
     return recoverResult ?? Result.success(snapshot);
   }
@@ -205,7 +258,20 @@ class SpeakingFakeRepository extends Fake implements SpeakingRepository {
 }
 
 class SpeakingFakeJournal extends Fake implements SpeakingJournal {
+  List<SpeakingReportReference> reports = [];
+  @override
+  Future<Result<List<SpeakingReportReference>>> readReports() async =>
+      Result.success(reports);
+  @override
+  Future<Result<void>> writeReports(
+    List<SpeakingReportReference> values,
+  ) async {
+    reports = List.of(values);
+    return const Result.success(null);
+  }
+
   SpeakingJournalEntry? entry;
+  Result<void>? writeResult;
   final writes = <SpeakingJournalEntry>[];
   final released = <String>[];
   final claims = <String>{};
@@ -224,6 +290,7 @@ class SpeakingFakeJournal extends Fake implements SpeakingJournal {
   Future<Result<SpeakingJournalEntry?>> read() async => Result.success(entry);
   @override
   Future<Result<void>> write(SpeakingJournalEntry value) async {
+    if (writeResult?.isFailure == true) return writeResult!;
     entry = value;
     writes.add(value);
     return const Result.success(null);

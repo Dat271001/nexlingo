@@ -1,4 +1,4 @@
-/// Small secure identity/routing snapshot; raw nextStep has no policy here.
+/// Secure identity and coarse auth state. Detailed steps are never persisted here.
 final class SessionSnapshot {
   const SessionSnapshot({
     required this.userId,
@@ -9,12 +9,13 @@ final class SessionSnapshot {
     this.provider,
     this.avatarUrl,
     this.onboardingCompleted,
-    this.nextStep,
+    this.hasOnboardingStatus = true,
   });
 
   final String userId, fullName, email;
-  final String? role, provider, avatarUrl, nextStep;
+  final String? role, provider, avatarUrl;
   final bool? onboardingCompleted;
+  final bool hasOnboardingStatus;
   final DateTime updatedAt;
 
   Map<String, Object?> toJson() => {
@@ -25,7 +26,8 @@ final class SessionSnapshot {
     'provider': provider,
     'avatarUrl': avatarUrl,
     'onboardingCompleted': onboardingCompleted,
-    'nextStep': nextStep,
+    'authContractVersion': 2,
+    'hasOnboardingStatus': hasOnboardingStatus,
     'updatedAt': updatedAt.toUtc().toIso8601String(),
   };
 
@@ -42,7 +44,9 @@ final class SessionSnapshot {
         provider: value['provider'] as String?,
         avatarUrl: value['avatarUrl'] as String?,
         onboardingCompleted: value['onboardingCompleted'] as bool?,
-        nextStep: value['nextStep'] as String?,
+        hasOnboardingStatus:
+            value['authContractVersion'] == 2 &&
+            value['hasOnboardingStatus'] == true,
         updatedAt: DateTime.parse(value['updatedAt'] as String),
       );
     } catch (_) {

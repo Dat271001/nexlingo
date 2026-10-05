@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
+
 import '../bloc/speaking_session_cubit.dart';
 
 final class SpeakingTextSheet extends StatefulWidget {
@@ -56,10 +59,12 @@ final class _SpeakingTextSheetState extends State<SpeakingTextSheet> {
                 },
               ),
               if (state.failure != null || _saveFailed)
-                Text(context.l10n.speakingError),
-              if (state.phase == SpeakingPhase.uploading)
-                const LinearProgressIndicator(),
-              FilledButton.icon(
+                AppErrorFeedback(
+                  message: context.l10n.speakingError,
+                  errorIdentity: state.failure,
+                ),
+              NexLingoPrimaryButton(
+                loading: state.phase == SpeakingPhase.uploading,
                 onPressed: !state.canRecord
                     ? null
                     : () async {
@@ -82,8 +87,8 @@ final class _SpeakingTextSheetState extends State<SpeakingTextSheet> {
                           Navigator.pop(context);
                         }
                       },
-                icon: const Icon(Icons.send),
-                label: Text(context.l10n.speakingSend),
+                icon: Icons.send,
+                label: context.l10n.speakingSend,
               ),
             ],
           ),

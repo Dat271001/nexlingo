@@ -22,7 +22,6 @@ void main() {
             fullName: ' Person Example ',
             email: 'PERSON@EXAMPLE.COM ',
             password: 'Password1!',
-            acceptedTerms: true,
           ),
         );
 
@@ -43,7 +42,6 @@ void main() {
           fullName: 'Person Example',
           email: 'person@example.com',
           password: 'Password1',
-          acceptedTerms: true,
         ),
       );
 
@@ -59,10 +57,9 @@ void main() {
 
         await useCase(
           const RegisterCommand(
-            fullName: 'Person Example',
+            fullName: ' ',
             email: 'person@example.com',
             password: 'Password1!',
-            acceptedTerms: false,
           ),
         );
 

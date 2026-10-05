@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -7,13 +9,16 @@ import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/core/responsive/responsive_builder.dart';
 import 'package:nexlingo/design_system/foundations/app_color_scheme.dart';
+import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_mastery.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/ipa_mastery_cubit.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 final class IpaMasteryScreen extends StatelessWidget {
   const IpaMasteryScreen({this.repository, super.key});
@@ -42,7 +47,7 @@ final class _IpaMasteryView extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: colors.background,
-      appBar: AppBar(title: Text(l10n.ipaMasteryTitle)),
+      appBar: nexLingoAppBar(context, title: Text(l10n.ipaMasteryTitle)),
       body: SafeArea(
         top: false,
         child: BlocBuilder<IpaMasteryCubit, IpaMasteryState>(
@@ -101,11 +106,17 @@ final class _ReadyIpaMastery extends StatelessWidget {
                   padding: ContentConstraints.pagePadding(info.width),
                   sliver: SliverList.list(
                     children: <Widget>[
-                      const _IpaMasteryHeader(),
-                      const SizedBox(height: AppSpacing.space6),
                       _SummaryGrid(summary: summary),
                       if (summary.phonemes.isNotEmpty) ...<Widget>[
                         const SizedBox(height: AppSpacing.space6),
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            context.l10n.ipaMasteryPhonemeDetails,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.space3),
                         for (final phoneme in summary.phonemes) ...<Widget>[
                           _IpaMasteryRow(phoneme: phoneme),
                           const SizedBox(height: AppSpacing.space3),
@@ -123,35 +134,6 @@ final class _ReadyIpaMastery extends StatelessWidget {
   }
 }
 
-final class _IpaMasteryHeader extends StatelessWidget {
-  const _IpaMasteryHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.extension<AppColorScheme>() ?? AppColorScheme.light();
-    final l10n = context.l10n;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(
-          l10n.ipaMasteryTitle,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            color: colors.title,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.space2),
-        Text(
-          l10n.ipaMasterySubtitle,
-          style: theme.textTheme.bodyLarge?.copyWith(color: colors.muted),
-        ),
-      ],
-    );
-  }
-}
-
 final class _SummaryGrid extends StatelessWidget {
   const _SummaryGrid({required this.summary});
 
@@ -160,61 +142,111 @@ final class _SummaryGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final items = <({String label, String value})>[
+    final theme = Theme.of(context);
+    final colors = theme.extension<AppColorScheme>() ?? AppColorScheme.light();
+    final items = <({String label, String value, IconData icon, Color accent})>[
       if (summary.totalPhonemes != null)
         (
           label: l10n.ipaMasteryTotalPhonemes,
           value: _formatNumber(summary.totalPhonemes!),
-        ),
-      if (summary.masteredCount != null)
-        (
-          label: l10n.ipaMasteryMastered,
-          value: _formatNumber(summary.masteredCount!),
-        ),
-      if (summary.learningCount != null)
-        (
-          label: l10n.ipaMasteryLearning,
-          value: _formatNumber(summary.learningCount!),
-        ),
-      if (summary.needsPracticeCount != null)
-        (
-          label: l10n.ipaMasteryNeedsPractice,
-          value: _formatNumber(summary.needsPracticeCount!),
-        ),
-      if (summary.unlearnedCount != null)
-        (
-          label: l10n.ipaMasteryUnlearned,
-          value: _formatNumber(summary.unlearnedCount!),
+          icon: Icons.library_books_outlined,
+          accent: colors.link,
         ),
       if (summary.overallMasteryPercent != null)
         (
           label: l10n.ipaMasteryOverallPercent,
           value: '${_formatNumber(summary.overallMasteryPercent!)}%',
+          icon: Icons.insights_rounded,
+          accent: colors.link,
+        ),
+      if (summary.masteredCount != null)
+        (
+          label: l10n.ipaMasteryMastered,
+          value: _formatNumber(summary.masteredCount!),
+          icon: Icons.check_circle_outline_rounded,
+          accent: colors.success,
+        ),
+      if (summary.learningCount != null)
+        (
+          label: l10n.ipaMasteryLearning,
+          value: _formatNumber(summary.learningCount!),
+          icon: Icons.menu_book_rounded,
+          accent: colors.muted,
+        ),
+      if (summary.needsPracticeCount != null)
+        (
+          label: l10n.ipaMasteryNeedsPractice,
+          value: _formatNumber(summary.needsPracticeCount!),
+          icon: Icons.refresh_rounded,
+          accent: colors.warning,
+        ),
+      if (summary.unlearnedCount != null)
+        (
+          label: l10n.ipaMasteryUnlearned,
+          value: _formatNumber(summary.unlearnedCount!),
+          icon: Icons.radio_button_unchecked_rounded,
+          accent: colors.muted,
         ),
     ];
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final textScaler = MediaQuery.textScalerOf(context);
-        final columns = constraints.maxWidth >= 840
+        final largeText = MediaQuery.textScalerOf(context).scale(14) > 18.2;
+        final columns = constraints.maxWidth >= 720 && !largeText
             ? 3
-            : constraints.maxWidth >= 560
+            : constraints.maxWidth >= (largeText ? 560 : 280)
             ? 2
             : 1;
-        return GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: items.length,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: columns,
-            crossAxisSpacing: AppSpacing.space3,
-            mainAxisSpacing: AppSpacing.space3,
-            mainAxisExtent: textScaler.scale(96).clamp(96.0, 144.0),
-          ),
-          itemBuilder: (context, index) {
-            final item = items[index];
-            return _SummaryTile(label: item.label, value: item.value);
-          },
+        final width =
+            (constraints.maxWidth - AppSpacing.space3 * (columns - 1)) /
+            columns;
+        final contentWidth = width - AppSpacing.space3 * 2;
+        final painter = TextPainter(
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          locale: Localizations.localeOf(context),
+        );
+        var height = 0.0;
+        // Size all tiles to the tallest actual content, including text scaling.
+        for (final item in items) {
+          painter.text = TextSpan(
+            text: item.value,
+            style: theme.textTheme.headlineMedium,
+          );
+          painter.layout(
+            maxWidth: contentWidth - AppSpacing.space2 - AppMetrics.iconSmall,
+          );
+          final valueHeight = math.max(painter.height, AppMetrics.iconSmall);
+          painter.text = TextSpan(
+            text: item.label,
+            style: theme.textTheme.bodyMedium,
+          );
+          painter.layout(maxWidth: contentWidth);
+          height = math.max(
+            height,
+            AppSpacing.space3 * 2 +
+                valueHeight +
+                AppSpacing.space1 +
+                painter.height,
+          );
+        }
+        painter.dispose();
+        return Wrap(
+          spacing: AppSpacing.space3,
+          runSpacing: AppSpacing.space3,
+          children: [
+            for (final item in items)
+              SizedBox(
+                width: width,
+                height: height.ceilToDouble(),
+                child: _SummaryTile(
+                  label: item.label,
+                  value: item.value,
+                  icon: item.icon,
+                  accent: item.accent,
+                ),
+              ),
+          ],
         );
       },
     );
@@ -222,46 +254,45 @@ final class _SummaryGrid extends StatelessWidget {
 }
 
 final class _SummaryTile extends StatelessWidget {
-  const _SummaryTile({required this.label, required this.value});
+  const _SummaryTile({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.accent,
+  });
 
   final String label;
   final String value;
+  final IconData icon;
+  final Color accent;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.extension<AppColorScheme>() ?? AppColorScheme.light();
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surfaceRaised,
-        borderRadius: BorderRadius.circular(AppRadius.medium),
-        border: Border.all(color: colors.outline),
-      ),
+    return NexLingoCard(
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.space4),
+        padding: const EdgeInsets.all(AppSpacing.space3),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: <Widget>[
+            Row(
+              children: [
+                Expanded(
+                  child: Text(value, style: theme.textTheme.headlineMedium),
+                ),
+                const SizedBox(width: AppSpacing.space2),
+                ExcludeSemantics(
+                  child: Icon(icon, size: AppMetrics.iconSmall, color: accent),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.space1),
             Text(
               label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colors.muted,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.space2),
-            Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                color: colors.title,
-                fontWeight: FontWeight.w700,
-              ),
+              style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
             ),
           ],
         ),
@@ -281,25 +312,56 @@ final class _IpaMasteryRow extends StatelessWidget {
     final colors = theme.extension<AppColorScheme>() ?? AppColorScheme.light();
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context);
-    final name = phoneme.name?.resolve(locale.languageCode);
-    final metrics = <String>[
+    final name = phoneme.name?.resolve(locale.languageCode)?.trim();
+    final statusStyle = switch (phoneme.status.backendValue) {
+      'MASTERED' => (
+        icon: Icons.check_circle_outline_rounded,
+        color: colors.success,
+        surface: colors.successSurface,
+      ),
+      'LEARNING' => (
+        icon: Icons.menu_book_rounded,
+        color: colors.link,
+        surface: colors.primarySubtle,
+      ),
+      'NEEDS_PRACTICE' => (
+        icon: Icons.refresh_rounded,
+        color: colors.warning,
+        surface: colors.warningSurface,
+      ),
+      _ => (
+        icon: Icons.radio_button_unchecked_rounded,
+        color: colors.muted,
+        surface: colors.surfaceMuted,
+      ),
+    };
+    final metrics = <({String label, IconData icon})>[
       if (phoneme.averageScore != null)
-        l10n.ipaMasteryAverageScore(_formatNumber(phoneme.averageScore!)),
+        (
+          label: l10n.ipaMasteryAverageScore(
+            _formatNumber(phoneme.averageScore!),
+          ),
+          icon: Icons.insights_rounded,
+        ),
       if (phoneme.maxScore != null)
-        l10n.ipaMasteryMaxScore(_formatNumber(phoneme.maxScore!)),
+        (
+          label: l10n.ipaMasteryMaxScore(_formatNumber(phoneme.maxScore!)),
+          icon: Icons.emoji_events_outlined,
+        ),
       if (phoneme.practiceCount != null)
-        l10n.ipaMasteryPracticeCount(phoneme.practiceCount!),
+        (
+          label: l10n.ipaMasteryPracticeCount(phoneme.practiceCount!),
+          icon: Icons.mic_none_rounded,
+        ),
     ];
 
     return Semantics(
       button: true,
       label: '${l10n.ipaMasteryOpenDetail} ${phoneme.symbol}',
-      child: Material(
-        color: colors.surfaceRaised,
-        borderRadius: BorderRadius.circular(AppRadius.medium),
+      child: NexLingoCard(
         child: InkWell(
           key: Key('ipaMasteryRow-${phoneme.id}'),
-          borderRadius: BorderRadius.circular(AppRadius.medium),
+          borderRadius: BorderRadius.circular(AppRadius.large),
           onTap: () async {
             final cubit = context.read<IpaMasteryCubit>();
             await context.push<void>(
@@ -308,53 +370,96 @@ final class _IpaMasteryRow extends StatelessWidget {
             if (context.mounted) await cubit.load();
           },
           child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.space4),
-            child: Row(
+            padding: const EdgeInsets.all(AppSpacing.space3),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Wrap(
-                        spacing: AppSpacing.space3,
-                        runSpacing: AppSpacing.space1,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: <Widget>[
-                          Text(
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    return Row(
+                      children: <Widget>[
+                        Container(
+                          constraints: BoxConstraints(
+                            minWidth: AppMetrics.touchTarget,
+                            minHeight: AppMetrics.touchTarget,
+                            maxWidth: math.max(
+                              AppMetrics.touchTarget,
+                              constraints.maxWidth / 3,
+                            ),
+                          ),
+                          padding: const EdgeInsets.all(AppSpacing.space3),
+                          decoration: BoxDecoration(
+                            color: colors.primarySubtle,
+                            borderRadius: BorderRadius.circular(
+                              AppRadius.medium,
+                            ),
+                          ),
+                          child: Text(
                             phoneme.symbol,
+                            textAlign: TextAlign.center,
                             style: theme.textTheme.titleLarge?.copyWith(
-                              color: colors.title,
+                              color: colors.link,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          _StatusBadge(label: _statusLabel(context, phoneme)),
-                        ],
-                      ),
-                      if (name != null && name.isNotEmpty) ...<Widget>[
-                        const SizedBox(height: AppSpacing.space1),
-                        Text(
-                          name,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colors.body,
+                        ),
+                        const SizedBox(width: AppSpacing.space3),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              if (name != null && name.isNotEmpty) ...<Widget>[
+                                Text(
+                                  name,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    color: colors.title,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.space2),
+                              ],
+                              _StatusBadge(
+                                label: _statusLabel(context, phoneme),
+                                icon: statusStyle.icon,
+                                color: statusStyle.color,
+                                surface: statusStyle.surface,
+                              ),
+                            ],
                           ),
                         ),
-                      ],
-                      if (metrics.isNotEmpty) ...<Widget>[
-                        const SizedBox(height: AppSpacing.space3),
-                        Wrap(
-                          spacing: AppSpacing.space2,
-                          runSpacing: AppSpacing.space2,
-                          children: <Widget>[
-                            for (final metric in metrics)
-                              _MetricChip(label: metric),
-                          ],
+                        const SizedBox(width: AppSpacing.space2),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: AppMetrics.iconSmall,
+                          color: colors.muted,
                         ),
                       ],
-                    ],
-                  ),
+                    );
+                  },
                 ),
-                const SizedBox(width: AppSpacing.space3),
-                Icon(Icons.chevron_right_rounded, color: colors.link),
+                if (metrics.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: AppSpacing.space3),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.surfaceMuted,
+                      borderRadius: BorderRadius.circular(AppRadius.small),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.space3),
+                      child: Wrap(
+                        spacing: AppSpacing.space4,
+                        runSpacing: AppSpacing.space2,
+                        children: <Widget>[
+                          for (final metric in metrics)
+                            _MasteryMetric(
+                              label: metric.label,
+                              icon: metric.icon,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -365,9 +470,17 @@ final class _IpaMasteryRow extends StatelessWidget {
 }
 
 final class _StatusBadge extends StatelessWidget {
-  const _StatusBadge({required this.label});
+  const _StatusBadge({
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.surface,
+  });
 
   final String label;
+  final IconData icon;
+  final Color color;
+  final Color surface;
 
   @override
   Widget build(BuildContext context) {
@@ -376,43 +489,62 @@ final class _StatusBadge extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: colors.outline),
+        color: surface,
+        borderRadius: BorderRadius.circular(AppRadius.small),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.space3,
+          horizontal: AppSpacing.space2,
           vertical: AppSpacing.space1,
         ),
-        child: Text(
-          label,
-          style: theme.textTheme.labelMedium?.copyWith(
-            color: colors.body,
-            fontWeight: FontWeight.w700,
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            ExcludeSemantics(
+              child: Icon(icon, size: AppMetrics.iconSmall, color: color),
+            ),
+            const SizedBox(width: AppSpacing.space1),
+            Flexible(
+              child: Text(
+                label,
+                style: theme.textTheme.labelSmall?.copyWith(color: colors.body),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-final class _MetricChip extends StatelessWidget {
-  const _MetricChip({required this.label});
+final class _MasteryMetric extends StatelessWidget {
+  const _MasteryMetric({required this.label, required this.icon});
 
   final String label;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.extension<AppColorScheme>() ?? AppColorScheme.light();
 
-    return Text(
-      label,
-      style: theme.textTheme.bodySmall?.copyWith(
-        color: colors.muted,
-        fontWeight: FontWeight.w600,
-      ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        ExcludeSemantics(
+          child: Icon(icon, size: AppMetrics.iconSmall, color: colors.muted),
+        ),
+        const SizedBox(width: AppSpacing.space2),
+        Flexible(
+          child: Text(
+            label,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colors.body,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

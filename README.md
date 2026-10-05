@@ -158,14 +158,19 @@ Coverage includes result handling, responsive classification, validators, token 
 ## Mobile Google Login
 
 Google uses the backend-managed OAuth flow, not a Google SDK/client secret in the
-app. Set the existing `BACKEND_BASE_URL` / `API_BASE_URL` to the HTTPS backend.
+app. Authorization opens `https://api.englishapp.id.vn/oauth2/authorization/google`;
+exchange uses the existing `BACKEND_BASE_URL` / `API_BASE_URL` HTTPS backend.
 The backend must redirect mobile sign-ins to `englishapp://oauth2/redirect` and
 support public POST `/api/v1/auth/oauth2/exchange` with `{ "code": "UUID" }`.
-Android uses AndroidX Custom Tabs; iOS uses ASWebAuthenticationSession. Only a
-pending-browser flag persists for cold callbacks; codes are memory-only and
-single-use. Login credentials and routing snapshots use existing secure storage.
-Native manifest/Swift/Kotlin changes require rebuilding, not only hot reload.
-See `docs/superpowers/specs/2026-09-27-google-auth-design.md` for scope and QA.
+Both platforms use the installed url_launcher external browser and Flutter's
+built-in deep-link delivery. One app-lifetime Flutter owner buffers initial and
+warm callbacks and deduplicates codes in memory. Android MainActivity uses
+singleTask; iOS registers englishapp once. No custom native OAuth bridge remains.
+Login credentials and routing snapshots use existing secure storage. LoginBloc
+and its completion listener live above routes, with SessionBloc and
+AccountSetupResolver retaining destination ownership.
+Native configuration changes require rebuilding, not only hot reload.
+See `docs/superpowers/specs/2026-10-03-flutter-oauth-callback.md` for scope and QA.
 
 ## Generated Files
 

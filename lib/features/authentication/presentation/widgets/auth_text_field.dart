@@ -9,6 +9,7 @@ final class AuthTextField extends StatelessWidget {
     required this.label,
     required this.prefixIcon,
     this.fieldKey,
+    this.focusNode,
     this.errorText,
     this.keyboardType,
     this.autofillHints,
@@ -26,6 +27,7 @@ final class AuthTextField extends StatelessWidget {
   });
 
   final Key? fieldKey;
+  final FocusNode? focusNode;
   final TextEditingController controller;
   final String label;
   final IconData prefixIcon;
@@ -58,6 +60,7 @@ final class AuthTextField extends StatelessWidget {
       child: TextField(
         key: fieldKey,
         controller: controller,
+        focusNode: focusNode,
         keyboardType: keyboardType,
         autofillHints: autofillHints,
         textInputAction: textInputAction,

@@ -50,6 +50,46 @@ void main() {
     dio.close(force: true);
     await root.delete(recursive: true);
   });
+  test('report history uses backend page schema and nullable values', () async {
+    adapter.json = {
+      'success': true,
+      'data': {
+        'currentPage': 1,
+        'pageSize': 20,
+        'totalPages': 2,
+        'totalElements': 21,
+        'content': [
+          {
+            'sessionId': 42,
+            'scenarioTitleEn': 'Interview',
+            'scenarioTitleVi': null,
+            'cefrLevel': 'B1',
+            'fluencyScore': null,
+            'taskCompletionScore': 0,
+            'startedAt': '2026-10-02T20:14:00',
+          },
+        ],
+      },
+    };
+    final result = await repo.reports(page: 1);
+    expect(result.isSuccess, true);
+    expect(adapter.requests.single.path, '/api/v1/speaking-session/reports');
+    expect(adapter.requests.single.queryParameters, {'page': 1, 'size': 20});
+    expect(result.dataOrNull!.items.single.fluencyScore, isNull);
+    expect(result.dataOrNull!.items.single.taskCompletionScore, 0);
+    expect(result.dataOrNull!.hasMore, false);
+    adapter.json = {
+      'success': true,
+      'data': {
+        'currentPage': 0,
+        'pageSize': 20,
+        'totalPages': 0,
+        'totalElements': 0,
+        'content': <Object>[],
+      },
+    };
+    expect((await repo.reports(page: 1)).isFailure, true);
+  });
   test(
     'owner cancellation is typed, silent and does not cancel another scope',
     () async {
@@ -187,6 +227,58 @@ void main() {
     expect((await repo.retryTurn(42, -1)).isFailure, true);
     expect(adapter.requests, isEmpty);
   });
+  for (final key in ['code', 'errorCode']) {
+    test('HTTP no-speech $key keeps safe symbolic recovery code', () async {
+      adapter.status = 400;
+      adapter.json = {
+        key: 'SPEAKING_AUDIO_NO_SPEECH',
+        'message': 'private text',
+      };
+      final result = await repo.retryTurn(42, 102);
+      expect(result.isFailure, true);
+      expect(
+        (result.failureOrNull!.cause as SpeakingError).symbolicCode,
+        'SPEAKING_AUDIO_NO_SPEECH',
+      );
+      expect(result.failureOrNull.toString(), isNot(contains('private')));
+      expect(adapter.requests, hasLength(1));
+    });
+  }
+  test(
+    '200 EVALUATING with null scores and pending AI remains a report',
+    () async {
+      adapter.json = {
+        'success': true,
+        'data': {
+          'sessionId': 42,
+          'status': 'EVALUATING',
+          'fluencyScore': null,
+          'taskCompletionScore': null,
+          'intonationScore': null,
+          'xpEarned': null,
+          'evaluation': null,
+          'hintUsedCount': 5,
+          'turns': [
+            speakingTurnJson(id: 102, index: 2, speaker: 'STUDENT'),
+            speakingTurnJson(
+              id: 103,
+              index: 3,
+              status: 'PENDING',
+              text: '',
+              audio: 'PENDING',
+            ),
+          ],
+        },
+      };
+      final session = (await repo.report(42)).dataOrNull!;
+      expect(session.hasReport, true);
+      expect(session.canSubmit, false);
+      expect(session.xpEarned, isNull);
+      expect(session.taskCompletionScore, isNull);
+      expect(session.evaluation, isNull);
+      expect(session.turns.last.status, SpeakingTurnStatus.pending);
+    },
+  );
   test(
     'text, hints, session retry and End follow distinct DTO contracts',
     () async {
@@ -479,6 +571,8 @@ class _Adapter implements HttpClientAdapter {
       await cancelFuture;
       if (!cancelObserved.isCompleted) cancelObserved.complete();
     }
+    // Consume multipart file streams as a real transport does (Windows file locks).
+    await body?.drain<void>();
     if (this.body != null) {
       return ResponseBody(
         this.body!,

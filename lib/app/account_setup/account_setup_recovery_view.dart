@@ -7,8 +7,9 @@ import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/constraints/shared_constraints.dart';
 import 'package:nexlingo/shared/mascot/nexlingo_mascot.dart';
+import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_layered_content.dart';
-import 'package:nexlingo/shared/widgets/nexlingo_notice.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import 'package:nexlingo/shared/widgets/setup_stage.dart';
@@ -31,7 +32,8 @@ final class AccountSetupRecoveryHub extends StatelessWidget {
     final status = destination.status;
     return Scaffold(
       key: const Key('onboardingRecoveryHub'),
-      appBar: AppBar(
+      appBar: nexLingoAppBar(
+        context,
         automaticallyImplyLeading: false,
         actions: [
           IconButton(
@@ -135,6 +137,7 @@ final class _AccountSetupRecoveryViewState
     extends State<AccountSetupRecoveryView>
     with WidgetsBindingObserver {
   static const _defaultDelay = Duration(seconds: 2);
+  static const _networkRetryDelay = Duration(seconds: 10);
   static const _waitBudget = Duration(seconds: 30);
   Timer? _timer;
   Duration? _remainingPollDelay;
@@ -143,6 +146,8 @@ final class _AccountSetupRecoveryViewState
   bool _requestPending = false;
   bool _resumeRefreshPending = false;
   bool _dialogOpen = false;
+  int _pollAttempt = 0;
+  bool _routeVisible = true;
 
   bool get _waiting =>
       widget.destination.kind == AccountSetupDestinationKind.roadmapWaiting;
@@ -167,6 +172,15 @@ final class _AccountSetupRecoveryViewState
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _routeVisible =
+        TickerMode.valuesOf(context).enabled &&
+        (ModalRoute.of(context)?.isCurrent ?? true);
+    _schedule();
+  }
+
+  @override
   void didUpdateWidget(AccountSetupRecoveryView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.visible != widget.visible) {
@@ -179,7 +193,10 @@ final class _AccountSetupRecoveryViewState
         _timer?.cancel();
         _timer = null;
         _remainingPollDelay = null;
-        if (_waiting) _waitingSince = widget.now();
+        if (_waiting) {
+          _waitingSince = widget.now();
+          _pollAttempt = 0;
+        }
       }
       if (oldWidget.destination.isBusy != widget.destination.isBusy ||
           (_requestPending && !widget.destination.isBusy)) {
@@ -204,7 +221,9 @@ final class _AccountSetupRecoveryViewState
     _timer?.cancel();
     _timer = null;
     _remainingPollDelay = null;
-    if (_active) {
+    if (_active &&
+        _waiting &&
+        widget.destination.failure?.code != AppErrorCode.parsing) {
       if (_busy) {
         setState(() => _resumeRefreshPending = true);
         _schedule();
@@ -215,18 +234,27 @@ final class _AccountSetupRecoveryViewState
   }
 
   void _schedule() {
-    if (!_active || _dialogOpen || !widget.visible) {
+    if (!_active || _dialogOpen || !widget.visible || !_routeVisible) {
       _timer?.cancel();
       _timer = null;
       return;
     }
     if (_timer != null) return;
-    if (_waiting) {
-      if (_networkFailure || (_busy && _longWait)) return;
-      final retryMs = widget.destination.status?.roadmapRetryAfterMs;
-      final delay = retryMs != null && retryMs > _defaultDelay.inMilliseconds
+    if (_waiting && widget.destination.failure?.code != AppErrorCode.parsing) {
+      if (_busy && _longWait) return;
+      final retryMs =
+          widget.destination.roadmapRetryAfterMs ??
+          widget.destination.status?.roadmapRetryAfterMs;
+      final minimumDelay = _networkFailure
+          ? _networkRetryDelay
+          : Duration(
+              seconds:
+                  (_defaultDelay.inSeconds * (1 << _pollAttempt.clamp(0, 3)))
+                      .clamp(2, 10),
+            );
+      final delay = retryMs != null && retryMs > 0
           ? Duration(milliseconds: retryMs)
-          : _defaultDelay;
+          : minimumDelay;
       final remaining = _waitBudget - _waited;
       final untilPoll = _remainingPollDelay ?? delay;
       final scheduled = !_longWait && (_busy || untilPoll >= remaining)
@@ -248,12 +276,20 @@ final class _AccountSetupRecoveryViewState
   }
 
   void _refresh() {
-    if (!mounted || !_active || _busy || _dialogOpen || !widget.visible) return;
+    if (!mounted ||
+        !_active ||
+        _busy ||
+        _dialogOpen ||
+        !widget.visible ||
+        !_routeVisible) {
+      return;
+    }
     _timer?.cancel();
     _timer = null;
     _remainingPollDelay = null;
     setState(() {
       _requestPending = true;
+      _pollAttempt++;
     });
     widget.onRetry();
     _schedule();
@@ -315,11 +351,9 @@ final class _AccountSetupRecoveryViewState
       },
       child: Scaffold(
         key: const Key('accountSetupRecovery'),
-        appBar: AppBar(
-          leading: BackButton(
-            key: const Key('onboardingRecoveryBack'),
-            onPressed: _back,
-          ),
+        appBar: nexLingoAppBar(
+          context,
+          automaticallyImplyLeading: false,
           actions: [
             IconButton(
               key: const Key('onboardingRecoveryLogout'),
@@ -333,30 +367,27 @@ final class _AccountSetupRecoveryViewState
           top: false,
           child: SetupStage(
             header: const OnboardingStepHeader(step: 3),
-            footer: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (!_waiting || _longWait || _networkFailure)
-                  NexLingoPrimaryButton(
-                    buttonKey: const Key('onboardingStatusRetryButton'),
-                    label: _waiting || widget.destination.needsStatusRefresh
-                        ? l10n.onboardingRecoveryCheckAgain
-                        : l10n.onboardingRetry,
-                    loading: _busy,
-                    icon: Icons.refresh,
-                    onPressed: _failed && !widget.destination.needsStatusRefresh
-                        ? _retryRoadmap
-                        : _refresh,
+            footer: _waiting
+                ? null
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      NexLingoPrimaryButton(
+                        buttonKey: const Key('onboardingStatusRetryButton'),
+                        label: widget.destination.needsStatusRefresh
+                            ? l10n.onboardingRecoveryCheckAgain
+                            : l10n.onboardingRetry,
+                        loading: _busy,
+                        icon: Icons.refresh,
+                        onPressed:
+                            _failed && !widget.destination.needsStatusRefresh
+                            ? _retryRoadmap
+                            : _refresh,
+                      ),
+                    ],
                   ),
-                TextButton.icon(
-                  key: const Key('onboardingRecoveryBackButton'),
-                  onPressed: _back,
-                  icon: const Icon(Icons.arrow_back),
-                  label: Text(l10n.onboardingRecoveryBack),
-                ),
-              ],
-            ),
             child: NexLingoLayeredContent(
+              brandedHeader: true,
               header: SetupHero(
                 titleKey: const Key('onboardingRecoveryTitle'),
                 title: title,
@@ -380,13 +411,12 @@ final class _AccountSetupRecoveryViewState
                           ? l10n.setupRoadmapWaiting
                           : l10n.setupRoadmapThinking,
                     ),
-                    const SizedBox(height: AppSpacing.space3),
-                    Text(l10n.onboardingRoadmapReturnLater),
                   ],
-                  if (widget.destination.failure != null) ...[
-                    const SizedBox(height: AppSpacing.space4),
-                    NexLingoNotice(message: l10n.onboardingRecoveryNetworkBody),
-                  ],
+                  if (!_waiting && widget.destination.failure != null)
+                    AppErrorFeedback(
+                      message: l10n.onboardingRecoveryNetworkBody,
+                      errorIdentity: widget.destination.failure,
+                    ),
                   if (saved) ...[
                     const SizedBox(height: AppSpacing.space4),
                     Text(

@@ -47,14 +47,14 @@ final class _AppShellState extends State<AppShell> {
         selectedIcon: Icons.home_rounded,
       ),
       AppBottomNavigationItem(
-        label: l10n.learningTab,
-        icon: Icons.menu_book_outlined,
-        selectedIcon: Icons.menu_book_rounded,
+        label: l10n.roadmapTab,
+        icon: Icons.near_me_outlined,
+        selectedIcon: Icons.near_me_rounded,
       ),
       AppBottomNavigationItem(
         label: l10n.practiceTab,
-        icon: Icons.mic_none_rounded,
-        selectedIcon: Icons.mic_rounded,
+        icon: Icons.fitness_center_outlined,
+        selectedIcon: Icons.fitness_center_rounded,
       ),
       AppBottomNavigationItem(
         label: l10n.progressTab,
@@ -62,7 +62,7 @@ final class _AppShellState extends State<AppShell> {
         selectedIcon: Icons.bar_chart_rounded,
       ),
       AppBottomNavigationItem(
-        label: l10n.profileTab,
+        label: l10n.profileNavigationTab,
         icon: Icons.person_outline,
         selectedIcon: Icons.person_rounded,
       ),
@@ -71,52 +71,15 @@ final class _AppShellState extends State<AppShell> {
       controller: _focus,
       child: ListenableBuilder(
         listenable: _focus,
-        builder: (context, _) => LayoutBuilder(
-          builder: (context, constraints) {
-            if (constraints.maxWidth >= 600) {
-              return Scaffold(
-                body: Row(
-                  children: [
-                    if (widget.showNavigation && !_focus.focused)
-                      SafeArea(
-                        child: SingleChildScrollView(
-                          child: IntrinsicHeight(
-                            child: NavigationRail(
-                              selectedIndex:
-                                  widget.navigationShell.currentIndex,
-                              onDestinationSelected: _goBranch,
-                              labelType: NavigationRailLabelType.all,
-                              destinations: [
-                                for (final item in items)
-                                  NavigationRailDestination(
-                                    icon: Icon(item.icon),
-                                    selectedIcon: Icon(item.selectedIcon),
-                                    label: Text(item.label),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    Expanded(
-                      key: const Key('appShellBranch'),
-                      child: widget.navigationShell,
-                    ),
-                  ],
+        builder: (context, _) => Scaffold(
+          body: widget.navigationShell,
+          bottomNavigationBar: !widget.showNavigation || _focus.focused
+              ? null
+              : AppBottomNavigationBar(
+                  items: items,
+                  selectedIndex: widget.navigationShell.currentIndex,
+                  onSelected: _goBranch,
                 ),
-              );
-            }
-            return Scaffold(
-              body: widget.navigationShell,
-              bottomNavigationBar: !widget.showNavigation || _focus.focused
-                  ? null
-                  : AppBottomNavigationBar(
-                      items: items,
-                      selectedIndex: widget.navigationShell.currentIndex,
-                      onSelected: _goBranch,
-                    ),
-            );
-          },
         ),
       ),
     );

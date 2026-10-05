@@ -22,6 +22,7 @@ import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_home_
 import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_list_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_widgets.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_loader.dart';
 import '../helpers/vocabulary_fakes.dart';
 
 const _detailWord = VocabularyWord(
@@ -119,7 +120,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(repo.reviews, isEmpty);
-      expect(find.byKey(const Key('vocabRate-GOOD')), findsNothing);
+      expect(find.byKey(const Key('vocabRate-GOOD')), findsOneWidget);
       await tester.tap(find.byKey(const Key('vocabReveal')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('vocabReveal')));
@@ -132,13 +133,14 @@ void main() {
       await tester.tap(find.byKey(const Key('vocabRate-GOOD')));
       await tester.pumpAndSettle();
       expect(repo.reviews, hasLength(1));
-      expect(find.text('Try again'), findsOneWidget);
+      expect(find.text('Try again'), findsNothing);
       repo.failWrites = false;
       repo.reviewPending = Completer();
-      await tester.ensureVisible(find.text('Try again'));
-      await tester.tap(find.text('Try again'));
+      await tester.ensureVisible(find.byKey(const Key('vocabRate-GOOD')));
+      await tester.tap(find.byKey(const Key('vocabRate-GOOD')));
       await tester.pump();
-      expect(find.text('Saving answer'), findsOneWidget);
+      expect(find.text('Saving answer'), findsNothing);
+      expect(find.byType(NexLingoLoader), findsOneWidget);
       expect(
         tester
             .widget<OutlinedButton>(find.byKey(const Key('vocabRate-EASY')))
@@ -150,10 +152,10 @@ void main() {
       repo.reviewPending!.complete(
         const Result.success(ReviewReceipt(vocabularyId: 1, xpEarned: 9)),
       );
-      await tester.pumpAndSettle();
-      expect(find.textContaining('9'), findsWidgets);
-      await tester.ensureVisible(find.byKey(const Key('vocabNext')));
-      await tester.tap(find.byKey(const Key('vocabNext')));
+      await tester.pump();
+      expect(find.text('+9 XP'), findsNothing);
+      expect(find.byKey(const Key('vocabNext')), findsNothing);
+      await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
       expect(find.text('sun'), findsOneWidget);
       expect(find.byKey(const Key('vocabRevealedMeaning')), findsNothing);
@@ -169,27 +171,34 @@ void main() {
       await tester.pumpAndSettle();
     },
   );
-  testWidgets('learn-only flashcards never rate or award XP', (tester) async {
-    final repo = VocabularyFakeRepository()
-      ..words = [vocabularyTestWords.first];
-    final audio = VocabularyFakeAudio();
-    addTearDown(audio.states.close);
-    await tester.pumpWidget(
-      _app(FlashcardPage(repository: repo, playbackRepository: audio)),
-    );
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('vocabNext')), findsNothing);
-    await tester.tap(find.byKey(const Key('vocabReveal')));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const Key('vocabNext')));
-    await tester.tap(find.byKey(const Key('vocabNext')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('vocabSessionAgain')), findsOneWidget);
-    expect(repo.reviews, isEmpty);
-    expect(repo.games, isEmpty);
-    await tester.pumpWidget(const SizedBox());
-    await tester.pumpAndSettle();
-  });
+  testWidgets(
+    'learning flashcards reveal without mutation then submit rating',
+    (tester) async {
+      final repo = VocabularyFakeRepository()
+        ..words = [vocabularyTestWords.first];
+      final audio = VocabularyFakeAudio();
+      addTearDown(audio.states.close);
+      await tester.pumpWidget(
+        _app(FlashcardPage(repository: repo, playbackRepository: audio)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('vocabNext')), findsNothing);
+      await tester.tap(find.byKey(const Key('vocabReveal')));
+      await tester.pumpAndSettle();
+      expect(repo.reviews, isEmpty);
+      expect(find.byKey(const Key('vocabNext')), findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('vocabRate-GOOD')));
+      await tester.tap(find.byKey(const Key('vocabRate-GOOD')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.byKey(const Key('vocabSessionAgain')), findsOneWidget);
+      expect(repo.reviews.single.$2, ReviewRating.good);
+      expect(repo.games, isEmpty);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    },
+  );
   testWidgets(
     'mini-game taps submit once and advance without waiting for persistence',
     (tester) async {
@@ -319,14 +328,16 @@ void main() {
     expect(find.byKey(const Key('vocabReveal')), findsOneWidget);
     await tester.tap(find.byKey(const Key('vocabReveal')));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const Key('vocabNext')));
-    await tester.tap(find.byKey(const Key('vocabNext')));
-    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('vocabRate-GOOD')));
+    await tester.tap(find.byKey(const Key('vocabRate-GOOD')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 250));
     await tester.ensureVisible(find.byKey(const Key('vocabSessionBack')));
     await tester.tap(find.byKey(const Key('vocabSessionBack')));
     await tester.pumpAndSettle();
     expect(tester.element(find.byType(VocabularyDetailPage)), same(detail));
-    expect(repo.reviews, isEmpty);
+    expect(repo.reviews, hasLength(1));
     expect(repo.games, isEmpty);
     await tester.pageBack();
     await tester.pumpAndSettle();

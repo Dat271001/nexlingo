@@ -7,14 +7,13 @@ import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
-import 'package:nexlingo/design_system/theme/app_theme_extensions.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_home_cubit.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
+import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/widgets/app_section_header.dart';
-import 'package:nexlingo/shared/widgets/nexlingo_layered_content.dart';
-import 'package:nexlingo/shared/widgets/nexlingo_notice.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
@@ -58,10 +57,7 @@ final class _ProgressPageState extends State<ProgressPage> {
     onResume: _onReturn,
     child: Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
-      appBar: AppBar(
-        backgroundColor: context.appColors.primarySubtle,
-        title: Text(context.l10n.progressTab),
-      ),
+      appBar: nexLingoTabAppBar(context, title: Text(context.l10n.progressTab)),
       body: SafeArea(
         top: false,
         child: RefreshIndicator(
@@ -69,83 +65,71 @@ final class _ProgressPageState extends State<ProgressPage> {
           child: ListView(
             key: const PageStorageKey('progressOverview'),
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.zero,
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.space4,
+              AppSpacing.space2,
+              AppSpacing.space4,
+              AppSpacing.space6,
+            ),
             children: [
-              NexLingoLayeredContent(
-                header: BlocBuilder<VocabularyHomeCubit, VocabularyHomeState>(
-                  bloc: _cubit,
-                  buildWhen: (a, b) => a.summary != b.summary,
-                  builder: (context, state) =>
-                      _summaryCard(context, state.summary),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    AppSectionHeader(
-                      title: context.l10n.progressOverviewSection,
-                    ),
-                    const SizedBox(height: AppSpacing.space3),
-                    BlocBuilder<VocabularyHomeCubit, VocabularyHomeState>(
-                      bloc: _cubit,
-                      buildWhen: (previous, current) =>
-                          previous.stats != current.stats,
-                      builder: (context, state) => _section(
-                        context,
-                        state: state.stats,
-                        retry: () => _readStats(force: true),
-                        metrics: [
-                          (context.l10n.vocabXp, state.stats.data?.totalXp),
-                          (
-                            context.l10n.vocabStreak,
-                            state.stats.data?.currentStreak,
-                          ),
-                        ],
-                        longestStreak: state.stats.data?.longestStreak,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.space6),
-                    AppSectionHeader(
-                      title: context.l10n.progressDetailsSection,
-                    ),
-                    const SizedBox(height: AppSpacing.space3),
-                    BlocBuilder<VocabularyHomeCubit, VocabularyHomeState>(
-                      bloc: _cubit,
-                      buildWhen: (previous, current) =>
-                          previous.summary != current.summary,
-                      builder: (context, state) => _link(
-                        'progressVocabulary',
-                        context.l10n.vocabTitle,
-                        Icons.menu_book_rounded,
-                        AppRoutes.progressVocabulary,
-                        subtitle: [
-                          if (state.summary.data?.masteredCount
-                              case final int count)
-                            '${context.l10n.vocabMastered}: $count',
-                          if (state.summary.data?.dueTodayCount
-                              case final int count)
-                            context.l10n.vocabDueCount(count),
-                        ].join('\n'),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.space3),
-                    _link(
-                      'progressPronunciation',
-                      context.l10n.practicePronunciationLearningTitle,
-                      Icons.mic_rounded,
-                      AppRoutes.progressPronunciation,
-                      subtitle: context.l10n.ipaMasteryTitle,
-                    ),
-                    const SizedBox(height: AppSpacing.space6),
-                    AppSectionHeader(title: context.l10n.learnExplore),
-                    const SizedBox(height: AppSpacing.space3),
-                    _link(
-                      'progressHistory',
-                      context.l10n.vocabHistory,
-                      Icons.history,
-                      AppRoutes.progressHistory,
-                    ),
+              BlocBuilder<VocabularyHomeCubit, VocabularyHomeState>(
+                bloc: _cubit,
+                buildWhen: (previous, current) =>
+                    previous.stats != current.stats,
+                builder: (context, state) => _section(
+                  context,
+                  state: state.stats,
+                  retry: () => _readStats(force: true),
+                  metrics: [
+                    (context.l10n.vocabXp, state.stats.data?.totalXp),
+                    (context.l10n.vocabStreak, state.stats.data?.currentStreak),
                   ],
+                  longestStreak: state.stats.data?.longestStreak,
                 ),
+              ),
+              const SizedBox(height: AppSpacing.space4),
+              BlocBuilder<VocabularyHomeCubit, VocabularyHomeState>(
+                bloc: _cubit,
+                buildWhen: (a, b) => a.summary != b.summary,
+                builder: (context, state) =>
+                    _summaryCard(context, state.summary),
+              ),
+              const SizedBox(height: AppSpacing.space6),
+              AppSectionHeader(title: context.l10n.progressDetailsSection),
+              const SizedBox(height: AppSpacing.space3),
+              BlocBuilder<VocabularyHomeCubit, VocabularyHomeState>(
+                bloc: _cubit,
+                buildWhen: (previous, current) =>
+                    previous.summary != current.summary,
+                builder: (context, state) => _link(
+                  'progressVocabulary',
+                  context.l10n.vocabTitle,
+                  Icons.menu_book_rounded,
+                  AppRoutes.progressVocabulary,
+                  subtitle: [
+                    if (state.summary.data?.masteredCount case final int count)
+                      '${context.l10n.vocabMastered}: $count',
+                    if (state.summary.data?.dueTodayCount case final int count)
+                      context.l10n.vocabDueCount(count),
+                  ].join('\n'),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.space3),
+              _link(
+                'progressPronunciation',
+                context.l10n.practicePronunciationLearningTitle,
+                Icons.mic_rounded,
+                AppRoutes.progressPronunciation,
+                subtitle: context.l10n.ipaMasteryTitle,
+              ),
+              const SizedBox(height: AppSpacing.space6),
+              AppSectionHeader(title: context.l10n.learnExplore),
+              const SizedBox(height: AppSpacing.space3),
+              _link(
+                'progressHistory',
+                context.l10n.vocabHistory,
+                Icons.history,
+                AppRoutes.progressHistory,
               ),
             ],
           ),
@@ -159,13 +143,58 @@ final class _ProgressPageState extends State<ProgressPage> {
     IconData icon,
     String path, {
     String? subtitle,
-  }) => NexLingoNavigationRow(
-    key: Key(key),
-    icon: icon,
-    title: title,
-    subtitle: subtitle == null || subtitle.isEmpty ? null : subtitle,
-    onTap: () => context.push(path),
-  );
+  }) {
+    final theme = Theme.of(context);
+    return _surface(
+      context,
+      key: Key(key),
+      onTap: () => context.push(path),
+      child: Row(
+        children: [
+          _iconBadge(context, icon),
+          const SizedBox(width: AppSpacing.space3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: theme.textTheme.titleMedium),
+                if (subtitle != null && subtitle.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.space1),
+                  Text(
+                    subtitle,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.space2),
+          Icon(
+            Icons.chevron_right_rounded,
+            color: theme.colorScheme.primary,
+            size: AppSpacing.space5,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _iconBadge(BuildContext context, IconData icon) {
+    final colors = Theme.of(context).colorScheme;
+    return ExcludeSemantics(
+      child: Container(
+        width: AppSpacing.space10,
+        height: AppSpacing.space10,
+        decoration: BoxDecoration(
+          color: colors.primaryContainer,
+          borderRadius: BorderRadius.circular(AppRadius.medium),
+        ),
+        child: Icon(icon, color: colors.primary, size: AppSpacing.space6),
+      ),
+    );
+  }
 
   Widget _summaryCard(
     BuildContext context,
@@ -187,7 +216,7 @@ final class _ProgressPageState extends State<ProgressPage> {
       children: [
         Text(
           l.learnProgressTitle,
-          style: Theme.of(context).textTheme.titleLarge,
+          style: Theme.of(context).textTheme.titleMedium,
         ),
         if (ratio != null) ...[
           const SizedBox(height: AppSpacing.space2),
@@ -255,7 +284,7 @@ final class _ProgressPageState extends State<ProgressPage> {
         ),
         _surface(
           context,
-          tinted: true,
+          key: const Key('progressVocabularySummary'),
           onTap: () => context.push(AppRoutes.progressVocabulary),
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -295,7 +324,7 @@ final class _ProgressPageState extends State<ProgressPage> {
   Widget _surface(
     BuildContext context, {
     required Widget child,
-    bool tinted = false,
+    Key? key,
     VoidCallback? onTap,
   }) {
     final colors = Theme.of(context).colorScheme;
@@ -304,14 +333,11 @@ final class _ProgressPageState extends State<ProgressPage> {
       padding: const EdgeInsets.all(AppSpacing.space4),
       child: child,
     );
-    return Material(
-      color: tinted ? Colors.transparent : colors.surfaceContainerLow,
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: tinted
-            ? BorderSide.none
-            : BorderSide(color: colors.outlineVariant),
-      ),
+    return NexLingoCard(
+      key: key,
+      level: NexLingoCardLevel.interactive,
+      shadowColor: colors.primary.withValues(alpha: .1),
+      borderRadius: radius,
       child: onTap == null
           ? content
           : InkWell(onTap: onTap, borderRadius: radius, child: content),
@@ -323,22 +349,24 @@ final class _ProgressPageState extends State<ProgressPage> {
     VocabularyHomeSection<T> state,
     Future<void> Function() retry, {
     required bool empty,
+    Color? foregroundColor,
   }) => [
     if (state.loading && state.data == null)
       const NexLingoSkeleton(rows: 1)
     else if (state.loading)
-      const LinearProgressIndicator(),
+      LinearProgressIndicator(color: foregroundColor),
     if (state.failure != null)
-      NexLingoNotice(
+      AppErrorFeedback(
         message: context.l10n.progressLoadFailure,
-        tone: NexLingoNoticeTone.error,
-        action: TextButton(
-          onPressed: state.loading ? null : retry,
-          child: Text(context.l10n.tryAgain),
-        ),
+        errorIdentity: state.failure,
+        retryLabel: context.l10n.tryAgain,
+        onRetry: state.loading ? null : retry,
       ),
     if (!state.loading && state.failure == null && empty)
-      Text(context.l10n.progressNoMetrics),
+      Text(
+        context.l10n.progressNoMetrics,
+        style: TextStyle(color: foregroundColor),
+      ),
   ];
 
   Widget _section<T>(
@@ -350,126 +378,153 @@ final class _ProgressPageState extends State<ProgressPage> {
   }) {
     final theme = Theme.of(context);
     final present = metrics.where((m) => m.$2 != null).toList();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ..._feedback(
-          context,
-          state,
-          retry,
-          empty: present.isEmpty && longestStreak == null,
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final background = dark ? colors.onPrimaryFixedVariant : colors.primary;
+    final foreground = dark ? colors.primaryFixed : colors.onPrimary;
+    final radius = BorderRadius.circular(AppRadius.xLarge);
+    return NexLingoCard(
+      key: const Key('progressOverviewCard'),
+      level: NexLingoCardLevel.featured,
+      color: background,
+      shadowColor: background.withValues(alpha: .24),
+      border: BorderSide.none,
+      borderRadius: radius,
+      child: Ink(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [background, colors.onPrimaryFixedVariant],
+          ),
         ),
-        LayoutBuilder(
-          builder: (context, constraints) => Wrap(
-            spacing: AppSpacing.space3,
-            runSpacing: AppSpacing.space3,
-            children: [
-              for (final metric in present)
-                SizedBox(
-                  key: Key(
-                    metric.$1 == context.l10n.vocabXp
-                        ? 'progressXp'
-                        : 'progressStreak',
-                  ),
-                  width:
-                      constraints.maxWidth < 320 ||
-                          MediaQuery.textScalerOf(context).scale(14) > 18
-                      ? constraints.maxWidth
-                      : (constraints.maxWidth - AppSpacing.space3) / 2,
-                  child: _surface(
-                    context,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minHeight: _metricHeight(
-                          context,
-                          constraints.maxWidth,
-                          present,
+        padding: const EdgeInsets.all(AppSpacing.space4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                context.l10n.progressOverviewSection,
+                style: theme.textTheme.titleMedium?.copyWith(color: foreground),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.space4),
+            ..._feedback(
+              context,
+              state,
+              retry,
+              empty: present.isEmpty && longestStreak == null,
+              foregroundColor: foreground,
+            ),
+            if (present.isNotEmpty)
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final items = [
+                    for (final metric in present)
+                      Row(
+                        key: Key(
+                          metric.$1 == context.l10n.vocabXp
+                              ? 'progressXp'
+                              : 'progressStreak',
                         ),
-                      ),
-                      child: Row(
                         children: [
-                          ExcludeSemantics(
-                            child: CircleAvatar(
-                              backgroundColor:
-                                  theme.colorScheme.tertiaryContainer,
-                              foregroundColor:
-                                  theme.colorScheme.onTertiaryContainer,
-                              child: Icon(
-                                metric.$1 == context.l10n.vocabXp
-                                    ? Icons.star_rounded
-                                    : Icons.local_fire_department_rounded,
-                              ),
-                            ),
+                          _iconBadge(
+                            context,
+                            metric.$1 == context.l10n.vocabXp
+                                ? Icons.star_rounded
+                                : Icons.local_fire_department_rounded,
                           ),
-                          const SizedBox(width: AppSpacing.space3),
+                          const SizedBox(width: AppSpacing.space2),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
                                   '${metric.$2}',
-                                  style: theme.textTheme.headlineSmall,
+                                  style: theme.textTheme.headlineSmall
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.w800,
+                                        color: foreground,
+                                      ),
                                 ),
-                                Text(metric.$1),
+                                Text(
+                                  metric.$1,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: foreground,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
                         ],
                       ),
+                  ];
+                  if (constraints.maxWidth < 280 ||
+                      MediaQuery.textScalerOf(context).scale(14) > 18) {
+                    return Column(
+                      children: [
+                        for (var i = 0; i < items.length; i++) ...[
+                          if (i > 0) const SizedBox(height: AppSpacing.space4),
+                          items[i],
+                        ],
+                      ],
+                    );
+                  }
+                  return IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (var i = 0; i < items.length; i++) ...[
+                          if (i > 0)
+                            VerticalDivider(
+                              width: AppSpacing.space6,
+                              color: foreground.withValues(alpha: .2),
+                            ),
+                          Expanded(child: items[i]),
+                        ],
+                      ],
+                    ),
+                  );
+                },
+              ),
+            if (longestStreak != null) ...[
+              const SizedBox(height: AppSpacing.space3),
+              Divider(height: 1, color: foreground.withValues(alpha: .2)),
+              const SizedBox(height: AppSpacing.space3),
+              Row(
+                children: [
+                  _iconBadge(context, Icons.emoji_events_outlined),
+                  const SizedBox(width: AppSpacing.space3),
+                  Expanded(
+                    flex: 4,
+                    child: Text(
+                      context.l10n.progressLongestStreak,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: foreground,
+                      ),
                     ),
                   ),
-                ),
-            ],
-          ),
-        ),
-        if (longestStreak != null) ...[
-          const SizedBox(height: AppSpacing.space3),
-          Wrap(
-            spacing: AppSpacing.space2,
-            children: [
-              Text(
-                context.l10n.progressLongestStreak,
-                style: theme.textTheme.bodyMedium,
+                  const SizedBox(width: AppSpacing.space2),
+                  Flexible(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Text(
+                        '$longestStreak',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: foreground,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              Text('$longestStreak', style: theme.textTheme.labelLarge),
             ],
-          ),
-        ],
-      ],
+          ],
+        ),
+      ),
     );
-  }
-
-  double _metricHeight(
-    BuildContext context,
-    double width,
-    List<(String, int?)> metrics,
-  ) {
-    final theme = Theme.of(context);
-    final scaler = MediaQuery.textScalerOf(context);
-    final stacked = width < 320 || scaler.scale(14) > 18;
-    final tileWidth = stacked ? width : (width - AppSpacing.space3) / 2;
-    final textWidth =
-        (tileWidth - AppSpacing.space8 - AppSpacing.space10 - AppSpacing.space3)
-            .clamp(1.0, double.infinity);
-    var height = AppSpacing.space16 + AppSpacing.space2;
-    // Equal row cards follow the tallest localized text, never a fixed text box.
-    for (final metric in metrics) {
-      double measure(String text, TextStyle? style) {
-        final painter = TextPainter(
-          text: TextSpan(text: text, style: style),
-          textScaler: scaler,
-          textDirection: Directionality.of(context),
-        )..layout(maxWidth: textWidth);
-        final result = painter.height;
-        painter.dispose();
-        return result;
-      }
-
-      final measured =
-          measure('${metric.$2}', theme.textTheme.headlineSmall) +
-          measure(metric.$1, theme.textTheme.bodyMedium);
-      if (measured > height) height = measured;
-    }
-    return height;
   }
 }

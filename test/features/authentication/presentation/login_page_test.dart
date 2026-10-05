@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/app/account_setup/account_setup_cache.dart';
 import 'package:nexlingo/app/account_setup/account_setup_resolver.dart';
+import 'package:nexlingo/app/authentication_flow.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/auth/token_pair.dart';
@@ -24,6 +25,7 @@ import 'package:nexlingo/features/authentication/domain/entities/authenticated_u
 import 'package:nexlingo/features/authentication/domain/entities/oauth_failure.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/oauth_browser.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/delete_account_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/exchange_oauth_code_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
@@ -203,74 +205,77 @@ void main() {
       expect(find.text('Forgot password?'), findsNothing);
     });
 
-    testWidgets('keeps validation and authentication failure inline', (
-      tester,
-    ) async {
-      final errors = <FlutterErrorDetails>[];
-      final previousOnError = FlutterError.onError;
-      FlutterError.onError = errors.add;
-      final semantics = tester.ensureSemantics();
-      try {
-        await _pumpLoginPage(tester);
+    testWidgets(
+      'keeps field validation inline and shows an authentication banner',
+      (tester) async {
+        final errors = <FlutterErrorDetails>[];
+        final previousOnError = FlutterError.onError;
+        FlutterError.onError = errors.add;
+        final semantics = tester.ensureSemantics();
+        try {
+          await _pumpLoginPage(tester);
 
-        await tester.tap(find.byKey(const Key('loginSubmitButton')));
-        await tester.pumpAndSettle();
-        expect(find.text('This field is required.'), findsOneWidget);
-        expect(find.text('Password is required.'), findsOneWidget);
-        expect(find.byKey(const Key('appNotificationBanner')), findsNothing);
+          await tester.tap(find.byKey(const Key('loginSubmitButton')));
+          await tester.pumpAndSettle();
+          expect(find.text('This field is required.'), findsOneWidget);
+          expect(find.text('Password is required.'), findsOneWidget);
+          expect(find.byKey(const Key('appNotificationBanner')), findsNothing);
 
-        await tester.enterText(
-          find.byKey(const Key('loginEmailField')),
-          _validEmail,
-        );
-        await tester.enterText(
-          find.byKey(const Key('loginPasswordField')),
-          'Wrong123',
-        );
-        await tester.tap(find.byKey(const Key('loginSubmitButton')));
-        await tester.pumpAndSettle();
+          await tester.enterText(
+            find.byKey(const Key('loginEmailField')),
+            _validEmail,
+          );
+          await tester.enterText(
+            find.byKey(const Key('loginPasswordField')),
+            'Wrong123',
+          );
+          await tester.tap(find.byKey(const Key('loginSubmitButton')));
+          await tester.pumpAndSettle();
 
-        expect(find.byKey(const Key('loginErrorNotice')), findsOneWidget);
-        expect(
-          find.text('Login failed. Check your credentials and try again.'),
-          findsOneWidget,
-        );
-        expect(
-          find.bySemanticsLabel(
-            'Login failed. Check your credentials and try again.',
-          ),
-          findsOneWidget,
-        );
-        expect(find.textContaining('Invalid credentials'), findsNothing);
-        expect(find.byKey(const ValueKey<String>('loading')), findsNothing);
-        expect(
-          tester
-              .widget<FilledButton>(find.byKey(const Key('loginSubmitButton')))
-              .onPressed,
-          isNotNull,
-        );
-        expect(
-          tester
-              .widget<TextField>(find.byKey(const Key('loginEmailField')))
-              .controller
-              ?.text,
-          _validEmail,
-        );
-        expect(
-          tester
-              .widget<TextField>(find.byKey(const Key('loginPasswordField')))
-              .controller
-              ?.text,
-          'Wrong123',
-        );
-        expect(errors, isEmpty);
-        AppNotification.removeCurrent();
-        await tester.pump();
-      } finally {
-        FlutterError.onError = previousOnError;
-        semantics.dispose();
-      }
-    });
+          expect(find.byKey(const Key('loginErrorNotice')), findsOneWidget);
+          expect(
+            find.text('Login failed. Check your credentials and try again.'),
+            findsOneWidget,
+          );
+          expect(
+            find.bySemanticsLabel(
+              'Login failed. Check your credentials and try again.',
+            ),
+            findsOneWidget,
+          );
+          expect(find.textContaining('Invalid credentials'), findsNothing);
+          expect(find.byKey(const ValueKey<String>('loading')), findsNothing);
+          expect(
+            tester
+                .widget<FilledButton>(
+                  find.byKey(const Key('loginSubmitButton')),
+                )
+                .onPressed,
+            isNotNull,
+          );
+          expect(
+            tester
+                .widget<TextField>(find.byKey(const Key('loginEmailField')))
+                .controller
+                ?.text,
+            _validEmail,
+          );
+          expect(
+            tester
+                .widget<TextField>(find.byKey(const Key('loginPasswordField')))
+                .controller
+                ?.text,
+            'Wrong123',
+          );
+          expect(errors, isEmpty);
+          AppNotification.removeCurrent();
+          await tester.pump();
+        } finally {
+          FlutterError.onError = previousOnError;
+          semantics.dispose();
+        }
+      },
+    );
 
     testWidgets('does not emit Flutter errors on narrow Login states', (
       tester,
@@ -596,7 +601,7 @@ void main() {
       expect(state.user.email, _validEmail);
     });
 
-    testWidgets('password done submits through the same validated path', (
+    testWidgets('password done dismisses without submitting credentials', (
       tester,
     ) async {
       final fixture = await _pumpLoginPage(tester);
@@ -612,11 +617,10 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
 
-      expect(fixture.remoteDataSource.loginCount, 1);
-      expect(fixture.storage.writeCount, 1);
-      expect(fixture.sessionBloc.state, isA<SessionAuthenticated>());
-      final state = fixture.sessionBloc.state as SessionAuthenticated;
-      expect(state.user.email, _validEmail);
+      expect(fixture.remoteDataSource.loginCount, 0);
+      expect(fixture.storage.writeCount, 0);
+      expect(fixture.sessionBloc.state, isNot(isA<SessionAuthenticated>()));
+      expect(tester.testTextInput.isVisible, isFalse);
     });
 
     testWidgets('toggles password visibility', (tester) async {
@@ -730,12 +734,12 @@ Future<_LoginPageFixture> _pumpLoginPage(
   final sessionBloc = SessionBloc(
     appPreferences: FakeAppPreferences(),
     restoreSession: RestoreSessionUseCase(authRepository),
+    deleteAccount: DeleteAccountUseCase(authRepository),
     logout: LogoutUseCase(authRepository),
     accountSetupResolver: AccountSetupResolver(
       repository: onboardingRepository,
       cache: accountSetupCache,
     ),
-    accountSetupCache: accountSetupCache,
     sessionExpirationNotifier: SessionExpirationNotifier(),
   );
   final localeCubit = LocaleCubit(LocaleStorage(preferences));
@@ -767,9 +771,14 @@ Future<_LoginPageFixture> _pumpLoginPage(
             data: navigationCaptureTheme(
               dark ? AppTheme.dark() : AppTheme.light(),
             ),
-            child: LoginPage(
+            child: AuthenticationFlow(
               loginBloc: loginBloc,
-              onRegisterPressed: onRegisterPressed,
+              sessionBloc: sessionBloc,
+              oauthBrowser: oauthBrowser,
+              child: LoginPage(
+                loginBloc: loginBloc,
+                onRegisterPressed: onRegisterPressed,
+              ),
             ),
           ),
         ),
@@ -807,6 +816,9 @@ final class _LoginPageFixture {
 
 final class _LoginRemoteDataSource implements AuthenticationRemoteDataSource {
   @override
+  Future<void> deleteAccount(String refreshToken) => throw UnimplementedError();
+
+  @override
   Future<AuthSessionDto> exchangeOAuthCode(String code) =>
       throw UnimplementedError('OAuth is not configured in this fixture.');
   int loginCount = 0;
@@ -838,7 +850,7 @@ final class _LoginRemoteDataSource implements AuthenticationRemoteDataSource {
   }
 
   @override
-  Future<void> logout(String refreshToken) async {}
+  Future<void> logout(String refreshToken, {String? accessToken}) async {}
 
   @override
   Future<void> changePassword(ChangePasswordRequestDto request) {
@@ -847,6 +859,9 @@ final class _LoginRemoteDataSource implements AuthenticationRemoteDataSource {
 }
 
 final class _PendingLoginRepository implements AuthenticationRepository {
+  @override
+  Future<Result<void>> deleteAccount() => throw UnimplementedError();
+
   @override
   Future<Result<AuthSession>> exchangeOAuthCode(String code) =>
       throw UnimplementedError('OAuth is not configured in this fixture.');

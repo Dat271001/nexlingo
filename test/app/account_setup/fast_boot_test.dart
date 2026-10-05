@@ -9,11 +9,10 @@ import 'package:nexlingo/app/account_setup/session_destination.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
 import 'package:nexlingo/core/auth/session_snapshot.dart';
 import 'package:nexlingo/core/auth/token_pair.dart';
-import 'package:nexlingo/core/error/app_error_code.dart';
-import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/authentication/domain/entities/auth_session.dart';
 import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/delete_account_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
@@ -50,240 +49,113 @@ void main() {
     );
   });
 
-  for (final entry in _mapping.entries) {
-    testWidgets(
-      'login ${entry.key} routes and mounts with zero status requests',
-      (tester) async {
-        final repository = FakeOnboardingRepository();
-        final bloc = _bloc(cache, repository);
+  for (final restored in [false, true]) {
+    for (final completed in <bool?>[true, false, null]) {
+      testWidgets('restored=$restored aggregate=$completed uses one resolver', (
+        tester,
+      ) async {
+        final repository = FakeOnboardingRepository(
+          status: _status('SETTINGS'),
+        );
+        final snapshot = _snapshot(completed);
+        final bloc = _bloc(cache, repository, stored: snapshot);
         addTearDown(bloc.close);
         bloc.add(
-          SessionAuthenticatedDetected(_user, snapshot: _snapshot(entry.key)),
+          restored
+              ? const SessionRestorationRequested()
+              : SessionAuthenticatedDetected(_user, snapshot: snapshot),
         );
         await tester.pump();
-        expect(_kind(bloc.state), entry.value);
-        expect((await cache.read('id:42'))?.nextStep, entry.key);
-        await tester.pumpWidget(
-          SessionDestination(session: bloc, child: const SizedBox()),
+        expect(
+          _kind(bloc.state),
+          completed == false
+              ? AccountSetupDestinationKind.settings
+              : AccountSetupDestinationKind.mainApp,
         );
+        await tester.pumpWidget(const SessionDestination(child: SizedBox()));
         await tester.pump();
-        expect(repository.statusCallCount, 0);
-        expect(repository.completeCallCount, 0);
-        expect(repository.roadmapRetryCallCount, 0);
-      },
-    );
+        expect(repository.statusCallCount, completed == false ? 1 : 0);
+        bloc.add(const SessionOnboardingStatusRetryRequested());
+        await tester.pump();
+        expect(repository.statusCallCount, completed == false ? 2 : 0);
+      });
+    }
   }
 
-  for (final raw in <String?>[null, 'FUTURE', 'SETTINGS']) {
-    test('login completion outranks $raw without GET', () async {
-      final repository = FakeOnboardingRepository();
+  for (final entry in _mapping.entries) {
+    test('false aggregate uses backend ${entry.key}', () async {
+      final repository = FakeOnboardingRepository(status: _status(entry.key));
       final resolver = AccountSetupResolver(
         repository: repository,
         cache: cache,
       );
       expect(
-        (await resolver.fromLogin(
+        (await resolver.resolveAfterAuthentication(
           _user,
-          _snapshot(raw, completed: true),
+          _snapshot(false),
         )).dataOrNull?.kind,
-        AccountSetupDestinationKind.mainApp,
+        entry.value,
       );
-      expect(repository.statusCallCount, 0);
+      expect(repository.statusCallCount, 1);
     });
   }
 
-  test(
-    'unknown login performs exactly one recovery GET, never guesses completion',
-    () async {
-      final repository = FakeOnboardingRepository(status: _status('FUTURE'));
-      final resolver = AccountSetupResolver(
-        repository: repository,
-        cache: cache,
-      );
-      expect(
-        (await resolver.fromLogin(_user, _snapshot(null))).dataOrNull?.kind,
-        AccountSetupDestinationKind.unsupported,
-      );
-      expect(repository.statusCallCount, 1);
-      expect(repository.completeCallCount, 0);
-    },
-  );
-
-  for (final step in ['COMPLETED', 'SETTINGS', 'PLACEMENT_TEST']) {
-    testWidgets(
-      'cached $step is visible before slow background status; rebuilds dedupe',
-      (tester) async {
-        final pending = Completer<Result<OnboardingStatus>>();
-        final repository = FakeOnboardingRepository(statusCompleter: pending);
-        final bloc = _bloc(cache, repository, stored: _snapshot(step));
-        addTearDown(bloc.close);
-        bloc.add(const SessionRestorationRequested());
-        await tester.pump();
-        expect(_kind(bloc.state), _mapping[step]);
-        expect(repository.statusCallCount, 0);
-        var taps = 0;
-        Widget destination() => MaterialApp(
-          home: SessionDestination(
-            session: bloc,
-            child: Scaffold(
-              body: TextButton(
-                onPressed: () => taps++,
-                child: const Text('Usable'),
-              ),
-            ),
-          ),
-        );
-        await tester.pumpWidget(destination());
-        await tester.pump();
-        expect(repository.statusCallCount, 1);
-        await tester.tap(find.text('Usable'));
-        await tester.pumpWidget(destination());
-        bloc.add(const SessionDestinationMounted());
-        await tester.pump();
-        expect(taps, 1);
-        expect(repository.statusCallCount, 1);
-        pending.complete(
-          const Result.failure(
-            AppFailure(
-              code: AppErrorCode.networkUnavailable,
-              message: 'offline',
-            ),
-          ),
-        );
-        await tester.pump();
-        expect(_kind(bloc.state), _mapping[step]);
-        expect(find.text('Usable'), findsOneWidget);
-      },
-    );
-  }
-
-  testWidgets('cached settings reconciles to Home; logout clears its hint', (
-    tester,
-  ) async {
-    final pending = Completer<Result<OnboardingStatus>>();
-    final repository = FakeOnboardingRepository(statusCompleter: pending);
-    final bloc = _bloc(cache, repository, stored: _snapshot('SETTINGS'));
-    addTearDown(bloc.close);
-    bloc.add(const SessionRestorationRequested());
-    await tester.pump();
-    expect(_kind(bloc.state), AccountSetupDestinationKind.settings);
-    await tester.pumpWidget(
-      SessionDestination(session: bloc, child: const SizedBox()),
-    );
-    await tester.pump();
-    pending.complete(Result.success(_status('COMPLETED')));
-    await tester.pump();
-    expect(bloc.state, isA<SessionAuthenticated>());
-    expect((await cache.read('id:42'))?.nextStep, 'COMPLETED');
-    bloc.add(const SessionLogoutRequested());
-    await tester.pump();
-    expect(bloc.state, isA<SessionUnauthenticated>());
-    expect(await cache.read('id:42'), isNull);
-  });
-
-  testWidgets('new login supersedes late cached-account status', (
-    tester,
-  ) async {
-    final pending = Completer<Result<OnboardingStatus>>();
-    final repository = FakeOnboardingRepository(statusCompleter: pending);
-    final bloc = _bloc(cache, repository, stored: _snapshot('COMPLETED'));
-    addTearDown(bloc.close);
-    bloc.add(const SessionRestorationRequested());
-    await tester.pump();
-    await tester.pumpWidget(
-      SessionDestination(session: bloc, child: const SizedBox()),
-    );
-    await tester.pump();
-    const other = AuthenticatedUser(
-      id: '99',
-      fullName: 'Other',
-      email: 'other@example.test',
-    );
-    bloc.add(
-      SessionAuthenticatedDetected(
-        other,
-        snapshot: _snapshot('GOAL_SURVEY', user: other),
-      ),
-    );
-    await tester.pump();
-    expect(_kind(bloc.state), AccountSetupDestinationKind.goalSurvey);
-    pending.complete(Result.success(_status('COMPLETED')));
-    await tester.pump();
-    expect((bloc.state as SessionOnboardingRequired).user.id, '99');
-    expect(_kind(bloc.state), AccountSetupDestinationKind.goalSurvey);
-    expect((await cache.read('id:99'))?.nextStep, 'GOAL_SURVEY');
-    expect(
-      await cache.read('id:42'),
-      isNull,
-      reason: 'Late result must not write an old account hint',
-    );
-    expect(repository.statusCallCount, 1);
-  });
-
   testWidgets(
-    'completion tap supersedes background GET rather than being dropped',
+    'restore waits for authoritative step; late result cannot replace new login',
     (tester) async {
       final pending = Completer<Result<OnboardingStatus>>();
-      var calls = 0;
-      final repository = FakeOnboardingRepository(
-        statusLoader: () {
-          if (++calls == 1) return pending.future;
-          return Future.value(Result.success(_status('COMPLETED')));
-        },
-      );
-      final bloc = _bloc(cache, repository, stored: _snapshot('COMPLETE'));
+      final repository = FakeOnboardingRepository(statusCompleter: pending);
+      final bloc = _bloc(cache, repository, stored: _snapshot(false));
       addTearDown(bloc.close);
       bloc.add(const SessionRestorationRequested());
       await tester.pump();
-      await tester.pumpWidget(
-        SessionDestination(session: bloc, child: const SizedBox()),
+      expect(bloc.state, isA<SessionOnboardingResolving>());
+      expect(repository.statusCallCount, 1);
+      const other = AuthenticatedUser(
+        id: '99',
+        fullName: 'Other',
+        email: 'other@example.test',
+      );
+      bloc.add(
+        SessionAuthenticatedDetected(
+          other,
+          snapshot: _snapshot(true, user: other),
+        ),
       );
       await tester.pump();
-      bloc.add(const SessionAccountSetupAcknowledged());
+      pending.complete(Result.success(_status('GOAL_SURVEY')));
       await tester.pump();
-      expect(repository.completeCallCount, 1);
-      expect(bloc.state, isA<SessionAuthenticated>());
-      pending.complete(Result.success(_status('COMPLETE')));
-      await tester.pump();
-      expect(bloc.state, isA<SessionAuthenticated>());
-      expect((await cache.read('id:42'))?.nextStep, 'COMPLETED');
+      expect((bloc.state as SessionAuthenticated).user.id, '99');
     },
   );
 
-  test('new status hint wins over older login snapshot on next boot', () async {
-    final repository = FakeOnboardingRepository(status: _status('SETTINGS'));
+  test('overlapping resolution joins the same status request', () async {
+    final pending = Completer<Result<OnboardingStatus>>();
+    final repository = FakeOnboardingRepository(statusCompleter: pending);
     final resolver = AccountSetupResolver(repository: repository, cache: cache);
-    await resolver.revalidate(_user);
-    expect(
-      (await resolver.fromStoredSession(
-        _user,
-        _snapshot('PLACEMENT_TEST'),
-      )).dataOrNull?.kind,
-      AccountSetupDestinationKind.settings,
-    );
+    final first = resolver.resolveAfterAuthentication(_user, _snapshot(false));
+    final second = resolver.resolveAfterAuthentication(_user, _snapshot(false));
     expect(repository.statusCallCount, 1);
+    pending.complete(Result.success(_status('PLACEMENT_TEST')));
     expect(
-      (await resolver.fromStoredSession(
-        _user,
-        _snapshot(null),
-      )).dataOrNull?.kind,
-      AccountSetupDestinationKind.settings,
+      (await first).dataOrNull?.kind,
+      AccountSetupDestinationKind.placementIntro,
+    );
+    expect(
+      (await second).dataOrNull?.kind,
+      AccountSetupDestinationKind.placementIntro,
     );
   });
 }
 
-SessionSnapshot _snapshot(
-  String? step, {
-  bool completed = false,
-  AuthenticatedUser user = _user,
-}) => SessionSnapshot(
-  userId: user.id,
-  fullName: user.fullName,
-  email: user.email,
-  onboardingCompleted: completed,
-  nextStep: step,
-  updatedAt: DateTime.utc(2026),
-);
+SessionSnapshot _snapshot(bool? completed, {AuthenticatedUser user = _user}) =>
+    SessionSnapshot(
+      userId: user.id,
+      fullName: user.fullName,
+      email: user.email,
+      onboardingCompleted: completed,
+      updatedAt: DateTime.utc(2026),
+    );
 
 AccountSetupDestinationKind? _kind(SessionState state) => switch (state) {
   SessionAuthenticated() => AccountSetupDestinationKind.mainApp,
@@ -314,12 +186,12 @@ SessionBloc _bloc(
   return SessionBloc(
     appPreferences: FakeAppPreferences(),
     restoreSession: RestoreSessionUseCase(auth),
+    deleteAccount: DeleteAccountUseCase(auth),
     logout: LogoutUseCase(auth),
     accountSetupResolver: AccountSetupResolver(
       repository: repository,
       cache: cache,
     ),
-    accountSetupCache: cache,
     sessionExpirationNotifier: SessionExpirationNotifier(),
   );
 }

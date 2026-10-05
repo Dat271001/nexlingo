@@ -1,9 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/design_system/foundations/app_color_scheme.dart';
+import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 
 void main() {
+  test('light canvas is pure white with distinct input and card roles', () {
+    final theme = AppTheme.light();
+    expect(theme.scaffoldBackgroundColor, Colors.white);
+    expect(theme.appBarTheme.backgroundColor, theme.colorScheme.primary);
+    expect(theme.navigationBarTheme.backgroundColor, Colors.white);
+    expect(theme.cardTheme.color, Colors.white);
+    expect(theme.colorScheme.outlineVariant, AppColors.borderSubtle);
+    expect(theme.inputDecorationTheme.fillColor, AppColors.surfaceSubtle);
+    expect(
+      theme.inputDecorationTheme.enabledBorder!.borderSide.color,
+      AppColors.inputBorder,
+    );
+    expect(theme.cardTheme.shadowColor!.a, closeTo(.04, .001));
+  });
+
   test('semantic foregrounds retain AA contrast in both themes', () {
     double contrast(Color a, Color b) {
       final values = [a.computeLuminance(), b.computeLuminance()]..sort();
@@ -36,6 +52,13 @@ void main() {
       expect(c.outlineVariant, app.outline);
       expect(c.surfaceTint, Colors.transparent);
       expect(theme.appBarTheme.scrolledUnderElevation, 0);
+      expect(theme.appBarTheme.backgroundColor, c.primary);
+      expect(theme.appBarTheme.foregroundColor, c.onPrimary);
+      expect(theme.appBarTheme.iconTheme?.color, c.onPrimary);
+      expect(theme.appBarTheme.actionsIconTheme?.color, c.onPrimary);
+      expect(theme.appBarTheme.titleTextStyle?.color, c.onPrimary);
+      expect(theme.appBarTheme.titleTextStyle?.fontSize, 18);
+      expect(theme.appBarTheme.centerTitle, isTrue);
       expect(theme.cardTheme.elevation, 0);
       expect(theme.navigationRailTheme.selectedIconTheme?.color, c.primary);
       expect(theme.navigationRailTheme.indicatorColor, c.primaryContainer);

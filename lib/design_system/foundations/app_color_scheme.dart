@@ -40,7 +40,7 @@ final class AppColorScheme extends ThemeExtension<AppColorScheme> {
       primarySubtle: AppColors.blue10,
       selectedBorder: AppColors.blue40,
       progressSoft: AppColors.blue30,
-      surfaceMuted: AppNeutralPalette.tone10,
+      surfaceMuted: AppColors.surfaceSubtle,
       textTertiary: AppNeutralPalette.tone70,
       textMuted: AppNeutralPalette.tone60,
     );

@@ -10,9 +10,11 @@ import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/core/localization/locale_cubit.dart';
 import 'package:nexlingo/core/localization/locale_storage.dart';
+import 'package:nexlingo/core/navigation/app_external_links.dart';
 import 'package:nexlingo/core/theme/theme_cubit.dart';
 import 'package:nexlingo/core/theme/theme_mode_storage.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/delete_account_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/register_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
@@ -20,6 +22,7 @@ import 'package:nexlingo/features/authentication/presentation/bloc/register/regi
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
 import 'package:nexlingo/features/authentication/presentation/pages/register_page.dart';
+import 'package:nexlingo/shared/notifications/notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../helpers/fakes/fake_app_preferences.dart';
@@ -28,6 +31,7 @@ import '../../../helpers/fakes/fake_onboarding_repository.dart';
 import '../../../helpers/widget_test_app.dart';
 
 void main() {
+  tearDown(AppNotification.removeCurrent);
   group('RegisterPage', () {
     testWidgets('renders redesigned register fields supported by API only', (
       tester,
@@ -45,7 +49,8 @@ void main() {
       expect(find.text('Email'), findsOneWidget);
       expect(find.text('Password'), findsOneWidget);
       expect(find.text('Confirm password'), findsOneWidget);
-      expect(find.text('I agree to the terms'), findsOneWidget);
+      expect(find.byType(CheckboxListTile), findsNothing);
+      expect(find.byKey(const Key('registrationLegalNotice')), findsOneWidget);
       expect(find.textContaining('Phone'), findsNothing);
       expect(find.text('Or sign up with'), findsNothing);
     });
@@ -71,48 +76,87 @@ void main() {
       expect(fixture.sessionBloc.state, isNot(isA<SessionAuthenticated>()));
     });
 
-    testWidgets('terms checkbox remains local-only validation', (tester) async {
-      final fixture = await _pumpRegisterPage(tester);
-
-      await _enterValidRegisterFields(tester);
-      await tester.ensureVisible(find.text('Create account'));
-      await tester.tap(find.text('Create account'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-
-      expect(find.text('Accept the terms to continue.'), findsOneWidget);
-      expect(fixture.repository.registerCallCount, 0);
-    });
-
-    testWidgets('checking terms after validation does not show auth failure', (
+    testWidgets('notice follows both buttons and opens Profile legal URLs', (
       tester,
     ) async {
-      final fixture = await _pumpRegisterPage(tester);
-
-      await _enterValidRegisterFields(tester);
-      await tester.ensureVisible(find.text('Create account'));
-      await tester.tap(find.text('Create account'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-
-      expect(find.text('Accept the terms to continue.'), findsOneWidget);
-      expect(
-        find.text('Registration failed. Check your details and try again.'),
-        findsNothing,
+      final opened = <Uri>[];
+      final fixture = await _pumpRegisterPage(
+        tester,
+        openExternalLink: (uri) async {
+          opened.add(uri);
+          return true;
+        },
       );
-      expect(fixture.repository.registerCallCount, 0);
-
-      await tester.ensureVisible(find.byType(CheckboxListTile));
-      await tester.tap(find.byType(CheckboxListTile));
-      await tester.pump();
-
-      expect(find.text('Accept the terms to continue.'), findsNothing);
+      final notice = find.byKey(const Key('registrationLegalNotice'));
+      await tester.ensureVisible(notice);
+      await tester.pumpAndSettle();
       expect(
-        find.text('Registration failed. Check your details and try again.'),
-        findsNothing,
+        tester.getTopLeft(notice).dy,
+        greaterThan(
+          tester.getBottomLeft(find.byKey(const Key('registerLoginButton'))).dy,
+        ),
       );
+      await tester.tapOnText(find.textRange.ofSubstring('Terms'));
+      await tester.pumpAndSettle();
+      await tester.tapOnText(find.textRange.ofSubstring('Privacy policy'));
+      await tester.pumpAndSettle();
+      expect(opened, [AppExternalLinks.terms, AppExternalLinks.privacy]);
       expect(fixture.repository.registerCallCount, 0);
     });
+
+    testWidgets(
+      'legal launch failure shows only a transient banner and allows another tap',
+      (tester) async {
+        var calls = 0;
+        await _pumpRegisterPage(
+          tester,
+          openExternalLink: (_) async {
+            calls++;
+            return calls > 1;
+          },
+        );
+        await tester.ensureVisible(
+          find.byKey(const Key('registrationLegalNotice')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tapOnText(find.textRange.ofSubstring('Terms'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
+        expect(AppNotification.listenable.value?.onAction, isNull);
+        await tester.pump(const Duration(seconds: 6));
+        await tester.pumpAndSettle();
+        await tester.tapOnText(find.textRange.ofSubstring('Terms'));
+        await tester.pumpAndSettle();
+        expect(calls, 2);
+        expect(find.byKey(const Key('appNotificationBanner')), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'pending legal launch is deduplicated and safe after disposal',
+      (tester) async {
+        final pending = Completer<bool>();
+        var calls = 0;
+        await _pumpRegisterPage(
+          tester,
+          openExternalLink: (_) {
+            calls++;
+            return pending.future;
+          },
+        );
+        final notice = find.byKey(const Key('registrationLegalNotice'));
+        await tester.ensureVisible(notice);
+        await tester.pumpAndSettle();
+        await tester.tapOnText(find.textRange.ofSubstring('Terms'));
+        await tester.tapOnText(find.textRange.ofSubstring('Privacy policy'));
+        expect(calls, 1);
+        await tester.pumpWidget(const SizedBox());
+        pending.complete(false);
+        await tester.pump();
+        expect(AppNotification.listenable.value, isNull);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     testWidgets(
       'successful registration shows feedback without authenticating',
@@ -127,8 +171,6 @@ void main() {
         );
 
         await _enterValidRegisterFields(tester);
-        await tester.ensureVisible(find.byType(CheckboxListTile));
-        await tester.tap(find.byType(CheckboxListTile));
         await tester.ensureVisible(find.text('Create account'));
         await tester.tap(find.text('Create account'));
         await tester.pump();
@@ -167,8 +209,6 @@ void main() {
           );
 
           await _enterValidRegisterFields(tester);
-          await tester.ensureVisible(find.byType(CheckboxListTile));
-          await tester.tap(find.byType(CheckboxListTile));
           await tester.ensureVisible(find.text('Create account'));
           await tester.tap(find.text('Create account'));
           await tester.pump();
@@ -234,9 +274,6 @@ void main() {
           await tester.ensureVisible(
             find.text('Use at least 8 characters with letters and numbers.'),
           );
-          await tester.ensureVisible(
-            find.text('Accept the terms to continue.'),
-          );
 
           await _pumpRegisterPage(
             tester,
@@ -256,7 +293,9 @@ void main() {
           await tester.ensureVisible(
             find.byKey(const Key('registerConfirmPasswordField')),
           );
-          await tester.ensureVisible(find.byType(CheckboxListTile));
+          await tester.ensureVisible(
+            find.byKey(const Key('registrationLegalNotice')),
+          );
           await tester.ensureVisible(find.text('Create account'));
         } finally {
           FlutterError.onError = previousOnError;
@@ -294,6 +333,7 @@ Future<_RegisterPageFixture> _pumpRegisterPage(
   FakeAuthenticationRepository? repository,
   Size? viewSize,
   TextScaler? textScaler,
+  Future<bool> Function(Uri) openExternalLink = openAppExternalLink,
 }) async {
   if (viewSize != null) {
     tester.view.physicalSize = viewSize;
@@ -309,12 +349,12 @@ Future<_RegisterPageFixture> _pumpRegisterPage(
   final sessionBloc = SessionBloc(
     appPreferences: FakeAppPreferences(),
     restoreSession: RestoreSessionUseCase(authRepository),
+    deleteAccount: DeleteAccountUseCase(authRepository),
     logout: LogoutUseCase(authRepository),
     accountSetupResolver: AccountSetupResolver(
       repository: onboardingRepository,
       cache: accountSetupCache,
     ),
-    accountSetupCache: accountSetupCache,
     sessionExpirationNotifier: SessionExpirationNotifier(),
   );
   final localeCubit = LocaleCubit(LocaleStorage(preferences));
@@ -334,6 +374,7 @@ Future<_RegisterPageFixture> _pumpRegisterPage(
             registerBloc: registerBloc,
             onRegistrationSucceeded: onRegistrationSucceeded ?? () {},
             onLoginPressed: onLoginPressed,
+            openExternalLink: openExternalLink,
           ),
         ),
       ),

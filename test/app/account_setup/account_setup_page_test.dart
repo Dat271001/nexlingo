@@ -13,6 +13,7 @@ import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/domain/entities/auth_session.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/delete_account_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
@@ -72,87 +73,52 @@ void main() {
       await captureNavigation(tester, capture, 'setup-ready-$width');
     });
   }
-  testWidgets('Back reviews results and pauses hidden roadmap polling', (
-    tester,
-  ) async {
-    final repository = FakeOnboardingRepository();
-    final placement = FakePlacementTestRepository();
-    var checks = 0;
-    await tester.pumpAccountSetup(
-      repository,
-      placement: placement,
-      onRetry: () => checks++,
-      destination: AccountSetupDestination(
-        kind: AccountSetupDestinationKind.roadmapWaiting,
-        status: _status(
-          settingsCompleted: false,
-          nextStep: 'ROADMAP_GENERATING',
+
+  for (final kind in [
+    AccountSetupDestinationKind.roadmapWaiting,
+    AccountSetupDestinationKind.completionPending,
+  ]) {
+    testWidgets('Back never reopens committed steps from $kind', (
+      tester,
+    ) async {
+      final repository = FakeOnboardingRepository();
+      final placement = FakePlacementTestRepository();
+      await tester.pumpAccountSetup(
+        repository,
+        placement: placement,
+        destination: AccountSetupDestination(
+          kind: kind,
+          status: _status(
+            nextStep: kind == AccountSetupDestinationKind.roadmapWaiting
+                ? 'ROADMAP_GENERATING'
+                : 'COMPLETE',
+          ),
         ),
-      ),
-    );
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('onboardingRecoveryHub')), findsNothing);
-    expect(find.byKey(const Key('placementCefrLevelText')), findsOneWidget);
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('placementCefrLevelText')), findsOneWidget);
-    expect(find.byKey(const Key('placementStartSurveyButton')), findsNothing);
-    await tester.pump(const Duration(seconds: 10));
-    expect(checks, 0);
-    expect(placement.resultCallCount, 1);
-    expect(placement.startCallCount, 0);
-    expect(repository.statusCallCount, 0);
-    expect(repository.completeCallCount, 0);
-    await tester.tap(find.byKey(const Key('placementContinueToGoalButton')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('onboardingRoadmapProgress')), findsOneWidget);
-    await tester.pump(const Duration(seconds: 2));
-    expect(checks, 1);
-  });
-  testWidgets('Ready Back reviews saved steps without any write or restart', (
-    tester,
-  ) async {
-    final repository = FakeOnboardingRepository();
-    final placement = FakePlacementTestRepository();
-    await tester.pumpAccountSetup(
-      repository,
-      placement: placement,
-      destination: AccountSetupDestination(
-        kind: AccountSetupDestinationKind.completionPending,
-        status: _status(nextStep: 'COMPLETE', dailyGoalXp: 30),
-      ),
-    );
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.text('30 XP'), findsOneWidget);
-    expect(find.byKey(const Key('dailyGoalChip-30')), findsNothing);
-    expect(find.byKey(const Key('onboardingReminder')), findsNothing);
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('roadmapContinueButton')), findsOneWidget);
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('placementCefrLevelText')), findsOneWidget);
-    expect(find.byKey(const Key('onboardingRecoveryHub')), findsNothing);
-    await tester.tap(find.byKey(const Key('placementContinueToGoalButton')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('roadmapContinueButton')));
-    await tester.pumpAndSettle();
-    expect(find.text('30 XP'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('settingsSubmitButton')));
-    await tester.pumpAndSettle();
-    expect(
-      find.byKey(const Key('accountSetupCongratulations')),
-      findsOneWidget,
-    );
-    expect(repository.settingsCallCount, 0);
-    expect(repository.completeCallCount, 0);
-    expect(placement.resultCallCount, 1);
-    expect(placement.startCallCount, 0);
-    expect(placement.submitCallCount, 0);
-    expect(tester.takeException(), isNull);
-  });
+      );
+      for (var i = 0; i < 3; i++) {
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+      }
+      expect(find.byKey(const Key('placementCefrLevelText')), findsNothing);
+      expect(find.byKey(const Key('settingsSubmitButton')), findsNothing);
+      expect(find.byKey(const Key('placementStartSurveyButton')), findsNothing);
+      expect(
+        find.byKey(
+          Key(
+            kind == AccountSetupDestinationKind.roadmapWaiting
+                ? 'onboardingRoadmapProgress'
+                : 'accountSetupCongratulations',
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(repository.settingsCallCount, 0);
+      expect(repository.completeCallCount, 0);
+      expect(placement.resultCallCount, 0);
+      expect(placement.startCallCount, 0);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
   testWidgets(
     'unknown setup destination opens the safe hub without a technical sync page',
     (tester) async {
@@ -276,7 +242,7 @@ void main() {
     await tester.tap(find.byKey(const Key('onboardingGetStarted')));
     await tester.pumpAndSettle();
     await tester.tap(
-      find.byKey(const Key('goalSurveyOption-learningPurpose-career')),
+      find.byKey(const Key('goalSurveyOption-learningPurpose-work')),
     );
     await tester.pump();
     await tester.binding.handlePopRoute();
@@ -297,7 +263,7 @@ void main() {
     await tester.tap(find.byKey(const Key('onboardingGetStarted')));
     await tester.pumpAndSettle();
     expect(
-      find.byKey(const Key('goalSurveySelected-learningPurpose-career')),
+      find.byKey(const Key('goalSurveySelected-learningPurpose-work')),
       findsOneWidget,
     );
     expect(find.text('private status diagnostic'), findsNothing);
@@ -333,6 +299,7 @@ extension on WidgetTester {
           logoutResult: const Result<void>.success(null),
         ),
       ),
+      deleteAccount: DeleteAccountUseCase(FakeAuthenticationRepository()),
       logout: LogoutUseCase(
         FakeAuthenticationRepository(
           logoutResult: const Result<void>.success(null),
@@ -342,7 +309,6 @@ extension on WidgetTester {
         repository: repository,
         cache: _MemoryAccountSetupCache(),
       ),
-      accountSetupCache: _MemoryAccountSetupCache(),
       sessionExpirationNotifier: SessionExpirationNotifier(),
     );
     addTearDown(sessionBloc.close);

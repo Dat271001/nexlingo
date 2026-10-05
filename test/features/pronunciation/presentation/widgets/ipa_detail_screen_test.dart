@@ -20,10 +20,13 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playba
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_detail_screen.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
+import 'package:nexlingo/shared/notifications/app_notification.dart';
+import 'package:nexlingo/shared/notifications/app_notification_host.dart';
 
 import 'pronunciation_learning_widget_test_app.dart';
 
 void main() {
+  tearDown(AppNotification.removeCurrent);
   testWidgets('missing optional male audio disables only that action', (
     tester,
   ) async {
@@ -138,6 +141,13 @@ void main() {
     final router = await pumpIpaDetail(tester, repository: repository);
     await tester.pumpAndSettle();
 
+    expect(
+      find.ancestor(
+        of: find.byKey(const Key('ipaDetailHistoryAction')),
+        matching: find.byType(AppBar),
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const Key('ipaDetailHistoryAction')));
     await tester.pumpAndSettle();
 
@@ -146,6 +156,28 @@ void main() {
     router.pop();
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('ipaDetailScreen')), findsOneWidget);
+  });
+
+  testWidgets('detail keeps history in its dedicated screen only', (
+    tester,
+  ) async {
+    final repository = FakePronunciationLearningRepository(
+      detail: sampleIpaDetail(),
+      history: const <IpaPracticeHistoryItem>[
+        IpaPracticeHistoryItem(id: 99, word: 'Past session'),
+      ],
+    );
+
+    await pumpIpaDetail(tester, repository: repository);
+    await tester.pumpAndSettle();
+    await tester.drag(
+      find.byKey(const Key('ipaDetailScreen')),
+      const Offset(0, -900),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Past session'), findsNothing);
+    expect(find.byKey(const Key('ipaDetailHistoryAction')), findsOneWidget);
   });
 
   testWidgets(
@@ -236,7 +268,8 @@ void main() {
     await pumpIpaDetail(tester, repository: repository);
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('ipaDetailBookmarkError')), findsOneWidget);
+    expect(find.byKey(const Key('ipaDetailBookmarkError')), findsNothing);
+    expect(AppNotification.listenable.value?.message, isNotNull);
     expect(find.byKey(const Key('ipaExampleWordCard-10')), findsOneWidget);
     expect(
       find.byKey(const Key('ipaPracticeExampleButton-10')),
@@ -314,10 +347,7 @@ void main() {
 
           expect(find.byKey(const Key('ipaDetailScreen')), findsOneWidget);
           expect(find.byKey(const Key('ipaAudioButton-male')), findsOneWidget);
-          expect(
-            find.byKey(const Key('ipaDetailBookmarkError')),
-            findsOneWidget,
-          );
+          expect(find.byKey(const Key('ipaDetailBookmarkError')), findsNothing);
           expect(
             find.byKey(const Key('ipaDetailOptionalMediaUnavailable')),
             findsOneWidget,
@@ -325,6 +355,10 @@ void main() {
           await tester.scrollUntilVisible(
             find.byKey(const Key('ipaPracticeExampleButton-10')),
             120,
+            scrollable: find.descendant(
+              of: find.byKey(const Key('ipaDetailScreen')),
+              matching: find.byType(Scrollable),
+            ),
           );
           expect(
             find.byKey(const Key('ipaPracticeExampleButton-10')),
@@ -401,6 +435,7 @@ Future<GoRouter> pumpIpaDetail(
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      builder: (_, child) => AppNotificationHost(child: child!),
     ),
   );
   return router;

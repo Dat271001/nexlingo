@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -10,6 +11,7 @@ import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/core/responsive/responsive_builder.dart';
 import 'package:nexlingo/design_system/foundations/app_color_scheme.dart';
+import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_phoneme.dart';
@@ -22,8 +24,11 @@ import 'package:nexlingo/features/pronunciation/presentation/bloc/ipa_practice_e
 import 'package:nexlingo/features/pronunciation/presentation/bloc/ipa_practice_state.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_practice_result_panel.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/recording_controls.dart';
+import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
 import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_button_content.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_dialog.dart';
 
 final class IpaPracticeScreen extends StatelessWidget {
@@ -102,7 +107,10 @@ final class _IpaPracticeViewState extends State<_IpaPracticeView> {
           },
           child: Scaffold(
             backgroundColor: _colors(context).background,
-            appBar: AppBar(title: Text(context.l10n.ipaPracticeTitle)),
+            appBar: nexLingoAppBar(
+              context,
+              title: Text(context.l10n.ipaPracticeTitle),
+            ),
             body: SafeArea(top: false, child: _IpaPracticeBody(state: state)),
           ),
         );
@@ -349,11 +357,8 @@ final class _StatePanel extends StatelessWidget {
         ),
       ),
       IpaPracticeStatus.recorded ||
-      IpaPracticeStatus.playingRecording => _RecordedActions(state: state),
-      IpaPracticeStatus.submitting => AppLoadingIndicator(
-        key: const Key('ipaPracticeSubmitting'),
-        label: context.l10n.ipaPracticeSubmitting,
-      ),
+      IpaPracticeStatus.playingRecording ||
+      IpaPracticeStatus.submitting => _RecordedActions(state: state),
       IpaPracticeStatus.result => _ResultActions(state: state),
       IpaPracticeStatus.failure => AppErrorState(
         key: const Key('ipaPracticeFailure'),
@@ -439,6 +444,7 @@ final class _RecordedActions extends StatelessWidget {
     final colors = _colors(context);
     final recordedAudio = state.recordedAudio;
     final isPlaying = state.status == IpaPracticeStatus.playingRecording;
+    final isSubmitting = state.status == IpaPracticeStatus.submitting;
 
     return Material(
       key: const Key('ipaPracticeRecorded'),
@@ -470,75 +476,93 @@ final class _RecordedActions extends StatelessWidget {
                 ),
               ),
             ],
-            if (state.failure != null) ...<Widget>[
-              const SizedBox(height: AppSpacing.space3),
-              _RecoverableFailureBanner(
+            if (state.failure != null)
+              AppErrorFeedback(
                 message: _recoverableFailure(context, state.failure),
+                errorIdentity: state.failure,
               ),
-            ],
             const SizedBox(height: AppSpacing.space4),
-            Wrap(
-              spacing: AppSpacing.space2,
-              runSpacing: AppSpacing.space2,
-              children: <Widget>[
-                OutlinedButton.icon(
-                  key: const Key('ipaPracticePlayRecordingButton'),
-                  onPressed: state.canPlayRecording
-                      ? () => bloc.add(const IpaPracticePlayRecordingPressed())
-                      : null,
-                  icon: Icon(
-                    isPlaying ? Icons.stop_rounded : Icons.play_arrow_rounded,
+            SizedBox(
+              height: math.max(
+                AppMetrics.buttonHeight,
+                MediaQuery.textScalerOf(context).scale(AppMetrics.buttonHeight),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Expanded(
+                    child: OutlinedButton(
+                      key: const Key('ipaPracticePlayRecordingButton'),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.space1,
+                        ),
+                        textStyle: theme.textTheme.labelMedium,
+                      ),
+                      onPressed: state.canPlayRecording
+                          ? () => bloc.add(
+                              const IpaPracticePlayRecordingPressed(),
+                            )
+                          : null,
+                      child: Text(
+                        isPlaying
+                            ? context.l10n.ipaPracticeStopShort
+                            : context.l10n.ipaPracticePlayShort,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
                   ),
-                  label: Text(
-                    isPlaying
-                        ? context.l10n.stopAudio
-                        : context.l10n.ipaPracticePlayRecording,
+                  const SizedBox(width: AppSpacing.space2),
+                  Expanded(
+                    child: OutlinedButton(
+                      key: const Key('ipaPracticeRecordAgainButton'),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.space1,
+                        ),
+                        textStyle: theme.textTheme.labelMedium,
+                      ),
+                      onPressed: isSubmitting
+                          ? null
+                          : () =>
+                                bloc.add(const IpaPracticeRecordAgainPressed()),
+                      child: Text(
+                        context.l10n.ipaPracticeRedoShort,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
                   ),
-                ),
-                OutlinedButton.icon(
-                  key: const Key('ipaPracticeRecordAgainButton'),
-                  onPressed: () =>
-                      bloc.add(const IpaPracticeRecordAgainPressed()),
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: Text(context.l10n.reRecord),
-                ),
-                FilledButton.icon(
-                  key: const Key('ipaPracticeSubmitButton'),
-                  onPressed: state.canSubmit
-                      ? () => bloc.add(const IpaPracticeSubmitPressed())
-                      : null,
-                  icon: const Icon(Icons.send_rounded),
-                  label: Text(context.l10n.ipaPracticeSubmit),
-                ),
-              ],
+                  const SizedBox(width: AppSpacing.space2),
+                  Expanded(
+                    child: FilledButton(
+                      key: const Key('ipaPracticeSubmitButton'),
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.space1,
+                        ),
+                        textStyle: theme.textTheme.labelMedium,
+                      ),
+                      onPressed: state.canSubmit
+                          ? () => bloc.add(const IpaPracticeSubmitPressed())
+                          : null,
+                      child: NexLingoButtonContent(
+                        key: isSubmitting
+                            ? const Key('ipaPracticeSubmitting')
+                            : null,
+                        loading: isSubmitting,
+                        loadingLabel: context.l10n.ipaPracticeSubmitting,
+                        color: theme.colorScheme.primary,
+                        child: Text(
+                          context.l10n.ipaPracticeSendShort,
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-final class _RecoverableFailureBanner extends StatelessWidget {
-  const _RecoverableFailureBanner({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.errorContainer,
-        borderRadius: BorderRadius.circular(AppRadius.medium),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.space3),
-        child: Text(
-          message,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onErrorContainer,
-            fontWeight: FontWeight.w700,
-          ),
         ),
       ),
     );

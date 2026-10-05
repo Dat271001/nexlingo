@@ -8,6 +8,7 @@ import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.d
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/mini_game_cubit.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/srs_review_cubit.dart';
+import 'package:nexlingo/features/vocabulary/presentation/bloc/word_session_state.dart';
 
 const words = <VocabularyWord>[
   VocabularyWord(
@@ -93,22 +94,30 @@ class FakeRepository extends Fake implements VocabularyRepository {
 
 void main() {
   test(
-    'rating requires reveal and locks duplicate submission while pending',
+    'rating before reveal locks duplicate submission while pending',
     () async {
       final repo = FakeRepository()..pendingReview = Completer();
       final cubit = SrsReviewCubit(repository: repo);
       addTearDown(cubit.close);
       await cubit.load();
-      await cubit.rate(ReviewRating.good);
-      expect(repo.reviews, isEmpty);
-      cubit.reveal();
+      expect(cubit.state.revealed, false);
       final submit = cubit.rate(ReviewRating.good);
-      unawaited(cubit.rate(ReviewRating.easy));
+      expect(cubit.state.status, WordSessionStatus.submitting);
+      for (final rating in ReviewRating.values) {
+        unawaited(cubit.rate(rating));
+      }
       expect(repo.reviews, hasLength(1));
+      expect(repo.reviews.single.$1, 1);
+      expect(repo.reviews.single.$2, ReviewRating.good);
+      expect(repo.reviews.single.$3, isNotEmpty);
       repo.pendingReview!.complete(
         const Result.success(ReviewReceipt(vocabularyId: 1)),
       );
       await submit;
+      expect(cubit.state.status, WordSessionStatus.submitted);
+      expect(cubit.state.reviewed, 1);
+      expect(cubit.state.selectedRating, ReviewRating.good);
+      expect(repo.reviews, hasLength(1));
     },
   );
   testWidgets(

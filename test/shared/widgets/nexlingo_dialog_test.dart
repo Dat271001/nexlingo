@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -10,6 +12,115 @@ import '../../app/router/navigation_capture.dart';
 
 void main() {
   setUpAll(loadNavigationCaptureFonts);
+  testWidgets(
+    'async confirmation keeps actions stable and locks dismissal until settled',
+    (tester) async {
+      var calls = 0;
+      var pending = Completer<bool>();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => showNexLingoDialog(
+                  context: context,
+                  title: 'Confirm',
+                  primaryLabel: 'Delete',
+                  secondaryLabel: 'Cancel',
+                  onPrimary: () {
+                    calls++;
+                    return pending.future;
+                  },
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      final primary = find.byType(FilledButton);
+      final bounds = tester.getRect(primary);
+      final cancel = tester
+          .widget<OutlinedButton>(find.byType(OutlinedButton))
+          .onPressed!;
+      await tester.tap(primary);
+      await tester.tap(primary);
+      cancel();
+      expect(calls, 0);
+      await tester.pump();
+      expect(calls, 1);
+      expect(tester.getRect(primary), bounds);
+      expect(tester.widget<FilledButton>(primary).onPressed, isNull);
+      expect(
+        tester.widget<OutlinedButton>(find.byType(OutlinedButton)).onPressed,
+        isNull,
+      );
+      expect(
+        find.descendant(
+          of: primary,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+      await tester.binding.handlePopRoute();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.byType(NexLingoDialog), findsOneWidget);
+      pending.complete(false);
+      await tester.pumpAndSettle();
+      expect(find.byType(NexLingoDialog), findsOneWidget);
+      expect(tester.widget<FilledButton>(primary).onPressed, isNotNull);
+      pending = Completer<bool>();
+      await tester.tap(primary);
+      await tester.pump();
+      expect(calls, 2);
+      pending.complete(true);
+      await tester.pumpAndSettle();
+      expect(find.byType(NexLingoDialog), findsNothing);
+    },
+  );
+
+  testWidgets('disposed confirmation cannot pop a replacement route', (
+    tester,
+  ) async {
+    final pending = Completer<bool>();
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigator,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => showNexLingoDialog(
+                context: context,
+                title: 'Confirm',
+                primaryLabel: 'Delete',
+                onPrimary: () => pending.future,
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(FilledButton));
+    await tester.pump();
+    navigator.currentState!.pushAndRemoveUntil<void>(
+      MaterialPageRoute(builder: (_) => const Scaffold(body: Text('Login'))),
+      (_) => false,
+    );
+    await tester.pumpAndSettle();
+    pending.complete(true);
+    await tester.pumpAndSettle();
+    expect(find.text('Login'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final (width, scale, dark) in [
     (320.0, 1.0, false),
     (360.0, 1.3, false),

@@ -9,11 +9,11 @@ import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/vocabulary/data/repositories/cached_vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/mini_game_question.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
-import 'package:nexlingo/features/vocabulary/presentation/bloc/flashcard_cubit.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/mini_game_cubit.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/srs_review_cubit.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_list_cubit.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_revision.dart';
+import 'package:nexlingo/features/vocabulary/presentation/bloc/word_session_state.dart';
 
 import '../helpers/vocabulary_fakes.dart';
 

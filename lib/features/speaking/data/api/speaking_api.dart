@@ -40,6 +40,13 @@ abstract class SpeakingApi {
     @CancelRequest() CancelToken? cancelToken,
   });
 
+  @GET('/api/v1/speaking-session/reports')
+  Future<SpeakingEnvelopeDto<SpeakingReportPageDto>> reports(
+    @Query('page') int page,
+    @Query('size') int size, {
+    @CancelRequest() CancelToken? cancelToken,
+  });
+
   @POST('/api/v1/speaking-session/{id}/turns/{turnId}/retry')
   Future<SpeakingAcknowledgementDto> retryTurn(
     @Path('id') int id,

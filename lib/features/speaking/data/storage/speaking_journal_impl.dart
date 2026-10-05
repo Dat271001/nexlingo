@@ -7,6 +7,7 @@ import 'package:nexlingo/core/error/result.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../domain/entities/speaking_models.dart';
 import '../../domain/repositories/speaking_journal.dart';
 
 final class SpeakingJournalImpl implements SpeakingJournal {
@@ -65,6 +66,8 @@ final class SpeakingJournalImpl implements SpeakingJournal {
       textPath: json['textPath'] as String?,
       hintKey: json['hintKey'] as String?,
       endRequested: json['endRequested'] == true,
+      pendingEnd: json['pendingEnd'] == true,
+      sessionStatus: _status(json['sessionStatus']),
     );
     if (entry.audioPath != null && !await _owns(entry.audioPath!)) {
       throw const FormatException();
@@ -91,10 +94,63 @@ final class SpeakingJournalImpl implements SpeakingJournal {
         'textPath': entry.textPath,
         'hintKey': entry.hintKey,
         'endRequested': entry.endRequested,
+        'pendingEnd': entry.pendingEnd,
+        'sessionStatus': entry.sessionStatus?.name,
       }),
     );
     if (!stored) throw const FileSystemException('Journal write failed.');
   });
+
+  SpeakingSessionStatus? _status(Object? value) {
+    for (final status in SpeakingSessionStatus.values) {
+      if (status.name == value) return status;
+    }
+    return null;
+  }
+
+  @override
+  Future<Result<List<SpeakingReportReference>>> readReports() => _run(() async {
+    final prefs = await _preferences();
+    await prefs.reload();
+    final raw = prefs.getString('$_key.reports');
+    if (raw == null) return <SpeakingReportReference>[];
+    final items = jsonDecode(raw) as List<dynamic>;
+    return items
+        .map((value) {
+          final json = value as Map<String, dynamic>;
+          final id = json['sessionId'] as int;
+          final scenario = json['scenarioId'] as int;
+          final status = _status(json['status']);
+          if (id <= 0 ||
+              scenario <= 0 ||
+              !const {
+                SpeakingSessionStatus.evaluating,
+                SpeakingSessionStatus.evaluationFailed,
+                SpeakingSessionStatus.completed,
+              }.contains(status)) {
+            throw const FormatException('Invalid report reference.');
+          }
+          return SpeakingReportReference(id, scenario, status!);
+        })
+        .toList(growable: false);
+  });
+
+  @override
+  Future<Result<void>> writeReports(List<SpeakingReportReference> reports) =>
+      _run(() async {
+        final stored = await (await _preferences()).setString(
+          '$_key.reports',
+          jsonEncode([
+            for (final report in reports)
+              {
+                'sessionId': report.sessionId,
+                'scenarioId': report.scenarioId,
+                'status': report.status.name,
+              },
+          ]),
+        );
+        if (!stored) throw const FileSystemException('Report write failed.');
+      });
 
   @override
   Future<Result<String>> retainRecording(
@@ -111,7 +167,9 @@ final class SpeakingJournalImpl implements SpeakingJournal {
     }
     final original = File(originalPath);
     final size = await original.length();
-    if (size <= 44 || size > 5 * 1024 * 1024) throw const FormatException();
+    // Mono 16kHz PCM16 WAV, at least 500ms of payload; empty/header-only
+    // recordings must never reach the input endpoint.
+    if (size < 16044 || size > 5 * 1024 * 1024) throw const FormatException();
     // One byte-for-byte copy out of OS-evictable temp storage for crash recovery.
     try {
       await original.copy(target.path);

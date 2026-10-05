@@ -1,4 +1,51 @@
 {
+  "placementInvalidAudio": "No usable speech was found. Please record your answer again.",
+  "placementServiceUnavailable": "Pronunciation assessment is temporarily unavailable. Try sending the same recording again.",
+  "placementSubmissionProcessing": "Your answer is still being processed. Please wait a moment, then try again.",
+  "placementSubmissionConflict": "This answer could not be matched to its submission. Reload the current question before continuing.",
+  "placementInvalidPayload": "Please check your answer before submitting again.",
+  "speakingHistoryTitle": "Speaking history",
+  "speakingHistoryEmpty": "No speaking reports yet",
+  "speakingHistoryEmptyBody": "Complete a conversation to see your feedback and progress here.",
+  "speakingHistoryError": "Couldn't load history",
+  "speakingHistoryErrorBody": "There was a problem loading your speaking sessions.",
+  "speakingHistoryTask": "Task",
+  "speakingHistoryFluency": "Fluency",
+  "speakingHistoryIntonation": "Intonation",
+  "speakingStartPractice": "Start speaking",
+  "speakingEvaluationTitle": "AI is evaluating your conversation",
+  "speakingEvaluationBody": "NexLingo is analyzing your fluency, task completion and intonation.",
+  "speakingEvaluationFailedBody": "There was a problem analyzing your conversation.",
+  "speakingEvaluationCanLeave": "You don't need to wait here. You can check your result later.",
+  "speakingReturnToList": "Back to Speaking",
+  "speakingReportChecking": "Loading your report",
+  "speakingReportNotReady": "Your report isn't ready yet.",
+  "speakingReportComeBackLater": "Please come back later to view your results.",
+  "speakingReportLoadError": "Couldn't update your report. Pull down to try again.",
+  "speakingEndEmptyConfirm": "End this conversation? This session will not generate an evaluation report because you haven't spoken yet.",
+  "speakingEndSpokenConfirm": "AI will evaluate your conversation and prepare a report. You won't be able to add more answers.",
+  "speakingCheckingActive": "Checking your conversations...",
+  "speakingUnfinishedTitle": "You have an unfinished conversation",
+  "speakingUnfinishedMessage": "Continue your current conversation, or end it to begin a new topic.",
+  "speakingEndAndStart": "End & start new topic",
+  "speakingSwitchFailed": "Could not confirm that the current conversation has ended. Check its status before starting a new one.",
+  "speakingTask": "View task",
+  "speakingAllScenarios": "Choose a topic",
+  "speakingRecognizing": "Recognizing your speech...",
+  "speakingRecordingTapStop": "Recording, tap to stop",
+  "speakingTranslate": "Translate to Vietnamese",
+  "speakingHideTranslation": "Hide translation",
+  "speakingTranslationFailed": "Translation unavailable. Tap to retry.",
+  "speakingTranslating": "Preparing translation...",
+  "speakingRecoverPrevious": "Check previous conversation",
+  "speakingRecoveryNeeded": "Your previous action needs confirmation. Check its status to continue safely.",
+  "speakingTurnCount": "{count, plural, =0{No replies yet} =1{1 reply} other{{count} replies}}",
+  "speakingEmptySessionEndUnavailable": "This conversation has no replies yet. Say at least one sentence, then try ending it again.",
+  "@speakingTurnCount": {"placeholders":{"count":{"type":"int"}}},
+  "deleteAccountButton": "Delete account",
+  "deleteAccountConfirmationTitle": "Delete your account?",
+  "deleteAccountConfirmationMessage": "Submit a request to delete your NexLingo account. You will be signed out once the request is accepted.",
+  "deleteAccountFailed": "Could not confirm your account deletion request. Please check your connection and try again.",
   "loadingLabel": "Loading",
   "speakingAccepted": "Received",
   "speakingVoiceMessage": "Voice message",
@@ -56,7 +103,7 @@
   "setupGoalFocusedBody": "More practice each day",
   "setupGoalIntensiveBody": "A higher daily target",
   "setupReadyTitle": "Your learning plan is ready",
-  "setupReadyBody": "One step at a time. Your learning journey starts here.",
+  "setupReadyBody": "Your learning journey starts here.",
   "setupReadyAction": "Start learning",
   "setupRoadmapThinking": "Bringing your goals and level together",
   "setupRoadmapWaiting": "Finding the right starting point",
@@ -134,6 +181,16 @@
   "homeQuickGames": "Games",
   "homeRecommended": "For you",
   "homeGreeting": "Hello,",
+  "homeGreetingMorning": "Good morning,",
+  "homeGreetingAfternoon": "Good afternoon,",
+  "homeGreetingEvening": "Good evening,",
+  "homeLearnEveryDay": "Learn a little every day",
+  "homeDailyPlan": "Today's plan",
+  "homeReadyToBegin": "Ready to get started?",
+  "homeExploreWords": "Discover new words",
+  "homeBuildHabit": "Keep your learning going",
+  "homeReviewWords": "Vocabulary review",
+  "homeSuggestions": "Recommended for you",
   "homeVocabularyProgress": "Vocabulary progress",
   "homeJourney": "Your journey",
   "homeNotificationsUnavailable": "Notifications are not available yet",
@@ -160,6 +217,9 @@
   "speakingEnd": "End conversation",
   "speakingEndConfirm": "End this conversation? You cannot add replies afterwards. Pending answers will continue processing.",
   "speakingEnding": "Ending conversation...",
+  "speakingEvaluationDelayed": "Evaluation is taking longer than expected. Check again or leave and view the result later.",
+  "speakingEndUnconfirmed": "The conversation end has not been confirmed. Check its status to continue.",
+  "speakingResponseDelayed": "No response has arrived yet. Check the status or leave and continue later.",
   "speakingReport": "Conversation report",
   "speakingEvaluating": "Your report is being prepared.",
   "speakingEvaluationFailed": "Your report could not be prepared.",
@@ -197,6 +257,7 @@
   "speakingListening": "Listening...",
   "speakingStop": "Stop and send",
   "speakingCancel": "Cancel recording",
+  "speakingDismiss": "Cancel",
   "speakingReplay": "Replay response",
   "speakingStopAudio": "Stop audio",
   "speakingCoach": "Coach",
@@ -213,13 +274,14 @@
   "speakingPermission": "Allow microphone access to record your reply.",
   "speakingSettings": "Open settings",
   "speakingShort": "Record at least one second before sending.",
-  "speakingSilence": "No speech was detected. Please record in a quiet place.",
+  "speakingSilence": "No speech detected. Please speak before sending.",
+  "speakingEndQueued": "Finishing the current reply before ending this conversation.",
   "speakingFormat": "The recording cannot be used. Please record again.",
   "speakingSize": "The recording is too large or too long.",
   "speakingConflict": "This reply could not be matched safely. Restore the conversation before continuing.",
   "speakingQuota": "Your speaking allowance is currently unavailable.",
   "speakingLeaveTitle": "Leave this conversation?",
-  "speakingLeaveMessage": "An unfinished recording will be discarded. Sent replies may continue processing.",
+  "speakingLeaveMessage": "Leave to continue this conversation later. Ending prevents further replies. Unsent recordings will be discarded; sent replies may continue processing.",
   "speakingStay": "Keep practicing",
   "speakingLeave": "Leave",
   "speakingNewResponse": "New response",
@@ -431,13 +493,16 @@
   "registerButton": "Create account",
   "createAccountPrompt": "Create an account",
   "haveAccountPrompt": "Already have an account?",
-  "termsLabel": "I agree to the terms",
+  "registrationLegalPrefix": "By continuing, you agree to our ",
+  "registrationLegalTerms": "Terms",
+  "registrationLegalPrivacy": "Privacy policy",
+  "registrationLegalJoiner": " and ",
+  "registrationLegalSuffix": ".",
   "invalidEmail": "Enter a valid email address.",
   "invalidPassword": "Use at least 8 characters with letters and numbers.",
   "requiredField": "This field is required.",
   "passwordRequired": "Password is required.",
   "passwordMismatch": "Passwords do not match.",
-  "termsRequired": "Accept the terms to continue.",
   "loginFailed": "Login failed. Check your credentials and try again.",
   "registerTitle": "Create your account",
   "registerSubtitle": "Start with a secure profile and placement-ready setup.",
@@ -457,6 +522,11 @@
   "profileAccountSection": "Account",
   "profileApplicationSection": "Application",
   "profileSettingsSummary": "Language and appearance",
+  "profileOtherSection": "Other",
+  "profileTermsOfService": "Terms of service",
+  "profilePrivacyPolicy": "Privacy policy",
+  "profileCustomerSupport": "Customer support",
+  "profileOpenLinkFailed": "Could not open the page. Please try again.",
   "profilePersonalInformation": "Personal information",
   "profileNotProvided": "Not provided",
   "practiceTab": "Practice",
@@ -505,7 +575,7 @@
   "logoutConfirmationMessage": "Are you sure you want to log out of NexLingo?",
   "placementExitAction": "Exit",
   "placementExitTitle": "Exit test?",
-  "placementExitMessage": "Your current test is not finished. Are you sure you want to exit?",
+  "placementExitMessage": "Your saved progress is preserved. You can resume the current question when you return.",
   "placementSubmitFailureTitle": "Unable to submit answer",
   "placementSubmitFailureMessage": "We couldn't process your answer right now. You can continue and try again, or exit and come back later.",
   "placementExitLater": "Exit and try later",
@@ -652,6 +722,7 @@
   "pronunciationRulesEmptyMessage": "Try another category or refresh the rules list.",
   "pronunciationRulesErrorTitle": "Could not load pronunciation rules",
   "pronunciationRuleDetailErrorTitle": "Could not load pronunciation rule",
+  "pronunciationRuleDetailTitle": "Rule details",
   "pronunciationRuleInvalidRouteTitle": "Pronunciation rule unavailable",
   "pronunciationRuleExamplesTitle": "Examples",
   "pronunciationRuleCategoryOther": "Other",
@@ -679,7 +750,8 @@
   "ipaMasteryLearning": "Learning",
   "ipaMasteryNeedsPractice": "Needs practice",
   "ipaMasteryUnlearned": "Unlearned",
-  "ipaMasteryOverallPercent": "Overall mastery",
+  "ipaMasteryOverallPercent": "Overall",
+  "ipaMasteryPhonemeDetails": "Phoneme details",
   "ipaMasteryUnknownStatus": "Unknown status",
   "ipaMasteryOpenDetail": "Open detail",
   "ipaMasteryAverageScore": "Average {value}",
@@ -802,6 +874,10 @@
     }
   },
   "ipaPracticePlayRecording": "Play recording",
+  "ipaPracticePlayShort": "Play",
+  "ipaPracticeStopShort": "Stop",
+  "ipaPracticeRedoShort": "Redo",
+  "ipaPracticeSendShort": "Send",
   "ipaPracticeSubmit": "Submit recording",
   "ipaPracticeSubmitting": "Submitting recording",
   "ipaPracticeResultTitle": "Practice result",
@@ -916,7 +992,30 @@
   "vocabEmptyWords": "No matching vocabulary found.",
   "vocabEmptyProgress": "You haven't started learning any words yet.",
   "vocabEmptyHistory": "No game results yet.",
-  "vocabEmptyReview": "No words are due for review.",
+  "vocabHistoryEmptyMessage": "Play a game to practice vocabulary and see your results here.",
+  "vocabPlayNow": "Play now",
+  "vocabHistoryErrorTitle": "Could not load game history",
+  "vocabHistoryErrorMessage": "Something went wrong while loading your results. Please try again.",
+  "vocabHistoryRecordedResults": "Recorded results",
+  "vocabHistoryLoadedResults": "Results loaded",
+  "vocabGameScore": "Score: {score}",
+  "@vocabGameScore": {"placeholders":{"score":{"type":"int"}}},
+  "vocabEmptyReview": "You're all caught up on due words",
+  "vocabLearnNewWords": "Learn new words",
+  "vocabStudyAgain": "Study again",
+  "vocabReviewedCount": "You reviewed {count} words",
+  "@vocabReviewedCount": {"placeholders":{"count":{"type":"int"}}},
+  "vocabReviewDueCount": "Review {count} due words",
+  "@vocabReviewDueCount": {"placeholders":{"count":{"type":"int"}}},
+  "vocabRecallPrompt": "Can you recall this word's meaning?",
+  "vocabRecallInput": "Type your answer",
+  "vocabCheckRecall": "Check",
+  "vocabProgressMissing": "Learning progress for this word was not found (8005). Your rating has not been saved.",
+  "vocabUnconfirmedRating": "The previous rating is unconfirmed. Tap \"{rating}\" again to avoid saving twice.",
+  "@vocabUnconfirmedRating": {"placeholders":{"rating":{"type":"String"}}},
+  "vocabRateRecall": "How well did you remember?",
+  "vocabReviewInterval": "Review again in {days} days",
+  "@vocabReviewInterval": {"placeholders":{"days":{"type":"int"}}},
   "vocabEmptyGame": "Not enough suitable vocabulary is available for this game.",
   "vocabNotFound": "This word is unavailable.",
   "vocabExamples": "In a sentence",
@@ -934,7 +1033,7 @@
   "vocabPlay": "Play audio",
   "vocabReplay": "Replay",
   "vocabStopAudio": "Stop audio",
-  "vocabReveal": "Reveal meaning",
+  "vocabReveal": "Reveal answer",
   "vocabFlipHint": "Tap to flip",
   "vocabFlipBackHint": "Tap to flip back",
   "vocabFlipFrontSemantics": "Vocabulary card. Tap to reveal the meaning",
@@ -951,6 +1050,8 @@
   "vocabEasy": "Easy",
   "vocabReviewTitle": "Vocabulary review",
   "vocabSessionComplete": "Session complete",
+  "vocabResultTitle": "Session result",
+  "vocabSessionEncouragement": "A little practice, another step forward.",
   "vocabReviewBatchComplete": "Review batch complete",
   "vocabCheckMoreReviews": "Check for more reviews",
   "vocabPlayAgain": "Play again",
@@ -1014,5 +1115,98 @@
   "vocabSelectLetter": "Select letter {letter}",
   "@vocabSelectLetter": {"placeholders":{"letter":{"type":"String"}}},
   "vocabRemoveLetter": "Return letter {letter}",
-  "@vocabRemoveLetter": {"placeholders":{"letter":{"type":"String"}}}
+  "@vocabRemoveLetter": {"placeholders":{"letter":{"type":"String"}}},
+  "roadmapTab": "Roadmap",
+  "profileNavigationTab": "Profile",
+  "roadmapTitle": "Personalized roadmap",
+  "roadmapLevel": "Level {level}",
+  "@roadmapLevel": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "roadmapOverallProgress": "Overall progress",
+  "roadmapWeek": "Week {week}",
+  "roadmapUpcoming": "Upcoming",
+  "roadmapUpcomingWeek": "Week {week} · Upcoming",
+  "@roadmapUpcomingWeek": {
+    "placeholders": {"week": {"type": "int"}}
+  },
+  "@roadmapWeek": {
+    "placeholders": {
+      "week": {
+        "type": "int"
+      }
+    }
+  },
+  "roadmapCurrentWeek": "Week {week} · In progress",
+  "@roadmapCurrentWeek": {
+    "placeholders": {
+      "week": {
+        "type": "int"
+      }
+    }
+  },
+  "roadmapMilestone": "Milestone",
+  "roadmapCompleted": "Done",
+  "roadmapAvailable": "Ready",
+  "roadmapLocked": "Not yet available",
+  "roadmapUnavailable": "Unavailable",
+  "roadmapContinue": "Continue",
+  "roadmapEmptyTitle": "No roadmap yet",
+  "roadmapEmptyBody": "Your learning roadmap is not ready yet.",
+  "roadmapErrorTitle": "Could not load roadmap",
+  "roadmapErrorBody": "Something went wrong while loading your learning roadmap.",
+  "roadmapModule": "Learning module",
+  "roadmapVocabularyCount": "{count} vocabulary words",
+  "@roadmapVocabularyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "roadmapPronunciationCount": "{count} pronunciation activities",
+  "@roadmapPronunciationCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "roadmapSpeakingCount": "{count} speaking activities",
+  "@roadmapSpeakingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "roadmapDoneCount": "{done} / {total} completed",
+  "@roadmapDoneCount": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "practiceLearningSection": "Learn",
+  "practiceTrainingSection": "Build your skills",
+  "practiceVocabularyDescription": "Build your vocabulary with words and topics.",
+  "practiceSubtitle": "Choose a skill to work on today",
+  "practiceOtherActivities": "Other activities",
+  "practiceWordLookup": "Vocabulary lookup",
+  "vocabDictionary": "Dictionary",
+  "vocabDictionarySubtitle": "Look up meanings and pronunciation",
+  "practiceVocabularyCardDescription": "Review and remember words with spaced repetition",
+  "practicePronunciationCardDescription": "Explore IPA sounds and improve pronunciation",
+  "practiceSpeakingCardTitle": "AI Speaking",
+  "practiceSpeakingCardDescription": "Practise real-life conversations by scenario",
+  "practiceGamesCardTitle": "Mini Games",
+  "practiceGamesCardDescription": "Build your vocabulary through playful challenges"
 }

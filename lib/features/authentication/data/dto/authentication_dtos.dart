@@ -164,7 +164,6 @@ final class AuthResponseDto {
     required this.provider,
     this.avatarUrl,
     this.onboardingCompleted,
-    this.nextStep,
   });
 
   final String accessToken;
@@ -178,7 +177,6 @@ final class AuthResponseDto {
   final String provider;
   final String? avatarUrl;
   final bool? onboardingCompleted;
-  final String? nextStep;
 
   SessionSnapshot snapshot() => SessionSnapshot(
     userId: userId.toString(),
@@ -188,7 +186,6 @@ final class AuthResponseDto {
     provider: provider,
     avatarUrl: avatarUrl,
     onboardingCompleted: onboardingCompleted,
-    nextStep: nextStep,
     updatedAt: DateTime.now().toUtc(),
   );
 
@@ -323,6 +320,7 @@ final class AuthSessionDto {
               role: user.role,
               provider: user.provider,
               avatarUrl: user.avatarUrl,
+              hasOnboardingStatus: false,
               updatedAt: DateTime.now().toUtc(),
             ),
       ),

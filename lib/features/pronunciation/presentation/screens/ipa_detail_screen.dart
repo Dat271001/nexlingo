@@ -5,7 +5,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/app/router/app_router.dart';
-import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/core/responsive/responsive_builder.dart';
@@ -15,7 +14,6 @@ import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_audio_source.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_example_word.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_phoneme.dart';
-import 'package:nexlingo/features/pronunciation/domain/entities/ipa_practice_history_item.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/ipa_detail_cubit.dart';
@@ -28,6 +26,7 @@ import 'package:nexlingo/shared/widgets/app_empty_state.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
 import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
 import 'package:nexlingo/shared/widgets/app_section_header.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 final class IpaDetailScreen extends StatelessWidget {
@@ -91,15 +90,34 @@ final class _IpaDetailView extends StatelessWidget {
         BlocListener<IpaDetailCubit, IpaDetailState>(
           listenWhen: (previous, current) =>
               previous.bookmarkFailure != current.bookmarkFailure &&
-              current.bookmarkFailure != null &&
-              current.bookmarkStatus != IpaDetailBookmarkStatus.failure,
+              current.bookmarkFailure != null,
           listener: (context, state) {
             AppNotification.showError(message: l10n.ipaBookmarkActionFailed);
           },
         ),
       ],
       child: Scaffold(
-        appBar: AppBar(title: Text(l10n.ipaDetailTitle)),
+        appBar: nexLingoAppBar(
+          context,
+          title: Text(l10n.ipaDetailTitle),
+          actions: phonemeId == null
+              ? null
+              : <Widget>[
+                  IconButton(
+                    key: const Key('ipaDetailHistoryAction'),
+                    tooltip: l10n.ipaDetailHistoryAction,
+                    icon: const Icon(Icons.history_outlined),
+                    onPressed: () {
+                      unawaited(
+                        context.read<PronunciationPlaybackCubit>().stop(),
+                      );
+                      context.push<void>(
+                        AppRoutes.pronunciationIpaHistory(phonemeId!),
+                      );
+                    },
+                  ),
+                ],
+        ),
         body: SafeArea(
           top: false,
           child: BlocBuilder<IpaDetailCubit, IpaDetailState>(
@@ -171,28 +189,12 @@ final class _ReadyIpaDetail extends StatelessWidget {
                   SliverList.list(
                     children: <Widget>[
                       _IpaDetailHeader(detail: detail, state: state),
-                      if (state.bookmarkStatus ==
-                          IpaDetailBookmarkStatus.failure) ...<Widget>[
-                        const SizedBox(height: AppSpacing.space3),
-                        _InfoPanel(
-                          key: const Key('ipaDetailBookmarkError'),
-                          icon: Icons.warning_amber_outlined,
-                          message: context.l10n.ipaBookmarkActionFailed,
-                        ),
-                      ],
                       const SizedBox(height: AppSpacing.space5),
                       _IpaSampleAudioActions(detail: detail),
                       const SizedBox(height: AppSpacing.space5),
                       _IpaOptionalMediaSection(detail: detail),
                       const SizedBox(height: AppSpacing.space6),
                       _IpaExamplesSection(detail: detail),
-                      const SizedBox(height: AppSpacing.space6),
-                      _IpaHistorySection(
-                        phonemeId: detail.phoneme.id,
-                        historyStatus: state.historyStatus,
-                        history: state.history,
-                        failure: state.historyFailure,
-                      ),
                     ],
                   ),
                 ],
@@ -398,100 +400,6 @@ final class _IpaExamplesSection extends StatelessWidget {
             const SizedBox(height: AppSpacing.space3),
           ],
       ],
-    );
-  }
-}
-
-final class _IpaHistorySection extends StatelessWidget {
-  const _IpaHistorySection({
-    required this.phonemeId,
-    required this.historyStatus,
-    required this.history,
-    required this.failure,
-  });
-
-  final int phonemeId;
-  final IpaDetailHistoryStatus historyStatus;
-  final List<IpaPracticeHistoryItem> history;
-  final AppFailure? failure;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        AppSectionHeader(
-          title: context.l10n.ipaDetailHistoryTitle,
-          trailing: TextButton.icon(
-            key: const Key('ipaDetailHistoryAction'),
-            onPressed: () {
-              unawaited(context.read<PronunciationPlaybackCubit>().stop());
-              context.push(AppRoutes.pronunciationIpaHistory(phonemeId));
-            },
-            icon: const Icon(Icons.history_outlined),
-            label: Text(context.l10n.ipaDetailHistoryAction),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.space3),
-        switch (historyStatus) {
-          IpaDetailHistoryStatus.initial || IpaDetailHistoryStatus.loading =>
-            const LinearProgressIndicator(key: Key('ipaDetailHistoryLoading')),
-          IpaDetailHistoryStatus.failure => _InfoPanel(
-            key: const Key('ipaDetailHistoryError'),
-            icon: Icons.warning_amber_outlined,
-            message: failure?.message ?? context.l10n.ipaDetailHistoryError,
-          ),
-          IpaDetailHistoryStatus.ready => Column(
-            children: <Widget>[
-              for (final item in history)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.space2),
-                  child: _IpaHistoryItemTile(item: item),
-                ),
-            ],
-          ),
-        },
-      ],
-    );
-  }
-}
-
-final class _IpaHistoryItemTile extends StatelessWidget {
-  const _IpaHistoryItemTile({required this.item});
-
-  final IpaPracticeHistoryItem item;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.extension<AppColorScheme>() ?? AppColorScheme.light();
-    final title =
-        _trimmedOrNull(item.word) ??
-        _trimmedOrNull(item.ipaTranscription) ??
-        '#${item.id}';
-    final score = item.overallScore;
-
-    return Material(
-      color: colors.surfaceRaised,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: colors.outline),
-        borderRadius: BorderRadius.circular(AppRadius.medium),
-      ),
-      child: ListTile(
-        title: Text(title),
-        subtitle: item.ipaTranscription == null
-            ? null
-            : Text(item.ipaTranscription!),
-        trailing: score == null
-            ? null
-            : Text(
-                score.toString(),
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: colors.title,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-      ),
     );
   }
 }

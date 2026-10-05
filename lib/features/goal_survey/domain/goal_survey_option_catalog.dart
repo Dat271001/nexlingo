@@ -1,7 +1,10 @@
-final class GoalSurveyOption {
-  const GoalSurveyOption({required this.code, required this.labelKey});
+import 'entities/goal_survey_submission.dart';
 
-  final String code;
+final class GoalSurveyOption<T> {
+  const GoalSurveyOption({required this.value, required this.labelKey});
+
+  final T value;
+  String get code => value is Enum ? (value as Enum).name : value.toString();
   final GoalSurveyOptionLabelKey labelKey;
 }
 
@@ -17,7 +20,6 @@ enum GoalSurveyOptionLabelKey {
   focusSkillVocabulary,
   focusSkillGrammar,
   focusSkillReading,
-  focusSkillWriting,
   preferredEnvironmentMobile,
   preferredEnvironmentGuided,
   preferredEnvironmentPracticeFirst,
@@ -29,97 +31,92 @@ enum GoalSurveyOptionLabelKey {
 }
 
 abstract final class GoalSurveyOptionCatalog {
-  static const int maxFocusSkills = 5;
+  static const int maxFocusSkills = 3;
 
-  static const List<GoalSurveyOption> learningPurposes = <GoalSurveyOption>[
+  static const List<GoalSurveyOption<LearningGoal>> learningPurposes = [
     GoalSurveyOption(
-      code: 'daily_communication',
+      value: LearningGoal.communication,
       labelKey: GoalSurveyOptionLabelKey.learningPurposeDailyCommunication,
     ),
     GoalSurveyOption(
-      code: 'career',
+      value: LearningGoal.work,
       labelKey: GoalSurveyOptionLabelKey.learningPurposeCareer,
     ),
     GoalSurveyOption(
-      code: 'travel',
+      value: LearningGoal.travel,
       labelKey: GoalSurveyOptionLabelKey.learningPurposeTravel,
     ),
     GoalSurveyOption(
-      code: 'study_exam',
+      value: LearningGoal.exam,
       labelKey: GoalSurveyOptionLabelKey.learningPurposeStudyExam,
     ),
     GoalSurveyOption(
-      code: 'self_improvement',
+      value: LearningGoal.general,
       labelKey: GoalSurveyOptionLabelKey.learningPurposeSelfImprovement,
     ),
   ];
 
-  static const List<GoalSurveyOption> focusSkills = <GoalSurveyOption>[
+  static const List<GoalSurveyOption<FocusSkill>> focusSkills = [
     GoalSurveyOption(
-      code: 'speaking',
+      value: FocusSkill.speaking,
       labelKey: GoalSurveyOptionLabelKey.focusSkillSpeaking,
     ),
     GoalSurveyOption(
-      code: 'listening',
+      value: FocusSkill.listening,
       labelKey: GoalSurveyOptionLabelKey.focusSkillListening,
     ),
     GoalSurveyOption(
-      code: 'pronunciation',
+      value: FocusSkill.pronunciation,
       labelKey: GoalSurveyOptionLabelKey.focusSkillPronunciation,
     ),
     GoalSurveyOption(
-      code: 'vocabulary',
+      value: FocusSkill.vocabulary,
       labelKey: GoalSurveyOptionLabelKey.focusSkillVocabulary,
     ),
     GoalSurveyOption(
-      code: 'grammar',
+      value: FocusSkill.grammar,
       labelKey: GoalSurveyOptionLabelKey.focusSkillGrammar,
     ),
     GoalSurveyOption(
-      code: 'reading',
+      value: FocusSkill.reading,
       labelKey: GoalSurveyOptionLabelKey.focusSkillReading,
-    ),
-    GoalSurveyOption(
-      code: 'writing',
-      labelKey: GoalSurveyOptionLabelKey.focusSkillWriting,
     ),
   ];
 
-  static const List<GoalSurveyOption> preferredEnvironments =
-      <GoalSurveyOption>[
-        GoalSurveyOption(
-          code: 'mobile',
-          labelKey: GoalSurveyOptionLabelKey.preferredEnvironmentMobile,
-        ),
-        GoalSurveyOption(
-          code: 'guided',
-          labelKey: GoalSurveyOptionLabelKey.preferredEnvironmentGuided,
-        ),
-        GoalSurveyOption(
-          code: 'practice_first',
-          labelKey: GoalSurveyOptionLabelKey.preferredEnvironmentPracticeFirst,
-        ),
-        GoalSurveyOption(
-          code: 'balanced',
-          labelKey: GoalSurveyOptionLabelKey.preferredEnvironmentBalanced,
-        ),
-      ];
-
-  static const List<GoalSurveyOption> previousExperiences = <GoalSurveyOption>[
+  static const List<GoalSurveyOption<String>> preferredEnvironments = [
     GoalSurveyOption(
-      code: 'beginner',
+      value: 'mobile',
+      labelKey: GoalSurveyOptionLabelKey.preferredEnvironmentMobile,
+    ),
+    GoalSurveyOption(
+      value: 'guided',
+      labelKey: GoalSurveyOptionLabelKey.preferredEnvironmentGuided,
+    ),
+    GoalSurveyOption(
+      value: 'practice_first',
+      labelKey: GoalSurveyOptionLabelKey.preferredEnvironmentPracticeFirst,
+    ),
+    GoalSurveyOption(
+      value: 'balanced',
+      labelKey: GoalSurveyOptionLabelKey.preferredEnvironmentBalanced,
+    ),
+  ];
+
+  static const List<GoalSurveyOption<String>> previousExperiences = [
+    GoalSurveyOption(
+      value: 'beginner',
       labelKey: GoalSurveyOptionLabelKey.previousExperienceBeginner,
     ),
     GoalSurveyOption(
-      code: 'basic',
+      value: 'basic',
       labelKey: GoalSurveyOptionLabelKey.previousExperienceBasic,
     ),
     GoalSurveyOption(
-      code: 'intermediate',
+      value: 'intermediate',
       labelKey: GoalSurveyOptionLabelKey.previousExperienceIntermediate,
     ),
     GoalSurveyOption(
-      code: 'returning',
+      value: 'returning',
       labelKey: GoalSurveyOptionLabelKey.previousExperienceReturning,
     ),
   ];

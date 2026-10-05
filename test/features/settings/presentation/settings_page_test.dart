@@ -7,10 +7,12 @@ import 'package:nexlingo/core/localization/locale_cubit.dart';
 import 'package:nexlingo/core/localization/locale_storage.dart';
 import 'package:nexlingo/core/theme/theme_cubit.dart';
 import 'package:nexlingo/core/theme/theme_mode_storage.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/delete_account_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/settings/presentation/settings_page.dart';
+import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../helpers/fakes/fake_app_preferences.dart';
@@ -20,23 +22,66 @@ import '../../../helpers/widget_test_app.dart';
 
 void main() {
   group('SettingsPage', () {
-    testWidgets('logout needs confirmation; cancel performs no auth cleanup', (
+    for (final width in [320.0, 390.0]) {
+      for (final language in ['en', 'vi']) {
+        testWidgets(
+          'large-text preferences remain usable at $width/$language',
+          (tester) async {
+            await _pumpSettingsPage(
+              tester,
+              viewSize: Size(width, 568),
+              textScaler: const TextScaler.linear(2),
+              locale: Locale(language),
+            );
+            final l10n = AppLocalizations.of(
+              tester.element(find.byType(SettingsPage)),
+            );
+            final themeControl = find.byType(SegmentedButton<ThemeMode>);
+            final languageControl = find.byType(SegmentedButton<String>);
+            for (final control in [themeControl, languageControl]) {
+              expect(tester.getSize(control).height.isFinite, true);
+              expect(tester.getSize(control).width, lessThanOrEqualTo(width));
+            }
+            await tester.ensureVisible(find.text(l10n.themeDark));
+            await tester.pumpAndSettle();
+            await tester.tap(find.text(l10n.themeDark));
+            await tester.pumpAndSettle();
+            expect(
+              tester.widget<SegmentedButton<ThemeMode>>(themeControl).selected,
+              {ThemeMode.dark},
+            );
+            await tester.ensureVisible(find.text(l10n.languageEnglish));
+            await tester.pumpAndSettle();
+            await tester.tap(find.text(l10n.languageEnglish));
+            await tester.pumpAndSettle();
+            expect(
+              tester.widget<SegmentedButton<String>>(languageControl).selected,
+              {'en'},
+            );
+            await tester.ensureVisible(
+              find.byKey(const Key('settingsChangePasswordAction')),
+            );
+            await tester.pumpAndSettle();
+            expect(
+              find
+                  .byKey(const Key('settingsChangePasswordAction'))
+                  .hitTestable(),
+              findsOneWidget,
+            );
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
+    }
+    testWidgets('logout is only available from Profile, not Settings', (
       tester,
     ) async {
       final repository = FakeAuthenticationRepository();
       await _pumpSettingsPage(tester, authenticationRepository: repository);
-      await tester.tap(find.text('Log out'));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('logoutConfirmationDialog')), findsOneWidget);
+      expect(find.text('Log out'), findsNothing);
+      expect(find.byIcon(Icons.logout_rounded), findsNothing);
+      expect(find.byKey(const Key('logoutConfirmationDialog')), findsNothing);
       expect(repository.logoutCallCount, 0);
-      await tester.tap(find.byKey(const Key('logoutCancelButton')));
-      await tester.pumpAndSettle();
-      expect(repository.logoutCallCount, 0);
-      await tester.tap(find.text('Log out'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('logoutConfirmButton')));
-      await tester.pumpAndSettle();
-      expect(repository.logoutCallCount, 1);
     });
     testWidgets('shows one localized Change Password action', (tester) async {
       await _pumpSettingsPage(tester);
@@ -94,6 +139,7 @@ Future<void> _pumpSettingsPage(
   Future<bool?> Function()? onChangePasswordPressed,
   Size? viewSize,
   TextScaler? textScaler,
+  Locale? locale,
   FakeAuthenticationRepository? authenticationRepository,
 }) async {
   if (viewSize != null) {
@@ -110,15 +156,16 @@ Future<void> _pumpSettingsPage(
   final sessionBloc = SessionBloc(
     appPreferences: FakeAppPreferences(),
     restoreSession: RestoreSessionUseCase(repository),
+    deleteAccount: DeleteAccountUseCase(repository),
     logout: LogoutUseCase(repository),
     accountSetupResolver: AccountSetupResolver(
       repository: onboardingRepository,
       cache: accountSetupCache,
     ),
-    accountSetupCache: accountSetupCache,
     sessionExpirationNotifier: SessionExpirationNotifier(),
   );
   final localeCubit = LocaleCubit(LocaleStorage(preferences));
+  if (locale != null) await localeCubit.setLocale(locale);
   final themeCubit = ThemeCubit(ThemeModeStorage(preferences));
 
   await tester.pumpWidget(
@@ -128,10 +175,7 @@ Future<void> _pumpSettingsPage(
       localeCubit: localeCubit,
       child: MediaQuery(
         data: MediaQueryData(textScaler: textScaler ?? TextScaler.noScaling),
-        child: SettingsPage(
-          logoutUseCase: LogoutUseCase(repository),
-          onChangePasswordPressed: onChangePasswordPressed,
-        ),
+        child: SettingsPage(onChangePasswordPressed: onChangePasswordPressed),
       ),
     ),
   );

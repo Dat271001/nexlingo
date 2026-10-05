@@ -1,13 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/app_config.dart';
 import 'package:nexlingo/app/app_dependencies.dart';
+import 'package:nexlingo/app/authentication_flow.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/localization/locale_cubit.dart';
 import 'package:nexlingo/core/localization/locale_state.dart';
 import 'package:nexlingo/core/theme/theme_cubit.dart';
 import 'package:nexlingo/core/theme/theme_state.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
+import 'package:nexlingo/features/authentication/presentation/bloc/login/login_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/notifications/notifications.dart';
@@ -27,43 +32,67 @@ final class NexlingoApp extends StatefulWidget {
 }
 
 final class _NexlingoAppState extends State<NexlingoApp> {
-  late final RouterConfig<Object> _router;
+  late final GoRouter _router;
+  late final LoginBloc _loginBloc;
 
   @override
   void initState() {
     super.initState();
+    _loginBloc = LoginBloc(
+      login: widget.dependencies.loginUseCase,
+      exchangeOAuthCode: widget.dependencies.exchangeOAuthCode,
+      oauthBrowser: widget.dependencies.oauthBrowser,
+    );
     _router = createAppRouter(widget.dependencies);
   }
 
   @override
+  void dispose() {
+    _router.dispose();
+    unawaited(widget.dependencies.oauthBrowser?.dispose());
+    unawaited(_loginBloc.close());
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MultiBlocProvider(
-      providers: <BlocProvider<dynamic>>[
-        BlocProvider<SessionBloc>.value(value: widget.dependencies.sessionBloc),
-        BlocProvider<ThemeCubit>.value(value: widget.dependencies.themeCubit),
-        BlocProvider<LocaleCubit>.value(value: widget.dependencies.localeCubit),
-      ],
-      child: BlocBuilder<ThemeCubit, ThemeState>(
-        builder: (context, themeState) {
-          return BlocBuilder<LocaleCubit, LocaleState>(
-            builder: (context, localeState) {
-              return MaterialApp.router(
-                title: 'Nexlingo',
-                debugShowCheckedModeBanner: false,
-                scaffoldMessengerKey: AppNotification.scaffoldMessengerKey,
-                routerConfig: _router,
-                builder: (context, child) =>
-                    AppNotificationHost(child: child ?? const SizedBox()),
-                theme: AppTheme.light(),
-                darkTheme: AppTheme.dark(),
-                themeMode: themeState.themeMode,
-                locale: localeState.locale,
-                localizationsDelegates: AppLocalizations.localizationsDelegates,
-                supportedLocales: AppLocalizations.supportedLocales,
-              );
-            },
-          );
-        },
+    return AuthenticationFlow(
+      loginBloc: _loginBloc,
+      sessionBloc: widget.dependencies.sessionBloc,
+      oauthBrowser: widget.dependencies.oauthBrowser,
+      child: MultiBlocProvider(
+        providers: <BlocProvider<dynamic>>[
+          BlocProvider<SessionBloc>.value(
+            value: widget.dependencies.sessionBloc,
+          ),
+          BlocProvider<ThemeCubit>.value(value: widget.dependencies.themeCubit),
+          BlocProvider<LocaleCubit>.value(
+            value: widget.dependencies.localeCubit,
+          ),
+        ],
+        child: BlocBuilder<ThemeCubit, ThemeState>(
+          builder: (context, themeState) {
+            return BlocBuilder<LocaleCubit, LocaleState>(
+              builder: (context, localeState) {
+                return MaterialApp.router(
+                  title: 'Nexlingo',
+                  debugShowCheckedModeBanner: false,
+                  scaffoldMessengerKey: AppNotification.scaffoldMessengerKey,
+                  routerConfig: _router,
+                  builder: (context, child) =>
+                      AppNotificationHost(child: child ?? const SizedBox()),
+                  theme: AppTheme.light(),
+                  darkTheme: AppTheme.dark(),
+                  themeMode: themeState.themeMode,
+                  locale: localeState.locale,
+                  localizationsDelegates:
+                      AppLocalizations.localizationsDelegates,
+                  supportedLocales: AppLocalizations.supportedLocales,
+                );
+              },
+            );
+          },
+        ),
       ),
     );
   }

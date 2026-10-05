@@ -1,7 +1,7 @@
 # NexLingo Design System
 
-Current implementation reference, aligned September 27, 2026 with the approved
-Premium Blue visual revamp. [DESIGN.md](../DESIGN.md) defines priority;
+Current implementation reference, aligned September 30, 2026 with the approved
+white-canvas Premium Blue refinement. [DESIGN.md](../DESIGN.md) defines priority;
 [component registry](product/COMPONENTS.md) identifies reusable APIs. Explicit
 product requirements and verified behavior take precedence over visual examples.
 
@@ -50,11 +50,14 @@ surfaces from a seed.
 | Primary action | #2E70DA | #91B9FF |
 | Primary container | #EAF2FF | #203657 |
 | Supporting learning accent | #0F766E | #79D5C8 |
-| App background | #F6F7F9 | #121418 |
+| App background | #FFFFFF | #121418 |
 | Surface | #FFFFFF | #1B1E24 |
+| Input/subtle surface | #F8FAFD | #121418 |
+| Card border | #E8EEF6 | #3E4550 |
+| Input border | #DCE5F0 | #3E4550 |
 | Material subtle container | #EEF0F3 | #242830 |
-| Body | #111318 | #E4E7EC |
-| Secondary text | #4B5563 | #AFB8C6 |
+| Body | #172554 | #E4E7EC |
+| Secondary text | #64748B | #AFB8C6 |
 | Success foreground | #16784F | #7ED5A9 |
 | Warning foreground | #966000 | #F2C16B |
 | Error foreground | #BA3039 | #FFB3B7 |
@@ -84,6 +87,18 @@ brand color.
 
 ## Typography
 
+Normal page bodies are white, including Home, catalog, progress and account
+screens. Keep scenic Login/Register, Splash, Welcome/setup branded headers and
+intentional immersive scenes. `NexLingoCard` standard/interactive/featured levels
+centralize opaque surfaces, 1px border, 16/20dp radii and 0/1/2 elevation. Theme
+shadows use navy at 4%; repeated content defaults to no shadow. Inputs use the
+subtle fill role. Light-blue containers belong inside controls/cards, not as the
+normal page canvas. Dark mode remains supported.
+
+All AppBars use `ColorScheme.primary` with `onPrimary` text/icons, centered
+titles and matching status-bar contrast, including root screens without Back.
+Scrolling does not tint or elevate the bar. Custom Home/auth headers are unchanged.
+
 Keep the existing platform Material font stack. No Inter asset, font download or
 new font package is introduced. Android/rendered review uses Roboto; iOS should
 be checked with its platform text rendering. All letter spacing is zero, and
@@ -93,7 +108,8 @@ system text scaling remains enabled.
 | --- | --- | --- | --- |
 | Screen title / major word | `headlineLarge` | 26 / 34 | 700 |
 | Compact screen title | `headlineMedium`, `headlineSmall` | 24 / 32 | 700 |
-| App bar / dialog title | `titleLarge` | 20 / 28 | 600 |
+| App bar title | `AppTypography.appBarTitle(color)` | 18 / 24 | 600 |
+| Dialog title | `titleLarge` | 20 / 28 | 600 |
 | Section header | `AppTypography.sectionTitle(context)` | 18 / 24 | 600 |
 | Card title | `titleMedium` | 16 / 24 | 600 |
 | Compact title | `titleSmall` | 14 / 20 | 600 |

@@ -14,9 +14,11 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciatio
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_history_screen.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 
+import '../../../../helpers/notification_test_support.dart';
 import 'pronunciation_learning_widget_test_app.dart';
 
 void main() {
+  setUpNotificationTests();
   testWidgets('invalid ID renders invalid route and makes no repository call', (
     tester,
   ) async {
@@ -33,34 +35,28 @@ void main() {
     expect(find.text('This IPA sound link is not valid.'), findsOneWidget);
   });
 
-  testWidgets('empty history renders truthful empty state with detail action', (
-    tester,
-  ) async {
-    final repository = _FakePronunciationLearningRepository();
+  testWidgets(
+    'empty history renders truthful empty state without extra action',
+    (tester) async {
+      final repository = _FakePronunciationLearningRepository();
 
-    final router = await _pumpHistoryRoute(
-      tester,
-      repository: repository,
-      initialLocation: AppRoutes.pronunciationIpaHistory(42),
-    );
+      await _pumpHistoryRoute(
+        tester,
+        repository: repository,
+        initialLocation: AppRoutes.pronunciationIpaHistory(42),
+      );
 
-    expect(repository.historyCalls, <int>[42]);
-    expect(find.byKey(const Key('ipaHistoryEmpty')), findsOneWidget);
-    expect(find.text('No practice history yet'), findsOneWidget);
-    expect(
-      find.text('Practice results for this IPA sound will appear here.'),
-      findsOneWidget,
-    );
+      expect(repository.historyCalls, <int>[42]);
+      expect(find.byKey(const Key('ipaHistoryEmpty')), findsOneWidget);
+      expect(find.text('No practice history yet'), findsOneWidget);
+      expect(
+        find.text('Practice results for this IPA sound will appear here.'),
+        findsOneWidget,
+      );
 
-    await tester.tap(find.byKey(const Key('ipaHistoryBackToDetail')));
-    await tester.pumpAndSettle();
-
-    expect(
-      router.routeInformationProvider.value.uri.path,
-      AppRoutes.pronunciationIpaDetail(42),
-    );
-    expect(find.byKey(const Key('ipaDetailPlaceholder-42')), findsOneWidget);
-  });
+      expect(find.byKey(const Key('ipaHistoryBackToDetail')), findsNothing);
+    },
+  );
 
   testWidgets('loaded history renders backend fields only', (tester) async {
     final repository = _FakePronunciationLearningRepository(
@@ -141,7 +137,7 @@ void main() {
           size: const Size(320, 568),
         );
         expect(find.byKey(const Key('ipaHistoryEmpty')), findsOneWidget);
-        expect(find.byKey(const Key('ipaHistoryBackToDetail')), findsOneWidget);
+        expect(find.byKey(const Key('ipaHistoryBackToDetail')), findsNothing);
 
         await resetPronunciationLearningWidgetTree(tester);
         await _pumpHistoryRoute(
@@ -250,6 +246,8 @@ Future<GoRouter> _pumpHistoryRoute(
       theme: AppTheme.light(),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      builder: (context, child) =>
+          buildTestNotificationHost(context, child, textScaler: textScaler),
     ),
   );
   await tester.pumpAndSettle();

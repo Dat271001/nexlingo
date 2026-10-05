@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
@@ -28,25 +27,20 @@ final class LoginBloc extends Bloc<LoginEvent, LoginState> {
     on<LoginValidationActivated>(_onValidationActivated);
     on<LoginFailureCleared>(_onFailureCleared);
     on<LoginPasswordVisibilityToggled>(_onPasswordVisibilityToggled);
+    on<LoginFlowResetRequested>((event, emit) {
+      if (!state.isBusy || state.status == LoginStatus.success) {
+        emit(const LoginState.initial());
+      }
+    });
     on<LoginSubmitted>(_onSubmitted, transformer: droppable());
     on<LoginGoogleRequested>((event, emit) => _google(emit, resume: false));
     on<LoginOAuthCallbackResumed>((event, emit) => _google(emit, resume: true));
-    _callbackSubscription = _oauthBrowser?.callbacks.listen((_) {
-      if (!isClosed) add(const LoginOAuthCallbackResumed());
-    });
   }
 
   final LoginUseCase _login;
   final ExchangeOAuthCodeUseCase? _exchangeOAuthCode;
   final OAuthBrowser? _oauthBrowser;
   final Set<String> _handledCodes = {};
-  StreamSubscription<void>? _callbackSubscription;
-
-  @override
-  Future<void> close() async {
-    await _callbackSubscription?.cancel();
-    return super.close();
-  }
 
   Future<void> _google(Emitter<LoginState> emit, {required bool resume}) async {
     if (state.isBusy || _oauthBrowser == null || _exchangeOAuthCode == null) {

@@ -3,11 +3,11 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
-import 'package:nexlingo/core/error/exception_mapper.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/onboarding/data/data_sources/onboarding_remote_data_source.dart';
 import 'package:nexlingo/features/onboarding/data/dto/onboarding_dtos.dart';
 import 'package:nexlingo/features/onboarding/data/onboarding_api_envelopes.dart';
+import 'package:nexlingo/features/onboarding/data/onboarding_failure_mapper.dart';
 import 'package:nexlingo/features/placement_test/domain/entities/placement_question.dart';
 import 'package:nexlingo/features/placement_test/domain/entities/placement_result.dart';
 import 'package:nexlingo/features/placement_test/domain/repositories/placement_test_repository.dart';
@@ -99,17 +99,19 @@ Future<Result<T>> _mapPlacementCall<T>(Future<T> Function() action) async {
       ),
     );
   } catch (error) {
-    return Result<T>.failure(ExceptionMapper.toFailure(error));
+    return Result<T>.failure(mapOnboardingFailure(error));
   }
 }
 
 PlacementQuestion _mapPlacementQuestion(PlacementQuestionResponseDto dto) {
   final resultDto = dto.placementResult ?? dto.nextQuestion?.placementResult;
   final result = resultDto == null ? null : _mapPlacementResult(resultDto);
-  final isCompleted =
-      dto.testCompleted == true ||
-      _isCompletedSession(dto.sessionStatus) ||
-      result != null;
+  final isCompleted = (dto.isTestCompleted ?? dto.testCompleted) == true;
+  if (isCompleted && result == null) {
+    throw const OnboardingApiResponseContractException(
+      'Completed placement omitted result.',
+    );
+  }
   final question = isCompleted ? dto : dto.nextQuestion ?? dto;
   final sessionId = question.sessionId ?? dto.sessionId;
   if ((!isCompleted || result == null) &&
@@ -165,17 +167,11 @@ PlacementQuestion _mapPlacementQuestion(PlacementQuestionResponseDto dto) {
     progress: PlacementProgress(current: progressCurrent, total: progressTotal),
     previousAnswerCorrect:
         dto.previousAnswerCorrect ?? question.previousAnswerCorrect,
-    previousCorrectAnswer:
-        dto.previousCorrectAnswer ?? question.previousCorrectAnswer,
     previousExplanation:
         dto.previousExplanation ?? question.previousExplanation,
     isCompleted: isCompleted,
     result: result,
   );
-}
-
-bool _isCompletedSession(String? sessionStatus) {
-  return sessionStatus?.trim().toUpperCase() == 'COMPLETED';
 }
 
 PlacementQuestionContent _mapPlacementContent(Map<String, dynamic> content) {

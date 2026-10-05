@@ -9,6 +9,174 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get placementInvalidAudio =>
+      'Chưa nhận được giọng nói rõ ràng. Vui lòng ghi âm lại câu trả lời.';
+
+  @override
+  String get placementServiceUnavailable =>
+      'Dịch vụ chấm phát âm tạm thời chưa sẵn sàng. Bạn có thể gửi lại bản ghi này.';
+
+  @override
+  String get placementSubmissionProcessing =>
+      'Câu trả lời đang được xử lý. Vui lòng đợi một chút rồi thử lại.';
+
+  @override
+  String get placementSubmissionConflict =>
+      'Chưa thể xác nhận lượt gửi câu trả lời. Hãy tải lại câu hỏi hiện tại để tiếp tục.';
+
+  @override
+  String get placementInvalidPayload =>
+      'Vui lòng kiểm tra câu trả lời trước khi gửi lại.';
+
+  @override
+  String get speakingHistoryTitle => 'Lịch sử luyện nói';
+
+  @override
+  String get speakingHistoryEmpty => 'Chưa có báo cáo luyện nói';
+
+  @override
+  String get speakingHistoryEmptyBody =>
+      'Hoàn thành một cuộc hội thoại để xem đánh giá và tiến bộ của bạn tại đây.';
+
+  @override
+  String get speakingHistoryError => 'Không thể tải lịch sử';
+
+  @override
+  String get speakingHistoryErrorBody =>
+      'Đã có sự cố khi tải các buổi luyện nói của bạn.';
+
+  @override
+  String get speakingHistoryTask => 'Hoàn thành';
+
+  @override
+  String get speakingHistoryFluency => 'Trôi chảy';
+
+  @override
+  String get speakingHistoryIntonation => 'Ngữ điệu';
+
+  @override
+  String get speakingStartPractice => 'Bắt đầu luyện nói';
+
+  @override
+  String get speakingEvaluationTitle =>
+      'AI đang đánh giá cuộc hội thoại của bạn';
+
+  @override
+  String get speakingEvaluationBody =>
+      'NexLingo đang phân tích độ trôi chảy, khả năng hoàn thành nhiệm vụ và ngữ điệu.';
+
+  @override
+  String get speakingEvaluationFailedBody =>
+      'Đã xảy ra sự cố khi phân tích cuộc hội thoại của bạn.';
+
+  @override
+  String get speakingEvaluationCanLeave =>
+      'Bạn không cần chờ ở đây. Bạn có thể xem lại kết quả sau.';
+
+  @override
+  String get speakingReturnToList => 'Quay lại Luyện nói';
+
+  @override
+  String get speakingReportChecking => 'Đang tải báo cáo';
+
+  @override
+  String get speakingReportNotReady => 'Báo cáo chưa sẵn sàng.';
+
+  @override
+  String get speakingReportComeBackLater =>
+      'Vui lòng quay lại sau để xem kết quả.';
+
+  @override
+  String get speakingReportLoadError =>
+      'Chưa thể cập nhật báo cáo. Kéo xuống để thử lại.';
+
+  @override
+  String get speakingEndEmptyConfirm =>
+      'Kết thúc cuộc hội thoại này? Phiên này sẽ không tạo báo cáo đánh giá vì bạn chưa có lượt nói.';
+
+  @override
+  String get speakingEndSpokenConfirm =>
+      'AI sẽ đánh giá cuộc hội thoại và tạo báo cáo cho bạn. Bạn sẽ không thể thêm câu trả lời.';
+
+  @override
+  String get speakingCheckingActive => 'Đang kiểm tra hội thoại của bạn...';
+
+  @override
+  String get speakingUnfinishedTitle =>
+      'Bạn đang có một cuộc hội thoại chưa hoàn thành';
+
+  @override
+  String get speakingUnfinishedMessage =>
+      'Bạn muốn tiếp tục cuộc hội thoại hiện tại hay kết thúc phiên đó để bắt đầu chủ đề mới?';
+
+  @override
+  String get speakingEndAndStart => 'Kết thúc & bắt đầu chủ đề mới';
+
+  @override
+  String get speakingSwitchFailed =>
+      'Chưa xác nhận được hội thoại hiện tại đã kết thúc. Hãy kiểm tra trạng thái trước khi bắt đầu phiên mới.';
+
+  @override
+  String get speakingTask => 'Xem nhiệm vụ';
+
+  @override
+  String get speakingAllScenarios => 'Chọn chủ đề';
+
+  @override
+  String get speakingRecognizing => 'Đang nhận diện giọng nói...';
+
+  @override
+  String get speakingRecordingTapStop => 'Đang thu âm, bấm để dừng';
+
+  @override
+  String get speakingTranslate => 'Dịch sang tiếng Việt';
+
+  @override
+  String get speakingHideTranslation => 'Ẩn bản dịch';
+
+  @override
+  String get speakingTranslationFailed => 'Chưa thể dịch. Bấm để thử lại.';
+
+  @override
+  String get speakingTranslating => 'Đang chuẩn bị bản dịch...';
+
+  @override
+  String get speakingRecoverPrevious => 'Kiểm tra hội thoại trước';
+
+  @override
+  String get speakingRecoveryNeeded =>
+      'Thao tác trước cần được xác nhận. Hãy kiểm tra trạng thái để tiếp tục.';
+
+  @override
+  String speakingTurnCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lượt trả lời',
+      zero: 'Chưa có lượt trả lời',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get speakingEmptySessionEndUnavailable =>
+      'Hội thoại chưa có lượt trả lời. Hãy nói ít nhất một câu rồi thử kết thúc lại.';
+
+  @override
+  String get deleteAccountButton => 'Xóa tài khoản';
+
+  @override
+  String get deleteAccountConfirmationTitle => 'Xóa tài khoản của bạn?';
+
+  @override
+  String get deleteAccountConfirmationMessage =>
+      'Yêu cầu xóa tài khoản NexLingo sẽ được gửi để xử lý. Bạn sẽ được đăng xuất khi yêu cầu được tiếp nhận.';
+
+  @override
+  String get deleteAccountFailed =>
+      'Chưa thể xác nhận yêu cầu xóa tài khoản. Vui lòng kiểm tra kết nối và thử lại.';
+
+  @override
   String get loadingLabel => 'Đang tải';
 
   @override
@@ -190,8 +358,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get setupReadyTitle => 'Lộ trình của bạn đã sẵn sàng';
 
   @override
-  String get setupReadyBody =>
-      'Từng bước một. Hành trình học của bạn bắt đầu từ đây.';
+  String get setupReadyBody => 'Hành trình học của bạn bắt đầu từ đây.';
 
   @override
   String get setupReadyAction => 'Bắt đầu học';
@@ -373,6 +540,36 @@ class AppLocalizationsVi extends AppLocalizations {
   String get homeGreeting => 'Xin chào,';
 
   @override
+  String get homeGreetingMorning => 'Chào buổi sáng,';
+
+  @override
+  String get homeGreetingAfternoon => 'Chào buổi chiều,';
+
+  @override
+  String get homeGreetingEvening => 'Chào buổi tối,';
+
+  @override
+  String get homeLearnEveryDay => 'Học tốt hơn mỗi ngày';
+
+  @override
+  String get homeDailyPlan => 'Kế hoạch hôm nay';
+
+  @override
+  String get homeReadyToBegin => 'Sẵn sàng bắt đầu?';
+
+  @override
+  String get homeExploreWords => 'Khám phá từ mới';
+
+  @override
+  String get homeBuildHabit => 'Giữ nhịp học mỗi ngày';
+
+  @override
+  String get homeReviewWords => 'Ôn tập từ vựng';
+
+  @override
+  String get homeSuggestions => 'Gợi ý cho bạn';
+
+  @override
   String get homeVocabularyProgress => 'Tiến độ từ vựng';
 
   @override
@@ -449,6 +646,18 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get speakingEnding => 'Đang kết thúc hội thoại...';
+
+  @override
+  String get speakingEvaluationDelayed =>
+      'Đánh giá đang mất nhiều thời gian hơn dự kiến. Bạn có thể kiểm tra lại hoặc rời màn hình và xem kết quả sau.';
+
+  @override
+  String get speakingEndUnconfirmed =>
+      'Chưa xác nhận được việc kết thúc hội thoại. Kiểm tra lại trạng thái để tiếp tục.';
+
+  @override
+  String get speakingResponseDelayed =>
+      'Chưa nhận được phản hồi. Hãy kiểm tra lại trạng thái hoặc rời màn hình để tiếp tục sau.';
 
   @override
   String get speakingReport => 'Báo cáo hội thoại';
@@ -563,6 +772,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get speakingCancel => 'Hủy ghi âm';
 
   @override
+  String get speakingDismiss => 'Hủy';
+
+  @override
   String get speakingReplay => 'Nghe lại phản hồi';
 
   @override
@@ -615,7 +827,11 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get speakingSilence =>
-      'Chưa nhận được giọng nói. Hãy ghi âm ở nơi yên tĩnh.';
+      'Không phát hiện giọng nói. Vui lòng nói trước khi gửi.';
+
+  @override
+  String get speakingEndQueued =>
+      'Đang chờ phản hồi hiện tại hoàn tất để kết thúc hội thoại.';
 
   @override
   String get speakingFormat => 'Bản ghi chưa hợp lệ. Vui lòng ghi âm lại.';
@@ -635,7 +851,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get speakingLeaveMessage =>
-      'Bản ghi chưa gửi sẽ bị hủy. Câu trả lời đã gửi có thể vẫn đang được xử lý.';
+      'Rời màn hình để tiếp tục hội thoại sau. Kết thúc sẽ không thể thêm câu trả lời. Bản ghi chưa gửi sẽ bị hủy; câu đã gửi vẫn tiếp tục được xử lý.';
 
   @override
   String get speakingStay => 'Tiếp tục luyện tập';
@@ -1153,7 +1369,19 @@ class AppLocalizationsVi extends AppLocalizations {
   String get haveAccountPrompt => 'Đã có tài khoản?';
 
   @override
-  String get termsLabel => 'Tôi đồng ý với điều khoản';
+  String get registrationLegalPrefix => 'Bằng cách tiếp tục, bạn đồng ý với ';
+
+  @override
+  String get registrationLegalTerms => 'Điều khoản';
+
+  @override
+  String get registrationLegalPrivacy => 'Chính sách';
+
+  @override
+  String get registrationLegalJoiner => ' và ';
+
+  @override
+  String get registrationLegalSuffix => '.';
 
   @override
   String get invalidEmail => 'Nhập địa chỉ email hợp lệ.';
@@ -1169,9 +1397,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get passwordMismatch => 'Mật khẩu không khớp.';
-
-  @override
-  String get termsRequired => 'Chấp nhận điều khoản để tiếp tục.';
 
   @override
   String get loginFailed =>
@@ -1231,6 +1456,21 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get profileSettingsSummary => 'Ngôn ngữ và giao diện';
+
+  @override
+  String get profileOtherSection => 'Khác';
+
+  @override
+  String get profileTermsOfService => 'Điều khoản sử dụng';
+
+  @override
+  String get profilePrivacyPolicy => 'Chính sách bảo mật';
+
+  @override
+  String get profileCustomerSupport => 'Hỗ trợ khách hàng';
+
+  @override
+  String get profileOpenLinkFailed => 'Không thể mở trang. Vui lòng thử lại.';
 
   @override
   String get profilePersonalInformation => 'Thông tin cá nhân';
@@ -1365,7 +1605,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get placementExitMessage =>
-      'Tiến trình hiện tại có thể chưa được hoàn tất. Bạn có chắc muốn thoát không?';
+      'Tiến trình đã lưu được giữ lại. Bạn có thể tiếp tục câu hỏi hiện tại khi quay lại.';
 
   @override
   String get placementSubmitFailureTitle => 'Không thể gửi câu trả lời';
@@ -1801,6 +2041,9 @@ class AppLocalizationsVi extends AppLocalizations {
       'Không thể tải quy tắc phát âm';
 
   @override
+  String get pronunciationRuleDetailTitle => 'Chi tiết quy tắc';
+
+  @override
   String get pronunciationRuleInvalidRouteTitle =>
       'Quy tắc phát âm không khả dụng';
 
@@ -1888,7 +2131,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get ipaMasteryUnlearned => 'Chưa học';
 
   @override
-  String get ipaMasteryOverallPercent => 'Mức thành thạo tổng thể';
+  String get ipaMasteryOverallPercent => 'Tổng thể';
+
+  @override
+  String get ipaMasteryPhonemeDetails => 'Chi tiết từng âm';
 
   @override
   String get ipaMasteryUnknownStatus => 'Trạng thái không xác định';
@@ -2115,6 +2361,18 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get ipaPracticePlayRecording => 'Phát bản ghi';
+
+  @override
+  String get ipaPracticePlayShort => 'Phát';
+
+  @override
+  String get ipaPracticeStopShort => 'Dừng';
+
+  @override
+  String get ipaPracticeRedoShort => 'Ghi lại';
+
+  @override
+  String get ipaPracticeSendShort => 'Gửi';
 
   @override
   String get ipaPracticeSubmit => 'Gửi bản ghi';
@@ -2410,7 +2668,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get vocabXp => 'XP';
 
   @override
-  String get vocabStreak => 'Chuỗi ngày học';
+  String get vocabStreak => 'Chuỗi ngày';
 
   @override
   String get vocabSearch => 'Tìm từ vựng';
@@ -2471,7 +2729,74 @@ class AppLocalizationsVi extends AppLocalizations {
   String get vocabEmptyHistory => 'Chưa có kết quả trò chơi.';
 
   @override
-  String get vocabEmptyReview => 'Hiện chưa có từ đến hạn ôn tập.';
+  String get vocabHistoryEmptyMessage =>
+      'Bắt đầu một trò chơi để luyện từ vựng và theo dõi kết quả của bạn.';
+
+  @override
+  String get vocabPlayNow => 'Chơi ngay';
+
+  @override
+  String get vocabHistoryErrorTitle => 'Không thể tải lịch sử trò chơi';
+
+  @override
+  String get vocabHistoryErrorMessage =>
+      'Đã xảy ra sự cố khi tải dữ liệu. Vui lòng thử lại.';
+
+  @override
+  String get vocabHistoryRecordedResults => 'Kết quả đã ghi nhận';
+
+  @override
+  String get vocabHistoryLoadedResults => 'Kết quả đã tải';
+
+  @override
+  String vocabGameScore(int score) {
+    return 'Điểm: $score';
+  }
+
+  @override
+  String get vocabEmptyReview => 'Bạn đã ôn hết từ đến hạn';
+
+  @override
+  String get vocabLearnNewWords => 'Học từ mới';
+
+  @override
+  String get vocabStudyAgain => 'Học lại';
+
+  @override
+  String vocabReviewedCount(int count) {
+    return 'Bạn đã ôn $count từ';
+  }
+
+  @override
+  String vocabReviewDueCount(int count) {
+    return 'Ôn $count từ đến hạn';
+  }
+
+  @override
+  String get vocabRecallPrompt => 'Bạn còn nhớ nghĩa của từ này không?';
+
+  @override
+  String get vocabRecallInput => 'Nhập câu trả lời';
+
+  @override
+  String get vocabCheckRecall => 'Kiểm tra';
+
+  @override
+  String get vocabProgressMissing =>
+      'Không tìm thấy tiến trình học của từ này (8005). Đánh giá chưa được lưu.';
+
+  @override
+  String vocabUnconfirmedRating(String rating) {
+    return 'Đánh giá trước chưa được xác nhận. Bấm lại \"$rating\" để tránh ghi nhận hai lần.';
+  }
+
+  @override
+  String get vocabRateRecall => 'Bạn nhớ từ này đến mức nào?';
+
+  @override
+  String vocabReviewInterval(int days) {
+    return 'Ôn lại sau $days ngày';
+  }
 
   @override
   String get vocabEmptyGame =>
@@ -2526,10 +2851,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get vocabStopAudio => 'Dừng âm thanh';
 
   @override
-  String get vocabReveal => 'Xem nghĩa';
+  String get vocabReveal => 'Xem đáp án';
 
   @override
-  String get vocabFlipHint => 'Chạm để lật thẻ';
+  String get vocabFlipHint => 'Chạm vào thẻ để lật';
 
   @override
   String get vocabFlipBackHint => 'Chạm để lật lại';
@@ -2566,16 +2891,23 @@ class AppLocalizationsVi extends AppLocalizations {
   String get vocabFair => 'Tạm nhớ';
 
   @override
-  String get vocabGood => 'Nhớ tốt';
+  String get vocabGood => 'Nhớ';
 
   @override
-  String get vocabEasy => 'Dễ';
+  String get vocabEasy => 'Rất dễ';
 
   @override
   String get vocabReviewTitle => 'Ôn tập từ vựng';
 
   @override
   String get vocabSessionComplete => 'Hoàn thành lượt học';
+
+  @override
+  String get vocabResultTitle => 'Kết quả lượt học';
+
+  @override
+  String get vocabSessionEncouragement =>
+      'Thêm một lượt luyện tập, thêm một bước tiến.';
 
   @override
   String get vocabReviewBatchComplete => 'Đã ôn xong lượt này';
@@ -2759,4 +3091,140 @@ class AppLocalizationsVi extends AppLocalizations {
   String vocabRemoveLetter(String letter) {
     return 'Trả lại chữ $letter';
   }
+
+  @override
+  String get roadmapTab => 'Lộ trình';
+
+  @override
+  String get profileNavigationTab => 'Hồ sơ';
+
+  @override
+  String get roadmapTitle => 'Lộ trình cá nhân hóa';
+
+  @override
+  String roadmapLevel(String level) {
+    return 'Cấp độ $level';
+  }
+
+  @override
+  String get roadmapOverallProgress => 'Tổng tiến độ';
+
+  @override
+  String roadmapWeek(int week) {
+    return 'Tuần $week';
+  }
+
+  @override
+  String get roadmapUpcoming => 'Sắp tới';
+
+  @override
+  String roadmapUpcomingWeek(int week) {
+    return 'Tuần $week · Sắp tới';
+  }
+
+  @override
+  String roadmapCurrentWeek(int week) {
+    return 'Tuần $week · Đang học';
+  }
+
+  @override
+  String get roadmapMilestone => 'Cột mốc';
+
+  @override
+  String get roadmapCompleted => 'Xong';
+
+  @override
+  String get roadmapAvailable => 'Sẵn sàng';
+
+  @override
+  String get roadmapLocked => 'Chưa mở';
+
+  @override
+  String get roadmapUnavailable => 'Chưa khả dụng';
+
+  @override
+  String get roadmapContinue => 'Tiếp tục';
+
+  @override
+  String get roadmapEmptyTitle => 'Chưa có lộ trình';
+
+  @override
+  String get roadmapEmptyBody => 'Lộ trình học của bạn chưa sẵn sàng.';
+
+  @override
+  String get roadmapErrorTitle => 'Không thể tải lộ trình';
+
+  @override
+  String get roadmapErrorBody =>
+      'Đã xảy ra sự cố khi tải lộ trình học của bạn.';
+
+  @override
+  String get roadmapModule => 'Nội dung học';
+
+  @override
+  String roadmapVocabularyCount(int count) {
+    return '$count từ vựng';
+  }
+
+  @override
+  String roadmapPronunciationCount(int count) {
+    return '$count nội dung luyện phát âm';
+  }
+
+  @override
+  String roadmapSpeakingCount(int count) {
+    return '$count bài luyện nói';
+  }
+
+  @override
+  String roadmapDoneCount(int done, int total) {
+    return '$done / $total đã hoàn thành';
+  }
+
+  @override
+  String get practiceLearningSection => 'Học tập';
+
+  @override
+  String get practiceTrainingSection => 'Rèn luyện';
+
+  @override
+  String get practiceVocabularyDescription =>
+      'Khám phá từ vựng theo từ và chủ đề.';
+
+  @override
+  String get practiceSubtitle => 'Chọn kỹ năng bạn muốn trau dồi hôm nay';
+
+  @override
+  String get practiceOtherActivities => 'Hoạt động khác';
+
+  @override
+  String get practiceWordLookup => 'Tra cứu từ vựng';
+
+  @override
+  String get vocabDictionary => 'Từ điển';
+
+  @override
+  String get vocabDictionarySubtitle => 'Tra cứu nghĩa, phiên âm';
+
+  @override
+  String get practiceVocabularyCardDescription =>
+      'Ôn tập ngắt quãng, ghi nhớ từ vựng';
+
+  @override
+  String get practicePronunciationCardDescription =>
+      'Khám phá âm IPA, cải thiện phát âm';
+
+  @override
+  String get practiceSpeakingCardTitle => 'Luyện nói AI';
+
+  @override
+  String get practiceSpeakingCardDescription =>
+      'Hội thoại thực tế theo từng tình huống';
+
+  @override
+  String get practiceGamesCardTitle => 'Mini Games';
+
+  @override
+  String get practiceGamesCardDescription =>
+      'Vừa học vừa chơi qua thử thách từ vựng';
 }

@@ -10,13 +10,11 @@ final class RegisterCommand {
     required this.fullName,
     required this.email,
     required this.password,
-    required this.acceptedTerms,
   });
 
   final String fullName;
   final String email;
   final String password;
-  final bool acceptedTerms;
 }
 
 final class RegisterUseCase {
@@ -28,8 +26,7 @@ final class RegisterUseCase {
     final invalid =
         command.fullName.trim().isEmpty ||
         EmailValidator.validate(command.email) != null ||
-        PasswordValidator.validate(command.password) != null ||
-        !command.acceptedTerms;
+        PasswordValidator.validate(command.password) != null;
     if (invalid) {
       return Future<Result<void>>.value(
         const Result<void>.failure(

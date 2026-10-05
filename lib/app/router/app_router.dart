@@ -10,6 +10,7 @@ import 'package:nexlingo/app/router/router_refresh_notifier.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/app_onboarding/presentation/app_onboarding_page.dart';
+import 'package:nexlingo/features/authentication/domain/entities/oauth_callback.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/change_password/change_password_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/login/login_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/register/register_bloc.dart';
@@ -36,7 +37,10 @@ import 'package:nexlingo/features/pronunciation/presentation/screens/minimal_pai
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_home_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_rule_detail_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_rules_screen.dart';
+import 'package:nexlingo/features/roadmap/presentation/roadmap_page.dart';
 import 'package:nexlingo/features/settings/presentation/settings_page.dart';
+import 'package:nexlingo/features/speaking/presentation/pages/speaking_history_page.dart';
+import 'package:nexlingo/features/speaking/presentation/pages/speaking_report_page.dart';
 import 'package:nexlingo/features/speaking/presentation/speaking_entry.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_home_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_progress_page.dart';
@@ -44,6 +48,7 @@ import 'package:nexlingo/features/vocabulary/presentation/vocabulary_routes.dart
 import 'package:nexlingo/shared/system_ui/system_ui.dart';
 import 'package:nexlingo/shared/widgets/app_empty_state.dart';
 import 'package:nexlingo/shared/widgets/focused_learning_surface.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_loader.dart';
 
 abstract final class AppRoutes {
@@ -53,8 +58,12 @@ abstract final class AppRoutes {
   static const String login = '/login';
   static const String register = '/register';
   static const String home = '/home';
+  static const String roadmap = '/roadmap';
   static const String learning = '/learning';
   static const String speaking = '/practice/speaking';
+  static const String speakingHistory = '$speaking/history';
+  static String speakingHistoryReport(int id) => '$speakingHistory/$id';
+  static String speakingReport(int id) => '$speaking/reports/$id';
   static const String vocabulary = '/learning/vocabulary';
   static const String vocabularyTopics = '/learning/vocabulary/topics';
   static const String vocabularyWords = '/learning/vocabulary/words';
@@ -93,12 +102,15 @@ abstract final class AppRoutes {
   static const String settings = '/profile/settings';
   static const String changePassword = '/profile/settings/change-password';
   static const String premium = '/premium';
-  static const tabRootPaths = {home, learning, practice, progress, profile};
+  static const tabRootPaths = {home, roadmap, practice, progress, profile};
 }
 
 GoRouter createAppRouter(AppDependencies dependencies) {
   return GoRouter(
     initialLocation: AppRoutes.splash,
+    overridePlatformDefaultLocation: OAuthCallback.isOAuthUri(
+      Uri.parse(WidgetsBinding.instance.platformDispatcher.defaultRouteName),
+    ),
     refreshListenable: RouterRefreshNotifier(dependencies.sessionBloc.stream),
     redirect: (context, state) =>
         _redirect(dependencies.sessionBloc.state, state.uri.path),
@@ -170,7 +182,6 @@ GoRouter createAppRouter(AppDependencies dependencies) {
                     )
                   : _unsupportedOnboardingDestination();
               return SessionDestination(
-                session: dependencies.sessionBloc,
                 child: AccountSetupPage(
                   destination: destination,
                   isCompleting:
@@ -206,7 +217,7 @@ GoRouter createAppRouter(AppDependencies dependencies) {
         pageBuilder: (context, state) => _authTransitionPage(
           state: state,
           motion: _AuthPageMotion.login,
-          child: _LoginRoute(dependencies: dependencies),
+          child: const _LoginRoute(),
         ),
       ),
       GoRoute(
@@ -233,8 +244,14 @@ GoRouter createAppRouter(AppDependencies dependencies) {
         builder: (context, state, navigationShell) {
           return AppShell(
             navigationShell: navigationShell,
+            // Root overlays must not resize the shell they cover.
             showNavigation: AppRoutes.tabRootPaths.contains(
-              state.topRoute?.path,
+              navigationShell
+                  .shellRouteContext
+                  .match
+                  .matches
+                  .last
+                  .matchedLocation,
             ),
             onBranchChanging: dependencies.audioPlaybackRepository.stop,
           );
@@ -246,7 +263,6 @@ GoRouter createAppRouter(AppDependencies dependencies) {
               GoRoute(
                 path: AppRoutes.home,
                 builder: (context, state) => SessionDestination(
-                  session: dependencies.sessionBloc,
                   child: VocabularyEntry(
                     builder: (repo) => HomePage(repository: repo),
                   ),
@@ -258,11 +274,18 @@ GoRouter createAppRouter(AppDependencies dependencies) {
             observers: [RouteObserver<ModalRoute<dynamic>>()],
             routes: <RouteBase>[
               GoRoute(
-                path: AppRoutes.learning,
-                builder: (context, state) => VocabularyEntry(
-                  builder: (repo) => VocabularyHomePage(repository: repo),
-                ),
-                routes: vocabularyRoutes(dependencies),
+                path: AppRoutes.roadmap,
+                builder: (context, state) =>
+                    BlocBuilder<SessionBloc, SessionState>(
+                      bloc: dependencies.sessionBloc,
+                      builder: (context, session) =>
+                          session is SessionAuthenticated
+                          ? RoadmapPage(
+                              key: ValueKey(session.user.id),
+                              repository: dependencies.onboardingRepository,
+                            )
+                          : const SizedBox.shrink(),
+                    ),
               ),
             ],
           ),
@@ -278,8 +301,63 @@ GoRouter createAppRouter(AppDependencies dependencies) {
                     path: 'speaking',
                     builder: (context, state) =>
                         SpeakingEntry(dependencies: dependencies),
+                    routes: [
+                      GoRoute(
+                        path: 'history',
+                        builder: (context, state) => SpeakingReportsEntry(
+                          builder: (repository) =>
+                              SpeakingHistoryPage(repository: repository),
+                        ),
+                        routes: [
+                          GoRoute(
+                            path: ':sessionId',
+                            builder: (context, state) => SpeakingReportsEntry(
+                              builder: (repository) => SpeakingReportPage(
+                                repository: repository,
+                                sessionId:
+                                    int.tryParse(
+                                      state.pathParameters['sessionId'] ?? '',
+                                    ) ??
+                                    0,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      GoRoute(
+                        path: 'reports/:sessionId',
+                        builder: (context, state) => SpeakingReportsEntry(
+                          builder: (repository) => SpeakingReportPage(
+                            repository: repository,
+                            sessionId:
+                                int.tryParse(
+                                  state.pathParameters['sessionId'] ?? '',
+                                ) ??
+                                0,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
+              ),
+              GoRoute(
+                path: AppRoutes.learning,
+                builder: (context, state) => VocabularyEntry(
+                  builder: (repo) => Scaffold(
+                    appBar: nexLingoAppBar(
+                      context,
+                      title: Text(context.l10n.vocabTitle),
+                      leading: BackButton(
+                        onPressed: () => context.canPop()
+                            ? context.pop()
+                            : context.go(AppRoutes.practice),
+                      ),
+                    ),
+                    body: VocabularyHomePage(repository: repo),
+                  ),
+                ),
+                routes: vocabularyRoutes(dependencies),
               ),
             ],
           ),
@@ -335,7 +413,6 @@ GoRouter createAppRouter(AppDependencies dependencies) {
                   GoRoute(
                     path: 'settings',
                     builder: (context, state) => SettingsPage(
-                      logoutUseCase: dependencies.logoutUseCase,
                       onChangePasswordPressed: () =>
                           context.push<bool>(AppRoutes.changePassword),
                     ),
@@ -624,7 +701,7 @@ final class _UnsupportedPronunciationRoutePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.pronunciationTitle)),
+      appBar: nexLingoAppBar(context, title: Text(l10n.pronunciationTitle)),
       body: AppEmptyState(
         key: const Key('pronunciationUnsupportedRouteState'),
         icon: Icons.mic_off_outlined,
@@ -640,29 +717,13 @@ final class _UnsupportedPronunciationRoutePage extends StatelessWidget {
   }
 }
 
-final class _LoginRoute extends StatefulWidget {
-  const _LoginRoute({required this.dependencies});
-  final AppDependencies dependencies;
-  @override
-  State<_LoginRoute> createState() => _LoginRouteState();
-}
-
-final class _LoginRouteState extends State<_LoginRoute> {
-  late final LoginBloc _bloc = LoginBloc(
-    login: widget.dependencies.loginUseCase,
-    exchangeOAuthCode: widget.dependencies.exchangeOAuthCode,
-    oauthBrowser: widget.dependencies.oauthBrowser,
-  );
+final class _LoginRoute extends StatelessWidget {
+  const _LoginRoute();
   @override
   Widget build(BuildContext context) => LoginPage(
-    loginBloc: _bloc,
+    loginBloc: context.read<LoginBloc>(),
     onRegisterPressed: () => _switchAuthRoute(context, AppRoutes.register),
   );
-  @override
-  void dispose() {
-    _bloc.close();
-    super.dispose();
-  }
 }
 
 final class NotFoundPage extends StatelessWidget {
@@ -672,7 +733,7 @@ final class NotFoundPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.notFoundTitle)),
+      appBar: nexLingoAppBar(context, title: Text(l10n.notFoundTitle)),
       body: AppEmptyState(
         icon: Icons.search_off_outlined,
         title: l10n.notFoundTitle,

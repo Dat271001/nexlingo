@@ -5,8 +5,7 @@ import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/constraints/shared_constraints.dart';
 import 'package:nexlingo/shared/system_ui/system_ui.dart';
 
-const String _brandLogoAsset =
-    'assets/logo/generated/nexlingo_splash_logo.png';
+const String _brandLogoAsset = 'assets/logo/generated/nexlingo_splash_logo.png';
 
 final class AppOnboardingPage extends StatefulWidget {
   const AppOnboardingPage({
@@ -163,10 +162,10 @@ final class _AppOnboardingPageState extends State<AppOnboardingPage> {
           child: _showPager
               ? _buildPagerContent(context)
               : _WelcomePage(
-            key: const ValueKey('appOnboardingWelcome'),
-            isStarting: widget.isStarting,
-            onStartPressed: _onStartPressed,
-          ),
+                  key: const ValueKey('appOnboardingWelcome'),
+                  isStarting: widget.isStarting,
+                  onStartPressed: _onStartPressed,
+                ),
         ),
       ),
     );
@@ -350,8 +349,9 @@ final class _WelcomePage extends StatelessWidget {
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFF12376F)
-                                    .withValues(alpha: 0.05),
+                                color: const Color(
+                                  0xFF12376F,
+                                ).withValues(alpha: 0.05),
                                 blurRadius: 20,
                                 offset: const Offset(0, 8),
                               ),
@@ -373,7 +373,9 @@ final class _WelcomePage extends StatelessWidget {
                               ),
                               const SizedBox(height: 12),
                               ConstrainedBox(
-                                constraints: const BoxConstraints(maxWidth: 360),
+                                constraints: const BoxConstraints(
+                                  maxWidth: 360,
+                                ),
                                 child: Text(
                                   l10n.appOnboardingWelcomeDescription,
                                   textAlign: TextAlign.center,
@@ -401,37 +403,38 @@ final class _WelcomePage extends StatelessWidget {
                                   switchOutCurve: Curves.easeIn,
                                   child: isStarting
                                       ? SizedBox.square(
-                                    key: const ValueKey('loading'),
-                                    dimension: 21,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2.2,
-                                      color: theme.colorScheme.onPrimary,
-                                    ),
-                                  )
+                                          key: const ValueKey('loading'),
+                                          dimension: 21,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2.2,
+                                            color: theme.colorScheme.onPrimary,
+                                          ),
+                                        )
                                       : Row(
-                                    key: const ValueKey('content'),
-                                    mainAxisAlignment:
-                                    MainAxisAlignment.center,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        l10n.appOnboardingStart,
-                                        style: textTheme.titleMedium
-                                            ?.copyWith(
-                                          fontWeight: FontWeight.w700,
-                                          color: theme
-                                              .colorScheme.onPrimary,
+                                          key: const ValueKey('content'),
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              l10n.appOnboardingStart,
+                                              style: textTheme.titleMedium
+                                                  ?.copyWith(
+                                                    fontWeight: FontWeight.w700,
+                                                    color: theme
+                                                        .colorScheme
+                                                        .onPrimary,
+                                                  ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Icon(
+                                              Icons.arrow_forward_rounded,
+                                              size: 21,
+                                              color:
+                                                  theme.colorScheme.onPrimary,
+                                            ),
+                                          ],
                                         ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Icon(
-                                        Icons.arrow_forward_rounded,
-                                        size: 21,
-                                        color:
-                                        theme.colorScheme.onPrimary,
-                                      ),
-                                    ],
-                                  ),
                                 ),
                               ),
                             ],
@@ -613,33 +616,31 @@ final class _OnboardingPager extends StatelessWidget {
                 ),
                 child: isCompleting && isFinalPage
                     ? const SizedBox.square(
-                  dimension: 16, // từ 18 xuống 16
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                  ),
-                )
+                        dimension: 16, // từ 18 xuống 16
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
                     : Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      isFinalPage
-                          ? l10n.onboardingGetStarted
-                          : l10n.onboardingNext,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            isFinalPage
+                                ? l10n.onboardingGetStarted
+                                : l10n.onboardingNext,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (!isFinalPage) ...[
+                            const SizedBox(width: 6),
+                            const Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 17, // từ 20 xuống 17
+                            ),
+                          ],
+                        ],
                       ),
-                    ),
-                    if (!isFinalPage) ...[
-                      const SizedBox(width: 6),
-                      const Icon(
-                        Icons.arrow_forward_rounded,
-                        size: 17, // từ 20 xuống 17
-                      ),
-                    ],
-                  ],
-                ),
-              )
+              ),
             ],
           ),
         ),
@@ -769,7 +770,6 @@ final class _SlideIllustration extends StatelessWidget {
               child: Icon(icon, size: 112, color: colorScheme.primary),
             ),
           ),
-
         ],
       ),
     );

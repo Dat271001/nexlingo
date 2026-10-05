@@ -16,6 +16,7 @@ import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_detail
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_revision.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_widgets.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 
 final class VocabularyDetailPage extends StatefulWidget {
   const VocabularyDetailPage({
@@ -60,7 +61,10 @@ final class _VocabularyDetailPageState extends State<VocabularyDetailPage> {
     onReturn: _onReturn,
     child: Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
-      appBar: AppBar(title: Text(context.l10n.vocabDetailTitle)),
+      appBar: nexLingoAppBar(
+        context,
+        title: Text(context.l10n.vocabDetailTitle),
+      ),
       body: VocabularyBody(
         child: BlocBuilder<VocabularyDetailCubit, VocabularyDetailState>(
           bloc: cubit,

@@ -36,11 +36,18 @@ abstract class AuthenticationApi {
   @POST('/api/v1/auth/logout')
   Future<ApiResponseVoidDto> logout(
     @Query('refreshToken') String refreshToken,
-    @Extras() Map<String, dynamic> extras,
-  );
+    @Extras() Map<String, dynamic> extras, {
+    @Header('authorization') String? authorization,
+  });
 
   @GET('/api/v1/users/me')
   Future<ApiResponseUserResponseDto> me();
+
+  @POST('/api/v1/users/me/deletion-request')
+  Future<ApiResponseVoidDto> deleteAccount(
+    @Body() Map<String, String> request,
+    @Extras() Map<String, dynamic> extras,
+  );
 
   @POST('/api/v1/auth/change-password')
   Future<ApiResponseVoidDto> changePassword(

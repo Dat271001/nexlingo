@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/auth/token_refresh_coordinator.dart';
 import 'package:nexlingo/core/cache/cache_key.dart';
@@ -46,6 +47,46 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
   final TokenRefreshCoordinator? _refreshCoordinator;
   int _authenticationGeneration = 0;
   final Set<String> _exchangedCodes = {};
+
+  @override
+  Future<Result<void>> deleteAccount() {
+    final generation = _authenticationGeneration;
+    final revision = _tokenManager.sessionRevision;
+    return _mapAuthCall(() async {
+      final refreshToken = _tokenManager.refreshToken;
+      if (refreshToken == null || refreshToken.isEmpty) {
+        throw const AppException(
+          code: AppErrorCode.unauthorized,
+          message: 'An authenticated session is required.',
+        );
+      }
+      try {
+        await _remoteDataSource.deleteAccount(refreshToken);
+      } on DioException catch (error) {
+        if (error.response?.statusCode == 401 &&
+            generation == _authenticationGeneration &&
+            revision == _tokenManager.sessionRevision) {
+          try {
+            await _refreshCoordinator?.refreshOnce();
+          } catch (_) {
+            // The coordinator owns expiry; never replay the deletion.
+          }
+        }
+        rethrow;
+      }
+      _checkAuthentication(generation, revision);
+      _authenticationGeneration++;
+      try {
+        await Future.wait([
+          _tokenManager.clear(),
+          if (_cache != null) _cache.clearAccount(),
+        ]);
+      } catch (_) {
+        // clear() already revokes memory/restore access. A storage failure must
+        // not turn an accepted deletion into another destructive retry.
+      }
+    });
+  }
 
   @override
   Future<Result<AuthSession>> exchangeOAuthCode(String code) {
@@ -97,18 +138,29 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
   @override
   Future<Result<void>> logout() {
     _authenticationGeneration++;
+    final refreshToken = _tokenManager.refreshToken;
+    final accessToken = _tokenManager.accessToken;
     return _mapAuthCall(() async {
-      await _cache?.clearAccount();
-      final refreshToken = _tokenManager.refreshToken;
+      final cleanup = Future.wait([
+        _tokenManager.clear(),
+        if (_cache != null) _cache.clearAccount(),
+      ]);
       if (refreshToken != null && refreshToken.isNotEmpty) {
-        try {
-          await _remoteDataSource.logout(refreshToken);
-        } catch (_) {
-          // Remote logout is best-effort; local revocation owns the user outcome.
-        }
+        unawaited(_revokeRemoteSession(refreshToken, accessToken));
       }
-      await _tokenManager.clear();
+      await cleanup;
     });
+  }
+
+  Future<void> _revokeRemoteSession(
+    String refreshToken,
+    String? accessToken,
+  ) async {
+    try {
+      await _remoteDataSource.logout(refreshToken, accessToken: accessToken);
+    } catch (_) {
+      // Best-effort remote revocation never clears or expires a newer login.
+    }
   }
 
   @override
@@ -158,7 +210,9 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
       }
       // Legacy installations without a bound identity require credential recovery,
       // never a profile GET or an identity inferred from a preferences cache.
-      if (tokenPair.snapshot == null && _refreshCoordinator != null) {
+      if ((tokenPair.snapshot == null ||
+              !tokenPair.snapshot!.hasOnboardingStatus) &&
+          _refreshCoordinator != null) {
         await _refreshCoordinator.refreshOnce();
       }
       final currentTokenPair = _tokenManager.currentTokenPair;

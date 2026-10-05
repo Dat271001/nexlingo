@@ -2,13 +2,76 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/design_system/foundations/app_color_scheme.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_layered_content.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 import '../../app/router/navigation_capture.dart';
 
 void main() {
+  testWidgets('opaque card levels and explicit branded header follow theme', (
+    tester,
+  ) async {
+    for (final theme in [AppTheme.light(), AppTheme.dark()]) {
+      for (final branded in [false, true]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: Scaffold(
+              body: NexLingoLayeredContent(
+                brandedHeader: branded,
+                header: const Text('Header'),
+                child: Column(
+                  children: [
+                    for (final level in NexLingoCardLevel.values)
+                      NexLingoCard(level: level, child: Text(level.name)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final header = tester.widget<ColoredBox>(
+          find
+              .descendant(
+                of: find.byType(NexLingoLayeredContent),
+                matching: find.byType(ColoredBox),
+              )
+              .first,
+        );
+        expect(
+          header.color,
+          branded
+              ? theme.extension<AppColorScheme>()!.primarySubtle
+              : theme.colorScheme.surface,
+        );
+        for (final level in NexLingoCardLevel.values) {
+          final card = find.byWidgetPredicate(
+            (w) => w is NexLingoCard && w.level == level,
+          );
+          final material = tester.widget<Material>(
+            find.descendant(of: card, matching: find.byType(Material)),
+          );
+          expect(material.color, theme.colorScheme.surface);
+          expect(material.color!.a, 1);
+          expect(material.elevation, level.index.toDouble());
+          final shape = material.shape! as RoundedRectangleBorder;
+          expect(shape.side.color, theme.colorScheme.outlineVariant);
+          expect(shape.side.width, 1);
+          expect(
+            shape.borderRadius,
+            BorderRadius.circular(
+              level == NexLingoCardLevel.featured ? 20 : 16,
+            ),
+          );
+        }
+      }
+    }
+  });
+
   testWidgets('skeleton pauses below another route and resumes on return', (
     tester,
   ) async {

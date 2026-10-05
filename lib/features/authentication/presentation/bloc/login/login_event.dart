@@ -2,6 +2,10 @@ sealed class LoginEvent {
   const LoginEvent();
 }
 
+final class LoginFlowResetRequested extends LoginEvent {
+  const LoginFlowResetRequested();
+}
+
 final class LoginGoogleRequested extends LoginEvent {
   const LoginGoogleRequested();
 }

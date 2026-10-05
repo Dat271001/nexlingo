@@ -15,9 +15,11 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciatio
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_rules_screen.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 
+import '../../../../helpers/notification_test_support.dart';
 import 'pronunciation_learning_widget_test_app.dart';
 
 void main() {
+  setUpNotificationTests();
   testWidgets('renders loading while rules are being fetched', (tester) async {
     final completer = Completer<Result<List<PronunciationRule>>>();
     final repository = FakePronunciationLearningRepository(
@@ -57,7 +59,7 @@ void main() {
 
       expect(find.byKey(const Key('pronunciationRulesScreen')), findsOneWidget);
       expect(find.text('Pronunciation Rules'), findsWidgets);
-      expect(find.text('Browse pronunciation guidance.'), findsOneWidget);
+      expect(find.text('Browse pronunciation guidance.'), findsNothing);
       expect(find.text('All'), findsOneWidget);
       expect(find.text('Word stress'), findsWidgets);
       expect(find.text('Linking sounds'), findsOneWidget);
@@ -166,6 +168,9 @@ void main() {
         await tester.scrollUntilVisible(
           find.byKey(const Key('pronunciationRulesEmpty')),
           80,
+          scrollable: pronunciationContentScrollable(
+            const Key('pronunciationRulesScreen'),
+          ),
         );
         expect(
           find.byKey(const Key('pronunciationRulesEmpty')),
@@ -238,6 +243,9 @@ void main() {
           await tester.scrollUntilVisible(
             find.byKey(const Key('pronunciationRuleCard-9')),
             120,
+            scrollable: pronunciationContentScrollable(
+              const Key('pronunciationRulesScreen'),
+            ),
           );
           expect(
             find.byKey(const Key('pronunciationRuleCard-9')),
@@ -315,6 +323,8 @@ Future<void> pumpRules(
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      builder: (context, child) =>
+          buildTestNotificationHost(context, child, textScaler: textScaler),
       home: MediaQuery(
         data: MediaQueryData(size: size, textScaler: textScaler),
         child: PronunciationRulesScreen(key: screenKey, repository: repository),

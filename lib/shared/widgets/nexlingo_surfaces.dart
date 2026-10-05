@@ -3,6 +3,54 @@ import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 
+enum NexLingoCardLevel { standard, interactive, featured }
+
+/// Opaque card hierarchy. Sections and long lists retain their own layout.
+final class NexLingoCard extends StatelessWidget {
+  const NexLingoCard({
+    required this.child,
+    this.level = NexLingoCardLevel.standard,
+    this.color,
+    this.shadowColor,
+    this.border,
+    this.borderRadius,
+    super.key,
+  });
+
+  final Widget child;
+  final NexLingoCardLevel level;
+  final Color? color;
+  final Color? shadowColor;
+  final BorderSide? border;
+  final BorderRadiusGeometry? borderRadius;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: color ?? theme.colorScheme.surface,
+      surfaceTintColor: Colors.transparent,
+      shadowColor: shadowColor ?? theme.cardTheme.shadowColor,
+      elevation: switch (level) {
+        NexLingoCardLevel.standard => 0,
+        NexLingoCardLevel.interactive => 1,
+        NexLingoCardLevel.featured => 2,
+      },
+      shape: RoundedRectangleBorder(
+        borderRadius:
+            borderRadius ??
+            BorderRadius.circular(
+              level == NexLingoCardLevel.featured
+                  ? AppRadius.xLarge
+                  : AppRadius.large,
+            ),
+        side: border ?? BorderSide(color: theme.colorScheme.outlineVariant),
+      ),
+      child: child,
+    );
+  }
+}
+
 /// A destination preview, not a container for another card or a full list.
 final class NexLingoFeatureCard extends StatelessWidget {
   const NexLingoFeatureCard({
@@ -25,16 +73,12 @@ final class NexLingoFeatureCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final color = accent ?? colors.onSurfaceVariant;
+    final color = accent ?? colors.primary;
     final radius = BorderRadius.circular(AppRadius.large);
     return Semantics(
       button: true,
-      child: Material(
-        color: colors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: radius,
-          side: BorderSide(color: colors.outlineVariant),
-        ),
+      child: NexLingoCard(
+        level: NexLingoCardLevel.interactive,
         child: InkWell(
           borderRadius: radius,
           onTap: onTap,
@@ -129,7 +173,7 @@ final class NexLingoSummaryBand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Theme.of(context).colorScheme.surfaceContainerLow,
+    color: Theme.of(context).colorScheme.surface,
     child: Padding(
       padding: const EdgeInsets.all(AppSpacing.space4),
       child: child,
@@ -144,41 +188,68 @@ final class NexLingoNavigationRow extends StatelessWidget {
     required this.onTap,
     this.subtitle,
     this.tonalIcon = false,
+    this.compact = false,
+    this.trailing,
     super.key,
   });
   final IconData icon;
   final String title;
   final String? subtitle;
   final bool tonalIcon;
-  final VoidCallback onTap;
+  final bool compact;
+  final VoidCallback? onTap;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) => Material(
     type: MaterialType.transparency,
     child: ListTile(
-      contentPadding: const EdgeInsets.symmetric(vertical: AppSpacing.space1),
-      minTileHeight: 56,
+      enabled: onTap != null,
+      contentPadding: EdgeInsets.symmetric(
+        vertical: compact ? AppSpacing.space0 : AppSpacing.space1,
+      ),
+      dense: compact,
+      minTileHeight: compact ? AppMetrics.touchTarget : 56,
+      horizontalTitleGap: compact ? AppSpacing.space3 : null,
+      titleTextStyle: compact ? Theme.of(context).textTheme.titleSmall : null,
+      subtitleTextStyle: compact
+          ? Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            )
+          : null,
       leading: ExcludeSemantics(
         child: tonalIcon
             ? Container(
-                width: AppMetrics.touchTarget,
-                height: AppMetrics.touchTarget,
+                width: compact ? AppSpacing.space10 : AppMetrics.touchTarget,
+                height: compact ? AppSpacing.space10 : AppMetrics.touchTarget,
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(AppRadius.medium),
+                  borderRadius: BorderRadius.circular(
+                    compact ? AppRadius.small : AppRadius.medium,
+                  ),
                 ),
                 child: Icon(
                   icon,
+                  size: compact ? AppMetrics.iconSmall : null,
                   color: Theme.of(context).colorScheme.onPrimaryContainer,
                 ),
               )
-            : Icon(icon, color: Theme.of(context).colorScheme.onSurfaceVariant),
+            : Icon(
+                icon,
+                size: compact ? AppMetrics.iconSmall : null,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
       ),
       title: Text(title),
       subtitle: subtitle == null ? null : Text(subtitle!),
-      trailing: const ExcludeSemantics(
-        child: Icon(Icons.chevron_right_rounded),
-      ),
+      trailing:
+          trailing ??
+          ExcludeSemantics(
+            child: Icon(
+              Icons.chevron_right_rounded,
+              size: compact ? AppMetrics.iconSmall : null,
+            ),
+          ),
       onTap: onTap,
     ),
   );

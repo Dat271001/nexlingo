@@ -3,6 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 
+Finder pronunciationContentScrollable(Key screenKey) => find.descendant(
+  of: find.byKey(screenKey),
+  matching: find.byWidgetPredicate(
+    (widget) =>
+        widget is Scrollable && widget.axisDirection == AxisDirection.down,
+  ),
+);
+
 final class PronunciationLearningWidgetTestApp extends StatelessWidget {
   const PronunciationLearningWidgetTestApp({required this.child, super.key});
 

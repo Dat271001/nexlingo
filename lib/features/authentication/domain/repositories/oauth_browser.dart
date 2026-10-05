@@ -5,4 +5,5 @@ abstract interface class OAuthBrowser {
   Future<String?> open();
   Future<bool> hasPendingCallback();
   Future<String?> takePendingCallback();
+  Future<void> dispose();
 }

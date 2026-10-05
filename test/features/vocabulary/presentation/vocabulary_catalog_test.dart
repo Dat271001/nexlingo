@@ -16,6 +16,7 @@ import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
 import '../../../app/router/navigation_capture.dart';
+import '../../../helpers/fakes/fake_network_image_cache.dart';
 import '../helpers/vocabulary_fakes.dart';
 
 const _words = [
@@ -49,6 +50,17 @@ const _words = [
 
 void main() {
   setUpAll(loadNavigationCaptureFonts);
+
+  testWidgets('word lookup uses the localized Dictionary title', (
+    tester,
+  ) async {
+    await _pump(tester, _Repository(), locale: const Locale('vi'));
+    expect(
+      find.descendant(of: find.byType(AppBar), matching: find.text('Từ điển')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('vocabSearch')), findsOneWidget);
+  });
 
   testWidgets('level chips scroll in one row and keep server query identity', (
     tester,
@@ -166,6 +178,7 @@ void main() {
   testWidgets(
     'missing and failed media keep a placeholder and missing audio disabled',
     (tester) async {
+      installNetworkImageCache();
       await _pump(
         tester,
         _Repository()
@@ -178,14 +191,6 @@ void main() {
             ),
           ],
       );
-      await tester.runAsync(() async {
-        final element = find.byType(Image).evaluate().single;
-        await precacheImage(
-          (element.widget as Image).image,
-          element,
-          onError: (_, _) {},
-        );
-      });
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.image_outlined), findsNWidgets(2));
       for (final id in [1, 2]) {

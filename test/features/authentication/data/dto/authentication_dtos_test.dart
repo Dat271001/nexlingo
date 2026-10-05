@@ -41,7 +41,7 @@ void main() {
       expect(session.user.id, '42');
       expect(session.user.role, 'LEARNER');
       expect(session.user.provider, 'LOCAL');
-      expect(session.tokenPair.snapshot?.nextStep, isNull);
+      expect(session.tokenPair.snapshot?.onboardingCompleted, isNull);
     });
 
     test(
@@ -57,7 +57,10 @@ void main() {
           json,
         ).requireData().toDomain();
         expect(session.tokenPair.snapshot?.onboardingCompleted, false);
-        expect(session.tokenPair.snapshot?.nextStep, 'PLACEMENT_TEST');
+        expect(
+          session.tokenPair.snapshot?.toJson().containsKey('nextStep'),
+          false,
+        );
         expect(session.tokenPair.snapshot?.userId, session.user.id);
         expect(session.user.avatarUrl, 'https://example.test/avatar.png');
       },

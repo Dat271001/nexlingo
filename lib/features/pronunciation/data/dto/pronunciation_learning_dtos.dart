@@ -399,7 +399,8 @@ final class BooleanMapEnvelopeDto {
 
   final bool? success;
   final String? message;
-  final Map<String, bool>? data;
+  // Bookmark responses also include numeric phoneme identity metadata.
+  final Map<String, dynamic>? data;
   final String? timestamp;
 
   factory BooleanMapEnvelopeDto.fromJson(Map<String, dynamic> json) =>

@@ -41,18 +41,21 @@ abstract final class AppColors {
   static const Color neutral800 = AppNeutralPalette.tone90;
   static const Color neutral900 = AppNeutralPalette.tone100;
 
-  static const Color appBackground = neutral50;
+  static const Color appBackground = neutral0;
   static const Color surface = neutral0;
+  static const Color surfaceSubtle = Color(0xFFF8FAFD);
+  static const Color borderSubtle = Color(0xFFE8EEF6);
+  static const Color inputBorder = Color(0xFFDCE5F0);
   static const Color surfaceElevated = neutral0;
   static const Color surfaceVariant = neutral100;
   static const Color cardBackground = neutral0;
-  static const Color divider = AppNeutralPalette.tone30;
-  static const Color border = AppNeutralPalette.tone30;
+  static const Color divider = borderSubtle;
+  static const Color border = borderSubtle;
   static const Color disabledBackground = neutral100;
   static const Color disabledText = neutral400;
-  static const Color textSecondary = neutral600;
-  static const Color textPrimary = neutral900;
-  static const Color textHighEmphasis = neutral900;
+  static const Color textSecondary = ink500;
+  static const Color textPrimary = Color(0xFF172554);
+  static const Color textHighEmphasis = textPrimary;
 
   static const Color success = Color(0xFF16784F);
   static const Color successBackground = Color(0xFFE9F8F1);

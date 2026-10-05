@@ -27,6 +27,10 @@ final class OnboardingMilestone {
   final List<OnboardingRoadmapModule> modules;
 }
 
+enum RoadmapModuleKind { vocabulary, pronunciation, speaking, unknown }
+
+enum RoadmapModuleStatus { completed, inProgress, available, locked, unknown }
+
 final class OnboardingRoadmapModule {
   const OnboardingRoadmapModule({
     this.type,
@@ -34,7 +38,19 @@ final class OnboardingRoadmapModule {
     this.topicId,
     this.itemCount,
     this.cefrLevel,
+    this.moduleKey,
+    this.contentItemIds = const [],
+    this.contentVersion,
+    this.kind = RoadmapModuleKind.unknown,
+    this.status = RoadmapModuleStatus.unknown,
+    this.doneCount,
+    this.totalCount,
+    this.progressPercent,
   });
-  final String? type, title, cefrLevel;
-  final int? topicId, itemCount;
+  final String? type, title, cefrLevel, moduleKey, contentVersion;
+  final int? topicId, itemCount, doneCount, totalCount;
+  final List<int> contentItemIds;
+  final RoadmapModuleKind kind;
+  final RoadmapModuleStatus status;
+  final double? progressPercent;
 }

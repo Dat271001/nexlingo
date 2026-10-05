@@ -12,6 +12,7 @@ import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/delete_account_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
@@ -550,8 +551,8 @@ void main() {
         await capture('result-skills', skills);
         await tester.tap(continuation);
         await tester.pump();
-        expect(refreshCount, 1);
-        expect(repository.completeCalls, 1);
+        expect(refreshCount, 2);
+        expect(repository.completeCalls, 0);
         expect(repository.skipCalls, 0);
       });
 
@@ -843,7 +844,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(repository.startCalls, 1);
-    expect(repository.resultCalls, 1);
+    expect(repository.resultCalls, 0);
     expect(find.byKey(const Key('placementCefrLevelText')), findsOneWidget);
     expect(find.byKey(const Key('placementSkipButton')), findsNothing);
   });
@@ -912,7 +913,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(repository.startCalls, 1);
-      expect(repository.resultCalls, 1);
+      expect(repository.resultCalls, 0);
       expect(repository.completeCalls, 0);
       expect(repository.submitCalls, 0);
       expect(repository.skipCalls, 0);
@@ -1001,7 +1002,7 @@ void main() {
       await tester.tap(find.byKey(const Key('placementContinueToGoalButton')));
       await tester.pump();
 
-      expect(refreshCount, 1);
+      expect(refreshCount, 2);
       expect(find.byKey(const Key('goalSurveySubmitButton')), findsNothing);
     },
   );
@@ -1047,32 +1048,28 @@ void main() {
       expect(find.text('Could not submit answer'), findsNothing);
       expect(
         find.byKey(const Key('placementSubmitFailureDialog')),
-        findsOneWidget,
-      );
-      await tester.tap(find.byKey(const Key('placementErrorContinueButton')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('placementQuestionPrompt')), findsOneWidget);
-      expect(
-        find.byKey(const Key('placementSubmitFailureDialog')),
         findsNothing,
       );
+      expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 4500));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('placementQuestionPrompt')), findsOneWidget);
+      expect(find.byKey(const Key('appNotificationBanner')), findsNothing);
       expect(repository.submitCalls, 1);
       // Changing an answer does not re-open a dismissed error or send a POST.
       await tester.tap(find.text('goed'));
       await tester.pumpAndSettle();
-      expect(
-        find.byKey(const Key('placementSubmitFailureDialog')),
-        findsNothing,
-      );
+      expect(find.byKey(const Key('appNotificationBanner')), findsNothing);
       expect(repository.submitCalls, 1);
       await tester.tap(find.byKey(const Key('placementSubmitAnswerButton')));
       await tester.pumpAndSettle();
       expect(repository.submitCalls, 2);
-      expect(
-        find.byKey(const Key('placementSubmitFailureDialog')),
-        findsOneWidget,
-      );
-      await tester.tap(find.byKey(const Key('placementErrorExitButton')));
+      expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('appNotificationCloseButton')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('placementCloseButton')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('placementExitConfirmButton')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('placementIntroCard')), findsOneWidget);
       expect(find.byKey(const Key('placementSkipButton')), findsNothing);
@@ -1160,12 +1157,9 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('placementSubmitAnswerButton')));
       await tester.pumpAndSettle();
-      expect(
-        find.byKey(const Key('placementSubmitFailureDialog')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
       expect(find.textContaining('9999'), findsNothing);
-      await tester.tap(find.byKey(const Key('placementErrorContinueButton')));
+      await tester.tap(find.byKey(const Key('appNotificationCloseButton')));
       await tester.pumpAndSettle();
       expect(bloc.state.question, same(question));
       expect(bloc.state.recordedAudio, same(audio));
@@ -1313,12 +1307,12 @@ _sessionFixture() async {
     session: SessionBloc(
       appPreferences: FakeAppPreferences(),
       restoreSession: RestoreSessionUseCase(auth),
+      deleteAccount: DeleteAccountUseCase(auth),
       logout: LogoutUseCase(auth),
       accountSetupResolver: AccountSetupResolver(
         repository: FakeOnboardingRepository(),
         cache: cache,
       ),
-      accountSetupCache: cache,
       sessionExpirationNotifier: SessionExpirationNotifier(),
     ),
   );
@@ -1465,10 +1459,9 @@ PlacementQuestion _question({
           ],
     progress: PlacementProgress(current: index, total: 12),
     previousAnswerCorrect: null,
-    previousCorrectAnswer: null,
     previousExplanation: null,
     isCompleted: isCompleted,
-    result: result,
+    result: result ?? (isCompleted ? _placementResult() : null),
   );
 }
 

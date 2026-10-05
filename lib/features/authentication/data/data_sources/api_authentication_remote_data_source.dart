@@ -18,6 +18,19 @@ final class ApiAuthenticationRemoteDataSource
   final AuthenticationApi _authenticatedApi;
 
   @override
+  Future<void> deleteAccount(String refreshToken) async {
+    final response = await _authenticatedApi.deleteAccount(
+      {'confirmation': 'DELETE', 'refreshToken': refreshToken},
+      {
+        // A deletion request is never replayed by the token interceptor.
+        RequestExtraKeys.skipTokenRefresh: true,
+      },
+    );
+    // Success means accepted (possibly PENDING), not completed server deletion.
+    response.requireSuccess();
+  }
+
+  @override
   Future<AuthSessionDto> exchangeOAuthCode(String code) async {
     try {
       final response = await _publicApi.exchangeOAuthCode({
@@ -58,10 +71,17 @@ final class ApiAuthenticationRemoteDataSource
   }
 
   @override
-  Future<void> logout(String refreshToken) async {
+  Future<void> logout(String refreshToken, {String? accessToken}) async {
     final response = await _authenticatedApi.logout(
       refreshToken,
-      AuthenticationRequestExtras.logout,
+      {
+        ...AuthenticationRequestExtras.logout,
+        // Use the captured session, never credentials from a subsequent login.
+        RequestExtraKeys.skipAuthentication: true,
+      },
+      authorization: accessToken == null || accessToken.isEmpty
+          ? null
+          : 'Bearer $accessToken',
     );
     response.requireSuccess();
   }
