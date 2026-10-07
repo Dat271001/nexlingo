@@ -3244,4 +3244,128 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get practiceGamesCardDescription =>
       'Build your vocabulary through playful challenges';
+
+  @override
+  String get todayPlanTitle => 'Today\'s plan';
+
+  @override
+  String get todayPlanProgress => 'Today\'s progress';
+
+  @override
+  String get todayPlanActivities => 'Activities for today';
+
+  @override
+  String get todayPlanCompleted => 'Today\'s plan completed';
+
+  @override
+  String get todayPlanCompletedBody =>
+      'You\'ve completed today\'s recommended activities.';
+
+  @override
+  String get todayPlanEmpty => 'No suitable activities right now';
+
+  @override
+  String get todayPlanEmptyBody =>
+      'Continue with your roadmap or come back later.';
+
+  @override
+  String get todayPlanContinue => 'Continue today\'s plan';
+
+  @override
+  String get todayPlanView => 'View plan';
+
+  @override
+  String get todayPlanReview => 'Review plan';
+
+  @override
+  String get todayPlanError => 'Couldn\'t load your plan. Please try again.';
+
+  @override
+  String get todayPlanRefreshError =>
+      'Couldn\'t update your plan. Your previous plan is still shown.';
+
+  @override
+  String get todayPlanUnavailable =>
+      'This activity can\'t be opened right now. Please try again later.';
+
+  @override
+  String get todayPlanUnavailableLabel => 'Unavailable';
+
+  @override
+  String get todayPlanRemoved => 'No longer available';
+
+  @override
+  String get todayPlanDone => 'Done';
+
+  @override
+  String get todayPlanAssignment => 'Assignment';
+
+  @override
+  String get todayPlanActivity => 'Learning activity';
+
+  @override
+  String todayPlanMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String todayPlanMinutesDone(int minutes) {
+    return '$minutes min completed';
+  }
+
+  @override
+  String todayPlanEstimate(int minutes) {
+    return 'Plan: about $minutes min';
+  }
+
+  @override
+  String todayPlanBudget(int minutes) {
+    return 'Goal: $minutes min';
+  }
+
+  @override
+  String todayPlanPercent(int percent) {
+    return '$percent% complete';
+  }
+
+  @override
+  String todayPlanUnits(int done, int total) {
+    return '$done/$total';
+  }
+
+  @override
+  String get todayPlanReasonSrs => 'Vocabulary is due for review';
+
+  @override
+  String get todayPlanReasonRoadmap => 'The next step in your roadmap';
+
+  @override
+  String get todayPlanReasonPhoneme => 'This sound needs more practice';
+
+  @override
+  String get todayPlanReasonSkill => 'A skill to strengthen';
+
+  @override
+  String get todayPlanReasonGoal => 'Matches your learning goal';
+
+  @override
+  String get todayPlanReasonOverdue => 'Assignment overdue';
+
+  @override
+  String get todayPlanReasonDue => 'Assignment due soon';
+
+  @override
+  String get todayPlanReasonClass => 'From your class syllabus';
+
+  @override
+  String get todayPlanReasonStreak => 'Keep your learning streak going';
+
+  @override
+  String get todayPlanReasonDefault => 'Recommended for you';
+
+  @override
+  String get todayPlanOverdue => 'Overdue';
+
+  @override
+  String get todayPlanDue => 'Due soon';
 }

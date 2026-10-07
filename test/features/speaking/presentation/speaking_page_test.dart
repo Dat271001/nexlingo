@@ -121,7 +121,48 @@ class _Translation extends Fake implements TranslationService {
   Future<void> close() async {}
 }
 
+class _PagedScenarios extends SpeakingFakeRepository {
+  final pages = <int>[];
+  @override
+  Future<Result<SpeakingScenarioPage>> scenarios({int page = 0}) async {
+    pages.add(page);
+    return Result.success(
+      SpeakingScenarioPage(
+        items: [SpeakingScenario(id: page + 1, titleEn: 'Scenario $page')],
+        page: page,
+        totalPages: 2,
+      ),
+    );
+  }
+}
+
 void main() {
+  testWidgets('Today Plan opens exact scenario from later page once', (
+    tester,
+  ) async {
+    final repo = _PagedScenarios();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: _testTheme(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: SpeakingPage(
+          repository: repo,
+          journal: SpeakingFakeJournal(),
+          recorder: _Recorder(),
+          player: TestSpeakingPlayer(),
+          permissions: _Permission(),
+          initialScenarioId: 2,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(repo.pages, [0, 1]);
+    expect(repo.starts.map((request) => request.$1), [2]);
+    expect(find.byKey(const Key('speakingTimeline')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
   for (final greetingReady in [false, true]) {
     testWidgets(
       'End before learner message returns to scenarios, greeting=$greetingReady',

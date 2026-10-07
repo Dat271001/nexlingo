@@ -17,6 +17,10 @@ import 'package:nexlingo/core/network/interceptors/safe_logging_interceptor.dart
 import 'package:nexlingo/core/network/interceptors/token_refresh_interceptor.dart';
 import 'package:nexlingo/core/network/network_config.dart';
 import 'package:nexlingo/core/storage/secure_storage_service.dart';
+import 'package:nexlingo/features/adaptive_learning/data/api/adaptive_learning_api.dart';
+import 'package:nexlingo/features/adaptive_learning/data/data_sources/adaptive_learning_remote_data_source.dart';
+import 'package:nexlingo/features/adaptive_learning/data/repositories/adaptive_learning_repository_impl.dart';
+import 'package:nexlingo/features/adaptive_learning/domain/repositories/adaptive_learning_repository.dart';
 import 'package:nexlingo/features/authentication/data/api/authentication_api.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/api_authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/authentication_remote_data_source.dart';
@@ -41,6 +45,13 @@ import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repo
 
 @module
 abstract class NetworkModule {
+  @lazySingleton
+  AdaptiveLearningRepository adaptiveLearningRepository(
+    @Named(BackendDioQualifiers.authenticatedBackendDio) Dio dio,
+  ) => AdaptiveLearningRepositoryImpl(
+    AdaptiveLearningRemoteDataSource(AdaptiveLearningApi(dio)),
+  );
+
   @lazySingleton
   SwrCache get swrCache => SwrCache(storage: PreferencesCacheStorage());
 

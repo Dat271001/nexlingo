@@ -91,6 +91,23 @@ In-app child screens and Home shortcuts use push so AppBar/system Back returns t
 
 The same five-item bottom bar is used in portrait and landscape.
 
+### Adaptive Today Plan
+
+October 7: Authenticated Home reads `GET /recommendations/today` and opens a
+dedicated Today Plan page from the blue card or its CTA. Both screens share one
+account-scoped in-memory state. The backend owns the date, timezone, order,
+minutes, progress and completion. Returning from an activity refreshes once;
+pull-to-refresh is explicit. Refresh errors retain the last good plan. Logout
+or account replacement discards it; there is no polling or persistent cache.
+
+Typed destinations reuse SRS review, vocabulary topics, IPA detail, speaking
+scenario entry and the exact roadmap version/module. Invalid or unsupported
+targets show transient feedback without starting other content. Assignment
+cards remain visible but cannot open, as explicitly approved while the app has
+no Assignment feature. Learner Profile has a separate read API/model and does
+not block Today Plan. No local completion mutation, invented reward or derived
+activity completion count is introduced.
+
 ### Personalized Roadmap
 
 Roadmap tab -> GET /api/v1/onboarding/roadmap/progress -> ordered milestone weeks and backend module states. Current week comes only from currentWeek; percentages come directly from the response. Vocabulary modules open an existing topic when topicId is positive, otherwise the catalog; Pronunciation and Speaking open their existing entry flows. Locked/unknown modules cannot open learning. Returning from a module or pulling to refresh reloads the read model, retaining previous data during refresh.

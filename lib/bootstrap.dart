@@ -19,6 +19,7 @@ import 'package:nexlingo/core/logging/boot_trace.dart';
 import 'package:nexlingo/core/preferences/app_preferences.dart';
 import 'package:nexlingo/core/theme/theme_cubit.dart';
 import 'package:nexlingo/core/theme/theme_mode_storage.dart';
+import 'package:nexlingo/features/adaptive_learning/domain/repositories/adaptive_learning_repository.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/system_oauth_browser.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/change_password_use_case.dart';
@@ -121,6 +122,7 @@ Future<void> bootstrap(AppConfig config) async {
         audioPlaybackRepository: audioPlaybackRepository,
         audioRecordingRepository: audioRecordingRepository,
         profileRepository: getIt<ProfileRepository>(),
+        adaptiveLearningRepository: getIt<AdaptiveLearningRepository>(),
       );
 
       final hasOAuthCallback = await oauthBrowser.hasPendingCallback();

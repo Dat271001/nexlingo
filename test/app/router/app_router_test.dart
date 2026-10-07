@@ -29,6 +29,8 @@ import 'package:nexlingo/core/theme/theme_cubit.dart';
 import 'package:nexlingo/core/theme/theme_mode_storage.dart';
 import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
+import 'package:nexlingo/features/adaptive_learning/presentation/adaptive_learning_scope.dart';
+import 'package:nexlingo/features/adaptive_learning/presentation/pages/today_plan_page.dart';
 import 'package:nexlingo/features/app_onboarding/presentation/app_onboarding_page.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart';
@@ -89,6 +91,7 @@ import 'package:nexlingo/shared/widgets/nexlingo_loader.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_selection_option.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../features/adaptive_learning/adaptive_fixtures.dart';
 import '../../features/speaking/speaking_fakes.dart';
 import '../../features/vocabulary/helpers/vocabulary_fakes.dart';
 import '../../helpers/fakes/fake_app_preferences.dart';
@@ -2279,6 +2282,23 @@ void _navigationTests() {
     expect(find.byType(NavigationRail), findsNothing);
   }
 
+  testWidgets('Today Plan session expiry removes protected navigation safely', (
+    tester,
+  ) async {
+    final (router, dependencies) = await open(tester);
+    final entry = find.byKey(const Key('homePlanAction'));
+    await tester.ensureVisible(entry);
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    expect(find.byType(TodayPlanPage), findsOneWidget);
+    dependencies.sessionBloc.add(const SessionExpiredDetected());
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, AppRoutes.login);
+    expect(router.canPop(), false);
+    expect(find.byType(TodayPlanPage), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'Profile account deletion opens Login and removes protected Back stack',
     (tester) async {
@@ -2576,9 +2596,12 @@ void _navigationTests() {
       await tester.ensureVisible(button);
       await tester.tap(button);
       await tester.pumpAndSettle();
-      expect(router.state.uri.path, AppRoutes.learning);
+      expect(
+        router.state.uri.path,
+        action == 'homePlanAction' ? AppRoutes.todayPlan : AppRoutes.learning,
+      );
       hidden(tester);
-      await tester.tap(find.byType(BackButton).first);
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(router.state.uri.path, AppRoutes.home);
       expect(tester.element(find.byType(HomePage)), same(home));
@@ -2587,7 +2610,7 @@ void _navigationTests() {
   }
 
   for (final (action, description) in [
-    ('homePlanAction', 'Home review'),
+    ('homePlanAction', 'Home Today Plan'),
     ('homeRecommendationAction', 'Home recommendation review'),
   ]) {
     testWidgets(
@@ -2599,6 +2622,17 @@ void _navigationTests() {
         await tester.ensureVisible(entry);
         await tester.tap(entry);
         await tester.pumpAndSettle();
+        if (action == 'homePlanAction') {
+          expect(router.state.uri.path, AppRoutes.todayPlan);
+          expect(find.byType(TodayPlanPage), findsOneWidget);
+          hidden(tester);
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          expect(router.state.uri.path, AppRoutes.home);
+          expect(tester.element(find.byType(HomePage)), same(home));
+          selected(tester, 0);
+          return;
+        }
         expect(router.state.uri.path, AppRoutes.vocabularyReview);
         hidden(tester);
         await tester.binding.handlePopRoute();
@@ -3105,24 +3139,27 @@ final class _RouterTestAppState extends State<_RouterTestApp> {
           BlocProvider<ThemeCubit>.value(value: dependencies.themeCubit),
           BlocProvider<LocaleCubit>.value(value: dependencies.localeCubit),
         ],
-        child: MaterialApp.router(
-          debugShowCheckedModeBanner: false,
-          title: 'Nexlingo',
-          routerConfig: router ?? createAppRouter(dependencies),
-          locale: dependencies.localeCubit.state.locale,
-          theme: navigationCaptureTheme(
-            dark ? AppTheme.dark() : AppTheme.light(),
-          ),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              textScaler: TextScaler.linear(scale),
-              disableAnimations: disableAnimations,
-              padding: EdgeInsets.only(bottom: inset),
-              viewPadding: EdgeInsets.only(bottom: inset),
+        child: AdaptiveLearningScope(
+          repository: AdaptiveFakeRepository(),
+          child: MaterialApp.router(
+            debugShowCheckedModeBanner: false,
+            title: 'Nexlingo',
+            routerConfig: router ?? createAppRouter(dependencies),
+            locale: dependencies.localeCubit.state.locale,
+            theme: navigationCaptureTheme(
+              dark ? AppTheme.dark() : AppTheme.light(),
             ),
-            child: AppNotificationHost(child: child ?? const SizedBox()),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: TextScaler.linear(scale),
+                disableAnimations: disableAnimations,
+                padding: EdgeInsets.only(bottom: inset),
+                viewPadding: EdgeInsets.only(bottom: inset),
+              ),
+              child: AppNotificationHost(child: child ?? const SizedBox()),
+            ),
           ),
         ),
       ),

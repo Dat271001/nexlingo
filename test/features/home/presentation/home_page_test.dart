@@ -20,6 +20,7 @@ import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
+import 'package:nexlingo/features/adaptive_learning/presentation/adaptive_learning_scope.dart';
 import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/delete_account_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
@@ -41,6 +42,7 @@ import '../../../helpers/fakes/fake_authentication_repository.dart';
 import '../../../helpers/fakes/fake_network_image_cache.dart';
 import '../../../helpers/fakes/fake_onboarding_repository.dart';
 import '../../../helpers/notification_test_support.dart';
+import '../../adaptive_learning/adaptive_fixtures.dart';
 import '../../vocabulary/helpers/vocabulary_fakes.dart';
 
 class _Repository extends VocabularyFakeRepository {
@@ -185,7 +187,7 @@ void main() {
             'daily-plan-${width.toInt()}-$scale',
           );
           await _tap(tester, 'homePlanAction');
-          expect(find.text(AppRoutes.vocabularyReview), findsOneWidget);
+          expect(find.text(AppRoutes.todayPlan), findsOneWidget);
           router.pop();
           await tester.pumpAndSettle();
           expect(tester.element(find.byType(HomePage)), same(home));
@@ -439,7 +441,7 @@ void main() {
   );
 
   for (final (key, path) in [
-    ('homePlanAction', AppRoutes.vocabularyReview),
+    ('homePlanAction', AppRoutes.todayPlan),
     ('homeQuick-pronunciation', AppRoutes.pronunciationList),
     ('homeQuick-speaking', AppRoutes.speaking),
     ('homeQuick-games', AppRoutes.vocabularyGames),
@@ -457,14 +459,14 @@ void main() {
   }
 
   testWidgets(
-    'no due data: plan opens Learning and recommendation opens Dictionary',
+    'no due data: plan still opens Today Plan and recommendation opens Dictionary',
     (tester) async {
       for (final due in <int?>[0, null]) {
         final repo = _Repository()
           ..summary = VocabularySummary(dueTodayCount: due);
         final router = await _pump(tester, repo: repo);
         await _tap(tester, 'homePlanAction');
-        expect(router.state.uri.path, AppRoutes.learning);
+        expect(router.state.uri.path, AppRoutes.todayPlan);
         router.go(AppRoutes.home);
         await tester.pumpAndSettle();
         await _tap(tester, 'homeRecommendationAction');
@@ -935,6 +937,7 @@ Future<GoRouter> _pump(
         ],
       ),
       for (final path in {
+        AppRoutes.todayPlan,
         AppRoutes.learning,
         AppRoutes.vocabularyWords,
         AppRoutes.pronunciationList,
@@ -981,21 +984,24 @@ Future<GoRouter> _pump(
   await tester.pumpWidget(
     BlocProvider<SessionBloc>.value(
       value: session,
-      child: RepaintBoundary(
-        key: boundary,
-        child: MaterialApp.router(
-          debugShowCheckedModeBanner: false,
-          routerConfig: router,
-          theme: theme,
-          locale: locale,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              textScaler: TextScaler.linear(scale),
-              disableAnimations: reducedMotion,
+      child: AdaptiveLearningScope(
+        repository: AdaptiveFakeRepository(),
+        child: RepaintBoundary(
+          key: boundary,
+          child: MaterialApp.router(
+            debugShowCheckedModeBanner: false,
+            routerConfig: router,
+            theme: theme,
+            locale: locale,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: TextScaler.linear(scale),
+                disableAnimations: reducedMotion,
+              ),
+              child: buildTestNotificationHost(context, child),
             ),
-            child: buildTestNotificationHost(context, child),
           ),
         ),
       ),

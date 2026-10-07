@@ -31,6 +31,8 @@ import 'package:nexlingo/core/network/interceptors/safe_logging_interceptor.dart
     as _i414;
 import 'package:nexlingo/core/network/network_config.dart' as _i301;
 import 'package:nexlingo/core/storage/client_id_store.dart' as _i646;
+import 'package:nexlingo/features/adaptive_learning/domain/repositories/adaptive_learning_repository.dart'
+    as _i386;
 import 'package:nexlingo/features/authentication/data/api/authentication_api.dart'
     as _i753;
 import 'package:nexlingo/features/authentication/data/data_sources/authentication_remote_data_source.dart'
@@ -196,6 +198,11 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i753.AuthenticationApi>(
           instanceName: 'AuthenticatedAuthenticationApi',
         ),
+      ),
+    );
+    gh.lazySingleton<_i386.AdaptiveLearningRepository>(
+      () => networkModule.adaptiveLearningRepository(
+        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
       ),
     );
     gh.lazySingleton<_i361.Dio>(

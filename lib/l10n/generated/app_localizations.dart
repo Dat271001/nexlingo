@@ -5995,6 +5995,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Build your vocabulary through playful challenges'**
   String get practiceGamesCardDescription;
+
+  /// No description provided for @todayPlanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s plan'**
+  String get todayPlanTitle;
+
+  /// No description provided for @todayPlanProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s progress'**
+  String get todayPlanProgress;
+
+  /// No description provided for @todayPlanActivities.
+  ///
+  /// In en, this message translates to:
+  /// **'Activities for today'**
+  String get todayPlanActivities;
+
+  /// No description provided for @todayPlanCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s plan completed'**
+  String get todayPlanCompleted;
+
+  /// No description provided for @todayPlanCompletedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve completed today\'s recommended activities.'**
+  String get todayPlanCompletedBody;
+
+  /// No description provided for @todayPlanEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No suitable activities right now'**
+  String get todayPlanEmpty;
+
+  /// No description provided for @todayPlanEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with your roadmap or come back later.'**
+  String get todayPlanEmptyBody;
+
+  /// No description provided for @todayPlanContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue today\'s plan'**
+  String get todayPlanContinue;
+
+  /// No description provided for @todayPlanView.
+  ///
+  /// In en, this message translates to:
+  /// **'View plan'**
+  String get todayPlanView;
+
+  /// No description provided for @todayPlanReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review plan'**
+  String get todayPlanReview;
+
+  /// No description provided for @todayPlanError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your plan. Please try again.'**
+  String get todayPlanError;
+
+  /// No description provided for @todayPlanRefreshError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t update your plan. Your previous plan is still shown.'**
+  String get todayPlanRefreshError;
+
+  /// No description provided for @todayPlanUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This activity can\'t be opened right now. Please try again later.'**
+  String get todayPlanUnavailable;
+
+  /// No description provided for @todayPlanUnavailableLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get todayPlanUnavailableLabel;
+
+  /// No description provided for @todayPlanRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'No longer available'**
+  String get todayPlanRemoved;
+
+  /// No description provided for @todayPlanDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get todayPlanDone;
+
+  /// No description provided for @todayPlanAssignment.
+  ///
+  /// In en, this message translates to:
+  /// **'Assignment'**
+  String get todayPlanAssignment;
+
+  /// No description provided for @todayPlanActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning activity'**
+  String get todayPlanActivity;
+
+  /// No description provided for @todayPlanMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String todayPlanMinutes(int minutes);
+
+  /// No description provided for @todayPlanMinutesDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min completed'**
+  String todayPlanMinutesDone(int minutes);
+
+  /// No description provided for @todayPlanEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan: about {minutes} min'**
+  String todayPlanEstimate(int minutes);
+
+  /// No description provided for @todayPlanBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal: {minutes} min'**
+  String todayPlanBudget(int minutes);
+
+  /// No description provided for @todayPlanPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% complete'**
+  String todayPlanPercent(int percent);
+
+  /// No description provided for @todayPlanUnits.
+  ///
+  /// In en, this message translates to:
+  /// **'{done}/{total}'**
+  String todayPlanUnits(int done, int total);
+
+  /// No description provided for @todayPlanReasonSrs.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocabulary is due for review'**
+  String get todayPlanReasonSrs;
+
+  /// No description provided for @todayPlanReasonRoadmap.
+  ///
+  /// In en, this message translates to:
+  /// **'The next step in your roadmap'**
+  String get todayPlanReasonRoadmap;
+
+  /// No description provided for @todayPlanReasonPhoneme.
+  ///
+  /// In en, this message translates to:
+  /// **'This sound needs more practice'**
+  String get todayPlanReasonPhoneme;
+
+  /// No description provided for @todayPlanReasonSkill.
+  ///
+  /// In en, this message translates to:
+  /// **'A skill to strengthen'**
+  String get todayPlanReasonSkill;
+
+  /// No description provided for @todayPlanReasonGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Matches your learning goal'**
+  String get todayPlanReasonGoal;
+
+  /// No description provided for @todayPlanReasonOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Assignment overdue'**
+  String get todayPlanReasonOverdue;
+
+  /// No description provided for @todayPlanReasonDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Assignment due soon'**
+  String get todayPlanReasonDue;
+
+  /// No description provided for @todayPlanReasonClass.
+  ///
+  /// In en, this message translates to:
+  /// **'From your class syllabus'**
+  String get todayPlanReasonClass;
+
+  /// No description provided for @todayPlanReasonStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your learning streak going'**
+  String get todayPlanReasonStreak;
+
+  /// No description provided for @todayPlanReasonDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended for you'**
+  String get todayPlanReasonDefault;
+
+  /// No description provided for @todayPlanOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get todayPlanOverdue;
+
+  /// No description provided for @todayPlanDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due soon'**
+  String get todayPlanDue;
 }
 
 class _AppLocalizationsDelegate
