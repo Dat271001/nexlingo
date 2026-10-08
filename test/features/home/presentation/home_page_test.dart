@@ -41,6 +41,7 @@ import '../../../helpers/fakes/fake_app_preferences.dart';
 import '../../../helpers/fakes/fake_authentication_repository.dart';
 import '../../../helpers/fakes/fake_network_image_cache.dart';
 import '../../../helpers/fakes/fake_onboarding_repository.dart';
+import '../../../helpers/flutter_sdk_fonts.dart';
 import '../../../helpers/notification_test_support.dart';
 import '../../adaptive_learning/adaptive_fixtures.dart';
 import '../../vocabulary/helpers/vocabulary_fakes.dart';
@@ -206,16 +207,14 @@ void main() {
     }
   }
   setUpAll(() async {
+    final configFile = File('.dart_tool/package_config.json');
     final config =
-        jsonDecode(File('.dart_tool/package_config.json').readAsStringSync())
-            as Map<String, dynamic>;
+        jsonDecode(configFile.readAsStringSync()) as Map<String, dynamic>;
     final packages = (config['packages'] as List).cast<Map<String, dynamic>>();
-    final root = Uri.parse(
+    final fonts = flutterMaterialFontsUri(
+      configFile.absolute.uri,
       packages.firstWhere((p) => p['name'] == 'flutter')['rootUri'] as String,
     );
-    final fonts = root
-        .replace(path: '${root.path}/')
-        .resolve('../../bin/cache/artifacts/material_fonts/');
     final roboto = FontLoader('Roboto');
     for (final name in [
       'roboto-regular.ttf',
@@ -223,16 +222,22 @@ void main() {
       'roboto-bold.ttf',
     ]) {
       roboto.addFont(
-        File.fromUri(
-          fonts.resolve(name),
-        ).readAsBytes().then(ByteData.sublistView),
+        Future.value(
+          ByteData.sublistView(
+            File.fromUri(fonts.resolve(name)).readAsBytesSync(),
+          ),
+        ),
       );
     }
     await roboto.load();
     await (FontLoader('MaterialIcons')..addFont(
-          File.fromUri(
-            fonts.resolve('materialicons-regular.otf'),
-          ).readAsBytes().then(ByteData.sublistView),
+          Future.value(
+            ByteData.sublistView(
+              File.fromUri(
+                fonts.resolve('materialicons-regular.otf'),
+              ).readAsBytesSync(),
+            ),
+          ),
         ))
         .load();
   });
