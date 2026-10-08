@@ -3309,6 +3309,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String todayPlanMinutesProgress(int done, int budget) {
+    return '$done / $budget min';
+  }
+
+  @override
   String todayPlanMinutesDone(int minutes) {
     return '$minutes min completed';
   }

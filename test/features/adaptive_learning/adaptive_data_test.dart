@@ -100,50 +100,160 @@ void main() {
     ),
   ];
   for (final (type, route, payload, destinationType) in cases) {
-    test('typed destination $route and invalid payloads', () {
+    test('typed destination $route combines target and navigation', () {
       final activity = fixturePlan(
         activities: [activityJson(type: type, route: route, payload: payload)],
       ).activities.single;
       expect(activity.navigation.runtimeType, destinationType);
-      if (type == 'ASSIGNMENT') {
+      if (type == 'ASSIGNMENT' || type == 'ROADMAP_MODULE') {
         expect(todayPlanLocation(activity.navigation), isNull);
       } else {
         final location = Uri.parse(todayPlanLocation(activity.navigation)!);
         expect(location.path, switch (route) {
           'VOCABULARY_REVIEW' => AppRoutes.vocabularyReview,
-          'ROADMAP_MODULE' => AppRoutes.todayPlanRoadmapModule,
           'IPA_PHONEME' => AppRoutes.pronunciationIpaDetail(17),
           'SPEAKING_SESSION' => AppRoutes.speaking,
           'VOCABULARY_TOPIC' => AppRoutes.vocabularyTopic(5),
           _ => throw StateError('Unexpected fixture route'),
         });
-        if (route == 'ROADMAP_MODULE') {
-          expect(location.queryParameters, {
-            'roadmapVersion': '2',
-            'moduleKey': 'week/1 vocabulary',
-          });
-        }
         if (route == 'SPEAKING_SESSION') {
           expect(location.queryParameters, {'scenarioId': '4'});
         }
       }
-      for (final key in payload.keys) {
-        final invalid = {...payload}..remove(key);
-        final result = mapPlanDestination(activity.type, {
-          'route': route,
-          ...invalid,
-        }, payload);
-        expect(result, isA<UnsupportedDestination>());
+      for (final (target, navigation) in [
+        (payload, {'route': route}),
+        (<String, dynamic>{}, {'route': route, ...payload}),
+        for (final key in payload.keys)
+          ({key: payload[key]}, {'route': route, ...payload}..remove(key)),
+        // Valid target identity wins over stale/invalid navigation identity.
+        (payload, {'route': route, for (final key in payload.keys) key: -1}),
+      ]) {
+        final result = mapPlanDestination(activity.type, navigation, target);
+        expect(result.runtimeType, destinationType);
+        expect(
+          todayPlanLocation(result),
+          todayPlanLocation(activity.navigation),
+        );
+        if (result case AssignmentDestination(
+          :final courseId,
+          :final assignmentId,
+        )) {
+          expect(courseId, 2);
+          expect(assignmentId, 3);
+        }
+      }
+      for (final key in payload.keys.where((key) => key != 'roadmapVersion')) {
+        for (final invalidValue in [null, -1, '', 1.5]) {
+          final invalid = {...payload, key: invalidValue};
+          expect(
+            mapPlanDestination(activity.type, {
+              'route': route,
+              ...invalid,
+            }, invalid),
+            isA<UnsupportedDestination>(),
+          );
+        }
       }
       expect(
-        mapPlanDestination(
-          activity.type,
-          {'route': route, ...payload},
-          {...payload, payload.keys.first: -1},
-        ),
+        mapPlanDestination(activity.type, payload, {
+          'route': route,
+          ...payload,
+        }),
         isA<UnsupportedDestination>(),
       );
     });
+  }
+  test(
+    'production ROADMAP_MODULE identity and metadata form a supported destination',
+    () {
+      final activity = fixturePlan(
+        activities: [roadmapRecommendationJson()],
+      ).activities.single;
+      expect(activity.navigation, isA<RoadmapModuleDestination>());
+      expect(activity.navigation, isNot(isA<UnsupportedDestination>()));
+      final destination = activity.navigation as RoadmapModuleDestination;
+      expect(destination.moduleKey, 'VOCABULARY:1');
+      expect(destination.roadmapVersion, 1);
+      expect(destination.topicId, 1);
+      expect(destination.moduleType, 'VOCABULARY');
+      expect(activity.status, PlanActivityStatus.todo);
+      final location = Uri.parse(todayPlanLocation(destination)!);
+      expect(location.path, AppRoutes.vocabularyTopic(1));
+      expect(location.queryParameters, isEmpty);
+    },
+  );
+  test(
+    'Roadmap uses target identity first and navigation metadata independently',
+    () {
+      final destination =
+          mapPlanDestination(
+                PlanActivityType.roadmapModule,
+                {
+                  'route': 'ROADMAP_MODULE',
+                  'moduleKey': 'VOCABULARY:9',
+                  'roadmapVersion': 9,
+                  'topicId': 1,
+                  'moduleType': 'VOCABULARY',
+                },
+                {'moduleKey': 'VOCABULARY:1', 'roadmapVersion': 1},
+              )
+              as RoadmapModuleDestination;
+      expect(destination.moduleKey, 'VOCABULARY:1');
+      expect(destination.roadmapVersion, 1);
+      expect(destination.topicId, 1);
+      expect(destination.moduleType, 'VOCABULARY');
+    },
+  );
+  test('Roadmap identity alone does not guess missing navigation metadata', () {
+    final destination =
+        mapPlanDestination(
+              PlanActivityType.roadmapModule,
+              {'route': 'ROADMAP_MODULE'},
+              {'moduleKey': 'VOCABULARY:1'},
+            )
+            as RoadmapModuleDestination;
+    expect(destination.roadmapVersion, isNull);
+    expect(destination.topicId, isNull);
+    expect(destination.moduleType, isNull);
+    expect(todayPlanLocation(destination), isNull);
+  });
+  test('Roadmap falls back to parsed navigation identity', () {
+    final destination =
+        mapPlanDestination(
+              PlanActivityType.roadmapModule,
+              {
+                'route': 'ROADMAP_MODULE',
+                'moduleKey': 'VOCABULARY:1',
+                'roadmapVersion': 1,
+              },
+              {'moduleKey': ' ', 'roadmapVersion': null},
+            )
+            as RoadmapModuleDestination;
+    expect(destination.moduleKey, 'VOCABULARY:1');
+    expect(destination.roadmapVersion, 1);
+  });
+  for (final (moduleType, topicId, expected) in [
+    ('VOCABULARY', 1, AppRoutes.vocabularyTopic(1)),
+    ('VOCABULARY', 7, AppRoutes.vocabularyTopic(7)),
+    ('VOCABULARY', null, null),
+    ('VOCABULARY', 0, null),
+    ('VOCABULARY', -1, null),
+    ('PRONUNCIATION', null, AppRoutes.pronunciationList),
+    ('SPEAKING', null, AppRoutes.speaking),
+    ('UNKNOWN', 1, null),
+    (null, 1, null),
+  ]) {
+    test(
+      'Roadmap metadata opens $moduleType/$topicId without an intermediary',
+      () {
+        final destination = RoadmapModuleDestination(
+          moduleKey: 'VOCABULARY:1',
+          moduleType: moduleType,
+          topicId: topicId,
+        );
+        expect(todayPlanLocation(destination), expected);
+      },
+    );
   }
   test('priority and over-budget activities preserve authoritative order', () {
     final plan = mapTodayPlan(
@@ -228,6 +338,14 @@ void main() {
     expect(a.priority, PlanPriority.unknown);
     expect(a.reasonCode, PlanReason.unknown);
     expect(a.navigation, isA<UnsupportedDestination>());
+    expect(
+      mapPlanDestination(
+        PlanActivityType.pronunciation,
+        {'route': 'SPEAKING_SESSION', 'scenarioId': 4},
+        {'phonemeId': 17},
+      ),
+      isA<UnsupportedDestination>(),
+    );
     expect(
       mapPlanDestination(PlanActivityType.pronunciation, {
         'route': 'NEW',

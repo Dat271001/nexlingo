@@ -31,6 +31,7 @@ import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/adaptive_learning_scope.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/pages/today_plan_page.dart';
+import 'package:nexlingo/features/adaptive_learning/presentation/widgets/today_plan_cards.dart';
 import 'package:nexlingo/features/app_onboarding/presentation/app_onboarding_page.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart';
@@ -2243,6 +2244,8 @@ void _navigationTests() {
     GlobalKey? boundary,
     Locale locale = const Locale('en'),
     AuthenticationRepository? repository,
+    FakeOnboardingRepository? onboardingRepository,
+    AdaptiveFakeRepository? adaptiveRepository,
   }) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -2251,6 +2254,7 @@ void _navigationTests() {
     final dependencies = await _createDependencies(
       locale: locale,
       repository: repository,
+      onboardingRepository: onboardingRepository,
     );
     addTearDown(() => _closeDependencies(dependencies));
     dependencies.sessionBloc.add(
@@ -2261,7 +2265,11 @@ void _navigationTests() {
     await tester.pumpWidget(
       RepaintBoundary(
         key: boundary,
-        child: _RouterTestApp(dependencies: dependencies, router: router),
+        child: _RouterTestApp(
+          dependencies: dependencies,
+          router: router,
+          adaptiveRepository: adaptiveRepository,
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -2296,6 +2304,115 @@ void _navigationTests() {
     expect(router.state.uri.path, AppRoutes.login);
     expect(router.canPop(), false);
     expect(find.byType(TodayPlanPage), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Home Continue section shortcut selects Roadmap tab', (
+    tester,
+  ) async {
+    final (router, _) = await open(tester, locale: const Locale('vi'));
+    final action = find.byKey(const Key('homeRoadmapAction'));
+    expect(
+      find.descendant(of: action, matching: find.text('Lộ trình')),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(action);
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, AppRoutes.roadmap);
+    expect(find.byType(RoadmapPage), findsOneWidget);
+    selected(tester, 1);
+    expect(router.canPop(), false);
+    await tester.tap(find.byKey(const Key('appShellNavItem-0')));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, AppRoutes.home);
+    selected(tester, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final includeVersion in [true, false]) {
+    testWidgets(
+      'Today Plan production Roadmap payload opens topic directly, version=$includeVersion',
+      (tester) async {
+        final json = roadmapRecommendationJson();
+        if (!includeVersion) {
+          (json['target'] as Map<String, dynamic>).remove('roadmapVersion');
+        }
+        final adaptive = AdaptiveFakeRepository()
+          ..result = Result.success(fixturePlan(activities: [json]));
+        final onboarding = FakeOnboardingRepository();
+        final (router, _) = await open(
+          tester,
+          locale: const Locale('vi'),
+          onboardingRepository: onboarding,
+          adaptiveRepository: adaptive,
+        );
+        final entry = find.byKey(const Key('homePlanAction'));
+        await tester.ensureVisible(entry);
+        await tester.tap(entry);
+        await tester.pumpAndSettle();
+        final action = find.descendant(
+          of: find.byType(TodayPlanActivityCard),
+          matching: find.text('Bắt đầu'),
+        );
+        expect(action, findsOneWidget);
+        expect(find.text('Chưa hỗ trợ'), findsNothing);
+        await tester.ensureVisible(action);
+        await tester.tap(action);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(router.state.uri.path, AppRoutes.vocabularyTopic(1));
+        expect(find.byType(RoadmapPage), findsNothing);
+        expect(onboarding.progressCallCount, 0);
+        hidden(tester);
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(find.byType(TodayPlanPage), findsOneWidget);
+        expect(adaptive.calls, 2);
+        hidden(tester);
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, AppRoutes.home);
+        selected(tester, 0);
+        expect(router.canPop(), false);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('Today Plan target-only IPA identity opens detail and returns', (
+    tester,
+  ) async {
+    await _registerIpaLibraryRouteFake();
+    addTearDown(_unregisterIpaLibraryRouteFake);
+    final activity = activityJson(payload: {'phonemeId': 101}, status: 'TODO')
+      ..['navigation'] = {'route': 'IPA_PHONEME'};
+    final adaptive = AdaptiveFakeRepository()
+      ..result = Result.success(fixturePlan(activities: [activity]));
+    final (router, _) = await open(
+      tester,
+      locale: const Locale('vi'),
+      adaptiveRepository: adaptive,
+    );
+    final entry = find.byKey(const Key('homePlanAction'));
+    await tester.ensureVisible(entry);
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    final action = find.descendant(
+      of: find.byType(TodayPlanActivityCard),
+      matching: find.text('Bắt đầu'),
+    );
+    await tester.ensureVisible(action);
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, AppRoutes.pronunciationIpaDetail(101));
+    expect(find.byKey(const Key('ipaDetailScreen')), findsOneWidget);
+    hidden(tester);
+    expect(tester.takeException(), isNull);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(TodayPlanPage), findsOneWidget);
+    expect(adaptive.calls, 2);
     expect(tester.takeException(), isNull);
   });
 
@@ -3096,6 +3213,7 @@ final class _RouterTestApp extends StatefulWidget {
     this.inset = 0,
     this.dark = false,
     this.disableAnimations,
+    this.adaptiveRepository,
   });
 
   final AppDependencies dependencies;
@@ -3103,6 +3221,7 @@ final class _RouterTestApp extends StatefulWidget {
   final double scale, inset;
   final bool dark;
   final bool? disableAnimations;
+  final AdaptiveFakeRepository? adaptiveRepository;
 
   @override
   State<_RouterTestApp> createState() => _RouterTestAppState();
@@ -3140,7 +3259,7 @@ final class _RouterTestAppState extends State<_RouterTestApp> {
           BlocProvider<LocaleCubit>.value(value: dependencies.localeCubit),
         ],
         child: AdaptiveLearningScope(
-          repository: AdaptiveFakeRepository(),
+          repository: widget.adaptiveRepository ?? AdaptiveFakeRepository(),
           child: MaterialApp.router(
             debugShowCheckedModeBanner: false,
             title: 'Nexlingo',

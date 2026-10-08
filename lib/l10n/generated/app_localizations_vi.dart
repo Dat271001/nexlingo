@@ -3292,6 +3292,11 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String todayPlanMinutesProgress(int done, int budget) {
+    return '$done / $budget phút';
+  }
+
+  @override
   String todayPlanMinutesDone(int minutes) {
     return '$minutes phút đã hoàn thành';
   }

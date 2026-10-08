@@ -13,6 +13,8 @@ import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
+import 'package:nexlingo/features/adaptive_learning/data/adaptive_mapper.dart';
+import 'package:nexlingo/features/adaptive_learning/data/dto/adaptive_dtos.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/bloc/today_plan_cubit.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/pages/today_plan_page.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/widgets/today_plan_cards.dart';
@@ -141,6 +143,78 @@ void main() {
     expect(find.text('Hoàn thành kế hoạch hôm nay'), findsOneWidget);
     expect(find.textContaining('XP'), findsNothing);
   });
+  for (final (name, json, title, action, progress) in [
+    (
+      'ready',
+      planJson()
+        ..['progressPercent'] = 0
+        ..['completedMinutes'] = 0,
+      'Sẵn sàng bắt đầu?',
+      'Bắt đầu',
+      0.0,
+    ),
+    (
+      'completed',
+      planJson(completed: true)..['completedMinutes'] = 20,
+      'Hoàn thành kế hoạch hôm nay',
+      'Xem lại',
+      1.0,
+    ),
+    (
+      'empty',
+      planJson(activities: [])..['progressPercent'] = 0,
+      'Hiện chưa có hoạt động phù hợp',
+      'Xem kế hoạch',
+      0.0,
+    ),
+  ]) {
+    testWidgets('Home plan $name keeps backend state and opens plan', (
+      tester,
+    ) async {
+      final repo = AdaptiveFakeRepository()
+        ..result = Result.success(mapTodayPlan(TodayPlanDto.fromJson(json)));
+      final (router, _) = await pumpPlan(tester, repo, home: true);
+      expect(find.text(title), findsOneWidget);
+      final button = find.byKey(const Key('homePlanAction'));
+      expect(
+        find.descendant(of: button, matching: find.text(action)),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<CircularProgressIndicator>(
+              find.byKey(const Key('homePlanProgressRing')),
+            )
+            .value,
+        progress,
+      );
+      expect(find.textContaining('XP'), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.todayPlan);
+      expect(repo.calls, 1);
+    });
+  }
+  testWidgets('Home plan omits unknown minutes and progress', (tester) async {
+    final json = planJson()
+      ..['completedMinutes'] = null
+      ..['budgetMinutes'] = null
+      ..['estimatedMinutes'] = null
+      ..['progressPercent'] = null;
+    final repo = AdaptiveFakeRepository()
+      ..result = Result.success(mapTodayPlan(TodayPlanDto.fromJson(json)));
+    await pumpPlan(tester, repo, home: true);
+    expect(find.byKey(const Key('homePlanMinutes')), findsNothing);
+    expect(find.byKey(const Key('homePlanProgressRing')), findsNothing);
+    expect(find.text('0%'), findsNothing);
+    expect(find.text('2/3'), findsNothing);
+    expect(
+      find.byKey(const Key('homePlanAction')).hitTestable(),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
     'Home card and CTA open plan, activity return refreshes shared data once',
     (tester) async {
@@ -216,6 +290,25 @@ void main() {
     expect(find.byType(TodayPlanSummaryCard), findsOneWidget);
     expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
   });
+  testWidgets(
+    'Roadmap missing topic metadata cannot advertise a start action',
+    (tester) async {
+      final activity = roadmapRecommendationJson();
+      (activity['navigation'] as Map<String, dynamic>).remove('topicId');
+      final repo = AdaptiveFakeRepository()
+        ..result = Result.success(fixturePlan(activities: [activity]));
+      final (router, _) = await pumpPlan(tester, repo);
+      expect(find.text('Bắt đầu'), findsNothing);
+      final unavailable = find.text('Chưa hỗ trợ');
+      await tester.ensureVisible(unavailable);
+      await tester.tap(unavailable);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.todayPlan);
+      expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
+      expect(repo.calls, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 Future<(GoRouter, TodayPlanCubit)> pumpPlan(

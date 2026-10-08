@@ -76,35 +76,33 @@ TodayPlanDestination mapPlanDestination(
 ) {
   final nav = _object(navigation);
   final t = _object(target);
-  // The route and IDs must be explicit. Conflicting target/navigation cannot open another activity.
-  bool matches(List<String> keys) =>
-      keys.every((key) => !t.containsKey(key) || t[key] == nav[key]);
+  // Target owns identity; navigation supplies the route and optional metadata.
+  int? id(String key) => _id(t[key]) ?? _id(nav[key]);
+  String? text(String key) => _text(t[key]) ?? _text(nav[key]);
   return switch ((type, nav['route'])) {
     (PlanActivityType.vocabularyReview, 'VOCABULARY_REVIEW')
-        when _text(nav['mode']) != null && matches(['mode']) =>
-      VocabularyReviewDestination(_text(nav['mode'])!),
+        when text('mode') != null =>
+      VocabularyReviewDestination(text('mode')!),
     (PlanActivityType.roadmapModule, 'ROADMAP_MODULE')
-        when _id(nav['roadmapVersion']) != null &&
-            _text(nav['moduleKey']) != null &&
-            matches(['roadmapVersion', 'moduleKey']) =>
+        when text('moduleKey') != null =>
       RoadmapModuleDestination(
-        _id(nav['roadmapVersion'])!,
-        _text(nav['moduleKey'])!,
+        moduleKey: text('moduleKey')!,
+        roadmapVersion: id('roadmapVersion'),
+        topicId: _id(nav['topicId']),
+        moduleType: _text(nav['moduleType']),
       ),
     (PlanActivityType.pronunciation, 'IPA_PHONEME')
-        when _id(nav['phonemeId']) != null && matches(['phonemeId']) =>
-      IpaPhonemeDestination(_id(nav['phonemeId'])!),
+        when id('phonemeId') != null =>
+      IpaPhonemeDestination(id('phonemeId')!),
     (PlanActivityType.speaking, 'SPEAKING_SESSION')
-        when _id(nav['scenarioId']) != null && matches(['scenarioId']) =>
-      SpeakingSessionDestination(_id(nav['scenarioId'])!),
+        when id('scenarioId') != null =>
+      SpeakingSessionDestination(id('scenarioId')!),
     (PlanActivityType.assignment, 'ASSIGNMENT')
-        when _id(nav['courseId']) != null &&
-            _id(nav['assignmentId']) != null &&
-            matches(['courseId', 'assignmentId']) =>
-      AssignmentDestination(_id(nav['courseId'])!, _id(nav['assignmentId'])!),
+        when id('courseId') != null && id('assignmentId') != null =>
+      AssignmentDestination(id('courseId')!, id('assignmentId')!),
     (PlanActivityType.vocabularyTopic, 'VOCABULARY_TOPIC')
-        when _id(nav['topicId']) != null && matches(['topicId']) =>
-      VocabularyTopicDestination(_id(nav['topicId'])!),
+        when id('topicId') != null =>
+      VocabularyTopicDestination(id('topicId')!),
     _ => const UnsupportedDestination(),
   };
 }

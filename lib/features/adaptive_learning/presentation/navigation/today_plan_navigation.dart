@@ -14,12 +14,13 @@ String? todayPlanLocation(TodayPlanDestination destination) =>
       VocabularyTopicDestination(:final topicId) => AppRoutes.vocabularyTopic(
         topicId,
       ),
-      RoadmapModuleDestination(:final roadmapVersion, :final moduleKey) => Uri(
-        path: AppRoutes.todayPlanRoadmapModule,
-        queryParameters: {
-          'roadmapVersion': '$roadmapVersion',
-          'moduleKey': moduleKey,
+      RoadmapModuleDestination(:final moduleType, :final topicId) =>
+        switch (moduleType) {
+          'VOCABULARY' when topicId != null && topicId > 0 =>
+            AppRoutes.vocabularyTopic(topicId),
+          'PRONUNCIATION' => AppRoutes.pronunciationList,
+          'SPEAKING' => AppRoutes.speaking,
+          _ => null,
         },
-      ).toString(),
       AssignmentDestination() || UnsupportedDestination() => null,
     };

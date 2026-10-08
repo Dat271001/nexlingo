@@ -45,10 +45,51 @@ Unknown enum values map to unknown, never another supported value.
 Typed payload mapping covers all six contract routes. SRS and topic reuse
 existing vocabulary routes; IPA reuses phoneme detail. Speaking receives an
 explicit scenario ID and uses existing start/resume/conflict handling. Roadmap
-receives exact roadmapVersion/moduleKey and displays only the verified module
-using existing module cards/destination behavior; no fallback to another module.
+recommendations navigate directly by moduleType and topicId to existing learning
+screens. moduleKey/roadmapVersion remain identity metadata, not an extra screen.
 Assignment is typed but unavailable by explicit user approval.
-Malformed/mismatched targets never start a different activity.
+Missing required IDs and mismatched route/type never start a different activity.
+
+### Production Payload Correction (October 7)
+
+User-provided backend evidence supersedes the original duplicate-field assumption:
+target owns recommendation identity; navigation owns route/metadata. Resolve each
+identity from target first, with a parsed navigation fallback. Fields need not be
+duplicated. Roadmap additionally retains optional navigation topicId/moduleType.
+Never infer IDs by splitting moduleKey.
+
+Latest user-approved flow removes the one-card Roadmap intermediary and its
+progress fetch. VOCABULARY requires a positive navigation topicId and opens
+the existing vocabulary topic immediately. PRONUNCIATION and SPEAKING open the
+same existing feature entries used by normal Roadmap module navigation. Unknown
+moduleType or missing Vocabulary topicId stays unavailable; no guessed topic,
+moduleKey parsing, or fallback to a generic vocabulary list. Existing activity
+status gating and return refresh remain unchanged. Assignment stays unsupported.
+
+The production-payload integration test also exposed a duplicate Navigator page
+key when pushing a shell learning route from the root-level Today Plan overlay.
+Keep Today Plan in the Home branch of the same shell. Bottom navigation remains
+hidden on non-tab routes; Back returns learning destination -> plan -> Home.
+The unused /today-plan/roadmap-module route and Roadmap single-card mode are removed.
+
+Latest fix plan: direct metadata-based destination mapping -> remove intermediary
+code and obsolete tests -> update production-payload/direct-Back/invalid-metadata
+regressions -> format and inspect references. No test, analyze or build execution
+for this follow-up per explicit user instruction. No new screen, API, dependency,
+completion rule, commit or push.
+
+Prior correction verification (before the direct-navigation follow-up):
+- Changed Dart files formatted; formatter check passed.
+- `fvm flutter analyze`: no issues found.
+- `fvm flutter test test/features/adaptive_learning
+  test/features/roadmap/presentation/roadmap_page_test.dart
+  test/app/router/app_router_test.dart --reporter expanded`: 192 passed.
+- Exact production payload preserves all four destination fields, renders the
+  TODO "Bat dau" CTA, opens the verified Roadmap module and existing Vocabulary
+  topic, and returns module -> plan -> Home. Missing version and target-only IPA
+  navigation are covered, along with invalid direct URL versions, locked/missing/
+  duplicate modules, route/type mismatch and malformed required identifiers.
+- `git diff --check`: passed. No full suite, build, commit or push for this fix.
 
 ## Visual / Accessibility
 

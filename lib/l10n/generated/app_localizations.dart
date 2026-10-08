@@ -6110,6 +6110,12 @@ abstract class AppLocalizations {
   /// **'{minutes} min'**
   String todayPlanMinutes(int minutes);
 
+  /// No description provided for @todayPlanMinutesProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} / {budget} min'**
+  String todayPlanMinutesProgress(int done, int budget);
+
   /// No description provided for @todayPlanMinutesDone.
   ///
   /// In en, this message translates to:

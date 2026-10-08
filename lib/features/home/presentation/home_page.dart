@@ -114,7 +114,7 @@ final class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       const _TodayHeading(),
                       const SizedBox(height: AppSpacing.space5),
                       const TodayPlanHomeCard(),
-                      const SizedBox(height: AppSpacing.space6),
+                      const SizedBox(height: AppSpacing.space3),
                       BlocSelector<
                         VocabularyHomeCubit,
                         VocabularyHomeState,
@@ -276,12 +276,13 @@ final class _LearningContent extends StatelessWidget {
         if (section.failure != null) ...[
           _Retry(label: l.homeReviewError, onRetry: retry, id: 'summary'),
         ],
-        const SizedBox(height: AppSpacing.space6),
         AppSectionHeader(
+          key: const Key('homeContinueSection'),
           title: l.vocabContinueLearning,
           trailing: TextButton(
-            onPressed: () => context.push(AppRoutes.vocabularyProgress),
-            child: Text(l.progressTab),
+            key: const Key('homeRoadmapAction'),
+            onPressed: () => context.go(AppRoutes.roadmap),
+            child: Text(l.roadmapTab),
           ),
         ),
         const SizedBox(height: AppSpacing.space2),

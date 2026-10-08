@@ -18,18 +18,10 @@ import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/system_ui/status_bar_region.dart';
 import 'package:nexlingo/shared/widgets/app_empty_state.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
-import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 
 final class RoadmapPage extends StatefulWidget {
-  const RoadmapPage({
-    required this.repository,
-    this.requestedVersion,
-    this.requestedModuleKey,
-    super.key,
-  });
+  const RoadmapPage({required this.repository, super.key});
   final OnboardingRepository repository;
-  final int? requestedVersion;
-  final String? requestedModuleKey;
   @override
   State<RoadmapPage> createState() => _RoadmapPageState();
 }
@@ -61,9 +53,6 @@ final class _RoadmapPageState extends State<RoadmapPage> {
     return StatusBarRegion(
       backgroundColor: colors.surface,
       child: Scaffold(
-        appBar: widget.requestedModuleKey == null
-            ? null
-            : nexLingoAppBar(context, title: Text(context.l10n.roadmapTab)),
         backgroundColor: colors.surface,
         body: SafeArea(
           bottom: false,
@@ -114,35 +103,6 @@ final class _RoadmapPageState extends State<RoadmapPage> {
                   retryButtonKey: const Key('roadmapRetry'),
                 )
               : const RoadmapSkeleton(),
-        ),
-      ];
-    }
-
-    if (widget.requestedModuleKey != null) {
-      final modules = progress.milestones
-          .expand((week) => week.modules)
-          .where((module) => module.moduleKey == widget.requestedModuleKey)
-          .toList();
-      if (progress.roadmapVersion != widget.requestedVersion ||
-          modules.length != 1) {
-        return [
-          SliverToBoxAdapter(
-            child: AppEmptyState(
-              title: l.todayPlanUnavailableLabel,
-              message: l.todayPlanUnavailable,
-              icon: Icons.route_outlined,
-            ),
-          ),
-        ];
-      }
-      final module = modules.single;
-      final location = roadmapModuleDestination(module);
-      return [
-        SliverToBoxAdapter(
-          child: RoadmapModuleCard(
-            module: module,
-            onTap: location == null ? null : () => _open(location),
-          ),
         ),
       ];
     }

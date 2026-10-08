@@ -1195,6 +1195,13 @@
   "todayPlanAssignment": "Bài tập",
   "todayPlanActivity": "Hoạt động học tập",
   "todayPlanMinutes": "{minutes} phút",
+  "todayPlanMinutesProgress": "{done} / {budget} phút",
+  "@todayPlanMinutesProgress": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "budget": {"type": "int"}
+    }
+  },
   "@todayPlanMinutes": {
     "placeholders": {
       "minutes": {

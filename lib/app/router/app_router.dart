@@ -63,7 +63,6 @@ abstract final class AppRoutes {
   static const String register = '/register';
   static const String home = '/home';
   static const String todayPlan = '/today-plan';
-  static const String todayPlanRoadmapModule = '/today-plan/roadmap-module';
   static const String roadmap = '/roadmap';
   static const String learning = '/learning';
   static const String speaking = '/practice/speaking';
@@ -246,31 +245,6 @@ GoRouter createAppRouter(AppDependencies dependencies) {
         path: AppRoutes.premium,
         builder: (context, state) => const PremiumPage(),
       ),
-      GoRoute(
-        path: AppRoutes.todayPlan,
-        builder: (context, state) => SessionDestination(
-          child: TodayPlanPage(
-            cubit: context.read<TodayPlanCubit>(),
-            logger: getIt.isRegistered<AppLogger>()
-                ? getIt<AppLogger>()
-                : const NoopAppLogger(),
-          ),
-        ),
-        routes: [
-          GoRoute(
-            path: 'roadmap-module',
-            builder: (context, state) => RoadmapPage(
-              repository: dependencies.onboardingRepository,
-              requestedVersion:
-                  int.tryParse(
-                    state.uri.queryParameters['roadmapVersion'] ?? '',
-                  ) ??
-                  -1,
-              requestedModuleKey: state.uri.queryParameters['moduleKey'] ?? '',
-            ),
-          ),
-        ],
-      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return AppShell(
@@ -296,6 +270,19 @@ GoRouter createAppRouter(AppDependencies dependencies) {
                 builder: (context, state) => SessionDestination(
                   child: VocabularyEntry(
                     builder: (repo) => HomePage(repository: repo),
+                  ),
+                ),
+              ),
+              // Keep plan entries in the shell with their learning destinations;
+              // pushing back into a shell from a root overlay duplicates its key.
+              GoRoute(
+                path: AppRoutes.todayPlan,
+                builder: (context, state) => SessionDestination(
+                  child: TodayPlanPage(
+                    cubit: context.read<TodayPlanCubit>(),
+                    logger: getIt.isRegistered<AppLogger>()
+                        ? getIt<AppLogger>()
+                        : const NoopAppLogger(),
                   ),
                 ),
               ),

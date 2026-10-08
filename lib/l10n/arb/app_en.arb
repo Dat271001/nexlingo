@@ -1228,6 +1228,13 @@
   "todayPlanAssignment": "Assignment",
   "todayPlanActivity": "Learning activity",
   "todayPlanMinutes": "{minutes} min",
+  "todayPlanMinutesProgress": "{done} / {budget} min",
+  "@todayPlanMinutesProgress": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "budget": {"type": "int"}
+    }
+  },
   "@todayPlanMinutes": {
     "placeholders": {
       "minutes": {

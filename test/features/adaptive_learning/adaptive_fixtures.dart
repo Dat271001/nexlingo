@@ -56,6 +56,22 @@ TodayPlan fixturePlan({
   TodayPlanDto.fromJson(planJson(activities: activities, completed: completed)),
 );
 
+Map<String, dynamic> roadmapRecommendationJson() => {
+  ...activityJson(
+    type: 'ROADMAP_MODULE',
+    route: 'ROADMAP_MODULE',
+    status: 'TODO',
+  ),
+  'recommendationId': 'roadmap-vocabulary-1',
+  'target': {'moduleKey': 'VOCABULARY:1', 'roadmapVersion': 1},
+  'navigation': {
+    'route': 'ROADMAP_MODULE',
+    'topicId': 1,
+    'moduleKey': 'VOCABULARY:1',
+    'moduleType': 'VOCABULARY',
+  },
+};
+
 final class AdaptiveFakeRepository implements AdaptiveLearningRepository {
   Result<TodayPlan> result = Result.success(fixturePlan());
   int calls = 0;

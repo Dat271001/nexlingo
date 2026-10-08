@@ -45,9 +45,15 @@ final class VocabularyReviewDestination extends TodayPlanDestination {
 }
 
 final class RoadmapModuleDestination extends TodayPlanDestination {
-  const RoadmapModuleDestination(this.roadmapVersion, this.moduleKey);
-  final int roadmapVersion;
+  const RoadmapModuleDestination({
+    required this.moduleKey,
+    this.roadmapVersion,
+    this.topicId,
+    this.moduleType,
+  });
+  final int? roadmapVersion, topicId;
   final String moduleKey;
+  final String? moduleType;
 }
 
 final class IpaPhonemeDestination extends TodayPlanDestination {

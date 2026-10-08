@@ -186,6 +186,13 @@ void main() {
             boundary,
             'daily-plan-${width.toInt()}-$scale',
           );
+          await tester.ensureVisible(find.byKey(const Key('homeHeroSurface')));
+          await tester.pumpAndSettle();
+          await _capture(
+            tester,
+            boundary,
+            'daily-plan-${width.toInt()}-$scale-card',
+          );
           await _tap(tester, 'homePlanAction');
           expect(find.text(AppRoutes.todayPlan), findsOneWidget);
           router.pop();
@@ -199,7 +206,6 @@ void main() {
     }
   }
   setUpAll(() async {
-    if (!const bool.fromEnvironment('HOME_CAPTURE')) return;
     final config =
         jsonDecode(File('.dart_tool/package_config.json').readAsStringSync())
             as Map<String, dynamic>;
@@ -598,12 +604,38 @@ void main() {
   testWidgets(
     'compact daily CTA and equal horizontal suggestions retain real actions',
     (tester) async {
-      await _pump(tester, locale: const Locale('vi'));
+      final boundary = GlobalKey();
+      await _pump(
+        tester,
+        locale: const Locale('vi'),
+        realFont: true,
+        boundary: boundary,
+      );
+      await _capture(tester, boundary, 'home-plan-compact-vi');
       final hero = tester.getRect(find.byKey(const Key('homeHeroSurface')));
       final header = tester.getRect(find.byKey(const Key('homeHeader')));
       expect(hero.right, closeTo(header.right, .01));
       expect(hero.left, closeTo(header.left, .01));
       final cta = tester.getRect(find.byKey(const Key('homePlanAction')));
+      final ring = tester.getRect(
+        find.byKey(const Key('homePlanProgressRing')),
+      );
+      final section = tester.getRect(
+        find.byKey(const Key('homeContinueSection')),
+      );
+      expect(hero.height, lessThanOrEqualTo(200));
+      expect(section.top - hero.bottom, 12);
+      expect(cta.center.dy, closeTo(ring.center.dy, .01));
+      expect(find.text('5 / 20 phút'), findsOneWidget);
+      expect(
+        tester
+            .widget<CircularProgressIndicator>(
+              find.byKey(const Key('homePlanProgressRing')),
+            )
+            .value,
+        closeTo(.2778, .0001),
+      );
+      expect(find.text('2/3'), findsNothing);
       expect(cta.width, lessThan(hero.width));
       expect(cta.center.dx, greaterThan(hero.center.dx));
       expect(cta.height, greaterThanOrEqualTo(AppMetrics.touchTarget));
@@ -860,6 +892,7 @@ Future<GoRouter> _pump(
   bool dark = false,
   bool settle = true,
   bool reducedMotion = true,
+  bool realFont = false,
   GlobalKey? boundary,
   ValueChanged<SessionBloc>? onSession,
   AuthenticatedUser user = const AuthenticatedUser(
@@ -956,7 +989,7 @@ Future<GoRouter> _pump(
   );
   addTearDown(router.dispose);
   var theme = dark ? AppTheme.dark() : AppTheme.light();
-  if (const bool.fromEnvironment('HOME_CAPTURE')) {
+  if (realFont || const bool.fromEnvironment('HOME_CAPTURE')) {
     final texts = theme.textTheme.apply(fontFamily: 'Roboto');
     theme = theme.copyWith(
       textTheme: texts,

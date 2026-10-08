@@ -114,45 +114,6 @@ Widget _app(
 );
 
 void main() {
-  for (final (version, key, available) in [
-    (7, 'vocab', true),
-    (6, 'vocab', false),
-    (7, 'missing', false),
-  ]) {
-    testWidgets('Today Plan module matches version/key $version/$key', (
-      tester,
-    ) async {
-      final repo = FakeOnboardingRepository(
-        progressLoader: () async => Result.success(
-          RoadmapProgress(
-            roadmapVersion: 7,
-            milestones: _progress().milestones,
-          ),
-        ),
-      );
-      await tester.pumpWidget(
-        _app(
-          RoadmapPage(
-            repository: repo,
-            requestedVersion: version,
-            requestedModuleKey: key,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byType(RoadmapSummary), findsNothing);
-      expect(find.text('Locked conversation'), findsNothing);
-      expect(
-        find.text(_active.title!),
-        available ? findsOneWidget : findsNothing,
-      );
-      expect(
-        find.text('Chưa hỗ trợ'),
-        available ? findsNothing : findsOneWidget,
-      );
-      expect(tester.takeException(), isNull);
-    });
-  }
   tearDown(AppNotification.removeCurrent);
   setUpAll(loadNavigationCaptureFonts);
   setUp(() {

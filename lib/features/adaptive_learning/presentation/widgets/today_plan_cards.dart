@@ -5,6 +5,7 @@ import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 import '../../domain/entities/today_plan.dart';
+import '../navigation/today_plan_navigation.dart';
 import '../today_plan_presentation.dart';
 
 final class TodayPlanSummaryCard extends StatelessWidget {
@@ -95,9 +96,7 @@ final class TodayPlanActivityCard extends StatelessWidget {
     final actionable =
         activity.status == PlanActivityStatus.todo ||
         activity.status == PlanActivityStatus.inProgress;
-    final unavailable =
-        activity.navigation is UnsupportedDestination ||
-        activity.navigation is AssignmentDestination;
+    final unavailable = todayPlanLocation(activity.navigation) == null;
     final label = unavailable && actionable
         ? l.todayPlanUnavailableLabel
         : switch (activity.status) {
