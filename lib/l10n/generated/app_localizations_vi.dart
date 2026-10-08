@@ -9,6 +9,47 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get notificationsTitle => 'Thông báo';
+
+  @override
+  String get notificationsReadAll => 'Đọc tất cả';
+
+  @override
+  String get notificationsEmpty => 'Chưa có thông báo';
+
+  @override
+  String get notificationsLoadError =>
+      'Không thể cập nhật thông báo. Vui lòng thử lại.';
+
+  @override
+  String get notificationsNewMessage => 'Bạn có thông báo mới.';
+
+  @override
+  String get notificationsOpen => 'Mở';
+
+  @override
+  String get notificationsLoadMore => 'Xem thêm';
+
+  @override
+  String get notificationsRead => 'Đã đọc';
+
+  @override
+  String get notificationsUnread => 'Chưa đọc';
+
+  @override
+  String get notificationsJustNow => 'Vừa xong';
+
+  @override
+  String notificationsMinutesAgo(int count) {
+    return '$count phút trước';
+  }
+
+  @override
+  String notificationsHoursAgo(int count) {
+    return '$count giờ trước';
+  }
+
+  @override
   String get placementInvalidAudio =>
       'Chưa nhận được giọng nói rõ ràng. Vui lòng ghi âm lại câu trả lời.';
 

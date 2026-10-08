@@ -283,12 +283,12 @@ void main() {
         reason: 'Daily plan text retains AA contrast.',
       );
       expect(find.textContaining('Premium'), findsNothing);
-      expect(find.byType(Badge), findsNothing);
+      expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isFalse);
       final notification = tester.widget<IconButton>(
-        find.byKey(const Key('homeNotificationsUnavailable')),
+        find.byKey(const Key('homeNotifications')),
       );
-      expect(notification.onPressed, isNull);
-      expect(notification.tooltip, 'Notifications are not available yet');
+      expect(notification.onPressed, isNotNull);
+      expect(notification.tooltip, 'Notifications');
       for (final (label, value) in [('Day streak', '7'), ('XP', '770')]) {
         expect(
           find.descendant(
@@ -674,7 +674,7 @@ void main() {
       tester.getRect(find.byKey(const Key('homeHeader'))).top,
       greaterThanOrEqualTo(44),
     );
-    final notification = find.byKey(const Key('homeNotificationsUnavailable'));
+    final notification = find.byKey(const Key('homeNotifications'));
     expect(notification.hitTestable(), findsOneWidget);
     expect(tester.getSize(notification).shortestSide, greaterThanOrEqualTo(44));
     expect(tester.takeException(), isNull);
@@ -727,7 +727,7 @@ void main() {
             );
             final header = tester.getRect(find.byKey(const Key('homeHeader')));
             final notification = tester.getRect(
-              find.byKey(const Key('homeNotificationsUnavailable')),
+              find.byKey(const Key('homeNotifications')),
             );
             expect(notification.right, lessThanOrEqualTo(header.right));
             expect(notification.size.shortestSide, greaterThanOrEqualTo(48));
@@ -789,9 +789,7 @@ void main() {
               lessThan(header.top),
             );
             expect(
-              find
-                  .byKey(const Key('homeNotificationsUnavailable'))
-                  .hitTestable(),
+              find.byKey(const Key('homeNotifications')).hitTestable(),
               findsNothing,
             );
             expect(_homeMetrics().last.hitTestable(), findsOneWidget);

@@ -116,12 +116,14 @@ SessionBloc _createSessionBloc({
   OnboardingRepository? onboardingRepository,
   AccountSetupCache? accountSetupCache,
   SessionExpirationNotifier? sessionExpirationNotifier,
+  Future<void> Function()? beforeLogout,
 }) {
   final resolvedOnboardingRepository =
       onboardingRepository ?? FakeOnboardingRepository();
   final resolvedAccountSetupCache =
       accountSetupCache ?? _FakeAccountSetupCache();
   return SessionBloc(
+    beforeLogout: beforeLogout,
     appPreferences: appPreferences,
     restoreSession: RestoreSessionUseCase(authenticationRepository),
     deleteAccount: DeleteAccountUseCase(authenticationRepository),
@@ -156,6 +158,38 @@ const _completionPendingDestination = AccountSetupDestination(
 );
 
 void main() {
+  test(
+    'logout waits for notification cleanup before credentials clear; failure still signs out',
+    () async {
+      final repository = FakeAuthenticationRepository(
+        logoutResult: const Result.success(null),
+      );
+      final cleanup = Completer<void>(), entered = Completer<void>();
+      final bloc = _createSessionBloc(
+        appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
+        authenticationRepository: repository,
+        beforeLogout: () {
+          entered.complete();
+          return cleanup.future;
+        },
+      );
+      addTearDown(bloc.close);
+      bloc.add(
+        const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+      );
+      await bloc.stream.firstWhere((state) => state is SessionAuthenticated);
+      bloc.add(const SessionLogoutRequested());
+      await entered.future;
+      expect(repository.logoutCallCount, 0);
+      expect(bloc.state, isA<SessionAuthenticated>());
+      final signedOut = bloc.stream.firstWhere(
+        (state) => state is SessionUnauthenticated,
+      );
+      cleanup.completeError(StateError('token removal unavailable'));
+      await signedOut;
+      expect(repository.logoutCallCount, 1);
+    },
+  );
   for (final roadmap in [false, true]) {
     final kind = roadmap
         ? AccountSetupDestinationKind.roadmapFailed

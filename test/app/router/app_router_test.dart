@@ -12,6 +12,7 @@ import 'package:nexlingo/app/account_setup/account_setup_resolver.dart';
 import 'package:nexlingo/app/app_dependencies.dart';
 import 'package:nexlingo/app/authentication_flow.dart';
 import 'package:nexlingo/app/di/injection.dart';
+import 'package:nexlingo/app/notification_scope.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
 import 'package:nexlingo/core/auth/session_snapshot.dart';
@@ -54,6 +55,9 @@ import 'package:nexlingo/features/authentication/presentation/bloc/session/sessi
 import 'package:nexlingo/features/goal_survey/domain/entities/goal_survey_submission.dart';
 import 'package:nexlingo/features/goal_survey/domain/repositories/goal_survey_repository.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
+import 'package:nexlingo/features/notifications/application/fcm_service.dart';
+import 'package:nexlingo/features/notifications/domain/push_gateway.dart';
+import 'package:nexlingo/features/notifications/presentation/notification_page.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/roadmap_generation_status.dart';
 import 'package:nexlingo/features/practice/presentation/practice_page.dart';
@@ -93,6 +97,7 @@ import 'package:nexlingo/shared/widgets/nexlingo_selection_option.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/adaptive_learning/adaptive_fixtures.dart';
+import '../../features/notifications/notification_fakes.dart';
 import '../../features/speaking/speaking_fakes.dart';
 import '../../features/vocabulary/helpers/vocabulary_fakes.dart';
 import '../../helpers/fakes/fake_app_preferences.dart';
@@ -106,6 +111,55 @@ const String _routerLoginEmail = 'learner@example.test';
 const String _routerLoginPassword = 'English1';
 
 void main() {
+  testWidgets(
+    'notification cold tap and Home bell reuse shell routes with normal Back',
+    (tester) async {
+      final deps = await _createDependencies();
+      addTearDown(() => _closeDependencies(deps));
+      deps.sessionBloc.add(
+        const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+      );
+      await tester.pump();
+      await tester.pump();
+      final router = createAppRouter(deps);
+      addTearDown(router.dispose);
+      router.go(AppRoutes.home);
+      final repo = FakeNotificationRepository()
+        ..items = [notification(1, refUrl: AppRoutes.vocabularyTopic(1))];
+      final gateway = FakePushGateway()..initial = const PushNotice(id: 'cold');
+      final service = FcmService(gateway, repo);
+      addTearDown(gateway.close);
+      await tester.pumpWidget(
+        NotificationScope(
+          repository: repo,
+          service: service,
+          session: deps.sessionBloc,
+          router: router,
+          child: _RouterTestApp(dependencies: deps, router: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(NotificationPage), findsOneWidget);
+      expect(find.byType(AppBottomNavigationBar), findsNothing);
+      gateway.taps.add(const PushNotice(id: 'cold'));
+      gateway.taps.add(const PushNotice(id: 'same-inbox-new-message'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Practice reminder 1'));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.vocabularyTopic(1));
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(NotificationPage), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(HomePage), findsOneWidget);
+      await tester.tap(find.byKey(const Key('homeNotifications')));
+      await tester.pumpAndSettle();
+      expect(find.byType(NotificationPage), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
   _roadmapNavigationTests();
   _navigationTests();
   setUp(() {

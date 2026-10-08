@@ -9,6 +9,47 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get notificationsTitle => 'Notifications';
+
+  @override
+  String get notificationsReadAll => 'Read all';
+
+  @override
+  String get notificationsEmpty => 'No notifications yet';
+
+  @override
+  String get notificationsLoadError =>
+      'Could not update notifications. Please try again.';
+
+  @override
+  String get notificationsNewMessage => 'You have a new notification.';
+
+  @override
+  String get notificationsOpen => 'Open';
+
+  @override
+  String get notificationsLoadMore => 'Load more';
+
+  @override
+  String get notificationsRead => 'Read';
+
+  @override
+  String get notificationsUnread => 'Unread';
+
+  @override
+  String get notificationsJustNow => 'Just now';
+
+  @override
+  String notificationsMinutesAgo(int count) {
+    return '$count min ago';
+  }
+
+  @override
+  String notificationsHoursAgo(int count) {
+    return '$count hr ago';
+  }
+
+  @override
   String get placementInvalidAudio =>
       'No usable speech was found. Please record your answer again.';
 

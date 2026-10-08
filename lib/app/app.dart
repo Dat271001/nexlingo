@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/app_config.dart';
 import 'package:nexlingo/app/app_dependencies.dart';
 import 'package:nexlingo/app/authentication_flow.dart';
+import 'package:nexlingo/app/notification_scope.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/localization/locale_cubit.dart';
 import 'package:nexlingo/core/localization/locale_state.dart';
@@ -57,7 +58,7 @@ final class _NexlingoAppState extends State<NexlingoApp> {
 
   @override
   Widget build(BuildContext context) {
-    return AuthenticationFlow(
+    final app = AuthenticationFlow(
       loginBloc: _loginBloc,
       sessionBloc: widget.dependencies.sessionBloc,
       oauthBrowser: widget.dependencies.oauthBrowser,
@@ -99,5 +100,16 @@ final class _NexlingoAppState extends State<NexlingoApp> {
         ),
       ),
     );
+    final repository = widget.dependencies.notificationRepository;
+    final service = widget.dependencies.fcmService;
+    return repository == null || service == null
+        ? app
+        : NotificationScope(
+            repository: repository,
+            service: service,
+            session: widget.dependencies.sessionBloc,
+            router: _router,
+            child: app,
+          );
   }
 }

@@ -16,6 +16,7 @@ import 'package:nexlingo/features/adaptive_learning/presentation/widgets/today_p
 import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
+import 'package:nexlingo/features/notifications/presentation/notification_widgets.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_home_cubit.dart';
@@ -212,17 +213,8 @@ final class _HomeHeader extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.space2),
-              IconButton.outlined(
-                key: const Key('homeNotificationsUnavailable'),
-                tooltip: l.homeNotificationsUnavailable,
-                onPressed: null,
-                style: IconButton.styleFrom(
-                  minimumSize: const Size.square(AppMetrics.touchTarget),
-                  disabledForegroundColor: theme.colorScheme.onSurface,
-                  side: BorderSide(color: theme.colorScheme.outlineVariant),
-                  shape: const CircleBorder(),
-                ),
-                icon: const Icon(Icons.notifications_none_rounded),
+              NotificationBell(
+                onPressed: () => context.push<void>(AppRoutes.notifications),
               ),
             ],
           );

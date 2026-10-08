@@ -1,0 +1,75 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../domain/push_gateway.dart';
+
+@pragma('vm:entry-point')
+Future<void> nexlingoBackgroundMessage(RemoteMessage message) async {
+  if (Firebase.apps.isEmpty) {
+    await Firebase.initializeApp();
+  }
+  // Android presents notification payloads. The authenticated inbox is read
+  // on resume; this isolate never owns UI, navigation or account state.
+}
+
+final class FirebasePushGateway implements PushGateway {
+  FirebasePushGateway(this._preferences);
+  final SharedPreferences _preferences;
+  Future<bool>? _permissionRequest;
+  static const _permissionKey = 'notifications.permissionRequested';
+  static bool _backgroundRegistered = false;
+  FirebaseMessaging get _messaging => FirebaseMessaging.instance;
+
+  @override
+  Future<bool> initialize() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
+    if (Firebase.apps.isEmpty) {
+      // Android resources select the registered app for the current flavor.
+      await Firebase.initializeApp();
+    }
+    if (!_backgroundRegistered) {
+      FirebaseMessaging.onBackgroundMessage(nexlingoBackgroundMessage);
+      _backgroundRegistered = true;
+    }
+    return true;
+  }
+
+  @override
+  Future<bool> requestPermission() => _permissionRequest ??= _readPermission()
+      .whenComplete(() => _permissionRequest = null);
+
+  Future<bool> _readPermission() async {
+    var settings = await _messaging.getNotificationSettings();
+    if (settings.authorizationStatus != AuthorizationStatus.authorized &&
+        _preferences.getBool(_permissionKey) != true) {
+      settings = await _messaging.requestPermission();
+      await _preferences.setBool(_permissionKey, true);
+    }
+    return settings.authorizationStatus == AuthorizationStatus.authorized ||
+        settings.authorizationStatus == AuthorizationStatus.provisional;
+  }
+
+  @override
+  Future<String?> getToken() => _messaging.getToken();
+  @override
+  Stream<String> get tokenRefresh => _messaging.onTokenRefresh;
+  @override
+  Stream<PushNotice> get foreground => FirebaseMessaging.onMessage.map(_notice);
+  @override
+  Stream<PushNotice> get opened =>
+      FirebaseMessaging.onMessageOpenedApp.map(_notice);
+  @override
+  Future<PushNotice?> initialMessage() async {
+    final message = await _messaging.getInitialMessage();
+    return message == null ? null : _notice(message);
+  }
+
+  static PushNotice _notice(RemoteMessage message) => PushNotice(
+    id: message.messageId ?? '${message.sentTime}:${message.data}',
+    refUrl: message.data['refUrl'] is String
+        ? message.data['refUrl'] as String
+        : null,
+  );
+}
