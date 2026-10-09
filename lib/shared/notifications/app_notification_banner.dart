@@ -54,7 +54,7 @@ final class _AppNotificationCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.space4,
-        AppSpacing.space3,
+        AppSpacing.space1,
         AppSpacing.space4,
         AppSpacing.space2,
       ),

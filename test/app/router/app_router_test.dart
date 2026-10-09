@@ -353,43 +353,15 @@ void main() {
         );
         await tester.tap(action);
         await tester.tap(action);
-        await storage.readStarted;
         await tester.pump();
         await tester.pump();
 
-        expect(dependencies.sessionBloc.state, isA<SessionRestoring>());
-        expect(
-          router.routeInformationProvider.value.uri.path,
-          AppRoutes.appIntro,
-        );
+        expect(dependencies.sessionBloc.state, isA<SessionUnauthenticated>());
+        expect(router.routeInformationProvider.value.uri.path, AppRoutes.login);
         expect(find.byType(SplashPage), findsNothing);
         expect(find.byType(NexLingoLoader), findsNothing);
         expect(find.byKey(const Key('appOnboardingWelcome')), findsNothing);
-        expect(
-          find.byKey(Key('appOnboardingSlide-${skip ? 0 : 2}')),
-          findsOneWidget,
-        );
-        expect(
-          tester
-              .widget<AppOnboardingPage>(find.byType(AppOnboardingPage))
-              .isCompleting,
-          isTrue,
-        );
-        expect(tester.widget<ButtonStyleButton>(action).onPressed, isNull);
-        expect(
-          tester
-              .widget<IconButton>(
-                find.byKey(const Key('appOnboardingBackButton')),
-              )
-              .onPressed,
-          isNull,
-        );
-        expect(storage.readCount, 1);
-        await captureNavigation(
-          tester,
-          captureKey,
-          'intro-${skip ? 'skip' : 'finish'}-pending',
-        );
+        expect(storage.readCount, 0, reason: 'Login never waits for storage');
 
         readDelay.complete();
         await tester.pump();
@@ -404,7 +376,7 @@ void main() {
         ]);
         expect(router.canPop(), isFalse);
         expect(await router.routerDelegate.popRoute(), isFalse);
-        expect(storage.readCount, 1);
+        expect(storage.readCount, 0);
         final preferences = await SharedPreferences.getInstance();
         expect(preferences.getBool(StorageKeys.hasSeenAppIntro), isTrue);
         await captureNavigation(
@@ -418,7 +390,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(router.routeInformationProvider.value.uri.path, AppRoutes.login);
         expect(find.byType(AppOnboardingPage), findsNothing);
-        expect(storage.readCount, 2);
+        expect(storage.readCount, 1);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox());
       },
@@ -426,7 +398,7 @@ void main() {
   }
 
   testWidgets(
-    'App Intro retains its slide while authenticated routing resolves',
+    'App Intro opens Login without starting background authenticated routing',
     (tester) async {
       final status = Completer<Result<OnboardingStatus>>();
       final onboarding = FakeOnboardingRepository(statusCompleter: status);
@@ -463,31 +435,17 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('appOnboardingStartButton')));
       await tester.pumpAndSettle();
-      final resolving = dependencies.sessionBloc.stream.firstWhere(
-        (state) => state is SessionOnboardingResolving,
-      );
       await tester.tap(find.byKey(const Key('appOnboardingSkipButton')));
-      await resolving;
-      await tester.pump();
-      await tester.pump();
-      expect(
-        router.routeInformationProvider.value.uri.path,
-        AppRoutes.appIntro,
-      );
-      expect(find.byKey(const Key('appOnboardingSlide-0')), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(router.routeInformationProvider.value.uri.path, AppRoutes.login);
+      expect(find.byKey(const Key('appOnboardingSlide-0')), findsNothing);
       expect(find.byKey(const Key('appOnboardingWelcome')), findsNothing);
-      expect(find.byKey(const Key('loginEmailField')), findsNothing);
+      expect(find.byKey(const Key('loginEmailField')), findsOneWidget);
       expect(find.byType(SplashPage), findsNothing);
-      expect(
-        tester
-            .widget<AppOnboardingPage>(find.byType(AppOnboardingPage))
-            .isCompleting,
-        isTrue,
-      );
-      expect(onboarding.statusCallCount, 1);
+      expect(onboarding.statusCallCount, 0);
       status.complete(Result.success(completedStatus));
       await tester.pumpAndSettle();
-      expect(router.routeInformationProvider.value.uri.path, AppRoutes.home);
+      expect(router.routeInformationProvider.value.uri.path, AppRoutes.login);
       expect(storage.tokenPair?.accessToken, 'access-token');
       expect(router.canPop(), isFalse);
       expect(tester.takeException(), isNull);
@@ -495,7 +453,7 @@ void main() {
     },
   );
 
-  testWidgets('App Intro restoration failure keeps root retry recovery', (
+  testWidgets('App Intro does not expose session restoration failures', (
     tester,
   ) async {
     final repository = FakeAuthenticationRepository(
@@ -519,14 +477,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('appOnboardingSkipButton')));
     await tester.pumpAndSettle();
-    expect(dependencies.sessionBloc.state, isA<SessionRestorationFailure>());
-    expect(find.byType(SplashPage), findsOneWidget);
+    expect(dependencies.sessionBloc.state, isA<SessionUnauthenticated>());
+    expect(find.byType(SplashPage), findsNothing);
     expect(find.byType(NexLingoLoader), findsNothing);
-    expect(find.byKey(const Key('loginEmailField')), findsNothing);
-    await tester.tap(find.widgetWithIcon(TextButton, Icons.refresh));
-    await tester.pumpAndSettle();
-    expect(repository.restoreSessionCallCount, 2);
-    expect(find.widgetWithIcon(TextButton, Icons.logout), findsOneWidget);
+    expect(find.byKey(const Key('loginEmailField')), findsOneWidget);
+    expect(repository.restoreSessionCallCount, 0);
   });
 
   testWidgets('splash failure stops loader and keeps retry and logout', (
@@ -798,6 +753,131 @@ void main() {
     expect(tester.state(find.byType(HomePage)), same(home));
     expect(scroll.position.pixels, closeTo(offset, .01));
   });
+
+  testWidgets(
+    'survey keeps its last question through delayed status, failure and direct placement handoff',
+    (tester) async {
+      final pending = Completer<Result<OnboardingStatus>>();
+      final retry = Completer<Result<OnboardingStatus>>();
+      var reads = 0;
+      final repository = FakeOnboardingRepository(
+        statusLoader: () async {
+          reads++;
+          if (reads == 2) return pending.future;
+          if (reads == 3) return retry.future;
+          return Result.success(
+            _status(
+              placementTestCompleted: false,
+              goalSurveyCompleted: false,
+              settingsCompleted: false,
+              onboardingCompleted: false,
+              nextStep: 'GOAL_SURVEY',
+            ),
+          );
+        },
+      );
+      final dependencies = await _createDependencies(
+        hasSeenAppIntro: true,
+        tokenStorage: FakeTokenStorage()
+          ..tokenPair = const TokenPair(
+            accessToken: 'access-token',
+            refreshToken: 'refresh-token',
+          ),
+        onboardingRepository: repository,
+        accountSetupAcknowledged: false,
+      );
+      addTearDown(() => _closeDependencies(dependencies));
+      final router = createAppRouter(dependencies);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        _RouterTestApp(
+          router: router,
+          dependencies: dependencies,
+          disableAnimations: true,
+        ),
+      );
+      dependencies.sessionBloc.add(const SessionRestorationRequested());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('onboardingGetStarted')));
+      await tester.pumpAndSettle();
+      for (final (group, value) in [
+        ('learningPurpose', 'work'),
+        ('focusSkills', 'speaking'),
+        ('preferredEnvironment', 'guided'),
+        ('previousExperience', 'basic'),
+      ]) {
+        final option = find.byKey(Key('goalSurveyOption-$group-$value'));
+        await tester.ensureVisible(option);
+        await tester.tap(option);
+        await tester.tap(find.byKey(const Key('goalSurveySubmitButton')));
+        await tester.pumpAndSettle();
+      }
+      final last = find.byKey(
+        const Key('goalSurveyOption-dailyStudyMinutes-30'),
+      );
+      await tester.ensureVisible(last);
+      await tester.tap(last);
+      await tester.pump();
+      final element = tester.element(last);
+      final submit = find.byKey(const Key('goalSurveySubmitButton'));
+      await tester.tap(submit);
+      for (var frame = 0; frame < 3; frame++) {
+        await tester.pump();
+        expect(tester.element(last), same(element));
+        expect(find.byKey(const Key('onboardingGetStarted')), findsNothing);
+        expect(find.text('Your goals are saved'), findsNothing);
+      }
+      expect(reads, 2);
+      expect(
+        find.descendant(
+          of: submit,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(tester.element(last), same(element));
+      pending.complete(
+        const Result.failure(
+          AppFailure(code: AppErrorCode.timeout, message: 'private diagnostic'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.element(last), same(element));
+      expect(
+        find.byKey(const Key('goalSurveySelected-dailyStudyMinutes-30')),
+        findsOneWidget,
+      );
+      expect(find.text('private diagnostic'), findsNothing);
+      await tester.tap(submit);
+      await tester.pump();
+      await tester.pump();
+      expect(reads, 3);
+      retry.complete(
+        Result.success(
+          _status(
+            placementTestCompleted: false,
+            goalSurveyCompleted: true,
+            settingsCompleted: false,
+            onboardingCompleted: false,
+            nextStep: 'PLACEMENT_TEST',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('placementIntroCard')), findsOneWidget);
+      expect(find.byKey(const Key('onboardingGetStarted')), findsNothing);
+      expect(find.byKey(const Key('goalSurveyView')), findsNothing);
+      expect(find.byType(HomePage), findsNothing);
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        AppRoutes.onboarding,
+      );
+      expect(repository.statusCallCount, 3);
+    },
+  );
 
   testWidgets(
     'roadmap retry -> settings -> explicit COMPLETE -> COMPLETED, no guessed Home',
@@ -1144,43 +1224,46 @@ void main() {
     },
   );
 
-  testWidgets(
-    'App Intro completion preserves stored session and opens Home for completed placement',
-    (tester) async {
-      final storage = FakeTokenStorage()
-        ..tokenPair = const TokenPair(
-          accessToken: 'access-token',
-          refreshToken: 'refresh-token',
-        );
-      final dependencies = await _createDependencies(
-        hasSeenAppIntro: false,
-        tokenStorage: storage,
-        onboardingRepository: FakeOnboardingRepository(completed: true),
+  testWidgets('App Intro preserves stored tokens for the next normal startup', (
+    tester,
+  ) async {
+    final storage = FakeTokenStorage()
+      ..tokenPair = const TokenPair(
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
       );
-      addTearDown(() => _closeDependencies(dependencies));
-      final router = createAppRouter(dependencies);
-      addTearDown(router.dispose);
+    final dependencies = await _createDependencies(
+      hasSeenAppIntro: false,
+      tokenStorage: storage,
+      onboardingRepository: FakeOnboardingRepository(completed: true),
+    );
+    addTearDown(() => _closeDependencies(dependencies));
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
 
-      await tester.pumpWidget(
-        _RouterTestApp(router: router, dependencies: dependencies),
-      );
-      dependencies.sessionBloc.add(const SessionRestorationRequested());
-      await tester.pumpAndSettle();
+    await tester.pumpWidget(
+      _RouterTestApp(router: router, dependencies: dependencies),
+    );
+    dependencies.sessionBloc.add(const SessionRestorationRequested());
+    await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('appOnboardingStartButton')));
-      await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('appOnboardingStartButton')));
+    await tester.pumpAndSettle();
 
-      expect(storage.tokenPair?.accessToken, 'access-token');
-      expect(find.byKey(const Key('appOnboardingSlide-0')), findsOneWidget);
+    expect(storage.tokenPair?.accessToken, 'access-token');
+    expect(find.byKey(const Key('appOnboardingSlide-0')), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('appOnboardingSkipButton')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.byKey(const Key('appOnboardingSkipButton')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
-      expect(storage.tokenPair?.accessToken, 'access-token');
-      expect(router.routeInformationProvider.value.uri.path, AppRoutes.home);
-    },
-  );
+    expect(storage.tokenPair?.accessToken, 'access-token');
+    expect(router.routeInformationProvider.value.uri.path, AppRoutes.login);
+    expect(storage.readCount, 0);
+    dependencies.sessionBloc.add(const SessionRestorationRequested());
+    await tester.pumpAndSettle();
+    expect(router.routeInformationProvider.value.uri.path, AppRoutes.home);
+  });
 
   testWidgets('Login submits through real auth flow and reaches Home shell', (
     tester,

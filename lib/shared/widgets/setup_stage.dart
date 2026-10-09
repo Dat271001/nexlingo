@@ -135,20 +135,24 @@ final class SetupHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: NexLingoMascot(state: mascot, size: AppMetrics.setupMascot),
-        ),
-        const SizedBox(height: AppSpacing.space3),
-        Text(title, key: titleKey, style: theme.textTheme.headlineMedium),
-        const SizedBox(height: AppSpacing.space2),
-        Text(
-          subtitle,
-          style: theme.textTheme.bodyLarge?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+        NexLingoMascot(state: mascot, size: AppMetrics.coachMascot + 16),
+        const SizedBox(width: AppSpacing.space3),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, key: titleKey, style: theme.textTheme.titleMedium),
+              const SizedBox(height: AppSpacing.space1),
+              Text(
+                subtitle,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
         ),
       ],

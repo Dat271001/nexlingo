@@ -10,6 +10,10 @@ import 'package:nexlingo/features/goal_survey/domain/entities/goal_survey_submis
 import 'package:nexlingo/features/goal_survey/domain/repositories/goal_survey_repository.dart';
 import 'package:nexlingo/features/goal_survey/presentation/goal_survey_view.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
+import 'package:nexlingo/shared/mascot/nexlingo_mascot.dart';
+import 'package:nexlingo/shared/notifications/notifications.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_selection_option.dart';
+import 'package:nexlingo/shared/widgets/setup_stage.dart';
 
 import '../../../app/router/navigation_capture.dart';
 import '../../../helpers/notification_test_support.dart';
@@ -17,18 +21,61 @@ import '../../../helpers/notification_test_support.dart';
 void main() {
   setUpNotificationTests();
   setUpAll(loadNavigationCaptureFonts);
+  for (final (width, scale) in [(390.0, 1.0), (320.0, 1.6)]) {
+    testWidgets(
+      'survey validation stays above unchanged content $width/$scale',
+      (tester) async {
+        tester.view.physicalSize = Size(width, 844);
+        tester.view.devicePixelRatio = 1;
+        tester.view.padding = const FakeViewPadding(top: 24);
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPadding);
+        final capture = GlobalKey();
+        await tester.pumpGoalSurvey(
+          locale: const Locale('vi'),
+          textScaler: TextScaler.linear(scale),
+          capture: capture,
+        );
+        final footer = find.byKey(const Key('goalSurveySubmitButton'));
+        final before = tester.getRect(footer);
+        await tester.tapGoalSurveySubmit();
+        expect(tester.getRect(footer), before);
+        expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
+        await captureNavigation(
+          tester,
+          capture,
+          'survey-validation-$width-$scale',
+        );
+        await tester.tap(find.byKey(const Key('goalSurveyPrevious')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('onboardingGetStarted')), findsOneWidget);
+        expect(AppNotification.listenable.value, isNull);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
   testWidgets('welcome starts the survey without a mutation', (tester) async {
     final repository = _GoalSurveyRepositorySpy();
     await tester.pumpGoalSurvey(repository: repository, start: false);
     expect(find.byKey(const Key('onboardingGetStarted')), findsOneWidget);
     expect(find.byKey(const Key('goalSurveySubmitButton')), findsNothing);
     expect(repository.submitCalls, 0);
+    final hero = find.byType(SetupHero);
+    final mascot = find.descendant(
+      of: hero,
+      matching: find.byType(NexLingoMascot),
+    );
+    final title = find.descendant(of: hero, matching: find.byType(Text)).first;
+    expect(tester.getRect(mascot).right, lessThan(tester.getRect(title).left));
     await tester.tap(find.byKey(const Key('onboardingGetStarted')));
     await tester.pumpAndSettle();
     expect(
       find.byKey(const Key('goalSurveyOption-learningPurpose-work')),
       findsOneWidget,
     );
+    expect(find.byType(LinearProgressIndicator), findsNWidgets(5));
+    expect(find.byKey(const Key('goalSurveyQuestionProgress')), findsOneWidget);
   });
 
   for (final language in ['en', 'vi']) {
@@ -104,6 +151,15 @@ void main() {
     }
     await tester.tapGoalSurveyOption('focusSkills', 'reading');
     expect(find.text('Choose up to 3 focus skills.'), findsOneWidget);
+    expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(GoalSurveyView),
+        matching: find.text('Choose up to 3 focus skills.'),
+      ),
+      findsNothing,
+    );
+    expect(find.byKey(const Key('appNotificationActionButton')), findsNothing);
     expect(
       find.byKey(const Key('goalSurveySelected-focusSkills-reading')),
       findsNothing,
@@ -128,13 +184,50 @@ void main() {
       ('previousExperience', 'basic'),
     ];
     for (final choice in choices) {
+      final button = find.byKey(const Key('goalSurveySubmitButton'));
+      final before = tester.getRect(button);
       await tester.tapGoalSurveySubmit();
-      expect(find.text('This field is required.'), findsWidgets);
+      expect(find.text('This field is required.'), findsOneWidget);
+      expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
+      expect(tester.getRect(button), before);
+      expect(
+        find.descendant(
+          of: find.byType(GoalSurveyView),
+          matching: find.text('This field is required.'),
+        ),
+        findsNothing,
+      );
       expect(repository.submitCalls, 0);
       await tester.tapGoalSurveyOption(choice.$1, choice.$2);
+      expect(AppNotification.listenable.value, isNull);
       await tester.tapGoalSurveySubmit();
     }
   });
+
+  testWidgets(
+    'validation expires, repeats on another tap and does not dismiss another notice',
+    (tester) async {
+      await tester.pumpGoalSurvey();
+      final back = find.byKey(const Key('goalSurveyPrevious'));
+      expect(
+        tester.widget<IconButton>(back).color,
+        Theme.of(tester.element(back)).colorScheme.primary,
+      );
+      await tester.tapGoalSurveySubmit();
+      await tester.pump(const Duration(milliseconds: 4500));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('appNotificationBanner')), findsNothing);
+      await tester.tapGoalSurveySubmit();
+      expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
+      AppNotification.showSuccess(message: 'Other action saved');
+      await tester.pumpAndSettle();
+      await tester.tapGoalSurveyOption('learningPurpose', 'work');
+      expect(AppNotification.listenable.value?.message, 'Other action saved');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   for (final minutes in <int?>[null, 30]) {
     testWidgets('submits supported codes and optional minutes=$minutes', (
@@ -167,7 +260,12 @@ void main() {
       expect(submission.previousExperience, 'beginner');
       expect(submission.dailyStudyMinutes, minutes);
       expect(refreshes, 1);
-      expect(find.text('Your goals are saved'), findsOneWidget);
+      expect(find.text('Your goals are saved'), findsNothing);
+      expect(find.byKey(const Key('onboardingGetStarted')), findsNothing);
+      expect(
+        find.byKey(const Key('goalSurveyOption-dailyStudyMinutes-30')),
+        findsOneWidget,
+      );
       expect(find.byKey(const Key('settingsSubmitButton')), findsNothing);
       expect(
         find.byKey(const Key('accountSetupCongratulations')),
@@ -246,12 +344,119 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  for (final width in [320.0, 360.0, 390.0, 430.0, 720.0]) {
+  testWidgets(
+    'accepted survey retains last form through status wait and retry',
+    (tester) async {
+      final pending = Completer<Result<void>>();
+      final repo = _GoalSurveyRepositorySpy(pendingResult: pending.future);
+      var refreshes = 0;
+      void refresh() => refreshes++;
+      await tester.pumpGoalSurvey(
+        repository: repo,
+        onSetupStatusRefreshRequested: refresh,
+      );
+      await tester.selectRequiredGoalSurveyFields();
+      await tester.tapGoalSurveyOption('dailyStudyMinutes', '30');
+      final view = tester.state<GoalSurveyViewState>(
+        find.byType(GoalSurveyView),
+      );
+      final scroll = tester.state<ScrollableState>(
+        find.byType(Scrollable).first,
+      );
+      final offset = scroll.position.pixels;
+      final button = find.byKey(const Key('goalSurveySubmitButton'));
+      await tester.tap(button);
+      await tester.pump();
+      expect(
+        find.descendant(
+          of: button,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+      pending.complete(const Result.success(null));
+      await tester.pump();
+      await tester.pumpGoalSurvey(
+        repository: repo,
+        start: false,
+        isRefreshing: true,
+        onSetupStatusRefreshRequested: refresh,
+      );
+      expect(tester.state(find.byType(GoalSurveyView)), same(view));
+      expect(tester.state(find.byType(Scrollable).first), same(scroll));
+      expect(scroll.position.pixels, offset);
+      expect(find.byKey(const Key('onboardingGetStarted')), findsNothing);
+      expect(find.text('Your goals are saved'), findsNothing);
+      expect(
+        find.descendant(
+          of: button,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.widget<FilledButton>(button).onPressed, isNull);
+      expect(view.goBack(), isTrue);
+      for (final option in tester.widgetList<NexLingoSelectionOption>(
+        find.byType(NexLingoSelectionOption),
+      )) {
+        expect(option.onTap, isNull);
+      }
+      await tester.pumpGoalSurvey(
+        repository: repo,
+        start: false,
+        onSetupStatusRefreshRequested: refresh,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('goalSurveySelected-dailyStudyMinutes-30')),
+        findsOneWidget,
+      );
+      expect(view.goBack(), isFalse);
+      await tester.tapGoalSurveySubmit();
+      expect(repo.submitCalls, 1);
+      expect(refreshes, 2);
+    },
+  );
+
+  testWidgets('compact welcome and question at normal Vietnamese text size', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final capture = GlobalKey();
+    await tester.pumpGoalSurvey(
+      locale: const Locale('vi'),
+      start: false,
+      capture: capture,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await captureNavigation(tester, capture, 'onboarding-welcome-390-normal');
+    await tester.tap(find.byKey(const Key('onboardingGetStarted')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('goalSurveySubmitButton')).hitTestable(),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+    await captureNavigation(tester, capture, 'onboarding-question-390-normal');
+  });
+
+  for (final (width, height) in [
+    (320.0, 740.0),
+    (360.0, 740.0),
+    (390.0, 740.0),
+    (430.0, 740.0),
+    (720.0, 740.0),
+    (740.0, 360.0),
+  ]) {
     for (final language in ['en', 'vi']) {
       testWidgets('survey footer reachable $width $language at 1.6', (
         tester,
       ) async {
-        tester.view.physicalSize = Size(width, 740);
+        tester.view.physicalSize = Size(width, height);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -346,6 +551,7 @@ extension on WidgetTester {
     VoidCallback? onSetupStatusRefreshRequested,
     TextScaler textScaler = TextScaler.noScaling,
     bool start = true,
+    bool isRefreshing = false,
     GlobalKey? capture,
   }) async {
     await pumpWidget(
@@ -366,6 +572,7 @@ extension on WidgetTester {
         home: Scaffold(
           body: SafeArea(
             child: GoalSurveyView(
+              isRefreshing: isRefreshing,
               repository: repository ?? _GoalSurveyRepositorySpy(),
               onSetupStatusRefreshRequested:
                   onSetupStatusRefreshRequested ?? () {},

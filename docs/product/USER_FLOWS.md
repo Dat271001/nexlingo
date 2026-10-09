@@ -23,9 +23,16 @@ Business decisions future agents must not invent. Unknown behavior must be recor
 Evidence: `lib/app/router/app_router.dart`, `lib/features/authentication/`, `lib/features/onboarding/`, `README.md`, `test/app/router/app_router_test.dart`, session/auth tests.
 
 Flow:
-App launch -> local App Onboarding when `hasSeenAppIntro` is missing/false -> Start persists the flag -> three slides -> Skip/finish -> local auth restoration. Restored secure identity uses the same aggregate/status resolver as Login; detailed route hints are ignored. Missing credentials or authoritative refresh rejection opens Login; a transient refresh failure does not revoke credentials.
+App launch -> local App Onboarding when `hasSeenAppIntro` is missing/false -> Start persists the flag -> three slides -> Skip/finish -> Login immediately. Intro completion does not restore a session or resolve account setup, and any remaining flag write does not block Login. Stored credentials are not cleared. On subsequent normal startup, restored secure identity uses the same aggregate/status resolver as Login; detailed route hints are ignored. Missing credentials or authoritative refresh rejection opens Login; a transient refresh failure does not revoke credentials.
 
 Fresh Login -> one POST login -> atomic secure tokens/identity/aggregate snapshot -> central resolver. Auth aggregate true or explicit null needs no onboarding status or profile GET; false reads status once. Unknown status opens the recoverable setup hub. Login never parses nextStep.
+
+Login entry requests notification permission after the first frame without
+blocking navigation or form input. Intro/Register do not trigger this prompt;
+late Firebase initialization must not prompt after leaving Login. Permission
+denial/failure does not block authentication, and device-token registration
+remains authenticated/account-scoped. The installed permission flag prevents
+repeated OS prompts.
 
 Google Login -> system browser `/oauth2/authorization/google` -> backend callback
 `englishapp://oauth2/redirect?code=UUID` -> one public POST

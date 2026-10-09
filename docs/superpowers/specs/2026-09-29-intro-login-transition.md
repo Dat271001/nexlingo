@@ -1,5 +1,9 @@
 # Direct Intro Completion Transition
 
+Historical design: completion-time restoration below is superseded by the
+explicit Oct 9 follow-up in [Onboarding Presentation Stability](2026-10-09-onboarding-smooth-transitions.md).
+Finish/Skip now opens Login immediately; normal startup restoration is unchanged.
+
 Approved scope: the user's intro-to-login performance brief. Presentation and
 router only; SessionBloc, auth repositories, persistence and routing outcomes
 remain unchanged. No applicable Superpowers/UI specialist skill is available.

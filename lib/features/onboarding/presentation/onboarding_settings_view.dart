@@ -6,12 +6,11 @@ import 'package:nexlingo/features/onboarding/domain/entities/onboarding_failure.
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_roadmap.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_submissions.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
+import 'package:nexlingo/features/onboarding/presentation/onboarding_roadmap_layout.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
-import 'package:nexlingo/shared/widgets/nexlingo_layered_content.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_notice.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_selection_option.dart';
-import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import 'package:nexlingo/shared/widgets/setup_metric_card.dart';
 import 'package:nexlingo/shared/widgets/setup_stage.dart';
 
@@ -135,12 +134,14 @@ final class OnboardingSettingsView extends StatefulWidget {
     required this.onSaved,
     this.initialDailyGoalXp,
     this.initialRoadmap,
+    this.isRefreshing = false,
     super.key,
   });
   final OnboardingRepository repository;
   final VoidCallback onSaved;
   final int? initialDailyGoalXp;
   final OnboardingRoadmap? initialRoadmap;
+  final bool isRefreshing;
 
   @override
   State<OnboardingSettingsView> createState() => OnboardingSettingsViewState();
@@ -188,7 +189,11 @@ final class OnboardingSettingsViewState extends State<OnboardingSettingsView> {
   }
 
   Future<void> _save() async {
-    if (_saving || _roadmap == null || _loading || !_goals.contains(_goal)) {
+    if (_saving ||
+        widget.isRefreshing ||
+        _roadmap == null ||
+        _loading ||
+        !_goals.contains(_goal)) {
       return;
     }
     if (_saved) {
@@ -241,92 +246,63 @@ final class OnboardingSettingsViewState extends State<OnboardingSettingsView> {
     final theme = Theme.of(context);
     final roadmap = _roadmap;
     if (!_reviewed) {
-      return SetupStage(
+      return OnboardingRoadmapLayout(
         key: const Key('onboardingSettingsView'),
-        header: const OnboardingStepHeader(step: 3),
-        footer: NexLingoPrimaryButton(
-          buttonKey: const Key('roadmapContinueButton'),
-          label: l10n.continueToNext,
-          icon: Icons.arrow_forward,
-          onPressed: _roadmap == null || _loading
-              ? null
-              : () => setState(() => _reviewed = true),
-        ),
-        child: NexLingoLayeredContent(
-          brandedHeader: true,
-          header: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                l10n.onboardingRoadmapTitle,
-                style: theme.textTheme.headlineMedium,
-              ),
-              const SizedBox(height: AppSpacing.space2),
-              Text(l10n.setupRoadmapBody, style: theme.textTheme.bodyLarge),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (_loading)
-                NexLingoSkeleton(
-                  key: const Key('roadmapLoading'),
-                  rows: 2,
-                  label: l10n.onboardingRoadmapTitle,
-                )
-              else if (_loadFailed || roadmap == null || !roadmap.hasSummary)
-                NexLingoNotice(
-                  tone: _loadFailed
-                      ? NexLingoNoticeTone.error
-                      : NexLingoNoticeTone.information,
-                  message: _loadFailed
-                      ? l10n.onboardingRoadmapLoadError
-                      : l10n.onboardingRoadmapEmpty,
-                  action: TextButton.icon(
-                    key: const Key('roadmapRetry'),
-                    onPressed: _loadRoadmap,
-                    icon: const Icon(Icons.refresh),
-                    label: Text(l10n.onboardingRetry),
-                  ),
-                )
-              else ...[
-                SetupMetricGrid(
-                  children: [
-                    if (roadmap.cefrLevel?.trim().isNotEmpty ?? false)
-                      SetupMetricCard(
-                        label: l10n.setupStartingLevel,
-                        value: roadmap.cefrLevel!,
-                        icon: Icons.flag_outlined,
-                      ),
-                    if ((roadmap.totalWeeks ?? 0) > 0)
-                      SetupMetricCard(
-                        label: l10n.setupPlanDuration,
-                        value: l10n.onboardingRoadmapWeeks(roadmap.totalWeeks!),
-                        icon: Icons.calendar_month_outlined,
-                      ),
-                  ],
+        onContinue: _roadmap == null || _loading
+            ? null
+            : () => setState(() => _reviewed = true),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_loading)
+              const OnboardingRoadmapSkeleton(key: Key('roadmapLoading'))
+            else if (_loadFailed || roadmap == null || !roadmap.hasSummary)
+              NexLingoNotice(
+                tone: _loadFailed
+                    ? NexLingoNoticeTone.error
+                    : NexLingoNoticeTone.information,
+                message: _loadFailed
+                    ? l10n.onboardingRoadmapLoadError
+                    : l10n.onboardingRoadmapEmpty,
+                action: TextButton.icon(
+                  key: const Key('roadmapRetry'),
+                  onPressed: _loadRoadmap,
+                  icon: const Icon(Icons.refresh),
+                  label: Text(l10n.onboardingRetry),
                 ),
-                if (roadmap.milestones.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.space6),
-                  Text(
-                    l10n.setupPlanDetails,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: AppSpacing.space3),
-                  for (var i = 0; i < roadmap.milestones.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.space3),
-                      child: _MilestoneTile(
-                        milestone: roadmap.milestones[i],
-                        initiallyExpanded: i == 0,
-                      ),
+              )
+            else ...[
+              SetupMetricGrid(
+                children: [
+                  if (roadmap.cefrLevel?.trim().isNotEmpty ?? false)
+                    SetupMetricCard(
+                      label: l10n.setupStartingLevel,
+                      value: roadmap.cefrLevel!,
+                      icon: Icons.flag_outlined,
+                    ),
+                  if ((roadmap.totalWeeks ?? 0) > 0)
+                    SetupMetricCard(
+                      label: l10n.setupPlanDuration,
+                      value: l10n.onboardingRoadmapWeeks(roadmap.totalWeeks!),
+                      icon: Icons.calendar_month_outlined,
                     ),
                 ],
+              ),
+              if (roadmap.milestones.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.space6),
+                Text(l10n.setupPlanDetails, style: theme.textTheme.titleMedium),
+                const SizedBox(height: AppSpacing.space3),
+                for (var i = 0; i < roadmap.milestones.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.space3),
+                    child: _MilestoneTile(
+                      milestone: roadmap.milestones[i],
+                      initiallyExpanded: i == 0,
+                    ),
+                  ),
               ],
-              const SizedBox(height: AppSpacing.space6),
-              Text(l10n.setupRoadmapNext, style: theme.textTheme.bodyLarge),
             ],
-          ),
+          ],
         ),
       );
     }
@@ -344,12 +320,13 @@ final class OnboardingSettingsViewState extends State<OnboardingSettingsView> {
     ];
     return SetupStage(
       key: const Key('onboardingSettingsView'),
+      scrollKey: const Key('onboardingDailyGoalScroll'),
       header: const OnboardingStepHeader(step: 4),
       footer: NexLingoPrimaryButton(
         buttonKey: const Key('settingsSubmitButton'),
-        label: _saved ? l10n.onboardingRecoveryCheckAgain : l10n.continueToNext,
+        label: l10n.continueToNext,
         icon: Icons.arrow_forward,
-        loading: _saving,
+        loading: _saving || widget.isRefreshing,
         onPressed: _save,
       ),
       child: Padding(
@@ -367,7 +344,7 @@ final class OnboardingSettingsViewState extends State<OnboardingSettingsView> {
                 label: '${labels[i]} · ${l10n.dailyGoalXpOption(_goals[i])}',
                 subtitle: descriptions[i],
                 selected: _goal == _goals[i],
-                onTap: _saving || _saved
+                onTap: _saving || _saved || widget.isRefreshing
                     ? null
                     : () => setState(() => _goal = _goals[i]),
               ),
@@ -381,14 +358,16 @@ final class OnboardingSettingsViewState extends State<OnboardingSettingsView> {
               subtitle: Text(
                 _reminder?.format(context) ?? l10n.onboardingReminderOff,
               ),
-              onTap: _saving || _saved ? null : _pickReminder,
+              onTap: _saving || _saved || widget.isRefreshing
+                  ? null
+                  : _pickReminder,
               trailing: _reminder == null
                   ? const Icon(Icons.chevron_right)
                   : IconButton(
                       tooltip: MaterialLocalizations.of(
                         context,
                       ).deleteButtonTooltip,
-                      onPressed: _saving || _saved
+                      onPressed: _saving || _saved || widget.isRefreshing
                           ? null
                           : () => setState(() => _reminder = null),
                       icon: const Icon(Icons.close),

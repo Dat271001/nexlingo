@@ -531,6 +531,7 @@ final class _OnboardingPager extends StatelessWidget {
             children: [
               IconButton(
                 key: const Key('appOnboardingBackButton'),
+                color: theme.colorScheme.primary,
                 onPressed: isBusy ? null : onBackPressed,
                 icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
               ),
@@ -543,7 +544,9 @@ final class _OnboardingPager extends StatelessWidget {
                 child: Text(
                   l10n.onboardingSkip,
                   style: TextStyle(
-                    color: theme.colorScheme.onSurfaceVariant,
+                    color: isBusy
+                        ? theme.disabledColor
+                        : theme.colorScheme.primary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

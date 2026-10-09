@@ -11,10 +11,12 @@ final class PlacementResultView extends StatelessWidget {
   const PlacementResultView({
     required this.result,
     required this.onContinue,
+    this.loading = false,
     super.key,
   });
   final PlacementResult? result;
   final VoidCallback onContinue;
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
@@ -49,6 +51,7 @@ final class PlacementResultView extends StatelessWidget {
       footer: NexLingoPrimaryButton(
         buttonKey: const Key('placementContinueToGoalButton'),
         onPressed: onContinue,
+        loading: loading,
         icon: Icons.arrow_forward,
         label: l10n.placementContinueGoal,
       ),

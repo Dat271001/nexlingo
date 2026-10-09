@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/design_system/theme/app_theme_extensions.dart';
 import 'package:nexlingo/features/goal_survey/domain/entities/goal_survey_submission.dart';
 import 'package:nexlingo/features/goal_survey/domain/goal_survey_option_catalog.dart';
 import 'package:nexlingo/features/goal_survey/domain/repositories/goal_survey_repository.dart';
@@ -9,20 +11,25 @@ import 'package:nexlingo/features/onboarding/domain/entities/onboarding_failure.
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/mascot/nexlingo_mascot.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
+import 'package:nexlingo/shared/notifications/app_notification.dart';
+import 'package:nexlingo/shared/notifications/app_notification_data.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_layered_content.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_selection_option.dart';
+import 'package:nexlingo/shared/widgets/setup_overview_card.dart';
 import 'package:nexlingo/shared/widgets/setup_stage.dart';
 
 final class GoalSurveyView extends StatefulWidget {
   const GoalSurveyView({
     required this.repository,
     required this.onSetupStatusRefreshRequested,
+    this.isRefreshing = false,
     super.key,
   });
 
   final GoalSurveyRepository repository;
   final VoidCallback onSetupStatusRefreshRequested;
+  final bool isRefreshing;
 
   @override
   State<GoalSurveyView> createState() => GoalSurveyViewState();
@@ -35,18 +42,20 @@ final class GoalSurveyViewState extends State<GoalSurveyView> {
   String? _preferredEnvironment;
   String? _previousExperience;
   int? _dailyStudyMinutes;
-  bool _wasSubmitted = false;
   bool _isSubmitting = false;
   bool _submissionAccepted = false;
-  bool _showFocusSkillsMaxError = false;
+  AppNotificationData? _validationNotification;
   AppFailure? _failure;
 
+  bool get _busy => _isSubmitting || widget.isRefreshing;
+  bool get _editable => !_busy && !_submissionAccepted;
+
   bool goBack() {
-    if (_isSubmitting) return true;
+    if (_busy) return true;
     if (_submissionAccepted || _questionIndex < 0) return false;
+    _clearValidation();
     setState(() {
       _questionIndex--;
-      _wasSubmitted = false;
     });
     return true;
   }
@@ -54,36 +63,22 @@ final class GoalSurveyViewState extends State<GoalSurveyView> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    if (_questionIndex < 0 || _submissionAccepted) {
+    if (_questionIndex < 0) {
       return SetupStage(
         key: const Key('goalSurveyView'),
         header: const OnboardingStepHeader(step: 1),
         footer: NexLingoPrimaryButton(
-          buttonKey: Key(
-            _submissionAccepted
-                ? 'goalSurveySubmitButton'
-                : 'onboardingGetStarted',
-          ),
-          label: _submissionAccepted
-              ? l10n.onboardingRecoveryCheckAgain
-              : l10n.setupGetStarted,
+          buttonKey: const Key('onboardingGetStarted'),
+          label: l10n.setupGetStarted,
           icon: Icons.arrow_forward,
-          onPressed: _submissionAccepted
-              ? _submit
-              : () => setState(() => _questionIndex = 0),
+          onPressed: () => setState(() => _questionIndex = 0),
         ),
         child: NexLingoLayeredContent(
           brandedHeader: true,
           header: SetupHero(
-            title: _submissionAccepted
-                ? l10n.setupGoalsSaved
-                : l10n.setupWelcomeTitle,
-            subtitle: _submissionAccepted
-                ? l10n.setupGoalsSavedBody
-                : l10n.setupWelcomeBody,
-            mascot: _submissionAccepted
-                ? NexLingoMascotState.success
-                : NexLingoMascotState.greeting,
+            title: l10n.setupWelcomeTitle,
+            subtitle: l10n.setupWelcomeBody,
+            mascot: NexLingoMascotState.greeting,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -98,13 +93,7 @@ final class GoalSurveyViewState extends State<GoalSurveyView> {
                   padding: const EdgeInsets.symmetric(
                     vertical: AppSpacing.space2,
                   ),
-                  child: Row(
-                    children: [
-                      Icon(item.$1),
-                      const SizedBox(width: AppSpacing.space3),
-                      Expanded(child: Text(item.$2)),
-                    ],
-                  ),
+                  child: SetupOverviewCard(icon: item.$1, label: item.$2),
                 ),
             ],
           ),
@@ -119,9 +108,9 @@ final class GoalSurveyViewState extends State<GoalSurveyView> {
         selectedValues: _learningPurpose == null
             ? const {}
             : {_learningPurpose!},
-        enabled: !_isSubmitting,
-        errorText: _singleSelectionRequiredError(_learningPurpose),
+        enabled: _editable,
         onSelected: (option) => setState(() {
+          _clearValidation();
           _learningPurpose = option.value;
           _failure = null;
         }),
@@ -131,8 +120,7 @@ final class GoalSurveyViewState extends State<GoalSurveyView> {
         title: l10n.goalFocusSkillsLabel,
         options: GoalSurveyOptionCatalog.focusSkills,
         selectedValues: _focusSkills,
-        enabled: !_isSubmitting,
-        errorText: _focusSkillsError(l10n),
+        enabled: _editable,
         onSelected: _toggleFocusSkill,
       ),
       _OptionGroup<String>(
@@ -142,9 +130,9 @@ final class GoalSurveyViewState extends State<GoalSurveyView> {
         selectedValues: _preferredEnvironment == null
             ? const {}
             : {_preferredEnvironment!},
-        enabled: !_isSubmitting,
-        errorText: _singleSelectionRequiredError(_preferredEnvironment),
+        enabled: _editable,
         onSelected: (option) => setState(() {
+          _clearValidation();
           _preferredEnvironment = option.value;
           _failure = null;
         }),
@@ -156,16 +144,16 @@ final class GoalSurveyViewState extends State<GoalSurveyView> {
         selectedValues: _previousExperience == null
             ? const {}
             : {_previousExperience!},
-        enabled: !_isSubmitting,
-        errorText: _singleSelectionRequiredError(_previousExperience),
+        enabled: _editable,
         onSelected: (option) => setState(() {
+          _clearValidation();
           _previousExperience = option.value;
           _failure = null;
         }),
       ),
       _DailyMinutesGroup(
         selectedMinutes: _dailyStudyMinutes,
-        enabled: !_isSubmitting,
+        enabled: _editable,
         onSelected: (minutes) => setState(() {
           _dailyStudyMinutes = _dailyStudyMinutes == minutes ? null : minutes;
           _failure = null;
@@ -180,13 +168,9 @@ final class GoalSurveyViewState extends State<GoalSurveyView> {
         children: [
           IconButton(
             key: const Key('goalSurveyPrevious'),
+            color: Theme.of(context).colorScheme.primary,
             tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-            onPressed: _isSubmitting
-                ? null
-                : () => setState(() {
-                    _questionIndex--;
-                    _wasSubmitted = false;
-                  }),
+            onPressed: !_editable ? null : goBack,
             icon: const Icon(Icons.arrow_back),
           ),
           const SizedBox(width: AppSpacing.space2),
@@ -197,7 +181,7 @@ final class GoalSurveyViewState extends State<GoalSurveyView> {
                   ? l10n.goalSurveySubmit
                   : l10n.continueToNext,
               icon: Icons.arrow_forward,
-              loading: _isSubmitting,
+              loading: _busy,
               onPressed: _next,
             ),
           ),
@@ -221,15 +205,29 @@ final class GoalSurveyViewState extends State<GoalSurveyView> {
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: AppSpacing.space3),
-            LinearProgressIndicator(
-              value: (_questionIndex + 1) / groups.length,
-              semanticsLabel: l10n.setupStepProgress(
-                _questionIndex + 1,
-                groups.length,
-                l10n.onboardingGoalTitle,
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: context.appColors.primarySubtle,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.space3,
+                    vertical: AppSpacing.space1,
+                  ),
+                  child: Text(
+                    l10n.placementProgress(_questionIndex + 1, groups.length),
+                    key: const Key('goalSurveyQuestionProgress'),
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                ),
               ),
             ),
-            const SizedBox(height: AppSpacing.space6),
+            const SizedBox(height: AppSpacing.space4),
             if (_questionIndex == groups.length - 1) ...[
               Text(
                 l10n.setupOptional,
@@ -250,7 +248,7 @@ final class GoalSurveyViewState extends State<GoalSurveyView> {
   }
 
   void _next() {
-    if (_isSubmitting) return;
+    if (_busy) return;
     final valid = switch (_questionIndex) {
       0 => _learningPurpose != null,
       1 =>
@@ -261,48 +259,70 @@ final class GoalSurveyViewState extends State<GoalSurveyView> {
       _ => true,
     };
     if (!valid) {
-      setState(() => _wasSubmitted = true);
+      _showValidation(context.l10n.requiredField);
       return;
     }
+    _clearValidation();
     if (_questionIndex == 4) {
       _submit();
     } else {
       setState(() {
         _questionIndex++;
-        _wasSubmitted = false;
       });
     }
   }
 
-  String? _singleSelectionRequiredError(Object? value) {
-    if (!_wasSubmitted || value != null) return null;
-    return context.l10n.requiredField;
+  void _showValidation(String message) {
+    final notification = AppNotificationData(
+      type: AppNotificationType.error,
+      message: message,
+    );
+    _validationNotification = notification;
+    AppNotification.show(notification);
   }
 
-  String? _focusSkillsError(AppLocalizations l10n) {
-    if (_showFocusSkillsMaxError) {
-      return l10n.goalFocusSkillsMaxError(
-        GoalSurveyOptionCatalog.maxFocusSkills,
-      );
+  void _clearValidation({bool deferred = false}) {
+    final notification = _validationNotification;
+    _validationNotification = null;
+    if (notification == null) return;
+    void dismiss() {
+      if (identical(AppNotification.listenable.value, notification)) {
+        AppNotification.dismissCurrent();
+      }
     }
-    if (!_wasSubmitted || _focusSkills.isNotEmpty) return null;
-    return l10n.requiredField;
+
+    if (deferred) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => dismiss());
+    } else {
+      dismiss();
+    }
+  }
+
+  @override
+  void dispose() {
+    _clearValidation(deferred: true);
+    super.dispose();
   }
 
   void _toggleFocusSkill(GoalSurveyOption<FocusSkill> option) {
+    if (!_editable) return;
+    if (!_focusSkills.contains(option.value) &&
+        _focusSkills.length >= GoalSurveyOptionCatalog.maxFocusSkills) {
+      _showValidation(
+        context.l10n.goalFocusSkillsMaxError(
+          GoalSurveyOptionCatalog.maxFocusSkills,
+        ),
+      );
+      return;
+    }
+    _clearValidation();
     setState(() {
       _failure = null;
       if (_focusSkills.contains(option.value)) {
         _focusSkills.remove(option.value);
-        _showFocusSkillsMaxError = false;
-        return;
-      }
-      if (_focusSkills.length >= GoalSurveyOptionCatalog.maxFocusSkills) {
-        _showFocusSkillsMaxError = true;
         return;
       }
       _focusSkills.add(option.value);
-      _showFocusSkillsMaxError = false;
     });
   }
 
@@ -315,20 +335,19 @@ final class GoalSurveyViewState extends State<GoalSurveyView> {
   }
 
   Future<void> _submit() async {
-    if (_isSubmitting) return;
+    if (_busy) return;
     if (_submissionAccepted) {
       widget.onSetupStatusRefreshRequested();
       return;
     }
+    if (!_isValid) {
+      _showValidation(context.l10n.requiredField);
+      return;
+    }
     setState(() {
-      _wasSubmitted = true;
       _failure = null;
-      _showFocusSkillsMaxError =
-          _focusSkills.length > GoalSurveyOptionCatalog.maxFocusSkills;
+      _isSubmitting = true;
     });
-    if (!_isValid) return;
-
-    setState(() => _isSubmitting = true);
     final result = await widget.repository.submitGoalSurvey(
       GoalSurveySubmission(
         learningGoal: _learningPurpose!,
@@ -373,7 +392,6 @@ final class _OptionGroup<T> extends StatelessWidget {
     required this.selectedValues,
     required this.enabled,
     required this.onSelected,
-    this.errorText,
   });
 
   final String groupKey;
@@ -382,11 +400,9 @@ final class _OptionGroup<T> extends StatelessWidget {
   final Set<T> selectedValues;
   final bool enabled;
   final ValueChanged<GoalSurveyOption<T>> onSelected;
-  final String? errorText;
 
   @override
   Widget build(BuildContext context) {
-    final error = errorText;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -409,7 +425,6 @@ final class _OptionGroup<T> extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.space2),
         ],
-        if (error != null) _ValidationText(error),
       ],
     );
   }
@@ -480,26 +495,6 @@ final class _GoalSurveyOptionTile extends StatelessWidget {
     ),
     onTap: enabled ? onTap : null,
   );
-}
-
-final class _ValidationText extends StatelessWidget {
-  const _ValidationText(this.message);
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      liveRegion: true,
-      child: Text(
-        message,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: Theme.of(context).colorScheme.error,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
 }
 
 extension<T> on GoalSurveyOption<T> {
