@@ -18,6 +18,7 @@ import 'package:nexlingo/features/authentication/domain/use_cases/restore_sessio
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/goal_survey/domain/entities/goal_survey_submission.dart';
 import 'package:nexlingo/features/goal_survey/domain/repositories/goal_survey_repository.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_failure.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/placement_test/domain/entities/placement_question.dart';
 import 'package:nexlingo/features/placement_test/domain/entities/placement_result.dart';
@@ -35,6 +36,7 @@ import 'package:nexlingo/shared/mascot/src/mascot_controller.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/notifications/app_notification_host.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_dialog.dart';
+import 'package:nexlingo/shared/widgets/setup_overview_card.dart';
 import 'package:rive/rive.dart' as rive;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -551,7 +553,7 @@ void main() {
         await capture('result-skills', skills);
         await tester.tap(continuation);
         await tester.pump();
-        expect(refreshCount, 2);
+        expect(refreshCount, 1);
         expect(repository.completeCalls, 0);
         expect(repository.skipCalls, 0);
       });
@@ -626,6 +628,18 @@ void main() {
               captureKey: captureKey,
               useSetupHost: true,
             );
+            expect(find.byType(SetupOverviewCard), findsNWidgets(3));
+            for (final card in tester.widgetList<SetupOverviewCard>(
+              find.byType(SetupOverviewCard),
+            )) {
+              expect(
+                find.descendant(
+                  of: find.byWidget(card),
+                  matching: find.text(card.label),
+                ),
+                findsOneWidget,
+              );
+            }
             final action = find.byKey(
               Key(skip ? 'placementSkipButton' : 'placementStartSurveyButton'),
             );
@@ -718,6 +732,11 @@ void main() {
         findsOneWidget,
       );
       expect(find.byKey(const Key('placementSkipButton')), findsOneWidget);
+      final skip = find.byKey(const Key('placementSkipButton'));
+      expect(
+        tester.widget<TextButton>(skip).style?.foregroundColor?.resolve({}),
+        Theme.of(tester.element(skip)).colorScheme.primary,
+      );
       expect(repository.startCalls, 0);
       expect(repository.skipCalls, 0);
     },
@@ -965,6 +984,188 @@ void main() {
     },
   );
 
+  testWidgets(
+    'skip keeps intro and selected-button spinner until status resolves',
+    (tester) async {
+      final pending = Completer<Result<void>>();
+      final repository = _PlacementRepositorySpy()
+        ..skipPending = pending.future;
+      var refreshes = 0;
+      void refresh() => refreshes++;
+      await tester.pumpPlacement(
+        repository,
+        onSetupStatusRefreshRequested: refresh,
+      );
+      final intro = tester.element(find.byKey(const Key('placementIntroCard')));
+      final skip = find.byKey(const Key('placementSkipButton'));
+      final start = find.byKey(const Key('placementStartSurveyButton'));
+      await tester.tap(skip);
+      await tester.pump();
+      expect(
+        find.descendant(
+          of: skip,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.widget<FilledButton>(start).onPressed, isNull);
+      pending.complete(const Result.success(null));
+      await tester.pump();
+      await tester.pumpPlacement(
+        repository,
+        isRefreshing: true,
+        onSetupStatusRefreshRequested: refresh,
+      );
+      expect(
+        tester.element(find.byKey(const Key('placementIntroCard'))),
+        same(intro),
+      );
+      expect(
+        find.descendant(
+          of: skip,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.widget<TextButton>(skip).onPressed, isNull);
+      expect(find.byKey(const Key('placementCefrLevelText')), findsNothing);
+      await tester.pumpPlacement(
+        repository,
+        onSetupStatusRefreshRequested: refresh,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(start).onPressed, isNull);
+      await tester.tap(skip);
+      await tester.pump();
+      expect(refreshes, 2);
+      expect(repository.skipCalls, 1);
+      expect(repository.resultCalls, 0);
+    },
+  );
+
+  for (final cause in [
+    OnboardingFailure.questionMismatch,
+    OnboardingFailure.roadmapGenerating,
+  ]) {
+    testWidgets('placement retains question during $cause recovery', (
+      tester,
+    ) async {
+      final submit = Completer<Result<PlacementQuestion>>();
+      final resume = Completer<Result<PlacementQuestion>>();
+      final repository = _PlacementRepositorySpy(submitResult: submit.future);
+      var refreshes = 0;
+      void refresh() => refreshes++;
+      await tester.pumpPlacement(
+        repository,
+        onSetupStatusRefreshRequested: refresh,
+      );
+      await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('went'));
+      await tester.pump();
+      final question = tester.element(
+        find.byKey(const Key('placementQuestionPrompt')),
+      );
+      final button = find.byKey(const Key('placementSubmitAnswerButton'));
+      repository.startPending = resume.future;
+      await tester.tap(button);
+      await tester.pump();
+      submit.complete(
+        Result.failure(
+          AppFailure(
+            code: AppErrorCode.server,
+            message: 'fixture',
+            cause: cause,
+          ),
+        ),
+      );
+      await tester.pump();
+      if (cause == OnboardingFailure.roadmapGenerating) {
+        await tester.pumpPlacement(
+          repository,
+          isRefreshing: true,
+          onSetupStatusRefreshRequested: refresh,
+        );
+      }
+      expect(
+        tester.element(find.byKey(const Key('placementQuestionPrompt'))),
+        same(question),
+      );
+      expect(find.byKey(const Key('placementIntroCard')), findsNothing);
+      expect(
+        find.descendant(
+          of: button,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+      if (cause == OnboardingFailure.questionMismatch) {
+        expect(repository.startCalls, 2);
+        resume.complete(Result.success(_question(id: 2, index: 2)));
+        await tester.pumpAndSettle();
+        expect(refreshes, 0);
+      } else {
+        await tester.pumpPlacement(
+          repository,
+          onSetupStatusRefreshRequested: refresh,
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<IconButton>(find.byKey(const Key('placementCloseButton')))
+              .onPressed,
+          isNull,
+        );
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+        expect(find.byKey(const Key('placementExitDialog')), findsNothing);
+        expect(
+          tester.element(find.byKey(const Key('placementQuestionPrompt'))),
+          same(question),
+        );
+        await tester.tap(button);
+        await tester.pump();
+        expect(refreshes, 2);
+        expect(repository.startCalls, 1);
+      }
+      expect(repository.submitCalls, 1);
+    });
+  }
+
+  testWidgets(
+    'placement state survives host status error and intro-to-resume resolution',
+    (tester) async {
+      final repository = _PlacementRepositorySpy();
+      await tester.pumpPlacement(repository, useSetupHost: true);
+      await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('went'));
+      await tester.pump();
+      final state = tester.state(find.byType(PlacementTestView));
+      await tester.pumpPlacement(
+        repository,
+        useSetupHost: true,
+        destinationKind: AccountSetupDestinationKind.placementResume,
+        statusFailure: const AppFailure(
+          code: AppErrorCode.timeout,
+          message: 'fixture',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.state(find.byType(PlacementTestView)), same(state));
+      expect(find.byKey(const Key('placementQuestionPrompt')), findsOneWidget);
+      expect(repository.startCalls, 1);
+      await tester.pumpPlacement(
+        repository,
+        useSetupHost: true,
+        destinationKind: AccountSetupDestinationKind.placementResume,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.state(find.byType(PlacementTestView)), same(state));
+      expect(repository.startCalls, 1);
+    },
+  );
+
   testWidgets('skip success does not perform getPlacementResult', (
     tester,
   ) async {
@@ -998,11 +1199,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('placementCefrLevelText')), findsOneWidget);
-
+      expect(refreshCount, 0);
       await tester.tap(find.byKey(const Key('placementContinueToGoalButton')));
       await tester.pump();
 
-      expect(refreshCount, 2);
+      expect(refreshCount, 1);
       expect(find.byKey(const Key('goalSurveySubmitButton')), findsNothing);
     },
   );
@@ -1198,6 +1399,8 @@ extension on WidgetTester {
     bool useSetupHost = false,
     bool reducedMotion = true,
     bool dark = false,
+    bool isRefreshing = false,
+    AppFailure? statusFailure,
     AccountSetupDestinationKind destinationKind =
         AccountSetupDestinationKind.placementIntro,
   }) async {
@@ -1228,7 +1431,11 @@ extension on WidgetTester {
         ),
         home: useSetupHost
             ? AccountSetupPage(
-                destination: AccountSetupDestination(kind: destinationKind),
+                destination: AccountSetupDestination(
+                  kind: destinationKind,
+                  isRefreshing: isRefreshing,
+                  failure: statusFailure,
+                ),
                 onboardingRepository: FakeOnboardingRepository(),
                 goalSurveyRepository: const _StubGoalSurveyRepository(),
                 placementTestRepository: repository,
@@ -1242,6 +1449,7 @@ extension on WidgetTester {
             : Scaffold(
                 body: SafeArea(
                   child: PlacementTestView(
+                    isRefreshing: isRefreshing,
                     repository: repository,
                     audioPlaybackRepository:
                         playback ?? const _StubAudioPlaybackRepository(),
@@ -1357,6 +1565,7 @@ final class _PlacementRepositorySpy implements PlacementTestRepository {
   Result<PlacementQuestion>? startResult;
   Future<Result<PlacementQuestion>>? startPending;
   final Result<void>? skipResult;
+  Future<Result<void>>? skipPending;
   int startCalls = 0;
   int skipCalls = 0;
   int submitCalls = 0;
@@ -1378,7 +1587,7 @@ final class _PlacementRepositorySpy implements PlacementTestRepository {
   @override
   Future<Result<void>> skipPlacementTest() async {
     skipCalls += 1;
-    return skipResult ?? const Result<void>.success(null);
+    return skipPending ?? skipResult ?? const Result<void>.success(null);
   }
 
   @override

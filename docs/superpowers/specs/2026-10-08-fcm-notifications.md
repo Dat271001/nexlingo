@@ -14,8 +14,11 @@ would risk unrelated staged work. No reset, stash, commit, merge or push.
 
 ## Journey and State Contract
 
-Authenticated/restored session -> request Android notification permission -> bind
-FCM token to that account. Home bell -> inbox -> mark read -> supported destination
+Login entry -> request Android notification permission after the first frame,
+without blocking the form. Intro/Register do not request it; leaving Login before
+Firebase initialization cancels that deferred prompt. Authenticated/restored
+sessions retain permission synchronization and bind FCM only to that account.
+Home bell -> inbox -> mark read -> supported destination
 -> normal Back. Cold taps wait until authentication/setup and router are ready.
 Firebase failures never block login or opening backend history.
 

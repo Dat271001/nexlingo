@@ -7,6 +7,7 @@ import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
 import '../router/navigation_capture.dart';
 
@@ -99,8 +100,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 28));
     expect(
-      find.text(
-        'Your learning plan is taking longer than expected to prepare.',
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is NexLingoSkeleton &&
+            widget.label ==
+                'Your learning plan is taking longer than expected to prepare.',
       ),
       findsOneWidget,
     );
@@ -260,8 +264,11 @@ void main() {
       await tester.pump();
       expect(calls, 1);
       expect(
-        find.text(
-          'Your learning plan is taking longer than expected to prepare.',
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is NexLingoSkeleton &&
+              widget.label ==
+                  'Your learning plan is taking longer than expected to prepare.',
         ),
         findsOneWidget,
       );
@@ -330,7 +337,7 @@ void main() {
     );
   }
 
-  testWidgets('saved reassurance requires both backend completion flags', (
+  testWidgets('waiting shows roadmap body instead of a saved interstitial', (
     tester,
   ) async {
     final host = _RecoveryHost(_unknown(), () {});
@@ -338,7 +345,15 @@ void main() {
     expect(find.byKey(const Key('onboardingRecoverySaved')), findsNothing);
     host.update(_pending());
     await tester.pump();
-    expect(find.byKey(const Key('onboardingRecoverySaved')), findsOneWidget);
+    expect(find.byKey(const Key('onboardingRecoverySaved')), findsNothing);
+    expect(find.byKey(const Key('onboardingRoadmapHeader')), findsOneWidget);
+    expect(find.byKey(const Key('onboardingRoadmapProgress')), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('roadmapContinueButton')))
+          .onPressed,
+      isNull,
+    );
     await tester.pumpWidget(const SizedBox());
   });
 

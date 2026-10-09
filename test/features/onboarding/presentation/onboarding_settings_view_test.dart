@@ -88,6 +88,19 @@ void main() {
       expect(repo.lastSettings?.dailyGoalXp, 50);
       expect(repo.lastSettings?.reminderTime, isNull);
       pending.complete(const Result.success(null));
+      await tester.pump();
+      await _pump(tester, repo, onSaved: () => refreshes++, isRefreshing: true);
+      expect(find.byKey(const Key('roadmapContinueButton')), findsNothing);
+      expect(find.byKey(const Key('dailyGoalChip-50')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: button,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.widget<FilledButton>(button).onPressed, isNull);
+      await _pump(tester, repo, onSaved: () => refreshes++);
       await tester.pumpAndSettle();
       expect(refreshes, 1);
       final state = tester.state<OnboardingSettingsViewState>(
@@ -198,6 +211,10 @@ void main() {
       expect(find.text('A conversation at work'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await _advance(tester);
+      final dailyScroll = tester.state<ScrollableState>(
+        find.byType(Scrollable).first,
+      );
+      expect(dailyScroll.position.pixels, 0);
       await captureNavigation(
         tester,
         capture,
@@ -258,6 +275,7 @@ Future<void> _pump(
   String language = 'en',
   bool dark = false,
   GlobalKey? capture,
+  bool isRefreshing = false,
 }) => tester.pumpWidget(
   MaterialApp(
     theme: navigationCaptureTheme(dark ? AppTheme.dark() : AppTheme.light()),
@@ -278,6 +296,7 @@ Future<void> _pump(
       appBar: AppBar(),
       body: SafeArea(
         child: OnboardingSettingsView(
+          isRefreshing: isRefreshing,
           repository: repo,
           onSaved: onSaved ?? () {},
         ),

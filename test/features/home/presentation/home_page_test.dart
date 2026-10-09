@@ -89,6 +89,40 @@ class _Repository extends VocabularyFakeRepository {
 
 void main() {
   setUpNotificationTests();
+  for (final language in ['en', 'vi']) {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('Journey balances its cards at $language/$scale', (
+        tester,
+      ) async {
+        final boundary = GlobalKey();
+        await _pump(
+          tester,
+          locale: Locale(language),
+          size: Size(scale == 1 ? 390 : 320, 844),
+          scale: scale,
+          boundary: boundary,
+        );
+        final metrics = _homeMetrics();
+        await tester.ensureVisible(metrics.last);
+        await tester.pumpAndSettle();
+        expect(metrics, findsNWidgets(2));
+        final first = tester.getRect(metrics.first);
+        final last = tester.getRect(metrics.last);
+        expect(first.width, last.width);
+        if (scale == 1) {
+          expect(first.top, last.top);
+          expect(first.height, last.height);
+          expect(first.right, lessThan(last.left));
+        } else {
+          expect(first.left, last.left);
+          expect(first.bottom, lessThan(last.top));
+        }
+        _expectStatsTextFits(tester);
+        await _capture(tester, boundary, 'journey-$language-$scale');
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
   testWidgets(
     'Home avatar uses shared cache and follows updated identity URL',
     (tester) async {

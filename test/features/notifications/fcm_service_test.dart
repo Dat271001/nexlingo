@@ -20,6 +20,85 @@ void main() {
     await service.dispose();
     await gateway.close();
   });
+  for (final allowed in [true, false]) {
+    test(
+      'Login requests permission=$allowed without registering signed-out tokens',
+      () async {
+        gateway.permission = allowed;
+        expect(
+          await service.requestPermissionForLogin(isCurrent: () => true),
+          isTrue,
+        );
+        expect(gateway.permissionRequests, 1);
+        expect(repo.calls, isEmpty);
+        service.bindAccount('a');
+        await service.synchronize();
+        expect(repo.calls, allowed ? ['register:a:device-1'] : isEmpty);
+      },
+    );
+  }
+  test(
+    'late Firebase initialization never prompts after leaving Login',
+    () async {
+      gateway.pendingInitialization = Completer<bool>();
+      var current = true;
+      final pending = service.requestPermissionForLogin(
+        isCurrent: () => current,
+      );
+      current = false;
+      gateway.pendingInitialization!.complete(true);
+      expect(await pending, isFalse);
+      expect(gateway.permissionRequests, 0);
+      expect(repo.calls, isEmpty);
+    },
+  );
+  test(
+    'overlapping Login permission and authentication share the request',
+    () async {
+      await service.start();
+      gateway.pendingPermission = Completer<bool>();
+      final login = service.requestPermissionForLogin(isCurrent: () => true);
+      service.bindAccount('a');
+      final sync = service.synchronize();
+      await pumpEventQueue();
+      expect(gateway.permissionRequests, 1);
+      gateway.pendingPermission!.complete(true);
+      await login;
+      await sync;
+      expect(repo.calls, ['register:a:device-1']);
+    },
+  );
+  test('unavailable Firebase never blocks Login', () async {
+    gateway.available = false;
+    expect(
+      await service.requestPermissionForLogin(isCurrent: () => true),
+      isFalse,
+    );
+    expect(gateway.permissionRequests, 0);
+    expect(repo.calls, isEmpty);
+  });
+  test(
+    'failed permission request can be retried without blocking Login',
+    () async {
+      await service.start();
+      gateway.pendingPermission = Completer<bool>();
+      final requested = service.requestPermissionForLogin(
+        isCurrent: () => true,
+      );
+      await pumpEventQueue();
+      gateway.pendingPermission!.completeError(
+        StateError('permission unavailable'),
+      );
+      expect(await requested, isFalse);
+      expect(repo.calls, isEmpty);
+      gateway.pendingPermission = null;
+      expect(
+        await service.requestPermissionForLogin(isCurrent: () => true),
+        isTrue,
+      );
+      expect(gateway.permissionRequests, 2);
+    },
+  );
   testWidgets('hung registration cannot block logout beyond three seconds', (
     tester,
   ) async {

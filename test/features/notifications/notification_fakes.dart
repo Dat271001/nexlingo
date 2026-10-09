@@ -96,15 +96,21 @@ class FakePushGateway implements PushGateway {
   PushNotice? initial;
   bool permission = true, available = true;
   int initializations = 0;
+  int permissionRequests = 0;
+  Completer<bool>? pendingInitialization, pendingPermission;
   Completer<String?>? pendingToken;
   @override
   Future<bool> initialize() async {
     initializations++;
-    return available;
+    return pendingInitialization?.future ?? available;
   }
 
   @override
-  Future<bool> requestPermission() async => permission;
+  Future<bool> requestPermission() async {
+    permissionRequests++;
+    return pendingPermission?.future ?? permission;
+  }
+
   @override
   Future<String?> getToken() async => pendingToken?.future ?? token;
   @override

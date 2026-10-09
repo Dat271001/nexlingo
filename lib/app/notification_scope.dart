@@ -37,6 +37,7 @@ final class _NotificationScopeState extends State<NotificationScope>
   late final NotificationCubit _cubit;
   late final StreamSubscription<SessionState> _subscription;
   String? _account;
+  bool _loginPermissionScheduled = false;
   @override
   void initState() {
     super.initState();
@@ -44,9 +45,37 @@ final class _NotificationScopeState extends State<NotificationScope>
     widget.service.onForeground = _foreground;
     widget.service.onTap = _tap;
     _subscription = widget.session.stream.listen(_sessionChanged);
+    widget.router.routerDelegate.addListener(_routeChanged);
     _sessionChanged(widget.session.state);
+    _routeChanged();
     WidgetsBinding.instance.addObserver(this);
     unawaited(widget.service.start());
+  }
+
+  bool get _isLogin =>
+      mounted &&
+      (widget.session.state is SessionUnauthenticated ||
+          widget.session.state is SessionExpired) &&
+      widget.router.routerDelegate.currentConfiguration.uri.path ==
+          AppRoutes.login;
+
+  void _routeChanged() {
+    if (!_isLogin || _loginPermissionScheduled) return;
+    _loginPermissionScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_isLogin) {
+        _loginPermissionScheduled = false;
+        return;
+      }
+      unawaited(
+        widget.service
+            .requestPermissionForLogin(isCurrent: () => _isLogin)
+            .then((requested) {
+              if (mounted && !requested) _loginPermissionScheduled = false;
+            }),
+      );
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   void _sessionChanged(SessionState state) {
@@ -64,6 +93,7 @@ final class _NotificationScopeState extends State<NotificationScope>
       widget.service.bindAccount(account);
     }
     widget.service.setNavigationReady(false);
+    _routeChanged();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         widget.service.setNavigationReady(
@@ -114,6 +144,7 @@ final class _NotificationScopeState extends State<NotificationScope>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    widget.router.routerDelegate.removeListener(_routeChanged);
     unawaited(_subscription.cancel());
     unawaited(_cubit.close());
     unawaited(widget.service.dispose());

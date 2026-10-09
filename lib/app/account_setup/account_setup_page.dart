@@ -74,11 +74,12 @@ final class _AccountSetupPageState extends State<AccountSetupPage> {
     final child = switch (kind) {
       AccountSetupDestinationKind.placementIntro ||
       AccountSetupDestinationKind.placementResume => PlacementTestView(
-        key: ValueKey(kind),
+        key: const ValueKey('placementSetup'),
         repository: widget.placementTestRepository,
         audioPlaybackRepository: widget.audioPlaybackRepository,
         audioRecordingRepository: widget.audioRecordingRepository,
         onSetupStatusRefreshRequested: widget.onRetry,
+        isRefreshing: destination.isBusy,
         isResume: kind == AccountSetupDestinationKind.placementResume,
         allowSkip: kind == AccountSetupDestinationKind.placementIntro,
       ),
@@ -86,6 +87,7 @@ final class _AccountSetupPageState extends State<AccountSetupPage> {
         key: _goalKey,
         repository: widget.goalSurveyRepository,
         onSetupStatusRefreshRequested: widget.onRetry,
+        isRefreshing: destination.isBusy,
       ),
       AccountSetupDestinationKind.settings => OnboardingSettingsView(
         key: _settingsKey,
@@ -93,6 +95,7 @@ final class _AccountSetupPageState extends State<AccountSetupPage> {
         initialRoadmap: destination.roadmap,
         initialDailyGoalXp: destination.status?.dailyGoalXp,
         onSaved: widget.onRetry,
+        isRefreshing: destination.isBusy,
       ),
       AccountSetupDestinationKind.completionPending => OnboardingReadyView(
         loading: destination.isBusy || widget.isCompleting,
@@ -151,6 +154,7 @@ final class _AccountSetupPageState extends State<AccountSetupPage> {
                     retryLabel: l10n.onboardingRecoveryCheckAgain,
                   ),
                 Expanded(
+                  key: const ValueKey('setupContent'),
                   child: AbsorbPointer(
                     absorbing: destination.isBusy,
                     child: child,

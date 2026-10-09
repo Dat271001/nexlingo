@@ -122,16 +122,18 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
       return;
     }
 
-    final generation = _sessionGeneration;
     _appIntroCompletionInProgress = true;
-    emit(currentState.copyWith(isCompleting: true));
+    // Intro completion is a public navigation action, not a session restore.
+    // Invalidate older work before exposing Login so it cannot redirect later.
+    _invalidateSession();
+    emit(const SessionState.unauthenticated());
     try {
       if (!currentState.hasStarted) {
         await _appPreferences.markAppIntroSeen();
       }
-      if (!_isCurrentSession(generation)) return;
-      emit(const SessionState.restoring());
-      await _restoreAuthenticatedSession(emit, generation);
+    } catch (error, stackTrace) {
+      // A local preference failure must not eject the user from Login.
+      addError(error, stackTrace);
     } finally {
       _appIntroCompletionInProgress = false;
     }

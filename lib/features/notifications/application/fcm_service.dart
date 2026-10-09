@@ -12,6 +12,7 @@ final class FcmService {
   final List<StreamSubscription<Object?>> _subscriptions = [];
   final Set<String> _seenForeground = {}, _seenTaps = {};
   Future<void>? _starting;
+  Future<bool>? _permissionWork;
   Future<void> _tokenWork = Future.value();
   String? _account, _registeredToken, _attemptedToken;
   final Set<String> _ownedTokens = {};
@@ -22,6 +23,24 @@ final class FcmService {
   PushNotice? _pendingTap;
 
   Future<void> start() => _starting ??= _start();
+
+  Future<bool> requestPermissionForLogin({
+    required bool Function() isCurrent,
+  }) async {
+    await start();
+    if (!_ready || _disposed || !isCurrent()) return false;
+    try {
+      await _requestPermission();
+      return true;
+    } catch (_) {
+      // Permission is optional and must not interfere with the Login form.
+      return false;
+    }
+  }
+
+  Future<bool> _requestPermission() => _permissionWork ??= _gateway
+      .requestPermission()
+      .whenComplete(() => _permissionWork = null);
   Future<void> _start() async {
     try {
       if (!await _gateway.initialize() || _disposed) return;
@@ -77,7 +96,7 @@ final class FcmService {
     final generation = _generation;
     if (!_ready || _account == null || _disposed) return;
     try {
-      final permission = await _gateway.requestPermission();
+      final permission = await _requestPermission();
       if (!_current(generation)) return;
       _permissionGranted = permission;
       if (!permission) return;

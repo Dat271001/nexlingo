@@ -617,23 +617,52 @@ final class _HomeStats extends StatelessWidget {
                 NexLingoSkeleton(label: l.homeStatsLoading, rows: 1),
               if (section.failure != null)
                 _Retry(label: l.homeStatsError, onRetry: retry, id: 'stats'),
-              Wrap(
-                spacing: AppSpacing.space6,
-                runSpacing: AppSpacing.space3,
-                children: [
-                  if (stats?.currentStreak case final days?)
-                    _Metric(
-                      icon: Icons.local_fire_department_outlined,
-                      label: l.homeStreak,
-                      value: formatter.format(days),
-                    ),
-                  if (stats?.totalXp case final xp?)
-                    _Metric(
-                      icon: Icons.bolt_outlined,
-                      label: l.vocabXp,
-                      value: formatter.format(xp),
-                    ),
-                ],
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final metrics = <Widget>[
+                    if (stats?.currentStreak case final days?)
+                      _Metric(
+                        icon: Icons.local_fire_department_outlined,
+                        label: l.homeStreak,
+                        value: formatter.format(days),
+                      ),
+                    if (stats?.totalXp case final xp?)
+                      _Metric(
+                        icon: Icons.bolt_outlined,
+                        label: l.vocabXp,
+                        value: formatter.format(xp),
+                      ),
+                  ];
+                  if (metrics.isEmpty) return const SizedBox.shrink();
+                  final stacked =
+                      constraints.maxWidth < 280 ||
+                      MediaQuery.textScalerOf(context).scale(14) > 19;
+                  return SizedBox(
+                    key: const Key('homeJourneyMetrics'),
+                    width: constraints.maxWidth,
+                    child: stacked || metrics.length == 1
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (var i = 0; i < metrics.length; i++) ...[
+                                if (i > 0)
+                                  const SizedBox(height: AppSpacing.space3),
+                                metrics[i],
+                              ],
+                            ],
+                          )
+                        : IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(child: metrics[0]),
+                                const SizedBox(width: AppSpacing.space3),
+                                Expanded(child: metrics[1]),
+                              ],
+                            ),
+                          ),
+                  );
+                },
               ),
               if (!section.loading &&
                   section.failure == null &&
@@ -652,24 +681,53 @@ final class _Metric extends StatelessWidget {
   final String label, value;
 
   @override
-  Widget build(BuildContext context) => Row(
-    key: ValueKey('homeMetric-$label'),
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Icon(
-        icon,
-        size: AppMetrics.iconSmall,
-        color: Theme.of(context).colorScheme.primary,
-      ),
-      const SizedBox(width: AppSpacing.space2),
-      Flexible(
-        child: Text(
-          '$value $label',
-          style: Theme.of(context).textTheme.labelMedium,
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return NexLingoCard(
+      key: ValueKey('homeMetric-$label'),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.space4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: context.appColors.primarySubtle,
+                borderRadius: BorderRadius.circular(AppRadius.medium),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.space2),
+                child: Icon(
+                  icon,
+                  size: AppMetrics.icon,
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.space3),
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: value,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  TextSpan(
+                    text: ' $label',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
-    ],
-  );
+    );
+  }
 }
 
 final class _Retry extends StatelessWidget {

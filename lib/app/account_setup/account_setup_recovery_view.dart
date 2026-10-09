@@ -5,13 +5,13 @@ import 'package:nexlingo/app/account_setup/account_setup_destination.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/features/onboarding/presentation/onboarding_roadmap_layout.dart';
 import 'package:nexlingo/shared/constraints/shared_constraints.dart';
 import 'package:nexlingo/shared/mascot/nexlingo_mascot.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_layered_content.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
-import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import 'package:nexlingo/shared/widgets/setup_stage.dart';
 
 final class AccountSetupRecoveryHub extends StatelessWidget {
@@ -336,9 +336,6 @@ final class _AccountSetupRecoveryViewState
     final saved =
         status?.placementTestCompleted == true &&
         status?.goalSurveyCompleted == true;
-    final title = _waiting
-        ? l10n.onboardingRoadmapWaitingTitle
-        : l10n.onboardingRoadmapFailedTitle;
     final message = _waiting
         ? (_longWait
               ? l10n.onboardingRoadmapLongWait
@@ -365,11 +362,16 @@ final class _AccountSetupRecoveryViewState
         ),
         body: SafeArea(
           top: false,
-          child: SetupStage(
-            header: const OnboardingStepHeader(step: 3),
-            footer: _waiting
-                ? null
-                : Column(
+          child: _waiting
+              ? OnboardingRoadmapLayout(
+                  child: OnboardingRoadmapSkeleton(
+                    key: const Key('onboardingRoadmapProgress'),
+                    label: message,
+                  ),
+                )
+              : SetupStage(
+                  header: const OnboardingStepHeader(step: 3),
+                  footer: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       NexLingoPrimaryButton(
@@ -386,48 +388,33 @@ final class _AccountSetupRecoveryViewState
                       ),
                     ],
                   ),
-            child: NexLingoLayeredContent(
-              brandedHeader: true,
-              header: SetupHero(
-                titleKey: const Key('onboardingRecoveryTitle'),
-                title: title,
-                subtitle: message,
-                mascot: _waiting
-                    ? NexLingoMascotState.thinking
-                    : NexLingoMascotState.encouraging,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (_waiting) ...[
-                    NexLingoSkeleton(
-                      key: const Key('onboardingRoadmapProgress'),
-                      rows: 2,
-                      label: title,
+                  child: NexLingoLayeredContent(
+                    brandedHeader: true,
+                    header: SetupHero(
+                      titleKey: const Key('onboardingRecoveryTitle'),
+                      title: l10n.onboardingRoadmapFailedTitle,
+                      subtitle: message,
+                      mascot: NexLingoMascotState.encouraging,
                     ),
-                    const SizedBox(height: AppSpacing.space4),
-                    Text(
-                      _longWait
-                          ? l10n.setupRoadmapWaiting
-                          : l10n.setupRoadmapThinking,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (widget.destination.failure != null)
+                          AppErrorFeedback(
+                            message: l10n.onboardingRecoveryNetworkBody,
+                            errorIdentity: widget.destination.failure,
+                          ),
+                        if (saved) ...[
+                          const SizedBox(height: AppSpacing.space4),
+                          Text(
+                            l10n.onboardingRecoverySaved,
+                            key: const Key('onboardingRecoverySaved'),
+                          ),
+                        ],
+                      ],
                     ),
-                  ],
-                  if (!_waiting && widget.destination.failure != null)
-                    AppErrorFeedback(
-                      message: l10n.onboardingRecoveryNetworkBody,
-                      errorIdentity: widget.destination.failure,
-                    ),
-                  if (saved) ...[
-                    const SizedBox(height: AppSpacing.space4),
-                    Text(
-                      l10n.onboardingRecoverySaved,
-                      key: const Key('onboardingRecoverySaved'),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
+                  ),
+                ),
         ),
       ),
     );
