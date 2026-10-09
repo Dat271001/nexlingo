@@ -15,7 +15,7 @@ Future<void> showLogoutConfirmation(BuildContext context) async {
   final l10n = context.l10n;
   _openLogoutDialogs[navigator] = true;
   try {
-    final confirmed = await showNexLingoDialog(
+    await showNexLingoDialog(
       context: context,
       dialogKey: const Key('logoutConfirmationDialog'),
       title: l10n.logoutConfirmationTitle,
@@ -25,14 +25,17 @@ Future<void> showLogoutConfirmation(BuildContext context) async {
       primaryKey: const Key('logoutConfirmButton'),
       secondaryLabel: l10n.placementLogoutCancel,
       secondaryKey: const Key('logoutCancelButton'),
-      onPrimary: () async => true,
+      onPrimary: () async {
+        if (session.isClosed || session.state != previousSession) return true;
+        final settled = session.stream.firstWhere(
+          (state) => state != previousSession,
+          orElse: () => session.state,
+        );
+        session.add(const SessionLogoutRequested());
+        await settled;
+        return true;
+      },
     );
-    if (confirmed == NexLingoDialogResult.primary &&
-        context.mounted &&
-        !session.isClosed &&
-        session.state == previousSession) {
-      session.add(const SessionLogoutRequested());
-    }
   } finally {
     _openLogoutDialogs[navigator] = false;
   }

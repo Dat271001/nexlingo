@@ -5,10 +5,14 @@ import 'package:nexlingo/app/account_setup/account_setup_destination.dart';
 import 'package:nexlingo/app/account_setup/account_setup_page.dart';
 import 'package:nexlingo/app/account_setup/session_destination.dart';
 import 'package:nexlingo/app/app_dependencies.dart';
+import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/app/router/app_shell.dart';
 import 'package:nexlingo/app/router/router_refresh_notifier.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/core/logging/app_logger.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/features/adaptive_learning/presentation/bloc/today_plan_cubit.dart';
+import 'package:nexlingo/features/adaptive_learning/presentation/pages/today_plan_page.dart';
 import 'package:nexlingo/features/app_onboarding/presentation/app_onboarding_page.dart';
 import 'package:nexlingo/features/authentication/domain/entities/oauth_callback.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/change_password/change_password_bloc.dart';
@@ -22,6 +26,8 @@ import 'package:nexlingo/features/authentication/presentation/pages/login_page.d
 import 'package:nexlingo/features/authentication/presentation/pages/register_page.dart';
 import 'package:nexlingo/features/authentication/presentation/show_logout_confirmation.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
+import 'package:nexlingo/features/notifications/presentation/notification_cubit.dart';
+import 'package:nexlingo/features/notifications/presentation/notification_page.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/practice/presentation/practice_page.dart';
 import 'package:nexlingo/features/premium/presentation/premium_page.dart';
@@ -58,6 +64,8 @@ abstract final class AppRoutes {
   static const String login = '/login';
   static const String register = '/register';
   static const String home = '/home';
+  static const String todayPlan = '/today-plan';
+  static const String notifications = '/notifications';
   static const String roadmap = '/roadmap';
   static const String learning = '/learning';
   static const String speaking = '/practice/speaking';
@@ -268,6 +276,27 @@ GoRouter createAppRouter(AppDependencies dependencies) {
                   ),
                 ),
               ),
+              // Keep plan entries in the shell with their learning destinations;
+              // pushing back into a shell from a root overlay duplicates its key.
+              GoRoute(
+                path: AppRoutes.notifications,
+                builder: (context, state) => SessionDestination(
+                  child: NotificationPage(
+                    cubit: context.read<NotificationCubit>(),
+                  ),
+                ),
+              ),
+              GoRoute(
+                path: AppRoutes.todayPlan,
+                builder: (context, state) => SessionDestination(
+                  child: TodayPlanPage(
+                    cubit: context.read<TodayPlanCubit>(),
+                    logger: getIt.isRegistered<AppLogger>()
+                        ? getIt<AppLogger>()
+                        : const NoopAppLogger(),
+                  ),
+                ),
+              ),
             ],
           ),
           StatefulShellBranch(
@@ -299,8 +328,12 @@ GoRouter createAppRouter(AppDependencies dependencies) {
                   _pronunciationRoutes(dependencies),
                   GoRoute(
                     path: 'speaking',
-                    builder: (context, state) =>
-                        SpeakingEntry(dependencies: dependencies),
+                    builder: (context, state) => SpeakingEntry(
+                      dependencies: dependencies,
+                      initialScenarioId: int.tryParse(
+                        state.uri.queryParameters['scenarioId'] ?? '',
+                      ),
+                    ),
                     routes: [
                       GoRoute(
                         path: 'history',

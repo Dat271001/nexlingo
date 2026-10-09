@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -11,14 +12,18 @@ import 'package:nexlingo/app/app_config.dart';
 import 'package:nexlingo/app/app_dependencies.dart';
 import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
+import 'package:nexlingo/core/auth/token_manager.dart';
+import 'package:nexlingo/core/auth/token_refresh_coordinator.dart';
 import 'package:nexlingo/core/localization/locale_cubit.dart';
 import 'package:nexlingo/core/localization/locale_storage.dart';
 import 'package:nexlingo/core/logging/app_bloc_observer.dart';
 import 'package:nexlingo/core/logging/app_logger.dart';
 import 'package:nexlingo/core/logging/boot_trace.dart';
+import 'package:nexlingo/core/network/backend_dio_qualifiers.dart';
 import 'package:nexlingo/core/preferences/app_preferences.dart';
 import 'package:nexlingo/core/theme/theme_cubit.dart';
 import 'package:nexlingo/core/theme/theme_mode_storage.dart';
+import 'package:nexlingo/features/adaptive_learning/domain/repositories/adaptive_learning_repository.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/system_oauth_browser.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/change_password_use_case.dart';
@@ -32,6 +37,9 @@ import 'package:nexlingo/features/authentication/presentation/bloc/session/sessi
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 import 'package:nexlingo/features/goal_survey/data/goal_survey_repository_impl.dart';
 import 'package:nexlingo/features/goal_survey/domain/repositories/goal_survey_repository.dart';
+import 'package:nexlingo/features/notifications/application/fcm_service.dart';
+import 'package:nexlingo/features/notifications/data/firebase_push_gateway.dart';
+import 'package:nexlingo/features/notifications/data/notification_repository_impl.dart';
 import 'package:nexlingo/features/onboarding/data/data_sources/onboarding_remote_data_source.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
 import 'package:nexlingo/features/placement_test/data/placement_test_repository_impl.dart';
@@ -96,6 +104,15 @@ Future<void> bootstrap(AppConfig config) async {
       final localeCubit = LocaleCubit(LocaleStorage(preferences));
       await Future.wait(<Future<void>>[themeCubit.load(), localeCubit.load()]);
 
+      final notificationRepository = NotificationRepositoryImpl(
+        getIt<Dio>(instanceName: BackendDioQualifiers.authenticatedBackendDio),
+        getIt<TokenManager>(),
+        getIt<TokenRefreshCoordinator>(),
+      );
+      final fcmService = FcmService(
+        FirebasePushGateway(preferences),
+        notificationRepository,
+      );
       final sessionBloc = SessionBloc(
         appPreferences: appPreferences,
         restoreSession: restoreSession,
@@ -103,6 +120,7 @@ Future<void> bootstrap(AppConfig config) async {
         logout: logout,
         accountSetupResolver: accountSetupResolver,
         sessionExpirationNotifier: sessionExpirationNotifier,
+        beforeLogout: fcmService.beforeLogout,
       );
       final dependencies = AppDependencies(
         sessionBloc: sessionBloc,
@@ -121,6 +139,9 @@ Future<void> bootstrap(AppConfig config) async {
         audioPlaybackRepository: audioPlaybackRepository,
         audioRecordingRepository: audioRecordingRepository,
         profileRepository: getIt<ProfileRepository>(),
+        adaptiveLearningRepository: getIt<AdaptiveLearningRepository>(),
+        notificationRepository: notificationRepository,
+        fcmService: fcmService,
       );
 
       final hasOAuthCallback = await oauthBrowser.hasPendingCallback();

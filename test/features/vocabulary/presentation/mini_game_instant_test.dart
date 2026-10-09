@@ -303,6 +303,12 @@ void main() {
         final view = tester.widget<MiniGameQuestionView>(
           find.byType(MiniGameQuestionView),
         );
+        final cubit = tester
+            .widget<MiniGameReaction>(find.byType(MiniGameReaction))
+            .cubit;
+        final feedbackReady = cubit.stream.firstWhere(
+          (state) => state.status == MiniGameStatus.feedback,
+        );
         switch (view.question) {
           case ListenChooseQuestion(:final options, :final target):
             view.onChoose(options.firstWhere((w) => w.id != target.id).id);
@@ -326,6 +332,7 @@ void main() {
             view.onSelectWord(pairs.first.id);
             view.onSelectMeaning(pairs.last.id);
         }
+        await feedbackReady;
         await tester.pump();
         expect(repo.games, hasLength(1));
         expect(find.byKey(const Key('vocabNext')), findsNothing);

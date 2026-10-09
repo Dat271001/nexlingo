@@ -1,5 +1,6 @@
 import 'package:nexlingo/core/localization/locale_cubit.dart';
 import 'package:nexlingo/core/theme/theme_cubit.dart';
+import 'package:nexlingo/features/adaptive_learning/domain/repositories/adaptive_learning_repository.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/oauth_browser.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/change_password_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/exchange_oauth_code_use_case.dart';
@@ -9,6 +10,8 @@ import 'package:nexlingo/features/authentication/domain/use_cases/register_use_c
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/goal_survey/domain/repositories/goal_survey_repository.dart';
+import 'package:nexlingo/features/notifications/application/fcm_service.dart';
+import 'package:nexlingo/features/notifications/domain/notification_repository.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
 import 'package:nexlingo/features/placement_test/domain/repositories/placement_test_repository.dart';
 import 'package:nexlingo/features/profile/domain/profile_repository.dart';
@@ -31,8 +34,11 @@ final class AppDependencies {
     required this.audioPlaybackRepository,
     required this.audioRecordingRepository,
     this.profileRepository,
+    this.adaptiveLearningRepository,
     this.oauthBrowser,
     this.exchangeOAuthCode,
+    this.notificationRepository,
+    this.fcmService,
   });
 
   final SessionBloc sessionBloc;
@@ -49,6 +55,9 @@ final class AppDependencies {
   final AudioPlaybackRepository audioPlaybackRepository;
   final AudioRecordingRepository audioRecordingRepository;
   final ProfileRepository? profileRepository;
+  final AdaptiveLearningRepository? adaptiveLearningRepository;
   final OAuthBrowser? oauthBrowser;
   final ExchangeOAuthCodeUseCase? exchangeOAuthCode;
+  final NotificationRepository? notificationRepository;
+  final FcmService? fcmService;
 }

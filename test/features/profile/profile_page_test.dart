@@ -47,6 +47,32 @@ const _longUser = AuthenticatedUser(
 void main() {
   setUpAll(loadNavigationCaptureFonts);
   tearDown(AppNotification.removeCurrent);
+  testWidgets(
+    'logout confirmation stays busy during bounded notification cleanup',
+    (tester) async {
+      final cleanup = Completer<void>();
+      final (_, auth) = await _pump(tester, beforeLogout: () => cleanup.future);
+      await _tap(tester, 'profileLogout');
+      final confirm = find.byKey(const Key('logoutConfirmButton'));
+      await tester.tap(confirm);
+      await tester.pump();
+      await tester.pump();
+      expect(auth.logoutCallCount, 0);
+      expect(find.byKey(const Key('logoutConfirmationDialog')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: confirm,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+      cleanup.complete();
+      await tester.pumpAndSettle();
+      expect(auth.logoutCallCount, 1);
+      expect(find.byKey(const Key('logoutConfirmationDialog')), findsNothing);
+    },
+  );
 
   testWidgets('Profile press and hold leaves rows visually unchanged', (
     tester,
@@ -575,6 +601,7 @@ Future<(SessionBloc, FakeAuthenticationRepository)> _pump(
   ProfileRepository? repository,
   Future<bool> Function(Uri) openExternalLink = openAppExternalLink,
   GlobalKey? boundary,
+  Future<void> Function()? beforeLogout,
 }) async {
   tester.view.physicalSize = Size(width, 780);
   tester.view.devicePixelRatio = 1;
@@ -600,6 +627,7 @@ Future<(SessionBloc, FakeAuthenticationRepository)> _pump(
   );
   final expiration = SessionExpirationNotifier();
   final session = SessionBloc(
+    beforeLogout: beforeLogout,
     appPreferences: FakeAppPreferences(),
     restoreSession: RestoreSessionUseCase(auth),
     deleteAccount: DeleteAccountUseCase(auth),
