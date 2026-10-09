@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/notifications/app_notification_banner.dart';
 import 'package:nexlingo/shared/notifications/app_notification_data.dart';
@@ -40,7 +39,7 @@ final class _AppNotificationHostState extends State<AppNotificationHost> {
         widget.child,
         if (data != null)
           PositionedDirectional(
-            top: MediaQuery.paddingOf(context).top,
+            top: 0,
             start: 0,
             end: 0,
             child: IgnorePointer(
@@ -56,7 +55,6 @@ final class _AppNotificationHostState extends State<AppNotificationHost> {
                   curve: Curves.easeOutCubic,
                   child: SafeArea(
                     bottom: false,
-                    minimum: const EdgeInsets.only(top: AppSpacing.space3),
                     child: AppNotificationBanner(
                       data: data,
                       onDismissed: AppNotification.dismissCurrent,

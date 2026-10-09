@@ -7,6 +7,23 @@ import 'package:nexlingo/shared/constraints/shared_constraints.dart';
 
 void main() {
   testWidgets(
+    'intro Back and Skip use primary blue and remain disabled while completing',
+    (tester) async {
+      await tester.pumpOnboarding(hasStarted: true);
+      final back = find.byKey(const Key('appOnboardingBackButton'));
+      final skip = find.byKey(const Key('appOnboardingSkipButton'));
+      final theme = Theme.of(tester.element(back));
+      expect(tester.widget<IconButton>(back).color, theme.colorScheme.primary);
+      final label = tester.widget<Text>(
+        find.descendant(of: skip, matching: find.byType(Text)),
+      );
+      expect(label.style?.color, theme.colorScheme.primary);
+      await tester.pumpOnboarding(hasStarted: true, isCompleting: true);
+      expect(tester.widget<IconButton>(back).onPressed, isNull);
+      expect(tester.widget<TextButton>(skip).onPressed, isNull);
+    },
+  );
+  testWidgets(
     'renders Welcome first with localized Start and no slide content',
     (tester) async {
       var startCalls = 0;

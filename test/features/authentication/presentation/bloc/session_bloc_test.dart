@@ -70,6 +70,9 @@ final class _CompletingAppPreferences implements AppPreferences {
     hasSeenIntro = true;
     _markSeenCompleter.complete();
   }
+
+  void failMarkSeen() =>
+      _markSeenCompleter.completeError(StateError('write failed'));
 }
 
 final class _FakeAccountSetupCache implements AccountSetupCache {
@@ -116,12 +119,14 @@ SessionBloc _createSessionBloc({
   OnboardingRepository? onboardingRepository,
   AccountSetupCache? accountSetupCache,
   SessionExpirationNotifier? sessionExpirationNotifier,
+  Future<void> Function()? beforeLogout,
 }) {
   final resolvedOnboardingRepository =
       onboardingRepository ?? FakeOnboardingRepository();
   final resolvedAccountSetupCache =
       accountSetupCache ?? _FakeAccountSetupCache();
   return SessionBloc(
+    beforeLogout: beforeLogout,
     appPreferences: appPreferences,
     restoreSession: RestoreSessionUseCase(authenticationRepository),
     deleteAccount: DeleteAccountUseCase(authenticationRepository),
@@ -156,6 +161,38 @@ const _completionPendingDestination = AccountSetupDestination(
 );
 
 void main() {
+  test(
+    'logout waits for notification cleanup before credentials clear; failure still signs out',
+    () async {
+      final repository = FakeAuthenticationRepository(
+        logoutResult: const Result.success(null),
+      );
+      final cleanup = Completer<void>(), entered = Completer<void>();
+      final bloc = _createSessionBloc(
+        appPreferences: _FakeAppPreferences(initialHasSeenAppIntro: true),
+        authenticationRepository: repository,
+        beforeLogout: () {
+          entered.complete();
+          return cleanup.future;
+        },
+      );
+      addTearDown(bloc.close);
+      bloc.add(
+        const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+      );
+      await bloc.stream.firstWhere((state) => state is SessionAuthenticated);
+      bloc.add(const SessionLogoutRequested());
+      await entered.future;
+      expect(repository.logoutCallCount, 0);
+      expect(bloc.state, isA<SessionAuthenticated>());
+      final signedOut = bloc.stream.firstWhere(
+        (state) => state is SessionUnauthenticated,
+      );
+      cleanup.completeError(StateError('token removal unavailable'));
+      await signedOut;
+      expect(repository.logoutCallCount, 1);
+    },
+  );
   for (final roadmap in [false, true]) {
     final kind = roadmap
         ? AccountSetupDestinationKind.roadmapFailed
@@ -727,7 +764,7 @@ void main() {
     );
 
     blocTest<SessionBloc, SessionState>(
-      'App Onboarding completion after Start preserves secure session and restores auth',
+      'App Onboarding completion after Start goes straight to Login',
       build: () {
         final repository = FakeAuthenticationRepository(
           restoreSessionResult: const Result<AuthSession?>.success(
@@ -759,18 +796,12 @@ void main() {
         const SessionState.appIntroRequired(),
         const SessionState.appIntroRequired(isStarting: true),
         const SessionState.appIntroRequired(hasStarted: true),
-        const SessionState.appIntroRequired(
-          hasStarted: true,
-          isCompleting: true,
-        ),
-        isA<SessionRestoring>(),
-        isA<SessionOnboardingResolving>(),
-        isA<SessionAuthenticated>(),
+        const SessionState.unauthenticated(),
       ],
     );
 
     blocTest<SessionBloc, SessionState>(
-      'completing App Intro preserves secure session and continues restoration',
+      'completing App Intro without Start persists and opens Login directly',
       build: () {
         final repository = FakeAuthenticationRepository(
           restoreSessionResult: const Result<AuthSession?>.success(
@@ -798,15 +829,12 @@ void main() {
       expect: () => <Object>[
         isA<SessionRestoring>(),
         const SessionState.appIntroRequired(),
-        const SessionState.appIntroRequired(isCompleting: true),
-        isA<SessionRestoring>(),
-        isA<SessionOnboardingResolving>(),
-        isA<SessionAuthenticated>(),
+        const SessionState.unauthenticated(),
       ],
     );
 
     test(
-      'ignores duplicate App Intro completion while persistence is pending',
+      'opens Login before persistence and ignores duplicate intro completion',
       () async {
         final preferences = _CompletingAppPreferences();
         final repository = FakeAuthenticationRepository(
@@ -828,22 +856,86 @@ void main() {
         );
         addTearDown(bloc.close);
 
+        final intro = bloc.stream.firstWhere(
+          (s) => s is SessionAppIntroRequired,
+        );
         bloc.add(const SessionRestorationRequested());
-        await Future<void>.delayed(Duration.zero);
+        await intro;
+        final login = bloc.stream.firstWhere(
+          (s) => s is SessionUnauthenticated,
+        );
         bloc
           ..add(const SessionAppIntroCompleted())
           ..add(const SessionAppIntroCompleted());
-        await Future<void>.delayed(Duration.zero);
+        await login;
 
         expect(preferences.markSeenCount, 1);
+        expect(preferences.hasSeenIntro, isFalse);
+        expect(repository.restoreSessionCallCount, 0);
+        expect(onboardingRepository.statusCallCount, 0);
 
         preferences.completeMarkSeen();
-        await Future<void>.delayed(Duration.zero);
-        await Future<void>.delayed(Duration.zero);
+        await bloc.close();
 
-        expect(repository.restoreSessionCallCount, 1);
-        expect(onboardingRepository.statusCallCount, 1);
+        expect(bloc.state, isA<SessionUnauthenticated>());
+        expect(repository.restoreSessionCallCount, 0);
+        expect(onboardingRepository.statusCallCount, 0);
       },
+    );
+
+    test(
+      'late intro persistence cannot replace a newly authenticated session',
+      () async {
+        final preferences = _CompletingAppPreferences();
+        final repository = FakeAuthenticationRepository();
+        final bloc = _createSessionBloc(
+          appPreferences: preferences,
+          authenticationRepository: repository,
+          onboardingRepository: FakeOnboardingRepository(completed: true),
+        );
+        addTearDown(bloc.close);
+        final intro = bloc.stream.firstWhere(
+          (s) => s is SessionAppIntroRequired,
+        );
+        bloc.add(const SessionRestorationRequested());
+        await intro;
+        final login = bloc.stream.firstWhere(
+          (s) => s is SessionUnauthenticated,
+        );
+        bloc.add(const SessionAppIntroCompleted());
+        await login;
+        final authenticated = bloc.stream.firstWhere(
+          (s) => s is SessionAuthenticated,
+        );
+        bloc.add(
+          const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+        );
+        await authenticated;
+        preferences.completeMarkSeen();
+        await bloc.close();
+        expect(bloc.state, isA<SessionAuthenticated>());
+        expect(repository.restoreSessionCallCount, 0);
+      },
+    );
+
+    late _CompletingAppPreferences failingIntroPreferences;
+    blocTest<SessionBloc, SessionState>(
+      'intro write failure is reported without leaving Login',
+      build: () => _createSessionBloc(
+        appPreferences: failingIntroPreferences = _CompletingAppPreferences(),
+        authenticationRepository: FakeAuthenticationRepository(),
+      ),
+      seed: () => const SessionState.appIntroRequired(),
+      act: (bloc) async {
+        final login = bloc.stream.firstWhere(
+          (s) => s is SessionUnauthenticated,
+        );
+        bloc.add(const SessionAppIntroCompleted());
+        await login;
+        failingIntroPreferences.failMarkSeen();
+      },
+      expect: () => [const SessionState.unauthenticated()],
+      errors: () => [isA<StateError>()],
     );
 
     blocTest<SessionBloc, SessionState>(

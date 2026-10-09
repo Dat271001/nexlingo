@@ -1,4 +1,18 @@
 {
+  "notificationsTitle": "Notifications",
+  "notificationsReadAll": "Read all",
+  "notificationsEmpty": "No notifications yet",
+  "notificationsLoadError": "Could not update notifications. Please try again.",
+  "notificationsNewMessage": "You have a new notification.",
+  "notificationsOpen": "Open",
+  "notificationsLoadMore": "Load more",
+  "notificationsRead": "Read",
+  "notificationsUnread": "Unread",
+  "notificationsJustNow": "Just now",
+  "notificationsMinutesAgo": "{count} min ago",
+  "@notificationsMinutesAgo": {"placeholders":{"count":{"type":"int"}}},
+  "notificationsHoursAgo": "{count} hr ago",
+  "@notificationsHoursAgo": {"placeholders":{"count":{"type":"int"}}},
   "placementInvalidAudio": "No usable speech was found. Please record your answer again.",
   "placementServiceUnavailable": "Pronunciation assessment is temporarily unavailable. Try sending the same recording again.",
   "placementSubmissionProcessing": "Your answer is still being processed. Please wait a moment, then try again.",
@@ -1208,5 +1222,93 @@
   "practiceSpeakingCardTitle": "AI Speaking",
   "practiceSpeakingCardDescription": "Practise real-life conversations by scenario",
   "practiceGamesCardTitle": "Mini Games",
-  "practiceGamesCardDescription": "Build your vocabulary through playful challenges"
+  "practiceGamesCardDescription": "Build your vocabulary through playful challenges",
+  "todayPlanTitle": "Today's plan",
+  "todayPlanProgress": "Today's progress",
+  "todayPlanActivities": "Activities for today",
+  "todayPlanCompleted": "Today's plan completed",
+  "todayPlanCompletedBody": "You've completed today's recommended activities.",
+  "todayPlanEmpty": "No suitable activities right now",
+  "todayPlanEmptyBody": "Continue with your roadmap or come back later.",
+  "todayPlanContinue": "Continue today's plan",
+  "todayPlanView": "View plan",
+  "todayPlanReview": "Review plan",
+  "todayPlanError": "Couldn't load your plan. Please try again.",
+  "todayPlanRefreshError": "Couldn't update your plan. Your previous plan is still shown.",
+  "todayPlanUnavailable": "This activity can't be opened right now. Please try again later.",
+  "todayPlanUnavailableLabel": "Unavailable",
+  "todayPlanRemoved": "No longer available",
+  "todayPlanDone": "Done",
+  "todayPlanAssignment": "Assignment",
+  "todayPlanActivity": "Learning activity",
+  "todayPlanMinutes": "{minutes} min",
+  "todayPlanMinutesProgress": "{done} / {budget} min",
+  "@todayPlanMinutesProgress": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "budget": {"type": "int"}
+    }
+  },
+  "@todayPlanMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "todayPlanMinutesDone": "{minutes} min completed",
+  "@todayPlanMinutesDone": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "todayPlanEstimate": "Plan: about {minutes} min",
+  "@todayPlanEstimate": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "todayPlanBudget": "Goal: {minutes} min",
+  "@todayPlanBudget": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "todayPlanPercent": "{percent}% complete",
+  "@todayPlanPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "todayPlanUnits": "{done}/{total}",
+  "@todayPlanUnits": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "todayPlanReasonSrs": "Vocabulary is due for review",
+  "todayPlanReasonRoadmap": "The next step in your roadmap",
+  "todayPlanReasonPhoneme": "This sound needs more practice",
+  "todayPlanReasonSkill": "A skill to strengthen",
+  "todayPlanReasonGoal": "Matches your learning goal",
+  "todayPlanReasonOverdue": "Assignment overdue",
+  "todayPlanReasonDue": "Assignment due soon",
+  "todayPlanReasonClass": "From your class syllabus",
+  "todayPlanReasonStreak": "Keep your learning streak going",
+  "todayPlanReasonDefault": "Recommended for you",
+  "todayPlanOverdue": "Overdue",
+  "todayPlanDue": "Due soon"
 }

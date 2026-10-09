@@ -1,0 +1,59 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/design_system/theme/app_theme_extensions.dart';
+
+import '../../adaptive_learning/domain/entities/today_plan.dart';
+
+String planDate(BuildContext context, DateTime date) => DateFormat.MMMMEEEEd(
+  Localizations.localeOf(context).toLanguageTag(),
+).format(date);
+double? planPercent(double? value) =>
+    value != null && value.isFinite ? value.clamp(0, 100).toDouble() : null;
+
+String planCategory(BuildContext context, PlanActivityType type) =>
+    switch (type) {
+      PlanActivityType.vocabularyReview ||
+      PlanActivityType.vocabularyTopic => context.l10n.vocabTitle,
+      PlanActivityType.pronunciation => context.l10n.homeQuickPronunciation,
+      PlanActivityType.speaking => context.l10n.homeSpeakingAction,
+      PlanActivityType.roadmapModule => context.l10n.roadmapTab,
+      PlanActivityType.assignment => context.l10n.todayPlanAssignment,
+      PlanActivityType.unknown => context.l10n.todayPlanActivity,
+    };
+String planTitle(BuildContext context, TodayPlanActivity activity) =>
+    activity.title ??
+    switch (activity.type) {
+      PlanActivityType.vocabularyReview => context.l10n.homeReviewWords,
+      PlanActivityType.vocabularyTopic => context.l10n.homeExploreWords,
+      PlanActivityType.roadmapModule => context.l10n.vocabContinueLearning,
+      _ => planCategory(context, activity.type),
+    };
+String planReason(BuildContext context, PlanReason reason) => switch (reason) {
+  PlanReason.srsDue => context.l10n.todayPlanReasonSrs,
+  PlanReason.roadmapNext => context.l10n.todayPlanReasonRoadmap,
+  PlanReason.weakPhoneme => context.l10n.todayPlanReasonPhoneme,
+  PlanReason.weakSkill => context.l10n.todayPlanReasonSkill,
+  PlanReason.goalFocus => context.l10n.todayPlanReasonGoal,
+  PlanReason.assignmentOverdue => context.l10n.todayPlanReasonOverdue,
+  PlanReason.assignmentDue => context.l10n.todayPlanReasonDue,
+  PlanReason.classSyllabus => context.l10n.todayPlanReasonClass,
+  PlanReason.keepStreak => context.l10n.todayPlanReasonStreak,
+  PlanReason.unknown => context.l10n.todayPlanReasonDefault,
+};
+IconData planIcon(PlanActivityType type) => switch (type) {
+  PlanActivityType.vocabularyReview ||
+  PlanActivityType.vocabularyTopic => Icons.layers_outlined,
+  PlanActivityType.pronunciation => Icons.volume_up_outlined,
+  PlanActivityType.speaking => Icons.chat_bubble_outline_rounded,
+  PlanActivityType.roadmapModule => Icons.route_outlined,
+  PlanActivityType.assignment => Icons.assignment_outlined,
+  PlanActivityType.unknown => Icons.auto_stories_outlined,
+};
+Color planAccent(BuildContext context, PlanActivityType type) => switch (type) {
+  PlanActivityType.vocabularyReview ||
+  PlanActivityType.vocabularyTopic => context.appColors.success,
+  PlanActivityType.speaking ||
+  PlanActivityType.assignment => context.appColors.warning,
+  _ => Theme.of(context).colorScheme.primary,
+};

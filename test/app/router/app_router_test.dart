@@ -12,6 +12,7 @@ import 'package:nexlingo/app/account_setup/account_setup_resolver.dart';
 import 'package:nexlingo/app/app_dependencies.dart';
 import 'package:nexlingo/app/authentication_flow.dart';
 import 'package:nexlingo/app/di/injection.dart';
+import 'package:nexlingo/app/notification_scope.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
 import 'package:nexlingo/core/auth/session_snapshot.dart';
@@ -29,6 +30,9 @@ import 'package:nexlingo/core/theme/theme_cubit.dart';
 import 'package:nexlingo/core/theme/theme_mode_storage.dart';
 import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
+import 'package:nexlingo/features/adaptive_learning/presentation/adaptive_learning_scope.dart';
+import 'package:nexlingo/features/adaptive_learning/presentation/pages/today_plan_page.dart';
+import 'package:nexlingo/features/adaptive_learning/presentation/widgets/today_plan_cards.dart';
 import 'package:nexlingo/features/app_onboarding/presentation/app_onboarding_page.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart';
@@ -51,6 +55,9 @@ import 'package:nexlingo/features/authentication/presentation/bloc/session/sessi
 import 'package:nexlingo/features/goal_survey/domain/entities/goal_survey_submission.dart';
 import 'package:nexlingo/features/goal_survey/domain/repositories/goal_survey_repository.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
+import 'package:nexlingo/features/notifications/application/fcm_service.dart';
+import 'package:nexlingo/features/notifications/domain/push_gateway.dart';
+import 'package:nexlingo/features/notifications/presentation/notification_page.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/roadmap_generation_status.dart';
 import 'package:nexlingo/features/practice/presentation/practice_page.dart';
@@ -89,6 +96,8 @@ import 'package:nexlingo/shared/widgets/nexlingo_loader.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_selection_option.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../features/adaptive_learning/adaptive_fixtures.dart';
+import '../../features/notifications/notification_fakes.dart';
 import '../../features/speaking/speaking_fakes.dart';
 import '../../features/vocabulary/helpers/vocabulary_fakes.dart';
 import '../../helpers/fakes/fake_app_preferences.dart';
@@ -102,6 +111,55 @@ const String _routerLoginEmail = 'learner@example.test';
 const String _routerLoginPassword = 'English1';
 
 void main() {
+  testWidgets(
+    'notification cold tap and Home bell reuse shell routes with normal Back',
+    (tester) async {
+      final deps = await _createDependencies();
+      addTearDown(() => _closeDependencies(deps));
+      deps.sessionBloc.add(
+        const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+      );
+      await tester.pump();
+      await tester.pump();
+      final router = createAppRouter(deps);
+      addTearDown(router.dispose);
+      router.go(AppRoutes.home);
+      final repo = FakeNotificationRepository()
+        ..items = [notification(1, refUrl: AppRoutes.vocabularyTopic(1))];
+      final gateway = FakePushGateway()..initial = const PushNotice(id: 'cold');
+      final service = FcmService(gateway, repo);
+      addTearDown(gateway.close);
+      await tester.pumpWidget(
+        NotificationScope(
+          repository: repo,
+          service: service,
+          session: deps.sessionBloc,
+          router: router,
+          child: _RouterTestApp(dependencies: deps, router: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(NotificationPage), findsOneWidget);
+      expect(find.byType(AppBottomNavigationBar), findsNothing);
+      gateway.taps.add(const PushNotice(id: 'cold'));
+      gateway.taps.add(const PushNotice(id: 'same-inbox-new-message'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Practice reminder 1'));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.vocabularyTopic(1));
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(NotificationPage), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(HomePage), findsOneWidget);
+      await tester.tap(find.byKey(const Key('homeNotifications')));
+      await tester.pumpAndSettle();
+      expect(find.byType(NotificationPage), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
   _roadmapNavigationTests();
   _navigationTests();
   setUp(() {
@@ -295,43 +353,15 @@ void main() {
         );
         await tester.tap(action);
         await tester.tap(action);
-        await storage.readStarted;
         await tester.pump();
         await tester.pump();
 
-        expect(dependencies.sessionBloc.state, isA<SessionRestoring>());
-        expect(
-          router.routeInformationProvider.value.uri.path,
-          AppRoutes.appIntro,
-        );
+        expect(dependencies.sessionBloc.state, isA<SessionUnauthenticated>());
+        expect(router.routeInformationProvider.value.uri.path, AppRoutes.login);
         expect(find.byType(SplashPage), findsNothing);
         expect(find.byType(NexLingoLoader), findsNothing);
         expect(find.byKey(const Key('appOnboardingWelcome')), findsNothing);
-        expect(
-          find.byKey(Key('appOnboardingSlide-${skip ? 0 : 2}')),
-          findsOneWidget,
-        );
-        expect(
-          tester
-              .widget<AppOnboardingPage>(find.byType(AppOnboardingPage))
-              .isCompleting,
-          isTrue,
-        );
-        expect(tester.widget<ButtonStyleButton>(action).onPressed, isNull);
-        expect(
-          tester
-              .widget<IconButton>(
-                find.byKey(const Key('appOnboardingBackButton')),
-              )
-              .onPressed,
-          isNull,
-        );
-        expect(storage.readCount, 1);
-        await captureNavigation(
-          tester,
-          captureKey,
-          'intro-${skip ? 'skip' : 'finish'}-pending',
-        );
+        expect(storage.readCount, 0, reason: 'Login never waits for storage');
 
         readDelay.complete();
         await tester.pump();
@@ -346,7 +376,7 @@ void main() {
         ]);
         expect(router.canPop(), isFalse);
         expect(await router.routerDelegate.popRoute(), isFalse);
-        expect(storage.readCount, 1);
+        expect(storage.readCount, 0);
         final preferences = await SharedPreferences.getInstance();
         expect(preferences.getBool(StorageKeys.hasSeenAppIntro), isTrue);
         await captureNavigation(
@@ -360,7 +390,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(router.routeInformationProvider.value.uri.path, AppRoutes.login);
         expect(find.byType(AppOnboardingPage), findsNothing);
-        expect(storage.readCount, 2);
+        expect(storage.readCount, 1);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox());
       },
@@ -368,7 +398,7 @@ void main() {
   }
 
   testWidgets(
-    'App Intro retains its slide while authenticated routing resolves',
+    'App Intro opens Login without starting background authenticated routing',
     (tester) async {
       final status = Completer<Result<OnboardingStatus>>();
       final onboarding = FakeOnboardingRepository(statusCompleter: status);
@@ -405,31 +435,17 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('appOnboardingStartButton')));
       await tester.pumpAndSettle();
-      final resolving = dependencies.sessionBloc.stream.firstWhere(
-        (state) => state is SessionOnboardingResolving,
-      );
       await tester.tap(find.byKey(const Key('appOnboardingSkipButton')));
-      await resolving;
-      await tester.pump();
-      await tester.pump();
-      expect(
-        router.routeInformationProvider.value.uri.path,
-        AppRoutes.appIntro,
-      );
-      expect(find.byKey(const Key('appOnboardingSlide-0')), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(router.routeInformationProvider.value.uri.path, AppRoutes.login);
+      expect(find.byKey(const Key('appOnboardingSlide-0')), findsNothing);
       expect(find.byKey(const Key('appOnboardingWelcome')), findsNothing);
-      expect(find.byKey(const Key('loginEmailField')), findsNothing);
+      expect(find.byKey(const Key('loginEmailField')), findsOneWidget);
       expect(find.byType(SplashPage), findsNothing);
-      expect(
-        tester
-            .widget<AppOnboardingPage>(find.byType(AppOnboardingPage))
-            .isCompleting,
-        isTrue,
-      );
-      expect(onboarding.statusCallCount, 1);
+      expect(onboarding.statusCallCount, 0);
       status.complete(Result.success(completedStatus));
       await tester.pumpAndSettle();
-      expect(router.routeInformationProvider.value.uri.path, AppRoutes.home);
+      expect(router.routeInformationProvider.value.uri.path, AppRoutes.login);
       expect(storage.tokenPair?.accessToken, 'access-token');
       expect(router.canPop(), isFalse);
       expect(tester.takeException(), isNull);
@@ -437,7 +453,7 @@ void main() {
     },
   );
 
-  testWidgets('App Intro restoration failure keeps root retry recovery', (
+  testWidgets('App Intro does not expose session restoration failures', (
     tester,
   ) async {
     final repository = FakeAuthenticationRepository(
@@ -461,14 +477,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('appOnboardingSkipButton')));
     await tester.pumpAndSettle();
-    expect(dependencies.sessionBloc.state, isA<SessionRestorationFailure>());
-    expect(find.byType(SplashPage), findsOneWidget);
+    expect(dependencies.sessionBloc.state, isA<SessionUnauthenticated>());
+    expect(find.byType(SplashPage), findsNothing);
     expect(find.byType(NexLingoLoader), findsNothing);
-    expect(find.byKey(const Key('loginEmailField')), findsNothing);
-    await tester.tap(find.widgetWithIcon(TextButton, Icons.refresh));
-    await tester.pumpAndSettle();
-    expect(repository.restoreSessionCallCount, 2);
-    expect(find.widgetWithIcon(TextButton, Icons.logout), findsOneWidget);
+    expect(find.byKey(const Key('loginEmailField')), findsOneWidget);
+    expect(repository.restoreSessionCallCount, 0);
   });
 
   testWidgets('splash failure stops loader and keeps retry and logout', (
@@ -740,6 +753,131 @@ void main() {
     expect(tester.state(find.byType(HomePage)), same(home));
     expect(scroll.position.pixels, closeTo(offset, .01));
   });
+
+  testWidgets(
+    'survey keeps its last question through delayed status, failure and direct placement handoff',
+    (tester) async {
+      final pending = Completer<Result<OnboardingStatus>>();
+      final retry = Completer<Result<OnboardingStatus>>();
+      var reads = 0;
+      final repository = FakeOnboardingRepository(
+        statusLoader: () async {
+          reads++;
+          if (reads == 2) return pending.future;
+          if (reads == 3) return retry.future;
+          return Result.success(
+            _status(
+              placementTestCompleted: false,
+              goalSurveyCompleted: false,
+              settingsCompleted: false,
+              onboardingCompleted: false,
+              nextStep: 'GOAL_SURVEY',
+            ),
+          );
+        },
+      );
+      final dependencies = await _createDependencies(
+        hasSeenAppIntro: true,
+        tokenStorage: FakeTokenStorage()
+          ..tokenPair = const TokenPair(
+            accessToken: 'access-token',
+            refreshToken: 'refresh-token',
+          ),
+        onboardingRepository: repository,
+        accountSetupAcknowledged: false,
+      );
+      addTearDown(() => _closeDependencies(dependencies));
+      final router = createAppRouter(dependencies);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        _RouterTestApp(
+          router: router,
+          dependencies: dependencies,
+          disableAnimations: true,
+        ),
+      );
+      dependencies.sessionBloc.add(const SessionRestorationRequested());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('onboardingGetStarted')));
+      await tester.pumpAndSettle();
+      for (final (group, value) in [
+        ('learningPurpose', 'work'),
+        ('focusSkills', 'speaking'),
+        ('preferredEnvironment', 'guided'),
+        ('previousExperience', 'basic'),
+      ]) {
+        final option = find.byKey(Key('goalSurveyOption-$group-$value'));
+        await tester.ensureVisible(option);
+        await tester.tap(option);
+        await tester.tap(find.byKey(const Key('goalSurveySubmitButton')));
+        await tester.pumpAndSettle();
+      }
+      final last = find.byKey(
+        const Key('goalSurveyOption-dailyStudyMinutes-30'),
+      );
+      await tester.ensureVisible(last);
+      await tester.tap(last);
+      await tester.pump();
+      final element = tester.element(last);
+      final submit = find.byKey(const Key('goalSurveySubmitButton'));
+      await tester.tap(submit);
+      for (var frame = 0; frame < 3; frame++) {
+        await tester.pump();
+        expect(tester.element(last), same(element));
+        expect(find.byKey(const Key('onboardingGetStarted')), findsNothing);
+        expect(find.text('Your goals are saved'), findsNothing);
+      }
+      expect(reads, 2);
+      expect(
+        find.descendant(
+          of: submit,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(tester.element(last), same(element));
+      pending.complete(
+        const Result.failure(
+          AppFailure(code: AppErrorCode.timeout, message: 'private diagnostic'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.element(last), same(element));
+      expect(
+        find.byKey(const Key('goalSurveySelected-dailyStudyMinutes-30')),
+        findsOneWidget,
+      );
+      expect(find.text('private diagnostic'), findsNothing);
+      await tester.tap(submit);
+      await tester.pump();
+      await tester.pump();
+      expect(reads, 3);
+      retry.complete(
+        Result.success(
+          _status(
+            placementTestCompleted: false,
+            goalSurveyCompleted: true,
+            settingsCompleted: false,
+            onboardingCompleted: false,
+            nextStep: 'PLACEMENT_TEST',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('placementIntroCard')), findsOneWidget);
+      expect(find.byKey(const Key('onboardingGetStarted')), findsNothing);
+      expect(find.byKey(const Key('goalSurveyView')), findsNothing);
+      expect(find.byType(HomePage), findsNothing);
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        AppRoutes.onboarding,
+      );
+      expect(repository.statusCallCount, 3);
+    },
+  );
 
   testWidgets(
     'roadmap retry -> settings -> explicit COMPLETE -> COMPLETED, no guessed Home',
@@ -1086,43 +1224,46 @@ void main() {
     },
   );
 
-  testWidgets(
-    'App Intro completion preserves stored session and opens Home for completed placement',
-    (tester) async {
-      final storage = FakeTokenStorage()
-        ..tokenPair = const TokenPair(
-          accessToken: 'access-token',
-          refreshToken: 'refresh-token',
-        );
-      final dependencies = await _createDependencies(
-        hasSeenAppIntro: false,
-        tokenStorage: storage,
-        onboardingRepository: FakeOnboardingRepository(completed: true),
+  testWidgets('App Intro preserves stored tokens for the next normal startup', (
+    tester,
+  ) async {
+    final storage = FakeTokenStorage()
+      ..tokenPair = const TokenPair(
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
       );
-      addTearDown(() => _closeDependencies(dependencies));
-      final router = createAppRouter(dependencies);
-      addTearDown(router.dispose);
+    final dependencies = await _createDependencies(
+      hasSeenAppIntro: false,
+      tokenStorage: storage,
+      onboardingRepository: FakeOnboardingRepository(completed: true),
+    );
+    addTearDown(() => _closeDependencies(dependencies));
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
 
-      await tester.pumpWidget(
-        _RouterTestApp(router: router, dependencies: dependencies),
-      );
-      dependencies.sessionBloc.add(const SessionRestorationRequested());
-      await tester.pumpAndSettle();
+    await tester.pumpWidget(
+      _RouterTestApp(router: router, dependencies: dependencies),
+    );
+    dependencies.sessionBloc.add(const SessionRestorationRequested());
+    await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('appOnboardingStartButton')));
-      await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('appOnboardingStartButton')));
+    await tester.pumpAndSettle();
 
-      expect(storage.tokenPair?.accessToken, 'access-token');
-      expect(find.byKey(const Key('appOnboardingSlide-0')), findsOneWidget);
+    expect(storage.tokenPair?.accessToken, 'access-token');
+    expect(find.byKey(const Key('appOnboardingSlide-0')), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('appOnboardingSkipButton')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.byKey(const Key('appOnboardingSkipButton')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
-      expect(storage.tokenPair?.accessToken, 'access-token');
-      expect(router.routeInformationProvider.value.uri.path, AppRoutes.home);
-    },
-  );
+    expect(storage.tokenPair?.accessToken, 'access-token');
+    expect(router.routeInformationProvider.value.uri.path, AppRoutes.login);
+    expect(storage.readCount, 0);
+    dependencies.sessionBloc.add(const SessionRestorationRequested());
+    await tester.pumpAndSettle();
+    expect(router.routeInformationProvider.value.uri.path, AppRoutes.home);
+  });
 
   testWidgets('Login submits through real auth flow and reaches Home shell', (
     tester,
@@ -2240,6 +2381,8 @@ void _navigationTests() {
     GlobalKey? boundary,
     Locale locale = const Locale('en'),
     AuthenticationRepository? repository,
+    FakeOnboardingRepository? onboardingRepository,
+    AdaptiveFakeRepository? adaptiveRepository,
   }) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -2248,6 +2391,7 @@ void _navigationTests() {
     final dependencies = await _createDependencies(
       locale: locale,
       repository: repository,
+      onboardingRepository: onboardingRepository,
     );
     addTearDown(() => _closeDependencies(dependencies));
     dependencies.sessionBloc.add(
@@ -2258,7 +2402,11 @@ void _navigationTests() {
     await tester.pumpWidget(
       RepaintBoundary(
         key: boundary,
-        child: _RouterTestApp(dependencies: dependencies, router: router),
+        child: _RouterTestApp(
+          dependencies: dependencies,
+          router: router,
+          adaptiveRepository: adaptiveRepository,
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -2278,6 +2426,132 @@ void _navigationTests() {
     expect(find.byType(AppBottomNavigationBar), findsNothing);
     expect(find.byType(NavigationRail), findsNothing);
   }
+
+  testWidgets('Today Plan session expiry removes protected navigation safely', (
+    tester,
+  ) async {
+    final (router, dependencies) = await open(tester);
+    final entry = find.byKey(const Key('homePlanAction'));
+    await tester.ensureVisible(entry);
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    expect(find.byType(TodayPlanPage), findsOneWidget);
+    dependencies.sessionBloc.add(const SessionExpiredDetected());
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, AppRoutes.login);
+    expect(router.canPop(), false);
+    expect(find.byType(TodayPlanPage), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Home Continue section shortcut selects Roadmap tab', (
+    tester,
+  ) async {
+    final (router, _) = await open(tester, locale: const Locale('vi'));
+    final action = find.byKey(const Key('homeRoadmapAction'));
+    expect(
+      find.descendant(of: action, matching: find.text('Lộ trình')),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(action);
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, AppRoutes.roadmap);
+    expect(find.byType(RoadmapPage), findsOneWidget);
+    selected(tester, 1);
+    expect(router.canPop(), false);
+    await tester.tap(find.byKey(const Key('appShellNavItem-0')));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, AppRoutes.home);
+    selected(tester, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final includeVersion in [true, false]) {
+    testWidgets(
+      'Today Plan production Roadmap payload opens topic directly, version=$includeVersion',
+      (tester) async {
+        final json = roadmapRecommendationJson();
+        if (!includeVersion) {
+          (json['target'] as Map<String, dynamic>).remove('roadmapVersion');
+        }
+        final adaptive = AdaptiveFakeRepository()
+          ..result = Result.success(fixturePlan(activities: [json]));
+        final onboarding = FakeOnboardingRepository();
+        final (router, _) = await open(
+          tester,
+          locale: const Locale('vi'),
+          onboardingRepository: onboarding,
+          adaptiveRepository: adaptive,
+        );
+        final entry = find.byKey(const Key('homePlanAction'));
+        await tester.ensureVisible(entry);
+        await tester.tap(entry);
+        await tester.pumpAndSettle();
+        final action = find.descendant(
+          of: find.byType(TodayPlanActivityCard),
+          matching: find.text('Bắt đầu'),
+        );
+        expect(action, findsOneWidget);
+        expect(find.text('Chưa hỗ trợ'), findsNothing);
+        await tester.ensureVisible(action);
+        await tester.tap(action);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(router.state.uri.path, AppRoutes.vocabularyTopic(1));
+        expect(find.byType(RoadmapPage), findsNothing);
+        expect(onboarding.progressCallCount, 0);
+        hidden(tester);
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(find.byType(TodayPlanPage), findsOneWidget);
+        expect(adaptive.calls, 2);
+        hidden(tester);
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, AppRoutes.home);
+        selected(tester, 0);
+        expect(router.canPop(), false);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('Today Plan target-only IPA identity opens detail and returns', (
+    tester,
+  ) async {
+    await _registerIpaLibraryRouteFake();
+    addTearDown(_unregisterIpaLibraryRouteFake);
+    final activity = activityJson(payload: {'phonemeId': 101}, status: 'TODO')
+      ..['navigation'] = {'route': 'IPA_PHONEME'};
+    final adaptive = AdaptiveFakeRepository()
+      ..result = Result.success(fixturePlan(activities: [activity]));
+    final (router, _) = await open(
+      tester,
+      locale: const Locale('vi'),
+      adaptiveRepository: adaptive,
+    );
+    final entry = find.byKey(const Key('homePlanAction'));
+    await tester.ensureVisible(entry);
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    final action = find.descendant(
+      of: find.byType(TodayPlanActivityCard),
+      matching: find.text('Bắt đầu'),
+    );
+    await tester.ensureVisible(action);
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, AppRoutes.pronunciationIpaDetail(101));
+    expect(find.byKey(const Key('ipaDetailScreen')), findsOneWidget);
+    hidden(tester);
+    expect(tester.takeException(), isNull);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(TodayPlanPage), findsOneWidget);
+    expect(adaptive.calls, 2);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'Profile account deletion opens Login and removes protected Back stack',
@@ -2576,9 +2850,12 @@ void _navigationTests() {
       await tester.ensureVisible(button);
       await tester.tap(button);
       await tester.pumpAndSettle();
-      expect(router.state.uri.path, AppRoutes.learning);
+      expect(
+        router.state.uri.path,
+        action == 'homePlanAction' ? AppRoutes.todayPlan : AppRoutes.learning,
+      );
       hidden(tester);
-      await tester.tap(find.byType(BackButton).first);
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(router.state.uri.path, AppRoutes.home);
       expect(tester.element(find.byType(HomePage)), same(home));
@@ -2587,7 +2864,7 @@ void _navigationTests() {
   }
 
   for (final (action, description) in [
-    ('homePlanAction', 'Home review'),
+    ('homePlanAction', 'Home Today Plan'),
     ('homeRecommendationAction', 'Home recommendation review'),
   ]) {
     testWidgets(
@@ -2599,6 +2876,17 @@ void _navigationTests() {
         await tester.ensureVisible(entry);
         await tester.tap(entry);
         await tester.pumpAndSettle();
+        if (action == 'homePlanAction') {
+          expect(router.state.uri.path, AppRoutes.todayPlan);
+          expect(find.byType(TodayPlanPage), findsOneWidget);
+          hidden(tester);
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          expect(router.state.uri.path, AppRoutes.home);
+          expect(tester.element(find.byType(HomePage)), same(home));
+          selected(tester, 0);
+          return;
+        }
         expect(router.state.uri.path, AppRoutes.vocabularyReview);
         hidden(tester);
         await tester.binding.handlePopRoute();
@@ -3062,6 +3350,7 @@ final class _RouterTestApp extends StatefulWidget {
     this.inset = 0,
     this.dark = false,
     this.disableAnimations,
+    this.adaptiveRepository,
   });
 
   final AppDependencies dependencies;
@@ -3069,6 +3358,7 @@ final class _RouterTestApp extends StatefulWidget {
   final double scale, inset;
   final bool dark;
   final bool? disableAnimations;
+  final AdaptiveFakeRepository? adaptiveRepository;
 
   @override
   State<_RouterTestApp> createState() => _RouterTestAppState();
@@ -3105,24 +3395,27 @@ final class _RouterTestAppState extends State<_RouterTestApp> {
           BlocProvider<ThemeCubit>.value(value: dependencies.themeCubit),
           BlocProvider<LocaleCubit>.value(value: dependencies.localeCubit),
         ],
-        child: MaterialApp.router(
-          debugShowCheckedModeBanner: false,
-          title: 'Nexlingo',
-          routerConfig: router ?? createAppRouter(dependencies),
-          locale: dependencies.localeCubit.state.locale,
-          theme: navigationCaptureTheme(
-            dark ? AppTheme.dark() : AppTheme.light(),
-          ),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              textScaler: TextScaler.linear(scale),
-              disableAnimations: disableAnimations,
-              padding: EdgeInsets.only(bottom: inset),
-              viewPadding: EdgeInsets.only(bottom: inset),
+        child: AdaptiveLearningScope(
+          repository: widget.adaptiveRepository ?? AdaptiveFakeRepository(),
+          child: MaterialApp.router(
+            debugShowCheckedModeBanner: false,
+            title: 'Nexlingo',
+            routerConfig: router ?? createAppRouter(dependencies),
+            locale: dependencies.localeCubit.state.locale,
+            theme: navigationCaptureTheme(
+              dark ? AppTheme.dark() : AppTheme.light(),
             ),
-            child: AppNotificationHost(child: child ?? const SizedBox()),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: TextScaler.linear(scale),
+                disableAnimations: disableAnimations,
+                padding: EdgeInsets.only(bottom: inset),
+                viewPadding: EdgeInsets.only(bottom: inset),
+              ),
+              child: AppNotificationHost(child: child ?? const SizedBox()),
+            ),
           ),
         ),
       ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +22,7 @@ import 'package:nexlingo/features/authentication/presentation/bloc/session/sessi
 import 'package:nexlingo/features/goal_survey/domain/entities/goal_survey_submission.dart';
 import 'package:nexlingo/features/goal_survey/domain/repositories/goal_survey_repository.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_roadmap.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/playback_state.dart';
@@ -36,6 +39,89 @@ import '../router/navigation_capture.dart';
 
 void main() {
   setUpAll(loadNavigationCaptureFonts);
+  for (final (width, scale, language) in [
+    (390.0, 1.0, 'vi'),
+    (320.0, 1.6, 'vi'),
+    (740.0, 1.6, 'en'),
+  ]) {
+    testWidgets(
+      'roadmap generation fetch and review keep one frame $width/$scale',
+      (tester) async {
+        tester.view.physicalSize = Size(width, width == 740 ? 390 : 844);
+        tester.view.devicePixelRatio = 1;
+        tester.view.padding = const FakeViewPadding(top: 24, bottom: 24);
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPadding);
+        final pending = Completer<Result<OnboardingRoadmap>>();
+        final repository = FakeOnboardingRepository(
+          roadmapLoader: () => pending.future,
+        );
+        final capture = GlobalKey();
+        await tester.pumpAccountSetup(
+          repository,
+          destination: AccountSetupDestination(
+            kind: AccountSetupDestinationKind.roadmapWaiting,
+            status: _status(nextStep: 'ROADMAP_GENERATING'),
+          ),
+          capture: capture,
+          scale: scale,
+          language: language,
+        );
+        final header = find.byKey(const Key('onboardingRoadmapHeader'));
+        final button = find.byKey(const Key('roadmapContinueButton'));
+        final headerRect = tester.getRect(header);
+        final buttonRect = tester.getRect(button);
+        expect(tester.widget<FilledButton>(button).onPressed, isNull);
+        expect(
+          find.byKey(const Key('onboardingRoadmapProgress')),
+          findsOneWidget,
+        );
+        await captureNavigation(tester, capture, 'roadmap-generating-$width');
+
+        await tester.pumpAccountSetup(
+          repository,
+          destination: AccountSetupDestination(
+            kind: AccountSetupDestinationKind.settings,
+            status: _status(settingsCompleted: false),
+          ),
+          capture: capture,
+          scale: scale,
+          language: language,
+        );
+        expect(find.byKey(const Key('roadmapLoading')), findsOneWidget);
+        expect(tester.getRect(header), headerRect);
+        expect(tester.getRect(button), buttonRect);
+        expect(tester.widget<FilledButton>(button).onPressed, isNull);
+        pending.complete(
+          const Result.success(
+            OnboardingRoadmap(cefrLevel: 'A2', totalWeeks: 8),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.getRect(header), headerRect);
+        expect(tester.getRect(button), buttonRect);
+        expect(find.byKey(const Key('roadmapLoading')), findsNothing);
+        expect(find.text('A2'), findsOneWidget);
+        expect(tester.widget<FilledButton>(button).onPressed, isNotNull);
+        expect(repository.roadmapCallCount, 1);
+        final context = tester.element(header);
+        final next = tester.widget<Text>(
+          find.text(AppLocalizations.of(context).setupRoadmapNext),
+        );
+        expect(
+          next.style?.fontSize,
+          Theme.of(context).textTheme.bodySmall?.fontSize,
+        );
+        await captureNavigation(tester, capture, 'roadmap-loaded-$width');
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('settingsSubmitButton')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+  }
   for (final (width, scale, dark) in [
     (320.0, 1.6, false),
     (390.0, 1.0, false),

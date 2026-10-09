@@ -20,6 +20,7 @@ import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
+import 'package:nexlingo/features/adaptive_learning/presentation/adaptive_learning_scope.dart';
 import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/delete_account_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
@@ -40,7 +41,9 @@ import '../../../helpers/fakes/fake_app_preferences.dart';
 import '../../../helpers/fakes/fake_authentication_repository.dart';
 import '../../../helpers/fakes/fake_network_image_cache.dart';
 import '../../../helpers/fakes/fake_onboarding_repository.dart';
+import '../../../helpers/flutter_sdk_fonts.dart';
 import '../../../helpers/notification_test_support.dart';
+import '../../adaptive_learning/adaptive_fixtures.dart';
 import '../../vocabulary/helpers/vocabulary_fakes.dart';
 
 class _Repository extends VocabularyFakeRepository {
@@ -86,6 +89,40 @@ class _Repository extends VocabularyFakeRepository {
 
 void main() {
   setUpNotificationTests();
+  for (final language in ['en', 'vi']) {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('Journey balances its cards at $language/$scale', (
+        tester,
+      ) async {
+        final boundary = GlobalKey();
+        await _pump(
+          tester,
+          locale: Locale(language),
+          size: Size(scale == 1 ? 390 : 320, 844),
+          scale: scale,
+          boundary: boundary,
+        );
+        final metrics = _homeMetrics();
+        await tester.ensureVisible(metrics.last);
+        await tester.pumpAndSettle();
+        expect(metrics, findsNWidgets(2));
+        final first = tester.getRect(metrics.first);
+        final last = tester.getRect(metrics.last);
+        expect(first.width, last.width);
+        if (scale == 1) {
+          expect(first.top, last.top);
+          expect(first.height, last.height);
+          expect(first.right, lessThan(last.left));
+        } else {
+          expect(first.left, last.left);
+          expect(first.bottom, lessThan(last.top));
+        }
+        _expectStatsTextFits(tester);
+        await _capture(tester, boundary, 'journey-$language-$scale');
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
   testWidgets(
     'Home avatar uses shared cache and follows updated identity URL',
     (tester) async {
@@ -184,8 +221,15 @@ void main() {
             boundary,
             'daily-plan-${width.toInt()}-$scale',
           );
+          await tester.ensureVisible(find.byKey(const Key('homeHeroSurface')));
+          await tester.pumpAndSettle();
+          await _capture(
+            tester,
+            boundary,
+            'daily-plan-${width.toInt()}-$scale-card',
+          );
           await _tap(tester, 'homePlanAction');
-          expect(find.text(AppRoutes.vocabularyReview), findsOneWidget);
+          expect(find.text(AppRoutes.todayPlan), findsOneWidget);
           router.pop();
           await tester.pumpAndSettle();
           expect(tester.element(find.byType(HomePage)), same(home));
@@ -197,34 +241,37 @@ void main() {
     }
   }
   setUpAll(() async {
-    if (!const bool.fromEnvironment('HOME_CAPTURE')) return;
+    final configFile = File('.dart_tool/package_config.json');
     final config =
-        jsonDecode(File('.dart_tool/package_config.json').readAsStringSync())
-            as Map<String, dynamic>;
+        jsonDecode(configFile.readAsStringSync()) as Map<String, dynamic>;
     final packages = (config['packages'] as List).cast<Map<String, dynamic>>();
-    final root = Uri.parse(
+    final fonts = flutterMaterialFontsUri(
+      configFile.absolute.uri,
       packages.firstWhere((p) => p['name'] == 'flutter')['rootUri'] as String,
     );
-    final fonts = root
-        .replace(path: '${root.path}/')
-        .resolve('../../bin/cache/artifacts/material_fonts/');
     final roboto = FontLoader('Roboto');
     for (final name in [
-      'roboto-regular.ttf',
-      'roboto-medium.ttf',
-      'roboto-bold.ttf',
+      'Roboto-Regular.ttf',
+      'Roboto-Medium.ttf',
+      'Roboto-Bold.ttf',
     ]) {
       roboto.addFont(
-        File.fromUri(
-          fonts.resolve(name),
-        ).readAsBytes().then(ByteData.sublistView),
+        Future.value(
+          ByteData.sublistView(
+            File.fromUri(fonts.resolve(name)).readAsBytesSync(),
+          ),
+        ),
       );
     }
     await roboto.load();
     await (FontLoader('MaterialIcons')..addFont(
-          File.fromUri(
-            fonts.resolve('materialicons-regular.otf'),
-          ).readAsBytes().then(ByteData.sublistView),
+          Future.value(
+            ByteData.sublistView(
+              File.fromUri(
+                fonts.resolve('MaterialIcons-Regular.otf'),
+              ).readAsBytesSync(),
+            ),
+          ),
         ))
         .load();
   });
@@ -275,12 +322,12 @@ void main() {
         reason: 'Daily plan text retains AA contrast.',
       );
       expect(find.textContaining('Premium'), findsNothing);
-      expect(find.byType(Badge), findsNothing);
+      expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isFalse);
       final notification = tester.widget<IconButton>(
-        find.byKey(const Key('homeNotificationsUnavailable')),
+        find.byKey(const Key('homeNotifications')),
       );
-      expect(notification.onPressed, isNull);
-      expect(notification.tooltip, 'Notifications are not available yet');
+      expect(notification.onPressed, isNotNull);
+      expect(notification.tooltip, 'Notifications');
       for (final (label, value) in [('Day streak', '7'), ('XP', '770')]) {
         expect(
           find.descendant(
@@ -439,7 +486,7 @@ void main() {
   );
 
   for (final (key, path) in [
-    ('homePlanAction', AppRoutes.vocabularyReview),
+    ('homePlanAction', AppRoutes.todayPlan),
     ('homeQuick-pronunciation', AppRoutes.pronunciationList),
     ('homeQuick-speaking', AppRoutes.speaking),
     ('homeQuick-games', AppRoutes.vocabularyGames),
@@ -457,14 +504,14 @@ void main() {
   }
 
   testWidgets(
-    'no due data: plan opens Learning and recommendation opens Dictionary',
+    'no due data: plan still opens Today Plan and recommendation opens Dictionary',
     (tester) async {
       for (final due in <int?>[0, null]) {
         final repo = _Repository()
           ..summary = VocabularySummary(dueTodayCount: due);
         final router = await _pump(tester, repo: repo);
         await _tap(tester, 'homePlanAction');
-        expect(router.state.uri.path, AppRoutes.learning);
+        expect(router.state.uri.path, AppRoutes.todayPlan);
         router.go(AppRoutes.home);
         await tester.pumpAndSettle();
         await _tap(tester, 'homeRecommendationAction');
@@ -596,12 +643,38 @@ void main() {
   testWidgets(
     'compact daily CTA and equal horizontal suggestions retain real actions',
     (tester) async {
-      await _pump(tester, locale: const Locale('vi'));
+      final boundary = GlobalKey();
+      await _pump(
+        tester,
+        locale: const Locale('vi'),
+        realFont: true,
+        boundary: boundary,
+      );
+      await _capture(tester, boundary, 'home-plan-compact-vi');
       final hero = tester.getRect(find.byKey(const Key('homeHeroSurface')));
       final header = tester.getRect(find.byKey(const Key('homeHeader')));
       expect(hero.right, closeTo(header.right, .01));
       expect(hero.left, closeTo(header.left, .01));
       final cta = tester.getRect(find.byKey(const Key('homePlanAction')));
+      final ring = tester.getRect(
+        find.byKey(const Key('homePlanProgressRing')),
+      );
+      final section = tester.getRect(
+        find.byKey(const Key('homeContinueSection')),
+      );
+      expect(hero.height, lessThanOrEqualTo(200));
+      expect(section.top - hero.bottom, 12);
+      expect(cta.center.dy, closeTo(ring.center.dy, .01));
+      expect(find.text('5 / 20 phút'), findsOneWidget);
+      expect(
+        tester
+            .widget<CircularProgressIndicator>(
+              find.byKey(const Key('homePlanProgressRing')),
+            )
+            .value,
+        closeTo(.2778, .0001),
+      );
+      expect(find.text('2/3'), findsNothing);
       expect(cta.width, lessThan(hero.width));
       expect(cta.center.dx, greaterThan(hero.center.dx));
       expect(cta.height, greaterThanOrEqualTo(AppMetrics.touchTarget));
@@ -640,7 +713,7 @@ void main() {
       tester.getRect(find.byKey(const Key('homeHeader'))).top,
       greaterThanOrEqualTo(44),
     );
-    final notification = find.byKey(const Key('homeNotificationsUnavailable'));
+    final notification = find.byKey(const Key('homeNotifications'));
     expect(notification.hitTestable(), findsOneWidget);
     expect(tester.getSize(notification).shortestSide, greaterThanOrEqualTo(44));
     expect(tester.takeException(), isNull);
@@ -693,7 +766,7 @@ void main() {
             );
             final header = tester.getRect(find.byKey(const Key('homeHeader')));
             final notification = tester.getRect(
-              find.byKey(const Key('homeNotificationsUnavailable')),
+              find.byKey(const Key('homeNotifications')),
             );
             expect(notification.right, lessThanOrEqualTo(header.right));
             expect(notification.size.shortestSide, greaterThanOrEqualTo(48));
@@ -755,9 +828,7 @@ void main() {
               lessThan(header.top),
             );
             expect(
-              find
-                  .byKey(const Key('homeNotificationsUnavailable'))
-                  .hitTestable(),
+              find.byKey(const Key('homeNotifications')).hitTestable(),
               findsNothing,
             );
             expect(_homeMetrics().last.hitTestable(), findsOneWidget);
@@ -858,6 +929,7 @@ Future<GoRouter> _pump(
   bool dark = false,
   bool settle = true,
   bool reducedMotion = true,
+  bool realFont = false,
   GlobalKey? boundary,
   ValueChanged<SessionBloc>? onSession,
   AuthenticatedUser user = const AuthenticatedUser(
@@ -935,6 +1007,7 @@ Future<GoRouter> _pump(
         ],
       ),
       for (final path in {
+        AppRoutes.todayPlan,
         AppRoutes.learning,
         AppRoutes.vocabularyWords,
         AppRoutes.pronunciationList,
@@ -953,7 +1026,7 @@ Future<GoRouter> _pump(
   );
   addTearDown(router.dispose);
   var theme = dark ? AppTheme.dark() : AppTheme.light();
-  if (const bool.fromEnvironment('HOME_CAPTURE')) {
+  if (realFont || const bool.fromEnvironment('HOME_CAPTURE')) {
     final texts = theme.textTheme.apply(fontFamily: 'Roboto');
     theme = theme.copyWith(
       textTheme: texts,
@@ -981,21 +1054,24 @@ Future<GoRouter> _pump(
   await tester.pumpWidget(
     BlocProvider<SessionBloc>.value(
       value: session,
-      child: RepaintBoundary(
-        key: boundary,
-        child: MaterialApp.router(
-          debugShowCheckedModeBanner: false,
-          routerConfig: router,
-          theme: theme,
-          locale: locale,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              textScaler: TextScaler.linear(scale),
-              disableAnimations: reducedMotion,
+      child: AdaptiveLearningScope(
+        repository: AdaptiveFakeRepository(),
+        child: RepaintBoundary(
+          key: boundary,
+          child: MaterialApp.router(
+            debugShowCheckedModeBanner: false,
+            routerConfig: router,
+            theme: theme,
+            locale: locale,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: TextScaler.linear(scale),
+                disableAnimations: reducedMotion,
+              ),
+              child: buildTestNotificationHost(context, child),
             ),
-            child: buildTestNotificationHost(context, child),
           ),
         ),
       ),

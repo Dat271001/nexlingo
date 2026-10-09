@@ -9,6 +9,28 @@ import 'package:nexlingo/core/network/interceptors/safe_logging_interceptor.dart
 import 'package:nexlingo/core/network/network_log_formatter.dart';
 
 void main() {
+  test(
+    'notification token endpoints suppress token body/query and response echo',
+    () async {
+      final logger = _RecordingLogger();
+      final dio = _dio(
+        logger,
+        statusCode: 200,
+        responseData: {'message': 'private-fcm-token'},
+      );
+      await dio.post<void>(
+        '/api/v1/notifications/token',
+        data: {'token': 'private-fcm-token', 'deviceType': 'ANDROID'},
+      );
+      await dio.delete<void>(
+        '/api/v1/notifications/token',
+        queryParameters: {'token': 'private-fcm-token'},
+      );
+      expect(logger.messages.join('\n'), isNot(contains('private-fcm-token')));
+      expect(logger.messages.join('\n'), contains('[REDACTED]'));
+      dio.close();
+    },
+  );
   test('disabled logging never starts timing or inspects data', () {
     final logger = _RecordingLogger();
     final interceptor = SafeLoggingInterceptor(

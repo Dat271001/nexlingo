@@ -9,6 +9,47 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get notificationsTitle => 'Thông báo';
+
+  @override
+  String get notificationsReadAll => 'Đọc tất cả';
+
+  @override
+  String get notificationsEmpty => 'Chưa có thông báo';
+
+  @override
+  String get notificationsLoadError =>
+      'Không thể cập nhật thông báo. Vui lòng thử lại.';
+
+  @override
+  String get notificationsNewMessage => 'Bạn có thông báo mới.';
+
+  @override
+  String get notificationsOpen => 'Mở';
+
+  @override
+  String get notificationsLoadMore => 'Xem thêm';
+
+  @override
+  String get notificationsRead => 'Đã đọc';
+
+  @override
+  String get notificationsUnread => 'Chưa đọc';
+
+  @override
+  String get notificationsJustNow => 'Vừa xong';
+
+  @override
+  String notificationsMinutesAgo(int count) {
+    return '$count phút trước';
+  }
+
+  @override
+  String notificationsHoursAgo(int count) {
+    return '$count giờ trước';
+  }
+
+  @override
   String get placementInvalidAudio =>
       'Chưa nhận được giọng nói rõ ràng. Vui lòng ghi âm lại câu trả lời.';
 
@@ -3227,4 +3268,133 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get practiceGamesCardDescription =>
       'Vừa học vừa chơi qua thử thách từ vựng';
+
+  @override
+  String get todayPlanTitle => 'Kế hoạch hôm nay';
+
+  @override
+  String get todayPlanProgress => 'Tiến độ hôm nay';
+
+  @override
+  String get todayPlanActivities => 'Hoạt động trong ngày';
+
+  @override
+  String get todayPlanCompleted => 'Hoàn thành kế hoạch hôm nay';
+
+  @override
+  String get todayPlanCompletedBody =>
+      'Bạn đã hoàn thành các hoạt động được đề xuất hôm nay.';
+
+  @override
+  String get todayPlanEmpty => 'Hiện chưa có hoạt động phù hợp';
+
+  @override
+  String get todayPlanEmptyBody =>
+      'Hãy tiếp tục học theo lộ trình hoặc quay lại sau.';
+
+  @override
+  String get todayPlanContinue => 'Tiếp tục kế hoạch hôm nay';
+
+  @override
+  String get todayPlanView => 'Xem kế hoạch';
+
+  @override
+  String get todayPlanReview => 'Xem lại';
+
+  @override
+  String get todayPlanError => 'Chưa tải được kế hoạch. Vui lòng thử lại.';
+
+  @override
+  String get todayPlanRefreshError =>
+      'Chưa cập nhật được kế hoạch. Kế hoạch trước đó vẫn được giữ lại.';
+
+  @override
+  String get todayPlanUnavailable =>
+      'Không thể mở hoạt động này. Vui lòng thử lại sau.';
+
+  @override
+  String get todayPlanUnavailableLabel => 'Chưa hỗ trợ';
+
+  @override
+  String get todayPlanRemoved => 'Không còn khả dụng';
+
+  @override
+  String get todayPlanDone => 'Đã xong';
+
+  @override
+  String get todayPlanAssignment => 'Bài tập';
+
+  @override
+  String get todayPlanActivity => 'Hoạt động học tập';
+
+  @override
+  String todayPlanMinutes(int minutes) {
+    return '$minutes phút';
+  }
+
+  @override
+  String todayPlanMinutesProgress(int done, int budget) {
+    return '$done / $budget phút';
+  }
+
+  @override
+  String todayPlanMinutesDone(int minutes) {
+    return '$minutes phút đã hoàn thành';
+  }
+
+  @override
+  String todayPlanEstimate(int minutes) {
+    return 'Kế hoạch khoảng $minutes phút';
+  }
+
+  @override
+  String todayPlanBudget(int minutes) {
+    return 'Mục tiêu $minutes phút';
+  }
+
+  @override
+  String todayPlanPercent(int percent) {
+    return '$percent% hoàn thành';
+  }
+
+  @override
+  String todayPlanUnits(int done, int total) {
+    return '$done/$total';
+  }
+
+  @override
+  String get todayPlanReasonSrs => 'Có từ vựng đến hạn ôn tập';
+
+  @override
+  String get todayPlanReasonRoadmap => 'Bước tiếp theo trong lộ trình';
+
+  @override
+  String get todayPlanReasonPhoneme => 'Phát âm này cần luyện thêm';
+
+  @override
+  String get todayPlanReasonSkill => 'Kỹ năng này cần cải thiện';
+
+  @override
+  String get todayPlanReasonGoal => 'Phù hợp với mục tiêu học của bạn';
+
+  @override
+  String get todayPlanReasonOverdue => 'Bài tập đã quá hạn';
+
+  @override
+  String get todayPlanReasonDue => 'Bài tập sắp đến hạn';
+
+  @override
+  String get todayPlanReasonClass => 'Theo nội dung lớp học';
+
+  @override
+  String get todayPlanReasonStreak => 'Giúp duy trì chuỗi học tập';
+
+  @override
+  String get todayPlanReasonDefault => 'Được đề xuất cho bạn';
+
+  @override
+  String get todayPlanOverdue => 'Quá hạn';
+
+  @override
+  String get todayPlanDue => 'Sắp đến hạn';
 }

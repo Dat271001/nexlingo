@@ -23,9 +23,16 @@ Business decisions future agents must not invent. Unknown behavior must be recor
 Evidence: `lib/app/router/app_router.dart`, `lib/features/authentication/`, `lib/features/onboarding/`, `README.md`, `test/app/router/app_router_test.dart`, session/auth tests.
 
 Flow:
-App launch -> local App Onboarding when `hasSeenAppIntro` is missing/false -> Start persists the flag -> three slides -> Skip/finish -> local auth restoration. Restored secure identity uses the same aggregate/status resolver as Login; detailed route hints are ignored. Missing credentials or authoritative refresh rejection opens Login; a transient refresh failure does not revoke credentials.
+App launch -> local App Onboarding when `hasSeenAppIntro` is missing/false -> Start persists the flag -> three slides -> Skip/finish -> Login immediately. Intro completion does not restore a session or resolve account setup, and any remaining flag write does not block Login. Stored credentials are not cleared. On subsequent normal startup, restored secure identity uses the same aggregate/status resolver as Login; detailed route hints are ignored. Missing credentials or authoritative refresh rejection opens Login; a transient refresh failure does not revoke credentials.
 
 Fresh Login -> one POST login -> atomic secure tokens/identity/aggregate snapshot -> central resolver. Auth aggregate true or explicit null needs no onboarding status or profile GET; false reads status once. Unknown status opens the recoverable setup hub. Login never parses nextStep.
+
+Login entry requests notification permission after the first frame without
+blocking navigation or form input. Intro/Register do not trigger this prompt;
+late Firebase initialization must not prompt after leaving Login. Permission
+denial/failure does not block authentication, and device-token registration
+remains authenticated/account-scoped. The installed permission flag prevents
+repeated OS prompts.
 
 Google Login -> system browser `/oauth2/authorization/google` -> backend callback
 `englishapp://oauth2/redirect?code=UUID` -> one public POST
@@ -90,6 +97,23 @@ Authenticated shell -> Home, Roadmap, Practice, Progress, or Profile tab -> bran
 In-app child screens and Home shortcuts use push so AppBar/system Back returns to the actual caller, including cross-area links. Tab selection and explicit Home/Profile root switches remain root transitions. Direct URLs retain canonical ancestors; IPA history is nested under its detail without changing the URL. Practice groups vocabulary overview/words/topics/flashcards/review, games, IPA and AI Speaking. Existing /learning URLs belong to the Practice branch; the vocabulary overview retains a Back action to the hub. Progress reads existing vocabulary stats/summary and links to vocabulary progress, IPA mastery and game history. Only the five tab roots show shell navigation; vocabulary overview, catalog/detail/selection and Settings screens hide it. The searchable word catalog is labeled Dictionary; topic-specific lists retain their topic names. Active learning/recording keeps its existing exit confirmation. Legacy Speaking and Settings URLs redirect to the same supported destinations.
 
 The same five-item bottom bar is used in portrait and landscape.
+
+### Adaptive Today Plan
+
+October 7: Authenticated Home reads `GET /recommendations/today` and opens a
+dedicated Today Plan page from the blue card or its CTA. Both screens share one
+account-scoped in-memory state. The backend owns the date, timezone, order,
+minutes, progress and completion. Returning from an activity refreshes once;
+pull-to-refresh is explicit. Refresh errors retain the last good plan. Logout
+or account replacement discards it; there is no polling or persistent cache.
+
+Typed destinations reuse SRS review, vocabulary topics, IPA detail, speaking
+scenario entry and the exact roadmap version/module. Invalid or unsupported
+targets show transient feedback without starting other content. Assignment
+cards remain visible but cannot open, as explicitly approved while the app has
+no Assignment feature. Learner Profile has a separate read API/model and does
+not block Today Plan. No local completion mutation, invented reward or derived
+activity completion count is introduced.
 
 ### Personalized Roadmap
 

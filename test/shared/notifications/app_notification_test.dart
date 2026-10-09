@@ -2,12 +2,33 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/design_system/foundations/app_color_scheme.dart';
 import 'package:nexlingo/design_system/foundations/app_colors.dart';
+import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/notifications/notifications.dart';
 
 void main() {
   tearDown(AppNotification.removeCurrent);
+  for (final top in [0.0, 24.0, 48.0]) {
+    testWidgets('banner applies top inset once with compact gap $top', (
+      tester,
+    ) async {
+      tester.view.padding = FakeViewPadding(top: top, left: 20, right: 20);
+      addTearDown(tester.view.resetPadding);
+      await _pumpNotificationHost(tester, viewSize: const Size(390, 844));
+      final contentRect = tester.getRect(find.byType(Scaffold));
+      AppNotification.showError(message: 'Please choose an option.');
+      await _pumpBannerAnimation(tester);
+      final surface = tester.getRect(
+        find.byKey(const Key('appNotificationSurface')),
+      );
+      expect(surface.top, top + AppSpacing.space1);
+      expect(surface.left, 20 + AppSpacing.space4);
+      expect(surface.right, 390 - 20 - AppSpacing.space4);
+      expect(tester.getRect(find.byType(Scaffold)), contentRect);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   group('AppNotification', () {
     testWidgets(

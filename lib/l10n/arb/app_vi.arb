@@ -1,4 +1,18 @@
 {
+  "notificationsTitle": "Thông báo",
+  "notificationsReadAll": "Đọc tất cả",
+  "notificationsEmpty": "Chưa có thông báo",
+  "notificationsLoadError": "Không thể cập nhật thông báo. Vui lòng thử lại.",
+  "notificationsNewMessage": "Bạn có thông báo mới.",
+  "notificationsOpen": "Mở",
+  "notificationsLoadMore": "Xem thêm",
+  "notificationsRead": "Đã đọc",
+  "notificationsUnread": "Chưa đọc",
+  "notificationsJustNow": "Vừa xong",
+  "notificationsMinutesAgo": "{count} phút trước",
+  "@notificationsMinutesAgo": {"placeholders":{"count":{"type":"int"}}},
+  "notificationsHoursAgo": "{count} giờ trước",
+  "@notificationsHoursAgo": {"placeholders":{"count":{"type":"int"}}},
   "placementInvalidAudio": "Chưa nhận được giọng nói rõ ràng. Vui lòng ghi âm lại câu trả lời.",
   "placementServiceUnavailable": "Dịch vụ chấm phát âm tạm thời chưa sẵn sàng. Bạn có thể gửi lại bản ghi này.",
   "placementSubmissionProcessing": "Câu trả lời đang được xử lý. Vui lòng đợi một chút rồi thử lại.",
@@ -1175,5 +1189,93 @@
   "practiceSpeakingCardTitle": "Luyện nói AI",
   "practiceSpeakingCardDescription": "Hội thoại thực tế theo từng tình huống",
   "practiceGamesCardTitle": "Mini Games",
-  "practiceGamesCardDescription": "Vừa học vừa chơi qua thử thách từ vựng"
+  "practiceGamesCardDescription": "Vừa học vừa chơi qua thử thách từ vựng",
+  "todayPlanTitle": "Kế hoạch hôm nay",
+  "todayPlanProgress": "Tiến độ hôm nay",
+  "todayPlanActivities": "Hoạt động trong ngày",
+  "todayPlanCompleted": "Hoàn thành kế hoạch hôm nay",
+  "todayPlanCompletedBody": "Bạn đã hoàn thành các hoạt động được đề xuất hôm nay.",
+  "todayPlanEmpty": "Hiện chưa có hoạt động phù hợp",
+  "todayPlanEmptyBody": "Hãy tiếp tục học theo lộ trình hoặc quay lại sau.",
+  "todayPlanContinue": "Tiếp tục kế hoạch hôm nay",
+  "todayPlanView": "Xem kế hoạch",
+  "todayPlanReview": "Xem lại",
+  "todayPlanError": "Chưa tải được kế hoạch. Vui lòng thử lại.",
+  "todayPlanRefreshError": "Chưa cập nhật được kế hoạch. Kế hoạch trước đó vẫn được giữ lại.",
+  "todayPlanUnavailable": "Không thể mở hoạt động này. Vui lòng thử lại sau.",
+  "todayPlanUnavailableLabel": "Chưa hỗ trợ",
+  "todayPlanRemoved": "Không còn khả dụng",
+  "todayPlanDone": "Đã xong",
+  "todayPlanAssignment": "Bài tập",
+  "todayPlanActivity": "Hoạt động học tập",
+  "todayPlanMinutes": "{minutes} phút",
+  "todayPlanMinutesProgress": "{done} / {budget} phút",
+  "@todayPlanMinutesProgress": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "budget": {"type": "int"}
+    }
+  },
+  "@todayPlanMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "todayPlanMinutesDone": "{minutes} phút đã hoàn thành",
+  "@todayPlanMinutesDone": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "todayPlanEstimate": "Kế hoạch khoảng {minutes} phút",
+  "@todayPlanEstimate": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "todayPlanBudget": "Mục tiêu {minutes} phút",
+  "@todayPlanBudget": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "todayPlanPercent": "{percent}% hoàn thành",
+  "@todayPlanPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "todayPlanUnits": "{done}/{total}",
+  "@todayPlanUnits": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "todayPlanReasonSrs": "Có từ vựng đến hạn ôn tập",
+  "todayPlanReasonRoadmap": "Bước tiếp theo trong lộ trình",
+  "todayPlanReasonPhoneme": "Phát âm này cần luyện thêm",
+  "todayPlanReasonSkill": "Kỹ năng này cần cải thiện",
+  "todayPlanReasonGoal": "Phù hợp với mục tiêu học của bạn",
+  "todayPlanReasonOverdue": "Bài tập đã quá hạn",
+  "todayPlanReasonDue": "Bài tập sắp đến hạn",
+  "todayPlanReasonClass": "Theo nội dung lớp học",
+  "todayPlanReasonStreak": "Giúp duy trì chuỗi học tập",
+  "todayPlanReasonDefault": "Được đề xuất cho bạn",
+  "todayPlanOverdue": "Quá hạn",
+  "todayPlanDue": "Sắp đến hạn"
 }

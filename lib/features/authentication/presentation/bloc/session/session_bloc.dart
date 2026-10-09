@@ -27,6 +27,7 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
     required DeleteAccountUseCase deleteAccount,
     required AccountSetupResolver accountSetupResolver,
     required this.sessionExpirationNotifier,
+    this.beforeLogout,
   }) : _appPreferences = appPreferences,
        _restoreSession = restoreSession,
        _logout = logout,
@@ -63,6 +64,7 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
   final DeleteAccountUseCase _deleteAccount;
   final AccountSetupResolver _accountSetupResolver;
   final SessionExpirationNotifier sessionExpirationNotifier;
+  final Future<void> Function()? beforeLogout;
   late final StreamSubscription<void> _expirationSubscription;
   bool _logoutInProgress = false;
   bool _restorationInProgress = false;
@@ -120,16 +122,18 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
       return;
     }
 
-    final generation = _sessionGeneration;
     _appIntroCompletionInProgress = true;
-    emit(currentState.copyWith(isCompleting: true));
+    // Intro completion is a public navigation action, not a session restore.
+    // Invalidate older work before exposing Login so it cannot redirect later.
+    _invalidateSession();
+    emit(const SessionState.unauthenticated());
     try {
       if (!currentState.hasStarted) {
         await _appPreferences.markAppIntroSeen();
       }
-      if (!_isCurrentSession(generation)) return;
-      emit(const SessionState.restoring());
-      await _restoreAuthenticatedSession(emit, generation);
+    } catch (error, stackTrace) {
+      // A local preference failure must not eject the user from Login.
+      addError(error, stackTrace);
     } finally {
       _appIntroCompletionInProgress = false;
     }
@@ -427,12 +431,20 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
     final user = _currentUser;
     _invalidateSession();
     _logoutInProgress = true;
-    // Revoke in-memory credentials before the router exposes Login. Remote
-    // logout belongs to the repository and cannot change a replacement session.
-    final cleanup = _logout();
-    unawaited(_clearHint(user));
-    emit(const SessionState.unauthenticated());
+    final generation = _sessionGeneration;
     try {
+      if (beforeLogout != null) {
+        try {
+          await beforeLogout!().timeout(const Duration(seconds: 3));
+        } catch (_) {
+          // Token removal is best-effort; local sign-out must still succeed.
+        }
+        if (!_isCurrentSession(generation) || emit.isDone) return;
+      }
+      // Credentials are revoked before Login can establish a replacement.
+      final cleanup = _logout();
+      unawaited(_clearHint(user));
+      emit(const SessionState.unauthenticated());
       await cleanup;
     } finally {
       _logoutInProgress = false;

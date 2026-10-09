@@ -117,7 +117,8 @@ final class SafeLoggingInterceptor extends Interceptor {
   }
 
   bool _private(RequestOptions options) =>
-      options.uri.path.startsWith('/api/v1/auth/oauth2/');
+      options.uri.path.startsWith('/api/v1/auth/oauth2/') ||
+      options.uri.path == '/api/v1/notifications/token';
 
   String _reason(DioExceptionType type) => switch (type) {
     DioExceptionType.connectionTimeout => 'Connection timed out',

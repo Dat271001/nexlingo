@@ -66,6 +66,7 @@ final class SpeakingPage extends StatefulWidget {
     this.createTranslationService,
     this.studentName = '',
     this.studentAvatarUrl,
+    this.initialScenarioId,
     super.key,
   });
   final SpeakingRepository repository;
@@ -76,6 +77,7 @@ final class SpeakingPage extends StatefulWidget {
   final TranslationService Function()? createTranslationService;
   final String studentName;
   final String? studentAvatarUrl;
+  final int? initialScenarioId;
   @override
   State<SpeakingPage> createState() => _SpeakingPageState();
 }
@@ -114,8 +116,27 @@ final class _SpeakingPageState extends State<SpeakingPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    unawaited(_home.load());
-    unawaited(_session.initialize());
+    unawaited(_initialize());
+  }
+
+  Future<void> _initialize() async {
+    await Future.wait([_home.load(), _session.initialize()]);
+    final id = widget.initialScenarioId;
+    if (!mounted || id == null) return;
+    while (_scenario(id) == null &&
+        _home.state.hasMore &&
+        _home.state.failure == null) {
+      final previousPage = _home.state.page;
+      await _home.load(more: true);
+      if (!mounted) return;
+      if (_home.state.page <= previousPage) break;
+    }
+    final scenario = _scenario(id);
+    if (scenario == null) {
+      AppNotification.showError(message: context.l10n.todayPlanUnavailable);
+      return;
+    }
+    await _openScenario(scenario);
   }
 
   @override

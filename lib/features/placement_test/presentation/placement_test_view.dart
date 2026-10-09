@@ -25,9 +25,9 @@ import 'package:nexlingo/shared/widgets/app_error_state.dart';
 import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_dialog.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_layered_content.dart';
-import 'package:nexlingo/shared/widgets/nexlingo_notice.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_selection_option.dart';
+import 'package:nexlingo/shared/widgets/setup_overview_card.dart';
 import 'package:nexlingo/shared/widgets/setup_stage.dart';
 
 final class PlacementTestView extends StatefulWidget {
@@ -38,6 +38,7 @@ final class PlacementTestView extends StatefulWidget {
     required this.onSetupStatusRefreshRequested,
     this.isResume = false,
     this.allowSkip = true,
+    this.isRefreshing = false,
     super.key,
   });
 
@@ -47,6 +48,7 @@ final class PlacementTestView extends StatefulWidget {
   final VoidCallback onSetupStatusRefreshRequested;
   final bool isResume;
   final bool allowSkip;
+  final bool isRefreshing;
 
   @override
   State<PlacementTestView> createState() => _PlacementTestViewState();
@@ -64,7 +66,12 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
   bool _dialogOpen = false;
   bool _hasEnteredTest = false;
   bool _exiting = false;
+  bool _skipping = false;
   AppNotificationData? _failureNotification;
+
+  bool get _needsStatusSync =>
+      _bloc.state.status == PlacementTestStatus.skipSucceeded ||
+      _bloc.state.status == PlacementTestStatus.syncRequired;
 
   @override
   void initState() {
@@ -133,8 +140,7 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
             _failureNotification = AppNotification.listenable.value;
           }
           if (state.status == PlacementTestStatus.skipSucceeded ||
-              state.status == PlacementTestStatus.syncRequired ||
-              state.status == PlacementTestStatus.result) {
+              state.status == PlacementTestStatus.syncRequired) {
             widget.onSetupStatusRefreshRequested();
           }
           if (state.question != null) _hasEnteredTest = true;
@@ -146,13 +152,10 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
         },
         builder: (context, state) {
           final active =
-              state.status == PlacementTestStatus.question ||
-              state.status == PlacementTestStatus.submitting;
-          final intro =
-              state.status == PlacementTestStatus.initial ||
-              state.status == PlacementTestStatus.loading ||
-              (state.status == PlacementTestStatus.failure &&
-                  state.question == null);
+              state.question != null &&
+              state.status != PlacementTestStatus.initial &&
+              state.status != PlacementTestStatus.result;
+          final intro = !active && state.status != PlacementTestStatus.result;
           return PopScope<void>(
             canPop: !active,
             onPopInvokedWithResult: (didPop, _) {
@@ -175,7 +178,11 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
                             ? context.l10n.placementExitAction
                             : context.l10n.logoutButton,
                         icon: Icon(active ? Icons.close : Icons.logout),
-                        onPressed: state.isBusy || _exiting
+                        onPressed:
+                            state.isBusy ||
+                                _exiting ||
+                                widget.isRefreshing ||
+                                (active && _needsStatusSync)
                             ? null
                             : () {
                                 if (active) {
@@ -209,62 +216,80 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
 
   Widget _buildState(BuildContext context, PlacementTestState state) {
     final l10n = context.l10n;
+    final syncRequired =
+        state.status == PlacementTestStatus.skipSucceeded ||
+        state.status == PlacementTestStatus.syncRequired;
+    // Keep the same form through request, recovery and status resolution.
+    if (state.question != null &&
+        state.status != PlacementTestStatus.initial &&
+        state.status != PlacementTestStatus.result) {
+      return _PlacementQuestionCard(
+        state: state,
+        isRefreshing: widget.isRefreshing,
+        syncRequired: syncRequired,
+        onRefreshStatus: widget.onSetupStatusRefreshRequested,
+        playbackFailure: _listeningPlaybackFailure,
+        isPlaybackLoading: _listeningAudioLoading,
+        isPlaying:
+            _playing && _activeAudioUrl == state.question?.content.audioUrl,
+        onPlayAudio: _playListeningAudio,
+      );
+    }
     return switch (state.status) {
       PlacementTestStatus.initial ||
-      PlacementTestStatus.loading => _PlacementIntroCard(
-        isResume: widget.isResume,
-        allowSkip: widget.allowSkip && !widget.isResume && !_hasEnteredTest,
-        isBusy: state.status == PlacementTestStatus.loading,
-        onStart: () =>
-            context.read<PlacementTestBloc>().add(const PlacementTestStarted()),
-        onSkip: () =>
-            context.read<PlacementTestBloc>().add(const PlacementTestSkipped()),
-      ),
+      PlacementTestStatus.loading ||
+      PlacementTestStatus.skipSucceeded ||
+      PlacementTestStatus.syncRequired ||
       PlacementTestStatus.failure when state.question == null =>
         _PlacementIntroCard(
           isResume: widget.isResume,
           allowSkip: widget.allowSkip && !widget.isResume && !_hasEnteredTest,
-          isBusy: false,
-          onStart: () => context.read<PlacementTestBloc>().add(
-            const PlacementTestStarted(),
-          ),
-          onSkip: () => context.read<PlacementTestBloc>().add(
-            const PlacementTestSkipped(),
-          ),
+          isBusy: state.isBusy || widget.isRefreshing,
+          skipping: _skipping,
+          onStart: syncRequired && _skipping
+              ? null
+              : () {
+                  if (syncRequired) {
+                    widget.onSetupStatusRefreshRequested();
+                  } else {
+                    setState(() => _skipping = false);
+                    _bloc.add(const PlacementTestStarted());
+                  }
+                },
+          onSkip: syncRequired && !_skipping
+              ? null
+              : () {
+                  if (syncRequired) {
+                    widget.onSetupStatusRefreshRequested();
+                  } else {
+                    setState(() => _skipping = true);
+                    _bloc.add(const PlacementTestSkipped());
+                  }
+                },
         ),
-      PlacementTestStatus.skipSucceeded ||
-      PlacementTestStatus.syncRequired => SetupStage(
-        header: const OnboardingStepHeader(step: 2),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.space4),
-          child: NexLingoNotice(message: l10n.onboardingRecoverySaved),
-        ),
-      ),
-      PlacementTestStatus.failure => AppErrorState(
+      _ when state.status != PlacementTestStatus.result => AppErrorState(
         title: l10n.placementErrorTitle,
         message: l10n.errorUnexpected,
         retryLabel: l10n.tryAgain,
         onRetry: () =>
             context.read<PlacementTestBloc>().add(const PlacementTestRetried()),
       ),
-      PlacementTestStatus.question ||
-      PlacementTestStatus.submitting => _PlacementQuestionCard(
-        state: state,
-        playbackFailure: _listeningPlaybackFailure,
-        isPlaybackLoading: _listeningAudioLoading,
-        isPlaying:
-            _playing && _activeAudioUrl == state.question?.content.audioUrl,
-        onPlayAudio: _playListeningAudio,
-      ),
-      PlacementTestStatus.result => PlacementResultView(
+      _ => PlacementResultView(
         result: state.result,
+        loading: widget.isRefreshing,
         onContinue: widget.onSetupStatusRefreshRequested,
       ),
     };
   }
 
   Future<void> _confirmExit() async {
-    if (_dialogOpen || _exiting || _bloc.state.isBusy) return;
+    if (_dialogOpen ||
+        _exiting ||
+        _bloc.state.isBusy ||
+        widget.isRefreshing ||
+        _needsStatusSync) {
+      return;
+    }
     _dialogOpen = true;
     final l10n = context.l10n;
     try {
@@ -366,13 +391,15 @@ final class _PlacementIntroCard extends StatelessWidget {
     required this.isBusy,
     required this.onStart,
     required this.onSkip,
+    required this.skipping,
   });
 
   final bool isResume;
   final bool allowSkip;
   final bool isBusy;
-  final VoidCallback onStart;
-  final VoidCallback onSkip;
+  final VoidCallback? onStart;
+  final VoidCallback? onSkip;
+  final bool skipping;
 
   @override
   Widget build(BuildContext context) {
@@ -385,8 +412,8 @@ final class _PlacementIntroCard extends StatelessWidget {
         children: [
           NexLingoPrimaryButton(
             buttonKey: const Key('placementStartSurveyButton'),
-            onPressed: onStart,
-            loading: isBusy,
+            onPressed: isBusy ? null : onStart,
+            loading: isBusy && !skipping,
             icon: Icons.arrow_forward,
             label: isResume
                 ? l10n.placementResumeSurvey
@@ -395,8 +422,26 @@ final class _PlacementIntroCard extends StatelessWidget {
           if (allowSkip)
             TextButton(
               key: const Key('placementSkipButton'),
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.primary,
+              ),
               onPressed: isBusy ? null : onSkip,
-              child: Text(l10n.placementSkip),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox.square(
+                    dimension: AppMetrics.iconSmall,
+                    child: isBusy && skipping
+                        ? const CircularProgressIndicator(strokeWidth: 2)
+                        : null,
+                  ),
+                  const SizedBox(width: AppSpacing.space2),
+                  Flexible(child: Text(l10n.placementSkip)),
+                  const SizedBox(
+                    width: AppMetrics.iconSmall + AppSpacing.space2,
+                  ),
+                ],
+              ),
             ),
         ],
       ),
@@ -406,9 +451,7 @@ final class _PlacementIntroCard extends StatelessWidget {
           titleKey: const Key('placementHeaderTitle'),
           title: l10n.setupAssessmentTitle,
           subtitle: l10n.setupAssessmentBody,
-          mascot: isBusy
-              ? NexLingoMascotState.thinking
-              : NexLingoMascotState.greeting,
+          mascot: NexLingoMascotState.greeting,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -422,13 +465,7 @@ final class _PlacementIntroCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(
                   vertical: AppSpacing.space2,
                 ),
-                child: Row(
-                  children: [
-                    Icon(info.$1),
-                    const SizedBox(width: AppSpacing.space3),
-                    Expanded(child: Text(info.$2)),
-                  ],
-                ),
+                child: SetupOverviewCard(icon: info.$1, label: info.$2),
               ),
           ],
         ),
@@ -444,11 +481,16 @@ final class _PlacementQuestionCard extends StatefulWidget {
     required this.isPlaybackLoading,
     required this.isPlaying,
     required this.onPlayAudio,
+    required this.isRefreshing,
+    required this.syncRequired,
+    required this.onRefreshStatus,
   });
   final PlacementTestState state;
   final AppFailure? playbackFailure;
   final bool isPlaybackLoading, isPlaying;
   final ValueChanged<String> onPlayAudio;
+  final bool isRefreshing, syncRequired;
+  final VoidCallback onRefreshStatus;
 
   @override
   State<_PlacementQuestionCard> createState() => _PlacementQuestionCardState();
@@ -484,6 +526,8 @@ final class _PlacementQuestionCardState extends State<_PlacementQuestionCard> {
       return AppLoadingIndicator(label: l10n.placementLoading);
     }
     final theme = Theme.of(context);
+    final busy = state.isBusy || widget.isRefreshing;
+    final readOnly = busy || widget.syncRequired;
     final isPronunciation =
         question.type == PlacementQuestionType.pronunciation;
     final completing = state.failedAction == PlacementTestAction.start;
@@ -593,10 +637,11 @@ final class _PlacementQuestionCardState extends State<_PlacementQuestionCard> {
       ),
       footer: NexLingoPrimaryButton(
         buttonKey: const Key('placementSubmitAnswerButton'),
-        loading: state.isBusy,
-        onPressed:
-            state.isRecording ||
-                (isPronunciation && state.recordedAudio == null)
+        loading: busy,
+        onPressed: widget.syncRequired
+            ? widget.onRefreshStatus
+            : state.isRecording ||
+                  (isPronunciation && state.recordedAudio == null)
             ? null
             : () => context.read<PlacementTestBloc>().add(
                 completing
@@ -604,9 +649,7 @@ final class _PlacementQuestionCardState extends State<_PlacementQuestionCard> {
                     : const PlacementAnswerSubmitted(),
               ),
         icon: Icons.arrow_forward,
-        label: state.isBusy
-            ? l10n.placementSubmitting
-            : completing
+        label: completing
             ? l10n.tryAgain
             : isPronunciation
             ? l10n.placementSubmitRecording
@@ -643,7 +686,7 @@ final class _PlacementQuestionCardState extends State<_PlacementQuestionCard> {
                   failure: widget.playbackFailure,
                   isLoading: widget.isPlaybackLoading,
                   isPlaying: widget.isPlaying,
-                  enabled: !state.isBusy,
+                  enabled: !readOnly,
                   onPlay: widget.onPlayAudio,
                 ),
                 const SizedBox(height: AppSpacing.space4),
@@ -655,12 +698,15 @@ final class _PlacementQuestionCardState extends State<_PlacementQuestionCard> {
               ),
               const SizedBox(height: AppSpacing.space4),
               if (isPronunciation)
-                _PlacementPronunciationControls(state: state)
+                _PlacementPronunciationControls(
+                  state: state,
+                  enabled: !readOnly,
+                )
               else if (question.answers.isEmpty)
                 TextFormField(
                   key: const Key('placementFreeTextAnswerField'),
                   initialValue: state.selectedAnswer,
-                  enabled: !state.isBusy,
+                  enabled: !readOnly,
                   minLines: 1,
                   maxLines: 3,
                   textInputAction: TextInputAction.done,
@@ -681,7 +727,7 @@ final class _PlacementQuestionCardState extends State<_PlacementQuestionCard> {
                     child: _AnswerOption(
                       answer: answer,
                       selected: answer.value == state.selectedAnswer,
-                      enabled: !state.isBusy,
+                      enabled: !readOnly,
                       onTap: () => context.read<PlacementTestBloc>().add(
                         PlacementAnswerChanged(answer.value),
                       ),
@@ -709,9 +755,13 @@ final class _PlacementQuestionCardState extends State<_PlacementQuestionCard> {
 }
 
 final class _PlacementPronunciationControls extends StatelessWidget {
-  const _PlacementPronunciationControls({required this.state});
+  const _PlacementPronunciationControls({
+    required this.state,
+    required this.enabled,
+  });
 
   final PlacementTestState state;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -762,13 +812,13 @@ final class _PlacementPronunciationControls extends StatelessWidget {
             child: state.isRecording
                 ? _RecordingActiveControls(
                     duration: state.recordingDuration,
-                    enabled: !state.isBusy,
+                    enabled: enabled,
                   )
                 : state.recordedAudio == null
-                ? _RecordingStartControls(enabled: !state.isBusy)
+                ? _RecordingStartControls(enabled: enabled)
                 : _RecordingReadyControls(
                     duration: state.recordingDuration,
-                    enabled: !state.isBusy,
+                    enabled: enabled,
                   ),
           ),
           if (state.answerRequiredVisible) ...<Widget>[
