@@ -217,9 +217,9 @@ void main() {
     );
     final roboto = FontLoader('Roboto');
     for (final name in [
-      'roboto-regular.ttf',
-      'roboto-medium.ttf',
-      'roboto-bold.ttf',
+      'Roboto-Regular.ttf',
+      'Roboto-Medium.ttf',
+      'Roboto-Bold.ttf',
     ]) {
       roboto.addFont(
         Future.value(
@@ -234,7 +234,7 @@ void main() {
           Future.value(
             ByteData.sublistView(
               File.fromUri(
-                fonts.resolve('materialicons-regular.otf'),
+                fonts.resolve('MaterialIcons-Regular.otf'),
               ).readAsBytesSync(),
             ),
           ),

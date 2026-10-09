@@ -41,8 +41,8 @@ void main() {
         .replace(path: '${root.path}/')
         .resolve('../../bin/cache/artifacts/material_fonts/');
     for (final (family, name) in [
-      ('Roboto', 'roboto-regular.ttf'),
-      ('MaterialIcons', 'materialicons-regular.otf'),
+      ('Roboto', 'Roboto-Regular.ttf'),
+      ('MaterialIcons', 'MaterialIcons-Regular.otf'),
     ]) {
       await (FontLoader(family)..addFont(
             File.fromUri(
