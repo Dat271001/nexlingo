@@ -40,28 +40,12 @@ final class _TodayPlanHomeCardState extends State<TodayPlanHomeCard> {
             final l = context.l10n;
             final colors = Theme.of(context).colorScheme;
             final theme = Theme.of(context).textTheme;
-            if (plan == null) {
-              return Column(
-                children: [
-                  if (state.failure == null)
-                    NexLingoSkeleton(label: l.todayPlanTitle, rows: 2)
-                  else ...[
-                    AppErrorFeedback(
-                      message: l.todayPlanError,
-                      errorIdentity: state.failure,
-                    ),
-                    TextButton.icon(
-                      onPressed: _cubit!.refresh,
-                      icon: const Icon(Icons.refresh),
-                      label: Text(l.tryAgain),
-                    ),
-                  ],
-                ],
-              );
-            }
+            final loading = plan == null && state.failure == null;
             void open() => context.push(AppRoutes.todayPlan);
-            final percent = planPercent(plan.progressPercent);
-            final headline = plan.isCompleted
+            final percent = planPercent(plan?.progressPercent);
+            final headline = plan == null
+                ? l.homeReadyToBegin
+                : plan.isCompleted
                 ? l.todayPlanCompleted
                 : plan.activities.isEmpty
                 ? l.todayPlanEmpty
@@ -69,29 +53,66 @@ final class _TodayPlanHomeCardState extends State<TodayPlanHomeCard> {
                 ? l.vocabContinueLearning
                 : l.homeReadyToBegin;
             final minutes = switch ((
-              plan.completedMinutes,
-              plan.budgetMinutes,
+              plan?.completedMinutes,
+              plan?.budgetMinutes,
             )) {
               (final done?, final budget?) when budget > 0 =>
                 l.todayPlanMinutesProgress(done, budget),
               (final done?, _) => l.todayPlanMinutesDone(done),
               (_, final budget?) => l.todayPlanBudget(budget),
               _ =>
-                plan.estimatedMinutes == null
+                plan?.estimatedMinutes == null
                     ? null
-                    : l.todayPlanEstimate(plan.estimatedMinutes!),
+                    : l.todayPlanEstimate(plan!.estimatedMinutes!),
             };
             final summary = Row(
               children: [
-                if (percent != null) ...[
-                  _PlanProgressRing(percent: percent),
+                if (percent != null || loading) ...[
+                  if (loading)
+                    SizedBox.square(
+                      key: const Key('homePlanRingLoading'),
+                      dimension: MediaQuery.textScalerOf(context).scale(12) > 18
+                          ? AppSpacing.space20
+                          : AppSpacing.space16,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          const Positioned.fill(
+                            child: ClipOval(
+                              child: SkeletonBox(height: AppSpacing.space16),
+                            ),
+                          ),
+                          Positioned.fill(
+                            left: 6,
+                            top: 6,
+                            right: 6,
+                            bottom: 6,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: colors.primary,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                          const SkeletonBox(
+                            width: AppSpacing.space6,
+                            height: AppSpacing.space3,
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    _PlanProgressRing(percent: percent!),
                   const SizedBox(width: AppSpacing.space3),
                 ],
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (minutes != null) ...[
+                      if (loading) ...[
+                        const SkeletonLine(fraction: .7),
+                        const SizedBox(height: AppSpacing.space1),
+                      ] else if (minutes != null) ...[
                         Text(
                           minutes,
                           key: const Key('homePlanMinutes'),
@@ -102,7 +123,9 @@ final class _TodayPlanHomeCardState extends State<TodayPlanHomeCard> {
                         const SizedBox(height: AppSpacing.space1),
                       ],
                       Text(
-                        plan.isCompleted ? l.todayPlanDone : l.homeBuildHabit,
+                        plan?.isCompleted == true
+                            ? l.todayPlanDone
+                            : l.homeBuildHabit,
                         style: theme.bodySmall?.copyWith(
                           color: colors.onPrimary.withValues(alpha: .85),
                         ),
@@ -114,10 +137,16 @@ final class _TodayPlanHomeCardState extends State<TodayPlanHomeCard> {
             );
             final action = FilledButton.icon(
               key: const Key('homePlanAction'),
-              onPressed: open,
+              onPressed: loading
+                  ? null
+                  : plan == null
+                  ? _cubit!.refresh
+                  : open,
               style: FilledButton.styleFrom(
                 backgroundColor: colors.onPrimary,
                 foregroundColor: colors.primary,
+                disabledBackgroundColor: colors.onPrimary,
+                disabledForegroundColor: colors.primary.withValues(alpha: .6),
                 minimumSize: const Size(0, AppMetrics.homeCompactButtonHeight),
                 tapTargetSize: MaterialTapTargetSize.padded,
                 padding: const EdgeInsets.symmetric(
@@ -135,7 +164,9 @@ final class _TodayPlanHomeCardState extends State<TodayPlanHomeCard> {
               ),
               iconAlignment: IconAlignment.end,
               label: Text(
-                plan.isCompleted
+                plan == null
+                    ? (loading ? l.homeBegin : l.tryAgain)
+                    : plan.isCompleted
                     ? l.todayPlanReview
                     : plan.activities.isEmpty
                     ? l.todayPlanView
@@ -146,125 +177,123 @@ final class _TodayPlanHomeCardState extends State<TodayPlanHomeCard> {
               ),
             );
             final radius = BorderRadius.circular(AppRadius.x3Large);
+            final card = Material(
+              key: const Key('homeHeroSurface'),
+              color: colors.primary,
+              elevation: 2,
+              shadowColor: colors.shadow.withValues(
+                alpha: AppMetrics.raisedCardShadowOpacity,
+              ),
+              surfaceTintColor: Colors.transparent,
+              borderRadius: radius,
+              child: InkWell(
+                onTap: plan == null ? null : open,
+                borderRadius: radius,
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.space4),
+                  child: DefaultTextStyle(
+                    style: theme.bodyMedium!.copyWith(color: colors.onPrimary),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    l.todayPlanTitle,
+                                    style: theme.labelLarge?.copyWith(
+                                      color: colors.onPrimary.withValues(
+                                        alpha: .85,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: AppSpacing.space1),
+                                  Text(
+                                    headline,
+                                    key: const Key('homeHeroTitle'),
+                                    style: theme.titleLarge?.copyWith(
+                                      color: colors.onPrimary,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.space3),
+                            ExcludeSemantics(
+                              child: Container(
+                                width: AppMetrics.homePlanIconSize,
+                                height: AppMetrics.homePlanIconSize,
+                                decoration: BoxDecoration(
+                                  color: colors.onPrimary.withValues(
+                                    alpha: .16,
+                                  ),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.medium,
+                                  ),
+                                ),
+                                child: Icon(
+                                  Icons.my_location_outlined,
+                                  color: colors.onPrimary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.space4),
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final stacked =
+                                constraints.maxWidth <
+                                    AppMetrics.homeInlineActionsMinWidth ||
+                                MediaQuery.textScalerOf(context).scale(14) > 18;
+                            return stacked
+                                ? Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      summary,
+                                      const SizedBox(height: AppSpacing.space2),
+                                      Align(
+                                        alignment: Alignment.centerRight,
+                                        child: action,
+                                      ),
+                                    ],
+                                  )
+                                : Row(
+                                    children: [
+                                      Expanded(child: summary),
+                                      const SizedBox(width: AppSpacing.space3),
+                                      action,
+                                    ],
+                                  );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 AppErrorFeedback(
                   message: state.failure == null
                       ? null
+                      : plan == null
+                      ? l.todayPlanError
                       : l.todayPlanRefreshError,
                   errorIdentity: state.failure,
                 ),
-                Material(
-                  key: const Key('homeHeroSurface'),
-                  color: colors.primary,
-                  elevation: 2,
-                  shadowColor: colors.shadow.withValues(
-                    alpha: AppMetrics.raisedCardShadowOpacity,
-                  ),
-                  surfaceTintColor: Colors.transparent,
-                  borderRadius: radius,
-                  child: InkWell(
-                    onTap: open,
-                    borderRadius: radius,
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.space4),
-                      child: DefaultTextStyle(
-                        style: theme.bodyMedium!.copyWith(
-                          color: colors.onPrimary,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        l.todayPlanTitle,
-                                        style: theme.labelLarge?.copyWith(
-                                          color: colors.onPrimary.withValues(
-                                            alpha: .85,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(height: AppSpacing.space1),
-                                      Text(
-                                        headline,
-                                        key: const Key('homeHeroTitle'),
-                                        style: theme.titleLarge?.copyWith(
-                                          color: colors.onPrimary,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: AppSpacing.space3),
-                                ExcludeSemantics(
-                                  child: Container(
-                                    width: AppMetrics.homePlanIconSize,
-                                    height: AppMetrics.homePlanIconSize,
-                                    decoration: BoxDecoration(
-                                      color: colors.onPrimary.withValues(
-                                        alpha: .16,
-                                      ),
-                                      borderRadius: BorderRadius.circular(
-                                        AppRadius.medium,
-                                      ),
-                                    ),
-                                    child: Icon(
-                                      Icons.my_location_outlined,
-                                      color: colors.onPrimary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: AppSpacing.space4),
-                            LayoutBuilder(
-                              builder: (context, constraints) {
-                                final stacked =
-                                    constraints.maxWidth <
-                                        AppMetrics.homeInlineActionsMinWidth ||
-                                    MediaQuery.textScalerOf(context).scale(14) >
-                                        18;
-                                return stacked
-                                    ? Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.stretch,
-                                        children: [
-                                          summary,
-                                          const SizedBox(
-                                            height: AppSpacing.space2,
-                                          ),
-                                          Align(
-                                            alignment: Alignment.centerRight,
-                                            child: action,
-                                          ),
-                                        ],
-                                      )
-                                    : Row(
-                                        children: [
-                                          Expanded(child: summary),
-                                          const SizedBox(
-                                            width: AppSpacing.space3,
-                                          ),
-                                          action,
-                                        ],
-                                      );
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                if (loading)
+                  NexLingoSkeleton(label: l.todayPlanTitle, child: card)
+                else
+                  card,
               ],
             );
           },

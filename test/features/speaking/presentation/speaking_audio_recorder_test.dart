@@ -39,7 +39,31 @@ class TestSpeakingPlayer extends Fake implements AudioPlaybackRepository {
 
 class _Recorder extends Mock implements AudioRecordingRepository {}
 
+class _WarmPlayer extends TestSpeakingPlayer
+    implements PreparedAudioPlaybackRepository {
+  int preparations = 0, pauses = 0;
+  @override
+  Future<void> prepare() async {
+    preparations++;
+  }
+
+  @override
+  Future<Result<void>> pause() async {
+    pauses++;
+    return const Result.success(null);
+  }
+}
+
 class _Permission extends Mock implements PermissionRepository {}
+
+class _SlowStopPlayer extends TestSpeakingPlayer {
+  var stopping = Completer<Result<void>>();
+  @override
+  Future<Result<void>> stop() {
+    stops++;
+    return stopping.future;
+  }
+}
 
 void main() {
   late SpeakingFakeRepository repo;
@@ -60,14 +84,117 @@ void main() {
     await audio.close();
     await player.states.close();
   });
+  test(
+    'download overlaps native stop, duplicate taps do not refetch',
+    () async {
+      final slow = _SlowStopPlayer();
+      final cubit = SpeakingAudioCubit(
+        repository: repo,
+        journal: journal,
+        player: slow,
+      );
+      final playing = cubit.play(42, 10);
+      expect(repo.prepared, [10]);
+      expect(slow.stopping.isCompleted, isFalse);
+      await cubit.play(42, 10);
+      expect(repo.prepared, [10]);
+      expect(slow.played, isEmpty);
+      slow.stopping.complete(const Result.success(null));
+      await playing;
+      expect(slow.played, ['response-10.mp3']);
+      await cubit.close();
+      await slow.states.close();
+    },
+  );
+  test(
+    'stop during overlapped download releases audio without playing',
+    () async {
+      final slow = _SlowStopPlayer();
+      final cubit = SpeakingAudioCubit(
+        repository: repo,
+        journal: journal,
+        player: slow,
+      );
+      final playing = cubit.play(42, 10);
+      final stopped = cubit.stop();
+      slow.stopping.complete(const Result.success(null));
+      await Future.wait([playing, stopped]);
+      expect(slow.played, isEmpty);
+      expect(repo.released, ['response-10.mp3']);
+      expect(cubit.state.phase, SpeakingPlaybackPhase.idle);
+      await cubit.close();
+      await slow.states.close();
+    },
+  );
   test('autoplay once on reconnect; manual replay always allowed', () async {
     await audio.autoplay(42, 10);
     await audio.autoplay(42, 10);
     expect(player.played, hasLength(1));
     await audio.play(42, 10);
     expect(player.played, hasLength(2));
+    expect(repo.prepared, [10]);
     expect(player.stops, greaterThanOrEqualTo(2));
   });
+  test(
+    'replay while full stop is pending refetches instead of reusing released media',
+    () async {
+      final slow = _SlowStopPlayer()
+        ..stopping.complete(const Result.success(null));
+      final cubit = SpeakingAudioCubit(
+        repository: repo,
+        journal: journal,
+        player: slow,
+      );
+      await cubit.play(42, 10);
+      slow.stopping = Completer();
+      final stopped = cubit.stop();
+      final replayed = cubit.play(42, 10);
+      expect(repo.prepared, [10, 10]);
+      slow.stopping.complete(const Result.success(null));
+      await Future.wait([stopped, replayed]);
+      expect(slow.played, hasLength(2));
+      expect(repo.released, hasLength(1));
+      await cubit.close();
+      await slow.states.close();
+    },
+  );
+  test(
+    'warm player prepares once, pauses without teardown and reuses active audio',
+    () async {
+      final warm = _WarmPlayer();
+      final cubit = SpeakingAudioCubit(
+        repository: repo,
+        journal: journal,
+        player: warm,
+      );
+      await cubit.prepare();
+      await cubit.prepare();
+      expect(warm.preparations, 1);
+      expect(warm.played, isEmpty);
+      await cubit.play(42, 10);
+      await cubit.quiet();
+      await cubit.play(42, 10);
+      expect(warm.stops, 0);
+      expect(warm.pauses, 3);
+      expect(repo.prepared, [10]);
+      await cubit.stop();
+      expect(warm.stops, 1);
+      expect(repo.released, hasLength(1));
+      await cubit.close();
+      await warm.states.close();
+    },
+  );
+  test(
+    'active audio is released on stop and refetched for a different session',
+    () async {
+      await audio.play(42, 10);
+      await audio.play(43, 10);
+      expect(repo.prepared, [10, 10]);
+      expect(repo.released, hasLength(1));
+      await audio.stop();
+      expect(repo.released, hasLength(2));
+    },
+  );
   test('new owner retains account/session autoplay guard', () async {
     await audio.autoplay(42, 10);
     await audio.close();

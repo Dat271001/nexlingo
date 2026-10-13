@@ -4,7 +4,6 @@ import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
-import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
 
 import '../../domain/entities/speaking_feedback.dart';
 import '../../domain/entities/speaking_models.dart';
@@ -30,31 +29,12 @@ final class SpeakingSessionCard extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool loading;
   @override
-  Widget build(BuildContext context) => Card(
-    margin: EdgeInsets.zero,
-    color: Theme.of(context).colorScheme.primaryContainer,
-    child: Padding(
-      padding: const EdgeInsets.all(AppSpacing.space4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            speakingScenarioTitle(context, scenario),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          if (scenario?.cefrLevel case final level?) Text(level),
-          Text(context.l10n.speakingTurnCount(session.studentTurnCount)),
-          const SizedBox(height: AppSpacing.space3),
-          NexLingoPrimaryButton(
-            buttonKey: const Key('speakingResume'),
-            label: context.l10n.speakingResume,
-            icon: Icons.restore,
-            loading: loading,
-            onPressed: onPressed,
-          ),
-        ],
-      ),
-    ),
+  Widget build(BuildContext context) => SpeakingScenarioCard(
+    scenario: scenario,
+    ongoing: true,
+    actionKey: const Key('speakingResume'),
+    loading: loading,
+    onPressed: loading ? null : onPressed,
   );
 }
 
@@ -63,11 +43,15 @@ final class SpeakingScenarioCard extends StatelessWidget {
     required this.scenario,
     required this.onPressed,
     this.loading = false,
+    this.ongoing = false,
+    this.actionKey,
     super.key,
   });
-  final SpeakingScenario scenario;
+  final SpeakingScenario? scenario;
   final VoidCallback? onPressed;
   final bool loading;
+  final bool ongoing;
+  final Key? actionKey;
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: AppSpacing.space3),
@@ -78,31 +62,70 @@ final class SpeakingScenarioCard extends StatelessWidget {
         side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: InkWell(
-        key: ValueKey('speakingScenario-${scenario.id}'),
+        key: actionKey ?? ValueKey('speakingScenario-${scenario?.id}'),
         borderRadius: BorderRadius.circular(AppRadius.large),
         onTap: onPressed,
         child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.space4),
+          padding: const EdgeInsets.all(AppSpacing.space3),
           child: Row(
             children: [
-              SpeakingAvatar(ai: true, url: scenario.aiRoleAvatarUrl),
+              SpeakingAvatar(ai: true, url: scenario?.aiRoleAvatarUrl),
               const SizedBox(width: AppSpacing.space3),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        if (scenario?.cefrLevel case final level?)
+                          Text(
+                            level,
+                            style: Theme.of(context).textTheme.labelSmall,
+                          )
+                        else
+                          const SizedBox.shrink(),
+                        if (ongoing)
+                          Flexible(
+                            child: Container(
+                              key: ValueKey('speakingOngoing-${scenario?.id}'),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.space2,
+                                vertical: AppSpacing.space1,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.primaryContainer,
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.small,
+                                ),
+                              ),
+                              child: Text(
+                                context.l10n.scenarioOngoing,
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.primary,
+                                    ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                     Text(
                       speakingScenarioTitle(context, scenario),
-                      style: Theme.of(context).textTheme.titleMedium,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleSmall,
                     ),
-                    if (scenario.cefrLevel case final level?)
-                      Text(level, style: Theme.of(context).textTheme.bodySmall),
-                    if (scenario.contextDescription case final description?)
+                    if (scenario?.contextDescription case final description?)
                       Text(
                         description,
-                        maxLines: 2,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodyMedium,
+                        style: Theme.of(context).textTheme.bodySmall,
                       ),
                   ],
                 ),
@@ -122,7 +145,7 @@ final class SpeakingScenarioCard extends StatelessWidget {
   );
 }
 
-enum SpeakingConflictAction { resume, started }
+enum SpeakingConflictAction { started }
 
 typedef SpeakingConflictChoice = ({
   SpeakingConflictAction action,
@@ -180,7 +203,7 @@ final class _SpeakingConflictSheetState extends State<SpeakingConflictSheet> {
               children: [
                 Text(
                   context.l10n.speakingUnfinishedTitle,
-                  style: Theme.of(context).textTheme.headlineSmall,
+                  style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: AppSpacing.space2),
                 Text(context.l10n.speakingUnfinishedMessage),
@@ -197,49 +220,48 @@ final class _SpeakingConflictSheetState extends State<SpeakingConflictSheet> {
                     errorIdentity: state.failure,
                   ),
                 const SizedBox(height: AppSpacing.space5),
-                NexLingoPrimaryButton(
-                  buttonKey: const Key('speakingConflictResume'),
-                  label: context.l10n.speakingResume,
-                  icon: Icons.restore,
-                  onPressed: state.switching || state.activeLoading
-                      ? null
-                      : () => _choose(
-                          SpeakingConflictAction.resume,
-                          active.sessionId,
-                        ),
-                ),
-                const SizedBox(height: AppSpacing.space2),
-                OutlinedButton.icon(
-                  key: const Key('speakingEndAndStart'),
-                  onPressed:
-                      state.switching ||
-                          state.activeLoading ||
-                          !active.canEvaluateAndEndSession
-                      ? null
-                      : () async {
-                          final started = await widget.cubit.endAndStartNew(
-                            widget.nextScenarioId,
-                            active.sessionId,
-                          );
-                          if (started && context.mounted) {
-                            _choose(SpeakingConflictAction.started);
-                          }
-                        },
-                  icon: state.switching
-                      ? const SizedBox.square(
-                          dimension: AppSpacing.space5,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.swap_horiz),
-                  label: Text(context.l10n.speakingEndAndStart),
-                ),
-                TextButton(
-                  key: const Key('speakingConflictCancel'),
-                  onPressed: state.switching ? null : () => _choose(null),
-                  style: TextButton.styleFrom(
-                    foregroundColor: Theme.of(context).colorScheme.onSurface,
-                  ),
-                  child: Text(context.l10n.speakingDismiss),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: TextButton(
+                        key: const Key('speakingConflictCancel'),
+                        onPressed: state.switching ? null : () => _choose(null),
+                        child: Text(context.l10n.speakingDismiss),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.space2),
+                    Expanded(
+                      flex: 2,
+                      child: OutlinedButton.icon(
+                        key: const Key('speakingEndAndStart'),
+                        onPressed:
+                            state.switching ||
+                                state.activeLoading ||
+                                !active.canEvaluateAndEndSession
+                            ? null
+                            : () async {
+                                final started = await widget.cubit
+                                    .endAndStartNew(
+                                      widget.nextScenarioId,
+                                      active.sessionId,
+                                    );
+                                if (started && context.mounted) {
+                                  _choose(SpeakingConflictAction.started);
+                                }
+                              },
+                        icon: state.switching
+                            ? const SizedBox.square(
+                                dimension: AppSpacing.space5,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.swap_horiz),
+                        label: Text(context.l10n.speakingEndAndStart),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

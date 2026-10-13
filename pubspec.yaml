@@ -101,6 +101,8 @@ flutter:
   assets:
     - assets/images/
     - assets/svg/ic_google.svg
+    - assets/svg/ic_crown.svg
+    - assets/svg/LICENSE.lucide.txt
     - assets/rive/
     - assets/logo/
     - android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png

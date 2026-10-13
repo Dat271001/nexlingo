@@ -4,13 +4,20 @@ import '../nexlingo_mascot_state.dart';
 
 /// Per-instance painter. Kept below the shared widget, never owned by a feature.
 final class MascotController extends rive.BasicArtboardPainter {
-  MascotController._(this._file, this.artboard, this._machine, this._mode);
+  MascotController._(
+    this._file,
+    this.artboard,
+    this._machine,
+    this._mode,
+    this._replay,
+  );
 
   final rive.File _file;
   @override
   final rive.Artboard artboard;
   final rive.StateMachine _machine;
   final rive.NumberInput _mode;
+  final rive.TriggerInput? _replay;
   bool _active = false;
   bool _disposed = false;
 
@@ -28,12 +35,19 @@ final class MascotController extends rive.BasicArtboardPainter {
       );
       artboard = file?.artboard('NexLingoMascot');
       machine = artboard?.stateMachine('MascotStateMachine');
-      // The authored asset deliberately exposes the requested single mode input.
+      // Modes select expressions; the optional trigger replays explicit reactions.
       // ignore: deprecated_member_use
       mode = machine?.number('mode');
       if (file != null && artboard != null && machine != null && mode != null) {
         machine.advanceAndApply(0);
-        return MascotController._(file, artboard, machine, mode);
+        return MascotController._(
+          file,
+          artboard,
+          machine,
+          mode,
+          // ignore: deprecated_member_use
+          machine.trigger('replay'),
+        );
       }
     } catch (_) {
       // Branding must not prevent the learner from using the screen.
@@ -63,6 +77,14 @@ final class MascotController extends rive.BasicArtboardPainter {
   }
 
   bool get active => _active;
+
+  /// Explicit reaction only; normal rebuilds and lifecycle resumes use show.
+  void replay() {
+    if (_disposed || !_active) return;
+    _replay?.fire();
+    scheduleRepaint();
+  }
+
   set active(bool value) {
     if (_disposed || _active == value) return;
     _active = value;
@@ -78,6 +100,7 @@ final class MascotController extends rive.BasicArtboardPainter {
     if (_disposed) return;
     _disposed = true;
     _active = false;
+    _replay?.dispose();
     _mode.dispose();
     _machine.dispose();
     artboard.dispose();

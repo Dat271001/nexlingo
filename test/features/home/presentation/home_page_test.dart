@@ -20,6 +20,7 @@ import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
+import 'package:nexlingo/features/adaptive_learning/domain/entities/today_plan.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/adaptive_learning_scope.dart';
 import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/delete_account_use_case.dart';
@@ -89,6 +90,104 @@ class _Repository extends VocabularyFakeRepository {
 
 void main() {
   setUpNotificationTests();
+  for (final (width, scale, locale, dark) in [
+    (390.0, 1.0, 'vi', false),
+    (320.0, 1.6, 'vi', false),
+    (720.0, 1.6, 'en', true),
+  ]) {
+    testWidgets('Home first load keeps real card frames $width/$scale/$locale', (
+      tester,
+    ) async {
+      final stats = Completer<Result<VocabularyStats>>();
+      final summary = Completer<Result<VocabularySummary>>();
+      final plan = Completer<Result<TodayPlan>>();
+      final repo = _Repository()
+        ..pendingStats = stats
+        ..pendingSummary = summary;
+      final adaptive = AdaptiveFakeRepository()..onLoad = () => plan.future;
+      final boundary = GlobalKey();
+      await _pump(
+        tester,
+        repo: repo,
+        adaptive: adaptive,
+        settle: false,
+        size: Size(width, 844),
+        scale: scale,
+        locale: Locale(locale),
+        dark: dark,
+        boundary: boundary,
+      );
+      final hero = find.byKey(const Key('homeHeroSurface'));
+      final date = find.byKey(const Key('homePlanDate'));
+      final card = find.byKey(const Key('homeContinueCard'));
+      final initialDate = tester.getSize(date).height;
+      final initialHero = tester.getSize(hero);
+      final initialCard = tester.getSize(card);
+      expect(find.byKey(const Key('homePlanRingLoading')), findsOneWidget);
+      final ringSize = tester.getSize(
+        find.byKey(const Key('homePlanRingLoading')),
+      );
+      expect(find.byKey(const Key('homePlanProgressRing')), findsNothing);
+      expect(find.byKey(const Key('homeMasteryProgress')), findsNothing);
+      expect(
+        tester.getSize(find.byKey(const Key('homeMasteryLoading'))).height,
+        8,
+      );
+      expect(_homeMetrics(), findsNWidgets(2));
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const Key('homePlanAction')))
+            .onPressed,
+        isNull,
+      );
+      await _capture(tester, boundary, 'stable-$width-$scale-$locale-loading');
+      final metricsSize = tester.getSize(
+        find.byKey(const Key('homeJourneyMetrics')),
+      );
+      stats.complete(Result.success(repo.stats));
+      summary.complete(Result.success(repo.summary));
+      plan.complete(adaptive.result);
+      await tester.pumpAndSettle();
+      expect(tester.getSize(date).height, initialDate);
+      expect(tester.getSize(hero).width, initialHero.width);
+      expect(tester.getSize(card).width, initialCard.width);
+      expect(tester.getSize(card).height, closeTo(initialCard.height, 1));
+      // A status headline may wrap differently; the summary remains card-sized.
+      expect(
+        tester.getSize(hero).height,
+        closeTo(initialHero.height, 30 * scale),
+      );
+      expect(find.byKey(const Key('homePlanRingLoading')), findsNothing);
+      expect(
+        tester.getSize(find.byKey(const Key('homePlanProgressRing'))),
+        ringSize,
+      );
+      expect(find.byKey(const Key('homeMasteryLoading')), findsNothing);
+      expect(find.byKey(const Key('homeMasteryProgress')), findsOneWidget);
+      expect(
+        tester.getSize(find.byKey(const Key('homeJourneyMetrics'))).width,
+        metricsSize.width,
+      );
+      expect(
+        tester.getSize(find.byKey(const Key('homeJourneyMetrics'))).height,
+        closeTo(metricsSize.height, 1),
+      );
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const Key('homePlanAction')))
+            .onPressed,
+        isNotNull,
+      );
+      expect(adaptive.calls, 1);
+      expect(repo.statsCalls, 1);
+      expect(repo.summaryCalls, 1);
+      await _capture(tester, boundary, 'stable-$width-$scale-$locale-ready');
+      await tester.ensureVisible(_homeMetrics().last);
+      await tester.pumpAndSettle();
+      await _capture(tester, boundary, 'stable-$width-$scale-$locale-journey');
+      expect(tester.takeException(), isNull);
+    });
+  }
   for (final language in ['en', 'vi']) {
     for (final scale in [1.0, 2.0]) {
       testWidgets('Journey balances its cards at $language/$scale', (
@@ -124,7 +223,7 @@ void main() {
     }
   }
   testWidgets(
-    'Home avatar uses shared cache and follows updated identity URL',
+    'compact Home header follows identity updates without fetching avatars',
     (tester) async {
       final cache = installNetworkImageCache();
       late SessionBloc session;
@@ -138,16 +237,14 @@ void main() {
           avatarUrl: 'https://images.example.test/avatar-v1.png',
         ),
       );
-      final avatar = find.descendant(
-        of: find.byKey(const Key('homeAvatar')),
-        matching: find.byType(AppAvatar),
-      );
+      expect(find.byType(AppAvatar), findsNothing);
+      expect(find.text('Mina'), findsOneWidget);
+      final name = tester.widget<Text>(find.byKey(const Key('homeUserName')));
+      expect(name.maxLines, 1);
       expect(
-        tester.widget<AppAvatar>(avatar).url,
-        'https://images.example.test/avatar-v1.png',
+        name.style?.fontSize,
+        AppTheme.light().textTheme.titleSmall?.fontSize,
       );
-      expect(find.text('M'), findsOneWidget);
-      final size = tester.getSize(avatar);
       session.add(
         const SessionUserUpdated(
           AuthenticatedUser(
@@ -159,16 +256,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(
-        tester.widget<AppAvatar>(avatar).url,
-        'https://images.example.test/avatar-v2.png',
-      );
-      expect(tester.getSize(avatar), size);
-      expect(find.text('A'), findsOneWidget);
-      expect(cache.requests, [
-        'https://images.example.test/avatar-v1.png',
-        'https://images.example.test/avatar-v2.png',
-      ]);
+      expect(find.byType(AppAvatar), findsNothing);
+      expect(find.text('Alex'), findsOneWidget);
+      expect(cache.requests, isEmpty);
       expect(tester.takeException(), isNull);
     },
   );
@@ -401,7 +491,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('header uses real name and avatar fallback, never email', (
+  testWidgets('header uses compact real name without avatar or email', (
     tester,
   ) async {
     for (final (name, email) in [
@@ -419,7 +509,7 @@ void main() {
       );
       if (email.isNotEmpty) expect(find.text(email), findsNothing);
       expect(find.byKey(const Key('homeGreetingText')), findsOneWidget);
-      expect(find.byKey(const Key('homeAvatar')), findsOneWidget);
+      expect(find.byKey(const Key('homeAvatar')), findsNothing);
       expect(find.byKey(const Key('homeUpgradeAction')), findsOneWidget);
     }
   });
@@ -699,7 +789,7 @@ void main() {
     },
   );
 
-  testWidgets('hero background reaches notch but header respects safe area', (
+  testWidgets('fixed header and scrolling content respect safe area', (
     tester,
   ) async {
     const insets = FakeViewPadding(top: 44, bottom: 34);
@@ -708,7 +798,12 @@ void main() {
     addTearDown(tester.view.resetPadding);
     addTearDown(tester.view.resetViewPadding);
     await _pump(tester);
-    expect(tester.getRect(find.byKey(const Key('homeScroll'))).top, 0);
+    expect(
+      tester.getRect(find.byKey(const Key('homeScroll'))).top,
+      greaterThanOrEqualTo(
+        tester.getRect(find.byKey(const Key('homeHeader'))).bottom,
+      ),
+    );
     expect(
       tester.getRect(find.byKey(const Key('homeHeader'))).top,
       greaterThanOrEqualTo(44),
@@ -770,7 +865,12 @@ void main() {
             );
             expect(notification.right, lessThanOrEqualTo(header.right));
             expect(notification.size.shortestSide, greaterThanOrEqualTo(48));
-            expect(header.top, greaterThanOrEqualTo(viewport.top));
+            expect(header.bottom, lessThanOrEqualTo(viewport.top));
+            final upgrade = tester.getRect(
+              find.byKey(const Key('homeUpgradeAction')),
+            );
+            expect(upgrade.right, lessThanOrEqualTo(notification.left));
+            expect(upgrade.center.dy, closeTo(notification.center.dy, .01));
             final hero = tester.getRect(
               find.byKey(const Key('homeHeroSurface')),
             );
@@ -823,13 +923,14 @@ void main() {
             scroll.position.jumpTo(scroll.position.maxScrollExtent);
             await tester.pumpAndSettle();
             expect(scroll.position.extentAfter, lessThan(1));
-            expect(
-              tester.getRect(find.byKey(const Key('homeHeader'))).top,
-              lessThan(header.top),
-            );
+            expect(tester.getRect(find.byKey(const Key('homeHeader'))), header);
             expect(
               find.byKey(const Key('homeNotifications')).hitTestable(),
-              findsNothing,
+              findsOneWidget,
+            );
+            expect(
+              find.byKey(const Key('homeUpgradeAction')).hitTestable(),
+              findsOneWidget,
             );
             expect(_homeMetrics().last.hitTestable(), findsOneWidget);
             expect(
@@ -923,6 +1024,7 @@ Future<void> _tap(WidgetTester tester, String key) async {
 Future<GoRouter> _pump(
   WidgetTester tester, {
   _Repository? repo,
+  AdaptiveFakeRepository? adaptive,
   Size size = const Size(390, 844),
   double scale = 1,
   Locale locale = const Locale('en'),
@@ -1055,7 +1157,7 @@ Future<GoRouter> _pump(
     BlocProvider<SessionBloc>.value(
       value: session,
       child: AdaptiveLearningScope(
-        repository: AdaptiveFakeRepository(),
+        repository: adaptive ?? AdaptiveFakeRepository(),
         child: RepaintBoundary(
           key: boundary,
           child: MaterialApp.router(

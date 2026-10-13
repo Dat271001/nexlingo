@@ -38,6 +38,28 @@ void main() {
   });
 
   group('AudioPlaybackRepositoryImpl', () {
+    test(
+      'prepares native decoder once without playing, then reuses loaded file',
+      () async {
+        when(
+          () => mockPlayer.setFilePath(any()),
+        ).thenAnswer((_) async => const Duration(milliseconds: 10));
+        when(() => mockPlayer.play()).thenAnswer((_) async {});
+        when(() => mockPlayer.seek(Duration.zero)).thenAnswer((_) async {});
+        await repository.prepare();
+        await repository.prepare();
+        final warmPath =
+            verify(() => mockPlayer.setFilePath(captureAny())).captured.single
+                as String;
+        expect(warmPath, endsWith('silence.wav'));
+        verifyNever(() => mockPlayer.play());
+        await repository.playFromFile('/speech.mp3');
+        await repository.playFromFile('/speech.mp3');
+        verify(() => mockPlayer.setFilePath('/speech.mp3')).called(1);
+        verify(() => mockPlayer.seek(Duration.zero)).called(1);
+        verify(() => mockPlayer.play()).called(2);
+      },
+    );
     for (final fromFile in [false, true]) {
       test(
         'stop during ${fromFile ? 'file' : 'URL'} load prevents late playback',

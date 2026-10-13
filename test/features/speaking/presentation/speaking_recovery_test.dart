@@ -55,6 +55,95 @@ void main() {
     repo.snapshot = cubit.state.session!;
   }
 
+  testWidgets(
+    'failed report reads retry with a shared bounded budget, never POST',
+    (tester) async {
+      await start();
+      repo.reportResult = const Result.failure(timeout);
+      repo.streams.last.add(const Result.failure(timeout));
+      await tester.pump();
+      expect(cubit.state.phase, SpeakingPhase.recovering);
+      for (var attempt = 0; attempt < 6; attempt++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(cubit.state.phase, SpeakingPhase.failure);
+      expect(repo.reportIds, hasLength(6));
+      final reads = repo.reportIds.length;
+      await tester.pump(const Duration(minutes: 2));
+      expect(repo.reportIds, hasLength(reads));
+      expect(repo.starts, hasLength(1));
+      expect(repo.uploads, isEmpty);
+      expect(repo.texts, isEmpty);
+      expect(repo.processingRetries, isEmpty);
+      expect(repo.sessionRetries, isEmpty);
+      await finish();
+    },
+  );
+
+  testWidgets(
+    'minimal done recovers after a failed read without completing session',
+    (tester) async {
+      await start();
+      repo.reportResult = const Result.failure(timeout);
+      repo.send(const SpeakingDoneEvent(42));
+      await tester.pump();
+      expect(cubit.state.phase, SpeakingPhase.recovering);
+      repo.reportResult = null;
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(cubit.state.phase, SpeakingPhase.ready);
+      expect(cubit.state.session!.status, SpeakingSessionStatus.ongoing);
+      expect(repo.starts, hasLength(1));
+      expect(repo.reportIds, [42, 42]);
+      await finish();
+    },
+  );
+
+  testWidgets(
+    'session-only error resolves the failure from the turn snapshot',
+    (tester) async {
+      await start();
+      repo.snapshot = testSession([
+        testTurn(status: 'FAILED', errorCode: 'SPEAKING_AUDIO_NO_SPEECH'),
+      ]);
+      repo.send(const SpeakingErrorEvent(42));
+      await tester.pump();
+      expect(cubit.state.phase, SpeakingPhase.failure);
+      expect(
+        (cubit.state.failure!.cause as SpeakingError).symbolicCode,
+        'SPEAKING_AUDIO_NO_SPEECH',
+      );
+      expect(
+        cubit.state.session!.turns.single.status,
+        SpeakingTurnStatus.failed,
+      );
+      expect(repo.processingRetries, isEmpty);
+      await finish();
+    },
+  );
+
+  testWidgets(
+    'final text keeps input ready while late TTS is read without reopening SSE',
+    (tester) async {
+      await start();
+      repo.snapshot = testSession([testTurn(audio: 'PENDING')]);
+      repo.send(const SpeakingDoneEvent(42));
+      await tester.pump();
+      expect(cubit.state.canRecord, true);
+      expect(cubit.state.session!.turns.single.transcriptText, 'Hello');
+      final subscriptions = repo.streams.length;
+      repo.snapshot = testSession([testTurn(audio: 'READY')]);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(cubit.state.audioReadyIds, contains(10));
+      expect(repo.streams, hasLength(subscriptions));
+      expect(repo.starts, hasLength(1));
+      expect(repo.processingRetries, isEmpty);
+      final reads = repo.reportIds.length;
+      await tester.pump(const Duration(minutes: 1));
+      expect(repo.reportIds, hasLength(reads));
+      await finish();
+    },
+  );
+
   testWidgets('quiet SSE is bounded even with repeated pending snapshots', (
     tester,
   ) async {
@@ -113,7 +202,12 @@ void main() {
       await tester.pump();
       if (kind == 'event') expect(cubit.state.phase, SpeakingPhase.failure);
       expect(cubit.state.canRecord, false);
-      expect(cubit.state.localMessage, isNull);
+      expect(cubit.state.localMessage!.turnId, 102);
+      expect(cubit.state.localMessage!.key, acceptedKey);
+      expect(
+        cubit.state.session!.turns.where((turn) => turn.id == 102),
+        hasLength(1),
+      );
       if (kind == 'event') {
         expect(
           (cubit.state.failure!.cause as SpeakingError).symbolicCode,

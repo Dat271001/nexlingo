@@ -257,3 +257,24 @@ aware press feedback and `VocabularyGameIcon`. `GameHistoryItemCard`,
 paged totals without deriving new game statistics. History reuses shared empty,
 error, summary and skeleton components; its feature body owns only presentation
 and callbacks, while the existing Cubit retains fetching/pagination ownership.
+
+### Contextual Mascot Reactions
+
+`shared/mascot/mascot_reaction_overlay.dart` provides `MascotReaction`,
+`MascotReactionController` and `MascotReactionOverlay`. Place the overlay above
+the page in a bounded Stack; the feature owns and disposes the controller and
+supplies localized copy and a verified event. The shared widget owns transient
+display, early dismissal, pointer/semantics isolation, SafeArea, lifecycle and
+reduced motion. One retained mascot receives bounded local motion accents.
+
+Mini-games and Placement Test use feature-local adapters. Correctness, streak
+thresholds and event deduplication stay in those adapters, never in the shared
+component. Placement uses backend feedback only; unknown correctness is neutral.
+See the [shared mascot contract](../superpowers/specs/2026-10-12-shared-mascot-placement.md).
+
+The overlay supplies `NexLingoMascot.reactionId` only for new reactions, replaying
+the authored expression without replacing the artboard. Normal rebuilds retain
+the pose. Placement no longer repeats coach text/icons in the question header;
+backend answer explanations remain available. Reading passages have localized
+task guidance and a full-text card in the existing question scroll. See the
+[reading/expression follow-up](../superpowers/specs/2026-10-12-placement-reading-expressions.md).

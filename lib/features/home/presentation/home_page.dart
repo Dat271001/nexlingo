@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:nexlingo/app/router/app_router.dart';
@@ -22,7 +23,6 @@ import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repo
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_home_cubit.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
-import 'package:nexlingo/shared/widgets/app_avatar.dart';
 import 'package:nexlingo/shared/widgets/app_section_header.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
@@ -81,65 +81,81 @@ final class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     onReturn: _refresh,
     child: Scaffold(
       body: SafeArea(
-        top: false,
-        child: RefreshIndicator(
-          edgeOffset: MediaQuery.paddingOf(context).top,
-          onRefresh: () async {
-            await Future.wait([
-              _refresh(force: true),
-              if (context.read<TodayPlanCubit?>() case final plan?)
-                plan.refresh(),
-            ]);
-          },
-          child: SingleChildScrollView(
-            key: const Key('homeScroll'),
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.space5,
-              MediaQuery.paddingOf(context).top + AppSpacing.space4,
-              AppSpacing.space5,
-              AppSpacing.space4,
-            ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: AppMetrics.homeContentMaxWidth,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.space5,
+                vertical: AppSpacing.space3,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: AppMetrics.homeContentMaxWidth,
+                  ),
+                  child: const _HomeHeader(),
                 ),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const _HomeHeader(),
-                      const SizedBox(height: AppSpacing.space8),
-                      const _TodayHeading(),
-                      const SizedBox(height: AppSpacing.space5),
-                      const TodayPlanHomeCard(),
-                      const SizedBox(height: AppSpacing.space3),
-                      BlocSelector<
-                        VocabularyHomeCubit,
-                        VocabularyHomeState,
-                        VocabularyHomeSection<VocabularySummary>
-                      >(
-                        bloc: _cubit,
-                        selector: (state) => state.summary,
-                        builder: (context, section) => _LearningContent(
-                          section: section,
-                          retry: () => _loadSummary(force: true),
+              ),
+            ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  await Future.wait([
+                    _refresh(force: true),
+                    if (context.read<TodayPlanCubit?>() case final plan?)
+                      plan.refresh(),
+                  ]);
+                },
+                child: SingleChildScrollView(
+                  key: const Key('homeScroll'),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.space5,
+                    AppSpacing.space4,
+                    AppSpacing.space5,
+                    AppSpacing.space4,
+                  ),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: AppMetrics.homeContentMaxWidth,
+                      ),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const _TodayHeading(),
+                            const SizedBox(height: AppSpacing.space5),
+                            const TodayPlanHomeCard(),
+                            const SizedBox(height: AppSpacing.space3),
+                            BlocSelector<
+                              VocabularyHomeCubit,
+                              VocabularyHomeState,
+                              VocabularyHomeSection<VocabularySummary>
+                            >(
+                              bloc: _cubit,
+                              selector: (state) => state.summary,
+                              builder: (context, section) => _LearningContent(
+                                section: section,
+                                retry: () => _loadSummary(force: true),
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.space8),
+                            _HomeStats(
+                              cubit: _cubit,
+                              retry: () => _loadStats(force: true),
+                            ),
+                            const SizedBox(height: AppSpacing.space4),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.space8),
-                      _HomeStats(
-                        cubit: _cubit,
-                        retry: () => _loadStats(force: true),
-                      ),
-                      const SizedBox(height: AppSpacing.space4),
-                    ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     ),
@@ -164,59 +180,104 @@ final class _HomeHeader extends StatelessWidget {
               : l.homeGreetingEvening;
           final fullName = user?.fullName.trim() ?? '';
           final name = fullName.isEmpty ? 'NexLingo' : fullName;
-          final fallback = Center(
-            child: Text(
-              name.characters.first.toUpperCase(),
-              style: theme.textTheme.headlineSmall?.copyWith(
-                color: theme.colorScheme.onPrimaryContainer,
-              ),
-            ),
-          );
-          return Row(
-            key: const Key('homeHeader'),
+          final identity = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                key: const Key('homeAvatar'),
-                width: AppMetrics.homeAvatarSize,
-                height: AppMetrics.homeAvatarSize,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: theme.colorScheme.primaryContainer,
-                  border: Border.all(color: theme.colorScheme.outlineVariant),
-                ),
-                child: AppAvatar(
-                  url: user?.avatarUrl,
-                  size: AppMetrics.homeAvatarSize,
-                  backgroundColor: theme.colorScheme.primaryContainer,
-                  fallback: fallback,
+              Text(
+                greeting,
+                key: const Key('homeGreetingText'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(width: AppSpacing.space3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      greeting,
-                      key: const Key('homeGreetingText'),
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+              const SizedBox(height: AppSpacing.space1),
+              Text(
+                name,
+                key: const Key('homeUserName'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall,
+              ),
+            ],
+          );
+          final actions = Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Tooltip(
+                message: l.homeUpgradePro,
+                child: TextButton.icon(
+                  key: const Key('homeUpgradeAction'),
+                  style: TextButton.styleFrom(
+                    backgroundColor: theme.colorScheme.primaryContainer
+                        .withValues(alpha: .45),
+                    foregroundColor: theme.colorScheme.primary,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.space3,
+                      vertical: AppSpacing.space1,
                     ),
-                    const SizedBox(height: AppSpacing.space1),
-                    Text(
-                      name,
-                      key: const Key('homeUserName'),
-                      style: theme.textTheme.titleLarge,
+                    minimumSize: const Size(48, 36),
+                    tapTargetSize: MaterialTapTargetSize.padded,
+                    visualDensity: VisualDensity.standard,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
                     ),
-                  ],
+                  ),
+                  onPressed: () => context.push<void>(AppRoutes.premium),
+                  icon: SvgPicture.asset(
+                    'assets/svg/ic_crown.svg',
+                    width: 16,
+                    height: 16,
+                    excludeFromSemantics: true,
+                    colorFilter: ColorFilter.mode(
+                      theme.colorScheme.primary,
+                      BlendMode.srcIn,
+                    ),
+                  ),
+                  label: Text(
+                    l.homeUpgradePro,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(width: AppSpacing.space2),
+              const SizedBox(width: AppSpacing.space1),
               NotificationBell(
                 onPressed: () => context.push<void>(AppRoutes.notifications),
               ),
             ],
+          );
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              final stacked =
+                  constraints.maxWidth < 260 ||
+                  MediaQuery.textScalerOf(context).scale(14) > 18;
+              return SizedBox(
+                key: const Key('homeHeader'),
+                width: double.infinity,
+                child: stacked
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          identity,
+                          const SizedBox(height: AppSpacing.space2),
+                          Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: actions,
+                          ),
+                        ],
+                      )
+                    : Row(
+                        children: [
+                          Expanded(child: identity),
+                          const SizedBox(width: AppSpacing.space2),
+                          actions,
+                        ],
+                      ),
+              );
+            },
           );
         },
       );
@@ -238,13 +299,16 @@ final class _TodayHeading extends StatelessWidget {
       builder: (context, state) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (state.plan != null)
-            Text(
-              planDate(context, state.plan!.date),
+          ExcludeSemantics(
+            excluding: state.plan == null,
+            child: Text(
+              state.plan == null ? ' ' : planDate(context, state.plan!.date),
+              key: const Key('homePlanDate'),
               style: theme.textTheme.labelMedium?.copyWith(
                 color: theme.colorScheme.primary,
               ),
             ),
+          ),
           const SizedBox(height: AppSpacing.space2),
           Text(l.homeLearnEveryDay, style: theme.textTheme.headlineMedium),
         ],
@@ -312,12 +376,17 @@ final class _ContinueCard extends StatelessWidget {
         mastered >= 0 &&
         mastered <= total;
     final progress = valid ? mastered / total : null;
-    final caption = Text(
-      valid ? l.vocabMasteryCount(mastered, total) : l.homeContinueSubtitle,
-      style: theme.textTheme.bodySmall?.copyWith(
-        color: colors.onSurfaceVariant,
-      ),
-    );
+    final loading = section.loading && section.data == null;
+    final caption = loading
+        ? const SkeletonLine(fraction: .7)
+        : Text(
+            valid
+                ? l.vocabMasteryCount(mastered, total)
+                : l.homeContinueSubtitle,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          );
     final action = FilledButton.tonal(
       key: const Key('homeContinueAction'),
       onPressed: () => context.push(AppRoutes.learning),
@@ -373,16 +442,22 @@ final class _ContinueCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (progress != null) ...[
+                if (progress != null || loading) ...[
                   const SizedBox(width: AppSpacing.space2),
-                  Text(
-                    NumberFormat.percentPattern(
-                      Localizations.localeOf(context).toLanguageTag(),
-                    ).format(progress),
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: colors.primary,
+                  if (loading)
+                    SkeletonBox(
+                      width: MediaQuery.textScalerOf(context).scale(32),
+                      height: AppSpacing.space3,
+                    )
+                  else
+                    Text(
+                      NumberFormat.percentPattern(
+                        Localizations.localeOf(context).toLanguageTag(),
+                      ).format(progress),
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: colors.primary,
+                      ),
                     ),
-                  ),
                 ],
               ],
             ),
@@ -397,9 +472,15 @@ final class _ContinueCard extends StatelessWidget {
                 semanticsLabel:
                     '${l.homeVocabularyProgress}, ${l.vocabMasteryCount(mastered!, total!)}',
               ),
-            ] else if (section.loading && section.data == null) ...[
+            ] else if (loading) ...[
               const SizedBox(height: AppSpacing.space3),
-              NexLingoSkeleton(label: l.homeStatsLoading, rows: 1),
+              NexLingoSkeleton(
+                label: l.homeStatsLoading,
+                child: const SkeletonBox(
+                  key: Key('homeMasteryLoading'),
+                  height: AppSpacing.space2,
+                ),
+              ),
             ],
             const SizedBox(height: AppSpacing.space2),
             Row(
@@ -598,46 +679,41 @@ final class _HomeStats extends StatelessWidget {
           final l = context.l10n;
           final theme = Theme.of(context);
           final stats = section.data;
+          final loading = section.loading && stats == null;
           final formatter = NumberFormat.compact(
             locale: Localizations.localeOf(context).toLanguageTag(),
           );
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              AppSectionHeader(
-                title: l.homeJourney,
-                trailing: IconButton(
-                  key: const Key('homeUpgradeAction'),
-                  tooltip: l.premiumUpgradeAction,
-                  onPressed: () => context.push(AppRoutes.premium),
-                  icon: const Icon(Icons.workspace_premium_outlined),
-                ),
-              ),
-              if (section.loading && stats == null)
-                NexLingoSkeleton(label: l.homeStatsLoading, rows: 1),
+              AppSectionHeader(title: l.homeJourney),
               if (section.failure != null)
                 _Retry(label: l.homeStatsError, onRetry: retry, id: 'stats'),
               LayoutBuilder(
                 builder: (context, constraints) {
                   final metrics = <Widget>[
-                    if (stats?.currentStreak case final days?)
+                    if (loading || stats?.currentStreak != null)
                       _Metric(
                         icon: Icons.local_fire_department_outlined,
                         label: l.homeStreak,
-                        value: formatter.format(days),
+                        value: stats?.currentStreak == null
+                            ? null
+                            : formatter.format(stats!.currentStreak),
                       ),
-                    if (stats?.totalXp case final xp?)
+                    if (loading || stats?.totalXp != null)
                       _Metric(
                         icon: Icons.bolt_outlined,
                         label: l.vocabXp,
-                        value: formatter.format(xp),
+                        value: stats?.totalXp == null
+                            ? null
+                            : formatter.format(stats!.totalXp),
                       ),
                   ];
                   if (metrics.isEmpty) return const SizedBox.shrink();
                   final stacked =
                       constraints.maxWidth < 280 ||
                       MediaQuery.textScalerOf(context).scale(14) > 19;
-                  return SizedBox(
+                  final content = SizedBox(
                     key: const Key('homeJourneyMetrics'),
                     width: constraints.maxWidth,
                     child: stacked || metrics.length == 1
@@ -662,6 +738,12 @@ final class _HomeStats extends StatelessWidget {
                             ),
                           ),
                   );
+                  return loading
+                      ? NexLingoSkeleton(
+                          label: l.homeStatsLoading,
+                          child: content,
+                        )
+                      : content;
                 },
               ),
               if (!section.loading &&
@@ -678,7 +760,8 @@ final class _HomeStats extends StatelessWidget {
 final class _Metric extends StatelessWidget {
   const _Metric({required this.icon, required this.label, required this.value});
   final IconData icon;
-  final String label, value;
+  final String label;
+  final String? value;
 
   @override
   Widget build(BuildContext context) {
@@ -705,23 +788,34 @@ final class _Metric extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.space3),
-            Text.rich(
-              TextSpan(
-                children: [
+            Stack(
+              alignment: AlignmentDirectional.centerStart,
+              children: [
+                Text.rich(
                   TextSpan(
-                    text: value,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                    children: [
+                      TextSpan(
+                        // A figure space reserves the numeric baseline, not a fake score.
+                        text: value ?? '\u2007',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      TextSpan(
+                        text: ' $label',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
-                  TextSpan(
-                    text: ' $label',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                ),
+                if (value == null)
+                  SkeletonBox(
+                    width: MediaQuery.textScalerOf(context).scale(12),
+                    height: MediaQuery.textScalerOf(context).scale(16),
                   ),
-                ],
-              ),
+              ],
             ),
           ],
         ),

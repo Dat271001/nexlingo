@@ -8,6 +8,7 @@ final class SpeakingScenario {
     this.aiRoleAvatarUrl,
     this.goalDescription,
     this.cefrLevel,
+    this.hintsAvailable,
   });
   final int id;
   final String? titleVi;
@@ -17,6 +18,7 @@ final class SpeakingScenario {
   final String? aiRoleAvatarUrl;
   final String? goalDescription;
   final String? cefrLevel;
+  final bool? hintsAvailable;
 }
 
 final class SpeakingGrammarCorrection {

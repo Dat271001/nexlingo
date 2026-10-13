@@ -9,6 +9,17 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get speakingSystemLabel => 'NexLingo · System';
+
+  @override
+  String get speakingSystemInterrupted =>
+      'We cannot continue the response right now. Your conversation is still saved. You can return later.';
+
+  @override
+  String get speakingConnectionInterrupted =>
+      'Connection interrupted. NexLingo is reconnecting…';
+
+  @override
   String get notificationsTitle => 'Notifications';
 
   @override
@@ -142,14 +153,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get speakingCheckingActive => 'Checking your conversations...';
 
   @override
-  String get speakingUnfinishedTitle => 'You have an unfinished conversation';
+  String get speakingUnfinishedTitle => 'Switch conversation?';
 
   @override
   String get speakingUnfinishedMessage =>
-      'Continue your current conversation, or end it to begin a new topic.';
+      'Your current conversation will end before the new topic opens.';
 
   @override
-  String get speakingEndAndStart => 'End & start new topic';
+  String get speakingEndAndStart => 'End and start new';
 
   @override
   String get speakingSwitchFailed =>
@@ -320,22 +331,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setupAssessmentPersonal => 'Your own starting point';
 
   @override
-  String get setupCoachReady => 'Take your time. You\'ve got this.';
+  String get setupCoachReady => 'Ready?';
 
   @override
-  String get setupCoachCorrect => 'Nice work. Keep going.';
+  String get setupCoachCorrect => 'Keep it up!';
 
   @override
   String setupCoachStreak(int count) {
-    return '$count in a row. You\'re doing well.';
+    return '$count in a row!';
   }
 
   @override
-  String get setupCoachEncourage => 'That one was tricky. Keep going.';
+  String get setupCoachEncourage => 'Keep going!';
 
   @override
-  String get setupCoachSupport =>
-      'Some questions are meant to be challenging. This helps us find the right level.';
+  String get setupCoachSupport => 'Take your time with the next one.';
+
+  @override
+  String get mascotComplete => 'Well done!';
+
+  @override
+  String get setupDailyXp => 'XP per day';
+
+  @override
+  String get placementFeedbackOverview => 'Feedback';
+
+  @override
+  String get placementFocusAreas => 'Focus areas';
 
   @override
   String get setupPreviousAnswer => 'About your previous answer';
@@ -778,7 +800,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get speakingStart => 'Start conversation';
 
   @override
-  String get speakingResume => 'Continue conversation';
+  String get speakingResume => 'Continue';
 
   @override
   String get speakingStarting => 'Starting conversation...';
@@ -895,17 +917,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your speaking allowance is currently unavailable.';
 
   @override
-  String get speakingLeaveTitle => 'Leave this conversation?';
+  String get speakingLeaveTitle => 'Are you sure you want to leave?';
 
   @override
   String get speakingLeaveMessage =>
-      'Leave to continue this conversation later. Ending prevents further replies. Unsent recordings will be discarded; sent replies may continue processing.';
+      'Leave to continue later, or end for feedback if you have spoken. Unsent recordings will be discarded.';
 
   @override
   String get speakingStay => 'Keep practicing';
 
   @override
-  String get speakingLeave => 'Leave';
+  String get speakingLeave => 'Leave conversation';
 
   @override
   String get speakingNewResponse => 'New response';
@@ -1049,6 +1071,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placementAnswerLabel => 'Your answer';
+
+  @override
+  String get placementReadingPassage => 'Reading passage';
+
+  @override
+  String get placementReadingChoose =>
+      'Read the passage, then choose the best answer below.';
+
+  @override
+  String get placementReadingEnter =>
+      'Read the passage, then enter your answer below.';
 
   @override
   String get placementAnswerRequired =>
@@ -1322,6 +1355,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get premiumUpgradeAction => 'Upgrade now';
+
+  @override
+  String get homeUpgradePro => 'Upgrade PRO';
 
   @override
   String get premiumSecurePayment => 'Safe and secure payment';
@@ -2989,10 +3025,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get miniGameNextTry => 'Try the next one!';
 
   @override
-  String get miniGameKeepGoing => 'It\'s okay, let\'s keep going!';
+  String get miniGameKeepGoing => 'Keep going!';
 
   @override
   String get miniGameInfo => 'Word information';
+
+  @override
+  String get miniGameYourWord => 'Your word';
+
+  @override
+  String miniGameCorrectCount(int count) {
+    return '$count correct';
+  }
+
+  @override
+  String get miniGameLetters => 'Letter bank';
+
+  @override
+  String get miniGameReady => 'Let\'s play!';
+
+  @override
+  String miniGameWinStreak(int count) {
+    return '$count in a row!';
+  }
+
+  @override
+  String get miniGameTryAgain => 'Take your time and try again.';
+
+  @override
+  String miniGameLetterSlot(int position) {
+    return 'Letter position $position';
+  }
 
   @override
   String get vocabIncorrect => 'Not quite';
@@ -3414,4 +3477,213 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get todayPlanDue => 'Due soon';
+
+  @override
+  String get scenarioDiscovery => 'English conversation';
+
+  @override
+  String get scenarioSearch => 'Search situations';
+
+  @override
+  String get scenarioCreateTitle => 'Personalize your AI';
+
+  @override
+  String get scenarioDetail => 'Situation details';
+
+  @override
+  String get scenarioCreateSubtitle =>
+      'Create your own character and conversation.';
+
+  @override
+  String get scenarioCreate => 'Create situation';
+
+  @override
+  String get scenarioMine => 'My situations';
+
+  @override
+  String get scenarioEmpty => 'Your first conversation starts here.';
+
+  @override
+  String get scenarioEdit => 'Edit situation';
+
+  @override
+  String get scenarioDelete => 'Delete situation';
+
+  @override
+  String get scenarioDeleteConfirm =>
+      'Delete this situation? Previous conversation reports remain available.';
+
+  @override
+  String get scenarioSave => 'Save situation';
+
+  @override
+  String get scenarioTitle => 'Situation name';
+
+  @override
+  String get scenarioSituation => 'Conversation setting';
+
+  @override
+  String get scenarioRole => 'AI character';
+
+  @override
+  String get scenarioBehavior => 'AI communication style';
+
+  @override
+  String get scenarioGoals => 'Practice goals';
+
+  @override
+  String get scenarioLevel => 'English level';
+
+  @override
+  String get scenarioHints => 'Suggested phrases';
+
+  @override
+  String get scenarioAdvanced => 'More options';
+
+  @override
+  String get scenarioProfileLevel => 'Use profile level';
+
+  @override
+  String get scenarioAddGoal => 'Add goal';
+
+  @override
+  String get scenarioAddHint => 'Add phrase';
+
+  @override
+  String get scenarioRemove => 'Remove';
+
+  @override
+  String get scenarioIdea => 'Describe your conversation idea';
+
+  @override
+  String get scenarioQuotaTitle => 'Usage limit reached';
+
+  @override
+  String get scenarioQuotaBody =>
+      'You have reached your current plan\'s limit. Explore upgrade options to keep practicing.';
+
+  @override
+  String get scenarioUpgrade => 'Upgrade now';
+
+  @override
+  String get scenarioLater => 'Not now';
+
+  @override
+  String get scenarioSystemTab => 'System';
+
+  @override
+  String get scenarioOwnedTab => 'My scenarios';
+
+  @override
+  String get scenarioAll => 'All';
+
+  @override
+  String get scenarioOngoing => 'In progress';
+
+  @override
+  String get scenarioNoOngoing => 'No conversations in progress.';
+
+  @override
+  String get scenarioProfileUnavailable =>
+      'Your profile has no level yet. You can select a level below.';
+
+  @override
+  String scenarioInputLimit(String field, int count) {
+    return '$field: up to $count characters.';
+  }
+
+  @override
+  String get scenarioSuggest => 'Ask AI';
+
+  @override
+  String get scenarioSuggestCost =>
+      'Each request uses one AI allowance, including rejected suggestions.';
+
+  @override
+  String get scenarioSuggesting => 'AI is preparing your situation...';
+
+  @override
+  String get scenarioPreview => 'Suggested situation';
+
+  @override
+  String get scenarioApply => 'Apply and create';
+
+  @override
+  String get scenarioEditMore => 'Edit further';
+
+  @override
+  String get scenarioRejected => 'This suggestion could not be accepted.';
+
+  @override
+  String get scenarioMissing =>
+      'This situation no longer exists or is unavailable.';
+
+  @override
+  String get scenarioDuplicate =>
+      'You already have a situation with this name.';
+
+  @override
+  String get scenarioLimit => 'Your plan\'s situation limit has been reached.';
+
+  @override
+  String get scenarioMalformed =>
+      'AI could not prepare a valid situation. Please try again later.';
+
+  @override
+  String get scenarioUnavailable =>
+      'AI is temporarily unavailable. Please try again later.';
+
+  @override
+  String get scenarioDiscardTitle => 'Discard changes?';
+
+  @override
+  String get scenarioDiscard => 'Discard';
+
+  @override
+  String get scenarioKeepEditing => 'Keep editing';
+
+  @override
+  String get scenarioPractice => 'Start speaking';
+
+  @override
+  String get scenarioUsage => 'AI allowance';
+
+  @override
+  String get scenarioUnlimited => 'Unlimited';
+
+  @override
+  String scenarioUsageLeft(int count) {
+    return '$count AI requests left today';
+  }
+
+  @override
+  String scenarioCount(int count, int limit) {
+    return '$count/$limit situations';
+  }
+
+  @override
+  String scenarioTurnsPerSession(int count) {
+    return '$count turns per custom session';
+  }
+
+  @override
+  String scenarioLength(int min, int max) {
+    return 'Enter $min–$max characters.';
+  }
+
+  @override
+  String speakingTurnsLeft(int count) {
+    return '$count speaking turns left';
+  }
+
+  @override
+  String get speakingTurnLimit =>
+      'You have used all speaking turns. End the conversation to view your report.';
+
+  @override
+  String get speakingRestoring => 'Restoring conversation...';
+
+  @override
+  String get speakingRestoringSubtitle =>
+      'Reconnecting and syncing your messages.';
 }

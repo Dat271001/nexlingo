@@ -30,6 +30,7 @@ import 'package:nexlingo/core/theme/theme_cubit.dart';
 import 'package:nexlingo/core/theme/theme_mode_storage.dart';
 import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
+import 'package:nexlingo/features/adaptive_learning/domain/repositories/adaptive_learning_repository.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/adaptive_learning_scope.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/pages/today_plan_page.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/widgets/today_plan_cards.dart';
@@ -79,7 +80,9 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/audio_record
 import 'package:nexlingo/features/pronunciation/domain/repositories/permission_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart';
 import 'package:nexlingo/features/roadmap/presentation/roadmap_page.dart';
+import 'package:nexlingo/features/speaking/domain/repositories/custom_scenario_repository.dart';
 import 'package:nexlingo/features/speaking/domain/repositories/speaking_repository.dart';
+import 'package:nexlingo/features/speaking/presentation/pages/scenario_editor_page.dart';
 import 'package:nexlingo/features/speaking/presentation/pages/speaking_page.dart';
 import 'package:nexlingo/features/vocabulary/data/repositories/cached_vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
@@ -98,6 +101,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/adaptive_learning/adaptive_fixtures.dart';
 import '../../features/notifications/notification_fakes.dart';
+import '../../features/speaking/custom_scenario_fakes.dart';
 import '../../features/speaking/speaking_fakes.dart';
 import '../../features/vocabulary/helpers/vocabulary_fakes.dart';
 import '../../helpers/fakes/fake_app_preferences.dart';
@@ -732,9 +736,11 @@ void main() {
     // Use an interior offset: offstage viewport changes can clamp an edge offset.
     scroll.position.jumpTo(scroll.position.maxScrollExtent / 2);
     await tester.pumpAndSettle();
-    // Premium is in the page content, below the horizontal suggestions.
-    await tester.ensureVisible(find.byKey(const Key('homeUpgradeAction')));
-    await tester.pumpAndSettle();
+    // The pinned PRO entry remains reachable without changing scroll position.
+    expect(
+      find.byKey(const Key('homeUpgradeAction')).hitTestable(),
+      findsOneWidget,
+    );
     final offset = scroll.position.pixels;
     final viewport = scroll.position.viewportDimension;
     expect(offset, greaterThan(0));
@@ -1479,6 +1485,25 @@ void main() {
     expect(find.text('Change password'), findsNothing);
   });
 
+  testWidgets('Profile information requires an authenticated session', (
+    tester,
+  ) async {
+    final dependencies = await _createDependencies();
+    addTearDown(() => _closeDependencies(dependencies));
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      _RouterTestApp(dependencies: dependencies, router: router),
+    );
+    dependencies.sessionBloc.add(const SessionRestorationRequested());
+    await tester.pumpAndSettle();
+    router.go(AppRoutes.profileInformation);
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, AppRoutes.login);
+    expect(find.byKey(const Key('profileInformationPage')), findsNothing);
+    expect(find.byKey(const Key('loginEmailField')), findsOneWidget);
+  });
+
   testWidgets('Speaking entry preserves the existing Login guard', (
     tester,
   ) async {
@@ -1840,11 +1865,15 @@ void main() {
       final speaking = SpeakingFakeRepository();
       if (action == 'speaking') {
         getIt.registerSingleton<SpeakingRepository>(speaking);
+        getIt.registerSingleton<CustomScenarioRepository>(
+          CustomScenarioFakeRepository(),
+        );
         getIt.registerSingleton<PermissionRepository>(
           const _UnusedPermissionRepository(),
         );
         addTearDown(() async {
           await getIt.unregister<SpeakingRepository>();
+          await getIt.unregister<CustomScenarioRepository>();
           await getIt.unregister<PermissionRepository>();
         });
       }
@@ -2606,6 +2635,11 @@ void _navigationTests() {
         await tester.pumpAndSettle();
         hidden(tester);
         for (var i = 0; i < vocabularyTestWords.length; i++) {
+          final dismiss = find.byKey(const Key('miniGameDismissReaction'));
+          if (dismiss.evaluate().isNotEmpty) {
+            await tester.tap(dismiss);
+            await tester.pump();
+          }
           final option = find
               .byWidgetPredicate(
                 (widget) =>
@@ -2623,6 +2657,8 @@ void _navigationTests() {
         }
         expect(repo.games, hasLength(vocabularyTestWords.length));
         expect(repo.reviews, isEmpty);
+        await tester.tap(find.byKey(const Key('miniGameDismissReaction')));
+        await tester.pump();
         final l = AppLocalizations.of(
           tester.element(find.byType(MiniGamePage)),
         );
@@ -2700,6 +2736,49 @@ void _navigationTests() {
       expect(router.canPop(), isFalse);
     },
   );
+
+  testWidgets(
+    'Profile information is a separate page with preserved Back destination',
+    (tester) async {
+      final (router, _) = await open(tester);
+      await tester.tap(find.byKey(const Key('appShellNavItem-4')));
+      await tester.pumpAndSettle();
+      for (final key in [
+        'profilePersonalInformation',
+        'profileIdentityDetails',
+      ]) {
+        await tester.ensureVisible(find.byKey(Key(key)));
+        await tester.tap(find.byKey(Key(key)));
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, AppRoutes.profileInformation);
+        expect(find.byKey(const Key('profileInformationPage')), findsOneWidget);
+        expect(find.byType(BottomSheet), findsNothing);
+        hidden(tester);
+        await tester.tap(find.byKey(const Key('profileInformationBack')));
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, AppRoutes.profile);
+        selected(tester, 4);
+        expect(router.canPop(), isFalse);
+      }
+    },
+  );
+
+  testWidgets('Profile information direct entry has a safe Back destination', (
+    tester,
+  ) async {
+    final (router, _) = await open(tester);
+    router.go(AppRoutes.profileInformation);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('profileInformationPage')), findsOneWidget);
+    expect(router.canPop(), isFalse);
+    hidden(tester);
+    await tester.tap(find.byKey(const Key('profileInformationBack')));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, AppRoutes.profile);
+    selected(tester, 4);
+    expect(router.canPop(), isFalse);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'Profile direct password and Settings password return to their callers',
@@ -3117,13 +3196,20 @@ void _navigationTests() {
     'Speaking legacy selection is full-screen and retains its owner under an overlay',
     (tester) async {
       final speaking = SpeakingFakeRepository();
+      final custom = CustomScenarioFakeRepository();
       getIt.registerSingleton<SpeakingRepository>(speaking);
+      getIt.registerSingleton<CustomScenarioRepository>(custom);
+      getIt.registerSingleton<AdaptiveLearningRepository>(
+        AdaptiveFakeRepository(),
+      );
       getIt.registerSingleton<PermissionRepository>(
         const _UnusedPermissionRepository(),
       );
       addTearDown(() async {
         await getIt.unregister<SpeakingRepository>();
+        await getIt.unregister<CustomScenarioRepository>();
         await getIt.unregister<PermissionRepository>();
+        await getIt.unregister<AdaptiveLearningRepository>();
       });
       final (router, _) = await open(tester);
       router.go('/learning/speaking');
@@ -3155,6 +3241,20 @@ void _navigationTests() {
       expect(speaking.uploads, isEmpty);
       expect(speaking.texts, isEmpty);
       expect(speaking.processingRetries, isEmpty);
+      unawaited(router.push(AppRoutes.speakingScenarioCreate));
+      await tester.pumpAndSettle();
+      expect(find.byType(ScenarioEditorPage), findsOneWidget);
+      hidden(tester);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(tester.element(find.byType(SpeakingPage)), same(element));
+      expect(custom.usageReads, 0);
+      router.go(AppRoutes.speakingScenarios);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.speaking);
+      expect(router.state.uri.queryParameters['tab'], 'mine');
+      expect(find.byKey(const Key('speakingTabMine')), findsOneWidget);
+      expect(custom.requests, [0]);
       await tester.pageBack();
       await tester.pumpAndSettle();
       selected(tester, 2);

@@ -106,12 +106,9 @@ void main() {
         expect(tester.widget<FilledButton>(button).onPressed, isNotNull);
         expect(repository.roadmapCallCount, 1);
         final context = tester.element(header);
-        final next = tester.widget<Text>(
-          find.text(AppLocalizations.of(context).setupRoadmapNext),
-        );
         expect(
-          next.style?.fontSize,
-          Theme.of(context).textTheme.bodySmall?.fontSize,
+          find.text(AppLocalizations.of(context).setupRoadmapNext),
+          findsNothing,
         );
         await captureNavigation(tester, capture, 'roadmap-loaded-$width');
         await tester.tap(button);
@@ -157,6 +154,11 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       await captureNavigation(tester, capture, 'setup-ready-$width');
+      expect(find.text('XP mỗi ngày'), findsOneWidget);
+      final l = AppLocalizations.of(
+        tester.element(find.byKey(const Key('accountSetupCongratulations'))),
+      );
+      expect(find.text(l.onboardingFinishBody), findsNothing);
     });
   }
 

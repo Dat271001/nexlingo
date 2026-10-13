@@ -84,6 +84,12 @@ final class SpeakingSseParser {
           return SpeakingSessionEvent(
             id('sessionId'),
             sessionStatus(json['status'] as String?),
+            studentTurnLimit: json['studentTurnLimit'] == null
+                ? null
+                : const SpeakingInteger().fromJson(
+                    json['studentTurnLimit'] as Object,
+                  ),
+            turnLimitIncluded: json.containsKey('studentTurnLimit'),
           );
         case 'transcript':
         case 'text':
@@ -103,14 +109,21 @@ final class SpeakingSseParser {
           return SpeakingAudioEvent(id('turnId'), json['audioUrl'] as String);
         case 'done':
           problem = SpeakingSseProblem.done;
-          return SpeakingDoneEvent(id('sessionId'), id('turnId'));
+          return SpeakingDoneEvent(
+            id('sessionId'),
+            json['turnId'] == null ? null : id('turnId'),
+          );
         case 'error':
           problem = SpeakingSseProblem.error;
-          final code = json['errorCode'] as String;
+          final code = json['errorCode'] as String?;
           return SpeakingErrorEvent(
             id('sessionId'),
-            id('turnId'),
-            RegExp(r'^[A-Z0-9_]{1,100}$').hasMatch(code) ? code : 'UNKNOWN',
+            json['turnId'] == null ? null : id('turnId'),
+            code == null
+                ? null
+                : RegExp(r'^[A-Z0-9_]{1,100}$').hasMatch(code)
+                ? code
+                : 'UNKNOWN',
           );
       }
     } on Object {

@@ -22,7 +22,6 @@ import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_rou
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
-import 'package:nexlingo/shared/widgets/nexlingo_bottom_sheet.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_layered_content.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
@@ -174,16 +173,7 @@ final class _ProfilePageState extends State<ProfilePage> {
   }
 
   void _showPersonalInformation() {
-    final session = context.read<SessionBloc>();
-    unawaited(
-      showNexLingoBottomSheet<void>(
-        context: context,
-        builder: (_) => BlocProvider.value(
-          value: session,
-          child: const _PersonalInformationSheet(),
-        ),
-      ),
-    );
+    unawaited(context.push<void>(AppRoutes.profileInformation));
   }
 
   Future<void> _openLink(Uri uri) async {
@@ -467,87 +457,6 @@ final class _ProfileActions extends StatelessWidget {
               ],
             ),
           ),
-        ),
-      ],
-    );
-  }
-}
-
-final class _PersonalInformationSheet extends StatelessWidget {
-  const _PersonalInformationSheet();
-
-  @override
-  Widget build(BuildContext context) => SafeArea(
-    top: false,
-    child: SingleChildScrollView(
-      key: const Key('profileInformationSheet'),
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.space6,
-        0,
-        AppSpacing.space6,
-        AppSpacing.space6,
-      ),
-      child: BlocBuilder<SessionBloc, SessionState>(
-        builder: (context, state) {
-          final user = state is SessionAuthenticated ? state.user : null;
-          final l = context.l10n;
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l.profilePersonalInformation,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                  ),
-                  IconButton(
-                    key: const Key('profileInformationClose'),
-                    tooltip: MaterialLocalizations.of(
-                      context,
-                    ).closeButtonTooltip,
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.space5),
-              _InformationField(
-                label: l.fullNameLabel,
-                value: user?.fullName ?? '',
-              ),
-              const SizedBox(height: AppSpacing.space5),
-              _InformationField(label: l.emailLabel, value: user?.email ?? ''),
-            ],
-          );
-        },
-      ),
-    ),
-  );
-}
-
-final class _InformationField extends StatelessWidget {
-  const _InformationField({required this.label, required this.value});
-  final String label, value;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: theme.textTheme.labelLarge?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.space1),
-        Text(
-          value.trim().isEmpty ? context.l10n.profileNotProvided : value,
-          style: theme.textTheme.bodyLarge,
         ),
       ],
     );

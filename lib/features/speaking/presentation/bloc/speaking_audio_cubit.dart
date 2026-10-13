@@ -48,12 +48,23 @@ final class SpeakingAudioCubit extends Cubit<SpeakingAudioState> {
   final AudioPlaybackRepository _player;
   late final StreamSubscription<PlaybackState> _subscription;
   SpeakingMedia? _media;
+  String? _mediaKey;
+  String? _requestKey;
+  Future<void>? _preparing;
   int _generation = 0;
   bool _closing = false;
   Future<void>? _closeFuture;
   Future<void> _operations = Future.value();
   final Set<String> _requestedAuto = {};
   bool _current(int gen) => !_closing && !isClosed && gen == _generation;
+
+  Future<void> prepare() => _preparing ??= _serialize(() async {
+    if (_closing || isClosed) return;
+    final player = _player;
+    if (player case final PreparedAudioPlaybackRepository prepared) {
+      await speakingCleanup(prepared.prepare);
+    }
+  });
   Future<void> _serialize(Future<void> Function() action) {
     final next = _operations.then((_) => action());
     _operations = next.catchError((Object _) {});
@@ -80,14 +91,27 @@ final class SpeakingAudioCubit extends Cubit<SpeakingAudioState> {
 
   Future<void> play(int sessionId, int turnId) async {
     if (_closing || isClosed) return;
+    if (state.phase == SpeakingPlaybackPhase.loading &&
+        state.turnId == turnId &&
+        _requestKey == '$sessionId:$turnId') {
+      return;
+    }
     final gen = ++_generation;
+    final key = '$sessionId:$turnId';
+    _requestKey = key;
     _repository.cancelPendingRequests();
     emit(
       SpeakingAudioState(phase: SpeakingPlaybackPhase.loading, turnId: turnId),
     );
+    // Read-only download can overlap native player preparation and teardown.
+    final download = _media != null && _mediaKey == key
+        ? null
+        : _repository.prepareAudio(sessionId, turnId);
     await _serialize(() async {
       if (!_current(gen)) return;
-      final stopped = await _player.stop();
+      final stopped = _player is PreparedAudioPlaybackRepository
+          ? await _player.pause()
+          : await _player.stop();
       if (!_current(gen)) return;
       if (stopped.isFailure) {
         emit(
@@ -99,16 +123,23 @@ final class SpeakingAudioCubit extends Cubit<SpeakingAudioState> {
         );
         return;
       }
-      await _release();
+      if (_mediaKey != key) await _release();
     });
-    if (!_current(gen) || state.phase == SpeakingPlaybackPhase.failure) return;
-    final prepared = await _repository.prepareAudio(sessionId, turnId);
-    if (!_current(gen)) {
-      if (prepared.isSuccess) {
-        await _repository.releaseAudio(prepared.dataOrNull!);
+    final prepared = await download;
+    if (!_current(gen) || state.phase == SpeakingPlaybackPhase.failure) {
+      if (prepared?.isSuccess == true) {
+        await _repository.releaseAudio(prepared!.dataOrNull!);
       }
       return;
     }
+    if (_media != null && _mediaKey == key) {
+      await _serialize(() async {
+        if (_current(gen)) _playPrepared(gen, turnId);
+      });
+      return;
+    }
+    _mediaKey = key;
+    if (prepared == null) return;
     if (prepared.isFailure) {
       if (isSpeakingCancellation(prepared.failureOrNull)) return;
       emit(
@@ -126,35 +157,57 @@ final class SpeakingAudioCubit extends Cubit<SpeakingAudioState> {
         return;
       }
       _media = prepared.dataOrNull;
-      unawaited(
-        _player.playFromFile(_media!.path).then((result) {
-          if (_current(gen) && result.isFailure) {
-            emit(
-              SpeakingAudioState(
-                phase: SpeakingPlaybackPhase.failure,
-                turnId: turnId,
-                failure: result.failureOrNull,
-              ),
-            );
-          }
-        }),
-      );
+      _playPrepared(gen, turnId);
     });
+  }
+
+  void _playPrepared(int gen, int turnId) {
+    unawaited(
+      _player.playFromFile(_media!.path).then((result) {
+        if (_current(gen) && result.isFailure) {
+          emit(
+            SpeakingAudioState(
+              phase: SpeakingPlaybackPhase.failure,
+              turnId: turnId,
+              failure: result.failureOrNull,
+            ),
+          );
+        }
+      }),
+    );
   }
 
   Future<void> _release() async {
     final media = _media;
     _media = null;
+    _mediaKey = null;
     if (media != null) await _repository.releaseAudio(media);
+  }
+
+  /// Stop audible output while retaining the active playback resource.
+  Future<void> quiet() async {
+    ++_generation;
+    _repository.cancelPendingRequests();
+    if (!_closing && !isClosed) emit(const SpeakingAudioState());
+    await _serialize(() async {
+      if (_player is PreparedAudioPlaybackRepository) {
+        await _player.pause();
+      } else {
+        await _player.stop();
+      }
+    });
   }
 
   Future<void> stop() async {
     ++_generation;
+    // A new play must not reuse media queued for release by this stop.
+    _mediaKey = null;
     _repository.cancelPendingRequests();
     if (!_closing && !isClosed) emit(const SpeakingAudioState());
     await _serialize(() async {
       await _player.stop();
       await _release();
+      _preparing = null;
     });
   }
 

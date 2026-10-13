@@ -11,6 +11,7 @@ import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
+import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/delete_account_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
@@ -48,6 +49,276 @@ import '../../../helpers/fakes/fake_onboarding_repository.dart';
 void main() {
   setUpAll(loadNavigationCaptureFonts);
   tearDown(AppNotification.removeCurrent);
+  for (final language in ['vi', 'en']) {
+    for (final kind in ['choices', 'typed', 'server-instruction', 'blank']) {
+      testWidgets('reading card and task guidance $language $kind', (
+        tester,
+      ) async {
+        final width = language == 'vi' ? 320.0 : 720.0;
+        tester.view.physicalSize = Size(width, 740);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        const passage =
+            'Mina studies English each evening.\n\n'
+            'She reads a short story and practises new words with her friends.';
+        final repo = _PlacementRepositorySpy(
+          startQuestion: _question(
+            type: PlacementQuestionType.readingComprehension,
+            prompt: 'When does Mina study English?',
+            passage: kind == 'blank' ? '  \n ' : passage,
+            instruction: kind == 'server-instruction'
+                ? '  Read carefully and answer in one word.  '
+                : ' ',
+            freeText: kind == 'typed',
+          ),
+          submitQuestion: _question(
+            id: 2,
+            index: 2,
+            previousCorrect: false,
+            previousExplanation: 'The passage says she studies each evening.',
+          ),
+        );
+        final capture = GlobalKey();
+        await tester.pumpPlacement(
+          repo,
+          language: language,
+          scale: 1.6,
+          dark: language == 'en',
+          captureKey: capture,
+          useSetupHost: true,
+        );
+        await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
+        await tester.pumpAndSettle();
+        await _dismissReaction(tester);
+        final l = AppLocalizations.of(
+          tester.element(find.byType(PlacementTestView)),
+        );
+        final card = find.byKey(const Key('placementReadingCard'));
+        expect(find.byKey(const Key('placementCoachMessage')), findsNothing);
+        expect(find.text(l.setupCoachReady), findsNothing);
+        expect(find.byIcon(Icons.lightbulb_outline), findsNothing);
+        if (kind == 'blank') {
+          expect(card, findsNothing);
+          expect(
+            find.byKey(const Key('placementReadingInstruction')),
+            findsNothing,
+          );
+        } else {
+          expect(card, findsOneWidget);
+          final text = tester.widget<Text>(
+            find.byKey(const Key('placementReadingPassage')),
+          );
+          expect(text.data, passage);
+          expect(text.maxLines, isNull);
+          expect(text.overflow, isNull);
+          expect(find.text(l.placementReadingPassage), findsOneWidget);
+          expect(
+            find.text(switch (kind) {
+              'server-instruction' => 'Read carefully and answer in one word.',
+              'typed' => l.placementReadingEnter,
+              _ => l.placementReadingChoose,
+            }),
+            findsOneWidget,
+          );
+          await captureNavigation(tester, capture, 'reading-$language-$kind');
+        }
+        if (kind == 'typed') {
+          final field = find.byKey(const Key('placementFreeTextAnswerField'));
+          await tester.ensureVisible(field);
+          await tester.enterText(field, 'evening');
+          tester.testTextInput.hide();
+        } else {
+          await tester.ensureVisible(find.text('went'));
+          await tester.tap(find.text('went'));
+        }
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('placementSubmitAnswerButton')));
+        await tester.pumpAndSettle();
+        expect(repo.submitCalls, 1);
+        expect(find.text(l.setupCoachEncourage), findsNothing);
+        expect(find.byIcon(Icons.lightbulb_outline), findsNothing);
+        final explanation = find.byKey(
+          const ValueKey('placementExplanation-2'),
+        );
+        expect(explanation, findsOneWidget);
+        await tester.tap(explanation);
+        await tester.pumpAndSettle();
+        expect(
+          find.text('The passage says she studies each evening.').hitTestable(),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
+  }
+  for (final config in [(320.0, 740.0, 1.6, 'vi'), (720.0, 480.0, 1.6, 'en')]) {
+    testWidgets('shared mascot follows verified placement feedback $config', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(config.$1, config.$2);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final capture = GlobalKey();
+      final repo = _PlacementRepositorySpy()
+        ..submitQuestions.addAll([
+          for (var i = 2; i <= 4; i++)
+            _question(id: i, index: i, previousCorrect: true),
+          for (var i = 5; i <= 6; i++)
+            _question(id: i, index: i, previousCorrect: false),
+          _question(id: 7, index: 7),
+          _question(id: 8, index: 8, isCompleted: true),
+        ]);
+      await tester.pumpPlacement(
+        repo,
+        language: config.$4,
+        scale: config.$3,
+        dark: config.$1 > 600,
+        captureKey: capture,
+        useSetupHost: true,
+      );
+      expect(find.byKey(const Key('placementReactionVisible')), findsNothing);
+      await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
+      await tester.pumpAndSettle();
+      final reaction = find.byKey(const Key('placementReactionVisible'));
+      final l = AppLocalizations.of(
+        tester.element(find.byType(PlacementTestView)),
+      );
+      expect(
+        find.descendant(of: reaction, matching: find.text(l.setupCoachReady)),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('placementSubmitAnswerButton')).hitTestable(),
+        findsNothing,
+      );
+      await captureNavigation(
+        tester,
+        capture,
+        'placement-shared-${config.$1}-greeting',
+      );
+      await _dismissReaction(tester);
+      final bloc = tester
+          .element(find.byKey(const Key('placementQuestionPrompt')))
+          .read<PlacementTestBloc>();
+      final stage = tester.element(
+        find.byKey(const Key('placementQuestionScroll')),
+      );
+      Future<void> answer() async {
+        final selected = bloc.stream.firstWhere(
+          (s) => s.selectedAnswer == 'went',
+        );
+        bloc.add(const PlacementAnswerChanged('went'));
+        await selected;
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('placementSubmitAnswerButton')));
+        await tester.pumpAndSettle();
+      }
+
+      for (var i = 0; i < 3; i++) {
+        await answer();
+        if (i < 2) expect(reaction, findsNothing);
+      }
+      expect(bloc.state.coach.correctStreak, 3);
+      expect(
+        tester.element(find.byKey(const Key('placementQuestionScroll'))),
+        same(stage),
+      );
+      expect(
+        find.descendant(
+          of: reaction,
+          matching: find.text(l.setupCoachStreak(3)),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<NexLingoMascot>(find.byType(NexLingoMascot)).state,
+        NexLingoMascotState.celebrating,
+      );
+      await captureNavigation(
+        tester,
+        capture,
+        'placement-shared-${config.$1}-celebrate',
+      );
+      await _dismissReaction(tester);
+      for (var i = 0; i < 2; i++) {
+        await answer();
+        if (i == 0) expect(reaction, findsNothing);
+      }
+      expect(bloc.state.coach.wrongStreak, 2);
+      expect(
+        tester.widget<NexLingoMascot>(find.byType(NexLingoMascot)).state,
+        NexLingoMascotState.encouraging,
+      );
+      expect(
+        find.descendant(of: reaction, matching: find.text(l.setupCoachSupport)),
+        findsOneWidget,
+      );
+      await captureNavigation(
+        tester,
+        capture,
+        'placement-shared-${config.$1}-encourage',
+      );
+      await _dismissReaction(tester);
+      await answer();
+      expect(bloc.state.coach.correct, isNull);
+      expect(reaction, findsNothing);
+      expect(repo.submitCalls, 6);
+      await tester.pumpPlacement(
+        repo,
+        language: config.$4,
+        scale: config.$3,
+        dark: config.$1 > 600,
+        captureKey: capture,
+        useSetupHost: true,
+      );
+      await tester.pump();
+      expect(reaction, findsNothing);
+      expect(repo.startCalls, 1);
+      await answer();
+      expect(bloc.state.status, PlacementTestStatus.result);
+      expect(reaction, findsOneWidget);
+      expect(repo.submitCalls, 7);
+      await _dismissReaction(tester);
+      expect(
+        find.byKey(const Key('placementContinueToGoalButton')).hitTestable(),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  testWidgets('resumed question greets once; failed submit never celebrates', (
+    tester,
+  ) async {
+    final repo = _PlacementRepositorySpy(
+      submitResult: Future.value(
+        const Result.failure(
+          AppFailure(code: AppErrorCode.networkUnavailable, message: 'offline'),
+        ),
+      ),
+    );
+    await tester.pumpPlacement(
+      repo,
+      useSetupHost: true,
+      destinationKind: AccountSetupDestinationKind.placementResume,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('placementReactionVisible')), findsOneWidget);
+    await _dismissReaction(tester);
+    await tester.tap(find.text('went'));
+    await tester.pump();
+    expect(find.byKey(const Key('placementReactionVisible')), findsNothing);
+    await tester.tap(find.byKey(const Key('placementSubmitAnswerButton')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('placementReactionVisible')), findsNothing);
+    expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
+    expect(repo.submitCalls, 1);
+    await tester.pumpWidget(const SizedBox());
+  });
   testWidgets(
     'listening can stop before play Future completes and stops on question change',
     (tester) async {
@@ -75,6 +346,7 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
       await tester.pumpAndSettle();
+      await _dismissReaction(tester);
       final action = find.byKey(const Key('placementPlayListeningAudioButton'));
       await tester.ensureVisible(action);
       await tester.tap(action);
@@ -145,6 +417,7 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
       await tester.pumpAndSettle();
+      await _dismissReaction(tester);
       final action = find.byKey(const Key('placementPlayListeningAudioButton'));
       await tester.ensureVisible(action);
       await tester.tap(action);
@@ -205,7 +478,10 @@ void main() {
       await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
       await tester.pump();
       await tester.pump();
-      final artboard = find.byType(rive.RiveArtboardWidget);
+      final artboard = find.byType(
+        rive.RiveArtboardWidget,
+        skipOffstage: false,
+      );
       // Poll native readiness with a bound, not animation settlement or a fixed delay.
       for (var i = 0; i < 100 && artboard.evaluate().isEmpty; i++) {
         await tester.runAsync(
@@ -230,11 +506,12 @@ void main() {
         tester.widget<rive.RiveArtboardWidget>(artboard).painter,
         same(controller),
       );
+      await _dismissReaction(tester);
       final next = bloc.stream.firstWhere((s) => s.question?.id == 2);
       await tester.tap(find.byKey(const Key('placementSubmitAnswerButton')));
       await next;
       await tester.pump();
-      expect(find.byType(NexLingoMascot), findsOneWidget);
+      expect(find.byType(NexLingoMascot, skipOffstage: false), findsOneWidget);
       expect(artboard, findsOneWidget);
       expect(
         tester.widget<rive.RiveArtboardWidget>(artboard).painter,
@@ -262,6 +539,7 @@ void main() {
         );
         await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
         await tester.pumpAndSettle();
+        await _dismissReaction(tester);
         await tester.tap(
           find.byKey(const Key('placementPlayListeningAudioButton')),
         );
@@ -293,7 +571,12 @@ void main() {
           ),
           findsOneWidget,
         );
-        if (!exit) expect(find.byType(NexLingoMascot), findsNothing);
+        if (!exit) {
+          expect(
+            find.byKey(const Key('placementReactionVisible')),
+            findsOneWidget,
+          );
+        }
       },
     );
   }
@@ -321,6 +604,7 @@ void main() {
           );
           await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
           await tester.pumpAndSettle();
+          await _dismissReaction(tester);
           final submit = find.byKey(const Key('placementSubmitAnswerButton'));
           if (type == PlacementQuestionType.fillBlank) {
             final input = find.byKey(const Key('placementFreeTextAnswerField'));
@@ -331,7 +615,19 @@ void main() {
             expect(tester.getRect(submit).bottom, lessThanOrEqualTo(460));
           }
           expect(submit.hitTestable(), findsOneWidget);
-          expect(find.byType(NexLingoMascot), findsOneWidget);
+          expect(find.byType(NexLingoMascot), findsNothing);
+          expect(find.byKey(const Key('placementCoachMessage')), findsNothing);
+          expect(find.byIcon(Icons.lightbulb_outline), findsNothing);
+          if (type == PlacementQuestionType.readingComprehension) {
+            expect(
+              find.byKey(const Key('placementReadingCard')),
+              findsOneWidget,
+            );
+            expect(
+              find.byKey(const Key('placementReadingInstruction')),
+              findsOneWidget,
+            );
+          }
           expect(tester.takeException(), isNull);
           await captureNavigation(
             tester,
@@ -449,6 +745,7 @@ void main() {
         );
         await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
         await tester.pumpAndSettle();
+        await _dismissReaction(tester);
         final title = tester.widget<Text>(
           find.byKey(const Key('placementHeaderTitle')),
         );
@@ -480,11 +777,29 @@ void main() {
         await capture('record-idle', start);
         expect(tester.getSize(start), const Size.square(64));
         expect(tester.widget<IconButton>(start).tooltip, isNotEmpty);
+        expect(
+          tester.widget<IconButton>(start).style!.backgroundColor!.resolve({}),
+          AppColors.primary,
+        );
+        expect(
+          tester.widget<IconButton>(start).style!.foregroundColor!.resolve({}),
+          AppColors.onPrimary,
+        );
         await tester.tap(start);
         await tester.pumpAndSettle();
         final stop = find.byKey(const Key('placementStopRecordingButton'));
         await capture('record-active', stop);
         expect(tester.getSize(stop), const Size.square(64));
+        expect(
+          tester.widget<IconButton>(stop).style!.backgroundColor!.resolve({}),
+          AppColors.primary,
+        );
+        expect(
+          tester.widget<IconButton>(stop).style!.foregroundColor!.resolve({}),
+          AppColors.onPrimary,
+        );
+        final discard = find.byKey(const Key('placementCancelRecordingButton'));
+        expect(discard, findsNothing);
         expect(tester.widget<FilledButton>(submit).onPressed, isNull);
         await tester.tap(stop);
         await tester.pumpAndSettle();
@@ -492,6 +807,25 @@ void main() {
         await capture('record-ready', submit);
         expect(tester.getSize(retake), const Size.square(48));
         expect(tester.widget<IconButton>(retake).tooltip, isNotEmpty);
+        expect(discard, findsOneWidget);
+        for (final control in [retake, discard]) {
+          final surface = tester.widget<Material>(
+            find.descendant(of: control, matching: find.byType(Material)),
+          );
+          expect(surface.color, anyOf(isNull, Colors.transparent));
+          expect(
+            (surface.shape! as OutlinedBorder).side.style,
+            BorderStyle.none,
+          );
+        }
+        expect(
+          tester.getRect(discard).left,
+          greaterThanOrEqualTo(tester.getRect(retake).right),
+        );
+        expect(
+          tester.getRect(discard).center.dy,
+          tester.getRect(retake).center.dy,
+        );
         expect(
           find.descendant(of: retake, matching: find.byType(Text)),
           findsNothing,
@@ -522,12 +856,18 @@ void main() {
         await tester.pump();
         expect(repository.submitCalls, 1);
         expect(tester.widget<IconButton>(retake).onPressed, isNull);
+        expect(tester.widget<IconButton>(discard).onPressed, isNull);
         expect(tester.widget<FilledButton>(submit).onPressed, isNull);
         upload.complete(
           Result<PlacementQuestion>.success(_question(isCompleted: true)),
         );
         await tester.pumpAndSettle();
         expect(find.text('A2'), findsOneWidget);
+        expect(
+          find.byKey(const Key('placementReactionVisible')),
+          findsOneWidget,
+        );
+        await _dismissReaction(tester);
         final continuation = find.byKey(
           const Key('placementContinueToGoalButton'),
         );
@@ -841,6 +1181,7 @@ void main() {
     repository.startResult = Result.success(_question(id: 77, index: 7));
     await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
     await tester.pumpAndSettle();
+    await _dismissReaction(tester);
     expect(repository.startCalls, 2);
     expect(find.byKey(const Key('appNotificationBanner')), findsNothing);
     expect(find.byKey(const Key('placementQuestionPrompt')), findsOneWidget);
@@ -883,6 +1224,7 @@ void main() {
         await tester.pumpPlacement(repository, useSetupHost: true);
         await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
         await tester.pumpAndSettle();
+        await _dismissReaction(tester);
         expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
         if (replaceNotification) {
           AppNotification.showSuccess(message: 'Another operation succeeded');
@@ -1061,6 +1403,7 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
       await tester.pumpAndSettle();
+      await _dismissReaction(tester);
       await tester.tap(find.text('went'));
       await tester.pump();
       final question = tester.element(
@@ -1139,6 +1482,7 @@ void main() {
       await tester.pumpPlacement(repository, useSetupHost: true);
       await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
       await tester.pumpAndSettle();
+      await _dismissReaction(tester);
       await tester.tap(find.text('went'));
       await tester.pump();
       final state = tester.state(find.byType(PlacementTestView));
@@ -1180,6 +1524,51 @@ void main() {
     expect(repository.resultCalls, 0);
   });
 
+  testWidgets('discard finished recording restores idle without submitting', (
+    tester,
+  ) async {
+    final recorder = _StubAudioRecordingRepository();
+    final repository = _PlacementRepositorySpy(
+      startQuestion: _question(type: PlacementQuestionType.pronunciation),
+    );
+    await tester.pumpPlacement(repository, recorder: recorder);
+    await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
+    await tester.pumpAndSettle();
+    await _dismissReaction(tester);
+    for (final key in [
+      'placementStartRecordingButton',
+      'placementStopRecordingButton',
+      'placementCancelRecordingButton',
+    ]) {
+      await tester.ensureVisible(find.byKey(Key(key)));
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+    expect(recorder.deletedPaths, ['recording.wav']);
+    expect(repository.submitCalls, 0);
+    expect(
+      find.byKey(const Key('placementStartRecordingButton')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('placementCancelRecordingButton')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const Key('placementRetakeRecordingButton')),
+      findsNothing,
+    );
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.byKey(const Key('placementSubmitAnswerButton')),
+          )
+          .onPressed,
+      isNull,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'result CTA requests setup status retry instead of local Goal Survey guessing',
     (tester) async {
@@ -1194,12 +1583,14 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
       await tester.pumpAndSettle();
+      await _dismissReaction(tester);
       await tester.tap(find.text('went'));
       await tester.tap(find.byKey(const Key('placementSubmitAnswerButton')));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('placementCefrLevelText')), findsOneWidget);
       expect(refreshCount, 0);
+      await _dismissReaction(tester);
       await tester.tap(find.byKey(const Key('placementContinueToGoalButton')));
       await tester.pump();
 
@@ -1223,6 +1614,7 @@ void main() {
       await tester.pumpPlacement(repository);
       await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
       await tester.pumpAndSettle();
+      await _dismissReaction(tester);
       await tester.tap(find.text('went'));
       await tester.tap(find.byKey(const Key('placementSubmitAnswerButton')));
       await tester.pump();
@@ -1286,6 +1678,7 @@ void main() {
       await tester.pumpPlacement(repository);
       await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
       await tester.pumpAndSettle();
+      await _dismissReaction(tester);
       await tester.tap(find.text('went'));
       await tester.tap(find.byKey(const Key('placementCloseButton')));
       await tester.pumpAndSettle();
@@ -1337,6 +1730,7 @@ void main() {
       await tester.pumpPlacement(repository, recorder: recorder);
       await tester.tap(find.byKey(const Key('placementStartSurveyButton')));
       await tester.pumpAndSettle();
+      await _dismissReaction(tester);
       if (type == PlacementQuestionType.pronunciation) {
         await tester.tap(
           find.byKey(const Key('placementStartRecordingButton')),
@@ -1571,6 +1965,7 @@ final class _PlacementRepositorySpy implements PlacementTestRepository {
   int submitCalls = 0;
   int completeCalls = 0;
   int resultCalls = 0;
+  final submitQuestions = <PlacementQuestion>[];
 
   @override
   Future<Result<void>> completePlacementTest(int sessionId) async {
@@ -1605,6 +2000,9 @@ final class _PlacementRepositorySpy implements PlacementTestRepository {
     submitCalls += 1;
     final result = _submitResult;
     if (result != null) return result;
+    if (submitQuestions.isNotEmpty) {
+      return Future.value(Result.success(submitQuestions.removeAt(0)));
+    }
     return Future<Result<PlacementQuestion>>.value(
       Result<PlacementQuestion>.success(_submitQuestion),
     );
@@ -1629,6 +2027,11 @@ PlacementQuestion _question({
   String? prompt,
   PlacementResult? result,
   String? audioUrl,
+  bool? previousCorrect,
+  String? previousExplanation,
+  String? passage,
+  String? instruction,
+  bool freeText = false,
 }) {
   return PlacementQuestion(
     sessionId: sessionId,
@@ -1641,10 +2044,11 @@ PlacementQuestion _question({
     content: PlacementQuestionContent(
       prompt: prompt ?? 'What is the past tense of go?',
       passage: type == PlacementQuestionType.readingComprehension
-          ? List.filled(
-              8,
-              'Mina studies English each evening. She reads a short story and practises new words with her friends.',
-            ).join(' ')
+          ? passage ??
+                List.filled(
+                  8,
+                  'Mina studies English each evening. She reads a short story and practises new words with her friends.',
+                ).join(' ')
           : null,
       audioUrl: type == PlacementQuestionType.listening
           ? audioUrl ?? 'https://example.test/fixture.mp3'
@@ -1653,13 +2057,14 @@ PlacementQuestion _question({
       ipaTranscription: type == PlacementQuestionType.pronunciation
           ? '/həˈləʊ/'
           : null,
-      instruction: null,
+      instruction: instruction,
       audioGuideUrl: null,
       explanation: null,
       raw: <String, dynamic>{},
     ),
     answers:
-        type == PlacementQuestionType.fillBlank ||
+        freeText ||
+            type == PlacementQuestionType.fillBlank ||
             type == PlacementQuestionType.pronunciation
         ? const []
         : const <PlacementAnswer>[
@@ -1667,8 +2072,8 @@ PlacementQuestion _question({
             PlacementAnswer(id: '1', label: 'B', value: 'goed'),
           ],
     progress: PlacementProgress(current: index, total: 12),
-    previousAnswerCorrect: null,
-    previousExplanation: null,
+    previousAnswerCorrect: previousCorrect,
+    previousExplanation: previousExplanation,
     isCompleted: isCompleted,
     result: result ?? (isCompleted ? _placementResult() : null),
   );
@@ -1807,5 +2212,13 @@ final class _StubGoalSurveyRepository implements GoalSurveyRepository {
   @override
   Future<Result<void>> submitGoalSurvey(GoalSurveySubmission submission) async {
     return const Result<void>.success(null);
+  }
+}
+
+Future<void> _dismissReaction(WidgetTester tester) async {
+  final close = find.byKey(const Key('placementDismissReaction'));
+  if (close.evaluate().isNotEmpty) {
+    await tester.tap(close);
+    await tester.pump();
   }
 }

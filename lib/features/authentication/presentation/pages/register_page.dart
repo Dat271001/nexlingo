@@ -38,6 +38,16 @@ final class _RegisterPageState extends State<RegisterPage> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmController = TextEditingController();
+  final _nameFocus = FocusNode();
+  final _emailFocus = FocusNode();
+  final _passwordFocus = FocusNode();
+  final _confirmFocus = FocusNode();
+  late final _fieldFocus = Listenable.merge([
+    _nameFocus,
+    _emailFocus,
+    _passwordFocus,
+    _confirmFocus,
+  ]);
 
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
@@ -48,6 +58,10 @@ final class _RegisterPageState extends State<RegisterPage> {
     _emailController.dispose();
     _passwordController.dispose();
     _confirmController.dispose();
+    _nameFocus.dispose();
+    _emailFocus.dispose();
+    _passwordFocus.dispose();
+    _confirmFocus.dispose();
     super.dispose();
   }
 
@@ -66,9 +80,26 @@ final class _RegisterPageState extends State<RegisterPage> {
           }
         },
         child: Builder(
-          builder: (context) => AuthScaffold(
-            backgroundKey: const Key('registerBackground'),
+          builder: (context) => ListenableBuilder(
+            listenable: _fieldFocus,
+            builder: (context, child) => AuthScaffold(
+              backgroundKey: const Key('registerBackground'),
+              keyboardCardLift:
+                  [
+                    _nameFocus,
+                    _emailFocus,
+                    _passwordFocus,
+                    _confirmFocus,
+                  ].any((node) => node.hasFocus)
+                  ? AppSpacing.space16
+                  : 0,
+              child: child!,
+            ),
             child: _RegisterCard(
+              nameFocus: _nameFocus,
+              emailFocus: _emailFocus,
+              passwordFocus: _passwordFocus,
+              confirmFocus: _confirmFocus,
               nameController: _nameController,
               emailController: _emailController,
               passwordController: _passwordController,
@@ -114,6 +145,10 @@ final class _RegisterPageState extends State<RegisterPage> {
 
 final class _RegisterCard extends StatelessWidget {
   const _RegisterCard({
+    required this.nameFocus,
+    required this.emailFocus,
+    required this.passwordFocus,
+    required this.confirmFocus,
     required this.nameController,
     required this.emailController,
     required this.passwordController,
@@ -132,6 +167,7 @@ final class _RegisterCard extends StatelessWidget {
   final TextEditingController emailController;
   final TextEditingController passwordController;
   final TextEditingController confirmController;
+  final FocusNode nameFocus, emailFocus, passwordFocus, confirmFocus;
 
   final bool obscurePassword;
   final bool obscureConfirmPassword;
@@ -208,6 +244,8 @@ final class _RegisterCard extends StatelessWidget {
                   AuthTextField(
                     compact: true,
                     fieldKey: const Key('registerFullNameField'),
+                    focusNode: nameFocus,
+                    onSubmitted: (_) => emailFocus.requestFocus(),
                     controller: nameController,
                     enabled: !isLoading,
                     autofillHints: const [AutofillHints.name],
@@ -222,6 +260,8 @@ final class _RegisterCard extends StatelessWidget {
                   AuthTextField(
                     compact: true,
                     fieldKey: const Key('registerEmailField'),
+                    focusNode: emailFocus,
+                    onSubmitted: (_) => passwordFocus.requestFocus(),
                     controller: emailController,
                     enabled: !isLoading,
                     keyboardType: TextInputType.emailAddress,
@@ -238,6 +278,8 @@ final class _RegisterCard extends StatelessWidget {
                   AuthTextField(
                     compact: true,
                     fieldKey: const Key('registerPasswordField'),
+                    focusNode: passwordFocus,
+                    onSubmitted: (_) => confirmFocus.requestFocus(),
                     controller: passwordController,
                     enabled: !isLoading,
                     obscureText: obscurePassword,
@@ -267,6 +309,7 @@ final class _RegisterCard extends StatelessWidget {
                   AuthTextField(
                     compact: true,
                     fieldKey: const Key('registerConfirmPasswordField'),
+                    focusNode: confirmFocus,
                     controller: confirmController,
                     enabled: !isLoading,
                     obscureText: obscureConfirmPassword,

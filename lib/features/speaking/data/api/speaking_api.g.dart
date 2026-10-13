@@ -24,6 +24,7 @@ class _SpeakingApi implements SpeakingApi {
     int page,
     int size,
     bool active, {
+    String? title,
     CancelToken? cancelToken,
   }) async {
     final _extra = <String, dynamic>{};
@@ -31,6 +32,7 @@ class _SpeakingApi implements SpeakingApi {
       r'page': page,
       r'size': size,
       r'isActive': active,
+      r'title': title,
     };
     queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};

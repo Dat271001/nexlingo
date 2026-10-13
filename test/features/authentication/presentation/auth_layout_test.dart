@@ -94,12 +94,12 @@ void main() {
       expect(tester.getRect(background), backgroundRect);
       expect(
         tester.widget<AuthScaffold>(find.byType(AuthScaffold)).keyboardCardLift,
-        40,
+        64,
       );
       if (size.height == 844) {
         expect(
           tester.getRect(find.byType(AuthCard)).top,
-          closeTo(before.top - 40, .01),
+          closeTo(before.top - 64, .01),
         );
       }
       expect(
@@ -115,7 +115,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester.widget<AuthScaffold>(find.byType(AuthScaffold)).keyboardCardLift,
-        40,
+        64,
       );
       final password = tester.widget<EditableText>(
         find.descendant(
@@ -132,6 +132,74 @@ void main() {
       );
       expect(tester.takeException(), isNull);
     });
+  }
+
+  for (final register in [false, true]) {
+    for (final action in [TextInputAction.next, TextInputAction.done]) {
+      testWidgets(
+        'IME $action advances each non-final field, register=$register',
+        (tester) async {
+          final repository = FakeAuthenticationRepository();
+          final capture = GlobalKey();
+          await _pumpAuth(
+            tester,
+            size: const Size(390, 844),
+            initialRegister: register,
+            repository: repository,
+            captureKey: capture,
+            language: 'vi',
+          );
+          final fields = register
+              ? [
+                  'registerFullNameField',
+                  'registerEmailField',
+                  'registerPasswordField',
+                  'registerConfirmPasswordField',
+                ]
+              : ['loginEmailField', 'loginPasswordField'];
+          EditableText editable(String key) => tester.widget<EditableText>(
+            find.descendant(
+              of: find.byKey(Key(key)),
+              matching: find.byType(EditableText),
+            ),
+          );
+          await tester.showKeyboard(find.byKey(Key(fields.first)));
+          tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+          await tester.pumpAndSettle();
+          for (var index = 0; index < fields.length - 1; index++) {
+            await tester.testTextInput.receiveAction(action);
+            await tester.pumpAndSettle();
+            expect(editable(fields[index]).focusNode.hasFocus, isFalse);
+            expect(editable(fields[index + 1]).focusNode.hasFocus, isTrue);
+            expect(
+              tester
+                  .widget<AuthScaffold>(find.byType(AuthScaffold))
+                  .keyboardCardLift,
+              64,
+            );
+            expect(repository.loginCallCount, 0);
+            expect(repository.registerCallCount, 0);
+          }
+          await captureNavigation(
+            tester,
+            capture,
+            'auth-traversal-$register-${action.name}',
+          );
+          await tester.testTextInput.receiveAction(TextInputAction.done);
+          await tester.pumpAndSettle();
+          expect(editable(fields.last).focusNode.hasFocus, isFalse);
+          expect(
+            tester
+                .widget<AuthScaffold>(find.byType(AuthScaffold))
+                .keyboardCardLift,
+            0,
+          );
+          expect(repository.loginCallCount, 0);
+          expect(repository.registerCallCount, 0);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
   }
 
   testWidgets('Register loading locks actions and preserves submit payload', (

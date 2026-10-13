@@ -57,7 +57,7 @@ final class _LoginPageState extends State<LoginPage> {
           backgroundKey: const Key('login-background'),
           keyboardCardLift:
               _emailFocusNode.hasFocus || _passwordFocusNode.hasFocus
-              ? AppSpacing.space10
+              ? AppSpacing.space16
               : 0,
           child: child!,
         ),
@@ -140,6 +140,7 @@ final class _LoginCardState extends State<_LoginCard> {
                   fieldKey: const Key('loginEmailField'),
                   controller: widget.emailController,
                   focusNode: widget.emailFocusNode,
+                  onSubmitted: (_) => widget.passwordFocusNode.requestFocus(),
                   enabled: state.status != LoginStatus.loading,
                   autofillHints: const [AutofillHints.email],
                   keyboardType: TextInputType.emailAddress,
