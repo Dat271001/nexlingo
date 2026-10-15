@@ -14,6 +14,7 @@ import 'package:nexlingo/app/authentication_flow.dart';
 import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/app/notification_scope.dart';
 import 'package:nexlingo/app/router/app_router.dart';
+import 'package:nexlingo/app/seasonal_home_scope.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
 import 'package:nexlingo/core/auth/session_snapshot.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
@@ -56,6 +57,8 @@ import 'package:nexlingo/features/authentication/presentation/bloc/session/sessi
 import 'package:nexlingo/features/goal_survey/domain/entities/goal_survey_submission.dart';
 import 'package:nexlingo/features/goal_survey/domain/repositories/goal_survey_repository.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
+import 'package:nexlingo/features/home/presentation/seasonal/home_personalization_page.dart';
+import 'package:nexlingo/features/home/presentation/seasonal/home_season_cubit.dart';
 import 'package:nexlingo/features/notifications/application/fcm_service.dart';
 import 'package:nexlingo/features/notifications/domain/push_gateway.dart';
 import 'package:nexlingo/features/notifications/presentation/notification_page.dart';
@@ -734,9 +737,9 @@ void main() {
       ),
     );
     // Use an interior offset: offstage viewport changes can clamp an edge offset.
-    scroll.position.jumpTo(scroll.position.maxScrollExtent / 2);
+    scroll.position.jumpTo(20);
     await tester.pumpAndSettle();
-    // The pinned PRO entry remains reachable without changing scroll position.
+    // PRO moves with the scene and is still reachable at this shallow offset.
     expect(
       find.byKey(const Key('homeUpgradeAction')).hitTestable(),
       findsOneWidget,
@@ -2473,6 +2476,53 @@ void _navigationTests() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'seasonal personalization uses the root navigator and keeps Home alive',
+    (tester) async {
+      final plan = AdaptiveFakeRepository();
+      final (router, dependencies) = await open(
+        tester,
+        adaptiveRepository: plan,
+      );
+      final home = tester.state(find.byType(HomePage));
+      final seasons = tester
+          .element(find.byType(HomePage))
+          .read<HomeSeasonCubit>();
+      await tester.runAsync(seasons.load);
+      await tester.pumpAndSettle();
+      final reads = plan.calls;
+      await tester.tap(find.byKey(const Key('homePersonalizeAction')));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.homePersonalization);
+      expect(find.byType(HomePersonalizationPage), findsOneWidget);
+      hidden(tester);
+      await tester.tap(find.byKey(const Key('chooseSeason-winter')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('applyHomeSeason')));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.home);
+      expect(tester.state(find.byType(HomePage)), same(home));
+      expect(plan.calls, reads);
+      selected(tester, 0);
+      await tester.tap(find.byKey(const Key('homePersonalizeAction')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<Semantics>(find.byKey(const Key('chooseSeason-winter')))
+            .properties
+            .selected,
+        isTrue,
+      );
+      dependencies.sessionBloc.add(const SessionExpiredDetected());
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.login);
+      expect(router.canPop(), isFalse);
+      expect(seasons.isClosed, isTrue);
+      expect(find.byType(HomePersonalizationPage), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('Home Continue section shortcut selects Roadmap tab', (
     tester,
   ) async {
@@ -3495,26 +3545,28 @@ final class _RouterTestAppState extends State<_RouterTestApp> {
           BlocProvider<ThemeCubit>.value(value: dependencies.themeCubit),
           BlocProvider<LocaleCubit>.value(value: dependencies.localeCubit),
         ],
-        child: AdaptiveLearningScope(
-          repository: widget.adaptiveRepository ?? AdaptiveFakeRepository(),
-          child: MaterialApp.router(
-            debugShowCheckedModeBanner: false,
-            title: 'Nexlingo',
-            routerConfig: router ?? createAppRouter(dependencies),
-            locale: dependencies.localeCubit.state.locale,
-            theme: navigationCaptureTheme(
-              dark ? AppTheme.dark() : AppTheme.light(),
-            ),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(context).copyWith(
-                textScaler: TextScaler.linear(scale),
-                disableAnimations: disableAnimations,
-                padding: EdgeInsets.only(bottom: inset),
-                viewPadding: EdgeInsets.only(bottom: inset),
+        child: SeasonalHomeScope(
+          child: AdaptiveLearningScope(
+            repository: widget.adaptiveRepository ?? AdaptiveFakeRepository(),
+            child: MaterialApp.router(
+              debugShowCheckedModeBanner: false,
+              title: 'Nexlingo',
+              routerConfig: router ?? createAppRouter(dependencies),
+              locale: dependencies.localeCubit.state.locale,
+              theme: navigationCaptureTheme(
+                dark ? AppTheme.dark() : AppTheme.light(),
               ),
-              child: AppNotificationHost(child: child ?? const SizedBox()),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  textScaler: TextScaler.linear(scale),
+                  disableAnimations: disableAnimations,
+                  padding: EdgeInsets.only(bottom: inset),
+                  viewPadding: EdgeInsets.only(bottom: inset),
+                ),
+                child: AppNotificationHost(child: child ?? const SizedBox()),
+              ),
             ),
           ),
         ),

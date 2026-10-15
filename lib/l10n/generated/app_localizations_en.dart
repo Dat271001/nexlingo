@@ -9,6 +9,65 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get homePersonalizationTitle => 'Your space';
+
+  @override
+  String get homePersonalizationBody =>
+      'Choose a favorite setting for your learning journey.';
+
+  @override
+  String get homePersonalize => 'Change scenery';
+
+  @override
+  String get homeSeasonSpring => 'Spring';
+
+  @override
+  String get homeSeasonSummer => 'Summer';
+
+  @override
+  String get homeSeasonAutumn => 'Autumn';
+
+  @override
+  String get homeSeasonWinter => 'Winter';
+
+  @override
+  String get homeSeasonApply => 'Apply';
+
+  @override
+  String get homeSeasonApplied => 'Already applied';
+
+  @override
+  String get homeSeasonSpringDescription =>
+      'A fresh start, full of inspiration.';
+
+  @override
+  String get homeSeasonSummerDescription =>
+      'Fresh energy for your learning journey.';
+
+  @override
+  String get homeSeasonAutumnDescription =>
+      'A peaceful corner for everyday focus.';
+
+  @override
+  String get homeSeasonWinterDescription => 'A cozy space for new goals.';
+
+  @override
+  String get homeSeasonSaved => 'Your learning space is updated.';
+
+  @override
+  String get homeSeasonSaveError =>
+      'Could not save your scenery. Please try again.';
+
+  @override
+  String get homeVocabularyXp => 'Vocabulary XP';
+
+  @override
+  String get homeMasteredWords => 'Words mastered';
+
+  @override
+  String get homeVocabularySection => 'Your vocabulary';
+
+  @override
   String get speakingSystemLabel => 'NexLingo · System';
 
   @override

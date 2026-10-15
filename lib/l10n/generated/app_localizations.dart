@@ -98,6 +98,114 @@ abstract class AppLocalizations {
     Locale('vi'),
   ];
 
+  /// No description provided for @homePersonalizationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your space'**
+  String get homePersonalizationTitle;
+
+  /// No description provided for @homePersonalizationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a favorite setting for your learning journey.'**
+  String get homePersonalizationBody;
+
+  /// No description provided for @homePersonalize.
+  ///
+  /// In en, this message translates to:
+  /// **'Change scenery'**
+  String get homePersonalize;
+
+  /// No description provided for @homeSeasonSpring.
+  ///
+  /// In en, this message translates to:
+  /// **'Spring'**
+  String get homeSeasonSpring;
+
+  /// No description provided for @homeSeasonSummer.
+  ///
+  /// In en, this message translates to:
+  /// **'Summer'**
+  String get homeSeasonSummer;
+
+  /// No description provided for @homeSeasonAutumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Autumn'**
+  String get homeSeasonAutumn;
+
+  /// No description provided for @homeSeasonWinter.
+  ///
+  /// In en, this message translates to:
+  /// **'Winter'**
+  String get homeSeasonWinter;
+
+  /// No description provided for @homeSeasonApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get homeSeasonApply;
+
+  /// No description provided for @homeSeasonApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Already applied'**
+  String get homeSeasonApplied;
+
+  /// No description provided for @homeSeasonSpringDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'A fresh start, full of inspiration.'**
+  String get homeSeasonSpringDescription;
+
+  /// No description provided for @homeSeasonSummerDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Fresh energy for your learning journey.'**
+  String get homeSeasonSummerDescription;
+
+  /// No description provided for @homeSeasonAutumnDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'A peaceful corner for everyday focus.'**
+  String get homeSeasonAutumnDescription;
+
+  /// No description provided for @homeSeasonWinterDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'A cozy space for new goals.'**
+  String get homeSeasonWinterDescription;
+
+  /// No description provided for @homeSeasonSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your learning space is updated.'**
+  String get homeSeasonSaved;
+
+  /// No description provided for @homeSeasonSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save your scenery. Please try again.'**
+  String get homeSeasonSaveError;
+
+  /// No description provided for @homeVocabularyXp.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocabulary XP'**
+  String get homeVocabularyXp;
+
+  /// No description provided for @homeMasteredWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Words mastered'**
+  String get homeMasteredWords;
+
+  /// No description provided for @homeVocabularySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Your vocabulary'**
+  String get homeVocabularySection;
+
   /// No description provided for @speakingSystemLabel.
   ///
   /// In en, this message translates to:

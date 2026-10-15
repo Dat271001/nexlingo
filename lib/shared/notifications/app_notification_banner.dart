@@ -71,28 +71,28 @@ final class _AppNotificationCard extends StatelessWidget {
               border: Border.all(color: variant.border),
               borderRadius: BorderRadius.circular(AppRadius.large),
             ),
-            child: SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.space4,
-                  vertical: AppSpacing.space3,
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Semantics(
-                      container: true,
-                      label: variant.semanticLabel,
-                      child: ExcludeSemantics(
-                        child: Icon(
-                          variant.icon,
-                          key: Key('appNotificationIcon-${data.type.name}'),
-                          color: variant.accent,
-                        ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.space4,
+                vertical: AppSpacing.space3,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: <Widget>[
+                  Semantics(
+                    container: true,
+                    label: variant.semanticLabel,
+                    child: ExcludeSemantics(
+                      child: Icon(
+                        variant.icon,
+                        key: Key('appNotificationIcon-${data.type.name}'),
+                        color: variant.accent,
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.space3),
-                    Expanded(
+                  ),
+                  const SizedBox(width: AppSpacing.space3),
+                  Expanded(
+                    child: SingleChildScrollView(
                       child: _AppNotificationText(
                         data: data,
                         foreground: variant.foreground,
@@ -101,22 +101,22 @@ final class _AppNotificationCard extends StatelessWidget {
                         onAction: onAction,
                       ),
                     ),
-                    if (data.dismissible) ...<Widget>[
-                      const SizedBox(width: AppSpacing.space2),
-                      Semantics(
-                        label: MaterialLocalizations.of(
-                          context,
-                        ).closeButtonTooltip,
-                        button: true,
-                        child: IconButton(
-                          key: const Key('appNotificationCloseButton'),
-                          onPressed: onDismissed,
-                          icon: Icon(Icons.close_rounded, color: variant.muted),
-                        ),
+                  ),
+                  if (data.dismissible) ...<Widget>[
+                    const SizedBox(width: AppSpacing.space2),
+                    Semantics(
+                      label: MaterialLocalizations.of(
+                        context,
+                      ).closeButtonTooltip,
+                      button: true,
+                      child: IconButton(
+                        key: const Key('appNotificationCloseButton'),
+                        onPressed: onDismissed,
+                        icon: Icon(Icons.close_rounded, color: variant.muted),
                       ),
-                    ],
+                    ),
                   ],
-                ),
+                ],
               ),
             ),
           ),

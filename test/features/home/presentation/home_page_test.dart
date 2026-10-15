@@ -14,11 +14,13 @@ import 'package:nexlingo/app/account_setup/account_setup_resolver.dart';
 import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/app/router/app_shell.dart';
+import 'package:nexlingo/app/seasonal_home_scope.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
+import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/adaptive_learning/domain/entities/today_plan.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/adaptive_learning_scope.dart';
@@ -28,7 +30,12 @@ import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_cas
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
+import 'package:nexlingo/features/home/domain/home_season.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
+import 'package:nexlingo/features/home/presentation/seasonal/home_personalization_page.dart';
+import 'package:nexlingo/features/home/presentation/seasonal/home_season_cubit.dart';
+import 'package:nexlingo/features/home/presentation/seasonal/seasonal_artwork.dart';
+import 'package:nexlingo/features/home/presentation/seasonal/seasonal_home_header.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/presentation/vocabulary_routes.dart';
@@ -36,6 +43,8 @@ import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_rou
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/mascot/nexlingo_mascot.dart';
 import 'package:nexlingo/shared/widgets/app_avatar.dart';
+import 'package:nexlingo/shared/widgets/app_bottom_navigation_bar.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../helpers/fakes/fake_app_preferences.dart';
@@ -46,6 +55,7 @@ import '../../../helpers/flutter_sdk_fonts.dart';
 import '../../../helpers/notification_test_support.dart';
 import '../../adaptive_learning/adaptive_fixtures.dart';
 import '../../vocabulary/helpers/vocabulary_fakes.dart';
+import '../helpers/pump_home_transitions.dart';
 
 class _Repository extends VocabularyFakeRepository {
   VocabularyStats stats = const VocabularyStats(totalXp: 770, currentStreak: 7);
@@ -90,6 +100,115 @@ class _Repository extends VocabularyFakeRepository {
 
 void main() {
   setUpNotificationTests();
+  testWidgets(
+    'seasonal entry scrolls, cancels and applies without data reads or scroll resets',
+    (tester) async {
+      final repo = _Repository();
+      final plan = AdaptiveFakeRepository();
+      final router = await _pump(tester, repo: repo, adaptive: plan);
+      final home = tester.state(find.byType(HomePage));
+      final hero = find.byKey(const Key('homeScenicHeader'));
+      final icon = find.byKey(const Key('homePersonalizeAction'));
+      final initial = tester.getRect(icon);
+      expect(initial.width, greaterThanOrEqualTo(48));
+      expect(initial.height, greaterThanOrEqualTo(48));
+      final scroll = tester.state<ScrollableState>(
+        find.descendant(
+          of: find.byKey(const Key('homeScroll')),
+          matching: find.byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          ),
+        ),
+      );
+      scroll.position.jumpTo(20);
+      await tester.pump();
+      expect(tester.getRect(icon).top, closeTo(initial.top - 20, .01));
+      final savedOffset = scroll.position.pixels;
+      final originalHero = tester.getSize(hero);
+      for (final apply in [false, true]) {
+        await tester.tap(icon);
+        await pumpHomeTransitions(tester);
+        expect(find.byType(HomePersonalizationPage), findsOneWidget);
+        await tester.tap(find.byKey(const Key('chooseSeason-winter')));
+        await pumpHomeTransitions(tester);
+        await tester.tap(
+          find.byKey(
+            Key(apply ? 'applyHomeSeason' : 'homePersonalizationBack'),
+          ),
+        );
+        await pumpHomeTransitions(tester);
+        expect(router.state.uri.path, AppRoutes.home);
+        expect(tester.state(find.byType(HomePage)), same(home));
+        expect(scroll.position.pixels, closeTo(savedOffset, .01));
+        expect(tester.getSize(hero), originalHero);
+        expect(
+          tester
+              .widget<SeasonalHomeHeader>(find.byType(SeasonalHomeHeader))
+              .artwork,
+          'assets/images/seasons/${apply ? 'winter' : 'summer'}.jpg',
+        );
+        expect(plan.calls, 1);
+        expect(repo.summaryCalls, 1);
+        expect(repo.statsCalls, 1);
+      }
+      await tester.dragFrom(tester.getCenter(hero), const Offset(-150, 0));
+      await pumpHomeTransitions(tester);
+      expect(
+        tester
+            .widget<SeasonalHomeHeader>(find.byType(SeasonalHomeHeader))
+            .artwork,
+        'assets/images/seasons/winter.jpg',
+      );
+      await _tap(tester, 'homeQuick-speaking');
+      router.pop();
+      await pumpHomeTransitions(tester);
+      expect(repo.summaryCalls, 2);
+      expect(repo.statsCalls, 2);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'all Home seasons preserve backend values and have no image load errors',
+    (tester) async {
+      final plan = AdaptiveFakeRepository();
+      final boundary = GlobalKey();
+      await _pump(
+        tester,
+        adaptive: plan,
+        boundary: boundary,
+        locale: const Locale('vi'),
+      );
+      final cubit = tester
+          .element(find.byType(HomePage))
+          .read<HomeSeasonCubit>();
+      final rect = tester.getRect(find.byKey(const Key('homeHeroSurface')));
+      for (final season in HomeSeason.values) {
+        await tester.runAsync(() async {
+          await cubit.apply(season);
+        });
+        await pumpHomeTransitions(tester);
+        expect(tester.getRect(find.byKey(const Key('homeHeroSurface'))), rect);
+        _expectFloatingPlan(tester);
+        final art = tester.widget<Image>(
+          find.byKey(ValueKey('assets/images/seasons/${season.name}.jpg')),
+        );
+        expect(art.excludeFromSemantics, isTrue);
+        expect(art.image, isA<ResizeImage>());
+        expect(find.text('5 / 20 phút'), findsOneWidget);
+        expect(
+          tester
+              .widget<LinearProgressIndicator>(
+                find.byKey(const Key('homePlanProgress')),
+              )
+              .value,
+          closeTo(.2778, .0001),
+        );
+        await _capture(tester, boundary, 'season-${season.name}-home');
+        expect(tester.takeException(), isNull);
+      }
+      expect(plan.calls, 1);
+    },
+  );
   for (final (width, scale, locale, dark) in [
     (390.0, 1.0, 'vi', false),
     (320.0, 1.6, 'vi', false),
@@ -118,22 +237,24 @@ void main() {
         boundary: boundary,
       );
       final hero = find.byKey(const Key('homeHeroSurface'));
-      final date = find.byKey(const Key('homePlanDate'));
       final card = find.byKey(const Key('homeContinueCard'));
-      final initialDate = tester.getSize(date).height;
       final initialHero = tester.getSize(hero);
-      final initialCard = tester.getSize(card);
-      expect(find.byKey(const Key('homePlanRingLoading')), findsOneWidget);
-      final ringSize = tester.getSize(
-        find.byKey(const Key('homePlanRingLoading')),
+      final initialScene = tester.getRect(
+        find.byKey(const Key('homeScenicHeader')),
       );
-      expect(find.byKey(const Key('homePlanProgressRing')), findsNothing);
+      _expectFloatingPlan(tester);
+      final initialCard = tester.getSize(card);
+      expect(find.byKey(const Key('homePlanProgressLoading')), findsOneWidget);
+      final progressSize = tester.getSize(
+        find.byKey(const Key('homePlanProgressLoading')),
+      );
+      expect(find.byKey(const Key('homePlanProgress')), findsNothing);
       expect(find.byKey(const Key('homeMasteryProgress')), findsNothing);
       expect(
         tester.getSize(find.byKey(const Key('homeMasteryLoading'))).height,
         8,
       );
-      expect(_homeMetrics(), findsNWidgets(2));
+      expect(_homeMetrics(), findsNWidgets(3));
       expect(
         tester
             .widget<FilledButton>(find.byKey(const Key('homePlanAction')))
@@ -147,8 +268,8 @@ void main() {
       stats.complete(Result.success(repo.stats));
       summary.complete(Result.success(repo.summary));
       plan.complete(adaptive.result);
-      await tester.pumpAndSettle();
-      expect(tester.getSize(date).height, initialDate);
+      await pumpHomeTransitions(tester);
+      expect(find.byKey(const Key('homePlanDate')), findsNothing);
       expect(tester.getSize(hero).width, initialHero.width);
       expect(tester.getSize(card).width, initialCard.width);
       expect(tester.getSize(card).height, closeTo(initialCard.height, 1));
@@ -157,10 +278,15 @@ void main() {
         tester.getSize(hero).height,
         closeTo(initialHero.height, 30 * scale),
       );
-      expect(find.byKey(const Key('homePlanRingLoading')), findsNothing);
+      expect(find.byKey(const Key('homePlanProgressLoading')), findsNothing);
+      _expectFloatingPlan(tester);
       expect(
-        tester.getSize(find.byKey(const Key('homePlanProgressRing'))),
-        ringSize,
+        tester.getRect(find.byKey(const Key('homeScenicHeader'))),
+        initialScene,
+      );
+      expect(
+        tester.getSize(find.byKey(const Key('homePlanProgress'))).height,
+        progressSize.height,
       );
       expect(find.byKey(const Key('homeMasteryLoading')), findsNothing);
       expect(find.byKey(const Key('homeMasteryProgress')), findsOneWidget);
@@ -183,43 +309,56 @@ void main() {
       expect(repo.summaryCalls, 1);
       await _capture(tester, boundary, 'stable-$width-$scale-$locale-ready');
       await tester.ensureVisible(_homeMetrics().last);
-      await tester.pumpAndSettle();
+      await pumpHomeTransitions(tester);
       await _capture(tester, boundary, 'stable-$width-$scale-$locale-journey');
       expect(tester.takeException(), isNull);
     });
   }
   for (final language in ['en', 'vi']) {
     for (final scale in [1.0, 2.0]) {
-      testWidgets('Journey balances its cards at $language/$scale', (
-        tester,
-      ) async {
-        final boundary = GlobalKey();
-        await _pump(
-          tester,
-          locale: Locale(language),
-          size: Size(scale == 1 ? 390 : 320, 844),
-          scale: scale,
-          boundary: boundary,
-        );
-        final metrics = _homeMetrics();
-        await tester.ensureVisible(metrics.last);
-        await tester.pumpAndSettle();
-        expect(metrics, findsNWidgets(2));
-        final first = tester.getRect(metrics.first);
-        final last = tester.getRect(metrics.last);
-        expect(first.width, last.width);
-        if (scale == 1) {
-          expect(first.top, last.top);
-          expect(first.height, last.height);
-          expect(first.right, lessThan(last.left));
-        } else {
-          expect(first.left, last.left);
-          expect(first.bottom, lessThan(last.top));
-        }
-        _expectStatsTextFits(tester);
-        await _capture(tester, boundary, 'journey-$language-$scale');
-        expect(tester.takeException(), isNull);
-      });
+      testWidgets(
+        'Journey balances metrics inside one surface at $language/$scale',
+        (tester) async {
+          final boundary = GlobalKey();
+          await _pump(
+            tester,
+            locale: Locale(language),
+            size: Size(scale == 1 ? 390 : 320, 844),
+            scale: scale,
+            boundary: boundary,
+          );
+          final metrics = _homeMetrics();
+          await tester.ensureVisible(metrics.last);
+          await pumpHomeTransitions(tester);
+          expect(metrics, findsNWidgets(3));
+          final group = find.byKey(const Key('homeJourneyMetrics'));
+          final surface = tester.widget<NexLingoCard>(group);
+          expect(surface.borderRadius, BorderRadius.circular(AppRadius.xLarge));
+          expect(surface.level, NexLingoCardLevel.standard);
+          expect(
+            surface.color,
+            Theme.of(tester.element(group)).colorScheme.surfaceContainerLow,
+          );
+          expect(
+            find.descendant(of: group, matching: find.byType(NexLingoCard)),
+            findsNothing,
+          );
+          final first = tester.getRect(metrics.first);
+          final last = tester.getRect(metrics.last);
+          expect(first.width, closeTo(last.width, .01));
+          if (scale == 1) {
+            expect(first.top, last.top);
+            expect(first.height, last.height);
+            expect(first.right, lessThan(last.left));
+          } else {
+            expect(first.left, last.left);
+            expect(first.bottom, lessThan(last.top));
+          }
+          _expectStatsTextFits(tester);
+          await _capture(tester, boundary, 'journey-$language-$scale');
+          expect(tester.takeException(), isNull);
+        },
+      );
     }
   }
   testWidgets(
@@ -255,7 +394,7 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await pumpHomeTransitions(tester);
       expect(find.byType(AppAvatar), findsNothing);
       expect(find.text('Alex'), findsOneWidget);
       expect(cache.requests, isEmpty);
@@ -303,8 +442,8 @@ void main() {
           await tester
               .widget<RefreshIndicator>(find.byType(RefreshIndicator))
               .onRefresh();
-          await tester.pumpAndSettle();
-          expect(find.text('771 XP'), findsOneWidget);
+          await pumpHomeTransitions(tester);
+          expect(find.text('771\nVocabulary XP'), findsOneWidget);
           expect(tester.element(find.byType(HomePage)), same(home));
           await _capture(
             tester,
@@ -312,7 +451,7 @@ void main() {
             'daily-plan-${width.toInt()}-$scale',
           );
           await tester.ensureVisible(find.byKey(const Key('homeHeroSurface')));
-          await tester.pumpAndSettle();
+          await pumpHomeTransitions(tester);
           await _capture(
             tester,
             boundary,
@@ -321,7 +460,7 @@ void main() {
           await _tap(tester, 'homePlanAction');
           expect(find.text(AppRoutes.todayPlan), findsOneWidget);
           router.pop();
-          await tester.pumpAndSettle();
+          await pumpHomeTransitions(tester);
           expect(tester.element(find.byType(HomePage)), same(home));
           expect(repo.reviews, isEmpty);
           expect(repo.games, isEmpty);
@@ -375,8 +514,8 @@ void main() {
       expect(find.text('Mina Tran'), findsOneWidget);
       expect(find.byKey(const Key('homeProfileAction')), findsNothing);
       expect(find.byKey(const Key('homeUpgradeAction')), findsOneWidget);
-      expect(find.text('770 XP'), findsOneWidget);
-      expect(find.text('7 Day streak'), findsOneWidget);
+      expect(find.text('770\nVocabulary XP'), findsOneWidget);
+      expect(find.text('7\nDay streak'), findsOneWidget);
       expect(find.text('12 / 40 mastered'), findsOneWidget);
       expect(repo.statsCalls, 1);
       expect(repo.summaryCalls, 1);
@@ -393,11 +532,14 @@ void main() {
             .value,
         12 / 40,
       );
-      final hero = tester.widget<Material>(
+      final hero = tester.widget<NexLingoCard>(
         find.byKey(const Key('homeHeroSurface')),
       );
-      expect(hero.color, theme.colorScheme.primary);
-      expect(hero.elevation, 2);
+      expect(hero.color, theme.colorScheme.surface);
+      expect(
+        find.byKey(const ValueKey('assets/images/seasons/summer.jpg')),
+        findsOneWidget,
+      );
       final foreground = tester
           .widget<Text>(find.byKey(const Key('homeHeroTitle')))
           .style!
@@ -418,11 +560,15 @@ void main() {
       );
       expect(notification.onPressed, isNotNull);
       expect(notification.tooltip, 'Notifications');
-      for (final (label, value) in [('Day streak', '7'), ('XP', '770')]) {
+      for (final (label, value) in [
+        ('Day streak', '7'),
+        ('Vocabulary XP', '770'),
+        ('Words mastered', '12'),
+      ]) {
         expect(
           find.descendant(
             of: find.byKey(ValueKey('homeMetric-$label')),
-            matching: find.text('$value $label'),
+            matching: find.text('$value\n$label'),
           ),
           findsOneWidget,
         );
@@ -447,13 +593,165 @@ void main() {
                 w.key is ValueKey<String> &&
                 (w.key! as ValueKey<String>).value.startsWith('homeMetric-'),
           ),
-          findsNWidgets(count.clamp(0, 2)),
+          findsNWidgets(count),
         );
         expect(find.byKey(const Key('homeMasteryProgress')), findsNothing);
         expect(find.text('A2'), findsNothing);
         expect(find.textContaining('lesson'), findsNothing);
       },
     );
+  }
+
+  for (final value in [0, 7, 999999]) {
+    testWidgets(
+      'unified statistics preserve backend values and refresh $value',
+      (tester) async {
+        final repo = _Repository()
+          ..stats = VocabularyStats(totalXp: value, currentStreak: value)
+          ..summary = VocabularySummary(
+            total: value + 10,
+            masteredCount: value,
+          );
+        final plan = AdaptiveFakeRepository();
+        final boundary = GlobalKey();
+        await _pump(tester, repo: repo, adaptive: plan, boundary: boundary);
+        final group = find.byKey(const Key('homeJourneyMetrics'));
+        final initial = tester.getSize(group);
+        final captions = <String>[];
+        for (final metric in _homeMetrics().evaluate()) {
+          final text = find.descendant(
+            of: find.byWidget(metric.widget),
+            matching: find.byType(Text),
+          );
+          captions.add(tester.widget<Text>(text).textSpan!.toPlainText());
+        }
+        final expected = value == 999999 ? '1M' : '$value';
+        expect(captions, [
+          '$expected\nDay streak',
+          '$expected\nVocabulary XP',
+          '$expected\nWords mastered',
+        ]);
+        expect(initial.height, lessThanOrEqualTo(140));
+        expect(
+          tester.getRect(group).width,
+          tester.getRect(find.byKey(const Key('homeHeroSurface'))).width,
+        );
+        expect(repo.statsCalls, 1);
+        expect(repo.summaryCalls, 1);
+        expect(plan.calls, 1);
+        await tester.ensureVisible(group);
+        await pumpHomeTransitions(tester);
+        await _capture(tester, boundary, 'refined-statistics-initial-$value');
+        final pendingStats = Completer<Result<VocabularyStats>>();
+        final pendingSummary = Completer<Result<VocabularySummary>>();
+        repo.pendingStats = pendingStats;
+        repo.pendingSummary = pendingSummary;
+        final refresh = tester
+            .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+            .onRefresh();
+        await tester.pump();
+        expect(tester.getSize(group), initial);
+        for (final caption in captions) {
+          expect(find.text(caption), findsOneWidget);
+        }
+        pendingStats.complete(
+          const Result.success(VocabularyStats(totalXp: 25, currentStreak: 2)),
+        );
+        pendingSummary.complete(
+          const Result.success(VocabularySummary(total: 40, masteredCount: 4)),
+        );
+        await refresh;
+        await pumpHomeTransitions(tester);
+        expect(find.text('25\nVocabulary XP'), findsOneWidget);
+        expect(find.text('2\nDay streak'), findsOneWidget);
+        expect(find.text('4\nWords mastered'), findsOneWidget);
+        expect(tester.getSize(group), initial);
+        expect(repo.statsCalls, 2);
+        expect(repo.summaryCalls, 2);
+        expect(plan.calls, 2);
+        _expectStatsTextFits(tester);
+        await tester.ensureVisible(group);
+        await pumpHomeTransitions(tester);
+        await _capture(tester, boundary, 'refined-statistics-$value');
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  for (final (name, completed, empty) in [
+    ('completed', true, false),
+    ('empty', false, true),
+  ]) {
+    for (final (width, scale, language, dark) in [
+      (390.0, 1.0, 'vi', false),
+      (320.0, 2.0, 'vi', false),
+      (430.0, 1.6, 'en', true),
+    ]) {
+      testWidgets('refined plan $name fits $width/$scale/$language', (
+        tester,
+      ) async {
+        final plan = AdaptiveFakeRepository()
+          ..result = Result.success(
+            TodayPlan(
+              date: DateTime(2026, 10, 13),
+              timezone: 'Asia/Ho_Chi_Minh',
+              isCompleted: completed,
+              activities: empty ? [] : fixturePlan().activities,
+              budgetMinutes: 20,
+              completedMinutes: completed ? 20 : 0,
+              progressPercent: completed ? 100 : 0,
+            ),
+          );
+        final boundary = GlobalKey();
+        final router = await _pump(
+          tester,
+          adaptive: plan,
+          size: Size(width, 844),
+          scale: scale,
+          locale: Locale(language),
+          dark: dark,
+          realFont: true,
+          boundary: boundary,
+        );
+        final surface = find.byKey(const Key('homeHeroSurface'));
+        _expectFloatingPlan(tester);
+        final card = tester.widget<NexLingoCard>(surface);
+        expect(card.borderRadius, BorderRadius.circular(AppRadius.x2Large));
+        expect(card.level, NexLingoCardLevel.interactive);
+        expect(
+          find.descendant(of: surface, matching: find.byType(Image)),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: surface, matching: find.byType(NexLingoCard)),
+          findsNothing,
+        );
+        final l = AppLocalizations.of(tester.element(surface));
+        expect(
+          find.text(
+            completed ? l.todayPlanCompletedBody : l.todayPlanEmptyBody,
+          ),
+          findsOneWidget,
+        );
+        _expectReadableText(tester, surface);
+        final action = find.byKey(const Key('homePlanAction'));
+        expect(tester.getSize(action).height, greaterThanOrEqualTo(48));
+        if (scale == 1) {
+          expect(tester.getSize(surface).height, lessThanOrEqualTo(240));
+        }
+        await tester.ensureVisible(surface);
+        await pumpHomeTransitions(tester);
+        await _capture(
+          tester,
+          boundary,
+          'refined-plan-$name-$width-$scale-$language',
+        );
+        await _tap(tester, 'homePlanAction');
+        expect(router.state.uri.path, AppRoutes.todayPlan);
+        expect(plan.calls, 1);
+        expect(tester.takeException(), isNull);
+      });
+    }
   }
 
   testWidgets('empty and inconsistent summary never create progress percent', (
@@ -484,9 +782,9 @@ void main() {
       repo: _Repository()
         ..stats = const VocabularyStats(totalXp: 9999999, currentStreak: 1234),
     );
-    await tester.ensureVisible(find.text('10M XP'));
-    await tester.pumpAndSettle();
-    expect(find.text('10M XP').hitTestable(), findsOneWidget);
+    await tester.ensureVisible(find.text('10M\nVocabulary XP'));
+    await pumpHomeTransitions(tester);
+    expect(find.text('10M\nVocabulary XP').hitTestable(), findsOneWidget);
     _expectStatsTextFits(tester);
     expect(tester.takeException(), isNull);
   });
@@ -552,7 +850,7 @@ void main() {
       await _capture(tester, key, 'partial-error');
       repo.failStats = false;
       await _tap(tester, 'appNotificationActionButton');
-      expect(find.text('770 XP'), findsOneWidget);
+      expect(find.text('770\nVocabulary XP'), findsOneWidget);
       expect(repo.statsCalls, 2);
       expect(repo.summaryCalls, 1);
     },
@@ -563,7 +861,7 @@ void main() {
     (tester) async {
       final repo = _Repository()..failSummary = true;
       await _pump(tester, repo: repo);
-      expect(find.text('770 XP'), findsOneWidget);
+      expect(find.text('770\nVocabulary XP'), findsOneWidget);
       expect(find.byKey(const Key('homeMasteryProgress')), findsNothing);
       expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
       repo.failSummary = false;
@@ -603,7 +901,7 @@ void main() {
         await _tap(tester, 'homePlanAction');
         expect(router.state.uri.path, AppRoutes.todayPlan);
         router.go(AppRoutes.home);
-        await tester.pumpAndSettle();
+        await pumpHomeTransitions(tester);
         await _tap(tester, 'homeRecommendationAction');
         expect(find.text(AppRoutes.vocabularyWords), findsOneWidget);
       }
@@ -618,8 +916,8 @@ void main() {
     await _tap(tester, 'homeQuick-speaking');
     repo.stats = const VocabularyStats(totalXp: 800);
     router.go(AppRoutes.home);
-    await tester.pumpAndSettle();
-    expect(find.text('800 XP'), findsOneWidget);
+    await pumpHomeTransitions(tester);
+    expect(find.text('800\nVocabulary XP'), findsOneWidget);
     expect(repo.statsCalls, 2);
     expect(repo.games, isEmpty);
     expect(repo.reviews, isEmpty);
@@ -640,7 +938,7 @@ void main() {
     expect(repo.statsCalls, 2);
     expect(repo.summaryCalls, 2);
     await tester.pump();
-    expect(find.text('770 XP'), findsOneWidget);
+    expect(find.text('770\nVocabulary XP'), findsOneWidget);
     expect(find.text('12 / 40 mastered'), findsOneWidget);
     expect(find.byKey(const Key('homeStatsLoading')), findsNothing);
     expect(
@@ -655,7 +953,7 @@ void main() {
     repo.pendingSummary!.complete(Result.success(repo.summary));
     await first;
     await second;
-    await tester.pumpAndSettle();
+    await pumpHomeTransitions(tester);
   });
 
   testWidgets('retry and pull refresh share an in-flight stats read', (
@@ -676,8 +974,8 @@ void main() {
     expect(repo.statsCalls, 2);
     repo.pendingStats!.complete(Result.success(repo.stats));
     await pending;
-    await tester.pumpAndSettle();
-    expect(find.text('770 XP'), findsOneWidget);
+    await pumpHomeTransitions(tester);
+    expect(find.text('770\nVocabulary XP'), findsOneWidget);
   });
 
   testWidgets('resume reads only when Home is visible', (tester) async {
@@ -685,15 +983,15 @@ void main() {
     final router = await _pump(tester, repo: repo);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pumpAndSettle();
+    await pumpHomeTransitions(tester);
     expect(repo.statsCalls, 2);
     await _tap(tester, 'homeQuick-speaking');
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pumpAndSettle();
+    await pumpHomeTransitions(tester);
     expect(repo.statsCalls, 2);
     router.go(AppRoutes.home);
-    await tester.pumpAndSettle();
+    await pumpHomeTransitions(tester);
     expect(repo.statsCalls, 3);
   });
 
@@ -709,6 +1007,14 @@ void main() {
       settle: false,
       onSession: (value) => session = value,
     );
+    final oldSeason = tester
+        .element(find.byType(HomePage))
+        .read<HomeSeasonCubit>();
+    await tester.runAsync(() async {
+      await oldSeason.load();
+      await oldSeason.apply(HomeSeason.winter);
+    });
+    await pumpHomeTransitions(tester);
     const nextUser = AuthenticatedUser(
       id: 'u2',
       fullName: 'Next Learner',
@@ -721,13 +1027,19 @@ void main() {
     repo.pendingStats = null;
     repo.stats = const VocabularyStats(totalXp: 123);
     session.add(const SessionAuthenticatedDetected(nextUser));
-    await tester.pumpAndSettle();
+    await pumpHomeTransitions(tester);
+    final nextSeason = tester
+        .element(find.byType(HomePage))
+        .read<HomeSeasonCubit>();
+    await tester.runAsync(nextSeason.load);
+    expect(oldSeason.isClosed, isTrue);
+    expect(nextSeason.state.season, HomeSeason.summer);
     expect(find.text('Next Learner'), findsOneWidget);
-    expect(find.text('123 XP'), findsOneWidget);
+    expect(find.text('123\nVocabulary XP'), findsOneWidget);
     oldStats.complete(const Result.success(VocabularyStats(totalXp: 999)));
-    await tester.pumpAndSettle();
-    expect(find.text('999 XP'), findsNothing);
-    expect(find.text('123 XP'), findsOneWidget);
+    await pumpHomeTransitions(tester);
+    expect(find.text('999\nVocabulary XP'), findsNothing);
+    expect(find.text('123\nVocabulary XP'), findsOneWidget);
   });
 
   testWidgets(
@@ -746,27 +1058,46 @@ void main() {
       expect(hero.right, closeTo(header.right, .01));
       expect(hero.left, closeTo(header.left, .01));
       final cta = tester.getRect(find.byKey(const Key('homePlanAction')));
-      final ring = tester.getRect(
-        find.byKey(const Key('homePlanProgressRing')),
-      );
+      final ring = tester.getRect(find.byKey(const Key('homePlanProgress')));
       final section = tester.getRect(
         find.byKey(const Key('homeContinueSection')),
       );
-      expect(hero.height, lessThanOrEqualTo(200));
-      expect(section.top - hero.bottom, 12);
-      expect(cta.center.dy, closeTo(ring.center.dy, .01));
+      expect(hero.height, lessThanOrEqualTo(280));
+      final metrics = tester.getRect(
+        find.byKey(const Key('homeJourneyMetrics')),
+      );
+      expect(metrics.top - hero.bottom, 16);
+      expect(section.top - metrics.bottom, 20);
+      expect(ring.left - hero.left, closeTo(16, .01));
+      expect(cta.left - ring.right, closeTo(16, .01));
+      expect(ring.center.dy, inInclusiveRange(cta.top, cta.bottom));
       expect(find.text('5 / 20 phút'), findsOneWidget);
       expect(
         tester
-            .widget<CircularProgressIndicator>(
-              find.byKey(const Key('homePlanProgressRing')),
+            .widget<LinearProgressIndicator>(
+              find.byKey(const Key('homePlanProgress')),
             )
             .value,
         closeTo(.2778, .0001),
       );
       expect(find.text('2/3'), findsNothing);
-      expect(cta.width, lessThan(hero.width));
-      expect(cta.center.dx, greaterThan(hero.center.dx));
+      expect(cta.width, lessThan(hero.width * .5));
+      expect(hero.right - cta.right, closeTo(16, .01));
+      final colors = Theme.of(
+        tester.element(find.byType(HomePage)),
+      ).colorScheme;
+      final style = tester
+          .widget<FilledButton>(find.byKey(const Key('homePlanAction')))
+          .style!;
+      expect(style.backgroundColor!.resolve({}), colors.primaryContainer);
+      expect(style.foregroundColor!.resolve({}), colors.primary);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('homePlanAction')),
+          matching: find.text('Tiếp tục'),
+        ),
+        findsOneWidget,
+      );
       expect(cta.height, greaterThanOrEqualTo(AppMetrics.touchTarget));
       Rect? previous;
       for (final key in _suggestionKeys) {
@@ -781,7 +1112,7 @@ void main() {
       }
       for (final key in _suggestionKeys) {
         await tester.ensureVisible(find.byKey(ValueKey(key)));
-        await tester.pumpAndSettle();
+        await pumpHomeTransitions(tester);
         expect(find.byKey(ValueKey(key)).hitTestable(), findsOneWidget);
       }
       expect(find.byKey(const Key('homeSearchAction')), findsNothing);
@@ -789,37 +1120,44 @@ void main() {
     },
   );
 
-  testWidgets('fixed header and scrolling content respect safe area', (
-    tester,
-  ) async {
-    const insets = FakeViewPadding(top: 44, bottom: 34);
-    tester.view.padding = insets;
-    tester.view.viewPadding = insets;
-    addTearDown(tester.view.resetPadding);
-    addTearDown(tester.view.resetViewPadding);
-    await _pump(tester);
-    expect(
-      tester.getRect(find.byKey(const Key('homeScroll'))).top,
-      greaterThanOrEqualTo(
-        tester.getRect(find.byKey(const Key('homeHeader'))).bottom,
-      ),
-    );
-    expect(
-      tester.getRect(find.byKey(const Key('homeHeader'))).top,
-      greaterThanOrEqualTo(44),
-    );
-    final notification = find.byKey(const Key('homeNotifications'));
-    expect(notification.hitTestable(), findsOneWidget);
-    expect(tester.getSize(notification).shortestSide, greaterThanOrEqualTo(44));
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'full-bleed header starts behind status bar; controls respect safe area',
+    (tester) async {
+      const insets = FakeViewPadding(top: 44, bottom: 34);
+      tester.view.padding = insets;
+      tester.view.viewPadding = insets;
+      addTearDown(tester.view.resetPadding);
+      addTearDown(tester.view.resetViewPadding);
+      await _pump(tester);
+      expect(tester.getRect(find.byKey(const Key('homeScroll'))).top, 0);
+      expect(
+        tester.getRect(find.byKey(const Key('homeHeader'))).top,
+        greaterThanOrEqualTo(44),
+      );
+      final scene = tester.getRect(find.byKey(const Key('homeScenicHeader')));
+      expect(scene.topLeft, Offset.zero);
+      expect(scene.width, 390);
+      expect(
+        tester.getRect(find.byKey(const Key('homeHeroSurface'))).top,
+        lessThan(scene.bottom),
+      );
+      _expectFloatingPlan(tester);
+      final notification = find.byKey(const Key('homeNotifications'));
+      expect(notification.hitTestable(), findsOneWidget);
+      expect(
+        tester.getSize(notification).shortestSide,
+        greaterThanOrEqualTo(44),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('quick action semantics identify a named button', (tester) async {
     final semantics = tester.ensureSemantics();
     try {
       await _pump(tester);
       await tester.ensureVisible(find.byKey(const Key('homeQuick-speaking')));
-      await tester.pumpAndSettle();
+      await pumpHomeTransitions(tester);
       final data = tester
           .getSemantics(find.byKey(const Key('homeQuick-speaking')))
           .getSemanticsData();
@@ -832,6 +1170,95 @@ void main() {
       semantics.dispose();
     }
   });
+
+  for (final (top, side, dpr) in [
+    (24.0, 0.0, 1.0),
+    (44.0, 0.0, 2.0),
+    (59.0, 18.0, 3.0),
+  ]) {
+    testWidgets('seasonal status region follows scroll and cutouts $top/$dpr', (
+      tester,
+    ) async {
+      final insets = FakeViewPadding(
+        top: top * dpr,
+        left: side * dpr,
+        right: side * dpr,
+        bottom: 24 * dpr,
+      );
+      tester.view.padding = insets;
+      tester.view.viewPadding = insets;
+      addTearDown(tester.view.resetPadding);
+      addTearDown(tester.view.resetViewPadding);
+      final boundary = GlobalKey();
+      final router = await _pump(
+        tester,
+        size: const Size(390, 650),
+        dpr: dpr,
+        dark: true,
+        boundary: boundary,
+        locale: const Locale('vi'),
+      );
+      final scene = find.byKey(const Key('homeScenicHeader'));
+      final rect = tester.getRect(scene);
+      expect(rect.topLeft, Offset.zero);
+      expect(rect.width, 390);
+      final identity = tester.getRect(find.byKey(const Key('homeHeader')));
+      expect(identity.top, greaterThanOrEqualTo(top));
+      expect(identity.left, greaterThanOrEqualTo(side));
+      expect(identity.right, lessThanOrEqualTo(390 - side));
+      _expectFloatingPlan(tester);
+      final image = find.descendant(of: scene, matching: find.byType(Image));
+      expect(tester.getRect(image), rect);
+      expect(
+        (tester.widget<Image>(image).image as ResizeImage).width,
+        lessThanOrEqualTo(1536),
+      );
+      SystemUiOverlayStyle? statusStyle() => tester
+          .binding
+          .renderViews
+          .first
+          .debugLayer!
+          .find<SystemUiOverlayStyle>(Offset(195 * dpr, top * dpr / 2));
+      expect(statusStyle()?.statusBarColor, Colors.transparent);
+      expect(statusStyle()?.statusBarIconBrightness, Brightness.dark);
+      final nav = find.byType(AppBottomNavigationBar);
+      final navRect = tester.getRect(nav);
+      await _capture(tester, boundary, 'season-cutout-$top-$dpr');
+      final scroll = tester.state<ScrollableState>(
+        find.descendant(
+          of: find.byKey(const Key('homeScroll')),
+          matching: find.byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          ),
+        ),
+      );
+      expect(scroll.position.maxScrollExtent, greaterThan(rect.height));
+      scroll.position.jumpTo(rect.height + 1);
+      await pumpHomeTransitions(tester);
+      expect(tester.getRect(scene).bottom, lessThanOrEqualTo(0));
+      expect(
+        find.byKey(const Key('homePersonalizeAction')).hitTestable(),
+        findsNothing,
+      );
+      expect(statusStyle()?.statusBarIconBrightness, Brightness.light);
+      expect(tester.getRect(nav), navRect);
+      scroll.position.jumpTo(0);
+      await pumpHomeTransitions(tester);
+      expect(statusStyle()?.statusBarIconBrightness, Brightness.dark);
+      await tester.tap(find.byKey(const Key('homePersonalizeAction')));
+      await pumpHomeTransitions(tester);
+      expect(router.state.uri.path, AppRoutes.homePersonalization);
+      expect(find.byType(HomePage), findsNothing);
+      expect(statusStyle()?.systemNavigationBarColor, Colors.transparent);
+      expect(statusStyle()?.statusBarIconBrightness, Brightness.light);
+      await tester.tap(find.byKey(const Key('homePersonalizationBack')));
+      await pumpHomeTransitions(tester);
+      expect(router.state.uri.path, AppRoutes.home);
+      expect(statusStyle()?.systemNavigationBarColor, Colors.transparent);
+      expect(scroll.position.pixels, 0);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   for (final (width, height) in [
     (320.0, 568.0),
@@ -865,7 +1292,18 @@ void main() {
             );
             expect(notification.right, lessThanOrEqualTo(header.right));
             expect(notification.size.shortestSide, greaterThanOrEqualTo(48));
-            expect(header.bottom, lessThanOrEqualTo(viewport.top));
+            expect(viewport.top, 0);
+            final scenery = tester.getRect(
+              find.byKey(const Key('homeScenicHeader')),
+            );
+            expect(scenery.topLeft, Offset.zero);
+            expect(scenery.width, width);
+            expect(header.bottom, lessThan(scenery.bottom));
+            final palette = tester.getRect(
+              find.byKey(const Key('homePersonalizeAction')),
+            );
+            final navigation = find.byType(AppBottomNavigationBar);
+            final navigationRect = tester.getRect(navigation);
             final upgrade = tester.getRect(
               find.byKey(const Key('homeUpgradeAction')),
             );
@@ -873,6 +1311,10 @@ void main() {
             expect(upgrade.center.dy, closeTo(notification.center.dy, .01));
             final hero = tester.getRect(
               find.byKey(const Key('homeHeroSurface')),
+            );
+            _expectFloatingPlan(tester);
+            final fade = tester.getRect(
+              find.byKey(const Key('homeScenicTransition')),
             );
             final continuation = tester.getRect(
               find.byKey(const Key('homeContinueCard')),
@@ -891,7 +1333,7 @@ void main() {
             ]) {
               final target = find.byKey(ValueKey(action));
               await tester.ensureVisible(target);
-              await tester.pumpAndSettle();
+              await pumpHomeTransitions(tester);
               expect(
                 target.hitTestable(),
                 findsOneWidget,
@@ -909,7 +1351,7 @@ void main() {
             ]) {
               _expectReadableText(tester, find.byKey(ValueKey(surface)));
             }
-            expect(_homeMetrics(), findsNWidgets(2));
+            expect(_homeMetrics(), findsNWidgets(3));
             _expectStatsTextFits(tester);
             final scroll = tester.state<ScrollableState>(
               find.descendant(
@@ -921,23 +1363,65 @@ void main() {
               ),
             );
             scroll.position.jumpTo(scroll.position.maxScrollExtent);
-            await tester.pumpAndSettle();
+            await pumpHomeTransitions(tester);
             expect(scroll.position.extentAfter, lessThan(1));
-            expect(tester.getRect(find.byKey(const Key('homeHeader'))), header);
+            expect(
+              tester.getRect(find.byKey(const Key('homeHeader'))),
+              rectMoreOrLessEquals(
+                header.shift(Offset(0, -scroll.position.pixels)),
+                epsilon: .01,
+              ),
+            );
+            expect(tester.getRect(navigation), navigationRect);
+            expect(
+              tester.getRect(find.byKey(const Key('homeHeroSurface'))),
+              rectMoreOrLessEquals(
+                hero.shift(Offset(0, -scroll.position.pixels)),
+                epsilon: .01,
+              ),
+            );
+            expect(
+              tester.getRect(find.byKey(const Key('homeScenicTransition'))),
+              rectMoreOrLessEquals(
+                fade.shift(Offset(0, -scroll.position.pixels)),
+                epsilon: .01,
+              ),
+            );
             expect(
               find.byKey(const Key('homeNotifications')).hitTestable(),
-              findsOneWidget,
+              findsNothing,
             );
             expect(
               find.byKey(const Key('homeUpgradeAction')).hitTestable(),
-              findsOneWidget,
+              findsNothing,
             );
-            expect(_homeMetrics().last.hitTestable(), findsOneWidget);
+            expect(
+              tester.getRect(find.byKey(const Key('homePersonalizeAction'))),
+              rectMoreOrLessEquals(
+                palette.shift(Offset(0, -scroll.position.pixels)),
+                epsilon: .01,
+              ),
+            );
+            if (scroll.position.pixels >= scenery.height) {
+              expect(
+                find.byKey(const Key('homePersonalizeAction')).hitTestable(),
+                findsNothing,
+              );
+            }
             expect(
               tester.getRect(find.byKey(const Key('homeScroll'))),
               viewport,
             );
             await _capture(tester, key, '$suffix-bottom');
+            final lastMetricText = find
+                .descendant(
+                  of: _homeMetrics().last,
+                  matching: find.byType(RichText),
+                )
+                .last;
+            await tester.ensureVisible(lastMetricText);
+            await pumpHomeTransitions(tester);
+            expect(lastMetricText.hitTestable(), findsOneWidget);
             expect(tester.takeException(), isNull);
           },
         );
@@ -952,7 +1436,7 @@ void main() {
     await tester.ensureVisible(
       find.byKey(const Key('homeRecommendationAction')),
     );
-    await tester.pumpAndSettle();
+    await pumpHomeTransitions(tester);
     await _capture(tester, key, 'dark-recommendation');
     expect(tester.takeException(), isNull);
   });
@@ -964,6 +1448,64 @@ const _suggestionKeys = [
   'homeQuick-speaking',
   'homeQuick-games',
 ];
+
+void _expectFloatingPlan(WidgetTester tester) {
+  final header = tester.getRect(find.byType(SeasonalHomeHeader));
+  final scene = tester.getRect(find.byKey(const Key('homeScenicHeader')));
+  final plan = tester.getRect(find.byKey(const Key('homeHeroSurface')));
+  final palette = tester.getRect(
+    find.byKey(const Key('homePersonalizeAction')),
+  );
+  final stats = tester.getRect(find.byKey(const Key('homeJourneyMetrics')));
+  final transition = find.byKey(const Key('homeScenicTransition'));
+  final fade = tester.getRect(transition);
+  expect(scene.bottom - plan.top, inInclusiveRange(64, 96));
+  expect(plan.top, closeTo(header.bottom, .01));
+  expect(plan.top - palette.bottom, closeTo(12, .01));
+  expect(plan.overlaps(palette), isFalse);
+  expect(palette.size.shortestSide, greaterThanOrEqualTo(48));
+  final ambient = tester
+      .widget<SeasonalArtwork>(find.byType(SeasonalArtwork))
+      .ambientRegion
+      .shift(scene.topLeft);
+  final identity = tester.getRect(find.byKey(const Key('homeHeader')));
+  expect(ambient.top - identity.bottom, closeTo(8, .01));
+  expect(palette.top - ambient.bottom, closeTo(8, .01));
+  final cta = tester.getRect(find.byKey(const Key('homePlanAction')));
+  expect(cta.left - plan.left, greaterThanOrEqualTo(16));
+  expect(plan.right - cta.right, closeTo(16, .01));
+  expect(stats.top - plan.bottom, closeTo(16, .01));
+  expect(stats.left, closeTo(plan.left, .01));
+  expect(stats.right, closeTo(plan.right, .01));
+  expect(fade.bottom, closeTo(scene.bottom, .01));
+  expect(fade.left, scene.left);
+  expect(fade.right, scene.right);
+  expect(fade.top, lessThan(plan.top));
+  final gradient =
+      (tester.widget<DecoratedBox>(transition).decoration as BoxDecoration)
+              .gradient!
+          as LinearGradient;
+  expect(gradient.begin, Alignment.topCenter);
+  expect(gradient.end, Alignment.bottomCenter);
+  expect(gradient.colors.first.a, 0);
+  expect(
+    gradient.colors.last,
+    Theme.of(tester.element(find.byType(HomePage))).scaffoldBackgroundColor,
+  );
+  for (var i = 1; i < gradient.colors.length; i++) {
+    expect(gradient.colors[i].a, greaterThan(gradient.colors[i - 1].a));
+  }
+  expect(
+    find.descendant(
+      of: find.byKey(const Key('homeScroll')),
+      matching: find.byWidgetPredicate(
+        (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+      ),
+    ),
+    findsOneWidget,
+  );
+  expect(find.byType(BackdropFilter), findsNothing);
+}
 
 void _expectReadableText(WidgetTester tester, Finder surface) {
   for (final element
@@ -1016,9 +1558,9 @@ void _expectStatsTextFits(WidgetTester tester) {
 Future<void> _tap(WidgetTester tester, String key) async {
   final finder = find.byKey(ValueKey(key));
   await tester.ensureVisible(finder);
-  await tester.pumpAndSettle();
+  await pumpHomeTransitions(tester);
   await tester.tap(finder);
-  await tester.pumpAndSettle();
+  await pumpHomeTransitions(tester);
 }
 
 Future<GoRouter> _pump(
@@ -1026,6 +1568,7 @@ Future<GoRouter> _pump(
   _Repository? repo,
   AdaptiveFakeRepository? adaptive,
   Size size = const Size(390, 844),
+  double dpr = 1,
   double scale = 1,
   Locale locale = const Locale('en'),
   bool dark = false,
@@ -1041,8 +1584,8 @@ Future<GoRouter> _pump(
   ),
 }) async {
   await tester.pumpWidget(const SizedBox());
-  tester.view.physicalSize = size;
-  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = size * dpr;
+  tester.view.devicePixelRatio = dpr;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   SharedPreferences.setMockInitialValues({});
@@ -1078,6 +1621,10 @@ Future<GoRouter> _pump(
     initialLocation: AppRoutes.home,
     observers: [vocabularyRouteObserver],
     routes: [
+      GoRoute(
+        path: AppRoutes.homePersonalization,
+        builder: (_, _) => const HomePersonalizationPage(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (_, state, shell) => AppShell(
           navigationShell: shell,
@@ -1156,23 +1703,25 @@ Future<GoRouter> _pump(
   await tester.pumpWidget(
     BlocProvider<SessionBloc>.value(
       value: session,
-      child: AdaptiveLearningScope(
-        repository: adaptive ?? AdaptiveFakeRepository(),
-        child: RepaintBoundary(
-          key: boundary,
-          child: MaterialApp.router(
-            debugShowCheckedModeBanner: false,
-            routerConfig: router,
-            theme: theme,
-            locale: locale,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(context).copyWith(
-                textScaler: TextScaler.linear(scale),
-                disableAnimations: reducedMotion,
+      child: SeasonalHomeScope(
+        child: AdaptiveLearningScope(
+          repository: adaptive ?? AdaptiveFakeRepository(),
+          child: RepaintBoundary(
+            key: boundary,
+            child: MaterialApp.router(
+              debugShowCheckedModeBanner: false,
+              routerConfig: router,
+              theme: theme,
+              locale: locale,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  textScaler: TextScaler.linear(scale),
+                  disableAnimations: reducedMotion,
+                ),
+                child: buildTestNotificationHost(context, child),
               ),
-              child: buildTestNotificationHost(context, child),
             ),
           ),
         ),
@@ -1180,7 +1729,12 @@ Future<GoRouter> _pump(
     ),
   );
   if (settle) {
-    await tester.pumpAndSettle();
+    await pumpHomeTransitions(tester);
+    final seasons = tester
+        .element(find.byType(HomePage))
+        .read<HomeSeasonCubit>();
+    await tester.runAsync(seasons.load);
+    await pumpHomeTransitions(tester);
   } else {
     await tester.pump();
   }

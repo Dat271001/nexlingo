@@ -7,8 +7,166 @@ import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/notifications/notifications.dart';
 
+import '../../app/router/navigation_capture.dart';
+
 void main() {
+  setUpAll(loadNavigationCaptureFonts);
   tearDown(AppNotification.removeCurrent);
+  for (final type in AppNotificationType.values) {
+    for (final (title, message, scale) in [
+      (null, 'Saved.', 1.0),
+      ('Update', 'Your changes are saved. You can continue learning.', 1.0),
+      (null, 'Please choose an option before continuing.', 2.0),
+    ]) {
+      testWidgets('banner centers ${type.name} $title/$scale', (tester) async {
+        final capture = GlobalKey();
+        await _pumpNotificationHost(
+          tester,
+          viewSize: const Size(320, 568),
+          textScaler: TextScaler.linear(scale),
+          themeMode: type == AppNotificationType.information
+              ? ThemeMode.dark
+              : ThemeMode.light,
+          capture: capture,
+        );
+        AppNotification.show(
+          AppNotificationData(
+            type: type,
+            title: title,
+            message: message,
+            duration: Duration.zero,
+          ),
+        );
+        await _pumpBannerAnimation(tester);
+        final surface = tester.getRect(
+          find.byKey(const Key('appNotificationSurface')),
+        );
+        final icon = tester.getRect(
+          find.byKey(Key('appNotificationIcon-${type.name}')),
+        );
+        final close = find.byKey(const Key('appNotificationCloseButton'));
+        final closeRect = tester.getRect(close);
+        final content = find.descendant(
+          of: find.byType(AppNotificationBanner),
+          matching: find.byType(SingleChildScrollView),
+        );
+        expect(icon.center.dy, closeTo(surface.center.dy, .01));
+        expect(closeRect.center.dy, closeTo(surface.center.dy, .01));
+        expect(
+          tester.getRect(find.byIcon(Icons.close_rounded)).center.dy,
+          closeTo(surface.center.dy, .01),
+        );
+        expect(
+          tester.getRect(content).center.dy,
+          closeTo(surface.center.dy, .01),
+        );
+        final textScale = MediaQuery.textScalerOf(
+          tester.element(find.text(message)),
+        );
+        expect(textScale.scale(14), 14 * scale);
+        if (scale == 1) {
+          var textRect = tester.getRect(find.text(message));
+          if (title != null) {
+            textRect = textRect.expandToInclude(
+              tester.getRect(find.text(title)),
+            );
+          }
+          expect(textRect.center.dy, closeTo(surface.center.dy, .01));
+        }
+        expect(closeRect.size.shortestSide, greaterThanOrEqualTo(48));
+        expect(close.hitTestable(), findsOneWidget);
+        await captureNavigation(
+          tester,
+          capture,
+          'banner-${type.name}-$title-$scale',
+        );
+        await tester.tap(close);
+        await tester.pumpAndSettle();
+        expect(find.byType(AppNotificationBanner), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets(
+    'long banner scrolls only text while icon and Close stay centered',
+    (tester) async {
+      await _pumpNotificationHost(
+        tester,
+        viewSize: const Size(320, 568),
+        textScaler: const TextScaler.linear(2),
+      );
+      var actions = 0;
+      AppNotification.showWarning(
+        title: 'Notice',
+        message: List.filled(
+          12,
+          'Your current work remains available.',
+        ).join(' '),
+        actionLabel: 'Details',
+        onAction: () => actions++,
+        duration: Duration.zero,
+      );
+      await _pumpBannerAnimation(tester);
+      final close = find.byKey(const Key('appNotificationCloseButton'));
+      final icon = find.byKey(const Key('appNotificationIcon-warning'));
+      final closeRect = tester.getRect(close);
+      final iconRect = tester.getRect(icon);
+      final surface = tester.getRect(
+        find.byKey(const Key('appNotificationSurface')),
+      );
+      expect(closeRect.center.dy, closeTo(surface.center.dy, .01));
+      expect(iconRect.center.dy, closeTo(surface.center.dy, .01));
+      expect(close.hitTestable(), findsOneWidget);
+      final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
+      expect(scroll.position.maxScrollExtent, greaterThan(0));
+      scroll.position.jumpTo(scroll.position.maxScrollExtent);
+      await tester.pump();
+      expect(tester.getRect(close), closeRect);
+      expect(tester.getRect(icon), iconRect);
+      expect(close.hitTestable(), findsOneWidget);
+      final action = find.byKey(const Key('appNotificationActionButton'));
+      expect(action.hitTestable(), findsOneWidget);
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+      expect(actions, 1);
+      expect(find.byType(AppNotificationBanner), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('replacing an account host with an active banner is frame-safe', (
+    tester,
+  ) async {
+    Future<void> pumpAccount(String account) => tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: AppNotificationHost(
+          key: ValueKey(account),
+          child: const Scaffold(),
+        ),
+      ),
+    );
+    await pumpAccount('first');
+    AppNotification.showSuccess(
+      message: 'Season saved.',
+      duration: Duration.zero,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Season saved.'), findsOneWidget);
+    await pumpAccount('second');
+    await tester.pumpAndSettle();
+    expect(AppNotification.listenable.value, isNull);
+    expect(find.text('Season saved.'), findsNothing);
+    expect(tester.takeException(), isNull);
+    AppNotification.showError(
+      message: 'Next account error.',
+      duration: Duration.zero,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Next account error.'), findsOneWidget);
+  });
   for (final top in [0.0, 24.0, 48.0]) {
     testWidgets('banner applies top inset once with compact gap $top', (
       tester,
@@ -284,6 +442,7 @@ Future<void> _pumpNotificationHost(
   ThemeMode themeMode = ThemeMode.light,
   Size? viewSize,
   TextScaler? textScaler,
+  GlobalKey? capture,
 }) async {
   if (viewSize != null) {
     tester.view.physicalSize = viewSize;
@@ -297,15 +456,19 @@ Future<void> _pumpNotificationHost(
       scaffoldMessengerKey: AppNotification.scaffoldMessengerKey,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
+      theme: navigationCaptureTheme(AppTheme.light()),
+      darkTheme: navigationCaptureTheme(AppTheme.dark()),
       themeMode: themeMode,
-      builder: (context, child) =>
-          AppNotificationHost(child: child ?? const SizedBox()),
-      home: MediaQuery(
-        data: MediaQueryData(textScaler: textScaler ?? TextScaler.noScaling),
-        child: const Scaffold(body: SizedBox.shrink()),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(
+          context,
+        ).copyWith(textScaler: textScaler ?? TextScaler.noScaling),
+        child: RepaintBoundary(
+          key: capture,
+          child: AppNotificationHost(child: child ?? const SizedBox()),
+        ),
       ),
+      home: const Scaffold(body: SizedBox.shrink()),
     ),
   );
   await tester.pump();

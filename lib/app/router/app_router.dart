@@ -27,6 +27,7 @@ import 'package:nexlingo/features/authentication/presentation/pages/login_page.d
 import 'package:nexlingo/features/authentication/presentation/pages/register_page.dart';
 import 'package:nexlingo/features/authentication/presentation/show_logout_confirmation.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
+import 'package:nexlingo/features/home/presentation/seasonal/home_personalization_page.dart';
 import 'package:nexlingo/features/notifications/presentation/notification_cubit.dart';
 import 'package:nexlingo/features/notifications/presentation/notification_page.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
@@ -112,6 +113,7 @@ abstract final class AppRoutes {
       '/practice/pronunciation/bookmarks';
   static const String profile = '/profile';
   static const String profileInformation = '/profile/information';
+  static const String homePersonalization = '/home/personalization';
   static const String progress = '/progress';
   static const String progressVocabulary = '/progress/vocabulary';
   static const String progressHistory = '/progress/history';
@@ -136,6 +138,10 @@ GoRouter createAppRouter(AppDependencies dependencies) {
       GoRoute(
         path: AppRoutes.profileInformation,
         builder: (context, state) => const PersonalInformationPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.homePersonalization,
+        builder: (context, state) => const HomePersonalizationPage(),
       ),
       GoRoute(
         path: '/learning/speaking',

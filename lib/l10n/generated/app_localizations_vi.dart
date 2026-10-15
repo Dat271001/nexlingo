@@ -9,6 +9,66 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get homePersonalizationTitle => 'Không gian của bạn';
+
+  @override
+  String get homePersonalizationBody =>
+      'Chọn một khung cảnh yêu thích cho hành trình học tập.';
+
+  @override
+  String get homePersonalize => 'Đổi khung cảnh';
+
+  @override
+  String get homeSeasonSpring => 'Xuân';
+
+  @override
+  String get homeSeasonSummer => 'Hạ';
+
+  @override
+  String get homeSeasonAutumn => 'Thu';
+
+  @override
+  String get homeSeasonWinter => 'Đông';
+
+  @override
+  String get homeSeasonApply => 'Áp dụng';
+
+  @override
+  String get homeSeasonApplied => 'Đã áp dụng';
+
+  @override
+  String get homeSeasonSpringDescription =>
+      'Khởi đầu tươi mới, tràn đầy cảm hứng.';
+
+  @override
+  String get homeSeasonSummerDescription =>
+      'Năng lượng tích cực cho hành trình học tập.';
+
+  @override
+  String get homeSeasonAutumnDescription =>
+      'Một góc bình yên để tập trung mỗi ngày.';
+
+  @override
+  String get homeSeasonWinterDescription =>
+      'Không gian ấm áp cho những mục tiêu mới.';
+
+  @override
+  String get homeSeasonSaved => 'Đã đổi khung cảnh học tập.';
+
+  @override
+  String get homeSeasonSaveError =>
+      'Chưa thể lưu khung cảnh. Vui lòng thử lại.';
+
+  @override
+  String get homeVocabularyXp => 'XP từ vựng';
+
+  @override
+  String get homeMasteredWords => 'Từ đã thuộc';
+
+  @override
+  String get homeVocabularySection => 'Từ vựng của bạn';
+
+  @override
   String get speakingSystemLabel => 'NexLingo · Hệ thống';
 
   @override

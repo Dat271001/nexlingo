@@ -38,7 +38,7 @@ void main() {
       final action = find.byKey(const Key('homePlanAction'));
       expect(card, findsOneWidget);
       expect(tester.widget<FilledButton>(action).onPressed, isNull);
-      expect(find.byKey(const Key('homePlanRingLoading')), findsOneWidget);
+      expect(find.byKey(const Key('homePlanProgressLoading')), findsOneWidget);
       pending.complete(
         const Result.failure(
           AppFailure(code: AppErrorCode.networkUnavailable, message: 'fixture'),
@@ -46,7 +46,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(card, findsOneWidget);
-      expect(find.byKey(const Key('homePlanRingLoading')), findsNothing);
+      expect(find.byKey(const Key('homePlanProgressLoading')), findsNothing);
       expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
       expect(
         find.descendant(of: action, matching: find.text('Thử lại')),
@@ -54,10 +54,12 @@ void main() {
       );
       expect(tester.widget<FilledButton>(action).onPressed, isNotNull);
       repo.onLoad = null;
+      await tester.tap(find.byKey(const Key('appNotificationCloseButton')));
+      await tester.pumpAndSettle();
       await tester.tap(action);
       await tester.pumpAndSettle();
       expect(repo.calls, 2);
-      expect(find.byKey(const Key('homePlanProgressRing')), findsOneWidget);
+      expect(find.byKey(const Key('homePlanProgress')), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -81,7 +83,7 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('homePlanMinutes'))).data,
       minutes,
     );
-    expect(find.byKey(const Key('homePlanRingLoading')), findsNothing);
+    expect(find.byKey(const Key('homePlanProgressLoading')), findsNothing);
     expect(
       tester
           .widget<FilledButton>(find.byKey(const Key('homePlanAction')))
@@ -259,8 +261,8 @@ void main() {
       );
       expect(
         tester
-            .widget<CircularProgressIndicator>(
-              find.byKey(const Key('homePlanProgressRing')),
+            .widget<LinearProgressIndicator>(
+              find.byKey(const Key('homePlanProgress')),
             )
             .value,
         progress,
@@ -283,7 +285,7 @@ void main() {
       ..result = Result.success(mapTodayPlan(TodayPlanDto.fromJson(json)));
     await pumpPlan(tester, repo, home: true);
     expect(find.byKey(const Key('homePlanMinutes')), findsNothing);
-    expect(find.byKey(const Key('homePlanProgressRing')), findsNothing);
+    expect(find.byKey(const Key('homePlanProgress')), findsNothing);
     expect(find.text('0%'), findsNothing);
     expect(find.text('2/3'), findsNothing);
     expect(
