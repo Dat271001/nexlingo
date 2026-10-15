@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -15,6 +16,7 @@ import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/adaptive_learning/data/adaptive_mapper.dart';
 import 'package:nexlingo/features/adaptive_learning/data/dto/adaptive_dtos.dart';
+import 'package:nexlingo/features/adaptive_learning/domain/entities/today_plan.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/bloc/today_plan_cubit.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/pages/today_plan_page.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/widgets/today_plan_cards.dart';
@@ -26,6 +28,75 @@ import 'adaptive_fixtures.dart';
 
 void main() {
   setUpNotificationTests();
+  testWidgets(
+    'Home first-load failure keeps the card and retry recovers once',
+    (tester) async {
+      final pending = Completer<Result<TodayPlan>>();
+      final repo = AdaptiveFakeRepository()..onLoad = () => pending.future;
+      await pumpPlan(tester, repo, home: true);
+      final card = find.byKey(const Key('homeHeroSurface'));
+      final action = find.byKey(const Key('homePlanAction'));
+      expect(card, findsOneWidget);
+      expect(tester.widget<FilledButton>(action).onPressed, isNull);
+      expect(find.byKey(const Key('homePlanProgressLoading')), findsOneWidget);
+      pending.complete(
+        const Result.failure(
+          AppFailure(code: AppErrorCode.networkUnavailable, message: 'fixture'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(card, findsOneWidget);
+      expect(find.byKey(const Key('homePlanProgressLoading')), findsNothing);
+      expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
+      expect(
+        find.descendant(of: action, matching: find.text('Thử lại')),
+        findsOneWidget,
+      );
+      expect(tester.widget<FilledButton>(action).onPressed, isNotNull);
+      repo.onLoad = null;
+      await tester.tap(find.byKey(const Key('appNotificationCloseButton')));
+      await tester.pumpAndSettle();
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+      expect(repo.calls, 2);
+      expect(find.byKey(const Key('homePlanProgress')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Home refresh retains card values until replacement arrives', (
+    tester,
+  ) async {
+    final repo = AdaptiveFakeRepository();
+    final (_, cubit) = await pumpPlan(tester, repo, home: true);
+    final card = find.byKey(const Key('homeHeroSurface'));
+    final rect = tester.getRect(card);
+    final minutes = tester
+        .widget<Text>(find.byKey(const Key('homePlanMinutes')))
+        .data;
+    final pending = Completer<Result<TodayPlan>>();
+    repo.onLoad = () => pending.future;
+    final refresh = cubit.refresh();
+    await tester.pump();
+    expect(tester.getRect(card), rect);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('homePlanMinutes'))).data,
+      minutes,
+    );
+    expect(find.byKey(const Key('homePlanProgressLoading')), findsNothing);
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('homePlanAction')))
+          .onPressed,
+      isNotNull,
+    );
+    pending.complete(Result.success(fixturePlan(completed: true)));
+    await refresh;
+    await tester.pumpAndSettle();
+    expect(find.text('Hoàn thành kế hoạch hôm nay'), findsOneWidget);
+    expect(repo.calls, 2);
+    expect(tester.takeException(), isNull);
+  });
   setUpAll(() async {
     if (!const bool.fromEnvironment('PLAN_CAPTURE')) return;
     final config =
@@ -93,6 +164,14 @@ void main() {
           final card = find.byKey(ValueKey(key));
           await tester.ensureVisible(card);
           await tester.pumpAndSettle();
+          final action = find.descendant(
+            of: card,
+            matching: find.byType(FilledButton),
+          );
+          expect(tester.getSize(action).height, greaterThanOrEqualTo(48));
+          final button = tester.widget<FilledButton>(action);
+          expect(button.style!.minimumSize!.resolve({})!.height, 32);
+          expect(button.onPressed == null, key == 'done');
           for (final element
               in find
                   .descendant(of: card, matching: find.byType(RichText))
@@ -182,8 +261,8 @@ void main() {
       );
       expect(
         tester
-            .widget<CircularProgressIndicator>(
-              find.byKey(const Key('homePlanProgressRing')),
+            .widget<LinearProgressIndicator>(
+              find.byKey(const Key('homePlanProgress')),
             )
             .value,
         progress,
@@ -206,7 +285,7 @@ void main() {
       ..result = Result.success(mapTodayPlan(TodayPlanDto.fromJson(json)));
     await pumpPlan(tester, repo, home: true);
     expect(find.byKey(const Key('homePlanMinutes')), findsNothing);
-    expect(find.byKey(const Key('homePlanProgressRing')), findsNothing);
+    expect(find.byKey(const Key('homePlanProgress')), findsNothing);
     expect(find.text('0%'), findsNothing);
     expect(find.text('2/3'), findsNothing);
     expect(

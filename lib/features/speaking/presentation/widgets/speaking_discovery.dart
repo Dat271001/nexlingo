@@ -1,0 +1,403 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/core/responsive/content_constraints.dart';
+import 'package:nexlingo/design_system/foundations/app_colors.dart';
+import 'package:nexlingo/design_system/foundations/app_radius.dart';
+import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/shared/mascot/nexlingo_mascot.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
+import '../../domain/entities/speaking_feedback.dart';
+import '../../domain/entities/speaking_models.dart';
+import '../bloc/custom_scenario_cubit.dart';
+import '../bloc/speaking_home_cubit.dart';
+import '../bloc/speaking_session_cubit.dart';
+import '../pages/speaking_scenario_detail_page.dart';
+import 'custom_scenario_widgets.dart';
+import 'speaking_session_cards.dart';
+
+final class SpeakingDiscovery extends StatefulWidget {
+  const SpeakingDiscovery({
+    required this.home,
+    required this.session,
+    required this.onScenario,
+    required this.onResume,
+    required this.onReport,
+    required this.onCreate,
+    required this.onDetail,
+    this.owned,
+    this.initialMine = false,
+    this.onTabChanged,
+    super.key,
+  });
+  final SpeakingHomeCubit home;
+  final CustomScenarioCubit? owned;
+  final SpeakingSessionState session;
+  final ValueChanged<SpeakingScenario> onScenario;
+  final ValueChanged<int> onResume, onReport, onDetail;
+  final VoidCallback onCreate;
+  final bool initialMine;
+  final ValueChanged<bool>? onTabChanged;
+  @override
+  State<SpeakingDiscovery> createState() => _SpeakingDiscoveryState();
+}
+
+final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
+  late bool _mine = widget.initialMine;
+  bool _ongoing = false;
+  final _search = TextEditingController();
+  String _systemQuery = '', _ownedQuery = '';
+  bool _previewOpen = false;
+
+  Future<void> _preview(SpeakingScenario? scenario, {int? sessionId}) async {
+    if (_previewOpen) return;
+    _previewOpen = true;
+    try {
+      final start = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => SpeakingScenarioDetailPage(
+            scenario: scenario,
+            ongoing: sessionId != null,
+          ),
+        ),
+      );
+      if (!mounted || start != true) return;
+      if (sessionId != null) {
+        widget.onResume(sessionId);
+      } else if (scenario != null) {
+        widget.onScenario(scenario);
+      }
+    } finally {
+      _previewOpen = false;
+    }
+  }
+
+  void _searchSystem(String query) {
+    _systemQuery = query;
+    unawaited(widget.home.search(query));
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (_mine) _loadOwned();
+  }
+
+  void _loadOwned() {
+    if (widget.owned?.state.page == -1) unawaited(widget.owned?.load());
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      BlocBuilder<SpeakingHomeCubit, SpeakingHomeState>(
+        bloc: widget.home,
+        builder: (context, home) => widget.owned == null
+            ? _content(context, home, const CustomScenarioState())
+            : BlocConsumer<CustomScenarioCubit, CustomScenarioState>(
+                bloc: widget.owned,
+                listenWhen: (a, b) => a.failure != b.failure,
+                listener: (context, state) =>
+                    showScenarioFailure(context, state.failure),
+                builder: (context, owned) => _content(context, home, owned),
+              ),
+      );
+
+  Widget _content(
+    BuildContext context,
+    SpeakingHomeState home,
+    CustomScenarioState owned,
+  ) {
+    final l = context.l10n;
+    final session = widget.session;
+    final busy =
+        session.switching ||
+        session.phase == SpeakingPhase.starting ||
+        session.phase == SpeakingPhase.recovering;
+    final active = session.resumeCandidate;
+    final ownedIds = owned.items.map((s) => s.id).toSet();
+    bool isOwned(SpeakingSession s) =>
+        ownedIds.contains(s.scenarioId) || s.studentTurnLimit != null;
+    final visibleActive = active != null && isOwned(active.session) == _mine
+        ? active
+        : null;
+    final loading = _mine ? owned.loading : home.loading;
+    final query = _search.text.trim().toLowerCase();
+    final catalog = _mine
+        ? owned.items
+              .map((s) => s.speakingScenario)
+              .where(
+                (s) =>
+                    query.isEmpty ||
+                    (s.titleVi ?? '').toLowerCase().contains(query),
+              )
+              .toList()
+        : home.items;
+    final visible = _ongoing ? const <SpeakingScenario>[] : catalog;
+    final reports = session.activeSessions.where(
+      (s) =>
+          !_ongoing &&
+          isOwned(s) == _mine &&
+          (s.status == SpeakingSessionStatus.evaluating ||
+              s.status == SpeakingSessionStatus.evaluationFailed),
+    );
+    final activeMetadata = catalog
+        .where((s) => s.id == visibleActive?.scenarioId)
+        .firstOrNull;
+    return RefreshIndicator(
+      onRefresh: () => _mine ? widget.owned!.load() : widget.home.load(),
+      child: ListView(
+        key: const Key('speakingDiscoveryScroll'),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: ContentConstraints.pagePadding(
+          MediaQuery.sizeOf(context).width,
+        ),
+        children: [
+          if (widget.owned != null) ...[
+            _CreateScenarioCard(onPressed: busy ? null : widget.onCreate),
+            const SizedBox(height: AppSpacing.space5),
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.space1),
+              decoration: BoxDecoration(
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
+                borderRadius: BorderRadius.circular(AppRadius.medium),
+              ),
+              child: Row(
+                children: [
+                  for (final mine in [false, true])
+                    Expanded(
+                      child: Semantics(
+                        selected: _mine == mine,
+                        child: TextButton(
+                          key: Key(
+                            mine ? 'speakingTabMine' : 'speakingTabSystem',
+                          ),
+                          style: TextButton.styleFrom(
+                            foregroundColor: _mine == mine
+                                ? Theme.of(context).colorScheme.primary
+                                : Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                            backgroundColor: _mine == mine
+                                ? Theme.of(context).colorScheme.primaryContainer
+                                : Colors.transparent,
+                            overlayColor: Colors.transparent,
+                            textStyle: Theme.of(context).textTheme.titleSmall,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.small,
+                              ),
+                            ),
+                            side: BorderSide.none,
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              _mine = mine;
+                              _search.text = mine ? _ownedQuery : _systemQuery;
+                            });
+                            widget.onTabChanged?.call(mine);
+                            if (mine) {
+                              _loadOwned();
+                            }
+                          },
+                          child: Text(
+                            mine ? l.scenarioOwnedTab : l.scenarioSystemTab,
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.space2),
+          Wrap(
+            spacing: AppSpacing.space2,
+            children: [
+              for (final ongoing in [false, true])
+                ChoiceChip(
+                  key: Key(
+                    ongoing ? 'speakingFilterOngoing' : 'speakingFilterAll',
+                  ),
+                  label: Text(ongoing ? l.scenarioOngoing : l.scenarioAll),
+                  selected: _ongoing == ongoing,
+                  onSelected: (_) => setState(() => _ongoing = ongoing),
+                ),
+            ],
+          ),
+          if (!_ongoing) ...[
+            const SizedBox(height: AppSpacing.space3),
+            TextField(
+              key: const Key('speakingSearch'),
+              controller: _search,
+              textInputAction: TextInputAction.search,
+              onChanged: _mine
+                  ? (value) => setState(() => _ownedQuery = value)
+                  : null,
+              onSubmitted: busy
+                  ? null
+                  : (query) {
+                      if (!_mine) _searchSystem(query);
+                    },
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: l.scenarioSearch,
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: IconButton(
+                  tooltip: l.scenarioSearch,
+                  icon: const Icon(Icons.arrow_forward),
+                  onPressed: busy
+                      ? null
+                      : () {
+                          if (!_mine) {
+                            _searchSystem(_search.text);
+                          }
+                        },
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.space4),
+          if (visibleActive != null) ...[
+            SpeakingSessionCard(
+              session: visibleActive,
+              scenario: activeMetadata,
+              loading: busy || session.activeLoading,
+              onPressed: () =>
+                  _preview(activeMetadata, sessionId: visibleActive.sessionId),
+            ),
+          ],
+          for (final report in reports)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.space3),
+              child: NexLingoCard(
+                child: ListTile(
+                  key: ValueKey('speakingOpenReport-${report.id}'),
+                  leading: const Icon(Icons.assessment_outlined),
+                  title: Text(
+                    report.status == SpeakingSessionStatus.evaluating
+                        ? l.speakingEvaluationTitle
+                        : l.speakingEvaluationFailed,
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: busy ? null : () => widget.onReport(report.id),
+                ),
+              ),
+            ),
+          if (!_ongoing && loading && catalog.isEmpty) const NexLingoSkeleton(),
+          for (final scenario in visible.where(
+            (s) => s.id != visibleActive?.scenarioId,
+          ))
+            SpeakingScenarioCard(
+              scenario: scenario,
+              actionKey: _mine
+                  ? ValueKey('customScenario-${scenario.id}')
+                  : null,
+              loading: busy && home.selected?.id == scenario.id,
+              onPressed: busy
+                  ? null
+                  : () => _mine
+                        ? widget.onDetail(scenario.id)
+                        : _preview(scenario),
+            ),
+          if ((!loading || _ongoing) &&
+              visible.isEmpty &&
+              visibleActive == null &&
+              reports.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.space8),
+              child: Text(
+                _ongoing ? l.scenarioNoOngoing : l.speakingEmpty,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          if (!_ongoing &&
+              (_mine ? owned.hasMore && owned.page >= 0 : home.hasMore))
+            TextButton(
+              onPressed: loading
+                  ? null
+                  : () => _mine
+                        ? widget.owned!.load(more: true)
+                        : widget.home.load(more: true),
+              child: loading && catalog.isNotEmpty
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(l.speakingLoadMore),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+final class _CreateScenarioCard extends StatelessWidget {
+  const _CreateScenarioCard({required this.onPressed});
+  final VoidCallback? onPressed;
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(AppRadius.large),
+      gradient: const LinearGradient(
+        colors: [AppColors.blue90, AppColors.blue70],
+      ),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(AppSpacing.space4),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final small =
+              constraints.maxWidth < 300 ||
+              MediaQuery.textScalerOf(context).scale(16) > 22;
+          final content = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                context.l10n.scenarioCreateTitle,
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(color: AppColors.white),
+              ),
+              const SizedBox(height: AppSpacing.space2),
+              Text(
+                context.l10n.scenarioCreateSubtitle,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: AppColors.white),
+              ),
+              const SizedBox(height: AppSpacing.space3),
+              FilledButton(
+                key: const Key('scenarioCreate'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.white,
+                  foregroundColor: AppColors.blue80,
+                ),
+                onPressed: onPressed,
+                child: Text(context.l10n.scenarioCreate),
+              ),
+            ],
+          );
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(child: content),
+              const SizedBox(width: AppSpacing.space2),
+              NexLingoMascot(size: small ? 64 : 104, animate: false),
+            ],
+          );
+        },
+      ),
+    ),
+  );
+}

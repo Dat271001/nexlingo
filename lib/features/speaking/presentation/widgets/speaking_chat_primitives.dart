@@ -43,9 +43,11 @@ final class SpeakingMessageShell extends StatelessWidget {
     required this.avatar,
     required this.child,
     this.action,
+    this.outlined = false,
     super.key,
   });
   final bool student;
+  final bool outlined;
   final Widget avatar, child;
   final Widget? action;
   @override
@@ -58,18 +60,24 @@ final class SpeakingMessageShell extends StatelessWidget {
           child: ConstrainedBox(
             constraints: BoxConstraints(
               maxWidth: math.min(
-                constraints.maxWidth * .80,
+                constraints.maxWidth * (student ? .84 : .92),
                 constraints.maxWidth -
                     AppMetrics.speakingAvatar -
-                    AppSpacing.space2 -
-                    (action == null
-                        ? 0
-                        : AppMetrics.touchTarget + AppSpacing.space1),
+                    AppSpacing.space2,
               ),
             ),
             child: Material(
-              color: student ? colors.primary : colors.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(AppRadius.large),
+              color: outlined
+                  ? colors.surface
+                  : student
+                  ? colors.primary
+                  : colors.surfaceContainerLow,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.large),
+                side: outlined
+                    ? BorderSide(color: colors.primary)
+                    : BorderSide.none,
+              ),
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.space3),
                 child: child,
@@ -83,10 +91,6 @@ final class SpeakingMessageShell extends StatelessWidget {
               : MainAxisAlignment.start,
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            if (student && action != null) ...[
-              action!,
-              const SizedBox(width: AppSpacing.space1),
-            ],
             Flexible(
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -96,7 +100,18 @@ final class SpeakingMessageShell extends StatelessWidget {
                     avatar,
                     const SizedBox(width: AppSpacing.space2),
                   ],
-                  bubble,
+                  Flexible(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: student
+                          ? CrossAxisAlignment.end
+                          : CrossAxisAlignment.start,
+                      children: [
+                        Row(mainAxisSize: MainAxisSize.min, children: [bubble]),
+                        ?action,
+                      ],
+                    ),
+                  ),
                   if (student) ...[
                     const SizedBox(width: AppSpacing.space2),
                     avatar,
@@ -104,10 +119,6 @@ final class SpeakingMessageShell extends StatelessWidget {
                 ],
               ),
             ),
-            if (!student && action != null) ...[
-              const SizedBox(width: AppSpacing.space1),
-              action!,
-            ],
           ],
         );
       },

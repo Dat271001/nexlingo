@@ -5,6 +5,25 @@ import 'package:nexlingo/features/speaking/domain/entities/speaking_models.dart'
 import '../speaking_fixtures.dart';
 
 void main() {
+  test(
+    'start keeps server hint count, never defaults unknown count to zero',
+    () {
+      final json = {
+        'id': 2,
+        'status': 'ONGOING',
+        'greetingTurnId': 2,
+        'scenarioId': 12,
+      };
+      expect(SpeakingStartDto.fromJson(json).toDomain().hintUsedCount, isNull);
+      expect(
+        SpeakingStartDto.fromJson({
+          ...json,
+          'hintUsedCount': 3,
+        }).toDomain().replace().hintUsedCount,
+        3,
+      );
+    },
+  );
   test('empty completion requires explicit turns and no evaluated report', () {
     final base = <String, dynamic>{'sessionId': 42, 'status': 'COMPLETED'};
     expect(

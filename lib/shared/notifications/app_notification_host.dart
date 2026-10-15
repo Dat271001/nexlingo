@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/notifications/app_notification_banner.dart';
 import 'package:nexlingo/shared/notifications/app_notification_data.dart';
@@ -15,6 +16,7 @@ final class AppNotificationHost extends StatefulWidget {
 final class _AppNotificationHostState extends State<AppNotificationHost> {
   AppNotificationData? _data;
   bool _visible = false;
+  bool _syncScheduled = false;
 
   @override
   void initState() {
@@ -71,6 +73,18 @@ final class _AppNotificationHostState extends State<AppNotificationHost> {
 
   void _handleNotificationChanged() {
     if (!mounted) {
+      return;
+    }
+    // An account-scoped host may be replaced while the old host is disposing.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      if (!_syncScheduled) {
+        _syncScheduled = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _syncScheduled = false;
+          if (mounted) setState(_syncFromNotifier);
+        });
+      }
       return;
     }
     setState(_syncFromNotifier);

@@ -106,14 +106,14 @@ final class TodayPlanActivityCard extends StatelessWidget {
             PlanActivityStatus.removed => l.todayPlanRemoved,
             PlanActivityStatus.unknown => l.todayPlanUnavailableLabel,
           };
-    final radius = BorderRadius.circular(AppRadius.x2Large);
+    final radius = BorderRadius.circular(AppRadius.large);
     return NexLingoCard(
       borderRadius: radius,
       border: next
           ? BorderSide(color: theme.colorScheme.primary.withValues(alpha: .45))
           : null,
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.space4),
+        padding: const EdgeInsets.all(AppSpacing.space3),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -122,11 +122,11 @@ final class TodayPlanActivityCard extends StatelessWidget {
               children: [
                 ExcludeSemantics(
                   child: Container(
-                    width: 48,
-                    height: 48,
+                    width: 40,
+                    height: 40,
                     decoration: BoxDecoration(
                       color: accent.withValues(alpha: .1),
-                      borderRadius: BorderRadius.circular(AppRadius.large),
+                      borderRadius: BorderRadius.circular(AppRadius.medium),
                     ),
                     child: Icon(planIcon(activity.type), color: accent),
                   ),
@@ -144,6 +144,16 @@ final class TodayPlanActivityCard extends StatelessWidget {
                             label: planCategory(context, activity.type),
                             accent: accent,
                           ),
+                          if (activity.estimatedMinutes case final minutes?)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: AppSpacing.space1,
+                              ),
+                              child: Text(
+                                l.todayPlanMinutes(minutes),
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ),
                           if (activity.priority == PlanPriority.p0 &&
                               activity.reasonCode ==
                                   PlanReason.assignmentOverdue)
@@ -156,17 +166,10 @@ final class TodayPlanActivityCard extends StatelessWidget {
                             _Tag(label: l.todayPlanDue, accent: accent),
                         ],
                       ),
-                      const SizedBox(height: AppSpacing.space2),
-                      Text(
-                        planTitle(context, activity),
-                        style: theme.textTheme.titleMedium,
-                      ),
                       const SizedBox(height: AppSpacing.space1),
                       Text(
-                        planReason(context, activity.reasonCode),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+                        planTitle(context, activity),
+                        style: theme.textTheme.titleSmall,
                       ),
                     ],
                   ),
@@ -202,12 +205,12 @@ final class TodayPlanActivityCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: activity.estimatedMinutes == null
-                      ? const SizedBox.shrink()
-                      : Text(
-                          l.todayPlanMinutes(activity.estimatedMinutes!),
-                          style: theme.textTheme.bodySmall,
-                        ),
+                  child: Text(
+                    planReason(context, activity.reasonCode),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 ),
                 const SizedBox(width: AppSpacing.space2),
                 Flexible(
@@ -217,8 +220,18 @@ final class TodayPlanActivityCard extends StatelessWidget {
                       onPressed: actionable && !busy ? onOpen : null,
                       style: FilledButton.styleFrom(
                         backgroundColor: theme.colorScheme.primaryContainer,
-                        foregroundColor: theme.colorScheme.onPrimaryContainer,
+                        foregroundColor: theme.colorScheme.primary,
                         textStyle: theme.textTheme.labelMedium,
+                        minimumSize: const Size(48, 32),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.space3,
+                          vertical: AppSpacing.space1,
+                        ),
+                        tapTargetSize: MaterialTapTargetSize.padded,
+                        visualDensity: VisualDensity.standard,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.medium),
+                        ),
                       ),
                       child: Text(label, textAlign: TextAlign.center),
                     ),

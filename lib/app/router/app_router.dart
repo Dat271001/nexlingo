@@ -11,6 +11,7 @@ import 'package:nexlingo/app/router/router_refresh_notifier.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/logging/app_logger.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/features/adaptive_learning/domain/repositories/adaptive_learning_repository.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/bloc/today_plan_cubit.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/pages/today_plan_page.dart';
 import 'package:nexlingo/features/app_onboarding/presentation/app_onboarding_page.dart';
@@ -26,11 +27,13 @@ import 'package:nexlingo/features/authentication/presentation/pages/login_page.d
 import 'package:nexlingo/features/authentication/presentation/pages/register_page.dart';
 import 'package:nexlingo/features/authentication/presentation/show_logout_confirmation.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
+import 'package:nexlingo/features/home/presentation/seasonal/home_personalization_page.dart';
 import 'package:nexlingo/features/notifications/presentation/notification_cubit.dart';
 import 'package:nexlingo/features/notifications/presentation/notification_page.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/practice/presentation/practice_page.dart';
 import 'package:nexlingo/features/premium/presentation/premium_page.dart';
+import 'package:nexlingo/features/profile/presentation/personal_information_page.dart';
 import 'package:nexlingo/features/profile/presentation/profile_page.dart';
 import 'package:nexlingo/features/progress/presentation/progress_page.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_bookmarks_screen.dart';
@@ -45,6 +48,8 @@ import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciati
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_rules_screen.dart';
 import 'package:nexlingo/features/roadmap/presentation/roadmap_page.dart';
 import 'package:nexlingo/features/settings/presentation/settings_page.dart';
+import 'package:nexlingo/features/speaking/presentation/pages/custom_scenario_pages.dart';
+import 'package:nexlingo/features/speaking/presentation/pages/scenario_editor_page.dart';
 import 'package:nexlingo/features/speaking/presentation/pages/speaking_history_page.dart';
 import 'package:nexlingo/features/speaking/presentation/pages/speaking_report_page.dart';
 import 'package:nexlingo/features/speaking/presentation/speaking_entry.dart';
@@ -70,6 +75,10 @@ abstract final class AppRoutes {
   static const String learning = '/learning';
   static const String speaking = '/practice/speaking';
   static const String speakingHistory = '$speaking/history';
+  static const String speakingScenarios = '$speaking/scenarios';
+  static const String speakingScenarioCreate = '$speakingScenarios/new';
+  static String speakingScenario(int id) => '$speakingScenarios/$id';
+  static String speakingScenarioEdit(int id) => '$speakingScenarios/$id/edit';
   static String speakingHistoryReport(int id) => '$speakingHistory/$id';
   static String speakingReport(int id) => '$speaking/reports/$id';
   static const String vocabulary = '/learning/vocabulary';
@@ -103,6 +112,8 @@ abstract final class AppRoutes {
   static const String pronunciationBookmarks =
       '/practice/pronunciation/bookmarks';
   static const String profile = '/profile';
+  static const String profileInformation = '/profile/information';
+  static const String homePersonalization = '/home/personalization';
   static const String progress = '/progress';
   static const String progressVocabulary = '/progress/vocabulary';
   static const String progressHistory = '/progress/history';
@@ -124,6 +135,14 @@ GoRouter createAppRouter(AppDependencies dependencies) {
         _redirect(dependencies.sessionBloc.state, state.uri.path),
     errorBuilder: (context, state) => const NotFoundPage(),
     routes: <RouteBase>[
+      GoRoute(
+        path: AppRoutes.profileInformation,
+        builder: (context, state) => const PersonalInformationPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.homePersonalization,
+        builder: (context, state) => const HomePersonalizationPage(),
+      ),
       GoRoute(
         path: '/learning/speaking',
         redirect: (context, state) =>
@@ -330,11 +349,64 @@ GoRouter createAppRouter(AppDependencies dependencies) {
                     path: 'speaking',
                     builder: (context, state) => SpeakingEntry(
                       dependencies: dependencies,
+                      customScenario:
+                          state.uri.queryParameters['custom'] == 'true',
+                      initialMine: state.uri.queryParameters['tab'] == 'mine',
                       initialScenarioId: int.tryParse(
                         state.uri.queryParameters['scenarioId'] ?? '',
                       ),
                     ),
                     routes: [
+                      GoRoute(
+                        path: 'scenarios',
+                        redirect: (context, state) =>
+                            state.uri.path == AppRoutes.speakingScenarios
+                            ? '${AppRoutes.speaking}?tab=mine'
+                            : null,
+                        routes: [
+                          GoRoute(
+                            path: 'new',
+                            builder: (context, state) => CustomScenariosEntry(
+                              builder: (repo) => ScenarioEditorPage(
+                                repository: repo,
+                                profileRepository:
+                                    getIt<AdaptiveLearningRepository>(),
+                              ),
+                            ),
+                          ),
+                          GoRoute(
+                            path: ':id',
+                            builder: (context, state) => CustomScenariosEntry(
+                              builder: (repo) => CustomScenarioDetailPage(
+                                repository: repo,
+                                id:
+                                    int.tryParse(
+                                      state.pathParameters['id'] ?? '',
+                                    ) ??
+                                    0,
+                              ),
+                            ),
+                            routes: [
+                              GoRoute(
+                                path: 'edit',
+                                builder: (context, state) =>
+                                    CustomScenariosEntry(
+                                      builder: (repo) => ScenarioEditorPage(
+                                        repository: repo,
+                                        profileRepository:
+                                            getIt<AdaptiveLearningRepository>(),
+                                        id:
+                                            int.tryParse(
+                                              state.pathParameters['id'] ?? '',
+                                            ) ??
+                                            0,
+                                      ),
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                       GoRoute(
                         path: 'history',
                         builder: (context, state) => SpeakingReportsEntry(

@@ -392,6 +392,20 @@ SpeakingStartDto _$SpeakingStartDtoFromJson(Map<String, dynamic> json) =>
               .toList(),
         ),
         startedAt: $checkedConvert('startedAt', (v) => v as String?),
+        hintUsedCount: $checkedConvert(
+          'hintUsedCount',
+          (v) => _$JsonConverterFromJson<Object, int>(
+            v,
+            const SpeakingInteger().fromJson,
+          ),
+        ),
+        studentTurnLimit: $checkedConvert(
+          'studentTurnLimit',
+          (v) => _$JsonConverterFromJson<Object, int>(
+            v,
+            const SpeakingInteger().fromJson,
+          ),
+        ),
       );
       return val;
     });
@@ -415,6 +429,13 @@ SpeakingReportDto _$SpeakingReportDtoFromJson(Map<String, dynamic> json) =>
         ),
         hintUsedCount: $checkedConvert(
           'hintUsedCount',
+          (v) => _$JsonConverterFromJson<Object, int>(
+            v,
+            const SpeakingInteger().fromJson,
+          ),
+        ),
+        studentTurnLimit: $checkedConvert(
+          'studentTurnLimit',
           (v) => _$JsonConverterFromJson<Object, int>(
             v,
             const SpeakingInteger().fromJson,

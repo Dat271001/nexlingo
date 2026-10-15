@@ -5,9 +5,16 @@ sealed class SpeakingEvent {
 }
 
 final class SpeakingSessionEvent extends SpeakingEvent {
-  const SpeakingSessionEvent(this.sessionId, this.status);
+  const SpeakingSessionEvent(
+    this.sessionId,
+    this.status, {
+    this.studentTurnLimit,
+    this.turnLimitIncluded = false,
+  });
   final int sessionId;
   final SpeakingSessionStatus status;
+  final int? studentTurnLimit;
+  final bool turnLimitIncluded;
 }
 
 final class SpeakingTurnEvent extends SpeakingEvent {
@@ -23,23 +30,36 @@ final class SpeakingAudioEvent extends SpeakingEvent {
 }
 
 final class SpeakingDoneEvent extends SpeakingEvent {
-  const SpeakingDoneEvent(this.sessionId, this.turnId);
-  final int sessionId, turnId;
+  const SpeakingDoneEvent(this.sessionId, [this.turnId]);
+  final int sessionId;
+  final int? turnId;
 }
 
 final class SpeakingErrorEvent extends SpeakingEvent {
-  const SpeakingErrorEvent(this.sessionId, this.turnId, this.errorCode);
-  final int sessionId, turnId;
-  final String errorCode;
+  const SpeakingErrorEvent(this.sessionId, [this.turnId, this.errorCode]);
+  final int sessionId;
+  final int? turnId;
+  final String? errorCode;
 }
 
 // Full snapshots replace even shorter text after a processing retry.
 List<SpeakingTurn> upsertSpeakingTurns(
   List<SpeakingTurn> current,
-  Iterable<SpeakingTurn> incoming,
-) {
+  Iterable<SpeakingTurn> incoming, {
+  Set<int> finalizedIds = const {},
+  bool fromStream = false,
+}) {
   final byId = {for (final t in current) t.id: t};
   for (final t in incoming) {
+    final previous = byId[t.id];
+    if (previous == t) continue;
+    if (fromStream &&
+        previous != null &&
+        t.status == SpeakingTurnStatus.pending &&
+        (previous.status == SpeakingTurnStatus.completed ||
+            finalizedIds.contains(t.id))) {
+      continue;
+    }
     byId[t.id] = t;
   }
   final sorted = byId.values.toList()

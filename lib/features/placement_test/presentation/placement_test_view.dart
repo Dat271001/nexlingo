@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_color_scheme.dart';
+import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
@@ -13,6 +14,7 @@ import 'package:nexlingo/features/onboarding/domain/entities/onboarding_failure.
 import 'package:nexlingo/features/placement_test/domain/entities/placement_question.dart';
 import 'package:nexlingo/features/placement_test/domain/repositories/placement_test_repository.dart';
 import 'package:nexlingo/features/placement_test/presentation/bloc/placement_test_bloc.dart';
+import 'package:nexlingo/features/placement_test/presentation/placement_mascot_reaction.dart';
 import 'package:nexlingo/features/placement_test/presentation/placement_result_view.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/playback_state.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
@@ -161,52 +163,59 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
             onPopInvokedWithResult: (didPop, _) {
               if (!didPop && active) unawaited(_confirmExit());
             },
-            child: LayoutBuilder(
-              builder: (context, constraints) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  if (active || intro)
-                    Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: IconButton(
-                        key: Key(
-                          active
-                              ? 'placementCloseButton'
-                              : 'placementLogoutButton',
+            child: Stack(
+              children: [
+                LayoutBuilder(
+                  builder: (context, constraints) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      if (active || intro)
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: IconButton(
+                            key: Key(
+                              active
+                                  ? 'placementCloseButton'
+                                  : 'placementLogoutButton',
+                            ),
+                            tooltip: active
+                                ? context.l10n.placementExitAction
+                                : context.l10n.logoutButton,
+                            icon: Icon(active ? Icons.close : Icons.logout),
+                            onPressed:
+                                state.isBusy ||
+                                    _exiting ||
+                                    widget.isRefreshing ||
+                                    (active && _needsStatusSync)
+                                ? null
+                                : () {
+                                    if (active) {
+                                      unawaited(_confirmExit());
+                                    } else {
+                                      unawaited(
+                                        showLogoutConfirmation(context),
+                                      );
+                                    }
+                                  },
+                          ),
                         ),
-                        tooltip: active
-                            ? context.l10n.placementExitAction
-                            : context.l10n.logoutButton,
-                        icon: Icon(active ? Icons.close : Icons.logout),
-                        onPressed:
-                            state.isBusy ||
-                                _exiting ||
-                                widget.isRefreshing ||
-                                (active && _needsStatusSync)
-                            ? null
-                            : () {
-                                if (active) {
-                                  unawaited(_confirmExit());
-                                } else {
-                                  unawaited(showLogoutConfirmation(context));
-                                }
-                              },
-                      ),
-                    ),
-                  if (constraints.hasBoundedHeight)
-                    Expanded(
-                      child: AbsorbPointer(
-                        absorbing: _exiting,
-                        child: _buildState(context, state),
-                      ),
-                    )
-                  else
-                    AbsorbPointer(
-                      absorbing: _exiting,
-                      child: _buildState(context, state),
-                    ),
-                ],
-              ),
+                      if (constraints.hasBoundedHeight)
+                        Expanded(
+                          child: AbsorbPointer(
+                            absorbing: _exiting,
+                            child: _buildState(context, state),
+                          ),
+                        )
+                      else
+                        AbsorbPointer(
+                          absorbing: _exiting,
+                          child: _buildState(context, state),
+                        ),
+                    ],
+                  ),
+                ),
+                Positioned.fill(child: PlacementMascotReaction(bloc: _bloc)),
+              ],
             ),
           );
         },
@@ -532,15 +541,7 @@ final class _PlacementQuestionCardState extends State<_PlacementQuestionCard> {
         question.type == PlacementQuestionType.pronunciation;
     final completing = state.failedAction == PlacementTestAction.start;
     final coach = state.coach;
-    final coachText = switch (coach.correct) {
-      true when coach.correctStreak >= 3 => l10n.setupCoachStreak(
-        coach.correctStreak,
-      ),
-      true => l10n.setupCoachCorrect,
-      false when coach.wrongStreak >= 2 => l10n.setupCoachSupport,
-      false => l10n.setupCoachEncourage,
-      null => l10n.setupCoachReady,
-    };
+    final passage = question.content.passage?.trim();
     return SetupStage(
       scrollKey: const Key('placementQuestionScroll'),
       scrollController: _scrollController,
@@ -579,40 +580,6 @@ final class _PlacementQuestionCardState extends State<_PlacementQuestionCard> {
                   question.progress.total,
                 ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.space3),
-            Row(
-              children: [
-                NexLingoMascot(
-                  key: const Key('placementCoachMascot'),
-                  size: AppMetrics.coachMascot,
-                  state: state.isRecording
-                      ? NexLingoMascotState.listening
-                      : state.isBusy
-                      ? NexLingoMascotState.thinking
-                      : coach.mascot,
-                ),
-                const SizedBox(width: AppSpacing.space3),
-                Expanded(
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      coachText,
-                      key: const Key('placementCoachMessage'),
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                  ),
-                ),
-                if (coach.correct != null)
-                  Icon(
-                    coach.correct!
-                        ? Icons.check_circle_outline
-                        : Icons.lightbulb_outline,
-                    color: coach.correct!
-                        ? _colors(context).success
-                        : theme.colorScheme.primary,
-                  ),
-              ],
             ),
             if (coach.explanation?.trim().isNotEmpty ?? false)
               ExpansionTile(
@@ -676,8 +643,12 @@ final class _PlacementQuestionCardState extends State<_PlacementQuestionCard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (question.content.passage != null) ...[
-                _InfoPanel(text: question.content.passage!),
+              if (passage != null && passage.isNotEmpty) ...[
+                _ReadingPassage(
+                  text: passage,
+                  instruction: question.content.instruction,
+                  hasChoices: question.answers.isNotEmpty,
+                ),
                 const SizedBox(height: AppSpacing.space5),
               ],
               if (question.content.audioUrl case final url?) ...[
@@ -849,6 +820,8 @@ final class _RecordingStartControls extends StatelessWidget {
           key: const Key('placementStartRecordingButton'),
           style: IconButton.styleFrom(
             fixedSize: const Size.square(AppMetrics.coachMascot),
+            backgroundColor: AppColors.primary,
+            foregroundColor: AppColors.onPrimary,
             shape: const CircleBorder(),
           ),
           tooltip: context.l10n.placementStartRecording,
@@ -895,12 +868,12 @@ final class _RecordingActiveControls extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            const SizedBox(width: AppMetrics.touchTarget),
-            const SizedBox(width: AppSpacing.space3),
             IconButton.filled(
               key: const Key('placementStopRecordingButton'),
               style: IconButton.styleFrom(
                 fixedSize: const Size.square(AppMetrics.coachMascot),
+                backgroundColor: AppColors.primary,
+                foregroundColor: AppColors.onPrimary,
                 shape: const CircleBorder(),
               ),
               onPressed: enabled
@@ -910,20 +883,6 @@ final class _RecordingActiveControls extends StatelessWidget {
                   : null,
               icon: const Icon(Icons.stop_rounded),
               tooltip: l10n.placementStopRecording,
-            ),
-            const SizedBox(width: AppSpacing.space3),
-            IconButton(
-              key: const Key('placementCancelRecordingButton'),
-              style: IconButton.styleFrom(
-                fixedSize: const Size.square(AppMetrics.touchTarget),
-              ),
-              onPressed: enabled
-                  ? () => context.read<PlacementTestBloc>().add(
-                      const PlacementRecordingCancelled(),
-                    )
-                  : null,
-              tooltip: l10n.discardRecording,
-              icon: const Icon(Icons.delete_outline_rounded),
             ),
           ],
         ),
@@ -968,12 +927,9 @@ final class _RecordingReadyControls extends StatelessWidget {
           ),
         ),
         const SizedBox(width: AppSpacing.space3),
-        IconButton.filledTonal(
+        IconButton(
           key: const Key('placementRetakeRecordingButton'),
-          style: IconButton.styleFrom(
-            fixedSize: const Size.square(48),
-            shape: const CircleBorder(),
-          ),
+          style: IconButton.styleFrom(fixedSize: const Size.square(48)),
           onPressed: enabled
               ? () => context.read<PlacementTestBloc>().add(
                   const PlacementRecordingStarted(),
@@ -981,6 +937,20 @@ final class _RecordingReadyControls extends StatelessWidget {
               : null,
           icon: const Icon(Icons.refresh_rounded),
           tooltip: l10n.placementRetakeRecording,
+        ),
+        const SizedBox(width: AppSpacing.space1),
+        IconButton(
+          key: const Key('placementCancelRecordingButton'),
+          style: IconButton.styleFrom(
+            fixedSize: const Size.square(AppMetrics.touchTarget),
+          ),
+          onPressed: enabled
+              ? () => context.read<PlacementTestBloc>().add(
+                  const PlacementRecordingCancelled(),
+                )
+              : null,
+          tooltip: l10n.discardRecording,
+          icon: const Icon(Icons.delete_outline_rounded),
         ),
       ],
     );
@@ -1009,25 +979,69 @@ final class _AnswerOption extends StatelessWidget {
   );
 }
 
-final class _InfoPanel extends StatelessWidget {
-  const _InfoPanel({required this.text});
+final class _ReadingPassage extends StatelessWidget {
+  const _ReadingPassage({
+    required this.text,
+    required this.instruction,
+    required this.hasChoices,
+  });
 
   final String text;
+  final String? instruction;
+  final bool hasChoices;
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppRadius.large),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.space4),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[Expanded(child: Text(text))],
+    final theme = Theme.of(context);
+    final l = context.l10n;
+    final guidance = instruction?.trim();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          guidance != null && guidance.isNotEmpty
+              ? guidance
+              : hasChoices
+              ? l.placementReadingChoose
+              : l.placementReadingEnter,
+          key: const Key('placementReadingInstruction'),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
-      ),
+        const SizedBox(height: AppSpacing.space3),
+        DecoratedBox(
+          key: const Key('placementReadingCard'),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surfaceContainerLow,
+            border: Border.all(color: theme.colorScheme.outlineVariant),
+            borderRadius: BorderRadius.circular(AppRadius.small),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.space4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    l.placementReadingPassage,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.space3),
+                Text(
+                  text,
+                  key: const Key('placementReadingPassage'),
+                  style: theme.textTheme.bodyLarge?.copyWith(height: 1.65),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

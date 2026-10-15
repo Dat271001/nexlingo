@@ -100,7 +100,10 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/images/
+    - assets/images/seasons/
     - assets/svg/ic_google.svg
+    - assets/svg/ic_crown.svg
+    - assets/svg/LICENSE.lucide.txt
     - assets/rive/
     - assets/logo/
     - android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png

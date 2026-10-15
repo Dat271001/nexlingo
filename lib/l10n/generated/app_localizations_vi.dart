@@ -9,6 +9,77 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get homePersonalizationTitle => 'Không gian của bạn';
+
+  @override
+  String get homePersonalizationBody =>
+      'Chọn một khung cảnh yêu thích cho hành trình học tập.';
+
+  @override
+  String get homePersonalize => 'Đổi khung cảnh';
+
+  @override
+  String get homeSeasonSpring => 'Xuân';
+
+  @override
+  String get homeSeasonSummer => 'Hạ';
+
+  @override
+  String get homeSeasonAutumn => 'Thu';
+
+  @override
+  String get homeSeasonWinter => 'Đông';
+
+  @override
+  String get homeSeasonApply => 'Áp dụng';
+
+  @override
+  String get homeSeasonApplied => 'Đã áp dụng';
+
+  @override
+  String get homeSeasonSpringDescription =>
+      'Khởi đầu tươi mới, tràn đầy cảm hứng.';
+
+  @override
+  String get homeSeasonSummerDescription =>
+      'Năng lượng tích cực cho hành trình học tập.';
+
+  @override
+  String get homeSeasonAutumnDescription =>
+      'Một góc bình yên để tập trung mỗi ngày.';
+
+  @override
+  String get homeSeasonWinterDescription =>
+      'Không gian ấm áp cho những mục tiêu mới.';
+
+  @override
+  String get homeSeasonSaved => 'Đã đổi khung cảnh học tập.';
+
+  @override
+  String get homeSeasonSaveError =>
+      'Chưa thể lưu khung cảnh. Vui lòng thử lại.';
+
+  @override
+  String get homeVocabularyXp => 'XP từ vựng';
+
+  @override
+  String get homeMasteredWords => 'Từ đã thuộc';
+
+  @override
+  String get homeVocabularySection => 'Từ vựng của bạn';
+
+  @override
+  String get speakingSystemLabel => 'NexLingo · Hệ thống';
+
+  @override
+  String get speakingSystemInterrupted =>
+      'Hiện tại mình chưa thể tiếp tục phản hồi. Cuộc hội thoại của bạn vẫn được giữ lại. Bạn có thể quay lại sau.';
+
+  @override
+  String get speakingConnectionInterrupted =>
+      'Kết nối đang gián đoạn. NexLingo đang khôi phục…';
+
+  @override
   String get notificationsTitle => 'Thông báo';
 
   @override
@@ -143,15 +214,14 @@ class AppLocalizationsVi extends AppLocalizations {
   String get speakingCheckingActive => 'Đang kiểm tra hội thoại của bạn...';
 
   @override
-  String get speakingUnfinishedTitle =>
-      'Bạn đang có một cuộc hội thoại chưa hoàn thành';
+  String get speakingUnfinishedTitle => 'Đổi hội thoại?';
 
   @override
   String get speakingUnfinishedMessage =>
-      'Bạn muốn tiếp tục cuộc hội thoại hiện tại hay kết thúc phiên đó để bắt đầu chủ đề mới?';
+      'Hội thoại đang dở sẽ kết thúc trước khi mở chủ đề mới.';
 
   @override
-  String get speakingEndAndStart => 'Kết thúc & bắt đầu chủ đề mới';
+  String get speakingEndAndStart => 'Kết thúc và mở mới';
 
   @override
   String get speakingSwitchFailed =>
@@ -320,22 +390,33 @@ class AppLocalizationsVi extends AppLocalizations {
   String get setupAssessmentPersonal => 'Điểm bắt đầu phù hợp';
 
   @override
-  String get setupCoachReady => 'Cứ bình tĩnh, bạn nhé.';
+  String get setupCoachReady => 'Sẵn sàng nhé!';
 
   @override
-  String get setupCoachCorrect => 'Tốt lắm. Cùng tiếp tục nhé.';
+  String get setupCoachCorrect => 'Giữ nhịp nhé!';
 
   @override
   String setupCoachStreak(int count) {
-    return 'Đúng $count câu liên tiếp. Bạn đang làm tốt!';
+    return 'Đúng $count câu!';
   }
 
   @override
-  String get setupCoachEncourage => 'Câu vừa rồi hơi khó. Cùng tiếp tục nhé.';
+  String get setupCoachEncourage => 'Cố lên nhé!';
 
   @override
-  String get setupCoachSupport =>
-      'Một số câu hỏi sẽ khó hơn. Điều này giúp tìm đúng trình độ của bạn.';
+  String get setupCoachSupport => 'Bình tĩnh thử câu tiếp nhé.';
+
+  @override
+  String get mascotComplete => 'Hoàn thành!';
+
+  @override
+  String get setupDailyXp => 'XP mỗi ngày';
+
+  @override
+  String get placementFeedbackOverview => 'Nhận xét';
+
+  @override
+  String get placementFocusAreas => 'Cần tập trung';
 
   @override
   String get setupPreviousAnswer => 'Về câu trả lời vừa rồi';
@@ -774,7 +855,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get speakingStart => 'Bắt đầu hội thoại';
 
   @override
-  String get speakingResume => 'Tiếp tục hội thoại';
+  String get speakingResume => 'Tiếp tục';
 
   @override
   String get speakingStarting => 'Đang bắt đầu hội thoại...';
@@ -888,17 +969,17 @@ class AppLocalizationsVi extends AppLocalizations {
   String get speakingQuota => 'Hiện chưa thể sử dụng thêm lượt luyện nói.';
 
   @override
-  String get speakingLeaveTitle => 'Rời hội thoại?';
+  String get speakingLeaveTitle => 'Bạn thực sự muốn thoát ?';
 
   @override
   String get speakingLeaveMessage =>
-      'Rời màn hình để tiếp tục hội thoại sau. Kết thúc sẽ không thể thêm câu trả lời. Bản ghi chưa gửi sẽ bị hủy; câu đã gửi vẫn tiếp tục được xử lý.';
+      'Rời để tiếp tục sau; kết thúc để nhận đánh giá nếu đã nói. Bản ghi chưa gửi sẽ bị hủy.';
 
   @override
   String get speakingStay => 'Tiếp tục luyện tập';
 
   @override
-  String get speakingLeave => 'Rời màn hình';
+  String get speakingLeave => 'Rời hội thoại';
 
   @override
   String get speakingNewResponse => 'Phản hồi mới';
@@ -1041,6 +1122,17 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get placementAnswerLabel => 'Câu trả lời';
+
+  @override
+  String get placementReadingPassage => 'Bài đọc';
+
+  @override
+  String get placementReadingChoose =>
+      'Đọc đoạn văn, rồi chọn đáp án phù hợp bên dưới.';
+
+  @override
+  String get placementReadingEnter =>
+      'Đọc đoạn văn, rồi nhập câu trả lời bên dưới.';
 
   @override
   String get placementAnswerRequired =>
@@ -1321,6 +1413,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get premiumUpgradeAction => 'Nâng cấp ngay';
+
+  @override
+  String get homeUpgradePro => 'Nâng cấp PRO';
 
   @override
   String get premiumSecurePayment => 'Thanh toán an toàn & bảo mật';
@@ -2975,10 +3070,37 @@ class AppLocalizationsVi extends AppLocalizations {
   String get miniGameNextTry => 'Thử câu tiếp nhé!';
 
   @override
-  String get miniGameKeepGoing => 'Không sao, mình tiếp tục nhé!';
+  String get miniGameKeepGoing => 'Cố lên nhé!';
 
   @override
   String get miniGameInfo => 'Thông tin từ';
+
+  @override
+  String get miniGameYourWord => 'Từ của bạn';
+
+  @override
+  String miniGameCorrectCount(int count) {
+    return '$count câu đúng';
+  }
+
+  @override
+  String get miniGameLetters => 'Các chữ cái';
+
+  @override
+  String get miniGameReady => 'Cùng chơi nào!';
+
+  @override
+  String miniGameWinStreak(int count) {
+    return 'Đúng $count câu!';
+  }
+
+  @override
+  String get miniGameTryAgain => 'Bình tĩnh thử lại nhé.';
+
+  @override
+  String miniGameLetterSlot(int position) {
+    return 'Vị trí chữ cái $position';
+  }
 
   @override
   String get vocabIncorrect => 'Chưa đúng';
@@ -3397,4 +3519,213 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get todayPlanDue => 'Sắp đến hạn';
+
+  @override
+  String get scenarioDiscovery => 'Luyện nói tiếng Anh';
+
+  @override
+  String get scenarioSearch => 'Tìm tình huống';
+
+  @override
+  String get scenarioCreateTitle => 'Cá nhân hóa AI';
+
+  @override
+  String get scenarioDetail => 'Chi tiết tình huống';
+
+  @override
+  String get scenarioCreateSubtitle =>
+      'Tạo nhân vật và tình huống của riêng bạn.';
+
+  @override
+  String get scenarioCreate => 'Tạo tình huống';
+
+  @override
+  String get scenarioMine => 'Tình huống của tôi';
+
+  @override
+  String get scenarioEmpty => 'Bắt đầu với tình huống đầu tiên của bạn.';
+
+  @override
+  String get scenarioEdit => 'Sửa tình huống';
+
+  @override
+  String get scenarioDelete => 'Xóa tình huống';
+
+  @override
+  String get scenarioDeleteConfirm =>
+      'Xóa tình huống này? Báo cáo các hội thoại trước vẫn được giữ lại.';
+
+  @override
+  String get scenarioSave => 'Lưu tình huống';
+
+  @override
+  String get scenarioTitle => 'Tên tình huống';
+
+  @override
+  String get scenarioSituation => 'Bối cảnh hội thoại';
+
+  @override
+  String get scenarioRole => 'Nhân vật AI';
+
+  @override
+  String get scenarioBehavior => 'Phong cách giao tiếp của AI';
+
+  @override
+  String get scenarioGoals => 'Mục tiêu luyện tập';
+
+  @override
+  String get scenarioLevel => 'Trình độ tiếng Anh';
+
+  @override
+  String get scenarioHints => 'Câu gợi ý';
+
+  @override
+  String get scenarioAdvanced => 'Tùy chọn thêm';
+
+  @override
+  String get scenarioProfileLevel => 'Theo hồ sơ';
+
+  @override
+  String get scenarioAddGoal => 'Thêm mục tiêu';
+
+  @override
+  String get scenarioAddHint => 'Thêm câu';
+
+  @override
+  String get scenarioRemove => 'Xóa';
+
+  @override
+  String get scenarioIdea => 'Mô tả ý tưởng hội thoại';
+
+  @override
+  String get scenarioQuotaTitle => 'Hết lượt sử dụng';
+
+  @override
+  String get scenarioQuotaBody =>
+      'Bạn đã đạt giới hạn của gói hiện tại. Khám phá gói nâng cấp để tiếp tục luyện tập.';
+
+  @override
+  String get scenarioUpgrade => 'Nâng cấp ngay';
+
+  @override
+  String get scenarioLater => 'Để sau';
+
+  @override
+  String get scenarioSystemTab => 'Hệ thống';
+
+  @override
+  String get scenarioOwnedTab => 'Của tôi';
+
+  @override
+  String get scenarioAll => 'Tất cả';
+
+  @override
+  String get scenarioOngoing => 'Đang luyện';
+
+  @override
+  String get scenarioNoOngoing => 'Chưa có hội thoại đang luyện.';
+
+  @override
+  String get scenarioProfileUnavailable =>
+      'Chưa có trình độ trong hồ sơ. Bạn có thể chọn trình độ bên dưới.';
+
+  @override
+  String scenarioInputLimit(String field, int count) {
+    return '$field: tối đa $count ký tự.';
+  }
+
+  @override
+  String get scenarioSuggest => 'Nhờ AI gợi ý';
+
+  @override
+  String get scenarioSuggestCost =>
+      'Mỗi lần gợi ý dùng 1 lượt AI, kể cả khi nội dung bị từ chối.';
+
+  @override
+  String get scenarioSuggesting => 'AI đang giúp bạn xây dựng tình huống...';
+
+  @override
+  String get scenarioPreview => 'Tình huống được gợi ý';
+
+  @override
+  String get scenarioApply => 'Áp dụng và tạo';
+
+  @override
+  String get scenarioEditMore => 'Chỉnh sửa thêm';
+
+  @override
+  String get scenarioRejected => 'Nội dung gợi ý chưa phù hợp.';
+
+  @override
+  String get scenarioMissing =>
+      'Tình huống không còn tồn tại hoặc không khả dụng.';
+
+  @override
+  String get scenarioDuplicate => 'Bạn đã có tình huống cùng tên.';
+
+  @override
+  String get scenarioLimit =>
+      'Bạn đã đạt giới hạn tình huống của gói hiện tại.';
+
+  @override
+  String get scenarioMalformed =>
+      'AI chưa tạo được tình huống hợp lệ. Vui lòng thử lại sau.';
+
+  @override
+  String get scenarioUnavailable =>
+      'AI tạm thời gián đoạn. Vui lòng thử lại sau.';
+
+  @override
+  String get scenarioDiscardTitle => 'Bỏ thay đổi?';
+
+  @override
+  String get scenarioDiscard => 'Bỏ thay đổi';
+
+  @override
+  String get scenarioKeepEditing => 'Tiếp tục sửa';
+
+  @override
+  String get scenarioPractice => 'Bắt đầu luyện nói';
+
+  @override
+  String get scenarioUsage => 'Lượt AI';
+
+  @override
+  String get scenarioUnlimited => 'Không giới hạn';
+
+  @override
+  String scenarioUsageLeft(int count) {
+    return 'Còn $count lượt AI hôm nay';
+  }
+
+  @override
+  String scenarioCount(int count, int limit) {
+    return '$count/$limit tình huống';
+  }
+
+  @override
+  String scenarioTurnsPerSession(int count) {
+    return '$count lượt nói mỗi phiên tự tạo';
+  }
+
+  @override
+  String scenarioLength(int min, int max) {
+    return 'Nhập từ $min đến $max ký tự.';
+  }
+
+  @override
+  String speakingTurnsLeft(int count) {
+    return 'Còn $count lượt nói';
+  }
+
+  @override
+  String get speakingTurnLimit =>
+      'Bạn đã hết lượt nói. Kết thúc hội thoại để xem báo cáo.';
+
+  @override
+  String get speakingRestoring => 'Đang khôi phục cuộc hội thoại...';
+
+  @override
+  String get speakingRestoringSubtitle =>
+      'Đang kết nối lại và đồng bộ nội dung.';
 }

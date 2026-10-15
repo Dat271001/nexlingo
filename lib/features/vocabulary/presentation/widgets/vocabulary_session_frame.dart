@@ -24,11 +24,17 @@ final class VocabularySessionFrame extends StatefulWidget {
     this.onRefresh,
     this.useBackButton = false,
     this.centerContent = false,
+    this.footer,
+    this.overlay,
+    this.header,
+    this.scrollResetKey,
     super.key,
   });
   final String title;
   final String fallbackRoute;
   final Widget child;
+  final Widget? footer, overlay, header;
+  final Object? scrollResetKey;
   final bool active, pending;
   final bool useBackButton, centerContent;
   final VocabularyAudioCubit audio;
@@ -123,60 +129,89 @@ final class _VocabularySessionFrameState extends State<VocabularySessionFrame>
     },
     child: VocabularyRouteScope(
       audio: widget.audio,
-      child: Scaffold(
-        appBar: nexLingoAppBar(
-          context,
-          automaticallyImplyLeading: false,
-          leading: widget.useBackButton
-              ? BackButton(onPressed: _exit)
-              : IconButton(
-                  tooltip: context.l10n.vocabClose,
-                  onPressed: _exit,
-                  icon: const Icon(Icons.close),
-                ),
-          title: Text(widget.title),
-        ),
-        body: VocabularyBody(
-          child: RefreshIndicator(
-            onRefresh: widget.onRefresh ?? () async {},
-            notificationPredicate: (notification) =>
-                widget.onRefresh != null && notification.depth == 0,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final padding = ContentConstraints.pagePadding(
-                  MediaQuery.sizeOf(context).width,
-                );
-                return SingleChildScrollView(
-                  physics: widget.onRefresh == null
-                      ? null
-                      : const AlwaysScrollableScrollPhysics(),
-                  padding: padding,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight:
-                          widget.centerContent &&
-                              constraints.maxHeight > padding.vertical
-                          ? constraints.maxHeight - padding.vertical
-                          : 0,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Scaffold(
+            bottomNavigationBar: widget.footer,
+            appBar: nexLingoAppBar(
+              context,
+              automaticallyImplyLeading: false,
+              leading: widget.useBackButton
+                  ? BackButton(onPressed: _exit)
+                  : IconButton(
+                      tooltip: context.l10n.vocabClose,
+                      onPressed: _exit,
+                      icon: const Icon(Icons.close),
                     ),
-                    child: Column(
-                      mainAxisAlignment: widget.centerContent
-                          ? MainAxisAlignment.center
-                          : MainAxisAlignment.start,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        widget.child,
-                        if (!widget.centerContent)
-                          const SizedBox(height: AppSpacing.space4),
-                        VocabularyAudioFailure(audio: widget.audio),
-                      ],
-                    ),
+              title: Text(widget.title),
+            ),
+            body: Stack(
+              fit: StackFit.expand,
+              children: [
+                VocabularyBody(
+                  child: Column(
+                    children: [
+                      ?widget.header,
+                      Expanded(
+                        child: RefreshIndicator(
+                          onRefresh: widget.onRefresh ?? () async {},
+                          notificationPredicate: (notification) =>
+                              widget.onRefresh != null &&
+                              notification.depth == 0,
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              final padding = ContentConstraints.pagePadding(
+                                MediaQuery.sizeOf(context).width,
+                              );
+                              return SingleChildScrollView(
+                                key: ValueKey(widget.scrollResetKey),
+                                physics: widget.onRefresh == null
+                                    ? null
+                                    : const AlwaysScrollableScrollPhysics(),
+                                padding: padding,
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    minHeight:
+                                        widget.centerContent &&
+                                            constraints.maxHeight >
+                                                padding.vertical
+                                        ? constraints.maxHeight -
+                                              padding.vertical
+                                        : 0,
+                                  ),
+                                  child: Column(
+                                    mainAxisAlignment: widget.centerContent
+                                        ? MainAxisAlignment.center
+                                        : MainAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      widget.child,
+                                      if (!widget.centerContent)
+                                        const SizedBox(
+                                          height: AppSpacing.space4,
+                                        ),
+                                      VocabularyAudioFailure(
+                                        audio: widget.audio,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                );
-              },
+                ),
+              ],
             ),
           ),
-        ),
+          if (widget.overlay case final overlay?)
+            Positioned.fill(child: overlay),
+        ],
       ),
     ),
   );

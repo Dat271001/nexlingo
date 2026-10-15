@@ -8,6 +8,7 @@ import 'package:nexlingo/app/app_dependencies.dart';
 import 'package:nexlingo/app/authentication_flow.dart';
 import 'package:nexlingo/app/notification_scope.dart';
 import 'package:nexlingo/app/router/app_router.dart';
+import 'package:nexlingo/app/seasonal_home_scope.dart';
 import 'package:nexlingo/core/localization/locale_cubit.dart';
 import 'package:nexlingo/core/localization/locale_state.dart';
 import 'package:nexlingo/core/theme/theme_cubit.dart';
@@ -72,30 +73,33 @@ final class _NexlingoAppState extends State<NexlingoApp> {
             value: widget.dependencies.localeCubit,
           ),
         ],
-        child: AdaptiveLearningScope(
-          repository: widget.dependencies.adaptiveLearningRepository,
-          child: BlocBuilder<ThemeCubit, ThemeState>(
-            builder: (context, themeState) {
-              return BlocBuilder<LocaleCubit, LocaleState>(
-                builder: (context, localeState) {
-                  return MaterialApp.router(
-                    title: 'Nexlingo',
-                    debugShowCheckedModeBanner: false,
-                    scaffoldMessengerKey: AppNotification.scaffoldMessengerKey,
-                    routerConfig: _router,
-                    builder: (context, child) =>
-                        AppNotificationHost(child: child ?? const SizedBox()),
-                    theme: AppTheme.light(),
-                    darkTheme: AppTheme.dark(),
-                    themeMode: themeState.themeMode,
-                    locale: localeState.locale,
-                    localizationsDelegates:
-                        AppLocalizations.localizationsDelegates,
-                    supportedLocales: AppLocalizations.supportedLocales,
-                  );
-                },
-              );
-            },
+        child: SeasonalHomeScope(
+          child: AdaptiveLearningScope(
+            repository: widget.dependencies.adaptiveLearningRepository,
+            child: BlocBuilder<ThemeCubit, ThemeState>(
+              builder: (context, themeState) {
+                return BlocBuilder<LocaleCubit, LocaleState>(
+                  builder: (context, localeState) {
+                    return MaterialApp.router(
+                      title: 'Nexlingo',
+                      debugShowCheckedModeBanner: false,
+                      scaffoldMessengerKey:
+                          AppNotification.scaffoldMessengerKey,
+                      routerConfig: _router,
+                      builder: (context, child) =>
+                          AppNotificationHost(child: child ?? const SizedBox()),
+                      theme: AppTheme.light(),
+                      darkTheme: AppTheme.dark(),
+                      themeMode: themeState.themeMode,
+                      locale: localeState.locale,
+                      localizationsDelegates:
+                          AppLocalizations.localizationsDelegates,
+                      supportedLocales: AppLocalizations.supportedLocales,
+                    );
+                  },
+                );
+              },
+            ),
           ),
         ),
       ),

@@ -11,21 +11,20 @@ import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/design_system/theme/app_theme_extensions.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/bloc/today_plan_cubit.dart';
-import 'package:nexlingo/features/adaptive_learning/presentation/today_plan_presentation.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/widgets/today_plan_home_card.dart';
-import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
-import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
-import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
-import 'package:nexlingo/features/notifications/presentation/notification_widgets.dart';
+import 'package:nexlingo/features/home/domain/home_season.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_home_cubit.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
-import 'package:nexlingo/shared/widgets/app_avatar.dart';
+import 'package:nexlingo/shared/system_ui/system_ui.dart';
 import 'package:nexlingo/shared/widgets/app_section_header.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
+import 'seasonal/home_season_cubit.dart';
+import 'seasonal/home_season_presentation.dart';
+import 'seasonal/seasonal_home_header.dart';
 
 final class HomePage extends StatefulWidget {
   const HomePage({required this.repository, super.key});
@@ -39,6 +38,8 @@ final class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   late final _cubit = VocabularyHomeCubit(repository: widget.repository);
   Future<void>? _refreshing;
   Future<void>? _statsRead, _summaryRead;
+  bool _personalizing = false;
+  bool _skipPersonalizationReturn = false;
 
   @override
   void initState() {
@@ -52,6 +53,29 @@ final class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _loadStats(force: force),
   ]).then<void>((_) {}).whenComplete(() => _refreshing = null);
 
+  Future<void> _personalize() async {
+    if (_personalizing) return;
+    _personalizing = true;
+    _skipPersonalizationReturn = true;
+    try {
+      await context.push<void>(AppRoutes.homePersonalization);
+    } catch (_) {
+      _skipPersonalizationReturn = false;
+      rethrow;
+    } finally {
+      _personalizing = false;
+    }
+  }
+
+  void _onReturn() {
+    // Shell visibility can be restored after the pushed route future completes.
+    if (_skipPersonalizationReturn) {
+      _skipPersonalizationReturn = false;
+      return;
+    }
+    if (!_personalizing) unawaited(_refresh());
+  }
+
   Future<void> _loadStats({bool force = false}) => _statsRead ??= _cubit
       .loadStats(force: force)
       .whenComplete(() => _statsRead = null);
@@ -63,6 +87,7 @@ final class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed &&
+        !_personalizing &&
         TickerMode.valuesOf(context).enabled &&
         (ModalRoute.of(context)?.isCurrent ?? true)) {
       unawaited(_refresh());
@@ -77,178 +102,103 @@ final class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   @override
-  Widget build(BuildContext context) => VocabularyRouteScope(
-    onReturn: _refresh,
-    child: Scaffold(
-      body: SafeArea(
-        top: false,
-        child: RefreshIndicator(
-          edgeOffset: MediaQuery.paddingOf(context).top,
-          onRefresh: () async {
-            await Future.wait([
-              _refresh(force: true),
-              if (context.read<TodayPlanCubit?>() case final plan?)
-                plan.refresh(),
-            ]);
-          },
-          child: SingleChildScrollView(
-            key: const Key('homeScroll'),
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.space5,
-              MediaQuery.paddingOf(context).top + AppSpacing.space4,
-              AppSpacing.space5,
-              AppSpacing.space4,
-            ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: AppMetrics.homeContentMaxWidth,
-                ),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const _HomeHeader(),
-                      const SizedBox(height: AppSpacing.space8),
-                      const _TodayHeading(),
-                      const SizedBox(height: AppSpacing.space5),
-                      const TodayPlanHomeCard(),
-                      const SizedBox(height: AppSpacing.space3),
-                      BlocSelector<
-                        VocabularyHomeCubit,
-                        VocabularyHomeState,
-                        VocabularyHomeSection<VocabularySummary>
-                      >(
-                        bloc: _cubit,
-                        selector: (state) => state.summary,
-                        builder: (context, section) => _LearningContent(
-                          section: section,
-                          retry: () => _loadSummary(force: true),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return VocabularyRouteScope(
+      onReturn: _onReturn,
+      child: StatusBarRegion(
+        backgroundColor: theme.scaffoldBackgroundColor,
+        navigationBarIconBrightness: theme.brightness == Brightness.dark
+            ? Brightness.light
+            : Brightness.dark,
+        child: Scaffold(
+          body: RefreshIndicator(
+            edgeOffset: MediaQuery.paddingOf(context).top,
+            onRefresh: () async {
+              await Future.wait([
+                _refresh(force: true),
+                if (context.read<TodayPlanCubit?>() case final plan?)
+                  plan.refresh(),
+              ]);
+            },
+            child: SingleChildScrollView(
+              key: const Key('homeScroll'),
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _SeasonalHeader(onPersonalize: _personalize),
+                  SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            maxWidth: AppMetrics.homeContentMaxWidth,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const TodayPlanHomeCard(),
+                              const SizedBox(height: AppSpacing.space4),
+                              _HomeStats(
+                                cubit: _cubit,
+                                retry: () => _loadStats(force: true),
+                              ),
+                              const SizedBox(height: AppSpacing.space5),
+                              BlocSelector<
+                                VocabularyHomeCubit,
+                                VocabularyHomeState,
+                                VocabularyHomeSection<VocabularySummary>
+                              >(
+                                bloc: _cubit,
+                                selector: (state) => state.summary,
+                                builder: (context, section) => _LearningContent(
+                                  section: section,
+                                  retry: () => _loadSummary(force: true),
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.space4),
+                            ],
+                          ),
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.space8),
-                      _HomeStats(
-                        cubit: _cubit,
-                        retry: () => _loadStats(force: true),
-                      ),
-                      const SizedBox(height: AppSpacing.space4),
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
-final class _HomeHeader extends StatelessWidget {
-  const _HomeHeader();
-
-  @override
-  Widget build(BuildContext context) =>
-      BlocSelector<SessionBloc, SessionState, AuthenticatedUser?>(
-        selector: (state) => state is SessionAuthenticated ? state.user : null,
-        builder: (context, user) {
-          final theme = Theme.of(context);
-          final l = context.l10n;
-          final hour = DateTime.now().hour;
-          final greeting = hour < 12
-              ? l.homeGreetingMorning
-              : hour < 18
-              ? l.homeGreetingAfternoon
-              : l.homeGreetingEvening;
-          final fullName = user?.fullName.trim() ?? '';
-          final name = fullName.isEmpty ? 'NexLingo' : fullName;
-          final fallback = Center(
-            child: Text(
-              name.characters.first.toUpperCase(),
-              style: theme.textTheme.headlineSmall?.copyWith(
-                color: theme.colorScheme.onPrimaryContainer,
-              ),
-            ),
-          );
-          return Row(
-            key: const Key('homeHeader'),
-            children: [
-              Container(
-                key: const Key('homeAvatar'),
-                width: AppMetrics.homeAvatarSize,
-                height: AppMetrics.homeAvatarSize,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: theme.colorScheme.primaryContainer,
-                  border: Border.all(color: theme.colorScheme.outlineVariant),
-                ),
-                child: AppAvatar(
-                  url: user?.avatarUrl,
-                  size: AppMetrics.homeAvatarSize,
-                  backgroundColor: theme.colorScheme.primaryContainer,
-                  fallback: fallback,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.space3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      greeting,
-                      key: const Key('homeGreetingText'),
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.space1),
-                    Text(
-                      name,
-                      key: const Key('homeUserName'),
-                      style: theme.textTheme.titleLarge,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.space2),
-              NotificationBell(
-                onPressed: () => context.push<void>(AppRoutes.notifications),
-              ),
-            ],
-          );
-        },
-      );
-}
-
-final class _TodayHeading extends StatelessWidget {
-  const _TodayHeading();
+final class _SeasonalHeader extends StatelessWidget {
+  const _SeasonalHeader({required this.onPersonalize});
+  final VoidCallback onPersonalize;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final l = context.l10n;
-    final cubit = context.read<TodayPlanCubit?>();
-    if (cubit == null) {
-      return Text(l.homeLearnEveryDay, style: theme.textTheme.headlineMedium);
-    }
-    return BlocBuilder<TodayPlanCubit, TodayPlanState>(
-      bloc: cubit,
-      builder: (context, state) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (state.plan != null)
-            Text(
-              planDate(context, state.plan!.date),
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.colorScheme.primary,
-              ),
-            ),
-          const SizedBox(height: AppSpacing.space2),
-          Text(l.homeLearnEveryDay, style: theme.textTheme.headlineMedium),
-        ],
+    Widget header(String? artwork) => LayoutBuilder(
+      builder: (context, constraints) => SeasonalHomeHeader(
+        artwork: artwork,
+        bottomOverlap: (constraints.maxWidth * .22).clamp(64, 96),
+        onPersonalize: onPersonalize,
+        onUpgrade: () => context.push(AppRoutes.premium),
+        onNotifications: () => context.push(AppRoutes.notifications),
       ),
+    );
+    final cubit = context.read<HomeSeasonCubit?>();
+    if (cubit == null) return header(HomeSeason.summer.artwork);
+    return BlocBuilder<HomeSeasonCubit, HomeSeasonState>(
+      bloc: cubit,
+      buildWhen: (before, after) =>
+          before.season != after.season || before.ready != after.ready,
+      builder: (context, state) =>
+          header(state.ready ? state.season.artwork : null),
     );
   }
 }
@@ -270,7 +220,7 @@ final class _LearningContent extends StatelessWidget {
         ],
         AppSectionHeader(
           key: const Key('homeContinueSection'),
-          title: l.vocabContinueLearning,
+          title: l.homeVocabularySection,
           trailing: TextButton(
             key: const Key('homeRoadmapAction'),
             onPressed: () => context.go(AppRoutes.roadmap),
@@ -312,12 +262,17 @@ final class _ContinueCard extends StatelessWidget {
         mastered >= 0 &&
         mastered <= total;
     final progress = valid ? mastered / total : null;
-    final caption = Text(
-      valid ? l.vocabMasteryCount(mastered, total) : l.homeContinueSubtitle,
-      style: theme.textTheme.bodySmall?.copyWith(
-        color: colors.onSurfaceVariant,
-      ),
-    );
+    final loading = section.loading && section.data == null;
+    final caption = loading
+        ? const SkeletonLine(fraction: .7)
+        : Text(
+            valid
+                ? l.vocabMasteryCount(mastered, total)
+                : l.homeContinueSubtitle,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          );
     final action = FilledButton.tonal(
       key: const Key('homeContinueAction'),
       onPressed: () => context.push(AppRoutes.learning),
@@ -339,10 +294,7 @@ final class _ContinueCard extends StatelessWidget {
     );
     return NexLingoCard(
       key: const Key('homeContinueCard'),
-      level: NexLingoCardLevel.featured,
-      shadowColor: colors.shadow.withValues(
-        alpha: AppMetrics.raisedCardShadowOpacity,
-      ),
+      level: NexLingoCardLevel.standard,
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.space4),
         child: Column(
@@ -373,16 +325,22 @@ final class _ContinueCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (progress != null) ...[
+                if (progress != null || loading) ...[
                   const SizedBox(width: AppSpacing.space2),
-                  Text(
-                    NumberFormat.percentPattern(
-                      Localizations.localeOf(context).toLanguageTag(),
-                    ).format(progress),
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: colors.primary,
+                  if (loading)
+                    SkeletonBox(
+                      width: MediaQuery.textScalerOf(context).scale(32),
+                      height: AppSpacing.space3,
+                    )
+                  else
+                    Text(
+                      NumberFormat.percentPattern(
+                        Localizations.localeOf(context).toLanguageTag(),
+                      ).format(progress),
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: colors.primary,
+                      ),
                     ),
-                  ),
                 ],
               ],
             ),
@@ -397,9 +355,15 @@ final class _ContinueCard extends StatelessWidget {
                 semanticsLabel:
                     '${l.homeVocabularyProgress}, ${l.vocabMasteryCount(mastered!, total!)}',
               ),
-            ] else if (section.loading && section.data == null) ...[
+            ] else if (loading) ...[
               const SizedBox(height: AppSpacing.space3),
-              NexLingoSkeleton(label: l.homeStatsLoading, rows: 1),
+              NexLingoSkeleton(
+                label: l.homeStatsLoading,
+                child: const SkeletonBox(
+                  key: Key('homeMasteryLoading'),
+                  height: AppSpacing.space2,
+                ),
+              ),
             ],
             const SizedBox(height: AppSpacing.space2),
             Row(
@@ -586,145 +550,211 @@ final class _HomeStats extends StatelessWidget {
   final VoidCallback retry;
 
   @override
-  Widget build(BuildContext context) =>
-      BlocSelector<
-        VocabularyHomeCubit,
-        VocabularyHomeState,
-        VocabularyHomeSection<VocabularyStats>
-      >(
-        bloc: cubit,
-        selector: (state) => state.stats,
-        builder: (context, section) {
-          final l = context.l10n;
-          final theme = Theme.of(context);
-          final stats = section.data;
-          final formatter = NumberFormat.compact(
-            locale: Localizations.localeOf(context).toLanguageTag(),
-          );
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AppSectionHeader(
-                title: l.homeJourney,
-                trailing: IconButton(
-                  key: const Key('homeUpgradeAction'),
-                  tooltip: l.premiumUpgradeAction,
-                  onPressed: () => context.push(AppRoutes.premium),
-                  icon: const Icon(Icons.workspace_premium_outlined),
-                ),
-              ),
-              if (section.loading && stats == null)
-                NexLingoSkeleton(label: l.homeStatsLoading, rows: 1),
-              if (section.failure != null)
-                _Retry(label: l.homeStatsError, onRetry: retry, id: 'stats'),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final metrics = <Widget>[
-                    if (stats?.currentStreak case final days?)
-                      _Metric(
-                        icon: Icons.local_fire_department_outlined,
-                        label: l.homeStreak,
-                        value: formatter.format(days),
-                      ),
-                    if (stats?.totalXp case final xp?)
-                      _Metric(
-                        icon: Icons.bolt_outlined,
-                        label: l.vocabXp,
-                        value: formatter.format(xp),
-                      ),
-                  ];
-                  if (metrics.isEmpty) return const SizedBox.shrink();
-                  final stacked =
-                      constraints.maxWidth < 280 ||
-                      MediaQuery.textScalerOf(context).scale(14) > 19;
-                  return SizedBox(
-                    key: const Key('homeJourneyMetrics'),
-                    width: constraints.maxWidth,
-                    child: stacked || metrics.length == 1
-                        ? Column(
+  Widget build(
+    BuildContext context,
+  ) => BlocBuilder<VocabularyHomeCubit, VocabularyHomeState>(
+    bloc: cubit,
+    buildWhen: (before, after) =>
+        before.stats != after.stats || before.summary != after.summary,
+    builder: (context, state) {
+      final section = state.stats;
+      final l = context.l10n;
+      final theme = Theme.of(context);
+      final stats = section.data;
+      final loading = section.loading && stats == null;
+      final formatter = NumberFormat.compact(
+        locale: Localizations.localeOf(context).toLanguageTag(),
+      );
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (section.failure != null)
+            _Retry(label: l.homeStatsError, onRetry: retry, id: 'stats'),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final metrics = [
+                if (loading || stats?.currentStreak != null)
+                  (
+                    icon: Icons.local_fire_department_outlined,
+                    label: l.homeStreak,
+                    value: stats?.currentStreak == null
+                        ? null
+                        : formatter.format(stats!.currentStreak),
+                  ),
+                if (loading || stats?.totalXp != null)
+                  (
+                    icon: Icons.bolt_outlined,
+                    label: l.homeVocabularyXp,
+                    value: stats?.totalXp == null
+                        ? null
+                        : formatter.format(stats!.totalXp),
+                  ),
+                if (state.summary.loading ||
+                    state.summary.data?.masteredCount != null)
+                  (
+                    icon: Icons.school_outlined,
+                    label: l.homeMasteredWords,
+                    value: state.summary.data?.masteredCount == null
+                        ? null
+                        : formatter.format(state.summary.data!.masteredCount),
+                  ),
+              ];
+              if (metrics.isEmpty) return const SizedBox.shrink();
+              final columnWidth =
+                  (constraints.maxWidth -
+                      AppSpacing.space3 * 2 -
+                      AppSpacing.space2 * (metrics.length - 1)) /
+                  metrics.length;
+              final stacked =
+                  metrics.length == 1 ||
+                  columnWidth < MediaQuery.textScalerOf(context).scale(72);
+              Widget metric(int index) => _Metric(
+                icon: metrics[index].icon,
+                label: metrics[index].label,
+                value: metrics[index].value,
+                inline: stacked,
+              );
+              final content = NexLingoCard(
+                key: const Key('homeJourneyMetrics'),
+                color: theme.colorScheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(AppRadius.xLarge),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.space3),
+                  child: stacked
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (var i = 0; i < metrics.length; i++) ...[
+                              if (i > 0)
+                                Divider(
+                                  height: AppSpacing.space4,
+                                  color: theme.colorScheme.outlineVariant,
+                                ),
+                              metric(i),
+                            ],
+                          ],
+                        )
+                      : IntrinsicHeight(
+                          child: Row(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               for (var i = 0; i < metrics.length; i++) ...[
                                 if (i > 0)
-                                  const SizedBox(height: AppSpacing.space3),
-                                metrics[i],
+                                  VerticalDivider(
+                                    width: AppSpacing.space2,
+                                    color: theme.colorScheme.outlineVariant,
+                                  ),
+                                Expanded(child: metric(i)),
                               ],
                             ],
-                          )
-                        : IntrinsicHeight(
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Expanded(child: metrics[0]),
-                                const SizedBox(width: AppSpacing.space3),
-                                Expanded(child: metrics[1]),
-                              ],
-                            ),
                           ),
-                  );
-                },
-              ),
-              if (!section.loading &&
-                  section.failure == null &&
-                  stats?.currentStreak == null &&
-                  stats?.totalXp == null)
-                Text(l.homeStatsEmpty, style: theme.textTheme.bodyMedium),
-            ],
-          );
-        },
+                        ),
+                ),
+              );
+              return loading
+                  ? NexLingoSkeleton(label: l.homeStatsLoading, child: content)
+                  : content;
+            },
+          ),
+          if (!section.loading &&
+              section.failure == null &&
+              stats?.currentStreak == null &&
+              stats?.totalXp == null)
+            Text(l.homeStatsEmpty, style: theme.textTheme.bodyMedium),
+        ],
       );
+    },
+  );
 }
 
 final class _Metric extends StatelessWidget {
-  const _Metric({required this.icon, required this.label, required this.value});
+  const _Metric({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.inline,
+  });
   final IconData icon;
-  final String label, value;
+  final String label;
+  final String? value;
+  final bool inline;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return NexLingoCard(
-      key: ValueKey('homeMetric-$label'),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.space4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: context.appColors.primarySubtle,
-                borderRadius: BorderRadius.circular(AppRadius.medium),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.space2),
-                child: Icon(
-                  icon,
-                  size: AppMetrics.icon,
-                  color: theme.colorScheme.primary,
+    final iconWell = DecoratedBox(
+      decoration: BoxDecoration(
+        color: context.appColors.primarySubtle,
+        borderRadius: BorderRadius.circular(AppRadius.medium),
+      ),
+      child: SizedBox.square(
+        dimension: AppSpacing.space8,
+        child: Icon(
+          icon,
+          size: AppMetrics.iconSmall,
+          color: theme.colorScheme.primary,
+        ),
+      ),
+    );
+    final caption = Stack(
+      alignment: inline ? AlignmentDirectional.centerStart : Alignment.center,
+      children: [
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                // Reserve the numeric baseline without displaying a fake value.
+                text: value ?? '\u2007',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.space3),
-            Text.rich(
               TextSpan(
-                children: [
-                  TextSpan(
-                    text: value,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  TextSpan(
-                    text: ' $label',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
+                text: '\n$label',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          textAlign: inline ? TextAlign.start : TextAlign.center,
+        ),
+        if (value == null)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: Align(
+              alignment: inline
+                  ? AlignmentDirectional.centerStart
+                  : Alignment.center,
+              child: SkeletonBox(
+                width: MediaQuery.textScalerOf(context).scale(12),
+                height: MediaQuery.textScalerOf(context).scale(16),
               ),
             ),
-          ],
-        ),
+          ),
+      ],
+    );
+    return SizedBox(
+      key: ValueKey('homeMetric-$label'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.space1),
+        child: inline
+            ? Row(
+                children: [
+                  iconWell,
+                  const SizedBox(width: AppSpacing.space3),
+                  Expanded(child: caption),
+                ],
+              )
+            : Column(
+                children: [
+                  iconWell,
+                  const SizedBox(height: AppSpacing.space2),
+                  caption,
+                ],
+              ),
       ),
     );
   }

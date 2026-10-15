@@ -16,6 +16,7 @@ final class NexLingoMascot extends StatefulWidget {
     this.animate = true,
     this.semanticLabel,
     this.onReady,
+    this.reactionId,
   }) : assert(size > 0 && size < double.infinity);
 
   final NexLingoMascotState state;
@@ -25,6 +26,9 @@ final class NexLingoMascot extends StatefulWidget {
   final bool animate;
   final String? semanticLabel;
   final VoidCallback? onReady;
+
+  /// Change only for a new reaction, not for ordinary widget rebuilds.
+  final int? reactionId;
 
   @override
   State<NexLingoMascot> createState() => _NexLingoMascotState();
@@ -86,6 +90,10 @@ final class _NexLingoMascotState extends State<NexLingoMascot>
   void didUpdateWidget(covariant NexLingoMascot oldWidget) {
     super.didUpdateWidget(oldWidget);
     _updatePolicy();
+    if (widget.reactionId != null &&
+        widget.reactionId != oldWidget.reactionId) {
+      _controller?.replay();
+    }
   }
 
   @override

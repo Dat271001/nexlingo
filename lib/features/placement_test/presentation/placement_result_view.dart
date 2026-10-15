@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/placement_test/domain/entities/placement_result.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_layered_content.dart';
@@ -45,7 +46,7 @@ final class PlacementResultView extends StatelessWidget {
         value?.pronunciationScore,
         Icons.mic_none,
       ),
-    ].where((skill) => skill.$2 != null);
+    ].where((skill) => skill.$2 != null).toList();
     return SetupStage(
       header: const OnboardingStepHeader(step: 2),
       footer: NexLingoPrimaryButton(
@@ -94,40 +95,205 @@ final class PlacementResultView extends StatelessWidget {
             ),
             if (value?.cefrDescription?.trim().isNotEmpty ?? false) ...[
               const SizedBox(height: AppSpacing.space3),
-              Text(value!.cefrDescription!),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.school_outlined,
+                    size: 18,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: AppSpacing.space2),
+                  Expanded(
+                    child: Text(
+                      value!.cefrDescription!,
+                      key: const Key('placementLevelDescription'),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        height: 1.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ],
             if (skills.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.space6),
               Text(l10n.setupSkillOverview, style: theme.textTheme.titleMedium),
               const SizedBox(height: AppSpacing.space3),
-              SetupMetricGrid(
-                children: [
-                  for (final skill in skills)
-                    SetupMetricCard(
-                      label: skill.$1,
-                      value: '${skill.$2}',
-                      icon: skill.$3,
-                    ),
-                ],
+              _SkillOverview(skills: skills),
+            ],
+            if (value != null &&
+                (value.strengths.isNotEmpty ||
+                    value.weaknesses.isNotEmpty)) ...[
+              const SizedBox(height: AppSpacing.space6),
+              Text(
+                l10n.placementFeedbackOverview,
+                style: theme.textTheme.titleMedium,
+              ),
+              const SizedBox(height: AppSpacing.space3),
+              _FeedbackTable(
+                strengths: value.strengths,
+                focus: value.weaknesses,
               ),
             ],
-            for (final section in [
-              (l10n.placementStrengths, value?.strengths),
-              (l10n.placementWeaknesses, value?.weaknesses),
-            ])
-              if (section.$2?.isNotEmpty ?? false) ...[
-                const SizedBox(height: AppSpacing.space6),
-                Text(section.$1, style: theme.textTheme.titleMedium),
-                const SizedBox(height: AppSpacing.space2),
-                for (final item in section.$2!)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.space2),
-                    child: Text(item),
-                  ),
-              ],
           ],
         ),
       ),
+    );
+  }
+}
+
+final class _SkillOverview extends StatelessWidget {
+  const _SkillOverview({required this.skills});
+  final List<(String, int?, IconData)> skills;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scaledLabel = MediaQuery.textScalerOf(context).scale(12);
+        final columns = constraints.maxWidth / scaledLabel < 20 ? 2 : 3;
+        return Column(
+          key: const Key('placementSkillOverview'),
+          children: [
+            for (var start = 0; start < skills.length; start += columns) ...[
+              if (start > 0) const SizedBox(height: AppSpacing.space2),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var column = 0; column < columns; column++) ...[
+                      if (column > 0) const SizedBox(width: AppSpacing.space2),
+                      Expanded(
+                        child: start + column >= skills.length
+                            ? const SizedBox.shrink()
+                            : Container(
+                                key: ValueKey(
+                                  'placementSkill-${start + column}',
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.space1,
+                                  vertical: AppSpacing.space3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.primaryContainer
+                                      .withValues(alpha: .3),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.small,
+                                  ),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      skills[start + column].$3,
+                                      size: 20,
+                                      color: theme.colorScheme.primary,
+                                    ),
+                                    const SizedBox(height: AppSpacing.space2),
+                                    Text(
+                                      '${skills[start + column].$2}',
+                                      style: theme.textTheme.titleLarge,
+                                    ),
+                                    const SizedBox(height: AppSpacing.space1),
+                                    Text(
+                                      skills[start + column].$1,
+                                      textAlign: TextAlign.center,
+                                      style: theme.textTheme.bodySmall,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+final class _FeedbackTable extends StatelessWidget {
+  const _FeedbackTable({required this.strengths, required this.focus});
+  final List<String> strengths, focus;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l = context.l10n;
+    final sections = [
+      if (strengths.isNotEmpty) (l.placementStrengths, strengths, 'strengths'),
+      if (focus.isNotEmpty) (l.placementFocusAreas, focus, 'focus'),
+    ];
+    Widget heading(String title) => Padding(
+      padding: const EdgeInsets.all(AppSpacing.space3),
+      child: Text(
+        title,
+        style: theme.textTheme.labelLarge?.copyWith(
+          color: theme.colorScheme.primary,
+        ),
+      ),
+    );
+    Widget content(List<String> items, String id) => Padding(
+      key: ValueKey('placementFeedback-$id'),
+      padding: const EdgeInsets.all(AppSpacing.space3),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) const SizedBox(height: AppSpacing.space3),
+            Text(
+              items[i],
+              style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
+            ),
+          ],
+        ],
+      ),
+    );
+    final headerDecoration = BoxDecoration(
+      color: theme.colorScheme.primaryContainer.withValues(alpha: .3),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stacked =
+            constraints.maxWidth / MediaQuery.textScalerOf(context).scale(12) <
+            16;
+        return Table(
+          key: const Key('placementFeedbackTable'),
+          border: TableBorder.all(color: theme.colorScheme.outlineVariant),
+          defaultVerticalAlignment: TableCellVerticalAlignment.top,
+          children: stacked
+              ? [
+                  for (final section in sections) ...[
+                    TableRow(
+                      decoration: headerDecoration,
+                      children: [heading(section.$1)],
+                    ),
+                    TableRow(children: [content(section.$2, section.$3)]),
+                  ],
+                ]
+              : [
+                  TableRow(
+                    decoration: headerDecoration,
+                    children: [
+                      for (final section in sections) heading(section.$1),
+                    ],
+                  ),
+                  TableRow(
+                    children: [
+                      for (final section in sections)
+                        content(section.$2, section.$3),
+                    ],
+                  ),
+                ],
+        );
+      },
     );
   }
 }

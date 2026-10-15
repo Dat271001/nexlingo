@@ -190,29 +190,31 @@ final class SpeakingRepositoryImpl
   });
 
   @override
-  Future<Result<SpeakingScenarioPage>> scenarios({int page = 0}) =>
-      _call((cancel) async {
-        if (page < 0) throw const FormatException('Invalid page.');
-        final dto = _data(
-          await _api.scenarios(page, 20, true, cancelToken: cancel),
-        );
-        if (dto.currentPage != page ||
-            dto.totalPages == null ||
-            dto.content == null) {
-          throw const FormatException('Invalid page.');
-        }
-        final items = dto.content!
-            .map((e) {
-              speakingId(e.id);
-              return e.toDomain();
-            })
-            .toList(growable: false);
-        return SpeakingScenarioPage(
-          items: items,
-          page: page,
-          totalPages: dto.totalPages!,
-        );
-      });
+  Future<Result<SpeakingScenarioPage>> scenarios({
+    int page = 0,
+    String? title,
+  }) => _call((cancel) async {
+    if (page < 0) throw const FormatException('Invalid page.');
+    final dto = _data(
+      await _api.scenarios(page, 20, true, title: title, cancelToken: cancel),
+    );
+    if (dto.currentPage != page ||
+        dto.totalPages == null ||
+        dto.content == null) {
+      throw const FormatException('Invalid page.');
+    }
+    final items = dto.content!
+        .map((e) {
+          speakingId(e.id);
+          return e.toDomain();
+        })
+        .toList(growable: false);
+    return SpeakingScenarioPage(
+      items: items,
+      page: page,
+      totalPages: dto.totalPages!,
+    );
+  });
 
   @override
   Future<Result<SpeakingReportPageResult>> reports({

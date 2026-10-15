@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/account_setup/account_setup_cache.dart';
 import 'package:nexlingo/app/account_setup/account_setup_resolver.dart';
+import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
@@ -21,6 +23,7 @@ import 'package:nexlingo/features/authentication/presentation/bloc/session/sessi
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
 import 'package:nexlingo/features/profile/domain/profile_repository.dart';
+import 'package:nexlingo/features/profile/presentation/personal_information_page.dart';
 import 'package:nexlingo/features/profile/presentation/profile_page.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
@@ -107,7 +110,7 @@ void main() {
     await captureNavigation(tester, boundary, 'profile-held-row');
     await gesture.cancel();
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('profileInformationSheet')), findsNothing);
+    expect(find.byKey(const Key('profileInformationPage')), findsNothing);
   });
 
   testWidgets('Other links open the supplied public URLs without auth changes', (
@@ -270,7 +273,7 @@ void main() {
 
   for (final dark in [false, true]) {
     testWidgets(
-      'long identity and sheet remain readable at 320/1.6 dark=$dark',
+      'long identity and page remain readable at 320/1.6 dark=$dark',
       (tester) async {
         final boundary = GlobalKey();
         await _pump(
@@ -285,14 +288,11 @@ void main() {
         _expectTextFits(tester);
         await captureNavigation(tester, boundary, 'profile-long-320-1.6-$dark');
         await _tap(tester, 'profileIdentityDetails');
-        expect(
-          find.byKey(const Key('profileInformationSheet')),
-          findsOneWidget,
-        );
+        expect(find.byKey(const Key('profileInformationPage')), findsOneWidget);
         _expectTextFits(tester);
         await tester.ensureVisible(
           find.descendant(
-            of: find.byKey(const Key('profileInformationSheet')),
+            of: find.byKey(const Key('profileInformationPage')),
             matching: find.text(_longUser.email),
           ),
         );
@@ -300,10 +300,10 @@ void main() {
         await captureNavigation(
           tester,
           boundary,
-          'profile-sheet-320-1.6-$dark',
+          'profile-details-320-1.6-$dark',
         );
-        await _tap(tester, 'profileInformationClose');
-        expect(find.byKey(const Key('profileInformationSheet')), findsNothing);
+        await _tap(tester, 'profileInformationBack');
+        expect(find.byKey(const Key('profileInformationPage')), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );
@@ -319,7 +319,7 @@ void main() {
         'profilePersonalInformation',
       ]) {
         await _tap(tester, key);
-        final sheet = find.byKey(const Key('profileInformationSheet'));
+        final sheet = find.byKey(const Key('profileInformationPage'));
         expect(sheet, findsOneWidget);
         expect(
           find.descendant(of: sheet, matching: find.text(_user.email)),
@@ -340,7 +340,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.descendant(
-          of: find.byKey(const Key('profileInformationSheet')),
+          of: find.byKey(const Key('profileInformationPage')),
           matching: find.text(_longUser.fullName),
         ),
         findsOneWidget,
@@ -647,10 +647,28 @@ Future<(SessionBloc, FakeAuthenticationRepository)> _pump(
   );
   session.add(SessionAuthenticatedDetected(user));
   await ready;
+  final router = GoRouter(
+    initialLocation: AppRoutes.profile,
+    routes: [
+      GoRoute(
+        path: AppRoutes.profile,
+        builder: (_, _) => ProfilePage(
+          repository: repository,
+          openExternalLink: openExternalLink,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.profileInformation,
+        builder: (_, _) => const PersonalInformationPage(),
+      ),
+    ],
+  );
+  addTearDown(router.dispose);
   await tester.pumpWidget(
     BlocProvider.value(
       value: session,
-      child: MaterialApp(
+      child: MaterialApp.router(
+        routerConfig: router,
         theme: navigationCaptureTheme(
           dark ? AppTheme.dark() : AppTheme.light(),
         ),
@@ -665,10 +683,6 @@ Future<(SessionBloc, FakeAuthenticationRepository)> _pump(
             ).copyWith(textScaler: TextScaler.linear(scale)),
             child: AppNotificationHost(child: child!),
           ),
-        ),
-        home: ProfilePage(
-          repository: repository,
-          openExternalLink: openExternalLink,
         ),
       ),
     ),

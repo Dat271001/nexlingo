@@ -5,12 +5,41 @@ import 'package:nexlingo/core/error/result.dart';
 
 import '../../domain/repositories/translation_service.dart';
 
-final class MlKitTranslationService implements TranslationService {
+final class MlKitTranslationService
+    implements TranslationService, PreparedTranslationService {
   final _models = OnDeviceTranslatorModelManager();
   OnDeviceTranslator? _translator;
   Future<void>? _modelReady;
   Future<void> _pending = Future.value();
   bool _closed = false;
+  Future<void>? _warming;
+
+  @override
+  Future<void> prepare() => _warming ??= _warm();
+
+  Future<void> _warm() {
+    final ready = _pending.then((_) async {
+      if (_closed) return;
+      try {
+        for (final language in [
+          TranslateLanguage.english,
+          TranslateLanguage.vietnamese,
+        ]) {
+          if (!await _models.isModelDownloaded(language.bcpCode)) return;
+        }
+        if (_closed) return;
+        _modelReady = Future.value();
+        _translator ??= OnDeviceTranslator(
+          sourceLanguage: TranslateLanguage.english,
+          targetLanguage: TranslateLanguage.vietnamese,
+        );
+      } on Object {
+        // Missing native resources must not block entering the conversation.
+      }
+    });
+    _pending = ready;
+    return ready;
+  }
 
   Future<void> _prepare() async {
     for (final language in [

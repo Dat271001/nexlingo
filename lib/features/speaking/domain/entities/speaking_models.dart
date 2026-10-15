@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'speaking_feedback.dart';
 
 enum SpeakingSessionStatus {
@@ -68,6 +69,57 @@ final class SpeakingTurn {
   final List<SpeakingGrammarCorrection> grammarErrors;
   final List<SpeakingVocabularySuggestion> vocabularySuggestions;
   final bool unsupportedContent;
+  List<Object?> get props => [
+    id,
+    turnIndex,
+    speaker,
+    status,
+    audioStatus,
+    evaluationStatus,
+    audioAnalysisStatus,
+    transcriptText,
+    audioUrl,
+    errorCode,
+    audioErrorCode,
+    if (audioMetrics case final m?)
+      [
+        m.metricsVersion,
+        m.wordCount,
+        m.fillerCount,
+        m.durationSeconds,
+        m.wpm,
+        m.pauseCount,
+        m.pauseSeconds,
+        m.pitchContour?.map((p) => (p.seconds, p.hz)).toList(),
+        m.pitchChangeSemitones,
+        m.fillerMethod,
+        m.measurementSource,
+        m.durationSource,
+        m.fluencyStatus,
+        m.audioAnalysisStatus,
+        m.pauseStatus,
+        m.pauseMethod,
+        m.intonationStatus,
+      ]
+    else
+      null,
+    durationSeconds,
+    createdAt,
+    grammarErrors
+        .map((e) => (e.original, e.correction, e.explanation))
+        .toList(),
+    vocabularySuggestions
+        .map((e) => (e.original, e.suggestion, e.reason))
+        .toList(),
+    unsupportedContent,
+  ];
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SpeakingTurn &&
+          const DeepCollectionEquality().equals(props, other.props);
+  @override
+  int get hashCode => const DeepCollectionEquality().hash(props);
   bool get hasNoSpeech =>
       errorCode == 'SPEAKING_AUDIO_NO_SPEECH' ||
       audioAnalysisStatus == SpeakingAnalysisStatus.noSpeech;
@@ -100,6 +152,7 @@ final class SpeakingSession {
     this.scenarioId,
     this.greetingTurnId,
     this.hintUsedCount,
+    this.studentTurnLimit,
     this.taskCompletionScore,
     this.fluencyScore,
     this.intonationScore,
@@ -113,6 +166,7 @@ final class SpeakingSession {
   final SpeakingSessionStatus status;
   final List<SpeakingTurn> turns;
   final int? scenarioId,
+      studentTurnLimit,
       greetingTurnId,
       hintUsedCount,
       taskCompletionScore,
@@ -124,8 +178,16 @@ final class SpeakingSession {
   final String? startedAt;
   final bool unsupportedContent;
   final bool turnsIncluded;
-  int get studentTurnCount =>
-      turns.where((turn) => turn.speaker == SpeakingRole.student).length;
+  int get studentTurnCount => turns
+      .where((turn) => turn.speaker == SpeakingRole.student)
+      .map((t) => t.id)
+      .toSet()
+      .length;
+  int? get remainingStudentTurns => studentTurnLimit == null
+      ? null
+      : studentTurnLimit! <= 0
+      ? 0
+      : (studentTurnLimit! - studentTurnCount).clamp(0, studentTurnLimit!);
   bool get canEvaluateAndEndSession => status == SpeakingSessionStatus.ongoing;
   bool get hasReport =>
       status == SpeakingSessionStatus.evaluating ||
@@ -144,7 +206,8 @@ final class SpeakingSession {
       studentTurnCount == 0 &&
       turns.every((turn) => turn.speaker == SpeakingRole.ai) &&
       !hasGeneratedReport;
-  bool get canSubmit =>
+  bool get canSubmit => remainingStudentTurns != 0 && responseComplete;
+  bool get responseComplete =>
       status == SpeakingSessionStatus.ongoing &&
       turns.isNotEmpty &&
       turns.length < 201 &&
@@ -159,6 +222,8 @@ final class SpeakingSession {
     int? scenarioId,
     int? greetingTurnId,
     String? startedAt,
+    int? studentTurnLimit,
+    bool replaceTurnLimit = false,
   }) => SpeakingSession(
     id: id,
     status: status ?? this.status,
@@ -166,6 +231,9 @@ final class SpeakingSession {
     scenarioId: scenarioId ?? this.scenarioId,
     greetingTurnId: greetingTurnId ?? this.greetingTurnId,
     hintUsedCount: hintUsedCount,
+    studentTurnLimit: replaceTurnLimit
+        ? studentTurnLimit
+        : studentTurnLimit ?? this.studentTurnLimit,
     taskCompletionScore: taskCompletionScore,
     fluencyScore: fluencyScore,
     intonationScore: intonationScore,

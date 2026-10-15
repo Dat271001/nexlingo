@@ -119,6 +119,16 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      final bellSurface = tester.widget<Material>(
+        find.descendant(
+          of: find.byKey(const Key('homeNotifications')),
+          matching: find.byType(Material),
+        ),
+      );
+      expect(
+        (bellSurface.shape! as OutlinedBorder).side.style,
+        BorderStyle.none,
+      );
       final badge = tester.widget<Badge>(
         find.byKey(const Key('notificationUnreadBadge')),
       );

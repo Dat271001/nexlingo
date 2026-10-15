@@ -13,6 +13,7 @@ abstract class SpeakingApi {
     @Query('page') int page,
     @Query('size') int size,
     @Query('isActive') bool active, {
+    @Query('title') String? title,
     @CancelRequest() CancelToken? cancelToken,
   });
 

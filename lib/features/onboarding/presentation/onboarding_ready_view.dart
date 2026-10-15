@@ -82,7 +82,7 @@ final class OnboardingReadyView extends StatelessWidget {
                     if (hasGoal)
                       Expanded(
                         child: SetupMetricCard(
-                          label: l10n.settingsDailyGoalLabel,
+                          label: l10n.setupDailyXp,
                           value: l10n.dailyGoalXpOption(dailyGoalXp!),
                           icon: Icons.today_outlined,
                         ),
@@ -90,8 +90,6 @@ final class OnboardingReadyView extends StatelessWidget {
                   ],
                 ),
               ),
-            const SizedBox(height: AppSpacing.space4),
-            Text(l10n.onboardingFinishBody),
           ],
         ),
       ),

@@ -32,7 +32,7 @@ final class NotificationBell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<NotificationCubit?>();
-    Widget button(int count) => IconButton.outlined(
+    Widget button(int count) => IconButton(
       key: const Key('homeNotifications'),
       tooltip: context.l10n.notificationsTitle,
       onPressed: onPressed,

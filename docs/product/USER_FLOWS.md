@@ -98,10 +98,22 @@ In-app child screens and Home shortcuts use push so AppBar/system Back returns t
 
 The same five-item bottom bar is used in portrait and landscape.
 
+### Seasonal Home Personalization
+
+Home -> translucent palette action at the bottom-right of its full-bleed scenic header ->
+`/home/personalization` on the root navigator, without bottom tabs -> swipe or
+tap Spring/Summer/Autumn/Winter -> Apply -> Home at the previous scroll offset.
+Preview uses the shared scenic header without Today Plan or API reads. Back discards
+the draft; Apply stores a device-local account-scoped preference. Theme changes
+do not refresh learning data. Invalid/missing preferences fall back to Summer.
+Home itself has no horizontal theme-switch gesture.
+The saved season shows an Already applied state. Other seasons enable Apply; Back exits without saving. Four visual thumbnails and finite swipes
+control the same local draft. No confirmation dialog is required.
+
 ### Adaptive Today Plan
 
 October 7: Authenticated Home reads `GET /recommendations/today` and opens a
-dedicated Today Plan page from the blue card or its CTA. Both screens share one
+dedicated Today Plan page from the compact floating plan card or its CTA. Both screens share one
 account-scoped in-memory state. The backend owns the date, timezone, order,
 minutes, progress and completion. Returning from an activity refreshes once;
 pull-to-refresh is explicit. Refresh errors retain the last good plan. Logout

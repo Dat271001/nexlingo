@@ -45,19 +45,7 @@ final class OnboardingRoadmapLayout extends StatelessWidget {
             Text(l10n.setupRoadmapBody, style: theme.textTheme.bodyLarge),
           ],
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            child,
-            const SizedBox(height: AppSpacing.space6),
-            Text(
-              l10n.setupRoadmapNext,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
+        child: child,
       ),
     );
   }

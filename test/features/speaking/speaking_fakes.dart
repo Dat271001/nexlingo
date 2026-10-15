@@ -99,22 +99,24 @@ class SpeakingFakeRepository extends Fake implements SpeakingRepository {
   Result<SpeakingSession>? recoverResult;
   int nextInput = 102;
   @override
-  Future<Result<SpeakingScenarioPage>> scenarios({int page = 0}) async =>
-      const Result.success(
-        SpeakingScenarioPage(
-          items: [
-            SpeakingScenario(
-              id: 1,
-              titleEn: 'Hotel check-in',
-              titleVi: 'Nhan phong khach san',
-              contextDescription: 'You are checking into a hotel.',
-              goalDescription: 'Ask for a room for two nights.',
-            ),
-          ],
-          page: 0,
-          totalPages: 1,
+  Future<Result<SpeakingScenarioPage>> scenarios({
+    int page = 0,
+    String? title,
+  }) async => const Result.success(
+    SpeakingScenarioPage(
+      items: [
+        SpeakingScenario(
+          id: 1,
+          titleEn: 'Hotel check-in',
+          titleVi: 'Nhan phong khach san',
+          contextDescription: 'You are checking into a hotel.',
+          goalDescription: 'Ask for a room for two nights.',
         ),
-      );
+      ],
+      page: 0,
+      totalPages: 1,
+    ),
+  );
   @override
   Future<Result<List<SpeakingSession>>> active() async {
     activeCalls++;

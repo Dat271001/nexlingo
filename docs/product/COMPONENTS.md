@@ -25,6 +25,52 @@ Use these before hardcoded visual values.
 
 ## Shared State Widgets
 
+### Full-Bleed Seasonal Home Header
+
+`SeasonalHomeHeader` is the shared Home/personalization composition. Artwork
+starts at the viewport's top and side edges; greeting, PRO and notifications
+respect actual safe insets. The 48 dp palette action sits at the lower right,
+12 dp above the plan. Home extends only the decorative background 64-96 dp
+behind the next naturally sized card; a static bottom gradient blends into the
+page color. No transform, blank layout gap, rounded image edge or blur is used.
+The entire header scrolls with Home; there is no pinned greeting or Home swipe
+gesture for theme changes. A local `StatusBarRegion` provides dark system icons
+over a light top scrim, reverting to the page's theme after scrolling away.
+The personalization carousel previews this header inside a padded rounded frame,
+never the Today Plan, and blends into its neutral surface without overflow. A
+locally neutral shared AppBar and one set of thumbnail season labels frame the
+selection; the shared Apply button stays inside the bottom SafeArea.
+
+`SeasonalArtwork` owns bounded image decoding and retains the decoded scene until
+its replacement is ready. Only the image crossfades, respecting reduced motion,
+route visibility and app lifecycle. Four photographic JPEGs share one room and
+camera. `SeasonalAmbience` adds at most twelve subtle outdoor marks above the
+scrim, clipped to the visible glass and control-free spacer. Only their tight
+bounding region repaints. Its controller pauses offscreen,
+on hidden routes/tabs and in the background; reduced motion and memory pressure
+fall back to static artwork. No blur, shaders or whole-page animation ticks.
+
+`TodayPlanHomeCard` remains the sole Home adapter to the existing TodayPlanCubit.
+Its `TodayPlanSummary` is a compact 24 dp rounded interactive card floating over
+the header's lower fade, with state-specific supporting copy, backend minutes, a slim progress
+bar and a compact tonal Start/Continue CTA beside progress (stacked at narrow
+widths/large text; existing review, empty and retry states retain their actions).
+Progress changes animate briefly unless reduced motion is
+enabled. Statistics follow inside one lightly tinted 20 dp rounded surface:
+equal centered columns adapt to inline rows when text needs more room.
+They explicitly label vocabulary XP, not global XP. Neither seasonal previews
+nor Apply fetch a plan. See the focused
+`2026-10-13-home-plan-statistics-refinement.md` spec for these two surfaces;
+the October 14 `2026-10-14-premium-seasonal-home.md` spec supersedes artwork
+and overlap; `2026-10-14-home-final-polish.md` supersedes CTA, ambient
+visibility and preview presentation. Statistics and lower sections are unchanged.
+
+`HomeSeasonCubit` holds only account-scoped device-local visual preference.
+Draft selection belongs to the personalization page; persist only on Apply.
+Thumbnails and the finite carousel share that draft. Back discards it and the
+saved selection disables redundant writes. Home retains its scroll offset.
+See `docs/superpowers/specs/2026-10-13-full-bleed-seasonal-home.md`.
+
 ### Network Images
 
 `AppNetworkImage` in `lib/shared/widgets/app_network_image.dart` is the only remote
@@ -257,3 +303,24 @@ aware press feedback and `VocabularyGameIcon`. `GameHistoryItemCard`,
 paged totals without deriving new game statistics. History reuses shared empty,
 error, summary and skeleton components; its feature body owns only presentation
 and callbacks, while the existing Cubit retains fetching/pagination ownership.
+
+### Contextual Mascot Reactions
+
+`shared/mascot/mascot_reaction_overlay.dart` provides `MascotReaction`,
+`MascotReactionController` and `MascotReactionOverlay`. Place the overlay above
+the page in a bounded Stack; the feature owns and disposes the controller and
+supplies localized copy and a verified event. The shared widget owns transient
+display, early dismissal, pointer/semantics isolation, SafeArea, lifecycle and
+reduced motion. One retained mascot receives bounded local motion accents.
+
+Mini-games and Placement Test use feature-local adapters. Correctness, streak
+thresholds and event deduplication stay in those adapters, never in the shared
+component. Placement uses backend feedback only; unknown correctness is neutral.
+See the [shared mascot contract](../superpowers/specs/2026-10-12-shared-mascot-placement.md).
+
+The overlay supplies `NexLingoMascot.reactionId` only for new reactions, replaying
+the authored expression without replacing the artboard. Normal rebuilds retain
+the pose. Placement no longer repeats coach text/icons in the question header;
+backend answer explanations remain available. Reading passages have localized
+task guidance and a full-text card in the existing question scroll. See the
+[reading/expression follow-up](../superpowers/specs/2026-10-12-placement-reading-expressions.md).

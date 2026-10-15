@@ -98,6 +98,132 @@ abstract class AppLocalizations {
     Locale('vi'),
   ];
 
+  /// No description provided for @homePersonalizationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your space'**
+  String get homePersonalizationTitle;
+
+  /// No description provided for @homePersonalizationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a favorite setting for your learning journey.'**
+  String get homePersonalizationBody;
+
+  /// No description provided for @homePersonalize.
+  ///
+  /// In en, this message translates to:
+  /// **'Change scenery'**
+  String get homePersonalize;
+
+  /// No description provided for @homeSeasonSpring.
+  ///
+  /// In en, this message translates to:
+  /// **'Spring'**
+  String get homeSeasonSpring;
+
+  /// No description provided for @homeSeasonSummer.
+  ///
+  /// In en, this message translates to:
+  /// **'Summer'**
+  String get homeSeasonSummer;
+
+  /// No description provided for @homeSeasonAutumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Autumn'**
+  String get homeSeasonAutumn;
+
+  /// No description provided for @homeSeasonWinter.
+  ///
+  /// In en, this message translates to:
+  /// **'Winter'**
+  String get homeSeasonWinter;
+
+  /// No description provided for @homeSeasonApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get homeSeasonApply;
+
+  /// No description provided for @homeSeasonApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Already applied'**
+  String get homeSeasonApplied;
+
+  /// No description provided for @homeSeasonSpringDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'A fresh start, full of inspiration.'**
+  String get homeSeasonSpringDescription;
+
+  /// No description provided for @homeSeasonSummerDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Fresh energy for your learning journey.'**
+  String get homeSeasonSummerDescription;
+
+  /// No description provided for @homeSeasonAutumnDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'A peaceful corner for everyday focus.'**
+  String get homeSeasonAutumnDescription;
+
+  /// No description provided for @homeSeasonWinterDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'A cozy space for new goals.'**
+  String get homeSeasonWinterDescription;
+
+  /// No description provided for @homeSeasonSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your learning space is updated.'**
+  String get homeSeasonSaved;
+
+  /// No description provided for @homeSeasonSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save your scenery. Please try again.'**
+  String get homeSeasonSaveError;
+
+  /// No description provided for @homeVocabularyXp.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocabulary XP'**
+  String get homeVocabularyXp;
+
+  /// No description provided for @homeMasteredWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Words mastered'**
+  String get homeMasteredWords;
+
+  /// No description provided for @homeVocabularySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Your vocabulary'**
+  String get homeVocabularySection;
+
+  /// No description provided for @speakingSystemLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'NexLingo · System'**
+  String get speakingSystemLabel;
+
+  /// No description provided for @speakingSystemInterrupted.
+  ///
+  /// In en, this message translates to:
+  /// **'We cannot continue the response right now. Your conversation is still saved. You can return later.'**
+  String get speakingSystemInterrupted;
+
+  /// No description provided for @speakingConnectionInterrupted.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection interrupted. NexLingo is reconnecting…'**
+  String get speakingConnectionInterrupted;
+
   /// No description provided for @notificationsTitle.
   ///
   /// In en, this message translates to:
@@ -329,19 +455,19 @@ abstract class AppLocalizations {
   /// No description provided for @speakingUnfinishedTitle.
   ///
   /// In en, this message translates to:
-  /// **'You have an unfinished conversation'**
+  /// **'Switch conversation?'**
   String get speakingUnfinishedTitle;
 
   /// No description provided for @speakingUnfinishedMessage.
   ///
   /// In en, this message translates to:
-  /// **'Continue your current conversation, or end it to begin a new topic.'**
+  /// **'Your current conversation will end before the new topic opens.'**
   String get speakingUnfinishedMessage;
 
   /// No description provided for @speakingEndAndStart.
   ///
   /// In en, this message translates to:
-  /// **'End & start new topic'**
+  /// **'End and start new'**
   String get speakingEndAndStart;
 
   /// No description provided for @speakingSwitchFailed.
@@ -629,32 +755,56 @@ abstract class AppLocalizations {
   /// No description provided for @setupCoachReady.
   ///
   /// In en, this message translates to:
-  /// **'Take your time. You\'ve got this.'**
+  /// **'Ready?'**
   String get setupCoachReady;
 
   /// No description provided for @setupCoachCorrect.
   ///
   /// In en, this message translates to:
-  /// **'Nice work. Keep going.'**
+  /// **'Keep it up!'**
   String get setupCoachCorrect;
 
   /// No description provided for @setupCoachStreak.
   ///
   /// In en, this message translates to:
-  /// **'{count} in a row. You\'re doing well.'**
+  /// **'{count} in a row!'**
   String setupCoachStreak(int count);
 
   /// No description provided for @setupCoachEncourage.
   ///
   /// In en, this message translates to:
-  /// **'That one was tricky. Keep going.'**
+  /// **'Keep going!'**
   String get setupCoachEncourage;
 
   /// No description provided for @setupCoachSupport.
   ///
   /// In en, this message translates to:
-  /// **'Some questions are meant to be challenging. This helps us find the right level.'**
+  /// **'Take your time with the next one.'**
   String get setupCoachSupport;
+
+  /// No description provided for @mascotComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Well done!'**
+  String get mascotComplete;
+
+  /// No description provided for @setupDailyXp.
+  ///
+  /// In en, this message translates to:
+  /// **'XP per day'**
+  String get setupDailyXp;
+
+  /// No description provided for @placementFeedbackOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback'**
+  String get placementFeedbackOverview;
+
+  /// No description provided for @placementFocusAreas.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus areas'**
+  String get placementFocusAreas;
 
   /// No description provided for @setupPreviousAnswer.
   ///
@@ -1481,7 +1631,7 @@ abstract class AppLocalizations {
   /// No description provided for @speakingResume.
   ///
   /// In en, this message translates to:
-  /// **'Continue conversation'**
+  /// **'Continue'**
   String get speakingResume;
 
   /// No description provided for @speakingStarting.
@@ -1697,13 +1847,13 @@ abstract class AppLocalizations {
   /// No description provided for @speakingLeaveTitle.
   ///
   /// In en, this message translates to:
-  /// **'Leave this conversation?'**
+  /// **'Are you sure you want to leave?'**
   String get speakingLeaveTitle;
 
   /// No description provided for @speakingLeaveMessage.
   ///
   /// In en, this message translates to:
-  /// **'Leave to continue this conversation later. Ending prevents further replies. Unsent recordings will be discarded; sent replies may continue processing.'**
+  /// **'Leave to continue later, or end for feedback if you have spoken. Unsent recordings will be discarded.'**
   String get speakingLeaveMessage;
 
   /// No description provided for @speakingStay.
@@ -1715,7 +1865,7 @@ abstract class AppLocalizations {
   /// No description provided for @speakingLeave.
   ///
   /// In en, this message translates to:
-  /// **'Leave'**
+  /// **'Leave conversation'**
   String get speakingLeave;
 
   /// No description provided for @speakingNewResponse.
@@ -1969,6 +2119,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your answer'**
   String get placementAnswerLabel;
+
+  /// No description provided for @placementReadingPassage.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading passage'**
+  String get placementReadingPassage;
+
+  /// No description provided for @placementReadingChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the passage, then choose the best answer below.'**
+  String get placementReadingChoose;
+
+  /// No description provided for @placementReadingEnter.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the passage, then enter your answer below.'**
+  String get placementReadingEnter;
 
   /// No description provided for @placementAnswerRequired.
   ///
@@ -2467,6 +2635,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Upgrade now'**
   String get premiumUpgradeAction;
+
+  /// No description provided for @homeUpgradePro.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade PRO'**
+  String get homeUpgradePro;
 
   /// No description provided for @premiumSecurePayment.
   ///
@@ -5573,7 +5747,7 @@ abstract class AppLocalizations {
   /// No description provided for @miniGameKeepGoing.
   ///
   /// In en, this message translates to:
-  /// **'It\'s okay, let\'s keep going!'**
+  /// **'Keep going!'**
   String get miniGameKeepGoing;
 
   /// No description provided for @miniGameInfo.
@@ -5581,6 +5755,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Word information'**
   String get miniGameInfo;
+
+  /// No description provided for @miniGameYourWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Your word'**
+  String get miniGameYourWord;
+
+  /// No description provided for @miniGameCorrectCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} correct'**
+  String miniGameCorrectCount(int count);
+
+  /// No description provided for @miniGameLetters.
+  ///
+  /// In en, this message translates to:
+  /// **'Letter bank'**
+  String get miniGameLetters;
+
+  /// No description provided for @miniGameReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Let\'s play!'**
+  String get miniGameReady;
+
+  /// No description provided for @miniGameWinStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} in a row!'**
+  String miniGameWinStreak(int count);
+
+  /// No description provided for @miniGameTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Take your time and try again.'**
+  String get miniGameTryAgain;
+
+  /// No description provided for @miniGameLetterSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Letter position {position}'**
+  String miniGameLetterSlot(int position);
 
   /// No description provided for @vocabIncorrect.
   ///
@@ -6289,6 +6505,378 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Due soon'**
   String get todayPlanDue;
+
+  /// No description provided for @scenarioDiscovery.
+  ///
+  /// In en, this message translates to:
+  /// **'English conversation'**
+  String get scenarioDiscovery;
+
+  /// No description provided for @scenarioSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search situations'**
+  String get scenarioSearch;
+
+  /// No description provided for @scenarioCreateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Personalize your AI'**
+  String get scenarioCreateTitle;
+
+  /// No description provided for @scenarioDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Situation details'**
+  String get scenarioDetail;
+
+  /// No description provided for @scenarioCreateSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your own character and conversation.'**
+  String get scenarioCreateSubtitle;
+
+  /// No description provided for @scenarioCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create situation'**
+  String get scenarioCreate;
+
+  /// No description provided for @scenarioMine.
+  ///
+  /// In en, this message translates to:
+  /// **'My situations'**
+  String get scenarioMine;
+
+  /// No description provided for @scenarioEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first conversation starts here.'**
+  String get scenarioEmpty;
+
+  /// No description provided for @scenarioEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit situation'**
+  String get scenarioEdit;
+
+  /// No description provided for @scenarioDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete situation'**
+  String get scenarioDelete;
+
+  /// No description provided for @scenarioDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this situation? Previous conversation reports remain available.'**
+  String get scenarioDeleteConfirm;
+
+  /// No description provided for @scenarioSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save situation'**
+  String get scenarioSave;
+
+  /// No description provided for @scenarioTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Situation name'**
+  String get scenarioTitle;
+
+  /// No description provided for @scenarioSituation.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation setting'**
+  String get scenarioSituation;
+
+  /// No description provided for @scenarioRole.
+  ///
+  /// In en, this message translates to:
+  /// **'AI character'**
+  String get scenarioRole;
+
+  /// No description provided for @scenarioBehavior.
+  ///
+  /// In en, this message translates to:
+  /// **'AI communication style'**
+  String get scenarioBehavior;
+
+  /// No description provided for @scenarioGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice goals'**
+  String get scenarioGoals;
+
+  /// No description provided for @scenarioLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'English level'**
+  String get scenarioLevel;
+
+  /// No description provided for @scenarioHints.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested phrases'**
+  String get scenarioHints;
+
+  /// No description provided for @scenarioAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get scenarioAdvanced;
+
+  /// No description provided for @scenarioProfileLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Use profile level'**
+  String get scenarioProfileLevel;
+
+  /// No description provided for @scenarioAddGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Add goal'**
+  String get scenarioAddGoal;
+
+  /// No description provided for @scenarioAddHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add phrase'**
+  String get scenarioAddHint;
+
+  /// No description provided for @scenarioRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get scenarioRemove;
+
+  /// No description provided for @scenarioIdea.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe your conversation idea'**
+  String get scenarioIdea;
+
+  /// No description provided for @scenarioQuotaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage limit reached'**
+  String get scenarioQuotaTitle;
+
+  /// No description provided for @scenarioQuotaBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You have reached your current plan\'s limit. Explore upgrade options to keep practicing.'**
+  String get scenarioQuotaBody;
+
+  /// No description provided for @scenarioUpgrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade now'**
+  String get scenarioUpgrade;
+
+  /// No description provided for @scenarioLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get scenarioLater;
+
+  /// No description provided for @scenarioSystemTab.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get scenarioSystemTab;
+
+  /// No description provided for @scenarioOwnedTab.
+  ///
+  /// In en, this message translates to:
+  /// **'My scenarios'**
+  String get scenarioOwnedTab;
+
+  /// No description provided for @scenarioAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get scenarioAll;
+
+  /// No description provided for @scenarioOngoing.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get scenarioOngoing;
+
+  /// No description provided for @scenarioNoOngoing.
+  ///
+  /// In en, this message translates to:
+  /// **'No conversations in progress.'**
+  String get scenarioNoOngoing;
+
+  /// No description provided for @scenarioProfileUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile has no level yet. You can select a level below.'**
+  String get scenarioProfileUnavailable;
+
+  /// No description provided for @scenarioInputLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'{field}: up to {count} characters.'**
+  String scenarioInputLimit(String field, int count);
+
+  /// No description provided for @scenarioSuggest.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask AI'**
+  String get scenarioSuggest;
+
+  /// No description provided for @scenarioSuggestCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Each request uses one AI allowance, including rejected suggestions.'**
+  String get scenarioSuggestCost;
+
+  /// No description provided for @scenarioSuggesting.
+  ///
+  /// In en, this message translates to:
+  /// **'AI is preparing your situation...'**
+  String get scenarioSuggesting;
+
+  /// No description provided for @scenarioPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested situation'**
+  String get scenarioPreview;
+
+  /// No description provided for @scenarioApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply and create'**
+  String get scenarioApply;
+
+  /// No description provided for @scenarioEditMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit further'**
+  String get scenarioEditMore;
+
+  /// No description provided for @scenarioRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'This suggestion could not be accepted.'**
+  String get scenarioRejected;
+
+  /// No description provided for @scenarioMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This situation no longer exists or is unavailable.'**
+  String get scenarioMissing;
+
+  /// No description provided for @scenarioDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have a situation with this name.'**
+  String get scenarioDuplicate;
+
+  /// No description provided for @scenarioLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan\'s situation limit has been reached.'**
+  String get scenarioLimit;
+
+  /// No description provided for @scenarioMalformed.
+  ///
+  /// In en, this message translates to:
+  /// **'AI could not prepare a valid situation. Please try again later.'**
+  String get scenarioMalformed;
+
+  /// No description provided for @scenarioUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'AI is temporarily unavailable. Please try again later.'**
+  String get scenarioUnavailable;
+
+  /// No description provided for @scenarioDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes?'**
+  String get scenarioDiscardTitle;
+
+  /// No description provided for @scenarioDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get scenarioDiscard;
+
+  /// No description provided for @scenarioKeepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get scenarioKeepEditing;
+
+  /// No description provided for @scenarioPractice.
+  ///
+  /// In en, this message translates to:
+  /// **'Start speaking'**
+  String get scenarioPractice;
+
+  /// No description provided for @scenarioUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'AI allowance'**
+  String get scenarioUsage;
+
+  /// No description provided for @scenarioUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited'**
+  String get scenarioUnlimited;
+
+  /// No description provided for @scenarioUsageLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} AI requests left today'**
+  String scenarioUsageLeft(int count);
+
+  /// No description provided for @scenarioCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}/{limit} situations'**
+  String scenarioCount(int count, int limit);
+
+  /// No description provided for @scenarioTurnsPerSession.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} turns per custom session'**
+  String scenarioTurnsPerSession(int count);
+
+  /// No description provided for @scenarioLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter {min}–{max} characters.'**
+  String scenarioLength(int min, int max);
+
+  /// No description provided for @speakingTurnsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} speaking turns left'**
+  String speakingTurnsLeft(int count);
+
+  /// No description provided for @speakingTurnLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You have used all speaking turns. End the conversation to view your report.'**
+  String get speakingTurnLimit;
+
+  /// No description provided for @speakingRestoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring conversation...'**
+  String get speakingRestoring;
+
+  /// No description provided for @speakingRestoringSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting and syncing your messages.'**
+  String get speakingRestoringSubtitle;
 }
 
 class _AppLocalizationsDelegate
