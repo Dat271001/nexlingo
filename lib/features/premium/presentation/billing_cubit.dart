@@ -1,0 +1,431 @@
+import 'dart:async';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:nexlingo/core/error/result.dart';
+import '../domain/billing_models.dart';
+import '../domain/billing_repository.dart';
+
+enum BillingLoad { initial, backend, store, ready, failed }
+
+enum BillingAction { idle, restoring, launching, waiting, verifying, pending }
+
+enum BillingNotice { success, noPurchases, pending, canceled, inactive }
+
+final class BillingState {
+  const BillingState({
+    this.load = BillingLoad.initial,
+    this.action = BillingAction.idle,
+    this.catalog,
+    this.offers = const [],
+    this.plan,
+    this.entitlements = const {},
+    this.productId,
+    this.problem,
+    this.notice,
+    this.noticeId = 0,
+    this.recoveryRequired = false,
+    this.managing = false,
+  });
+  final BillingLoad load;
+  final BillingAction action;
+  final BillingCatalog? catalog;
+  final List<StoreOffer> offers;
+  final BillingPlan? plan;
+  final Map<String, BillingEntitlement> entitlements;
+  final String? productId;
+  final BillingProblem? problem;
+  final BillingNotice? notice;
+  final int noticeId;
+  final bool recoveryRequired, managing;
+  bool get busy =>
+      action != BillingAction.idle && action != BillingAction.pending;
+  bool get canRestore =>
+      action == BillingAction.idle ||
+      action == BillingAction.pending ||
+      action == BillingAction.waiting;
+  bool get loading =>
+      load == BillingLoad.initial ||
+      load == BillingLoad.backend ||
+      load == BillingLoad.store;
+  BillingEntitlement? get subscription => entitlements.values
+      .where((e) => e.plan == plan && e.entitled)
+      .firstOrNull;
+  bool offered(BillingProduct product) =>
+      plan != null && product.plan.index > plan!.index;
+  bool canBuy(BillingProduct product) =>
+      offered(product) &&
+      load == BillingLoad.ready &&
+      !busy &&
+      action != BillingAction.pending &&
+      !recoveryRequired &&
+      offers.any((o) => o.productId == product.id);
+  BillingState copy({
+    BillingLoad? load,
+    BillingAction? action,
+    BillingCatalog? catalog,
+    List<StoreOffer>? offers,
+    BillingPlan? plan,
+    Map<String, BillingEntitlement>? entitlements,
+    String? productId,
+    BillingProblem? problem,
+    BillingNotice? notice,
+    int? noticeId,
+    bool? recoveryRequired,
+    bool? managing,
+  }) => BillingState(
+    load: load ?? this.load,
+    action: action ?? this.action,
+    catalog: catalog ?? this.catalog,
+    offers: offers ?? this.offers,
+    plan: plan ?? this.plan,
+    entitlements: entitlements ?? this.entitlements,
+    productId: productId ?? this.productId,
+    problem: problem,
+    notice: notice,
+    noticeId: noticeId ?? this.noticeId,
+    recoveryRequired: recoveryRequired ?? this.recoveryRequired,
+    managing: managing ?? this.managing,
+  );
+}
+
+/// One account-owned listener survives route changes. Tokens stay only in memory.
+final class BillingCubit extends Cubit<BillingState> {
+  BillingCubit({
+    required BillingRepository repository,
+    required BillingStore store,
+  }) : _repository = repository,
+       _store = store,
+       super(const BillingState());
+  final BillingRepository _repository;
+  final BillingStore _store;
+  StreamSubscription<List<StorePurchase>>? _subscription;
+  Future<void> _activation = Future.value(), _tail = Future.value();
+  String? _account;
+  int _epoch = 0, _planRead = 0, _received = 0;
+  bool _restoring = false, _loading = false, _restoreSucceeded = false;
+  final _queued = <String>{}, _failed = <String>{};
+  final _verifiedPurchases = <String, StorePurchase>{};
+  bool _active(int epoch) => !isClosed && _account != null && epoch == _epoch;
+
+  Future<void> setAccount(String? account) {
+    if (_account == account || isClosed) return _activation;
+    _account = account;
+    final epoch = ++_epoch;
+    _planRead++;
+    _restoring = false;
+    _loading = false;
+    _restoreSucceeded = false;
+    _queued.clear();
+    _failed.clear();
+    _verifiedPurchases.clear();
+    _tail = Future.value();
+    emit(const BillingState());
+    final previous = _subscription;
+    _subscription = null;
+    return _activation = _activate(epoch, previous);
+  }
+
+  Future<void> _activate(
+    int epoch,
+    StreamSubscription<List<StorePurchase>>? previous,
+  ) async {
+    await previous?.cancel();
+    if (!_active(epoch)) return;
+    if (!_store.supported) {
+      emit(
+        state.copy(
+          load: BillingLoad.failed,
+          problem: BillingProblem.unavailable,
+        ),
+      );
+      return;
+    }
+    try {
+      _subscription = _store.purchases.listen(
+        (items) => _enqueue(items, epoch),
+        onError: (Object _) {
+          if (_active(epoch)) {
+            _error(BillingProblem.storeUnavailable, recovery: true);
+          }
+        },
+      );
+      await _restore(epoch, silent: true);
+    } on Object catch (error) {
+      if (_active(epoch)) _error(_problem(error), recovery: true);
+    }
+  }
+
+  void _enqueue(List<StorePurchase> items, int epoch) {
+    if (!_active(epoch)) return;
+    for (final purchase in items) {
+      _received++;
+      final key =
+          '${purchase.productId}:${purchase.token}:${purchase.status == StorePurchaseStatus.pending ? 'pending' : 'final'}';
+      if (!_queued.add(key)) continue;
+      _tail = _tail.then((_) async {
+        if (!_active(epoch)) return;
+        try {
+          await _process(purchase, epoch);
+        } finally {
+          if (_active(epoch)) _queued.remove(key);
+        }
+      });
+    }
+  }
+
+  Future<void> _process(StorePurchase purchase, int epoch) async {
+    final key = '${purchase.productId}:${purchase.token}';
+    switch (purchase.status) {
+      case StorePurchaseStatus.pending:
+        _notify(
+          BillingNotice.pending,
+          action: BillingAction.pending,
+          productId: purchase.productId,
+        );
+        return;
+      case StorePurchaseStatus.canceled:
+        _notify(BillingNotice.canceled);
+        return;
+      case StorePurchaseStatus.error:
+        _error(BillingProblem.storeUnavailable);
+        return;
+      case StorePurchaseStatus.purchased:
+      case StorePurchaseStatus.restored:
+        break;
+    }
+    emit(
+      state.copy(
+        action: BillingAction.verifying,
+        productId: purchase.productId,
+      ),
+    );
+    try {
+      if (purchase.token.isEmpty) {
+        throw const BillingException(BillingProblem.invalidPurchase);
+      }
+      final entitlement = _unwrap(await _repository.verify(purchase));
+      if (!_active(epoch)) return;
+      emit(
+        state.copy(
+          entitlements: {
+            ...state.entitlements,
+            purchase.productId: entitlement,
+          },
+        ),
+      );
+      if (!entitlement.canComplete) {
+        _verifiedPurchases.remove(purchase.productId);
+        _failed.remove(key);
+        if (entitlement.state == 'PENDING') {
+          _notify(BillingNotice.pending, action: BillingAction.pending);
+        } else {
+          await _refreshPlan(epoch);
+          if (_active(epoch)) _notify(BillingNotice.inactive);
+        }
+        return;
+      }
+      _verifiedPurchases[purchase.productId] = purchase;
+      if (purchase.needsCompletion) {
+        try {
+          await _store.complete(purchase);
+        } on Object {
+          throw const BillingException(BillingProblem.completion);
+        }
+      }
+      if (!_active(epoch)) return;
+      _failed.remove(key);
+      await _refreshPlan(epoch);
+      if (!_active(epoch)) return;
+      _notify(BillingNotice.success);
+    } on Object catch (error) {
+      if (_active(epoch)) {
+        _failed.add(key);
+        _error(_problem(error), recovery: true);
+      }
+    }
+  }
+
+  Future<void> load() async {
+    await _activation;
+    if (_account == null || isClosed || _loading || !_store.supported) return;
+    _loading = true;
+    final epoch = _epoch;
+    emit(state.copy(load: BillingLoad.backend));
+    try {
+      await _refreshPlan(epoch);
+      if (!_active(epoch)) return;
+      final catalog = _unwrap(await _repository.products());
+      if (!_active(epoch)) return;
+      final installedPackage = await _store.packageName();
+      if (!_active(epoch)) return;
+      if (catalog.packageName != installedPackage) {
+        throw const BillingException(BillingProblem.configuration);
+      }
+      emit(state.copy(catalog: catalog, load: BillingLoad.store));
+      if (!await _store.available()) {
+        throw const BillingException(BillingProblem.storeUnavailable);
+      }
+      if (!_active(epoch)) return;
+      final offers = catalog.products.isEmpty
+          ? <StoreOffer>[]
+          : await _store.query(catalog.products);
+      if (!_active(epoch)) return;
+      emit(state.copy(offers: offers, load: BillingLoad.ready));
+    } on Object catch (error) {
+      if (_active(epoch)) {
+        emit(state.copy(load: BillingLoad.failed));
+        _error(_problem(error), keepAction: true);
+      }
+    } finally {
+      if (_active(epoch)) _loading = false;
+    }
+  }
+
+  Future<void> _refreshPlan(int epoch) async {
+    final read = ++_planRead;
+    final result = await _repository.currentPlan();
+    if (!_active(epoch) || read != _planRead) return;
+    if (result.isFailure) throw const BillingException(BillingProblem.refresh);
+    emit(state.copy(plan: result.dataOrNull!));
+  }
+
+  Future<void> restore() async {
+    await _activation;
+    if (_account == null || isClosed || !state.canRestore || !_store.supported)
+      return;
+    await _restore(_epoch, silent: false);
+  }
+
+  Future<void> _restore(int epoch, {required bool silent}) async {
+    if (_restoring || !_active(epoch)) return;
+    _restoring = true;
+    _restoreSucceeded = false;
+    final before = _received;
+    emit(state.copy(action: BillingAction.restoring));
+    try {
+      if (!await _store.available()) {
+        throw const BillingException(BillingProblem.storeUnavailable);
+      }
+      if (!_active(epoch)) return;
+      await _store.restore();
+      // Android publishes the restore batch before restorePurchases completes.
+      await _tail;
+      if (!_active(epoch)) return;
+      _restoreSucceeded = true;
+      if (_received == before && !silent) {
+        await _refreshPlan(epoch);
+        if (!_active(epoch)) return;
+        _notify(BillingNotice.noPurchases);
+      } else if (state.action == BillingAction.restoring) {
+        emit(state.copy(action: BillingAction.idle));
+      }
+      emit(state.copy(recoveryRequired: _failed.isNotEmpty));
+    } on Object catch (error) {
+      if (_active(epoch)) _error(_problem(error), recovery: true);
+    } finally {
+      if (_active(epoch)) _restoring = false;
+    }
+  }
+
+  Future<void> buy(BillingProduct product) async {
+    if (!state.canBuy(product) ||
+        !_restoreSucceeded ||
+        _restoring ||
+        _account == null) {
+      return;
+    }
+    final epoch = _epoch;
+    final received = _received;
+    final offer = state.offers.firstWhere((o) => o.productId == product.id);
+    final accountId = state.catalog!.accountId;
+    StorePurchase? previous;
+    if (state.plan == BillingPlan.premium) {
+      final subscription = state.subscription;
+      if (subscription != null) {
+        previous = _verifiedPurchases[subscription.productId];
+      }
+      if (subscription != null && previous == null) {
+        _error(BillingProblem.unavailable, recovery: true);
+        return;
+      }
+    }
+    emit(state.copy(action: BillingAction.launching, productId: product.id));
+    try {
+      final launched = await _store.buy(offer, accountId, replacing: previous);
+      if (!_active(epoch) || received != _received) return;
+      if (!launched) {
+        throw const BillingException(BillingProblem.storeUnavailable);
+      }
+      emit(state.copy(action: BillingAction.waiting));
+    } on Object catch (error) {
+      if (_active(epoch)) _error(_problem(error));
+    }
+  }
+
+  Future<void> manage(Future<bool> Function(Uri) open) async {
+    final catalog = state.catalog;
+    final subscription = state.subscription;
+    if (catalog == null || subscription == null || state.managing) return;
+    final epoch = _epoch;
+    emit(state.copy(managing: true));
+    try {
+      final uri = Uri.https('play.google.com', '/store/account/subscriptions', {
+        'sku': subscription.productId,
+        'package': catalog.packageName,
+      });
+      if (!await open(uri)) throw const BillingException(BillingProblem.link);
+    } on Object {
+      if (_active(epoch)) _error(BillingProblem.link, keepAction: true);
+    } finally {
+      if (_active(epoch)) emit(state.copy(managing: false));
+    }
+  }
+
+  T _unwrap<T>(Result<T> result) {
+    if (result.isSuccess) return result.dataOrNull as T;
+    throw BillingException(
+      result.failureOrNull?.cause is BillingProblem
+          ? result.failureOrNull!.cause! as BillingProblem
+          : BillingProblem.unknown,
+    );
+  }
+
+  BillingProblem _problem(Object error) => error is BillingException
+      ? error.problem
+      : BillingProblem.storeUnavailable;
+  void _notify(
+    BillingNotice notice, {
+    BillingAction action = BillingAction.idle,
+    String? productId,
+  }) => emit(
+    state.copy(
+      action: action,
+      notice: notice,
+      noticeId: state.noticeId + 1,
+      productId: productId,
+      recoveryRequired: _failed.isNotEmpty,
+    ),
+  );
+  void _error(
+    BillingProblem problem, {
+    bool recovery = false,
+    bool keepAction = false,
+  }) => emit(
+    state.copy(
+      action: keepAction ? state.action : BillingAction.idle,
+      problem: problem,
+      noticeId: state.noticeId + 1,
+      recoveryRequired: recovery || state.recoveryRequired,
+    ),
+  );
+
+  @override
+  Future<void> close() async {
+    _epoch++;
+    _account = null;
+    await _subscription?.cancel();
+    _queued.clear();
+    _failed.clear();
+    _verifiedPurchases.clear();
+    await super.close();
+  }
+}

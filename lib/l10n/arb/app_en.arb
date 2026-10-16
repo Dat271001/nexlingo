@@ -1,4 +1,78 @@
 {
+  "billingTitle": "Upgrade plan",
+  "billingCurrentPlan": "Current plan",
+  "billingBasicAccess": "Keep learning at your own pace.",
+  "billingPaidAccess": "Your plan benefits are active.",
+  "billingLoading": "Loading plans...",
+  "billingQuerying": "Loading Google Play prices...",
+  "billingBuy": "Choose plan",
+  "billingUpgrade": "Upgrade to PRO MAX",
+  "billingCurrent": "Current plan",
+  "billingIncluded": "A higher plan is active",
+  "billingUnavailable": "Plan currently unavailable",
+  "billingReload": "Reload plans",
+  "billingRestore": "Restore purchases",
+  "billingManage": "Manage subscription",
+  "billingSecure": "Payment through Google Play. Review the price and terms before purchasing.",
+  "billingAutoRenew": "Renews automatically",
+  "billingNotRenewing": "Auto-renewal is off",
+  "billingExpires": "Active until {date}",
+  "billingLaunching": "Opening Google Play...",
+  "billingWaiting": "Waiting for Google Play...",
+  "billingVerifying": "Verifying purchase...",
+  "billingRestoring": "Restoring purchases...",
+  "billingPending": "Purchase is awaiting payment",
+  "billingSuccess": "Your plan has been updated.",
+  "billingNoPurchases": "No purchases to restore for this Google Play account.",
+  "billingCanceled": "Payment canceled.",
+  "billingInactive": "This purchase no longer has active benefits.",
+  "billingInvalidPurchase": "This Google Play purchase is invalid. Please contact support.",
+  "billingOtherAccount": "This subscription belongs to another NexLingo account.",
+  "billingConfiguration": "The plan configuration does not match this app. Please contact support.",
+  "billingStoreUnavailable": "Cannot connect to Google Play. Please try again later.",
+  "billingNetwork": "Could not verify the purchase. Restore purchases when you are back online.",
+  "billingRefreshFailed": "Could not load your current plan. Please reload.",
+  "billingCompletionFailed": "Could not complete the purchase. Please restore purchases.",
+  "billingError": "Could not process the purchase. Please restore purchases or contact support.",
+  "@billingExpires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "billingDays": "/ {count, plural, =1{day} other{{count} days}}",
+  "@billingDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "billingWeeks": "/ {count, plural, =1{week} other{{count} weeks}}",
+  "@billingWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "billingMonths": "/ {count, plural, =1{month} other{{count} months}}",
+  "@billingMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "billingYears": "/ {count, plural, =1{year} other{{count} years}}",
+  "@billingYears": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "homePersonalizationTitle": "Your space",
   "homePersonalizationBody": "Choose a favorite setting for your learning journey.",
   "homePersonalize": "Change scenery",

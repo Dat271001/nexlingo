@@ -98,6 +98,240 @@ abstract class AppLocalizations {
     Locale('vi'),
   ];
 
+  /// No description provided for @billingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade plan'**
+  String get billingTitle;
+
+  /// No description provided for @billingCurrentPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Current plan'**
+  String get billingCurrentPlan;
+
+  /// No description provided for @billingBasicAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep learning at your own pace.'**
+  String get billingBasicAccess;
+
+  /// No description provided for @billingPaidAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan benefits are active.'**
+  String get billingPaidAccess;
+
+  /// No description provided for @billingLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading plans...'**
+  String get billingLoading;
+
+  /// No description provided for @billingQuerying.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading Google Play prices...'**
+  String get billingQuerying;
+
+  /// No description provided for @billingBuy.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose plan'**
+  String get billingBuy;
+
+  /// No description provided for @billingUpgrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade to PRO MAX'**
+  String get billingUpgrade;
+
+  /// No description provided for @billingCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current plan'**
+  String get billingCurrent;
+
+  /// No description provided for @billingIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'A higher plan is active'**
+  String get billingIncluded;
+
+  /// No description provided for @billingUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan currently unavailable'**
+  String get billingUnavailable;
+
+  /// No description provided for @billingReload.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload plans'**
+  String get billingReload;
+
+  /// No description provided for @billingRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore purchases'**
+  String get billingRestore;
+
+  /// No description provided for @billingManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage subscription'**
+  String get billingManage;
+
+  /// No description provided for @billingSecure.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment through Google Play. Review the price and terms before purchasing.'**
+  String get billingSecure;
+
+  /// No description provided for @billingAutoRenew.
+  ///
+  /// In en, this message translates to:
+  /// **'Renews automatically'**
+  String get billingAutoRenew;
+
+  /// No description provided for @billingNotRenewing.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-renewal is off'**
+  String get billingNotRenewing;
+
+  /// No description provided for @billingExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'Active until {date}'**
+  String billingExpires(String date);
+
+  /// No description provided for @billingLaunching.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening Google Play...'**
+  String get billingLaunching;
+
+  /// No description provided for @billingWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for Google Play...'**
+  String get billingWaiting;
+
+  /// No description provided for @billingVerifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying purchase...'**
+  String get billingVerifying;
+
+  /// No description provided for @billingRestoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring purchases...'**
+  String get billingRestoring;
+
+  /// No description provided for @billingPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase is awaiting payment'**
+  String get billingPending;
+
+  /// No description provided for @billingSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan has been updated.'**
+  String get billingSuccess;
+
+  /// No description provided for @billingNoPurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'No purchases to restore for this Google Play account.'**
+  String get billingNoPurchases;
+
+  /// No description provided for @billingCanceled.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment canceled.'**
+  String get billingCanceled;
+
+  /// No description provided for @billingInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'This purchase no longer has active benefits.'**
+  String get billingInactive;
+
+  /// No description provided for @billingInvalidPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'This Google Play purchase is invalid. Please contact support.'**
+  String get billingInvalidPurchase;
+
+  /// No description provided for @billingOtherAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'This subscription belongs to another NexLingo account.'**
+  String get billingOtherAccount;
+
+  /// No description provided for @billingConfiguration.
+  ///
+  /// In en, this message translates to:
+  /// **'The plan configuration does not match this app. Please contact support.'**
+  String get billingConfiguration;
+
+  /// No description provided for @billingStoreUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot connect to Google Play. Please try again later.'**
+  String get billingStoreUnavailable;
+
+  /// No description provided for @billingNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not verify the purchase. Restore purchases when you are back online.'**
+  String get billingNetwork;
+
+  /// No description provided for @billingRefreshFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your current plan. Please reload.'**
+  String get billingRefreshFailed;
+
+  /// No description provided for @billingCompletionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete the purchase. Please restore purchases.'**
+  String get billingCompletionFailed;
+
+  /// No description provided for @billingError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not process the purchase. Please restore purchases or contact support.'**
+  String get billingError;
+
+  /// No description provided for @billingDays.
+  ///
+  /// In en, this message translates to:
+  /// **'/ {count, plural, =1{day} other{{count} days}}'**
+  String billingDays(int count);
+
+  /// No description provided for @billingWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'/ {count, plural, =1{week} other{{count} weeks}}'**
+  String billingWeeks(int count);
+
+  /// No description provided for @billingMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'/ {count, plural, =1{month} other{{count} months}}'**
+  String billingMonths(int count);
+
+  /// No description provided for @billingYears.
+  ///
+  /// In en, this message translates to:
+  /// **'/ {count, plural, =1{year} other{{count} years}}'**
+  String billingYears(int count);
+
   /// No description provided for @homePersonalizationTitle.
   ///
   /// In en, this message translates to:

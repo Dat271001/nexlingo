@@ -41,6 +41,9 @@ final class NetworkLogFormatter {
     'base64',
     'codeverifier',
     'codechallenge',
+    'obfuscatedaccountid',
+    'serververificationdata',
+    'localverificationdata',
   };
   static final _separators = RegExp(r'[^a-z0-9]');
   static final _controls = RegExp(r'[\x00-\x1f\x7f-\x9f]');

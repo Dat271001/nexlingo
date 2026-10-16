@@ -1,4 +1,78 @@
 {
+  "billingTitle": "Nâng cấp gói",
+  "billingCurrentPlan": "Gói hiện tại",
+  "billingBasicAccess": "Tiếp tục học theo nhịp của bạn.",
+  "billingPaidAccess": "Quyền lợi theo gói của bạn đang được áp dụng.",
+  "billingLoading": "Đang tải gói...",
+  "billingQuerying": "Đang tải giá từ Google Play...",
+  "billingBuy": "Chọn gói",
+  "billingUpgrade": "Nâng cấp PRO MAX",
+  "billingCurrent": "Đang sử dụng",
+  "billingIncluded": "Đã có gói cao hơn",
+  "billingUnavailable": "Gói hiện chưa khả dụng",
+  "billingReload": "Tải lại gói",
+  "billingRestore": "Khôi phục giao dịch",
+  "billingManage": "Quản lý gói",
+  "billingSecure": "Thanh toán qua Google Play. Giá và điều kiện được xác nhận trước khi mua.",
+  "billingAutoRenew": "Tự động gia hạn",
+  "billingNotRenewing": "Đã tắt gia hạn",
+  "billingExpires": "Hiệu lực đến {date}",
+  "billingLaunching": "Đang mở Google Play...",
+  "billingWaiting": "Chờ kết quả từ Google Play...",
+  "billingVerifying": "Đang xác minh giao dịch...",
+  "billingRestoring": "Đang khôi phục giao dịch...",
+  "billingPending": "Giao dịch đang chờ thanh toán",
+  "billingSuccess": "Đã cập nhật gói của bạn.",
+  "billingNoPurchases": "Không có giao dịch để khôi phục trên tài khoản Google Play này.",
+  "billingCanceled": "Bạn đã hủy thanh toán.",
+  "billingInactive": "Giao dịch này không còn quyền lợi đang hoạt động.",
+  "billingInvalidPurchase": "Giao dịch Google Play không hợp lệ. Vui lòng liên hệ hỗ trợ.",
+  "billingOtherAccount": "Gói này thuộc tài khoản NexLingo khác.",
+  "billingConfiguration": "Cấu hình gói chưa khớp với ứng dụng. Vui lòng liên hệ hỗ trợ.",
+  "billingStoreUnavailable": "Không thể kết nối Google Play. Vui lòng thử lại sau.",
+  "billingNetwork": "Chưa thể xác minh giao dịch. Hãy khôi phục giao dịch khi có mạng.",
+  "billingRefreshFailed": "Chưa tải được gói hiện tại. Vui lòng tải lại.",
+  "billingCompletionFailed": "Chưa thể hoàn tất giao dịch. Vui lòng khôi phục giao dịch.",
+  "billingError": "Chưa thể xử lý giao dịch. Vui lòng khôi phục giao dịch hoặc liên hệ hỗ trợ.",
+  "@billingExpires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "billingDays": "/ {count} ngày",
+  "@billingDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "billingWeeks": "/ {count} tuần",
+  "@billingWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "billingMonths": "/ {count} tháng",
+  "@billingMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "billingYears": "/ {count} năm",
+  "@billingYears": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "homePersonalizationTitle": "Không gian của bạn",
   "homePersonalizationBody": "Chọn một khung cảnh yêu thích cho hành trình học tập.",
   "homePersonalize": "Đổi khung cảnh",

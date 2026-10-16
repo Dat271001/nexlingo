@@ -265,7 +265,8 @@ GoRouter createAppRouter(AppDependencies dependencies) {
       ),
       GoRoute(
         path: AppRoutes.premium,
-        builder: (context, state) => const PremiumPage(),
+        builder: (context, state) =>
+            PremiumPage(cubit: dependencies.billingCubit),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

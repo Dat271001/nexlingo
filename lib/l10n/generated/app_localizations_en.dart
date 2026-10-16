@@ -9,6 +9,167 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get billingTitle => 'Upgrade plan';
+
+  @override
+  String get billingCurrentPlan => 'Current plan';
+
+  @override
+  String get billingBasicAccess => 'Keep learning at your own pace.';
+
+  @override
+  String get billingPaidAccess => 'Your plan benefits are active.';
+
+  @override
+  String get billingLoading => 'Loading plans...';
+
+  @override
+  String get billingQuerying => 'Loading Google Play prices...';
+
+  @override
+  String get billingBuy => 'Choose plan';
+
+  @override
+  String get billingUpgrade => 'Upgrade to PRO MAX';
+
+  @override
+  String get billingCurrent => 'Current plan';
+
+  @override
+  String get billingIncluded => 'A higher plan is active';
+
+  @override
+  String get billingUnavailable => 'Plan currently unavailable';
+
+  @override
+  String get billingReload => 'Reload plans';
+
+  @override
+  String get billingRestore => 'Restore purchases';
+
+  @override
+  String get billingManage => 'Manage subscription';
+
+  @override
+  String get billingSecure =>
+      'Payment through Google Play. Review the price and terms before purchasing.';
+
+  @override
+  String get billingAutoRenew => 'Renews automatically';
+
+  @override
+  String get billingNotRenewing => 'Auto-renewal is off';
+
+  @override
+  String billingExpires(String date) {
+    return 'Active until $date';
+  }
+
+  @override
+  String get billingLaunching => 'Opening Google Play...';
+
+  @override
+  String get billingWaiting => 'Waiting for Google Play...';
+
+  @override
+  String get billingVerifying => 'Verifying purchase...';
+
+  @override
+  String get billingRestoring => 'Restoring purchases...';
+
+  @override
+  String get billingPending => 'Purchase is awaiting payment';
+
+  @override
+  String get billingSuccess => 'Your plan has been updated.';
+
+  @override
+  String get billingNoPurchases =>
+      'No purchases to restore for this Google Play account.';
+
+  @override
+  String get billingCanceled => 'Payment canceled.';
+
+  @override
+  String get billingInactive => 'This purchase no longer has active benefits.';
+
+  @override
+  String get billingInvalidPurchase =>
+      'This Google Play purchase is invalid. Please contact support.';
+
+  @override
+  String get billingOtherAccount =>
+      'This subscription belongs to another NexLingo account.';
+
+  @override
+  String get billingConfiguration =>
+      'The plan configuration does not match this app. Please contact support.';
+
+  @override
+  String get billingStoreUnavailable =>
+      'Cannot connect to Google Play. Please try again later.';
+
+  @override
+  String get billingNetwork =>
+      'Could not verify the purchase. Restore purchases when you are back online.';
+
+  @override
+  String get billingRefreshFailed =>
+      'Could not load your current plan. Please reload.';
+
+  @override
+  String get billingCompletionFailed =>
+      'Could not complete the purchase. Please restore purchases.';
+
+  @override
+  String get billingError =>
+      'Could not process the purchase. Please restore purchases or contact support.';
+
+  @override
+  String billingDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: 'day',
+    );
+    return '/ $_temp0';
+  }
+
+  @override
+  String billingWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count weeks',
+      one: 'week',
+    );
+    return '/ $_temp0';
+  }
+
+  @override
+  String billingMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count months',
+      one: 'month',
+    );
+    return '/ $_temp0';
+  }
+
+  @override
+  String billingYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count years',
+      one: 'year',
+    );
+    return '/ $_temp0';
+  }
+
+  @override
   String get homePersonalizationTitle => 'Your space';
 
   @override

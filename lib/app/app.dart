@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/app_config.dart';
 import 'package:nexlingo/app/app_dependencies.dart';
 import 'package:nexlingo/app/authentication_flow.dart';
+import 'package:nexlingo/app/billing_scope.dart';
 import 'package:nexlingo/app/notification_scope.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/app/seasonal_home_scope.dart';
@@ -17,6 +18,7 @@ import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/adaptive_learning_scope.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/login/login_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
+import 'package:nexlingo/features/premium/presentation/billing_copy.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/notifications/notifications.dart';
 
@@ -59,7 +61,7 @@ final class _NexlingoAppState extends State<NexlingoApp> {
 
   @override
   Widget build(BuildContext context) {
-    final app = AuthenticationFlow(
+    Widget app = AuthenticationFlow(
       loginBloc: _loginBloc,
       sessionBloc: widget.dependencies.sessionBloc,
       oauthBrowser: widget.dependencies.oauthBrowser,
@@ -86,8 +88,14 @@ final class _NexlingoAppState extends State<NexlingoApp> {
                       scaffoldMessengerKey:
                           AppNotification.scaffoldMessengerKey,
                       routerConfig: _router,
-                      builder: (context, child) =>
-                          AppNotificationHost(child: child ?? const SizedBox()),
+                      builder: (context, child) => AppNotificationHost(
+                        child: widget.dependencies.billingCubit == null
+                            ? child ?? const SizedBox()
+                            : BillingFeedback(
+                                cubit: widget.dependencies.billingCubit!,
+                                child: child ?? const SizedBox(),
+                              ),
+                      ),
                       theme: AppTheme.light(),
                       darkTheme: AppTheme.dark(),
                       themeMode: themeState.themeMode,
@@ -105,6 +113,13 @@ final class _NexlingoAppState extends State<NexlingoApp> {
       ),
     );
     final repository = widget.dependencies.notificationRepository;
+    if (widget.dependencies.billingCubit case final billing?) {
+      app = BillingScope(
+        session: widget.dependencies.sessionBloc,
+        cubit: billing,
+        child: app,
+      );
+    }
     final service = widget.dependencies.fcmService;
     return repository == null || service == null
         ? app

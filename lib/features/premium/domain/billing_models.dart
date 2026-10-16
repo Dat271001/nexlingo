@@ -1,0 +1,92 @@
+enum BillingPlan {
+  basic('BASIC'),
+  premium('PREMIUM'),
+  proMax('PRO_MAX');
+
+  const BillingPlan(this.value);
+  final String value;
+  static BillingPlan parse(String value) =>
+      values.firstWhere((p) => p.value == value);
+}
+
+enum BillingProblem {
+  unavailable,
+  network,
+  invalidPurchase,
+  otherAccount,
+  storeUnavailable,
+  planNotFound,
+  configuration,
+  unknown,
+  link,
+  refresh,
+  completion,
+}
+
+final class BillingException implements Exception {
+  const BillingException(this.problem);
+  final BillingProblem problem;
+}
+
+final class BillingProduct {
+  const BillingProduct({
+    required this.id,
+    required this.plan,
+    required this.durationDays,
+    required this.description,
+  });
+  final String id, description;
+  final BillingPlan plan;
+  final int durationDays;
+}
+
+final class BillingCatalog {
+  const BillingCatalog({
+    required this.packageName,
+    required this.accountId,
+    required this.products,
+  });
+  final String packageName, accountId;
+  final List<BillingProduct> products;
+}
+
+final class StoreOffer {
+  const StoreOffer({
+    required this.productId,
+    required this.price,
+    required this.period,
+  });
+  final String productId, price;
+  // ISO 8601 period reported by Google, never inferred from a backend price.
+  final String period;
+}
+
+enum StorePurchaseStatus { pending, purchased, restored, canceled, error }
+
+final class StorePurchase {
+  const StorePurchase({
+    required this.productId,
+    required this.token,
+    required this.status,
+    this.needsCompletion = false,
+  });
+  final String productId, token;
+  final StorePurchaseStatus status;
+  final bool needsCompletion;
+}
+
+final class BillingEntitlement {
+  const BillingEntitlement({
+    required this.productId,
+    required this.plan,
+    required this.state,
+    required this.entitled,
+    required this.autoRenewing,
+    this.expiresAt,
+  });
+  final String productId, state;
+  final BillingPlan plan;
+  final bool entitled, autoRenewing;
+  final DateTime? expiresAt;
+  bool get canComplete => entitled && state != 'PENDING';
+}
