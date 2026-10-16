@@ -8,6 +8,7 @@ abstract interface class BillingRepository {
 }
 
 abstract interface class BillingStore {
+  void reset();
   bool get supported;
   Stream<List<StorePurchase>> get purchases;
   Future<bool> available();

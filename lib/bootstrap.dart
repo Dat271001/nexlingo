@@ -151,6 +151,7 @@ Future<void> bootstrap(AppConfig config) async {
               instanceName: BackendDioQualifiers.authenticatedBackendDio,
             ),
             getIt<TokenManager>(),
+            refreshCoordinator: getIt<TokenRefreshCoordinator>(),
           ),
           store: GoogleBillingStore(),
         ),

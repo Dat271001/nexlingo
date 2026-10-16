@@ -76,10 +76,12 @@ void main() {
       session.add(const SessionAuthenticatedDetected(user));
       await tester.pumpAndSettle();
       expect(store.restoreCount, 2);
+      final closed = cubit.stream.drain<void>();
       await tester.pumpWidget(const SizedBox());
-      await tester.pumpAndSettle();
+      await closed;
       expect(cubit.isClosed, true);
       expect(store.controller.hasListener, false);
+      expect(store.resetCount, 4);
       await store.controller.close();
     },
   );

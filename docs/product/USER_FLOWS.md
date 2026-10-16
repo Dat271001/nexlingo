@@ -188,6 +188,22 @@ Profile -> Settings -> choose theme mode or language -> preference persists -> a
 
 Applicable alternatives: system theme, system locale, logout action.
 
+### Android Subscription Upgrade
+
+Evidence: `features/premium/`, `app/billing_scope.dart`, and the
+[approved billing contract](../superpowers/specs/2026-10-16-google-play-billing.md).
+
+Home/Profile/AI quota prompt -> existing Premium route -> backend products and
+current plan -> Google price -> explicit purchase -> backend verify -> complete
+eligible purchase -> refresh ai-usage. Back keeps the account-owned listener alive.
+Login starts one listener and restores; logout discards account-specific state.
+
+PREMIUM only offers PRO_MAX, with a verified Google replacement purchase when
+applicable. PRO_MAX has no buy CTA. Pending/unverified purchases never grant local
+access or get completed. Restore re-verifies; manage opens Google subscriptions.
+Missing products, package mismatch, unavailable store, verification errors and
+empty restore have localized feedback and recovery without duplicate purchases.
+
 ## Inferred From Current Implementation
 
 - Home quick actions suggest pronunciation practice is currently one of the strongest product entry points.
@@ -201,7 +217,8 @@ Applicable alternatives: system theme, system locale, logout action.
 - Backend curriculum/unlock rules and the identity semantics of nextSuggestedModule.
 - XP, streak, achievement, and progress rules beyond the verified vocabulary response fields and onboarding daily XP goal setting.
 - Profile editing, avatar, learner level, or account management depth.
-- Subscription/payment/premium behavior.
+- Payment channels outside the verified Android Google Play flow, promotional
+  offers/multiple base plans and PRO_MAX teacher/class placement.
 - Offline learning or cache semantics.
 - Analytics/audit events.
 - Production password recovery, social providers other than Google, and OTP/email verification policy.

@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
+import 'package:nexlingo/core/auth/token_refresh_coordinator.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/exception_mapper.dart';
@@ -9,9 +10,14 @@ import '../domain/billing_models.dart';
 import '../domain/billing_repository.dart';
 
 final class BillingRepositoryImpl implements BillingRepository {
-  BillingRepositoryImpl(this._dio, this._tokens);
+  BillingRepositoryImpl(
+    this._dio,
+    this._tokens, {
+    TokenRefreshCoordinator? refreshCoordinator,
+  }) : _refreshCoordinator = refreshCoordinator;
   final Dio _dio;
   final TokenManager _tokens;
+  final TokenRefreshCoordinator? _refreshCoordinator;
 
   Future<Result<T>> _call<T>(
     String path,
@@ -19,15 +25,45 @@ final class BillingRepositoryImpl implements BillingRepository {
     Map<String, String>? body,
   }) async {
     final revision = _tokens.sessionRevision;
-    try {
-      final response = await _dio.request<Object?>(
+    var accessToken = _tokens.accessToken;
+    Future<Response<Object?>> send() {
+      if (revision != _tokens.sessionRevision) {
+        throw const StaleSessionRefreshException();
+      }
+      // Bind credentials to this account, including while Dio queues the request.
+      return _dio.request<Object?>(
         path,
         data: body,
         options: Options(
           method: body == null ? 'GET' : 'POST',
-          extra: {if (body != null) RequestExtraKeys.skipTokenRefresh: true},
+          headers: {
+            if (accessToken != null) 'authorization': 'Bearer $accessToken',
+          },
+          extra: {
+            RequestExtraKeys.skipAuthentication: true,
+            RequestExtraKeys.skipTokenRefresh: true,
+          },
         ),
       );
+    }
+
+    try {
+      Response<Object?> response;
+      try {
+        response = await send();
+      } on DioException catch (error) {
+        if (error.response?.statusCode != 401 ||
+            _refreshCoordinator == null ||
+            revision != _tokens.sessionRevision) {
+          rethrow;
+        }
+        if (accessToken == _tokens.accessToken) {
+          await _refreshCoordinator.refreshOnce();
+        }
+        accessToken = _tokens.accessToken;
+        // Verify is idempotent for the same purchase token. Retry only this account.
+        response = await send();
+      }
       if (revision != _tokens.sessionRevision) {
         throw const BillingException(BillingProblem.unknown);
       }

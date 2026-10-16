@@ -111,6 +111,66 @@ void main() {
     expect(store.completed, isEmpty);
     expect(cubit.state.action, BillingAction.pending);
   });
+  for (final status in [
+    StorePurchaseStatus.canceled,
+    StorePurchaseStatus.error,
+  ]) {
+    test('$status releases checkout without verify or completion', () async {
+      await ready();
+      await cubit.buy(premiumProduct);
+      final handled = cubit.stream.firstWhere(
+        (s) => s.action == BillingAction.idle,
+      );
+      store.controller.add([
+        StorePurchase(productId: '', token: '', status: status),
+      ]);
+      final result = await handled;
+      expect(result.canBuy(premiumProduct), true);
+      expect(repository.verified, isEmpty);
+      expect(store.completed, isEmpty);
+      if (status == StorePurchaseStatus.canceled) {
+        expect(result.notice, BillingNotice.canceled);
+      } else {
+        expect(result.problem, BillingProblem.storeUnavailable);
+      }
+    });
+  }
+  test(
+    'already acknowledged restore still verifies and refreshes without completing',
+    () async {
+      store.restored = [
+        const StorePurchase(
+          productId: 'premium',
+          token: 'already-acknowledged',
+          status: StorePurchaseStatus.restored,
+        ),
+      ];
+      await cubit.setAccount('1');
+      expect(events, ['restore', 'verify', 'plan']);
+      expect(store.completed, isEmpty);
+      expect(cubit.state.plan, BillingPlan.premium);
+    },
+  );
+  test(
+    'current-plan refresh failure never announces success and remains recoverable',
+    () async {
+      await ready();
+      store.restored = [restoredPremium];
+      repository.planResult = billingFailure(BillingProblem.network);
+      final failure = cubit.stream.firstWhere(
+        (s) => s.problem == BillingProblem.refresh,
+      );
+      await cubit.restore();
+      expect((await failure).notice, isNull);
+      expect(cubit.state.plan, BillingPlan.basic);
+      expect(cubit.state.recoveryRequired, true);
+      expect(store.completed, hasLength(1));
+      repository.planResult = null;
+      await cubit.restore();
+      expect(cubit.state.plan, BillingPlan.premium);
+      expect(cubit.state.recoveryRequired, false);
+    },
+  );
   test(
     'waiting for a missing Google callback can recover with restore',
     () async {
@@ -323,10 +383,12 @@ void main() {
         'sku': 'premium',
         'package': 'app.nexlingo',
       });
+      final failure = cubit.stream.firstWhere(
+        (s) => s.problem == BillingProblem.link,
+      );
       await cubit.manage((_) async => false);
       expect(cubit.state.managing, false);
-      // The failure was emitted before the managing flag was cleared.
-      expect(cubit.state.noticeId, greaterThan(1));
+      expect((await failure).problem, BillingProblem.link);
     },
   );
   test(

@@ -48,11 +48,19 @@ its terms; ambiguous base plans are unavailable rather than guessed. Replacement
 uses the store's configured replacement mode, no invented proration policy.
 No class-placement UI/API is added: that contract is explicitly still in design.
 
+Billing requests capture their account credentials. A 401 can refresh credentials
+and retry the identical request once within the same session revision; no generic
+mutation replay or cross-account retry. Native offers/purchase tokens are cleared
+on account changes, and late old-account catalog results are discarded. Android
+cancel/error events without native Google purchase details still unlock checkout.
+
 ## Verification
 
 Typed API/store mapping, duplicate events/taps, pending, verify/complete ordering,
 failures, restore/restart, account changes, upgrade and management; responsive
 EN/VI widget tests and rendered captures. Format, analyzer, focused tests, one
-full suite, diff check. No builds, device operations, CI edits, commit or push.
+full suite, diff check. No release builds, device operations or CI edits.
+The user's follow-up explicitly authorizes a supplemental commit and push to
+`main-dev`, preserving their existing commit and without rewriting history.
 Real Google purchase/refund remains a Play-distributed app test, not automated
 or performed by this task (the supplied backend rejects license-test purchases).

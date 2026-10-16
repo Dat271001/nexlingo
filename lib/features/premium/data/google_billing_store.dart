@@ -12,6 +12,14 @@ final class GoogleBillingStore implements BillingStore {
   InAppPurchase get _client => _providedClient ?? InAppPurchase.instance;
   final _details = <String, GooglePlayProductDetails>{};
   final _transactions = <String, GooglePlayPurchaseDetails>{};
+  int _generation = 0;
+
+  @override
+  void reset() {
+    _generation++;
+    _details.clear();
+    _transactions.clear();
+  }
 
   @override
   bool get supported =>
@@ -23,36 +31,49 @@ final class GoogleBillingStore implements BillingStore {
   Future<bool> available() => _client.isAvailable();
 
   @override
-  Stream<List<StorePurchase>> get purchases => _client.purchaseStream.map(
-    (items) => items.whereType<GooglePlayPurchaseDetails>().map((item) {
-      final token = item.verificationData.serverVerificationData;
-      _transactions['${item.productID}:$token'] = item;
-      // Android restore marks even unpaid purchases as restored. Preserve pending.
-      final status =
-          item.billingClientPurchase.purchaseState ==
-              PurchaseStateWrapper.pending
-          ? StorePurchaseStatus.pending
-          : switch (item.status) {
-              PurchaseStatus.pending => StorePurchaseStatus.pending,
-              PurchaseStatus.purchased => StorePurchaseStatus.purchased,
-              PurchaseStatus.restored => StorePurchaseStatus.restored,
-              PurchaseStatus.canceled => StorePurchaseStatus.canceled,
-              PurchaseStatus.error => StorePurchaseStatus.error,
-            };
-      return StorePurchase(
-        productId: item.productID,
-        token: token,
-        status: status,
-        needsCompletion: item.pendingCompletePurchase,
-      );
-    }).toList(),
-  );
+  Stream<List<StorePurchase>> get purchases {
+    final generation = _generation;
+    return _client.purchaseStream.map((items) {
+      if (generation != _generation) return <StorePurchase>[];
+      return items.map((item) {
+        final token = item.verificationData.serverVerificationData;
+        if (item is GooglePlayPurchaseDetails) {
+          _transactions['${item.productID}:$token'] = item;
+        }
+        // Android restore marks even unpaid purchases as restored. Preserve pending.
+        // Cancellation/store failures can be plain PurchaseDetails with no product.
+        final status = item.status == PurchaseStatus.canceled
+            ? StorePurchaseStatus.canceled
+            : item.error != null
+            ? StorePurchaseStatus.error
+            : item is GooglePlayPurchaseDetails &&
+                  item.billingClientPurchase.purchaseState ==
+                      PurchaseStateWrapper.pending
+            ? StorePurchaseStatus.pending
+            : switch (item.status) {
+                PurchaseStatus.pending => StorePurchaseStatus.pending,
+                PurchaseStatus.purchased => StorePurchaseStatus.purchased,
+                PurchaseStatus.restored => StorePurchaseStatus.restored,
+                PurchaseStatus.canceled => StorePurchaseStatus.canceled,
+                PurchaseStatus.error => StorePurchaseStatus.error,
+              };
+        return StorePurchase(
+          productId: item.productID,
+          token: token,
+          status: status,
+          needsCompletion: item.pendingCompletePurchase,
+        );
+      }).toList();
+    });
+  }
 
   @override
   Future<List<StoreOffer>> query(List<BillingProduct> products) async {
+    final generation = _generation;
     final response = await _client.queryProductDetails(
       products.map((p) => p.id).toSet(),
     );
+    if (generation != _generation) return [];
     if (response.error != null) {
       throw const BillingException(BillingProblem.storeUnavailable);
     }

@@ -22,6 +22,10 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
 - Dialogue Pronunciation Practice is temporarily unavailable in the migrated Pronunciation Learning module because the current IPA OpenAPI exposes no verified dialogue contract.
 - Old global pronunciation history is no longer a production capability; pronunciation history is scoped to the selected IPA phoneme.
 - Settings: theme mode and language selection.
+- Android subscriptions: PREMIUM and PRO_MAX through Google Play Billing,
+  backend verification and ai-usage as the entitlement authority. Login restores
+  purchases; the existing Premium route shows store prices, restore and Google
+  subscription management. See the [billing contract](../superpowers/specs/2026-10-16-google-play-billing.md).
 
 ## Product Principles
 
@@ -88,7 +92,8 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
 - Real lesson progression rules.
 - XP, streak, and progress rules beyond the existing vocabulary gamification/SRS response fields and onboarding daily-goal setting. The client must not invent award formulas or level thresholds.
 - Production profile data model.
-- Subscription, payment, or premium behavior.
+- Payment behavior outside the verified Android Google Play contract, additional
+  base-plan/offer selection, and PRO_MAX teacher/class placement.
 - Analytics/audit requirements.
 - Offline cache or persistence semantics.
 - Additional roles or permissions.

@@ -181,4 +181,78 @@ void main() {
       () => client.buyNonConsumable(purchaseParam: any(named: 'purchaseParam')),
     );
   });
+
+  for (final (status, expected) in [
+    (PurchaseStatus.canceled, StorePurchaseStatus.canceled),
+    (PurchaseStatus.error, StorePurchaseStatus.error),
+  ]) {
+    test(
+      'forwards $status even without Google native purchase details',
+      () async {
+        final batch = store.purchases.first;
+        updates.add([
+          PurchaseDetails(
+            productID: '',
+            verificationData: PurchaseVerificationData(
+              localVerificationData: '',
+              serverVerificationData: '',
+              source: 'google_play',
+            ),
+            transactionDate: null,
+            status: status,
+          ),
+        ]);
+        expect((await batch).single.status, expected);
+        verifyNever(() => client.completePurchase(any()));
+      },
+    );
+  }
+
+  test('account reset clears offers and native purchase tokens', () async {
+    queryReturns(_products([_offer()]));
+    final offer = (await store.query([premiumProduct])).single;
+    final first = store.purchases.first;
+    updates.add([_purchase()]);
+    final purchase = (await first).single;
+    store.reset();
+    await expectLater(
+      store.buy(offer, billingCatalog.accountId),
+      throwsA(isA<BillingException>()),
+    );
+    await expectLater(
+      store.complete(purchase),
+      throwsA(isA<BillingException>()),
+    );
+    verifyNever(() => client.completePurchase(any()));
+  });
+
+  test(
+    'late catalog and stream from previous account cannot repopulate cache',
+    () async {
+      final gate = Completer<ProductDetailsResponse>();
+      when(
+        () => client.queryProductDetails({'premium'}),
+      ).thenAnswer((_) => gate.future);
+      final query = store.query([premiumProduct]);
+      final staleBatch = store.purchases.first;
+      store.reset();
+      gate.complete(
+        ProductDetailsResponse(
+          productDetails: _products([_offer()]),
+          notFoundIDs: [],
+        ),
+      );
+      updates.add([_purchase()]);
+      expect(await query, isEmpty);
+      expect(await staleBatch, isEmpty);
+      await expectLater(
+        store.buy(billingOffers.first, billingCatalog.accountId),
+        throwsA(isA<BillingException>()),
+      );
+      verifyNever(
+        () =>
+            client.buyNonConsumable(purchaseParam: any(named: 'purchaseParam')),
+      );
+    },
+  );
 }

@@ -3,7 +3,11 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
+import 'package:nexlingo/core/auth/token_pair.dart';
+import 'package:nexlingo/core/auth/token_refresh_coordinator.dart';
+import 'package:nexlingo/core/network/interceptors/auth_interceptor.dart';
 import 'package:nexlingo/core/network/network_log_formatter.dart';
 import 'package:nexlingo/core/network/request_options_extension.dart';
 import 'package:nexlingo/features/premium/data/billing_repository_impl.dart';
@@ -52,6 +56,17 @@ void main() {
   late Dio dio;
   late TokenManager tokens;
   late BillingRepositoryImpl repository;
+  late SessionExpirationNotifier expiration;
+  late int refreshCount;
+  Future<TokenPair> Function()? refreshOperation;
+  const initialTokens = TokenPair(
+    accessToken: 'access-a',
+    refreshToken: 'refresh-a',
+  );
+  const refreshedTokens = TokenPair(
+    accessToken: 'access-b',
+    refreshToken: 'refresh-b',
+  );
   final catalogJson = {
     'packageName': 'app.nexlingo',
     'obfuscatedAccountId': 'f' * 64,
@@ -74,14 +89,34 @@ void main() {
     'autoRenewing': true,
     'expiresAt': '2026-11-14T10:00:00',
   };
-  setUp(() {
+  setUp(() async {
     adapter = _Adapter();
     dio = Dio(BaseOptions(baseUrl: 'https://example.test'))
       ..httpClientAdapter = adapter;
     tokens = TokenManager(FakeTokenStorage());
-    repository = BillingRepositoryImpl(dio, tokens);
+    await tokens.establishSession(initialTokens);
+    expiration = SessionExpirationNotifier();
+    refreshCount = 0;
+    refreshOperation = null;
+    repository = BillingRepositoryImpl(
+      dio,
+      tokens,
+      refreshCoordinator: TokenRefreshCoordinator(
+        tokenManager: tokens,
+        sessionExpirationNotifier: expiration,
+        refresh: (_) async {
+          refreshCount++;
+          if (refreshOperation != null) return refreshOperation!();
+          adapter.status = 200;
+          return refreshedTokens;
+        },
+      ),
+    );
   });
-  tearDown(() => dio.close(force: true));
+  tearDown(() async {
+    dio.close(force: true);
+    await expiration.dispose();
+  });
   test('catalog maps documented identifiers without static price', () async {
     adapter.data = catalogJson;
     final result = await repository.products();
@@ -164,4 +199,74 @@ void main() {
     adapter.gate!.complete();
     expect((await request).isFailure, true);
   });
+
+  test(
+    'expired credentials refresh once and retry the same purchase token',
+    () async {
+      adapter.status = 401;
+      adapter.data = entitlementJson;
+      expect((await repository.verify(purchasedPremium)).isSuccess, true);
+      expect(refreshCount, 1);
+      expect(adapter.requests, hasLength(2));
+      expect(
+        adapter.requests.first.headers['authorization'],
+        'Bearer access-a',
+      );
+      expect(adapter.requests.last.headers['authorization'], 'Bearer access-b');
+      expect(adapter.requests.last.data, adapter.requests.first.data);
+    },
+  );
+
+  test('repeated unauthorized response is not retried in a loop', () async {
+    adapter.status = 401;
+    adapter.data = {};
+    refreshOperation = () async => refreshedTokens;
+    expect((await repository.verify(purchasedPremium)).isFailure, true);
+    expect(refreshCount, 1);
+    expect(adapter.requests, hasLength(2));
+  });
+
+  test('changing account during refresh never replays the purchase', () async {
+    adapter.status = 401;
+    adapter.data = {};
+    refreshOperation = () async {
+      await tokens.establishSession(
+        const TokenPair(
+          accessToken: 'another-account',
+          refreshToken: 'another-refresh',
+        ),
+      );
+      return refreshedTokens;
+    };
+    expect((await repository.verify(purchasedPremium)).isFailure, true);
+    expect(adapter.requests, hasLength(1));
+    expect(tokens.accessToken, 'another-account');
+  });
+
+  test(
+    'queued request cannot take credentials from a newly logged in account',
+    () async {
+      adapter.data = entitlementJson;
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) async {
+            await tokens.establishSession(
+              const TokenPair(
+                accessToken: 'another-account',
+                refreshToken: 'another-refresh',
+              ),
+            );
+            handler.next(options);
+          },
+        ),
+      );
+      dio.interceptors.add(AuthInterceptor(tokens));
+      expect((await repository.verify(purchasedPremium)).isFailure, true);
+      expect(
+        adapter.requests.single.headers['authorization'],
+        'Bearer access-a',
+      );
+      expect(refreshCount, 0);
+    },
+  );
 }

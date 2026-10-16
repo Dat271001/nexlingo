@@ -756,7 +756,7 @@ void main() {
     expect(find.byType(NavigationRail), findsNothing);
     expect(scroll.position.viewportDimension, viewport);
     expect(scroll.position.pixels, closeTo(offset, .01));
-    await tester.tap(find.byTooltip('Close'));
+    await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     expect(router.routerDelegate.currentConfiguration.uri.path, AppRoutes.home);
     expect(tester.state(find.byType(HomePage)), same(home));

@@ -118,6 +118,7 @@ final class BillingCubit extends Cubit<BillingState> {
     _failed.clear();
     _verifiedPurchases.clear();
     _tail = Future.value();
+    _store.reset();
     emit(const BillingState());
     final previous = _subscription;
     _subscription = null;
@@ -290,8 +291,12 @@ final class BillingCubit extends Cubit<BillingState> {
 
   Future<void> restore() async {
     await _activation;
-    if (_account == null || isClosed || !state.canRestore || !_store.supported)
+    if (_account == null ||
+        isClosed ||
+        !state.canRestore ||
+        !_store.supported) {
       return;
+    }
     await _restore(_epoch, silent: false);
   }
 
@@ -422,10 +427,13 @@ final class BillingCubit extends Cubit<BillingState> {
   Future<void> close() async {
     _epoch++;
     _account = null;
-    await _subscription?.cancel();
+    _store.reset();
+    final cancel = _subscription?.cancel();
     _queued.clear();
     _failed.clear();
     _verifiedPurchases.clear();
-    await super.close();
+    final closing = super.close();
+    await cancel;
+    await closing;
   }
 }

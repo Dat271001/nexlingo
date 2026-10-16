@@ -101,9 +101,11 @@ class FakeBillingStore implements BillingStore {
       failComplete = false,
       launched = true;
   String installedPackage = 'app.nexlingo';
-  int restoreCount = 0, buyCount = 0;
+  int restoreCount = 0, buyCount = 0, resetCount = 0;
   StorePurchase? replacement;
   String? accountId;
+  @override
+  void reset() => resetCount++;
   @override
   bool supported = true;
   @override
@@ -122,8 +124,9 @@ class FakeBillingStore implements BillingStore {
   Future<void> restore() async {
     events.add('restore');
     restoreCount++;
-    if (failRestore)
+    if (failRestore) {
       throw const BillingException(BillingProblem.storeUnavailable);
+    }
     controller.add(restored);
   }
 
