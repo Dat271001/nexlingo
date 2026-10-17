@@ -260,7 +260,7 @@ jobs:
           releaseFiles: build/app/outputs/bundle/productionRelease/app-production-release.aab
           releaseName: '${{ steps.release.outputs.version-name }} (${{ steps.release.outputs.version-code }})'
           tracks: ${{ vars.PLAY_CLOSED_TRACK }}
-          status: completed
+          status: draft
           whatsNewDirectory: ${{ steps.release.outputs.notes }}
 
       - name: Remove temporary signing and configuration files
