@@ -576,6 +576,7 @@ final class _HomeStats extends StatelessWidget {
                 if (loading || stats?.currentStreak != null)
                   (
                     icon: Icons.local_fire_department_outlined,
+                    accent: context.appColors.warning,
                     label: l.homeStreak,
                     value: stats?.currentStreak == null
                         ? null
@@ -584,6 +585,7 @@ final class _HomeStats extends StatelessWidget {
                 if (loading || stats?.totalXp != null)
                   (
                     icon: Icons.bolt_outlined,
+                    accent: theme.colorScheme.primary,
                     label: l.homeVocabularyXp,
                     value: stats?.totalXp == null
                         ? null
@@ -593,6 +595,7 @@ final class _HomeStats extends StatelessWidget {
                     state.summary.data?.masteredCount != null)
                   (
                     icon: Icons.school_outlined,
+                    accent: context.appColors.success,
                     label: l.homeMasteredWords,
                     value: state.summary.data?.masteredCount == null
                         ? null
@@ -610,13 +613,14 @@ final class _HomeStats extends StatelessWidget {
                   columnWidth < MediaQuery.textScalerOf(context).scale(72);
               Widget metric(int index) => _Metric(
                 icon: metrics[index].icon,
+                accent: metrics[index].accent,
                 label: metrics[index].label,
                 value: metrics[index].value,
                 inline: stacked,
               );
               final content = NexLingoCard(
                 key: const Key('homeJourneyMetrics'),
-                color: theme.colorScheme.surfaceContainerLow,
+                color: theme.colorScheme.surface,
                 borderRadius: BorderRadius.circular(AppRadius.xLarge),
                 child: Padding(
                   padding: const EdgeInsets.all(AppSpacing.space3),
@@ -670,11 +674,13 @@ final class _HomeStats extends StatelessWidget {
 final class _Metric extends StatelessWidget {
   const _Metric({
     required this.icon,
+    required this.accent,
     required this.label,
     required this.value,
     required this.inline,
   });
   final IconData icon;
+  final Color accent;
   final String label;
   final String? value;
   final bool inline;
@@ -684,16 +690,15 @@ final class _Metric extends StatelessWidget {
     final theme = Theme.of(context);
     final iconWell = DecoratedBox(
       decoration: BoxDecoration(
-        color: context.appColors.primarySubtle,
+        color: Color.alphaBlend(
+          accent.withValues(alpha: .1),
+          theme.colorScheme.surface,
+        ),
         borderRadius: BorderRadius.circular(AppRadius.medium),
       ),
       child: SizedBox.square(
         dimension: AppSpacing.space8,
-        child: Icon(
-          icon,
-          size: AppMetrics.iconSmall,
-          color: theme.colorScheme.primary,
-        ),
+        child: Icon(icon, size: AppMetrics.iconSmall, color: accent),
       ),
     );
     final caption = Stack(

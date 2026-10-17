@@ -19,6 +19,7 @@ import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
+import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
@@ -337,8 +338,27 @@ void main() {
           expect(surface.level, NexLingoCardLevel.standard);
           expect(
             surface.color,
-            Theme.of(tester.element(group)).colorScheme.surfaceContainerLow,
+            Theme.of(tester.element(group)).colorScheme.surface,
           );
+          final accents =
+              [
+                    Icons.local_fire_department_outlined,
+                    Icons.bolt_outlined,
+                    Icons.school_outlined,
+                  ]
+                  .map(
+                    (icon) => tester
+                        .widget<Icon>(
+                          find.descendant(
+                            of: group,
+                            matching: find.byIcon(icon),
+                          ),
+                        )
+                        .color,
+                  )
+                  .toSet();
+          expect(accents, hasLength(3));
+          expect(accents, isNot(contains(null)));
           expect(
             find.descendant(of: group, matching: find.byType(NexLingoCard)),
             findsNothing,
@@ -1091,6 +1111,21 @@ void main() {
           .style!;
       expect(style.backgroundColor!.resolve({}), colors.primaryContainer);
       expect(style.foregroundColor!.resolve({}), colors.primary);
+      final vocabularyStyle = tester
+          .widget<FilledButton>(find.byKey(const Key('homeContinueAction')))
+          .style!;
+      expect(
+        style.minimumSize!.resolve({}),
+        vocabularyStyle.minimumSize!.resolve({}),
+      );
+      expect(style.padding!.resolve({}), vocabularyStyle.padding!.resolve({}));
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('homePlanAction')),
+          matching: find.byIcon(Icons.arrow_forward_rounded),
+        ),
+        findsNothing,
+      );
       expect(
         find.descendant(
           of: find.byKey(const Key('homePlanAction')),
@@ -1128,7 +1163,8 @@ void main() {
       tester.view.viewPadding = insets;
       addTearDown(tester.view.resetPadding);
       addTearDown(tester.view.resetViewPadding);
-      await _pump(tester);
+      final boundary = GlobalKey();
+      await _pump(tester, boundary: boundary);
       expect(tester.getRect(find.byKey(const Key('homeScroll'))).top, 0);
       expect(
         tester.getRect(find.byKey(const Key('homeHeader'))).top,
@@ -1143,12 +1179,34 @@ void main() {
       );
       _expectFloatingPlan(tester);
       final notification = find.byKey(const Key('homeNotifications'));
+      final bellStyle = IconButtonTheme.of(tester.element(notification)).style!;
+      expect(bellStyle.backgroundColor!.resolve({}), AppColors.white);
+      expect(bellStyle.foregroundColor!.resolve({}), AppColors.primaryDark);
+      expect(bellStyle.shape!.resolve({}), isA<CircleBorder>());
+      final bellSurface = tester.getRect(
+        find
+            .descendant(of: notification, matching: find.byType(Material))
+            .first,
+      );
+      final proSurface = tester.getRect(
+        find
+            .descendant(
+              of: find.byKey(const Key('homeUpgradeAction')),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      expect(bellSurface.height, AppMetrics.homeCompactButtonHeight);
+      expect(bellSurface.height, proSurface.height);
+      expect(bellSurface.width, bellSurface.height);
+      expect(bellSurface.center.dy, proSurface.center.dy);
       expect(notification.hitTestable(), findsOneWidget);
       expect(
         tester.getSize(notification).shortestSide,
         greaterThanOrEqualTo(44),
       );
       expect(tester.takeException(), isNull);
+      await _capture(tester, boundary, 'home-bell-compact');
     },
   );
 

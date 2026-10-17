@@ -4,7 +4,15 @@ import 'package:nexlingo/core/error/result.dart';
 import '../domain/billing_models.dart';
 import '../domain/billing_repository.dart';
 
-enum BillingLoad { initial, backend, store, ready, failed }
+enum BillingLoad {
+  initial,
+  backend,
+  store,
+  ready,
+  preview,
+  unsupported,
+  failed,
+}
 
 enum BillingAction { idle, restoring, launching, waiting, verifying, pending }
 
@@ -24,6 +32,8 @@ final class BillingState {
     this.noticeId = 0,
     this.recoveryRequired = false,
     this.managing = false,
+    this.purchaseSupported = true,
+    this.preparing = false,
   });
   final BillingLoad load;
   final BillingAction action;
@@ -35,13 +45,21 @@ final class BillingState {
   final BillingProblem? problem;
   final BillingNotice? notice;
   final int noticeId;
-  final bool recoveryRequired, managing;
+  final bool recoveryRequired, managing, purchaseSupported, preparing;
   bool get busy =>
+      preparing ||
       action != BillingAction.idle && action != BillingAction.pending;
+  bool canRequest(BillingProduct product) =>
+      purchaseSupported &&
+      offered(product) &&
+      !busy &&
+      !loading &&
+      action != BillingAction.pending;
   bool get canRestore =>
-      action == BillingAction.idle ||
-      action == BillingAction.pending ||
-      action == BillingAction.waiting;
+      purchaseSupported &&
+      (action == BillingAction.idle ||
+          action == BillingAction.pending ||
+          action == BillingAction.waiting);
   bool get loading =>
       load == BillingLoad.initial ||
       load == BillingLoad.backend ||
@@ -52,6 +70,7 @@ final class BillingState {
   bool offered(BillingProduct product) =>
       plan != null && product.plan.index > plan!.index;
   bool canBuy(BillingProduct product) =>
+      purchaseSupported &&
       offered(product) &&
       load == BillingLoad.ready &&
       !busy &&
@@ -71,6 +90,8 @@ final class BillingState {
     int? noticeId,
     bool? recoveryRequired,
     bool? managing,
+    bool? purchaseSupported,
+    bool? preparing,
   }) => BillingState(
     load: load ?? this.load,
     action: action ?? this.action,
@@ -84,6 +105,8 @@ final class BillingState {
     noticeId: noticeId ?? this.noticeId,
     recoveryRequired: recoveryRequired ?? this.recoveryRequired,
     managing: managing ?? this.managing,
+    purchaseSupported: purchaseSupported ?? this.purchaseSupported,
+    preparing: preparing ?? this.preparing,
   );
 }
 
@@ -132,15 +155,17 @@ final class BillingCubit extends Cubit<BillingState> {
     await previous?.cancel();
     if (!_active(epoch)) return;
     if (!_store.supported) {
-      emit(
-        state.copy(
-          load: BillingLoad.failed,
-          problem: BillingProblem.unavailable,
-        ),
-      );
+      emit(state.copy(load: BillingLoad.unsupported, purchaseSupported: false));
       return;
     }
     try {
+      final package = await _store.packageName();
+      if (!_active(epoch)) return;
+      // These flavors browse the catalog, not the production purchase account.
+      if (package.endsWith('.dev') || package.endsWith('.staging')) {
+        emit(state.copy(purchaseSupported: false));
+        return;
+      }
       _subscription = _store.purchases.listen(
         (items) => _enqueue(items, epoch),
         onError: (Object _) {
@@ -247,21 +272,42 @@ final class BillingCubit extends Cubit<BillingState> {
 
   Future<void> load() async {
     await _activation;
-    if (_account == null || isClosed || _loading || !_store.supported) return;
+    if (_account == null || isClosed || _loading) return;
     _loading = true;
     final epoch = _epoch;
+    if (!_store.supported) {
+      try {
+        await _refreshPlan(epoch);
+      } on Object catch (error) {
+        if (_active(epoch)) _error(_problem(error), keepAction: true);
+      } finally {
+        if (_active(epoch)) _loading = false;
+      }
+      return;
+    }
     emit(state.copy(load: BillingLoad.backend));
     try {
       await _refreshPlan(epoch);
       if (!_active(epoch)) return;
       final catalog = _unwrap(await _repository.products());
       if (!_active(epoch)) return;
+      emit(state.copy(catalog: catalog, load: BillingLoad.store));
       final installedPackage = await _store.packageName();
       if (!_active(epoch)) return;
       if (catalog.packageName != installedPackage) {
+        if (installedPackage == '${catalog.packageName}.dev' ||
+            installedPackage == '${catalog.packageName}.staging') {
+          emit(
+            state.copy(
+              load: BillingLoad.preview,
+              offers: const [],
+              purchaseSupported: false,
+            ),
+          );
+          return;
+        }
         throw const BillingException(BillingProblem.configuration);
       }
-      emit(state.copy(catalog: catalog, load: BillingLoad.store));
       if (!await _store.available()) {
         throw const BillingException(BillingProblem.storeUnavailable);
       }
@@ -329,6 +375,32 @@ final class BillingCubit extends Cubit<BillingState> {
     } finally {
       if (_active(epoch)) _restoring = false;
     }
+  }
+
+  Future<void> checkout(BillingProduct product) async {
+    if (!state.canRequest(product)) return;
+    final epoch = _epoch;
+    emit(state.copy(preparing: true, productId: product.id));
+    try {
+      if (state.load != BillingLoad.ready ||
+          !state.offers.any((o) => o.productId == product.id)) {
+        await load();
+      }
+      if (!_active(epoch)) return;
+      if (state.load != BillingLoad.ready) return;
+      if (!state.offers.any((o) => o.productId == product.id)) {
+        _error(BillingProblem.unavailable, keepAction: true);
+        return;
+      }
+      if (!_restoreSucceeded || state.recoveryRequired) {
+        await _restore(epoch, silent: true);
+      }
+    } finally {
+      if (_active(epoch)) {
+        emit(state.copy(preparing: false, problem: state.problem));
+      }
+    }
+    if (_active(epoch) && state.canBuy(product)) await buy(product);
   }
 
   Future<void> buy(BillingProduct product) async {

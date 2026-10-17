@@ -12,6 +12,46 @@ class AppLocalizationsVi extends AppLocalizations {
   String get billingTitle => 'Nâng cấp gói';
 
   @override
+  String get billingIntro => 'Chọn gói phù hợp, tiến xa hơn cùng tiếng Anh.';
+
+  @override
+  String get billingFree => 'Miễn phí';
+
+  @override
+  String get billingSelected => 'Đang chọn';
+
+  @override
+  String get billingCompare => 'So sánh quyền lợi';
+
+  @override
+  String get billingPlanLabel => 'Gói học';
+
+  @override
+  String get billingBenefits => 'Quyền lợi';
+
+  @override
+  String get billingDuration => 'Thời hạn';
+
+  @override
+  String get billingBasicDescription =>
+      'Học tiếng Anh với các tính năng và hạn mức cơ bản.';
+
+  @override
+  String get billingHeading => 'Gói học dành cho bạn';
+
+  @override
+  String get billingOptions => 'Tùy chọn gói';
+
+  @override
+  String get billingPriceUnavailable => 'Giá chưa khả dụng';
+
+  @override
+  String get billingNotOpen => 'Chưa thể đăng ký gói';
+
+  @override
+  String get billingKeepLearning => 'Bạn vẫn có thể học với gói hiện tại.';
+
+  @override
   String get billingCurrentPlan => 'Gói hiện tại';
 
   @override
@@ -25,7 +65,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get billingLoading => 'Đang tải gói...';
 
   @override
-  String get billingQuerying => 'Đang tải giá từ Google Play...';
+  String get billingQuerying => 'Đang tải giá...';
 
   @override
   String get billingBuy => 'Chọn gói';
@@ -67,10 +107,10 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get billingLaunching => 'Đang mở Google Play...';
+  String get billingLaunching => 'Đang mở thanh toán...';
 
   @override
-  String get billingWaiting => 'Chờ kết quả từ Google Play...';
+  String get billingWaiting => 'Đang chờ thanh toán...';
 
   @override
   String get billingVerifying => 'Đang xác minh giao dịch...';
@@ -85,8 +125,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get billingSuccess => 'Đã cập nhật gói của bạn.';
 
   @override
-  String get billingNoPurchases =>
-      'Không có giao dịch để khôi phục trên tài khoản Google Play này.';
+  String get billingNoPurchases => 'Không có giao dịch để khôi phục.';
 
   @override
   String get billingCanceled => 'Bạn đã hủy thanh toán.';
@@ -97,22 +136,22 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get billingInvalidPurchase =>
-      'Giao dịch Google Play không hợp lệ. Vui lòng liên hệ hỗ trợ.';
+      'Chưa thể xác minh giao dịch này. Vui lòng liên hệ hỗ trợ.';
 
   @override
   String get billingOtherAccount => 'Gói này thuộc tài khoản NexLingo khác.';
 
   @override
   String get billingConfiguration =>
-      'Cấu hình gói chưa khớp với ứng dụng. Vui lòng liên hệ hỗ trợ.';
+      'Chưa thể mở đăng ký gói. Vui lòng thử lại sau.';
 
   @override
   String get billingStoreUnavailable =>
-      'Không thể kết nối Google Play. Vui lòng thử lại sau.';
+      'Chưa thể tải thông tin thanh toán. Vui lòng thử lại sau.';
 
   @override
   String get billingNetwork =>
-      'Chưa thể xác minh giao dịch. Hãy khôi phục giao dịch khi có mạng.';
+      'Kết nối bị gián đoạn. Vui lòng thử lại khi có mạng.';
 
   @override
   String get billingRefreshFailed =>

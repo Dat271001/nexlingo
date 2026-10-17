@@ -63,6 +63,73 @@ void main() {
     expect(cubit.state.action, BillingAction.waiting);
     expect(cubit.state.canBuy(proProduct), false);
   });
+  test(
+    'checkout refreshes missing prices before launching exactly once',
+    () async {
+      store.offers = [];
+      await ready();
+      expect(cubit.state.canRequest(premiumProduct), true);
+      store.queryGate = Completer();
+      final checkout = cubit.checkout(premiumProduct);
+      expect(cubit.state.preparing, true);
+      await cubit.checkout(proProduct);
+      store.queryGate!.complete(billingOffers);
+      await checkout;
+      expect(store.buyCount, 1);
+      expect(cubit.state.action, BillingAction.waiting);
+      expect(cubit.state.preparing, false);
+    },
+  );
+  test(
+    'checkout without store price reports failure and never charges',
+    () async {
+      store.offers = [];
+      await ready();
+      await cubit.checkout(premiumProduct);
+      expect(cubit.state.problem, BillingProblem.unavailable);
+      expect(store.buyCount, 0);
+      expect(cubit.state.preparing, false);
+      expect(cubit.state.canRequest(premiumProduct), true);
+    },
+  );
+  test('checkout recovers failed startup restore before payment', () async {
+    store.failRestore = true;
+    await ready();
+    store.failRestore = false;
+    await cubit.checkout(premiumProduct);
+    expect(store.restoreCount, 2);
+    expect(store.buyCount, 1);
+    expect(cubit.state.action, BillingAction.waiting);
+  });
+  test('checkout never bypasses failed restore or package mismatch', () async {
+    store.failRestore = true;
+    await ready();
+    await cubit.checkout(premiumProduct);
+    expect(store.buyCount, 0);
+    expect(cubit.state.problem, BillingProblem.storeUnavailable);
+    expect(cubit.state.preparing, false);
+    store.installedPackage = 'app.unrelated';
+    await cubit.load();
+    await cubit.checkout(premiumProduct);
+    expect(store.buyCount, 0);
+    expect(cubit.state.problem, BillingProblem.configuration);
+  });
+  test(
+    'logout during checkout preparation cannot buy for another account',
+    () async {
+      store.offers = [];
+      await ready();
+      store.queryGate = Completer();
+      final checkout = cubit.checkout(premiumProduct);
+      await cubit.stream.firstWhere((s) => s.load == BillingLoad.store);
+      await cubit.setAccount(null);
+      store.queryGate!.complete(billingOffers);
+      await checkout;
+      expect(store.buyCount, 0);
+      expect(cubit.state.plan, isNull);
+      expect(cubit.state.preparing, false);
+    },
+  );
   test('purchased verifies, completes, then refreshes current plan', () async {
     store.restored = [purchasedPremium];
     await cubit.setAccount('1');
@@ -307,12 +374,73 @@ void main() {
   test(
     'package mismatch preserves actual app and prevents store query and buy',
     () async {
-      store.installedPackage = 'app.nexlingo.dev';
+      store.installedPackage = 'app.unrelated';
       await ready();
       expect(cubit.state.problem, BillingProblem.configuration);
+      expect(cubit.state.catalog, same(billingCatalog));
       expect(events, isNot(contains('query')));
       await cubit.buy(premiumProduct);
       expect(store.buyCount, 0);
+    },
+  );
+  for (final flavor in ['dev', 'staging']) {
+    test(
+      '$flavor shows real catalog without a store or configuration error',
+      () async {
+        store.installedPackage = 'app.nexlingo.$flavor';
+        await ready();
+        expect(cubit.state.load, BillingLoad.preview);
+        expect(cubit.state.catalog, same(billingCatalog));
+        expect(cubit.state.plan, BillingPlan.basic);
+        expect(cubit.state.problem, isNull);
+        expect(cubit.state.noticeId, 0);
+        expect(cubit.state.offers, isEmpty);
+        expect(cubit.state.canBuy(premiumProduct), false);
+        expect(cubit.state.canRestore, false);
+        expect(store.controller.hasListener, false);
+        await cubit.restore();
+        await cubit.buy(premiumProduct);
+        await cubit.checkout(premiumProduct);
+        expect(events, ['plan', 'products']);
+        expect(store.availableCount, 0);
+        expect(store.buyCount, 0);
+        expect(store.restoreCount, 0);
+      },
+    );
+  }
+  test(
+    'dev failed refresh retains catalog and cannot enable store recovery',
+    () async {
+      store.installedPackage = 'app.nexlingo.dev';
+      await ready();
+      repository.catalogResult = billingFailure(BillingProblem.network);
+      await cubit.load();
+      expect(cubit.state.catalog, same(billingCatalog));
+      expect(cubit.state.load, BillingLoad.failed);
+      expect(cubit.state.problem, BillingProblem.network);
+      expect(cubit.state.canRestore, false);
+      await cubit.restore();
+      expect(store.restoreCount, 0);
+      repository.catalogResult = null;
+      await cubit.load();
+      expect(cubit.state.load, BillingLoad.preview);
+      expect(cubit.state.problem, isNull);
+    },
+  );
+  test(
+    'store failure retains backend catalog with no purchasable offers',
+    () async {
+      await cubit.setAccount('1');
+      store.isAvailable = false;
+      await cubit.load();
+      expect(cubit.state.catalog, same(billingCatalog));
+      expect(cubit.state.load, BillingLoad.failed);
+      expect(cubit.state.problem, BillingProblem.storeUnavailable);
+      expect(cubit.state.canBuy(premiumProduct), false);
+      store.isAvailable = true;
+      await cubit.load();
+      expect(cubit.state.load, BillingLoad.ready);
+      expect(cubit.state.canBuy(premiumProduct), true);
     },
   );
   test(
@@ -396,8 +524,35 @@ void main() {
     () async {
       store.supported = false;
       await ready();
-      expect(events, isEmpty);
-      expect(cubit.state.load, BillingLoad.failed);
+      expect(events, ['plan']);
+      expect(cubit.state.load, BillingLoad.unsupported);
+      expect(cubit.state.plan, BillingPlan.basic);
+      expect(cubit.state.problem, isNull);
+      expect(cubit.state.canRestore, false);
+      expect(cubit.state.canBuy(premiumProduct), false);
+      await cubit.restore();
+      await cubit.buy(premiumProduct);
+      expect(store.packageCount, 0);
+      expect(store.availableCount, 0);
+      expect(store.controller.hasListener, false);
+      expect(store.buyCount, 0);
+      expect(store.restoreCount, 0);
+    },
+  );
+  test(
+    'unsupported platform plan error is recoverable without store APIs',
+    () async {
+      store.supported = false;
+      repository.planResult = billingFailure(BillingProblem.network);
+      await ready();
+      expect(cubit.state.load, BillingLoad.unsupported);
+      expect(cubit.state.problem, BillingProblem.refresh);
+      repository.planResult = const Result.success(BillingPlan.premium);
+      await cubit.load();
+      expect(cubit.state.plan, BillingPlan.premium);
+      expect(cubit.state.problem, isNull);
+      expect(events, ['plan', 'plan']);
+      expect(store.availableCount, 0);
     },
   );
 }

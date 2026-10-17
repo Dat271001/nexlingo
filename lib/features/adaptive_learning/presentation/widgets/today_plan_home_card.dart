@@ -169,7 +169,7 @@ final class TodayPlanSummary extends StatelessWidget {
         ],
       ],
     );
-    final action = FilledButton.tonalIcon(
+    final action = FilledButton.tonal(
       key: const Key('homePlanAction'),
       onPressed: loading
           ? null
@@ -179,20 +179,18 @@ final class TodayPlanSummary extends StatelessWidget {
       style: FilledButton.styleFrom(
         backgroundColor: colors.primaryContainer,
         foregroundColor: colors.primary,
-        minimumSize: const Size(0, AppMetrics.touchTarget),
+        minimumSize: const Size(0, AppMetrics.homeCompactButtonHeight),
         tapTargetSize: MaterialTapTargetSize.padded,
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.space4,
-          vertical: AppSpacing.space2,
+          vertical: AppSpacing.space1,
         ),
         textStyle: text.labelMedium?.copyWith(fontWeight: FontWeight.w500),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.medium),
         ),
       ),
-      icon: const Icon(Icons.arrow_forward_rounded, size: AppMetrics.iconSmall),
-      iconAlignment: IconAlignment.end,
-      label: Text(actionLabel, textAlign: TextAlign.center),
+      child: Text(actionLabel, textAlign: TextAlign.center),
     );
     return GestureDetector(
       onTap: plan == null ? null : onOpen,

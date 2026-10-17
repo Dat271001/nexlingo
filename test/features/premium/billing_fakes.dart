@@ -9,13 +9,15 @@ const premiumProduct = BillingProduct(
   id: 'premium',
   plan: BillingPlan.premium,
   durationDays: 30,
-  description: 'Luyện nói AI và tạo tình huống theo nhu cầu của bạn.',
+  description:
+      'Gói cao cấp trong 1 tháng: không giới hạn lượt dùng AI, tự tạo tối đa 20 kịch bản luyện nói, 20 lượt nói mỗi phiên.',
 );
 const proProduct = BillingProduct(
   id: 'pro_max',
   plan: BillingPlan.proMax,
   durationDays: 30,
-  description: 'Thêm lượt AI và tình huống cá nhân.',
+  description:
+      'Toàn bộ quyền lợi Premium, cộng giáo viên theo dõi tiến độ, giao bài và nhận xét.',
 );
 final billingCatalog = BillingCatalog(
   packageName: 'app.nexlingo',
@@ -95,6 +97,8 @@ class FakeBillingStore implements BillingStore {
   final controller = StreamController<List<StorePurchase>>.broadcast();
   List<StorePurchase> restored = [];
   List<StoreOffer> offers = billingOffers;
+  Completer<List<StoreOffer>>? queryGate;
+  Completer<void>? restoreGate;
   final completed = <StorePurchase>[];
   bool isAvailable = true,
       failRestore = false,
@@ -102,6 +106,7 @@ class FakeBillingStore implements BillingStore {
       launched = true;
   String installedPackage = 'app.nexlingo';
   int restoreCount = 0, buyCount = 0, resetCount = 0;
+  int packageCount = 0, availableCount = 0;
   StorePurchase? replacement;
   String? accountId;
   @override
@@ -111,19 +116,28 @@ class FakeBillingStore implements BillingStore {
   @override
   Stream<List<StorePurchase>> get purchases => controller.stream;
   @override
-  Future<bool> available() async => isAvailable;
+  Future<bool> available() async {
+    availableCount++;
+    return isAvailable;
+  }
+
   @override
-  Future<String> packageName() async => installedPackage;
+  Future<String> packageName() async {
+    packageCount++;
+    return installedPackage;
+  }
+
   @override
   Future<List<StoreOffer>> query(List<BillingProduct> products) async {
     events.add('query');
-    return offers;
+    return queryGate != null ? queryGate!.future : offers;
   }
 
   @override
   Future<void> restore() async {
     events.add('restore');
     restoreCount++;
+    if (restoreGate case final gate?) await gate.future;
     if (failRestore) {
       throw const BillingException(BillingProblem.storeUnavailable);
     }

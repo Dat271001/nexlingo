@@ -63,7 +63,6 @@ final class _HomePersonalizationPageState
   Future<void> _apply() async {
     if (!_ready || _submitting || _draft == _cubit.state.season) return;
     setState(() => _submitting = true);
-    final changed = _draft != _cubit.state.season;
     final saved = await _cubit.apply(_draft);
     if (!mounted || _cubit.isClosed) return;
     setState(() => _submitting = false);
@@ -71,9 +70,7 @@ final class _HomePersonalizationPageState
       AppNotification.showError(message: context.l10n.homeSeasonSaveError);
       return;
     }
-    final message = context.l10n.homeSeasonSaved;
     _back();
-    if (changed) AppNotification.showSuccess(message: message);
   }
 
   Future<void> _select(HomeSeason season) async {
@@ -176,7 +173,7 @@ final class _HomePersonalizationPageState
                   maxWidth:
                       (constraints.maxWidth -
                               MediaQuery.paddingOf(context).horizontal -
-                              AppMetrics.appBarHeight -
+                              AppMetrics.appBarHeight * 2 -
                               AppSpacing.space4 * 2)
                           .clamp(1, double.infinity),
                 );
@@ -191,14 +188,14 @@ final class _HomePersonalizationPageState
                 backgroundColor: colors.surface,
                 appBar: nexLingoAppBar(
                   context,
-                  centerTitle: false,
-                  actions: const [],
+                  centerTitle: true,
                   leadingWidth: AppMetrics.appBarHeight,
                   titleSpacing: AppSpacing.space4,
                   toolbarHeight: toolbarHeight,
                   title: Text(
                     l.homePersonalizationTitle,
                     style: titleStyle,
+                    textAlign: TextAlign.center,
                     maxLines: titleLines,
                   ),
                   leading: IconButton(

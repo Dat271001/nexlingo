@@ -64,7 +64,7 @@ void main() {
     expect(repo.writes, [HomeSeason.winter]);
     expect(cubit.state.season, HomeSeason.winter);
     expect(plan.calls, 1);
-    expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
+    expect(find.byKey(const Key('appNotificationBanner')), findsNothing);
   });
 
   testWidgets(
@@ -311,9 +311,31 @@ void main() {
         final appBarTheme = Theme.of(
           tester.element(find.byType(AppBar)),
         ).appBarTheme;
-        expect(appBar.centerTitle, isFalse);
+        expect(appBar.centerTitle, isTrue);
         expect(appBarTheme.backgroundColor, colors.surface);
         expect(appBarTheme.titleTextStyle!.color, colors.onSurface);
+        final standardTitle = navigationCaptureTheme(
+          AppTheme.light(),
+        ).appBarTheme.titleTextStyle!;
+        expect(appBarTheme.titleTextStyle!.fontSize, standardTitle.fontSize);
+        expect(
+          appBarTheme.titleTextStyle!.fontWeight,
+          standardTitle.fontWeight,
+        );
+        expect(
+          appBarTheme.titleTextStyle!.fontFamily,
+          standardTitle.fontFamily,
+        );
+        final title = find.text(l.homePersonalizationTitle);
+        expect(tester.widget<Text>(title).textAlign, TextAlign.center);
+        expect(
+          tester.getCenter(title).dx,
+          closeTo(tester.getCenter(find.byType(AppBar)).dx, 0.5),
+        );
+        final titleParagraph = tester.renderObject<RenderParagraph>(
+          find.descendant(of: title, matching: find.byType(RichText)),
+        );
+        expect(titleParagraph.didExceedMaxLines, isFalse);
         expect(
           find.byKey(const Key('applyHomeSeason')).hitTestable(),
           findsOneWidget,

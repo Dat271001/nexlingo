@@ -303,7 +303,19 @@ final class _HomeHeader extends StatelessWidget {
         const SizedBox(width: AppSpacing.space1),
         IconButtonTheme(
           data: IconButtonThemeData(
-            style: IconButton.styleFrom(foregroundColor: AppColors.blue100),
+            style: IconButton.styleFrom(
+              backgroundColor: AppColors.white,
+              foregroundColor: AppColors.primaryDark,
+              minimumSize: const Size.square(
+                AppMetrics.homeCompactButtonHeight,
+              ),
+              fixedSize: const Size.square(AppMetrics.homeCompactButtonHeight),
+              iconSize: AppMetrics.iconSmall,
+              padding: const EdgeInsets.all(AppSpacing.space2),
+              tapTargetSize: MaterialTapTargetSize.padded,
+              visualDensity: VisualDensity.standard,
+              shape: const CircleBorder(),
+            ),
           ),
           child: NotificationBell(onPressed: onNotifications),
         ),

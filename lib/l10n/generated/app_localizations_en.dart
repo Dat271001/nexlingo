@@ -12,6 +12,47 @@ class AppLocalizationsEn extends AppLocalizations {
   String get billingTitle => 'Upgrade plan';
 
   @override
+  String get billingIntro => 'Find your plan and go further with English.';
+
+  @override
+  String get billingFree => 'Free';
+
+  @override
+  String get billingSelected => 'Selected';
+
+  @override
+  String get billingCompare => 'Compare benefits';
+
+  @override
+  String get billingPlanLabel => 'Plan';
+
+  @override
+  String get billingBenefits => 'Benefits';
+
+  @override
+  String get billingDuration => 'Duration';
+
+  @override
+  String get billingBasicDescription =>
+      'Learn English with basic features and usage limits.';
+
+  @override
+  String get billingHeading => 'A plan for your learning';
+
+  @override
+  String get billingOptions => 'Plan options';
+
+  @override
+  String get billingPriceUnavailable => 'Price unavailable';
+
+  @override
+  String get billingNotOpen => 'Upgrades aren\'t available yet';
+
+  @override
+  String get billingKeepLearning =>
+      'You can keep learning with your current plan.';
+
+  @override
   String get billingCurrentPlan => 'Current plan';
 
   @override
@@ -24,7 +65,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get billingLoading => 'Loading plans...';
 
   @override
-  String get billingQuerying => 'Loading Google Play prices...';
+  String get billingQuerying => 'Loading prices...';
 
   @override
   String get billingBuy => 'Choose plan';
@@ -66,10 +107,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get billingLaunching => 'Opening Google Play...';
+  String get billingLaunching => 'Opening checkout...';
 
   @override
-  String get billingWaiting => 'Waiting for Google Play...';
+  String get billingWaiting => 'Waiting for payment...';
 
   @override
   String get billingVerifying => 'Verifying purchase...';
@@ -84,8 +125,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get billingSuccess => 'Your plan has been updated.';
 
   @override
-  String get billingNoPurchases =>
-      'No purchases to restore for this Google Play account.';
+  String get billingNoPurchases => 'No purchases to restore.';
 
   @override
   String get billingCanceled => 'Payment canceled.';
@@ -95,7 +135,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get billingInvalidPurchase =>
-      'This Google Play purchase is invalid. Please contact support.';
+      'Could not verify this purchase. Please contact support.';
 
   @override
   String get billingOtherAccount =>
@@ -103,15 +143,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get billingConfiguration =>
-      'The plan configuration does not match this app. Please contact support.';
+      'Could not open checkout. Please try again later.';
 
   @override
   String get billingStoreUnavailable =>
-      'Cannot connect to Google Play. Please try again later.';
+      'Could not load payment details. Please try again later.';
 
   @override
   String get billingNetwork =>
-      'Could not verify the purchase. Restore purchases when you are back online.';
+      'Connection interrupted. Please try again when you are online.';
 
   @override
   String get billingRefreshFailed =>

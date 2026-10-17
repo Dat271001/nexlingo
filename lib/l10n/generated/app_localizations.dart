@@ -104,6 +104,84 @@ abstract class AppLocalizations {
   /// **'Upgrade plan'**
   String get billingTitle;
 
+  /// No description provided for @billingIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Find your plan and go further with English.'**
+  String get billingIntro;
+
+  /// No description provided for @billingFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get billingFree;
+
+  /// No description provided for @billingSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected'**
+  String get billingSelected;
+
+  /// No description provided for @billingCompare.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare benefits'**
+  String get billingCompare;
+
+  /// No description provided for @billingPlanLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get billingPlanLabel;
+
+  /// No description provided for @billingBenefits.
+  ///
+  /// In en, this message translates to:
+  /// **'Benefits'**
+  String get billingBenefits;
+
+  /// No description provided for @billingDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get billingDuration;
+
+  /// No description provided for @billingBasicDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn English with basic features and usage limits.'**
+  String get billingBasicDescription;
+
+  /// No description provided for @billingHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'A plan for your learning'**
+  String get billingHeading;
+
+  /// No description provided for @billingOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan options'**
+  String get billingOptions;
+
+  /// No description provided for @billingPriceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Price unavailable'**
+  String get billingPriceUnavailable;
+
+  /// No description provided for @billingNotOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrades aren\'t available yet'**
+  String get billingNotOpen;
+
+  /// No description provided for @billingKeepLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'You can keep learning with your current plan.'**
+  String get billingKeepLearning;
+
   /// No description provided for @billingCurrentPlan.
   ///
   /// In en, this message translates to:
@@ -131,7 +209,7 @@ abstract class AppLocalizations {
   /// No description provided for @billingQuerying.
   ///
   /// In en, this message translates to:
-  /// **'Loading Google Play prices...'**
+  /// **'Loading prices...'**
   String get billingQuerying;
 
   /// No description provided for @billingBuy.
@@ -209,13 +287,13 @@ abstract class AppLocalizations {
   /// No description provided for @billingLaunching.
   ///
   /// In en, this message translates to:
-  /// **'Opening Google Play...'**
+  /// **'Opening checkout...'**
   String get billingLaunching;
 
   /// No description provided for @billingWaiting.
   ///
   /// In en, this message translates to:
-  /// **'Waiting for Google Play...'**
+  /// **'Waiting for payment...'**
   String get billingWaiting;
 
   /// No description provided for @billingVerifying.
@@ -245,7 +323,7 @@ abstract class AppLocalizations {
   /// No description provided for @billingNoPurchases.
   ///
   /// In en, this message translates to:
-  /// **'No purchases to restore for this Google Play account.'**
+  /// **'No purchases to restore.'**
   String get billingNoPurchases;
 
   /// No description provided for @billingCanceled.
@@ -263,7 +341,7 @@ abstract class AppLocalizations {
   /// No description provided for @billingInvalidPurchase.
   ///
   /// In en, this message translates to:
-  /// **'This Google Play purchase is invalid. Please contact support.'**
+  /// **'Could not verify this purchase. Please contact support.'**
   String get billingInvalidPurchase;
 
   /// No description provided for @billingOtherAccount.
@@ -275,19 +353,19 @@ abstract class AppLocalizations {
   /// No description provided for @billingConfiguration.
   ///
   /// In en, this message translates to:
-  /// **'The plan configuration does not match this app. Please contact support.'**
+  /// **'Could not open checkout. Please try again later.'**
   String get billingConfiguration;
 
   /// No description provided for @billingStoreUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'Cannot connect to Google Play. Please try again later.'**
+  /// **'Could not load payment details. Please try again later.'**
   String get billingStoreUnavailable;
 
   /// No description provided for @billingNetwork.
   ///
   /// In en, this message translates to:
-  /// **'Could not verify the purchase. Restore purchases when you are back online.'**
+  /// **'Connection interrupted. Please try again when you are online.'**
   String get billingNetwork;
 
   /// No description provided for @billingRefreshFailed.
