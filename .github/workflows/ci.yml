@@ -83,7 +83,7 @@ jobs:
 
       # Preserve the existing intentional Android integration smoke build.
       - name: Build Android profile APK
-        run: flutter build apk --profile --flavor development -t lib/main_development.dart
+        run: flutter build apk --verbose --profile --flavor development -t lib/main_development.dart
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
