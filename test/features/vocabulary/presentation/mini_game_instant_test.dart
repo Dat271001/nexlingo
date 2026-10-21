@@ -825,6 +825,7 @@ void main() {
           ),
           _ => find.byKey(Key('vocabOption-${cubit.state.current!.target.id}')),
         };
+        await tester.ensureVisible(control);
         expect(control.hitTestable(), findsNothing);
         // A tap at an underlying answer dismisses only the overlay.
         await tester.tapAt(tester.getCenter(control));

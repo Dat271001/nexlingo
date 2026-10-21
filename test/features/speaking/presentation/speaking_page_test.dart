@@ -274,6 +274,7 @@ void main() {
     bool disableAnimations = true,
     bool notifications = false,
     GlobalKey? capture,
+    Future<bool> Function(int resultRefId)? onAssignmentCompleted,
   }) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -302,6 +303,7 @@ void main() {
           recorder: recorder,
           player: player,
           permissions: _Permission(),
+          onAssignmentCompleted: onAssignmentCompleted,
           createTranslationService: translation == null
               ? null
               : () => translation,
@@ -323,6 +325,39 @@ void main() {
         .element(find.byKey(const Key('speakingTimeline')))
         .read<SpeakingSessionCubit>();
   }
+
+  testWidgets('completed speaking assignment submits its session ID once', (
+    tester,
+  ) async {
+    final repo = SpeakingFakeRepository()
+      ..snapshot = testSession([
+        testTurn(),
+        testTurn(id: 102, index: 2, speaker: 'STUDENT', text: 'I need a room.'),
+        testTurn(id: 103, index: 3, text: 'Certainly.'),
+      ]);
+    final completedReport = SpeakingReportDto.fromJson({
+      'sessionId': 42,
+      'status': 'COMPLETED',
+      'taskCompletionScore': 80,
+      'turns': <Object>[],
+    }).toDomain();
+    final resultIds = <int>[];
+    final session = await openChat(
+      tester,
+      repo,
+      onAssignmentCompleted: (resultRefId) async {
+        resultIds.add(resultRefId);
+        return true;
+      },
+    );
+    repo.reportResult = Result.success(completedReport);
+
+    await session.endSession();
+    await tester.pumpAndSettle();
+
+    expect(session.state.phase, SpeakingPhase.report);
+    expect(resultIds, [42]);
+  });
 
   testWidgets(
     'failed resume uses the shared timed banner and hides voice controls',

@@ -252,7 +252,7 @@ jobs:
               throw new Error('A newer CD run exists. Use the newest run or dispatch again; do not rerun an older release.');
             }
 
-      - name: Upload to Google Play Closed Testing only
+      - name: Upload draft to Google Play Closed Testing (no rollout)
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
         with:
           serviceAccountJson: ${{ runner.temp }}/play-service-account.json
@@ -260,6 +260,7 @@ jobs:
           releaseFiles: build/app/outputs/bundle/productionRelease/app-production-release.aab
           releaseName: '${{ steps.release.outputs.version-name }} (${{ steps.release.outputs.version-code }})'
           tracks: ${{ vars.PLAY_CLOSED_TRACK }}
+          # Keep the release unpublished until explicitly released in Play Console.
           status: draft
           whatsNewDirectory: ${{ steps.release.outputs.notes }}
 

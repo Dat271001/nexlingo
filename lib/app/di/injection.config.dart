@@ -49,6 +49,8 @@ import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart'
     as _i230;
 import 'package:nexlingo/features/profile/domain/profile_repository.dart'
     as _i719;
+import 'package:nexlingo/features/progress/domain/learning_progress.dart'
+    as _i943;
 import 'package:nexlingo/features/pronunciation/data/api/pronunciation_learning_api.dart'
     as _i50;
 import 'package:nexlingo/features/pronunciation/data/data_sources/pronunciation_learning_remote_data_source.dart'
@@ -79,6 +81,8 @@ import 'package:nexlingo/features/vocabulary/data/api/vocabulary_api.dart'
     as _i802;
 import 'package:nexlingo/features/vocabulary/data/data_sources/vocabulary_remote_data_source.dart'
     as _i621;
+import 'package:nexlingo/features/vocabulary/domain/repositories/minigame_repository.dart'
+    as _i1044;
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart'
     as _i618;
 import 'package:record/record.dart' as _i1039;
@@ -233,6 +237,14 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
       ),
     );
+    gh.lazySingleton<_i1044.MinigameRepository>(
+      () => networkModule.minigameRepository(
+        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
+        gh<_i920.TokenManager>(),
+        gh<_i590.TokenRefreshCoordinator>(),
+        gh<_i519.SwrCache>(),
+      ),
+    );
     gh.lazySingleton<_i719.ProfileRepository>(
       () => networkModule.profileRepository(
         gh<_i276.AuthenticationRemoteDataSource>(),
@@ -244,6 +256,14 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i802.VocabularyApi>(),
         gh<_i920.TokenManager>(),
         gh<_i590.TokenRefreshCoordinator>(),
+      ),
+    );
+    gh.lazySingleton<_i943.LearningProgressRepository>(
+      () => networkModule.learningProgressRepository(
+        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
+        gh<_i386.AdaptiveLearningRepository>(),
+        gh<_i920.TokenManager>(),
+        gh<_i519.SwrCache>(),
       ),
     );
     gh.lazySingleton<_i958.OnboardingRemoteDataSource>(

@@ -35,6 +35,7 @@ import 'package:nexlingo/features/practice/presentation/practice_page.dart';
 import 'package:nexlingo/features/premium/presentation/premium_page.dart';
 import 'package:nexlingo/features/profile/presentation/personal_information_page.dart';
 import 'package:nexlingo/features/profile/presentation/profile_page.dart';
+import 'package:nexlingo/features/progress/domain/learning_progress.dart';
 import 'package:nexlingo/features/progress/presentation/progress_page.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_bookmarks_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_detail_screen.dart';
@@ -53,6 +54,8 @@ import 'package:nexlingo/features/speaking/presentation/pages/scenario_editor_pa
 import 'package:nexlingo/features/speaking/presentation/pages/speaking_history_page.dart';
 import 'package:nexlingo/features/speaking/presentation/pages/speaking_report_page.dart';
 import 'package:nexlingo/features/speaking/presentation/speaking_entry.dart';
+import 'package:nexlingo/features/vocabulary/domain/repositories/minigame_repository.dart';
+import 'package:nexlingo/features/vocabulary/presentation/pages/round_catalog_pages.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_home_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_progress_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/vocabulary_routes.dart';
@@ -115,6 +118,9 @@ abstract final class AppRoutes {
   static const String profileInformation = '/profile/information';
   static const String homePersonalization = '/home/personalization';
   static const String progress = '/progress';
+  static const String progressActivity = '/progress/activity';
+  static const String progressSkills = '/progress/skills';
+  static const String progressMilestones = '/progress/milestones';
   static const String progressVocabulary = '/progress/vocabulary';
   static const String progressHistory = '/progress/history';
   static const String progressPronunciation = '/progress/pronunciation';
@@ -292,7 +298,10 @@ GoRouter createAppRouter(AppDependencies dependencies) {
                 path: AppRoutes.home,
                 builder: (context, state) => SessionDestination(
                   child: VocabularyEntry(
-                    builder: (repo) => HomePage(repository: repo),
+                    builder: (repo) => HomePage(
+                      repository: repo,
+                      progressRepository: getIt<LearningProgressRepository>(),
+                    ),
                   ),
                 ),
               ),
@@ -356,6 +365,15 @@ GoRouter createAppRouter(AppDependencies dependencies) {
                       initialScenarioId: int.tryParse(
                         state.uri.queryParameters['scenarioId'] ?? '',
                       ),
+                      courseId: int.tryParse(
+                        state.uri.queryParameters['courseId'] ?? '',
+                      ),
+                      assignmentId: int.tryParse(
+                        state.uri.queryParameters['assignmentId'] ?? '',
+                      ),
+                      assignmentSubmitted:
+                          state.uri.queryParameters['assignmentStatus'] ==
+                          'GRADED',
                     ),
                     routes: [
                       GoRoute(
@@ -472,10 +490,22 @@ GoRouter createAppRouter(AppDependencies dependencies) {
             routes: [
               GoRoute(
                 path: AppRoutes.progress,
-                builder: (context, state) => VocabularyEntry(
-                  builder: (repo) => ProgressPage(repository: repo),
-                ),
+                builder: (context, state) => const _ProgressRoute(),
                 routes: [
+                  for (final view in [
+                    ProgressView.activity,
+                    ProgressView.skills,
+                    ProgressView.milestones,
+                  ])
+                    GoRoute(
+                      path: view.name,
+                      builder: (context, state) => _ProgressRoute(
+                        view: view,
+                        seed: state.extra is ProgressSummarySeed
+                            ? state.extra! as ProgressSummarySeed
+                            : null,
+                      ),
+                    ),
                   GoRoute(
                     path: 'vocabulary',
                     builder: (context, state) => VocabularyEntry(
@@ -486,8 +516,9 @@ GoRouter createAppRouter(AppDependencies dependencies) {
                   GoRoute(
                     path: 'history',
                     builder: (context, state) => VocabularyEntry(
-                      builder: (repo) =>
-                          VocabularyGameHistoryPage(repository: repo),
+                      builder: (_) => RoundHistoryPage(
+                        repository: getIt<MinigameRepository>(),
+                      ),
                     ),
                   ),
                   GoRoute(
@@ -548,6 +579,28 @@ int? _parsePositiveInt(String? value) {
     return null;
   }
   return int.tryParse(value);
+}
+
+Future<bool> Function(int resultRefId)? _assignmentResultCallback(
+  GoRouterState state,
+) {
+  final courseId = int.tryParse(state.uri.queryParameters['courseId'] ?? '');
+  final assignmentId = int.tryParse(
+    state.uri.queryParameters['assignmentId'] ?? '',
+  );
+  if (courseId == null ||
+      assignmentId == null ||
+      courseId <= 0 ||
+      assignmentId <= 0 ||
+      state.uri.queryParameters['assignmentStatus'] == 'GRADED') {
+    return null;
+  }
+  return (resultRefId) async =>
+      (await getIt<MinigameRepository>().submitAssignment(
+        courseId,
+        assignmentId,
+        resultRefId,
+      )).isSuccess;
 }
 
 const Duration _authFormTransitionDuration = Duration(milliseconds: 320);
@@ -720,6 +773,13 @@ GoRoute _pronunciationRoutes(AppDependencies dependencies) => GoRoute(
           path: ':phonemeId',
           builder: (context, state) => IpaDetailScreen(
             phonemeId: _parsePositiveInt(state.pathParameters['phonemeId']),
+            assignmentCourseId: int.tryParse(
+              state.uri.queryParameters['courseId'] ?? '',
+            ),
+            assignmentId: int.tryParse(
+              state.uri.queryParameters['assignmentId'] ?? '',
+            ),
+            assignmentStatus: state.uri.queryParameters['assignmentStatus'],
             audioPlaybackRepository: dependencies.audioPlaybackRepository,
           ),
           routes: <RouteBase>[
@@ -739,6 +799,7 @@ GoRoute _pronunciationRoutes(AppDependencies dependencies) => GoRoute(
                   exampleWordId: _parsePositiveInt(
                     state.pathParameters['exampleWordId'],
                   ),
+                  onAssignmentResult: _assignmentResultCallback(state),
                   recordingRepository: dependencies.audioRecordingRepository,
                   playbackRepository: dependencies.audioPlaybackRepository,
                 ),
@@ -821,6 +882,37 @@ final class _UnsupportedPronunciationRoutePage extends StatelessWidget {
       ),
     );
   }
+}
+
+final class _ProgressRoute extends StatelessWidget {
+  const _ProgressRoute({this.view = ProgressView.overview, this.seed});
+  final ProgressView view;
+  final ProgressSummarySeed? seed;
+
+  @override
+  Widget build(
+    BuildContext context,
+  ) => BlocSelector<SessionBloc, SessionState, String?>(
+    selector: (session) =>
+        session is SessionAuthenticated ? session.user.id : null,
+    builder: (context, account) => account == null
+        ? const SizedBox.shrink()
+        : ProgressPage(
+            key: ValueKey('progress-$account-${view.name}'),
+            view: view,
+            accountId: account,
+            initialSummary: seed?.accountId == account ? seed?.summary : null,
+            initialProfile: seed?.accountId == account ? seed?.profile : null,
+            initialHistory: seed?.accountId == account ? seed?.history : null,
+            repository: getIt<LearningProgressRepository>(),
+            onPlacementRequired: () {
+              final session = context.read<SessionBloc>();
+              if (session.state case SessionAuthenticated(:final user)) {
+                session.add(SessionAuthenticatedDetected(user));
+              }
+            },
+          ),
+  );
 }
 
 final class _LoginRoute extends StatelessWidget {

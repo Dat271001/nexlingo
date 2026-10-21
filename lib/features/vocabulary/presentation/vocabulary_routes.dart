@@ -7,13 +7,19 @@ import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
+import 'package:nexlingo/features/vocabulary/domain/entities/word_assignment.dart';
+import 'package:nexlingo/features/vocabulary/domain/repositories/minigame_repository.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_revision.dart';
+import 'package:nexlingo/features/vocabulary/presentation/pages/assignment_entry_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/flashcard_page.dart';
-import 'package:nexlingo/features/vocabulary/presentation/pages/mini_game_page.dart';
+import 'package:nexlingo/features/vocabulary/presentation/pages/round_catalog_pages.dart';
+import 'package:nexlingo/features/vocabulary/presentation/pages/round_words_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_detail_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_list_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_topics_page.dart';
+import 'package:nexlingo/features/vocabulary/presentation/pages/word_round_page.dart';
+import 'package:nexlingo/features/vocabulary/presentation/pages/word_submission_page.dart';
 import 'package:nexlingo/shared/widgets/focused_learning_surface.dart';
 
 /// Removing the account-keyed subtree closes every route-owned request/session.
@@ -35,6 +41,7 @@ final class VocabularyEntry extends StatelessWidget {
 }
 
 List<RouteBase> vocabularyRoutes(AppDependencies dependencies) => [
+  _assignmentRoute(dependencies),
   GoRoute(path: 'vocabulary', redirect: (context, state) => AppRoutes.learning),
   GoRoute(
     path: 'vocabulary/topics',
@@ -129,37 +136,187 @@ List<RouteBase> vocabularyRoutes(AppDependencies dependencies) => [
   ),
   GoRoute(
     path: 'vocabulary/games',
-    builder: (context, state) =>
-        _withIds(state, (topic, word) => VocabularyGamesPage(topicId: topic)),
+    redirect: (context, state) {
+      if (state.uri.path != AppRoutes.vocabularyGames) return null;
+      final query = state.uri.queryParameters;
+      final topic = _id(query['topicId']), word = _id(query['wordId']);
+      if ((query.containsKey('topicId') && topic == null) ||
+          (query.containsKey('wordId') && word == null)) {
+        return null;
+      }
+      if (word != null) return RoundLocations.play(word);
+      if (topic != null) return RoundLocations.words(topic);
+      return null;
+    },
+    builder: (context, state) => _withIds(
+      state,
+      (topic, word) =>
+          VocabularyEntry(builder: (repo) => RoundCatalogPage(catalog: repo)),
+    ),
     routes: [
       GoRoute(
-        path: ':type',
+        path: 'topic/:topicId',
         builder: (context, state) {
-          final type = MiniGameType.values
-              .where(
-                (type) => type.backendValue == state.pathParameters['type'],
-              )
-              .firstOrNull;
-          if (type == null) return const NotFoundPage();
-          return _withIds(
-            state,
-            (topic, word) => VocabularyEntry(
-              builder: (repo) => FocusedLearningSurface(
-                child: MiniGamePage(
-                  repository: repo,
-                  playbackRepository: dependencies.audioPlaybackRepository,
-                  gameType: type,
-                  topicId: topic,
-                  wordId: word,
-                ),
-              ),
-            ),
-          );
+          final id = _id(state.pathParameters['topicId']);
+          return id == null
+              ? const NotFoundPage()
+              : VocabularyEntry(
+                  builder: (_) => RoundWordsPage(
+                    repository: getIt<MinigameRepository>(),
+                    topicId: id,
+                  ),
+                );
         },
+        routes: [
+          GoRoute(
+            path: 'history',
+            builder: (context, state) {
+              final id = _id(state.pathParameters['topicId']);
+              return id == null
+                  ? const NotFoundPage()
+                  : VocabularyEntry(
+                      builder: (_) => RoundTopicHistoryPage(
+                        repository: getIt<MinigameRepository>(),
+                        topicId: id,
+                      ),
+                    );
+            },
+          ),
+        ],
+      ),
+      GoRoute(
+        path: 'word/:wordId',
+        builder: (context, state) {
+          final id = _id(state.pathParameters['wordId']);
+          return id == null
+              ? const NotFoundPage()
+              : VocabularyEntry(
+                  builder: (_) => FocusedLearningSurface(
+                    child: WordRoundPage(
+                      repository: getIt<MinigameRepository>(),
+                      playbackRepository: dependencies.audioPlaybackRepository,
+                      vocabularyId: id,
+                    ),
+                  ),
+                );
+        },
+      ),
+      GoRoute(
+        path: 'round/:roundId',
+        builder: (context, state) {
+          final id = _id(state.pathParameters['roundId']);
+          return id == null
+              ? const NotFoundPage()
+              : VocabularyEntry(
+                  builder: (_) => FocusedLearningSurface(
+                    child: WordRoundPage(
+                      repository: getIt<MinigameRepository>(),
+                      playbackRepository: dependencies.audioPlaybackRepository,
+                      roundId: id,
+                    ),
+                  ),
+                );
+        },
+      ),
+      GoRoute(
+        path: 'history',
+        builder: (context, state) => _withIds(
+          state,
+          (topic, word) => VocabularyEntry(
+            builder: (_) => RoundHistoryPage(
+              repository: getIt<MinigameRepository>(),
+              topicId: topic,
+              wordId: word,
+            ),
+          ),
+        ),
+      ),
+      _assignmentRoute(dependencies, legacy: true),
+      GoRoute(
+        path: ':type',
+        redirect: (context, state) {
+          if (!MiniGameType.values.any(
+            (type) => type.backendValue == state.pathParameters['type'],
+          )) {
+            return null;
+          }
+          final query = state.uri.queryParameters;
+          final topic = _id(query['topicId']), word = _id(query['wordId']);
+          if ((query.containsKey('topicId') && topic == null) ||
+              (query.containsKey('wordId') && word == null)) {
+            return null;
+          }
+          return word != null
+              ? RoundLocations.play(word)
+              : topic != null
+              ? RoundLocations.words(topic)
+              : RoundLocations.games;
+        },
+        builder: (context, state) => const NotFoundPage(),
       ),
     ],
   ),
 ];
+
+GoRoute _assignmentRoute(AppDependencies dependencies, {bool legacy = false}) =>
+    GoRoute(
+      path: 'assignments',
+      redirect: legacy
+          ? (context, state) => state.uri
+                .replace(
+                  path: state.uri.path.replaceFirst(
+                    '${RoundLocations.games}/assignments',
+                    RoundLocations.assignments,
+                  ),
+                )
+                .toString()
+          : null,
+      builder: (context, state) => VocabularyEntry(
+        builder: (_) =>
+            WordAssignmentsPage(repository: getIt<MinigameRepository>()),
+      ),
+      routes: [
+        GoRoute(
+          path: ':courseId/:assignmentId',
+          builder: (context, state) {
+            final course = _id(state.pathParameters['courseId']),
+                id = _id(state.pathParameters['assignmentId']);
+            return course == null || id == null
+                ? const NotFoundPage()
+                : VocabularyEntry(
+                    builder: (_) => AssignmentEntryPage(
+                      repository: getIt<MinigameRepository>(),
+                      courseId: course,
+                      assignmentId: id,
+                      initial: state.extra is WordAssignment
+                          ? state.extra! as WordAssignment
+                          : null,
+                    ),
+                  );
+          },
+          routes: [
+            GoRoute(
+              path: 'submission',
+              builder: (context, state) {
+                final course = _id(state.pathParameters['courseId']),
+                    id = _id(state.pathParameters['assignmentId']);
+                return course == null || id == null
+                    ? const NotFoundPage()
+                    : VocabularyEntry(
+                        builder: (_) => WordSubmissionPage(
+                          repository: getIt<MinigameRepository>(),
+                          courseId: course,
+                          assignmentId: id,
+                          playbackRepository:
+                              dependencies.audioPlaybackRepository,
+                        ),
+                      );
+              },
+            ),
+          ],
+        ),
+      ],
+    );
 
 int? _id(String? raw) {
   final value = int.tryParse(raw ?? '');

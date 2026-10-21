@@ -69,7 +69,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+      expect(tester.widget<ButtonStyleButton>(confirm).onPressed, isNull);
       cleanup.complete();
       await tester.pumpAndSettle();
       expect(auth.logoutCallCount, 1);
@@ -398,7 +398,7 @@ void main() {
       await tester.pump();
       expect(auth.deleteAccountCallCount, 1);
       expect(tester.getRect(confirm), bounds);
-      expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+      expect(tester.widget<ButtonStyleButton>(confirm).onPressed, isNull);
       expect(
         find.descendant(
           of: confirm,
@@ -451,7 +451,7 @@ void main() {
       expect(find.text('private backend diagnostic'), findsNothing);
       AppNotification.removeCurrent();
       auth.onDeleteAccount = null;
-      expect(tester.widget<FilledButton>(confirm).onPressed, isNotNull);
+      expect(tester.widget<ButtonStyleButton>(confirm).onPressed, isNotNull);
       await _tap(tester, 'deleteAccountConfirmButton');
       expect(auth.deleteAccountCallCount, 2);
       expect(auth.logoutCallCount, 0);

@@ -245,6 +245,7 @@ final class IpaMinimalPairResponseDto {
 @JsonSerializable()
 final class PronunciationResultResponseDto {
   const PronunciationResultResponseDto({
+    this.practiceId,
     this.overallScore,
     this.fluencyScore,
     this.completenessScore,
@@ -252,6 +253,7 @@ final class PronunciationResultResponseDto {
     this.phonemes,
   });
 
+  final int? practiceId;
   final int? overallScore;
   final int? fluencyScore;
   final int? completenessScore;

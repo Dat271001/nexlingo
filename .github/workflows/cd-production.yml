@@ -30,7 +30,7 @@ jobs:
         with:
           script: |
             if (context.ref !== 'refs/heads/main') throw new Error('Production preflight must run on main.');
-            if (!/^[1-9][0-9]*$/.test(process.env.CI_RUN_ID) || !Number.isSafeInteger(Number(process.env.CI_RUN_ID))) {
+            if (!/^[1-9][0-9]*$/.test(proce.ss.env.CI_RUN_ID) || !Number.isSafeInteger(Number(process.env.CI_RUN_ID))) {
               throw new Error('ci_run_id must be a valid GitHub Actions run ID.');
             }
             const {data: ci} = await github.rest.actions.getWorkflowRun({...context.repo, run_id: Number(process.env.CI_RUN_ID)});

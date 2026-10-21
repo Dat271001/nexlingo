@@ -4,10 +4,17 @@ Screen contracts are task-local reasoning tools. For meaningful feature/UI work,
 
 ## When A Contract Is Required
 
+The adaptive Progress tab contract and state matrix are recorded in
+[Learning Progress](../superpowers/specs/2026-10-19-learning-progress.md).
+It preserves existing detail routes while replacing vocabulary-only overview
+statistics with backend profile, history, skill changes and milestones.
+
 Current Contextual Vocabulary contracts and applicable state matrix:
 [Module 3 design](../superpowers/specs/2026-09-11-contextual-vocabulary-design.md).
 The approved learning/review assessment update is recorded in the
 [October 4 SRS audit](../superpowers/specs/2026-10-04-vocabulary-srs-audit.md).
+Server-owned mini-game rounds and student vocabulary assignments supersede the
+old local mini-game flow in the [October 17 contract](../superpowers/specs/2026-10-17-minigame-word-rounds.md).
 The Practice hub is its production entry; results stay inside their
 learning/game route. No new auth, placement, or pronunciation screen contract is
 introduced by Module 3.

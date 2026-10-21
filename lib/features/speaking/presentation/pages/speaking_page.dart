@@ -67,6 +67,7 @@ final class SpeakingPage extends StatefulWidget {
     this.studentName = '',
     this.studentAvatarUrl,
     this.initialScenarioId,
+    this.onAssignmentCompleted,
     this.customScenario = false,
     this.initialMine = false,
     this.customRepository,
@@ -81,6 +82,7 @@ final class SpeakingPage extends StatefulWidget {
   final String studentName;
   final String? studentAvatarUrl;
   final int? initialScenarioId;
+  final Future<bool> Function(int resultRefId)? onAssignmentCompleted;
   final bool customScenario;
   final bool initialMine;
   final CustomScenarioRepository? customRepository;
@@ -97,6 +99,7 @@ final class _SpeakingPageState extends State<SpeakingPage>
       : CustomScenarioCubit(widget.customRepository!);
   final _customScenarios = <int, SpeakingScenario>{};
   final _metadataRequests = <int>{};
+  final _assignmentResultsSubmitted = <int>{};
   late bool _discoveryMine = widget.initialMine;
   late SpeakingSessionCubit _session = _createSession();
   SpeakingSessionCubit _createSession() => SpeakingSessionCubit(
@@ -406,6 +409,13 @@ final class _SpeakingPageState extends State<SpeakingPage>
     if (_leaving || !mounted || !identical(state, _session.state)) return;
     final previous = _previousSession;
     _previousSession = state;
+    final completed = state.session;
+    if (state.phase == SpeakingPhase.report &&
+        completed?.hasGeneratedReport == true &&
+        widget.onAssignmentCompleted != null &&
+        _assignmentResultsSubmitted.add(completed!.id)) {
+      unawaited(_submitAssignmentResult(completed.id));
+    }
     final scenarioId = state.session?.scenarioId;
     if (scenarioId != null &&
         state.session?.studentTurnLimit != null &&
@@ -524,6 +534,12 @@ final class _SpeakingPageState extends State<SpeakingPage>
     } else if (!_newResponse) {
       setState(() => _newResponse = true);
     }
+  }
+
+  Future<void> _submitAssignmentResult(int resultRefId) async {
+    final success = await widget.onAssignmentCompleted!(resultRefId);
+    if (!mounted || success) return;
+    AppNotification.showError(message: context.l10n.roundSubmitFailure);
   }
 
   void _toggleHints() {

@@ -382,6 +382,12 @@ final class _CreateScenarioCard extends StatelessWidget {
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.white,
                   foregroundColor: AppColors.blue80,
+                  minimumSize: const Size(0, 32),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.space3,
+                    vertical: AppSpacing.space1,
+                  ),
+                  tapTargetSize: MaterialTapTargetSize.padded,
                 ),
                 onPressed: onPressed,
                 child: Text(context.l10n.scenarioCreate),

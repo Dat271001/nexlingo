@@ -14,6 +14,7 @@ import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
+import 'package:nexlingo/design_system/theme/app_theme_extensions.dart';
 import 'package:nexlingo/features/adaptive_learning/data/adaptive_mapper.dart';
 import 'package:nexlingo/features/adaptive_learning/data/dto/adaptive_dtos.dart';
 import 'package:nexlingo/features/adaptive_learning/domain/entities/today_plan.dart';
@@ -22,12 +23,150 @@ import 'package:nexlingo/features/adaptive_learning/presentation/pages/today_pla
 import 'package:nexlingo/features/adaptive_learning/presentation/widgets/today_plan_cards.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/widgets/today_plan_home_card.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
+import 'package:nexlingo/shared/widgets/learning_artwork.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 import '../../helpers/notification_test_support.dart';
 import 'adaptive_fixtures.dart';
 
 void main() {
   setUpNotificationTests();
+  for (final (status, percent, units, total, visible) in [
+    ('TODO', 0.0, 0, 1, true),
+    ('IN_PROGRESS', 8.33, 1, 12, true),
+    ('COMPLETED', 100.0, 2, 2, true),
+    ('TODO', null, 0, 1, false),
+    ('IN_PROGRESS', 50.0, null, null, true),
+    ('REMOVED', 20.0, 1, 5, false),
+    ('UNKNOWN', 20.0, 1, 5, false),
+  ]) {
+    testWidgets('activity progress visibility $status/$percent/$total', (
+      tester,
+    ) async {
+      final item = activityJson(status: status)
+        ..['progressPercent'] = percent
+        ..['completedUnits'] = units
+        ..['totalUnits'] = total;
+      await pumpPlan(
+        tester,
+        AdaptiveFakeRepository()
+          ..result = Result.success(fixturePlan(activities: [item])),
+        size: const Size(320, 844),
+        scale: 1.6,
+      );
+      final card = find.byType(TodayPlanActivityCard);
+      final bar = find.descendant(
+        of: card,
+        matching: find.byType(LinearProgressIndicator),
+      );
+      expect(bar, visible ? findsOneWidget : findsNothing);
+      final l = AppLocalizations.of(tester.element(card));
+      if (visible) {
+        expect(
+          tester.widget<LinearProgressIndicator>(bar).value,
+          percent! / 100,
+        );
+        expect(
+          find.descendant(
+            of: card,
+            matching: find.text(l.todayPlanPercent(percent.round())),
+          ),
+          findsOneWidget,
+        );
+        if (units != null && total != null) {
+          expect(
+            find.descendant(
+              of: card,
+              matching: find.text(l.todayPlanUnits(units, total)),
+            ),
+            findsOneWidget,
+          );
+        }
+      }
+      final action = find.descendant(
+        of: card,
+        matching: find.byType(FilledButton),
+      );
+      expect(
+        tester.widget<FilledButton>(action).onPressed != null,
+        status == 'TODO' || status == 'IN_PROGRESS',
+      );
+      await tester.ensureVisible(action);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  }
+  testWidgets('Home previews backend next activity and opens plan details', (
+    tester,
+  ) async {
+    final json = planJson(
+      activities: [
+        activityJson(status: 'TODO')
+          ..['recommendationId'] = 'first'
+          ..['title'] = 'First lesson',
+        activityJson(status: 'TODO')
+          ..['recommendationId'] = 'next'
+          ..['title'] = 'Recommended lesson',
+      ],
+    )..['nextRecommendationId'] = 'next';
+    final repo = AdaptiveFakeRepository()
+      ..result = Result.success(mapTodayPlan(TodayPlanDto.fromJson(json)));
+    final (router, _) = await pumpPlan(tester, repo, home: true);
+    final description = find.byKey(const Key('homePlanDescription'));
+    final l = AppLocalizations.of(tester.element(description));
+    expect(find.text(l.homeTodayPlanQuestion), findsOneWidget);
+    expect(
+      tester.widget<Text>(description).data,
+      l.homeTodayPlanPreview('Recommended lesson'),
+    );
+    expect(find.text(l.homeBegin), findsOneWidget);
+    expect(find.byKey(const Key('homePlanTopics')), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('homePlanTopics'))).data,
+      l.homeQuickPronunciation,
+    );
+    await tester.tap(find.byKey(const Key('homePlanAction')));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, AppRoutes.todayPlan);
+  });
+
+  for (final (done, budget, estimate, expected) in [
+    (5, 15, 13, '5 / 15 phút'),
+    (null, 15, 13, 'Mục tiêu 15 phút'),
+    (5, null, 13, '5 phút đã hoàn thành'),
+    (null, null, 13, 'Kế hoạch khoảng 13 phút'),
+    (null, null, null, null),
+  ]) {
+    testWidgets('one plan duration for $done/$budget/$estimate', (
+      tester,
+    ) async {
+      final json = planJson()
+        ..['completedMinutes'] = done
+        ..['budgetMinutes'] = budget
+        ..['estimatedMinutes'] = estimate;
+      final repo = AdaptiveFakeRepository()
+        ..result = Result.success(mapTodayPlan(TodayPlanDto.fromJson(json)));
+      final (router, _) = await pumpPlan(tester, repo, home: true);
+      final homeMinutes = find.byKey(const Key('homePlanMinutes'));
+      if (expected == null) {
+        expect(homeMinutes, findsNothing);
+      } else {
+        expect(tester.widget<Text>(homeMinutes).data, expected);
+      }
+      await tester.tap(find.byKey(const Key('homePlanAction')));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.todayPlan);
+      final detailMinutes = find.byKey(const Key('todayPlanTotalMinutes'));
+      if (expected == null) {
+        expect(detailMinutes, findsNothing);
+      } else {
+        expect(tester.widget<Text>(detailMinutes).data, expected);
+        expect(find.text(expected), findsOneWidget);
+      }
+      expect(find.byType(Chip), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
   testWidgets(
     'Home first-load failure keeps the card and retry recovers once',
     (tester) async {
@@ -93,7 +232,15 @@ void main() {
     pending.complete(Result.success(fixturePlan(completed: true)));
     await refresh;
     await tester.pumpAndSettle();
-    expect(find.text('Hoàn thành kế hoạch hôm nay'), findsOneWidget);
+    expect(find.text('Xem lại'), findsOneWidget);
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(
+            find.byKey(const Key('homePlanProgress')),
+          )
+          .value,
+      1,
+    );
     expect(repo.calls, 2);
     expect(tester.takeException(), isNull);
   });
@@ -150,8 +297,10 @@ void main() {
           boundary: boundary,
         );
         expect(find.text('28% hoàn thành'), findsOneWidget);
-        expect(find.text('5 phút đã hoàn thành'), findsOneWidget);
-        expect(find.text('Kế hoạch khoảng 18 phút'), findsOneWidget);
+        expect(find.text('5 / 20 phút'), findsOneWidget);
+        expect(find.text('5 phút đã hoàn thành'), findsNothing);
+        expect(find.text('Kế hoạch khoảng 18 phút'), findsNothing);
+        expect(find.text('20 phút'), findsNothing);
         expect(find.textContaining('2 / 3'), findsNothing);
         expect(find.textContaining('XP'), findsNothing);
         expect(find.byKey(const ValueKey('ipa-17')), findsOneWidget);
@@ -160,10 +309,14 @@ void main() {
         expect(find.text('Tiếp tục'), findsOneWidget);
         expect(find.text('Đã xong'), findsOneWidget);
         expect(find.text('Phát âm'), findsWidgets);
+        final header = find.byKey(const Key('todayPlanPinnedHeader'));
+        final headerRect = tester.getRect(header);
         for (final key in ['ipa-17', 'progress', 'done']) {
           final card = find.byKey(ValueKey(key));
           await tester.ensureVisible(card);
           await tester.pumpAndSettle();
+          expect(tester.getRect(header), headerRect);
+          expect(header.hitTestable(), findsOneWidget);
           final action = find.descendant(
             of: card,
             matching: find.byType(FilledButton),
@@ -172,6 +325,33 @@ void main() {
           final button = tester.widget<FilledButton>(action);
           expect(button.style!.minimumSize!.resolve({})!.height, 32);
           expect(button.onPressed == null, key == 'done');
+          final title = find.byKey(ValueKey('activityTitle-$key'));
+          final art = find.descendant(
+            of: card,
+            matching: find.byType(LearningArt),
+          );
+          expect(
+            tester.getRect(title).right,
+            lessThan(tester.getRect(art).left),
+          );
+          expect(
+            tester.getRect(art).right,
+            lessThan(tester.getRect(card).right),
+          );
+          if (key == 'progress' && scale == 1) {
+            final progress = find.descendant(
+              of: card,
+              matching: find.byType(PlanProgress),
+            );
+            expect(
+              tester.getRect(action).top,
+              greaterThanOrEqualTo(tester.getRect(progress).bottom),
+            );
+            expect(
+              tester.getRect(card).bottom - tester.getRect(action).bottom,
+              closeTo(16, .01),
+            );
+          }
           for (final element
               in find
                   .descendant(of: card, matching: find.byType(RichText))
@@ -198,7 +378,7 @@ void main() {
               format: ui.ImageByteFormat.png,
             );
             final file = File(
-              'artifacts/ui-review/today-plan-2026-10-07/plan-${width.toInt()}-$scale.png',
+              'build/today-plan-refinement/plan-${width.toInt()}-$scale.png',
             );
             await file.parent.create(recursive: true);
             await file.writeAsBytes(bytes!.buffer.asUint8List());
@@ -253,7 +433,14 @@ void main() {
       final repo = AdaptiveFakeRepository()
         ..result = Result.success(mapTodayPlan(TodayPlanDto.fromJson(json)));
       final (router, _) = await pumpPlan(tester, repo, home: true);
-      expect(find.text(title), findsOneWidget);
+      expect(find.text(title), findsNothing);
+      expect(find.byKey(const Key('homeHeroTitle')), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('homeHeroTitle'))).data,
+        AppLocalizations.of(
+          tester.element(find.byKey(const Key('homeHeroTitle'))),
+        ).homeTodayPlanQuestion,
+      );
       final button = find.byKey(const Key('homePlanAction'));
       expect(
         find.descendant(of: button, matching: find.text(action)),
@@ -300,7 +487,7 @@ void main() {
       final repo = AdaptiveFakeRepository();
       final (router, cubit) = await pumpPlan(tester, repo, home: true);
       expect(repo.calls, 1);
-      await tester.tap(find.text('Kế hoạch hôm nay'));
+      await tester.tap(find.text('Hôm nay học gì?'));
       await tester.pumpAndSettle();
       expect(router.state.uri.path, AppRoutes.todayPlan);
       expect(repo.calls, 1);
@@ -316,36 +503,102 @@ void main() {
       router.pop();
       await tester.pumpAndSettle();
       expect(repo.calls, 2);
-      expect(find.text('Hoàn thành kế hoạch hôm nay'), findsOneWidget);
+      expect(find.text('Xem lại'), findsOneWidget);
       await tester.tap(find.byKey(const Key('homePlanAction')));
       await tester.pumpAndSettle();
       expect(router.state.uri.path, AppRoutes.todayPlan);
       expect(repo.calls, 2);
     },
   );
-  testWidgets('unsupported Assignment stays on page with shared banner', (
-    tester,
-  ) async {
-    final repo = AdaptiveFakeRepository()
-      ..result = Result.success(
-        fixturePlan(
-          activities: [
-            activityJson(
-              type: 'ASSIGNMENT',
-              route: 'ASSIGNMENT',
-              payload: {'courseId': 2, 'assignmentId': 3},
-              status: 'TODO',
-            ),
-          ],
-        ),
+  testWidgets(
+    'overdue Assignment opens its detail without local deadline blocking',
+    (tester) async {
+      final repo = AdaptiveFakeRepository()
+        ..result = Result.success(
+          fixturePlan(
+            activities: [
+              activityJson(
+                type: 'ASSIGNMENT',
+                route: 'ASSIGNMENT',
+                payload: {'courseId': 2, 'assignmentId': 3},
+                status: 'TODO',
+                reason: 'ASSIGNMENT_OVERDUE',
+              ),
+            ],
+          ),
+        );
+      final (router, _) = await pumpPlan(tester, repo);
+      final card = find.byType(TodayPlanActivityCard);
+      final l = AppLocalizations.of(tester.element(card));
+      expect(find.byKey(const Key('todayPlanOverdueBadge')), findsOneWidget);
+      expect(find.text(l.todayPlanReasonOverdue), findsNothing);
+      expect(find.text(l.todayPlanUnavailableLabel), findsNothing);
+      final button = find.descendant(
+        of: card,
+        matching: find.byType(FilledButton),
       );
-    final (router, _) = await pumpPlan(tester, repo);
-    await tester.tap(find.text('Chưa hỗ trợ'));
-    await tester.pumpAndSettle();
-    expect(router.state.uri.path, AppRoutes.todayPlan);
-    expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
-    expect(repo.calls, 1);
-  });
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/learning/assignments/2/3');
+      expect(find.text('Assignment destination'), findsOneWidget);
+      expect(find.byKey(const Key('appNotificationBanner')), findsNothing);
+      expect(repo.calls, 1);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(repo.calls, 2);
+    },
+  );
+  for (final completedFlag in [false, true]) {
+    testWidgets(
+      'completed activity has green action and border without extra check $completedFlag',
+      (tester) async {
+        final item = activityJson(status: completedFlag ? 'TODO' : 'COMPLETED');
+        if (completedFlag) item['isCompleted'] = true;
+        await pumpPlan(
+          tester,
+          AdaptiveFakeRepository()
+            ..result = Result.success(fixturePlan(activities: [item])),
+          size: const Size(320, 844),
+          scale: 1.6,
+        );
+        final card = find.byType(TodayPlanActivityCard);
+        final context = tester.element(card);
+        final button = tester.widget<FilledButton>(
+          find.descendant(of: card, matching: find.byType(FilledButton)),
+        );
+        expect(button.onPressed, isNull);
+        expect(
+          button.style!.foregroundColor!.resolve({WidgetState.disabled}),
+          context.appColors.success,
+        );
+        expect(
+          find.descendant(
+            of: card,
+            matching: find.text(AppLocalizations.of(context).todayPlanDone),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: card,
+            matching: find.byIcon(Icons.check_circle_outline),
+          ),
+          findsNothing,
+        );
+        expect(
+          tester
+              .widget<NexLingoCard>(
+                find.descendant(of: card, matching: find.byType(NexLingoCard)),
+              )
+              .border!
+              .color,
+          context.appColors.success.withValues(alpha: .6),
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
   testWidgets('first failure retry and refresh failure retain visible plan', (
     tester,
   ) async {
@@ -425,6 +678,10 @@ Future<(GoRouter, TodayPlanCubit)> pumpPlan(
       GoRoute(
         path: AppRoutes.pronunciationIpaDetail(17),
         builder: (_, _) => const Scaffold(body: Text('IPA destination')),
+      ),
+      GoRoute(
+        path: '/learning/assignments/2/3',
+        builder: (_, _) => const Scaffold(body: Text('Assignment destination')),
       ),
     ],
   );

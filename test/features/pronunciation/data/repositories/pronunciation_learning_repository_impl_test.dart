@@ -532,6 +532,7 @@ void main() {
         submitResult: const IpaPracticeResultEnvelopeDto(
           success: true,
           data: PronunciationResultResponseDto(
+            practiceId: 72,
             overallScore: 91,
             phonemes: <PhonemeScoreDto>[
               PhonemeScoreDto(accuracyScore: 40, color: 'UNKNOWN_COLOR'),
@@ -550,6 +551,7 @@ void main() {
       ).submitPractice(exampleWordId: 42, audio: _recordedAudio(audioFile));
 
       expect(result.isSuccess, isTrue);
+      expect(result.dataOrNull?.practiceId, 72);
       expect(result.dataOrNull?.overallScore, 91);
       expect(result.dataOrNull?.phonemeScores, hasLength(1));
       expect(result.dataOrNull?.phonemeScores.single.phoneme, '/i:/');

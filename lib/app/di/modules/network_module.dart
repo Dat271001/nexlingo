@@ -33,20 +33,47 @@ import 'package:nexlingo/features/onboarding/data/onboarding_repository_impl.dar
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
 import 'package:nexlingo/features/profile/data/profile_repository_impl.dart';
 import 'package:nexlingo/features/profile/domain/profile_repository.dart';
+import 'package:nexlingo/features/progress/data/learning_progress_api.dart';
+import 'package:nexlingo/features/progress/data/learning_progress_repository_impl.dart';
+import 'package:nexlingo/features/progress/domain/learning_progress.dart';
 import 'package:nexlingo/features/pronunciation/data/api/pronunciation_learning_api.dart';
 import 'package:nexlingo/features/pronunciation/data/data_sources/pronunciation_learning_remote_data_source.dart';
 import 'package:nexlingo/features/speaking/data/repositories/custom_scenario_repository_impl.dart';
 import 'package:nexlingo/features/speaking/data/repositories/speaking_repository_impl.dart';
 import 'package:nexlingo/features/speaking/domain/repositories/custom_scenario_repository.dart';
 import 'package:nexlingo/features/speaking/domain/repositories/speaking_repository.dart';
+import 'package:nexlingo/features/vocabulary/data/api/minigame_api.dart';
 import 'package:nexlingo/features/vocabulary/data/api/vocabulary_api.dart';
 import 'package:nexlingo/features/vocabulary/data/data_sources/vocabulary_remote_data_source.dart';
 import 'package:nexlingo/features/vocabulary/data/repositories/cached_vocabulary_repository.dart';
+import 'package:nexlingo/features/vocabulary/data/repositories/minigame_repository_impl.dart';
 import 'package:nexlingo/features/vocabulary/data/repositories/vocabulary_repository_impl.dart';
+import 'package:nexlingo/features/vocabulary/domain/repositories/minigame_repository.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 
 @module
 abstract class NetworkModule {
+  @lazySingleton
+  LearningProgressRepository learningProgressRepository(
+    @Named(BackendDioQualifiers.authenticatedBackendDio) Dio dio,
+    AdaptiveLearningRepository adaptive,
+    TokenManager tokens,
+    SwrCache cache,
+  ) => LearningProgressRepositoryImpl(
+    LearningProgressApi(dio),
+    adaptive,
+    tokens,
+    cache: cache,
+  );
+
+  @lazySingleton
+  MinigameRepository minigameRepository(
+    @Named(BackendDioQualifiers.authenticatedBackendDio) Dio dio,
+    TokenManager tokens,
+    TokenRefreshCoordinator refresh,
+    SwrCache cache,
+  ) => MinigameRepositoryImpl(MinigameApi(dio), tokens, refresh, cache: cache);
+
   @lazySingleton
   CustomScenarioRepository customScenarioRepository(
     @Named(BackendDioQualifiers.authenticatedBackendDio) Dio dio,

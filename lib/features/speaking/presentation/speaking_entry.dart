@@ -5,6 +5,7 @@ import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/permission_repository.dart';
+import 'package:nexlingo/features/vocabulary/domain/repositories/minigame_repository.dart';
 
 import '../data/services/mlkit_translation_service.dart';
 import '../data/storage/speaking_journal_impl.dart';
@@ -18,12 +19,17 @@ final class SpeakingEntry extends StatelessWidget {
     this.initialScenarioId,
     this.customScenario = false,
     this.initialMine = false,
+    this.courseId,
+    this.assignmentId,
+    this.assignmentSubmitted = false,
     super.key,
   });
   final AppDependencies dependencies;
   final int? initialScenarioId;
   final bool customScenario;
   final bool initialMine;
+  final int? courseId, assignmentId;
+  final bool assignmentSubmitted;
   @override
   Widget build(BuildContext context) => BlocBuilder<SessionBloc, SessionState>(
     builder: (context, state) {
@@ -34,10 +40,22 @@ final class SpeakingEntry extends StatelessWidget {
           initialScenarioId,
           customScenario,
           initialMine,
+          courseId,
+          assignmentId,
+          assignmentSubmitted,
         )),
         initialScenarioId: initialScenarioId,
         customScenario: customScenario,
         initialMine: initialMine,
+        onAssignmentCompleted:
+            courseId != null && assignmentId != null && !assignmentSubmitted
+            ? (resultRefId) async =>
+                  (await getIt<MinigameRepository>().submitAssignment(
+                    courseId!,
+                    assignmentId!,
+                    resultRefId,
+                  )).isSuccess
+            : null,
         customRepository: getIt<CustomScenarioRepository>(),
         repository: getIt<SpeakingRepository>(),
         journal: SpeakingJournalImpl(accountId: state.user.id),

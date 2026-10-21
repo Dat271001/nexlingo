@@ -25,6 +25,7 @@ import 'package:nexlingo/features/pronunciation/presentation/bloc/ipa_practice_s
 import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_practice_result_panel.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/recording_controls.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
+import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
 import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
@@ -39,6 +40,7 @@ final class IpaPracticeScreen extends StatelessWidget {
     this.recordingRepository,
     this.playbackRepository,
     this.permissionRepository,
+    this.onAssignmentResult,
     super.key,
   });
 
@@ -48,6 +50,7 @@ final class IpaPracticeScreen extends StatelessWidget {
   final AudioRecordingRepository? recordingRepository;
   final AudioPlaybackRepository? playbackRepository;
   final PermissionRepository? permissionRepository;
+  final Future<bool> Function(int resultRefId)? onAssignmentResult;
 
   @override
   Widget build(BuildContext context) {
@@ -67,13 +70,14 @@ final class IpaPracticeScreen extends StatelessWidget {
               exampleWordId: exampleWordId ?? -1,
             ),
           ),
-      child: const _IpaPracticeView(),
+      child: _IpaPracticeView(onAssignmentResult: onAssignmentResult),
     );
   }
 }
 
 final class _IpaPracticeView extends StatefulWidget {
-  const _IpaPracticeView();
+  const _IpaPracticeView({this.onAssignmentResult});
+  final Future<bool> Function(int resultRefId)? onAssignmentResult;
 
   @override
   State<_IpaPracticeView> createState() => _IpaPracticeViewState();
@@ -81,40 +85,65 @@ final class _IpaPracticeView extends StatefulWidget {
 
 final class _IpaPracticeViewState extends State<_IpaPracticeView> {
   bool _leaveConfirmed = false;
+  bool _assignmentSubmitStarted = false;
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<IpaPracticeBloc, IpaPracticeState>(
-      builder: (context, state) {
-        final confirmLeave = _shouldConfirmLeave(state);
-        final blockLeave = _shouldBlockLeave(state);
-        return PopScope<void>(
-          canPop: _leaveConfirmed || (!confirmLeave && !blockLeave),
-          onPopInvokedWithResult: (didPop, _) async {
-            if (didPop || blockLeave || !confirmLeave || _leaveConfirmed) {
-              return;
+    return BlocListener<IpaPracticeBloc, IpaPracticeState>(
+      listenWhen: (previous, current) =>
+          current.status == IpaPracticeStatus.result &&
+          previous.result?.practiceId != current.result?.practiceId,
+      listener: (context, state) {
+        final submit = widget.onAssignmentResult;
+        final resultId = state.result?.practiceId;
+        if (submit == null || _assignmentSubmitStarted) return;
+        _assignmentSubmitStarted = true;
+        if (resultId == null || resultId <= 0) {
+          AppNotification.showError(message: context.l10n.roundSubmitFailure);
+          return;
+        }
+        unawaited(
+          submit(resultId).then((success) {
+            if (context.mounted && !success) {
+              AppNotification.showError(
+                message: context.l10n.roundSubmitFailure,
+              );
             }
-            final leave = await _confirmDiscard(context);
-            if (!mounted || !leave) {
-              return;
-            }
-            setState(() => _leaveConfirmed = true);
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted && context.canPop()) {
-                context.pop();
-              }
-            });
-          },
-          child: Scaffold(
-            backgroundColor: _colors(context).background,
-            appBar: nexLingoAppBar(
-              context,
-              title: Text(context.l10n.ipaPracticeTitle),
-            ),
-            body: SafeArea(top: false, child: _IpaPracticeBody(state: state)),
-          ),
+          }),
         );
       },
+      child: BlocBuilder<IpaPracticeBloc, IpaPracticeState>(
+        builder: (context, state) {
+          final confirmLeave = _shouldConfirmLeave(state);
+          final blockLeave = _shouldBlockLeave(state);
+          return PopScope<void>(
+            canPop: _leaveConfirmed || (!confirmLeave && !blockLeave),
+            onPopInvokedWithResult: (didPop, _) async {
+              if (didPop || blockLeave || !confirmLeave || _leaveConfirmed) {
+                return;
+              }
+              final leave = await _confirmDiscard(context);
+              if (!mounted || !leave) {
+                return;
+              }
+              setState(() => _leaveConfirmed = true);
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted && context.canPop()) {
+                  context.pop();
+                }
+              });
+            },
+            child: Scaffold(
+              backgroundColor: _colors(context).background,
+              appBar: nexLingoAppBar(
+                context,
+                title: Text(context.l10n.ipaPracticeTitle),
+              ),
+              body: SafeArea(top: false, child: _IpaPracticeBody(state: state)),
+            ),
+          );
+        },
+      ),
     );
   }
 

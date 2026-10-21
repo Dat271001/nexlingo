@@ -63,6 +63,12 @@ void main() {
       final router = await _pump(tester, repo);
       final page = tester.element(find.byType(VocabularyProgressPage));
       final all = find.byKey(const Key('vocabProgressFilter-all'));
+      expect(find.text('Vocabulary progress'), findsOneWidget);
+      expect(
+        find.descendant(of: all, matching: find.text('All')),
+        findsOneWidget,
+      );
+      expect(find.text('All statuses'), findsNothing);
       final first = tester.getRect(all);
       final next = tester.getRect(
         find.byKey(const Key('vocabProgressFilter-newWord')),

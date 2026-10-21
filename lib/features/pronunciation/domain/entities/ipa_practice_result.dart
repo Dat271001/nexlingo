@@ -1,5 +1,6 @@
 final class IpaPracticeResult {
   const IpaPracticeResult({
+    this.practiceId,
     this.overallScore,
     this.fluencyScore,
     this.completenessScore,
@@ -7,6 +8,7 @@ final class IpaPracticeResult {
     required this.phonemeScores,
   });
 
+  final int? practiceId;
   final num? overallScore;
   final num? fluencyScore;
   final num? completenessScore;

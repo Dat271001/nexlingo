@@ -18,6 +18,21 @@ Business decisions future agents must not invent. Unknown behavior must be recor
 
 ## Known / Verified
 
+### Learning Progress
+
+Home answers what to study today; Roadmap what comes next; Practice what to
+practise; Progress what has changed. The Progress tab shows a compact summary,
+then opens Activity, Skills or Milestones. Summary, profile and 7d history feed
+compact previews on the tab; full milestone data loads on entry. Loaded data
+snapshots passed to detail screens are account-bound. Skills lead to evidence
+details and existing reports. Range changes request only history;
+visible return/resume refreshes sections without polling. Failed sections keep
+their previous in-memory data and provide banner/retry. No disk cache is added.
+Skills open evidence details and existing vocabulary/IPA/speaking reports;
+focus skills link into existing practice destinations. Placement-only scores
+remain labeled; missing Speaking is unassessed. Backend 5017 offers the existing
+session/account-setup resolver, not a guessed placement session or local score.
+
 ### Onboarding / Auth / Session
 
 Evidence: `lib/app/router/app_router.dart`, `lib/features/authentication/`, `lib/features/onboarding/`, `README.md`, `test/app/router/app_router_test.dart`, session/auth tests.
@@ -141,10 +156,12 @@ Practice -> Vocabulary Home -> topics or searchable A1-C2 word catalog -> word d
 
 Due review -> bounded server queue -> optional tap/Check reveal -> AGAIN/HARD/FAIR/GOOD/EASY -> server acknowledgement -> short feedback -> automatic next card -> batch result. Ratings are visible on both faces. Check requires nonblank input and compares it with the provided meaning (case and whitespace normalized), showing only a green/red input border. It never submits a rating or writes progress. Learning flashcards use the existing word/topic/catalog source with the same rating flow, as explicitly approved on October 4. Completing a batch does not claim mastery or that all daily review is complete. Failed submissions retain the card, clear selection styling, and show an actionless transient banner; re-tapping the rating retries the frozen payload. Different ratings cannot replace an ambiguous pending write. Explicit missing-progress rejection (8005) permits a fresh rating attempt but does not create local progress. Both per-card time and automatic advancement pause while hidden/backgrounded. Overview summary counts and progress filters remain server-owned.
 
-Mini-games -> Listen & Choose, Word Scramble, Fill in Context, or Matching -> local answer feedback and current-answer lock -> automatic next question after 300ms (immediate with reduced motion) -> local in-session result. Matching retains unmatched pairs after a wrong attempt. Questions use only real vocabulary records. A separate feature-owned FIFO silently saves answers through the existing repository, retrying transient failures at 1s/3s with the same answer, duration and UUID, then dropping failures. Completion and exit never await sync. Remaining queued work is discarded on disposal/account change. No local XP/SRS rules; backend refresh remains authoritative.
+Mini-games -> topic -> playable words in server order -> start/resume one word -> Match the meaning, Listen & Choose, Word Scramble, Fill in Context -> server feedback after each answer -> Continue -> server completion/result. Each answer sends only answer + UUID; an ambiguous failure retains the exact payload for explicit retry. Cross-device conflicts reload the round snapshot. No locally generated questions, scoring, best-effort dropping, or calls to removed game endpoints occur in live routes. Returning refreshes the word list. Matching chooses one meaning; Fill uses text input; multi-word Scramble preserves server grouping.
 
-Completed game -> Back to games -> existing game picker with its topic context.
-Picker Back -> actual caller (Home, Learn or topic). Completed flashcard/review
+Practice -> separate Assignments entry (All/To do/Submitted/Graded) -> vocabulary assignment word list -> complete all required words -> Submit/Resubmit with an empty body -> immutable submitted snapshot and teacher feedback when graded. Assignments use `/learning/assignments`; old nested game links redirect there. Server available/canSubmit/status control actions without requiring a local round ID; 9014 refreshes and highlights missing words. Speaking and Pronunciation details open the existing practice routes and submit their server result reference. Unknown modules remain unavailable. Pro Max access classification is deferred. No class-management or teacher authoring surface is introduced.
+
+Completed round -> Done -> retained word list, or Play again -> a new server round.
+Word list/catalog Back -> actual caller (Home, Learn or topic). Completed flashcard/review
 -> Back -> source detail/catalog/Home; standalone fallback remains Learn.
 Flashcard submission shows a circular loader only inside the selected rating,
 locking all five actions. No loading or receipt block is appended below the card.

@@ -5,7 +5,7 @@ import 'package:nexlingo/core/theme/theme_state.dart';
 
 final class ThemeCubit extends Cubit<ThemeState> {
   ThemeCubit(this._storage)
-    : super(const ThemeState(themeMode: ThemeMode.system));
+    : super(const ThemeState(themeMode: ThemeMode.light));
 
   final ThemeModeStorage _storage;
 
