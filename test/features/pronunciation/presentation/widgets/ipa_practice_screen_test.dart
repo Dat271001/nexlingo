@@ -319,6 +319,72 @@ void main() {
     expect(find.text('/i:/'), findsOneWidget);
   });
 
+  testWidgets('assignment submits the server practice ID once', (tester) async {
+    final resultIds = <int>[];
+    final repository = FakePronunciationLearningRepository(
+      submitResult: const IpaPracticeResult(
+        practiceId: 72,
+        overallScore: 92,
+        phonemeScores: <IpaPhonemeScore>[],
+      ),
+    );
+    await pumpIpaPractice(
+      tester,
+      repository: repository,
+      onAssignmentResult: (resultRefId) async {
+        resultIds.add(resultRefId);
+        return true;
+      },
+    );
+    await tester.pumpAndSettle();
+    await recordAndStopPractice(tester);
+    await tester.ensureVisible(
+      find.byKey(const Key('ipaPracticeSubmitButton')),
+    );
+    await tester.tap(find.byKey(const Key('ipaPracticeSubmitButton')));
+    await pumpUntilFound(
+      tester,
+      find.byKey(const Key('ipaPracticeResultPanel')),
+    );
+    await tester.pump();
+
+    expect(resultIds, [72]);
+    expect(repository.practiceSubmissions, hasLength(1));
+  });
+
+  testWidgets('assignment submits the server practice ID once', (tester) async {
+    final resultIds = <int>[];
+    final repository = FakePronunciationLearningRepository(
+      submitResult: const IpaPracticeResult(
+        practiceId: 72,
+        overallScore: 92,
+        phonemeScores: <IpaPhonemeScore>[],
+      ),
+    );
+    await pumpIpaPractice(
+      tester,
+      repository: repository,
+      onAssignmentResult: (resultRefId) async {
+        resultIds.add(resultRefId);
+        return true;
+      },
+    );
+    await tester.pumpAndSettle();
+    await recordAndStopPractice(tester);
+    await tester.ensureVisible(
+      find.byKey(const Key('ipaPracticeSubmitButton')),
+    );
+    await tester.tap(find.byKey(const Key('ipaPracticeSubmitButton')));
+    await pumpUntilFound(
+      tester,
+      find.byKey(const Key('ipaPracticeResultPanel')),
+    );
+    await tester.pump();
+
+    expect(resultIds, [72]);
+    expect(repository.practiceSubmissions, hasLength(1));
+  });
+
   testWidgets(
     'back during pending submit stays on practice without discard dialog',
     (tester) async {
@@ -588,6 +654,7 @@ Future<void> pumpIpaPractice(
   FakePermissionRepository? permissionRepository,
   int? phonemeId = 1,
   int? exampleWordId = 10,
+  Future<bool> Function(int resultRefId)? onAssignmentResult,
   Size size = const Size(390, 844),
   TextScaler textScaler = TextScaler.noScaling,
 }) async {
@@ -616,6 +683,7 @@ Future<void> pumpIpaPractice(
               playbackRepository ?? FakeAudioPlaybackRepository(),
           permissionRepository:
               permissionRepository ?? FakePermissionRepository.granted(),
+          onAssignmentResult: onAssignmentResult,
         ),
       ),
     ),
@@ -628,6 +696,7 @@ Future<GoRouter> pumpIpaPracticeRoute(
   FakeAudioRecordingRepository? recordingRepository,
   FakeAudioPlaybackRepository? playbackRepository,
   FakePermissionRepository? permissionRepository,
+  Future<bool> Function(int resultRefId)? onAssignmentResult,
 }) async {
   final router = GoRouter(
     initialLocation: '/practice',
@@ -644,6 +713,7 @@ Future<GoRouter> pumpIpaPracticeRoute(
               playbackRepository ?? FakeAudioPlaybackRepository(),
           permissionRepository:
               permissionRepository ?? FakePermissionRepository.granted(),
+          onAssignmentResult: onAssignmentResult,
         ),
       ),
       GoRoute(

@@ -42,6 +42,8 @@ final class _CustomScenarioDetailPageState
       context: context,
       title: l.scenarioDelete,
       message: l.scenarioDeleteConfirm,
+      icon: Icons.delete_outline_rounded,
+      destructive: true,
       primaryLabel: l.scenarioDelete,
       secondaryLabel: l.speakingCancel,
       primaryKey: const Key('scenarioConfirmDelete'),

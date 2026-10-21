@@ -48,7 +48,7 @@ void main() {
         initialRoute: detail ? '/notifications' : '/',
         routes: {if (detail) '/notifications': (_) => child},
       );
-  testWidgets('empty state has pull refresh and mark-all disabled at zero', (
+  testWidgets('empty state has centered illustration and pull refresh', (
     tester,
   ) async {
     repo.items = [];
@@ -57,12 +57,116 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Chưa có thông báo'), findsOneWidget);
     expect(find.byType(RefreshIndicator), findsOneWidget);
+    expect(find.byKey(const Key('notificationsReadAll')), findsNothing);
+    expect(find.byKey(const Key('notificationsFilterAll')), findsNothing);
+    expect(find.byIcon(Icons.notifications_paused_outlined), findsOneWidget);
+    final empty = find.byKey(const Key('notificationsEmptyState'));
+    final l = AppLocalizations.of(tester.element(empty));
+    expect(find.text(l.notificationsEmptyBody), findsOneWidget);
     expect(
-      tester
-          .widget<TextButton>(find.byKey(const Key('notificationsReadAll')))
-          .onPressed,
-      isNull,
+      tester.getRect(empty).center.dx,
+      closeTo(
+        tester.view.physicalSize.width / tester.view.devicePixelRatio / 2,
+        1,
+      ),
     );
+  });
+  testWidgets('unread filter is local and removes items after confirmed read', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(NotificationPage(cubit: cubit)));
+    await tester.pumpAndSettle();
+    final calls = List<String>.of(repo.calls);
+    await tester.tap(find.byKey(const Key('notificationsFilterUnread')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('notification-1-false')), findsOneWidget);
+    expect(find.byKey(const ValueKey('notification-2-true')), findsNothing);
+    expect(repo.calls, calls);
+    await tester.tap(find.text('Practice reminder 1'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NotificationItemTile), findsNothing);
+    expect(find.byType(NotificationEmptyState), findsOneWidget);
+    expect(find.byKey(const Key('notificationsFilterAll')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('notificationsFilterAll')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('notification-1-true')), findsOneWidget);
+    expect(find.byKey(const ValueKey('notification-2-true')), findsOneWidget);
+  });
+  testWidgets(
+    'unread filter keeps pagination when loaded page has no matches',
+    (tester) async {
+      repo.items = [notification(1, read: true)];
+      repo.pages = 2;
+      await tester.pumpWidget(app(NotificationPage(cubit: cubit)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('notificationsFilterUnread')));
+      await tester.pumpAndSettle();
+      expect(find.byType(NotificationEmptyState), findsNothing);
+      final more = find.byKey(const Key('notificationsLoadMore'));
+      expect(more.hitTestable(), findsOneWidget);
+      repo.items = [notification(2)];
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      expect(repo.calls, contains('load:a:1'));
+      expect(
+        find.byKey(const ValueKey('notification-2-false')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('notification-1-true')), findsNothing);
+      expect(find.byKey(const Key('notificationsLoadMore')), findsNothing);
+    },
+  );
+  testWidgets('group headings use calendar dates and tolerate unknown dates', (
+    tester,
+  ) async {
+    final now = DateTime(2026, 10, 21, 0, 5);
+    await tester.pumpWidget(
+      app(
+        Scaffold(
+          body: Column(
+            children: [
+              NotificationDayHeading(date: now, now: now),
+              NotificationDayHeading(
+                date: DateTime(2026, 10, 20, 23, 59),
+                now: now,
+              ),
+              NotificationDayHeading(date: null, now: now),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final l = AppLocalizations.of(
+      tester.element(find.byType(NotificationDayHeading).first),
+    );
+    expect(find.text(l.homeToday), findsOneWidget);
+    expect(find.text(l.notificationsYesterday), findsOneWidget);
+    expect(find.text(l.notificationsEarlier), findsOneWidget);
+  });
+  testWidgets('inbox retains primary app bar and flat unread rows', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(NotificationPage(cubit: cubit)));
+    await tester.pumpAndSettle();
+    final bar = tester.element(find.byType(AppBar));
+    final theme = Theme.of(bar);
+    expect(theme.appBarTheme.backgroundColor, theme.colorScheme.primary);
+    expect(
+      find.byKey(const ValueKey('notificationUnreadDot-1')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('notificationUnreadDot-2')), findsNothing);
+    final row = tester.widget<Material>(
+      find.byKey(const ValueKey('notification-1-false')),
+    );
+    expect(row.shape, isNull);
+    expect(
+      tester.getSize(find.byType(NotificationItemTile).first).width,
+      tester.view.physicalSize.width / tester.view.devicePixelRatio,
+    );
+    expect(find.byType(NotificationDayHeading), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
   testWidgets('read/unread styles, read-all loading and successful update', (
     tester,

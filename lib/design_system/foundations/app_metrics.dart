@@ -2,7 +2,7 @@ abstract final class AppMetrics {
   static const double iconSmall = 20;
   static const double icon = 24;
   static const double touchTarget = 48;
-  static const double practiceSkillMinWidth = 144;
+  static const double practiceSkillMinWidth = 136;
   static const double buttonHeight = 52;
   static const double appBarHeight = 56;
   static const double modalWidth = 460;

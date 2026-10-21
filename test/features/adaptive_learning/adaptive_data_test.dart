@@ -105,7 +105,7 @@ void main() {
         activities: [activityJson(type: type, route: route, payload: payload)],
       ).activities.single;
       expect(activity.navigation.runtimeType, destinationType);
-      if (type == 'ASSIGNMENT' || type == 'ROADMAP_MODULE') {
+      if (type == 'ROADMAP_MODULE') {
         expect(todayPlanLocation(activity.navigation), isNull);
       } else {
         final location = Uri.parse(todayPlanLocation(activity.navigation)!);
@@ -114,6 +114,7 @@ void main() {
           'IPA_PHONEME' => AppRoutes.pronunciationIpaDetail(17),
           'SPEAKING_SESSION' => AppRoutes.speaking,
           'VOCABULARY_TOPIC' => AppRoutes.vocabularyTopic(5),
+          'ASSIGNMENT' => '/learning/assignments/2/3',
           _ => throw StateError('Unexpected fixture route'),
         });
         if (route == 'SPEAKING_SESSION') {
@@ -239,6 +240,7 @@ void main() {
     ('VOCABULARY', 0, null),
     ('VOCABULARY', -1, null),
     ('PRONUNCIATION', null, AppRoutes.pronunciationList),
+    ('IPA_PRONUNCIATION', null, AppRoutes.pronunciationList),
     ('SPEAKING', null, AppRoutes.speaking),
     ('UNKNOWN', 1, null),
     (null, 1, null),

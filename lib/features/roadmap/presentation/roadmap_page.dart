@@ -61,25 +61,53 @@ final class _RoadmapPageState extends State<RoadmapPage> {
               constraints: const BoxConstraints(
                 maxWidth: ContentConstraints.readableMaxWidth,
               ),
-              child: BlocBuilder<RoadmapCubit, RoadmapState>(
-                bloc: _cubit,
-                builder: (context, state) => RefreshIndicator(
-                  onRefresh: _cubit.load,
-                  child: CustomScrollView(
-                    key: const PageStorageKey('roadmapScroll'),
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    slivers: [
-                      SliverPadding(
-                        padding: ContentConstraints.pagePadding(
-                          MediaQuery.sizeOf(context).width,
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(AppSpacing.space4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Semantics(
+                          header: true,
+                          child: _RoadmapTitle(
+                            text: context.l10n.roadmapTitle,
+                            key: const Key('roadmapSummaryIdentity'),
+                            style: Theme.of(context).textTheme.headlineMedium,
+                          ),
                         ),
-                        sliver: SliverMainAxisGroup(
-                          slivers: _slivers(context, state),
+                        const SizedBox(height: AppSpacing.space1),
+                        Text(
+                          context.l10n.roadmapSubtitle,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: colors.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: BlocBuilder<RoadmapCubit, RoadmapState>(
+                      bloc: _cubit,
+                      builder: (context, state) => RefreshIndicator(
+                        onRefresh: _cubit.load,
+                        child: CustomScrollView(
+                          key: const PageStorageKey('roadmapScroll'),
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          slivers: [
+                            SliverPadding(
+                              padding: ContentConstraints.pagePadding(
+                                MediaQuery.sizeOf(context).width,
+                              ),
+                              sliver: SliverMainAxisGroup(
+                                slivers: _slivers(context, state),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
           ),
@@ -119,6 +147,12 @@ final class _RoadmapPageState extends State<RoadmapPage> {
             : aw.compareTo(bw);
         return comparison == 0 ? a.$1.compareTo(b.$1) : comparison;
       });
+    final lessonOffsets = <int, int>{};
+    var lessonCount = 0;
+    for (final (sourceIndex, week) in weeks) {
+      lessonOffsets[sourceIndex] = lessonCount;
+      lessonCount += week.modules.length;
+    }
     return [
       SliverToBoxAdapter(child: RoadmapSummary(progress: progress)),
       if (state.failure != null)
@@ -145,6 +179,7 @@ final class _RoadmapPageState extends State<RoadmapPage> {
             week.weekNumber ?? 'milestone-$sourceIndex',
           )),
           week: week,
+          lessonOffset: lessonOffsets[sourceIndex]!,
           position: _WeekPosition.fromNumbers(
             week.weekNumber,
             progress.currentWeek,
@@ -153,6 +188,35 @@ final class _RoadmapPageState extends State<RoadmapPage> {
         ),
     ];
   }
+}
+
+final class _RoadmapTitle extends StatelessWidget {
+  const _RoadmapTitle({required this.text, required this.style, super.key});
+  final String text;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: DefaultTextStyle.of(context).style.merge(style),
+        ),
+        textScaler: MediaQuery.textScalerOf(context),
+        textDirection: Directionality.of(context),
+      )..layout();
+      final wordWidth = painter.minIntrinsicWidth + .5;
+      painter.dispose();
+      final label = Text(text, style: style);
+      if (wordWidth <= constraints.maxWidth) return label;
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: SizedBox(width: wordWidth, child: label),
+      );
+    },
+  );
 }
 
 enum _WeekPosition {
@@ -173,12 +237,14 @@ enum _WeekPosition {
 final class _RoadmapWeekSection extends StatefulWidget {
   const _RoadmapWeekSection({
     required this.week,
+    required this.lessonOffset,
     required this.position,
     required this.onOpen,
     super.key,
   });
 
   final OnboardingMilestone week;
+  final int lessonOffset;
   final _WeekPosition position;
   final Future<void> Function(String) onOpen;
 
@@ -228,6 +294,7 @@ final class _RoadmapWeekSectionState extends State<_RoadmapWeekSection> {
             child: RoadmapModuleCard(
               key: ValueKey(module.moduleKey ?? 'module-$index'),
               module: module,
+              lessonNumber: widget.lessonOffset + index + 1,
               muted: widget.position == _WeekPosition.past,
               previewOnly: widget.position == _WeekPosition.upcoming,
               onTap: destination == null
@@ -295,11 +362,9 @@ final class _WeekHeader extends StatelessWidget {
                                 ? l.roadmapMilestone
                                 : isCurrent
                                 ? l.roadmapCurrentWeek(number)
-                                : isUpcoming
-                                ? l.roadmapUpcomingWeek(number)
                                 : l.roadmapWeek(number),
                             key: ValueKey('roadmapWeek-${week.weekNumber}'),
-                            style: theme.textTheme.labelMedium?.copyWith(
+                            style: theme.textTheme.titleSmall?.copyWith(
                               color: isCurrent
                                   ? theme.colorScheme.primary
                                   : theme.colorScheme.onSurfaceVariant,
@@ -322,8 +387,6 @@ final class _WeekHeader extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: AppSpacing.space2),
-                const Divider(height: AppSpacing.space1),
               ],
             ),
           ),

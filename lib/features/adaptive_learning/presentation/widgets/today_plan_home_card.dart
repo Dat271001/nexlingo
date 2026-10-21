@@ -6,18 +6,22 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
-import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
+import '../../domain/entities/today_plan.dart';
 import '../bloc/today_plan_cubit.dart';
 import '../today_plan_presentation.dart';
 
 final class TodayPlanHomeCard extends StatefulWidget {
-  const TodayPlanHomeCard({super.key});
+  const TodayPlanHomeCard({this.snapshot, this.onRetry, super.key});
+
+  /// Home supplies a coordinated snapshot; standalone users retain live reads.
+  final TodayPlanState? snapshot;
+  final VoidCallback? onRetry;
 
   @override
   State<TodayPlanHomeCard> createState() => _TodayPlanHomeCardState();
@@ -30,7 +34,7 @@ final class _TodayPlanHomeCardState extends State<TodayPlanHomeCard> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _cubit = context.read<TodayPlanCubit?>();
-    unawaited(_cubit?.ensureLoaded());
+    if (widget.snapshot == null) unawaited(_cubit?.ensureLoaded());
   }
 
   @override
@@ -38,26 +42,28 @@ final class _TodayPlanHomeCardState extends State<TodayPlanHomeCard> {
     Widget summary(TodayPlanState state) => TodayPlanSummary(
       state: state,
       onOpen: () => context.push(AppRoutes.todayPlan),
-      onRetry: _cubit?.refresh,
+      onRetry: widget.onRetry ?? _cubit?.refresh,
     );
+    Widget content(TodayPlanState state) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppErrorFeedback(
+          message: state.failure == null
+              ? null
+              : state.plan == null
+              ? context.l10n.todayPlanError
+              : context.l10n.todayPlanRefreshError,
+          errorIdentity: state.failure,
+        ),
+        summary(state),
+      ],
+    );
+    if (widget.snapshot case final snapshot?) return content(snapshot);
     return _cubit == null
         ? summary(const TodayPlanState(status: TodayPlanStatus.empty))
         : BlocBuilder<TodayPlanCubit, TodayPlanState>(
             bloc: _cubit,
-            builder: (context, state) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                AppErrorFeedback(
-                  message: state.failure == null
-                      ? null
-                      : state.plan == null
-                      ? context.l10n.todayPlanError
-                      : context.l10n.todayPlanRefreshError,
-                  errorIdentity: state.failure,
-                ),
-                summary(state),
-              ],
-            ),
+            builder: (context, state) => content(state),
           );
   }
 }
@@ -85,42 +91,44 @@ final class TodayPlanSummary extends StatelessWidget {
         (state.status == TodayPlanStatus.initial ||
             state.status == TodayPlanStatus.loading);
     final percent = planPercent(plan?.progressPercent);
-    final headline = plan == null
-        ? (state.status == TodayPlanStatus.empty
-              ? l.todayPlanEmpty
-              : l.homeReadyToBegin)
-        : plan.isCompleted
-        ? l.todayPlanCompleted
-        : plan.activities.isEmpty
-        ? l.todayPlanEmpty
-        : (percent ?? 0) > 0
-        ? l.vocabContinueLearning
-        : l.homeReadyToBegin;
-    final minutes = switch ((plan?.completedMinutes, plan?.budgetMinutes)) {
-      (final done?, final budget?) when budget > 0 =>
-        l.todayPlanMinutesProgress(done, budget),
-      (final done?, _) => l.todayPlanMinutesDone(done),
-      (_, final budget?) => l.todayPlanBudget(budget),
-      _ =>
-        plan?.estimatedMinutes == null
-            ? null
-            : l.todayPlanEstimate(plan!.estimatedMinutes!),
-    };
+    final minutes = planMinutesLabel(context, plan);
+    final remaining = plan?.activities.where(
+      (activity) =>
+          !activity.isCompleted &&
+          (activity.status == PlanActivityStatus.todo ||
+              activity.status == PlanActivityStatus.inProgress),
+    );
+    final suggested =
+        remaining
+            ?.where(
+              (activity) =>
+                  activity.recommendationId == plan?.nextRecommendationId,
+            )
+            .firstOrNull ??
+        remaining?.firstOrNull;
+    final topics = plan?.isCompleted == true
+        ? <String>[]
+        : (remaining ?? const <TodayPlanActivity>[])
+              .where((activity) => activity.type != PlanActivityType.unknown)
+              .map((activity) => planCategory(context, activity.type))
+              .toSet()
+              .take(3)
+              .toList();
     final actionLabel = plan == null
         ? (loading ? l.homeBegin : l.tryAgain)
         : plan.isCompleted
         ? l.todayPlanReview
         : plan.activities.isEmpty
         ? l.todayPlanView
-        : (percent ?? 0) > 0
-        ? l.continueToNext
         : l.homeBegin;
     final description = plan?.isCompleted == true
         ? l.todayPlanCompletedBody
         : state.status == TodayPlanStatus.empty ||
               plan?.activities.isEmpty == true
         ? l.todayPlanEmptyBody
-        : l.homeBuildHabit;
+        : suggested != null
+        ? l.homeTodayPlanPreview(planTitle(context, suggested))
+        : l.homeTodayPlanDiscover;
     final progress = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -169,7 +177,7 @@ final class TodayPlanSummary extends StatelessWidget {
         ],
       ],
     );
-    final action = FilledButton.tonal(
+    final action = FilledButton(
       key: const Key('homePlanAction'),
       onPressed: loading
           ? null
@@ -177,9 +185,9 @@ final class TodayPlanSummary extends StatelessWidget {
           ? onRetry
           : onOpen,
       style: FilledButton.styleFrom(
-        backgroundColor: colors.primaryContainer,
-        foregroundColor: colors.primary,
-        minimumSize: const Size(0, AppMetrics.homeCompactButtonHeight),
+        backgroundColor: colors.primary,
+        foregroundColor: colors.onPrimary,
+        minimumSize: const Size(0, 32),
         tapTargetSize: MaterialTapTargetSize.padded,
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.space4,
@@ -197,65 +205,106 @@ final class TodayPlanSummary extends StatelessWidget {
       excludeFromSemantics: true,
       child: NexLingoCard(
         key: const Key('homeHeroSurface'),
-        level: NexLingoCardLevel.interactive,
-        color: colors.surface,
+        level: NexLingoCardLevel.featured,
+        color: Color.alphaBlend(
+          colors.primary.withValues(alpha: .13),
+          colors.surface,
+        ),
+        shadowColor: colors.primary.withValues(alpha: .22),
+        border: BorderSide(color: colors.primary.withValues(alpha: .12)),
         borderRadius: BorderRadius.circular(AppRadius.x2Large),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.space4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                l.todayPlanTitle,
-                style: text.labelMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
+        child: DecoratedBox(
+          key: const Key('homePlanBackdrop'),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.x2Large),
+            color: colors.surface,
+            image: DecorationImage(
+              image: ResizeImage.resizeIfNeeded(
+                1080,
+                null,
+                const AssetImage('assets/images/home_study_nook.png'),
+              ),
+              fit: BoxFit.fitWidth,
+              alignment: Alignment.topRight,
+              opacity: theme.brightness == Brightness.dark ? .12 : 1,
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.space4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FractionallySizedBox(
+                  alignment: AlignmentDirectional.centerStart,
+                  widthFactor: .68,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l.homeTodayPlanQuestion,
+                        key: const Key('homeHeroTitle'),
+                        style: text.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.space1),
+                      Text(
+                        description,
+                        key: const Key('homePlanDescription'),
+                        style: text.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.space1),
-              Text(
-                headline,
-                key: const Key('homeHeroTitle'),
-                style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: AppSpacing.space1),
-              Text(
-                description,
-                key: const Key('homePlanDescription'),
-                style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-              ),
-              const SizedBox(height: AppSpacing.space3),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final stacked =
-                      constraints.maxWidth < 270 ||
-                      MediaQuery.textScalerOf(context).scale(14) > 18;
-                  return stacked
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            progress,
-                            const SizedBox(height: AppSpacing.space2),
-                            Align(
-                              alignment: AlignmentDirectional.centerEnd,
-                              child: action,
-                            ),
-                          ],
-                        )
-                      : Row(
-                          children: [
-                            Expanded(child: progress),
-                            const SizedBox(width: AppSpacing.space4),
-                            ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxWidth: constraints.maxWidth * .52,
+                if (topics.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.space2),
+                  FractionallySizedBox(
+                    alignment: AlignmentDirectional.centerStart,
+                    widthFactor: .68,
+                    child: Text(
+                      topics.join(' · '),
+                      key: const Key('homePlanTopics'),
+                      style: text.labelMedium?.copyWith(color: colors.primary),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.space2),
+                LayoutBuilder(
+                  key: const Key('homePlanControls'),
+                  builder: (context, constraints) {
+                    final stacked =
+                        constraints.maxWidth < 270 ||
+                        MediaQuery.textScalerOf(context).scale(14) > 18;
+                    return stacked
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              progress,
+                              const SizedBox(height: AppSpacing.space2),
+                              Align(
+                                alignment: AlignmentDirectional.centerEnd,
+                                child: action,
                               ),
-                              child: action,
-                            ),
-                          ],
-                        );
-                },
-              ),
-            ],
+                            ],
+                          )
+                        : Row(
+                            children: [
+                              Expanded(child: progress),
+                              const SizedBox(width: AppSpacing.space4),
+                              ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: constraints.maxWidth * .52,
+                                ),
+                                child: action,
+                              ),
+                            ],
+                          );
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),

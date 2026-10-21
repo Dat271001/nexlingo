@@ -11,6 +11,22 @@ String planDate(BuildContext context, DateTime date) => DateFormat.MMMMEEEEd(
 double? planPercent(double? value) =>
     value != null && value.isFinite ? value.clamp(0, 100).toDouble() : null;
 
+String? planMinutesLabel(BuildContext context, TodayPlan? plan) {
+  final l = context.l10n;
+  return switch ((plan?.completedMinutes, plan?.budgetMinutes)) {
+    (final done?, final budget?) when budget > 0 => l.todayPlanMinutesProgress(
+      done,
+      budget,
+    ),
+    (final done?, _) => l.todayPlanMinutesDone(done),
+    (_, final budget?) => l.todayPlanBudget(budget),
+    _ =>
+      plan?.estimatedMinutes == null
+          ? null
+          : l.todayPlanEstimate(plan!.estimatedMinutes!),
+  };
+}
+
 String planCategory(BuildContext context, PlanActivityType type) =>
     switch (type) {
       PlanActivityType.vocabularyReview ||

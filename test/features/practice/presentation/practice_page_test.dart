@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/router/app_router.dart';
@@ -12,9 +13,14 @@ void main() {
   setUpAll(loadNavigationCaptureFonts);
 
   for (final (width, scale, language, dark) in [
+    (320.0, 1.0, 'vi', false),
+    (320.0, 1.0, 'en', false),
+    (360.0, 1.0, 'vi', false),
     (390.0, 1.0, 'vi', false),
     (390.0, 1.0, 'en', false),
+    (390.0, 1.6, 'en', false),
     (320.0, 2.0, 'vi', false),
+    (430.0, 1.0, 'vi', true),
     (768.0, 1.0, 'en', true),
   ]) {
     testWidgets('practice cards fit $width/$scale/$language/$dark', (
@@ -47,11 +53,12 @@ void main() {
       );
       await tester.pumpAndSettle();
       final l = AppLocalizations.of(tester.element(find.byType(PracticePage)));
+      final header = tester.getRect(
+        find.byKey(const Key('practicePinnedTitle')),
+      );
       expect(
-        DefaultTextStyle.of(
-          tester.element(find.text(l.practiceTitle)),
-        ).style.fontSize,
-        18,
+        tester.widget<Text>(find.text(l.practiceTitle)).style!.fontSize,
+        24,
       );
       expect(
         tester.getRect(find.text(l.practiceSubtitle)).top -
@@ -59,7 +66,54 @@ void main() {
         closeTo(4, .1),
       );
       expect(find.byType(Divider), findsNothing);
-      expect(find.byIcon(Icons.arrow_forward_rounded), findsNothing);
+      expect(find.byKey(const Key('practiceGames')), findsNothing);
+      expect(find.text(l.practiceGamesCardTitle), findsNothing);
+      expect(find.text(l.practiceCommunicationSection), findsOneWidget);
+      final cta = tester.getRect(find.byKey(const Key('practiceSpeakingCta')));
+      expect(cta.height, greaterThanOrEqualTo(48));
+      final button = tester.widget<FilledButton>(
+        find.byKey(const Key('practiceSpeakingCta')),
+      );
+      expect(button.style!.minimumSize!.resolve({})!.height, 36);
+      expect(
+        tester
+            .getRect(find.byKey(const Key('practiceSpeaking')))
+            .contains(cta.bottomRight),
+        isTrue,
+      );
+      final featureBottom = tester
+          .getRect(find.byKey(const Key('practiceSpeaking')))
+          .bottom;
+      final feature = tester.getSize(find.byKey(const Key('practiceSpeaking')));
+      expect(feature.height, greaterThanOrEqualTo(feature.width / 2));
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('practiceVocabulary')),
+        200,
+      );
+      await tester.pumpAndSettle();
+      final offset = tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .pixels;
+      await tester.runAsync(() async {
+        for (final name in ['speaking', 'vocabulary', 'pronunciation']) {
+          await precacheImage(
+            AssetImage('assets/images/practice_$name.png'),
+            tester.element(find.byType(PracticePage)),
+            onError: (error, _) => fail('Missing practice artwork: $error'),
+          );
+        }
+      });
+      for (final image in tester.widgetList<Image>(find.byType(Image))) {
+        expect(image.excludeFromSemantics, isTrue);
+      }
+      expect(
+        featureBottom,
+        lessThan(
+          tester.getRect(find.byKey(const Key('practiceVocabulary'))).top +
+              offset,
+        ),
+      );
       final vocabulary = tester.getRect(
         find.byKey(const Key('practiceVocabulary')),
       );
@@ -73,11 +127,25 @@ void main() {
       } else {
         expect(pronunciation.top, greaterThan(vocabulary.bottom));
       }
+      tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .jumpTo(0);
+      await tester.pumpAndSettle();
       await captureNavigation(
         tester,
         boundary,
         'practice-grid-$width-$scale-$language-$dark',
       );
+      await tester.scrollUntilVisible(find.text(l.practiceSkillsSection), 200);
+      await tester.pumpAndSettle();
+      expect(find.text(l.practiceSkillsSection), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text(l.practiceOtherActivities),
+        200,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(l.practiceOtherActivities), findsOneWidget);
       await tester.scrollUntilVisible(
         find.byKey(const Key('practiceTopics')),
         300,
@@ -87,6 +155,15 @@ void main() {
       expect(
         find.byKey(const Key('practiceTopics')).hitTestable(),
         findsOneWidget,
+      );
+      expect(
+        tester.getRect(find.byKey(const Key('practicePinnedTitle'))),
+        header,
+      );
+      await captureNavigation(
+        tester,
+        boundary,
+        'practice-tools-$width-$scale-$language-$dark',
       );
       expect(tester.takeException(), isNull);
     });
@@ -98,9 +175,10 @@ void main() {
     ('practiceTopics', AppRoutes.vocabularyTopics),
     ('practiceFlashcards', AppRoutes.vocabularyFlashcards),
     ('practiceReview', AppRoutes.vocabularyReview),
-    ('practiceGames', AppRoutes.vocabularyGames),
     ('practicePronunciation', AppRoutes.pronunciationList),
     ('practiceSpeaking', AppRoutes.speaking),
+    ('practiceSpeakingCta', AppRoutes.speaking),
+    ('practiceAssignments', '/learning/assignments'),
   ]) {
     testWidgets('practice hub preserves $key destination', (tester) async {
       tester.view.physicalSize = const Size(360, 780);
@@ -130,10 +208,25 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.byKey(Key(key)), 250);
+      await tester.pumpAndSettle();
+      expect(find.byKey(Key(key)).hitTestable(), findsOneWidget);
+      final scrollOffset = tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .pixels;
       await tester.tap(find.byKey(Key(key)));
       await tester.pumpAndSettle();
       expect(router.state.uri.path, route);
       expect(find.text('Existing destination'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .state<ScrollableState>(find.byType(Scrollable).first)
+            .position
+            .pixels,
+        closeTo(scrollOffset, .1),
+      );
       expect(tester.takeException(), isNull);
     });
   }
@@ -158,6 +251,7 @@ void main() {
       ],
     );
 
+    addTearDown(router.dispose);
     await tester.pumpWidget(
       MaterialApp.router(
         routerConfig: router,
@@ -196,9 +290,62 @@ void main() {
     expect(find.textContaining('History'), findsNothing);
 
     await tester.ensureVisible(find.byKey(const Key('practicePronunciation')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('practicePronunciation')).hitTestable(),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const Key('practicePronunciation')));
     await tester.pumpAndSettle();
 
     expect(find.text('Pronunciation destination'), findsOneWidget);
   });
+
+  testWidgets('artwork failure keeps speaking readable and actionable', (
+    tester,
+  ) async {
+    final bundle = _UnavailableArtworkBundle();
+    final router = GoRouter(
+      initialLocation: '/practice',
+      routes: [
+        GoRoute(
+          path: '/practice',
+          builder: (_, _) =>
+              DefaultAssetBundle(bundle: bundle, child: const PracticePage()),
+        ),
+        GoRoute(
+          path: AppRoutes.speaking,
+          builder: (_, _) => const Scaffold(body: Text('Speaking destination')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(
+        routerConfig: router,
+        theme: AppTheme.light(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(bundle.attempts, greaterThan(0));
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byKey(const Key('practiceSpeakingCta')));
+    await tester.pumpAndSettle();
+    expect(find.text('Speaking destination'), findsOneWidget);
+  });
+}
+
+class _UnavailableArtworkBundle extends CachingAssetBundle {
+  int attempts = 0;
+
+  @override
+  Future<ByteData> load(String key) {
+    if (key.startsWith('assets/images/practice_')) {
+      attempts++;
+      return Future.error(StateError('Artwork unavailable'));
+    }
+    return rootBundle.load(key);
+  }
 }

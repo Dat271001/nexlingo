@@ -9,10 +9,425 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get progressSubtitle => 'Nhìn lại sự tiến bộ của bạn.';
+
+  @override
+  String progressStudiedDays(int count) {
+    return 'Đã học $count ngày trong 7 ngày qua';
+  }
+
+  @override
+  String get progressStudied => 'Đã học';
+
+  @override
+  String get progressNotStudied => 'Chưa ghi nhận học';
+
+  @override
+  String get progressCurrentValue => 'Hiện tại';
+
+  @override
+  String get progressTargetValue => 'Mục tiêu';
+
+  @override
+  String get progressCompletion => 'Hoàn thành';
+
+  @override
+  String get progressActivityHint => 'Thời gian học và nhịp học mỗi ngày';
+
+  @override
+  String get progressSkillsHint => 'Điểm số, thay đổi và kết quả luyện tập';
+
+  @override
+  String get progressMilestonesHint =>
+      'Mục tiêu tiếp theo và thành tích đã đạt';
+
+  @override
+  String get progressAbility => 'Năng lực hiện tại';
+
+  @override
+  String get progressMastery => 'Điểm năng lực';
+
+  @override
+  String get progressActivity => 'Nhịp học của bạn';
+
+  @override
+  String get progressMinutes => 'Phút học';
+
+  @override
+  String get homeTodayMinutes => 'Phút học hôm nay';
+
+  @override
+  String homeReviewDueTitle(int count) {
+    return 'Ôn lại $count từ hôm nay';
+  }
+
+  @override
+  String get homeReviewDueSubtitle => 'Ôn ngắn gọn để ghi nhớ những gì đã học.';
+
+  @override
+  String get homeNoDueWords => 'Chưa cần ôn tập';
+
+  @override
+  String get homeDiscover => 'Khám phá';
+
+  @override
+  String get homeNoDueWordsBody => 'Thêm vài từ mới để tiếp tục nhịp học nhé.';
+
+  @override
+  String get homeReviewNow => 'Ôn ngay';
+
+  @override
+  String get homeExplorePractice => 'Khám phá bài luyện tập';
+
+  @override
+  String get progressDailyMinutesTitle => 'Thời gian học theo ngày';
+
+  @override
+  String get progressDailyMasteryTitle => 'Năng lực theo ngày';
+
+  @override
+  String progressPeak(String value) {
+    return 'Cao nhất: $value';
+  }
+
+  @override
+  String get progressDayDetailsTitle => 'Chi tiết ngày';
+
+  @override
+  String get progressKeepRhythmTitle => 'Giữ nhịp học mỗi ngày';
+
+  @override
+  String get progressKeepRhythmBody =>
+      'Tiếp tục với các hoạt động phù hợp trong kế hoạch hôm nay.';
+
+  @override
+  String get progressStudyToday => 'Học ngay hôm nay';
+
+  @override
+  String get progressPoints => 'Năng lực';
+
+  @override
+  String progressRange(int count) {
+    return '$count ngày';
+  }
+
+  @override
+  String progressDayMinutes(int count) {
+    return '$count phút';
+  }
+
+  @override
+  String progressDayActivities(int count) {
+    return '$count hoạt động';
+  }
+
+  @override
+  String get progressNoData => 'Chưa có đánh giá';
+
+  @override
+  String get progressNoHistory => 'Lịch sử học tập sẽ xuất hiện tại đây.';
+
+  @override
+  String get progressPlacementSource => 'Theo kiểm tra đầu vào';
+
+  @override
+  String get progressPracticeSource => 'Theo luyện tập';
+
+  @override
+  String get progressLowEvidence => 'Dữ liệu luyện tập còn ít';
+
+  @override
+  String get progressUp => 'Tăng';
+
+  @override
+  String get progressDown => 'Giảm';
+
+  @override
+  String get progressStable => 'Ổn định';
+
+  @override
+  String get progressChanges => 'Thay đổi & Cần củng cố';
+
+  @override
+  String progressCompared(String date) {
+    return 'So với $date';
+  }
+
+  @override
+  String progressDelta(String value) {
+    return '$value điểm';
+  }
+
+  @override
+  String get progressNoChanges => 'Chưa có thay đổi đáng kể trong kỳ.';
+
+  @override
+  String get progressFocus => 'Đề xuất ưu tiên củng cố';
+
+  @override
+  String get progressFocusEmpty => 'Chưa có kỹ năng được đề xuất củng cố.';
+
+  @override
+  String get progressMilestones => 'Cột mốc học tập';
+
+  @override
+  String get progressNextMilestone => 'Cột mốc tiếp theo';
+
+  @override
+  String get progressAchieved => 'Đã đạt';
+
+  @override
+  String get progressNoMilestones => 'Các cột mốc sẽ xuất hiện khi bạn học.';
+
+  @override
+  String progressStreakMilestone(String value) {
+    return 'Chuỗi $value ngày';
+  }
+
+  @override
+  String progressActivityMilestone(String value) {
+    return '$value hoạt động học';
+  }
+
+  @override
+  String progressSkillMilestone(String skill, String value) {
+    return '$skill: $value điểm';
+  }
+
+  @override
+  String get progressModuleMilestone => 'Hoàn thành bài học';
+
+  @override
+  String get progressWeekMilestone => 'Hoàn thành tuần học';
+
+  @override
+  String get progressRoadmapMilestone => 'Hoàn thành lộ trình';
+
+  @override
+  String get progressMoreMilestones => 'Tất cả thành tích';
+
+  @override
+  String get progressMilestoneJourney => 'Hành trình cột mốc';
+
+  @override
+  String get progressUpcomingGoals => 'Mục tiêu tiếp theo';
+
+  @override
+  String get progressLearnNow => 'Học ngay';
+
+  @override
+  String progressMilestoneCount(int count) {
+    return '$count cột mốc';
+  }
+
+  @override
+  String progressMilestoneRemaining(String amount, String milestone) {
+    return 'Còn $amount · $milestone';
+  }
+
+  @override
+  String progressMilestonePoints(String value) {
+    return '$value điểm';
+  }
+
+  @override
+  String progressMilestoneDays(String value) {
+    return '$value ngày';
+  }
+
+  @override
+  String progressMilestoneActivities(String value) {
+    return '$value hoạt động';
+  }
+
+  @override
+  String progressMilestoneWeeks(String value) {
+    return '$value tuần';
+  }
+
+  @override
+  String get progressMilestoneStreakHint =>
+      'Duy trì việc học mỗi ngày liên tục';
+
+  @override
+  String get progressMilestoneActivityHint =>
+      'Tích lũy qua các hoạt động học tập';
+
+  @override
+  String get progressMilestoneRoadmapHint =>
+      'Hoàn tất nội dung học trong lộ trình';
+
+  @override
+  String get progressMilestoneSkillHint =>
+      'Nâng cao năng lực qua các bài luyện tập';
+
+  @override
+  String get progressKeepStreak => 'Học hôm nay để duy trì chuỗi.';
+
+  @override
+  String get progressPlacementRequired =>
+      'Hoàn thành kiểm tra đầu vào để xem năng lực của bạn.';
+
+  @override
+  String get progressSkillDetail => 'Chi tiết kỹ năng';
+
+  @override
+  String get progressRecentScore => 'Điểm gần nhất';
+
+  @override
+  String get progressEvidenceLabel => 'Dữ liệu luyện tập';
+
+  @override
+  String get progressLastPracticeLabel => 'Lần luyện gần nhất';
+
+  @override
+  String progressEvidence(int count) {
+    return 'Số dữ liệu luyện tập: $count';
+  }
+
+  @override
+  String progressLastPractice(String date) {
+    return 'Luyện gần nhất: $date';
+  }
+
+  @override
+  String get progressOpenReport => 'Xem chi tiết';
+
+  @override
+  String progressChartDay(String date, String value) {
+    return '$date, $value';
+  }
+
+  @override
+  String get roundWords => 'Luyện từ vựng';
+
+  @override
+  String get roundNextWord => 'Chơi từ tiếp theo';
+
+  @override
+  String get roundNotStarted => 'Chưa bắt đầu';
+
+  @override
+  String get roundInProgress => 'Đang chơi';
+
+  @override
+  String get roundReplayNeeded => 'Cần chơi lại';
+
+  @override
+  String get roundCompleted => 'Đã hoàn thành';
+
+  @override
+  String get roundExperience => 'Điểm kinh nghiệm';
+
+  @override
+  String get roundGameBreakdown => 'Dạng bài đã hoàn thành';
+
+  @override
+  String get roundReplayReason => 'Chơi lại từ này để được tính vào bài tập.';
+
+  @override
+  String get roundAssignments => 'Bài tập';
+
+  @override
+  String get roundVocabularyModule => 'Từ vựng';
+
+  @override
+  String get roundSpeakingModule => 'Luyện nói';
+
+  @override
+  String get roundPronunciationModule => 'Phát âm';
+
+  @override
+  String get roundStartSpeaking => 'Bắt đầu luyện nói';
+
+  @override
+  String get roundStartPronunciation => 'Bắt đầu luyện phát âm';
+
+  @override
+  String get roundSubmitFailure =>
+      'Chưa thể nộp kết quả. Hãy mở lại bài tập để thử lại.';
+
+  @override
+  String get roundSubmit => 'Nộp bài';
+
+  @override
+  String get roundResubmit => 'Nộp lại';
+
+  @override
+  String get roundSubmission => 'Bài đã nộp';
+
+  @override
+  String get roundUnavailable => 'Nội dung bài tập tạm thời không khả dụng.';
+
+  @override
+  String get roundMissingWords =>
+      'Hoàn thành các từ được đánh dấu trước khi nộp bài.';
+
+  @override
+  String get roundNoDeadline => 'Không có hạn nộp';
+
+  @override
+  String get roundDeadline => 'Hạn nộp';
+
+  @override
+  String get roundSubmitted => 'Đã nộp';
+
+  @override
+  String get roundLate => 'Nộp muộn';
+
+  @override
+  String get roundGraded => 'Đã chấm';
+
+  @override
+  String get roundAll => 'Tất cả';
+
+  @override
+  String get roundTodo => 'Chưa nộp';
+
+  @override
+  String get roundNoAssignments => 'Chưa có bài tập nào.';
+
+  @override
+  String get roundNotSubmitted => 'Chưa nộp bài';
+
+  @override
+  String get roundUnsupportedAssignment => 'Loại bài tập này chưa được hỗ trợ.';
+
+  @override
+  String get roundTeacherFeedback => 'Nhận xét của giáo viên';
+
+  @override
+  String get roundAttempts => 'Số lượt chơi';
+
+  @override
+  String get roundAverageScore => 'Điểm trung bình';
+
+  @override
+  String get roundTopicHistory => 'Tổng quan chủ đề';
+
+  @override
+  String get roundWrongWords => 'Từ cần luyện thêm';
+
+  @override
+  String get roundSpeedBonus => 'Thưởng tốc độ';
+
+  @override
+  String get roundTypeAnswer => 'Nhập từ còn thiếu';
+
+  @override
+  String get roundMatchMeaning => 'Chọn nghĩa của từ';
+
+  @override
+  String get roundUpgrade => 'Nâng cấp gói';
+
+  @override
+  String get roundAccessLost => 'Bạn không còn quyền truy cập bài tập này.';
+
+  @override
   String get billingTitle => 'Nâng cấp gói';
 
   @override
-  String get billingIntro => 'Chọn gói phù hợp, tiến xa hơn cùng tiếng Anh.';
+  String get billingIntro => 'Chọn gói phù hợp, cùng nhau tiến xa hơn';
 
   @override
   String get billingFree => 'Miễn phí';
@@ -21,7 +436,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get billingSelected => 'Đang chọn';
 
   @override
-  String get billingCompare => 'So sánh quyền lợi';
+  String get billingCompare => 'Gói nâng cấp có gì?';
 
   @override
   String get billingPlanLabel => 'Gói học';
@@ -35,6 +450,59 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get billingBasicDescription =>
       'Học tiếng Anh với các tính năng và hạn mức cơ bản.';
+
+  @override
+  String get billingBasicPlan => 'Basic';
+
+  @override
+  String get billingYourPlan => 'Gói của bạn';
+
+  @override
+  String get billingRenew => 'Quản lý gia hạn';
+
+  @override
+  String get billingBasicFocus => 'Học cơ bản';
+
+  @override
+  String get billingPremiumFocus => 'Mở rộng AI';
+
+  @override
+  String get billingProFocus => 'Có giáo viên';
+
+  @override
+  String get billingBenefitCore => 'Tính năng học cơ bản';
+
+  @override
+  String get billingBenefitAi => 'Không giới hạn lượt dùng AI';
+
+  @override
+  String get billingBenefitScenarios => 'Tạo tối đa 20 tình huống riêng';
+
+  @override
+  String get billingBenefitTurns => '20 lượt nói mỗi phiên';
+
+  @override
+  String get billingBenefitTeacher => 'Giáo viên theo dõi tiến độ';
+
+  @override
+  String get billingBenefitFeedback => 'Giáo viên giao bài và nhận xét';
+
+  @override
+  String get billingIncluded => 'Đã có gói cao hơn';
+
+  @override
+  String get billingNotIncluded => 'Không bao gồm quyền lợi này';
+
+  @override
+  String get billingPremiumDifference =>
+      'Hơn Free: mở rộng luyện nói và tự tạo tình huống với AI.';
+
+  @override
+  String get billingProDifference =>
+      'Toàn bộ Premium, thêm giáo viên đồng hành.';
+
+  @override
+  String get billingCatalogDetails => 'Chi tiết gói';
 
   @override
   String get billingHeading => 'Gói học dành cho bạn';
@@ -75,9 +543,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get billingCurrent => 'Đang sử dụng';
-
-  @override
-  String get billingIncluded => 'Đã có gói cao hơn';
 
   @override
   String get billingUnavailable => 'Gói hiện chưa khả dụng';
@@ -260,7 +725,31 @@ class AppLocalizationsVi extends AppLocalizations {
   String get notificationsTitle => 'Thông báo';
 
   @override
-  String get notificationsReadAll => 'Đọc tất cả';
+  String get notificationsReadAll => 'Đánh dấu đã đọc tất cả';
+
+  @override
+  String get notificationsAll => 'Tất cả';
+
+  @override
+  String get notificationsYesterday => 'Hôm qua';
+
+  @override
+  String get notificationsEarlier => 'Trước đó';
+
+  @override
+  String get notificationsEmptyBody =>
+      'Thông báo mới sẽ xuất hiện tại đây khi có cập nhật dành cho bạn.';
+
+  @override
+  String get notificationsUnreadEmpty => 'Bạn đã đọc hết rồi!';
+
+  @override
+  String get notificationsUnreadEmptyBody =>
+      'Quay lại Tất cả để xem các thông báo trước đó.';
+
+  @override
+  String get notificationsNoLoadedMatches =>
+      'Chưa có thông báo phù hợp trong phần đã tải. Tải thêm để xem tiếp.';
 
   @override
   String get notificationsEmpty => 'Chưa có thông báo';
@@ -863,6 +1352,18 @@ class AppLocalizationsVi extends AppLocalizations {
   String get homeBuildHabit => 'Giữ nhịp học mỗi ngày';
 
   @override
+  String get homeTodayPlanQuestion => 'Hôm nay học gì?';
+
+  @override
+  String get homeTodayPlanDiscover =>
+      'Khám phá các bài học được gợi ý cho bạn.';
+
+  @override
+  String homeTodayPlanPreview(String activity) {
+    return 'Gợi ý hôm nay: $activity.';
+  }
+
+  @override
   String get homeReviewWords => 'Ôn tập từ vựng';
 
   @override
@@ -1190,22 +1691,40 @@ class AppLocalizationsVi extends AppLocalizations {
   String get onboardingPage1Title => 'Học tiếng Anh theo cách của bạn';
 
   @override
+  String get onboardingPage1Heading => 'Học tiếng Anh';
+
+  @override
+  String get onboardingPage1Emphasis => 'theo cách của bạn';
+
+  @override
   String get onboardingPage1Description =>
-      'Xây dựng lộ trình học phù hợp với mục tiêu, trình độ và lịch học hằng ngày.';
+      'Xây dựng lộ trình học phù hợp với mục tiêu, trình độ và lịch học hằng ngày của bạn.';
 
   @override
   String get onboardingPage2Title => 'Luyện tập mỗi ngày';
+
+  @override
+  String get onboardingPage2Heading => 'Luyện tập';
+
+  @override
+  String get onboardingPage2Emphasis => 'mỗi ngày';
 
   @override
   String get onboardingPage2Description =>
       'Cải thiện nói, phát âm, từ vựng và giao tiếp qua các bài luyện tập thực tế.';
 
   @override
-  String get onboardingPage3Title => 'Luyện tập với phản hồi';
+  String get onboardingPage3Title => 'Luyện tập với phản hồi thông minh';
+
+  @override
+  String get onboardingPage3Heading => 'Luyện tập với';
+
+  @override
+  String get onboardingPage3Emphasis => 'phản hồi thông minh';
 
   @override
   String get onboardingPage3Description =>
-      'Xem lại phản hồi từ các bài luyện được hỗ trợ và tiếp tục bước thiết lập tiếp theo.';
+      'Nhận phản hồi rõ ràng qua các bài luyện tập để biết mình tiến bộ ra sao và nên học gì tiếp theo.';
 
   @override
   String get onboardingLoadingStatus => 'Đang kiểm tra tiến trình thiết lập';
@@ -2951,7 +3470,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get vocabQuickPractice => 'Luyện tập nhanh';
 
   @override
-  String get vocabProgress => 'Tiến trình học';
+  String get vocabProgress => 'Tiến độ từ vựng';
 
   @override
   String get vocabHistory => 'Lịch sử trò chơi';
@@ -2999,7 +3518,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get vocabLevelFilter => 'Lọc theo trình độ';
 
   @override
-  String get vocabAllStatuses => 'Tất cả trạng thái';
+  String get vocabAllStatuses => 'Tất cả';
 
   @override
   String get vocabDueOnly => 'Chỉ từ đến hạn';
@@ -3313,7 +3832,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get vocabFillContextDescription => 'Chọn từ phù hợp với câu.';
 
   @override
-  String get vocabMatchingFlash => 'Ghép từ';
+  String get vocabMatchingFlash => 'Ghép nghĩa';
 
   @override
   String get vocabMatchingFlashDescription => 'Ghép từ với nghĩa phù hợp.';
@@ -3442,6 +3961,18 @@ class AppLocalizationsVi extends AppLocalizations {
   String get roadmapTitle => 'Lộ trình cá nhân hóa';
 
   @override
+  String get roadmapSubtitle => 'Học đúng trình độ, tiến bộ mỗi ngày';
+
+  @override
+  String get roadmapLevelDescription =>
+      'Tiếp tục hoàn thành các bài học để nâng cấp độ.';
+
+  @override
+  String roadmapLesson(int number) {
+    return 'Bài $number';
+  }
+
+  @override
   String roadmapLevel(String level) {
     return 'Cấp độ $level';
   }
@@ -3471,7 +4002,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get roadmapMilestone => 'Cột mốc';
 
   @override
-  String get roadmapCompleted => 'Xong';
+  String get roadmapCompleted => 'Hoàn thành';
 
   @override
   String get roadmapAvailable => 'Sẵn sàng';
@@ -3532,10 +4063,28 @@ class AppLocalizationsVi extends AppLocalizations {
       'Khám phá từ vựng theo từ và chủ đề.';
 
   @override
-  String get practiceSubtitle => 'Chọn kỹ năng bạn muốn trau dồi hôm nay';
+  String get practiceSubtitle => 'Hôm nay bạn muốn rèn luyện gì?';
 
   @override
-  String get practiceOtherActivities => 'Hoạt động khác';
+  String get practiceOtherActivities => 'Công cụ học tập';
+
+  @override
+  String get practiceCommunicationSection => 'Luyện giao tiếp';
+
+  @override
+  String get practiceSkillsSection => 'Rèn luyện kỹ năng';
+
+  @override
+  String get practiceStartSpeaking => 'Bắt đầu';
+
+  @override
+  String get practiceAssignmentsSubtitle => 'Luyện tập theo chủ đề và kỹ năng';
+
+  @override
+  String get practiceDictionarySubtitle => 'Tìm nghĩa, ví dụ và cách sử dụng';
+
+  @override
+  String get practiceFlashcardsSubtitle => 'Học nhanh, nhớ lâu với thẻ từ';
 
   @override
   String get practiceWordLookup => 'Tra cứu từ vựng';
@@ -3547,19 +4096,18 @@ class AppLocalizationsVi extends AppLocalizations {
   String get vocabDictionarySubtitle => 'Tra cứu nghĩa, phiên âm';
 
   @override
-  String get practiceVocabularyCardDescription =>
-      'Ôn tập ngắt quãng, ghi nhớ từ vựng';
+  String get practiceVocabularyCardDescription => 'Ôn tập và ghi nhớ lâu hơn.';
 
   @override
   String get practicePronunciationCardDescription =>
-      'Khám phá âm IPA, cải thiện phát âm';
+      'Cải thiện phát âm chuẩn IPA.';
 
   @override
-  String get practiceSpeakingCardTitle => 'Luyện nói AI';
+  String get practiceSpeakingCardTitle => 'Luyện nói\ncùng AI';
 
   @override
   String get practiceSpeakingCardDescription =>
-      'Hội thoại thực tế theo từng tình huống';
+      'Tự tin giao tiếp tiếng Anh qua những tình huống thực tế.';
 
   @override
   String get practiceGamesCardTitle => 'Mini Games';
@@ -3854,6 +4402,10 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get scenarioDiscardTitle => 'Bỏ thay đổi?';
+
+  @override
+  String get scenarioDiscardMessage =>
+      'Các thay đổi chưa lưu sẽ bị mất. Tiếp tục chỉnh sửa để lưu lại.';
 
   @override
   String get scenarioDiscard => 'Bỏ thay đổi';

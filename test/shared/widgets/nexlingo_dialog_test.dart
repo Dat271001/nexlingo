@@ -164,7 +164,9 @@ void main() {
                     title: l.placementExitTitle,
                     message: l.placementExitMessage,
                     primaryLabel: l.placementExitAction,
+                    primaryKey: const Key('confirm'),
                     secondaryLabel: l.placementLogoutCancel,
+                    secondaryKey: const Key('cancel'),
                     destructive: true,
                   );
                 },
@@ -180,14 +182,8 @@ void main() {
       final surface = tester.getRect(
         find.descendant(of: dialog, matching: find.byType(Material)).first,
       );
-      final primary = find.descendant(
-        of: dialog,
-        matching: find.byType(FilledButton),
-      );
-      final secondary = find.descendant(
-        of: dialog,
-        matching: find.byType(OutlinedButton),
-      );
+      final primary = find.byKey(const Key('confirm'));
+      final secondary = find.byKey(const Key('cancel'));
       final p = tester.getRect(primary);
       final s = tester.getRect(secondary);
       expect(surface.width, lessThanOrEqualTo(460));
@@ -197,9 +193,9 @@ void main() {
       expect(p.height, greaterThanOrEqualTo(48));
       expect(s.height, greaterThanOrEqualTo(48));
       expect(p.overlaps(s), isFalse);
-      if (width == 800) {
-        expect(p.center.dy, closeTo(s.center.dy, .01));
-        expect(s.left - p.right, closeTo(12, .01));
+      if ((p.center.dy - s.center.dy).abs() < .01) {
+        expect(p.left - s.right, closeTo(12, .01));
+        expect(p.right, closeTo(surface.right - 24, .01));
       } else {
         expect(p.left, closeTo(s.left, .01));
         expect(s.top - p.bottom, closeTo(12, .01));
@@ -217,14 +213,23 @@ void main() {
         expect(rect.right, lessThanOrEqualTo(surface.right));
       }
       final theme = Theme.of(tester.element(dialog));
-      expect(
-        tester
-            .widget<FilledButton>(primary)
-            .style!
-            .backgroundColor!
-            .resolve({}),
-        theme.colorScheme.error,
-      );
+      final primaryButton = tester.widget(primary);
+      if (primaryButton is OutlinedButton) {
+        expect(
+          primaryButton.style!.foregroundColor!.resolve({}),
+          theme.colorScheme.error,
+        );
+        expect(
+          primaryButton.style!.side!.resolve({})!.color,
+          theme.colorScheme.error,
+        );
+      } else {
+        expect(primaryButton, isA<FilledButton>());
+        expect(
+          (primaryButton as FilledButton).style!.backgroundColor!.resolve({}),
+          theme.colorScheme.error,
+        );
+      }
       await tester.ensureVisible(secondary);
       await tester.pumpAndSettle();
       expect(secondary.hitTestable(), findsOneWidget);
@@ -232,6 +237,85 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  for (final (width, scale) in [(320.0, 2.0), (390.0, 1.0), (800.0, 1.0)]) {
+    testWidgets(
+      'long action labels preserve the previous layout $width/$scale',
+      (tester) async {
+        tester.view.physicalSize = Size(width, 780);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: navigationCaptureTheme(AppTheme.light()),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(scale)),
+              child: child!,
+            ),
+            home: const Scaffold(
+              body: NexLingoDialog(
+                title: 'Leave this practice session?',
+                message: 'Your unsent recording will be discarded.',
+                primaryLabel: 'Discard recording and leave practice',
+                secondaryLabel: 'Keep recording and continue practising',
+                primaryKey: Key('confirm'),
+                secondaryKey: Key('cancel'),
+                destructive: true,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final primary = find.byKey(const Key('confirm'));
+        final secondary = find.byKey(const Key('cancel'));
+        expect(tester.widget(primary), isA<FilledButton>());
+        final p = tester.getRect(primary), s = tester.getRect(secondary);
+        expect(p.width, closeTo(s.width, .01));
+        if (width == 800) {
+          expect(p.center.dy, closeTo(s.center.dy, .01));
+          expect(s.left - p.right, closeTo(12, .01));
+        } else {
+          expect(p.left, closeTo(s.left, .01));
+          expect(s.top - p.bottom, closeTo(12, .01));
+        }
+        expect(p.overlaps(s), isFalse);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('short ordinary confirmation is blue and follows Cancel', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: const Scaffold(
+          body: NexLingoDialog(
+            title: 'Continue?',
+            message: 'Continue with your selection.',
+            primaryLabel: 'Continue',
+            secondaryLabel: 'Cancel',
+            primaryKey: Key('confirm'),
+            secondaryKey: Key('cancel'),
+          ),
+        ),
+      ),
+    );
+    final primary = find.byKey(const Key('confirm'));
+    final secondary = find.byKey(const Key('cancel'));
+    expect(tester.widget(primary), isA<FilledButton>());
+    expect(
+      tester.getRect(primary).left,
+      greaterThan(tester.getRect(secondary).right),
+    );
+    expect(tester.getCenter(primary).dy, tester.getCenter(secondary).dy);
+    expect(find.text('Continue with your selection.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'dialog returns typed actions and preserves dismissal keyboard and Back',

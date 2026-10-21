@@ -75,7 +75,31 @@ void main() {
   }
 
   final checkout = find.byKey(const Key('billingCheckout'));
+  void expectBenefits(WidgetTester tester) {
+    for (final plan in BillingPlan.values) {
+      for (final (id, minimum) in [
+        ('core', BillingPlan.basic),
+        ('ai', BillingPlan.premium),
+        ('scenarios', BillingPlan.premium),
+        ('turns', BillingPlan.premium),
+        ('teacher', BillingPlan.proMax),
+        ('feedback', BillingPlan.proMax),
+      ]) {
+        final icon = tester.widget<Icon>(
+          find.byKey(ValueKey('billingBenefit-$id-${plan.name}')),
+        );
+        expect(
+          icon.icon,
+          plan.index >= minimum.index
+              ? Icons.check_rounded
+              : Icons.remove_rounded,
+        );
+      }
+    }
+  }
+
   for (final (width, scale, dark, language) in [
+    (320.0, 1.0, false, 'vi'),
     (320.0, 1.6, false, 'vi'),
     (390.0, 1.0, false, 'vi'),
     (390.0, 1.0, true, 'en'),
@@ -101,11 +125,31 @@ void main() {
       expect(find.byKey(const ValueKey('billingPlan-basic')), findsOneWidget);
       expect(find.byKey(const ValueKey('billingPlan-premium')), findsOneWidget);
       expect(find.byKey(const ValueKey('billingPlan-proMax')), findsOneWidget);
-      expect(find.text(premiumProduct.description), findsOneWidget);
-      expect(find.text(proProduct.description), findsOneWidget);
-      if (width == 390 && scale == 1) {
+      expectBenefits(tester);
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is SingleChildScrollView &&
+              w.scrollDirection == Axis.horizontal,
+        ),
+        findsNothing,
+      );
+      if (scale == 1) {
         final table = find.byType(Table);
         expect(tester.getSize(table).width, lessThanOrEqualTo(width - 32));
+        final first = tester.getRect(
+          find.byKey(const ValueKey('billingPlan-basic')),
+        );
+        final last = tester.getRect(
+          find.byKey(const ValueKey('billingPlan-proMax')),
+        );
+        expect(first.top, last.top);
+        expect(last.right, lessThanOrEqualTo(width - 16));
+      } else {
+        expect(
+          find.byKey(const Key('billingComparisonStacked')),
+          findsOneWidget,
+        );
       }
       expect(find.byKey(const Key('billingReload')), findsNothing);
       expect(find.byKey(const Key('billingRestore')), findsNothing);
@@ -113,6 +157,29 @@ void main() {
       expect(tester.getBottomRight(checkout).dy, lessThanOrEqualTo(780));
       expect(checkout.hitTestable(), findsOneWidget);
       await captureNavigation(tester, boundary, 'plans-$width-$language-$dark');
+      expect(find.byKey(const Key('billingCatalogDetails')), findsNothing);
+      expect(find.byKey(const Key('billingDifference')), findsNothing);
+      final l = AppLocalizations.of(tester.element(find.byType(PremiumPage)));
+      expect(find.text(l.billingIntro), findsOneWidget);
+      expect(find.text(l.billingCompare), findsOneWidget);
+      expect(find.textContaining('${l.billingCurrentPlan}:'), findsNothing);
+      expect(find.text(l.billingCurrent), findsNothing);
+      expect(find.text(l.billingSelected), findsNothing);
+      expect(find.text(l.billingYourPlan), findsOneWidget);
+      final currentBadge = find.byKey(
+        const ValueKey('billingCurrentBadge-basic'),
+      );
+      expect(currentBadge, findsOneWidget);
+      final selectedSurface = tester.widget<Material>(
+        find.byKey(const ValueKey('billingPlan-premium')),
+      );
+      final basicSurface = tester.widget<Material>(
+        find.byKey(const ValueKey('billingPlan-basic')),
+      );
+      expect((selectedSurface.shape! as RoundedRectangleBorder).side.width, 2);
+      expect((basicSurface.shape! as RoundedRectangleBorder).side.width, 1);
+      expect(selectedSurface.color, basicSurface.color);
+      expect(checkout.hitTestable(), findsOneWidget);
       await tester.tap(checkout);
       await tester.pump();
       expect(store.buyCount, 1);
@@ -138,11 +205,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(checkout, findsNothing);
       expect(store.buyCount, 0);
+      final l = AppLocalizations.of(tester.element(find.byType(PremiumPage)));
+      expect(find.text(l.billingBasicDescription), findsNothing);
       final pro = find.byKey(const ValueKey('billingPlan-proMax'));
       await tester.ensureVisible(pro);
       await tester.tap(pro);
       await tester.pumpAndSettle();
       expect(store.buyCount, 0);
+      expect(find.text(l.billingProDifference), findsNothing);
       await tester.tap(checkout);
       await tester.pump();
       expect(store.buyCount, 1);
@@ -154,7 +224,9 @@ void main() {
   testWidgets('loading skeleton is replaced by real plans', (tester) async {
     repository.catalogGate = Completer();
     await pump(tester);
-    expect(find.byType(NexLingoSkeleton), findsOneWidget);
+    expect(find.byKey(const Key('billingCatalogLoading')), findsOneWidget);
+    expect(find.byKey(const Key('billingCheckoutLoading')), findsOneWidget);
+    expect(find.byKey(const ValueKey('billingPlanLoading-2')), findsOneWidget);
     expect(checkout, findsNothing);
     repository.catalogGate!.complete(Result.success(billingCatalog));
     await tester.pumpAndSettle();
@@ -162,63 +234,147 @@ void main() {
     expect(find.text('99.000 ₫'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  for (final (plan, width, scale, dark) in [
+    (BillingPlan.basic, 320.0, 2.0, false),
+    (BillingPlan.premium, 390.0, 1.0, true),
+    (BillingPlan.proMax, 840.0, 1.0, false),
+  ]) {
+    testWidgets('catalog shimmer fits $plan/$width/$scale', (tester) async {
+      repository.plan = plan;
+      repository.catalogGate = Completer();
+      var closes = 0;
+      await pump(
+        tester,
+        width: width,
+        scale: scale,
+        dark: dark,
+        onClose: () => closes++,
+      );
+      final count = BillingPlan.values.length - plan.index;
+      for (var i = 0; i < count; i++) {
+        final card = find.byKey(ValueKey('billingPlanLoading-$i'));
+        expect(card, findsOneWidget);
+        final rect = tester.getRect(card);
+        expect(rect.left, greaterThanOrEqualTo(0));
+        expect(rect.right, lessThanOrEqualTo(width));
+      }
+      expect(find.byKey(ValueKey('billingPlanLoading-$count')), findsNothing);
+      expect(checkout, findsNothing);
+      final footer = tester.getRect(
+        find.byKey(const Key('billingCheckoutLoading')),
+      );
+      expect(footer.bottom, lessThanOrEqualTo(780));
+      await tester.tap(find.byKey(const Key('billingClose')));
+      expect(closes, 1);
+      expect(tester.takeException(), isNull);
+      repository.catalogGate!.complete(Result.success(billingCatalog));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('billingCatalogLoading')), findsNothing);
+      expect(find.byKey(const Key('billingCheckoutLoading')), findsNothing);
+    });
+  }
+  testWidgets('warm refresh retains plan options and known prices', (
+    tester,
+  ) async {
+    await pump(tester);
+    final option = find.byKey(const ValueKey('billingPlan-premium'));
+    final before = tester.getRect(option);
+    repository.catalogGate = Completer();
+    final refresh = cubit.load();
+    await tester.pump();
+    expect(find.byKey(const Key('billingCatalogLoading')), findsNothing);
+    expect(find.byKey(const Key('billingCheckoutLoading')), findsNothing);
+    expect(tester.getRect(option), before);
+    expect(find.byType(NexLingoSkeleton), findsNothing);
+    expect(cubit.state.load, BillingLoad.backend);
+    await tester.pump();
+    expect(tester.widget<FilledButton>(checkout).onPressed, isNull);
+    repository.catalogGate!.complete(Result.success(billingCatalog));
+    await refresh;
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(checkout).onPressed, isNotNull);
+  });
   testWidgets(
-    'missing production prices allow recheck but never fake checkout',
+    'missing prices show dashes and disable checkout until refresh resolves',
     (tester) async {
       store.offers = [];
       await pump(tester);
-      expect(tester.widget<FilledButton>(checkout).onPressed, isNotNull);
-      expect(find.text('Giá chưa khả dụng'), findsNWidgets(2));
+      expect(tester.widget<FilledButton>(checkout).onPressed, isNull);
+      expect(find.text('--'), findsNWidgets(2));
       await tester.tap(checkout);
       await tester.pumpAndSettle();
       expect(store.buyCount, 0);
-      expect(AppNotification.listenable.value!.type, AppNotificationType.error);
+      expect(AppNotification.listenable.value, isNull);
       expect(cubit.state.preparing, false);
       expect(find.byKey(const Key('billingRestore')), findsNothing);
-      expect(tester.takeException(), isNull);
-    },
-  );
-  testWidgets(
-    'checkout recovers store failure with inline progress and no retry buttons',
-    (tester) async {
-      await cubit.setAccount('1');
-      store.isAvailable = false;
-      await pump(tester);
-      expect(find.text(premiumProduct.description), findsOneWidget);
-      await tester.tap(find.byKey(const Key('appNotificationCloseButton')));
+      store.offers = billingOffers;
+      await tester
+          .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+          .onRefresh();
       await tester.pumpAndSettle();
-      store.isAvailable = true;
-      store.queryGate = Completer();
-      await tester.tap(checkout);
-      await tester.pump();
-      expect(
-        find.descendant(
-          of: checkout,
-          matching: find.byType(CircularProgressIndicator),
-        ),
-        findsOneWidget,
-      );
-      expect(store.buyCount, 0);
-      store.queryGate!.complete(billingOffers);
-      await tester.pump();
-      expect(store.buyCount, 1);
+      expect(tester.widget<FilledButton>(checkout).onPressed, isNotNull);
+      expect(find.text('--'), findsNothing);
       expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox());
     },
   );
+  testWidgets('store failure requires refreshed prices before checkout', (
+    tester,
+  ) async {
+    await cubit.setAccount('1');
+    store.isAvailable = false;
+    await pump(tester);
+    expectBenefits(tester);
+    await tester.tap(find.byKey(const Key('appNotificationCloseButton')));
+    await tester.pumpAndSettle();
+    store.isAvailable = true;
+    store.queryGate = Completer();
+    final reload = cubit.load();
+    await tester.pump();
+    expect(tester.widget<FilledButton>(checkout).onPressed, isNull);
+    expect(store.buyCount, 0);
+    store.queryGate!.complete(billingOffers);
+    await reload;
+    await tester.pumpAndSettle();
+    await tester.tap(checkout);
+    await tester.pump();
+    expect(store.buyCount, 1);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+  testWidgets('checkout follows the price of the focused plan only', (
+    tester,
+  ) async {
+    store.offers = [billingOffers.first];
+    await pump(tester);
+    expect(tester.widget<FilledButton>(checkout).onPressed, isNotNull);
+    await tester.tap(find.byKey(const ValueKey('billingPlan-proMax')));
+    await tester.pumpAndSettle();
+    expect(find.text('--'), findsOneWidget);
+    expect(tester.widget<FilledButton>(checkout).onPressed, isNull);
+    await tester.tap(find.byKey(const ValueKey('billingPlan-premium')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(checkout).onPressed, isNotNull);
+    expect(store.buyCount, 0);
+  });
   for (final plan in [BillingPlan.premium, BillingPlan.proMax]) {
     testWidgets('$plan only allows higher plan checkout', (tester) async {
       repository.plan = plan;
       await pump(tester);
+      expect(checkout, findsOneWidget);
+      expect(find.byKey(const ValueKey('billingPlan-basic')), findsNothing);
       expect(
-        checkout,
+        find.byKey(const ValueKey('billingPlan-premium')),
         plan == BillingPlan.premium ? findsOneWidget : findsNothing,
       );
+      expect(find.byKey(const ValueKey('billingPlan-proMax')), findsOneWidget);
       if (plan == BillingPlan.premium) {
         await tester.tap(checkout);
         await tester.pump();
         expect(cubit.state.productId, 'pro_max');
         await tester.pumpWidget(const SizedBox());
+      } else {
+        expect(tester.widget<FilledButton>(checkout).onPressed, isNull);
+        expect(store.buyCount, 0);
       }
     });
   }
@@ -228,8 +384,8 @@ void main() {
     store.installedPackage = 'app.nexlingo.dev';
     final boundary = GlobalKey();
     await pump(tester, boundary: boundary);
-    expect(find.text(premiumProduct.description), findsOneWidget);
-    expect(find.text('Giá chưa khả dụng'), findsNWidgets(2));
+    expectBenefits(tester);
+    expect(find.text('--'), findsNWidgets(2));
     expect(tester.widget<FilledButton>(checkout).onPressed, isNull);
     expect(AppNotification.listenable.value, isNull);
     expect(store.restoreCount, 0);
@@ -237,6 +393,77 @@ void main() {
     expect(find.textContaining('Apple'), findsNothing);
     await captureNavigation(tester, boundary, 'plans-dev');
     expect(tester.takeException(), isNull);
+  });
+  for (final plan in [BillingPlan.premium, BillingPlan.proMax]) {
+    testWidgets('$plan renewal opens verified management without another buy', (
+      tester,
+    ) async {
+      final id = plan == BillingPlan.premium ? 'premium' : 'pro_max';
+      store.restored = [
+        StorePurchase(
+          productId: id,
+          token: 'renewal-fixture',
+          status: StorePurchaseStatus.restored,
+        ),
+      ];
+      repository.verification = Result.success(
+        BillingEntitlement(
+          productId: id,
+          plan: plan,
+          state: 'CANCELED',
+          entitled: true,
+          autoRenewing: false,
+        ),
+      );
+      Uri? opened;
+      await pump(
+        tester,
+        openLink: (uri) async {
+          opened = uri;
+          return true;
+        },
+      );
+      final current = find.byKey(ValueKey('billingPlan-${plan.name}'));
+      await tester.ensureVisible(current);
+      await tester.tap(current);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('billingPlan-basic')), findsNothing);
+      final l = AppLocalizations.of(tester.element(find.byType(PremiumPage)));
+      expect(find.text(l.billingRenew), findsOneWidget);
+      expect(tester.widget<FilledButton>(checkout).onPressed, isNotNull);
+      await tester.tap(checkout);
+      await tester.pumpAndSettle();
+      expect(opened?.queryParameters, {'sku': id, 'package': 'app.nexlingo'});
+      expect(store.buyCount, 0);
+      expect(tester.takeException(), isNull);
+    });
+  }
+  testWidgets('plan refresh removes lower plans and stale selection', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.tap(find.byKey(const ValueKey('billingPlan-basic')));
+    await tester.pumpAndSettle();
+    repository.plan = BillingPlan.premium;
+    await cubit.load();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('billingPlan-basic')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('billingBenefit-core-basic')),
+      findsNothing,
+    );
+    expect(tester.widget<FilledButton>(checkout).onPressed, isNotNull);
+    repository.plan = BillingPlan.proMax;
+    await cubit.load();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('billingPlan-premium')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('billingBenefit-ai-premium')),
+      findsNothing,
+    );
+    expect(find.byKey(const ValueKey('billingPlan-proMax')), findsOneWidget);
+    expect(tester.widget<FilledButton>(checkout).onPressed, isNull);
+    expect(store.buyCount, 0);
   });
   testWidgets('unsupported store keeps plan without Google operations', (
     tester,

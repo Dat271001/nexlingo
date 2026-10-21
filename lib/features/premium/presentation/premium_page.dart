@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -12,6 +11,8 @@ import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import '../domain/billing_models.dart';
 import 'billing_copy.dart';
 import 'billing_cubit.dart';
+import 'premium_loading.dart';
+import 'premium_plan_comparison.dart';
 
 final class PremiumPage extends StatefulWidget {
   const PremiumPage({
@@ -70,12 +71,37 @@ final class _PremiumPageState extends State<PremiumPage>
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final products = state.catalog?.products ?? const <BillingProduct>[];
+    final coldLoading = state.loading && products.isEmpty;
+    final plans = [
+      for (final plan in BillingPlan.values)
+        if (plan.index >= (state.plan?.index ?? 0) &&
+            (plan == BillingPlan.basic ||
+                plan == state.plan ||
+                products.any((p) => p.plan == plan)))
+          plan,
+    ];
     final selected =
-        _selected ??
+        (plans.contains(_selected) ? _selected : null) ??
         products.where(state.offered).firstOrNull?.plan ??
         state.plan ??
         BillingPlan.basic;
     final product = products.where((p) => p.plan == selected).firstOrNull;
+    final renewal = selected == state.plan && selected != BillingPlan.basic;
+    final hasPrice =
+        product != null &&
+        state.offers.any(
+          (offer) =>
+              offer.productId == product.id && offer.price.trim().isNotEmpty,
+        );
+    final canRenew =
+        renewal &&
+        hasPrice &&
+        state.load == BillingLoad.ready &&
+        state.purchaseSupported &&
+        !state.busy &&
+        !state.managing &&
+        state.action != BillingAction.pending &&
+        state.subscription?.productId == product.id;
     return Scaffold(
       backgroundColor: colors.surface,
       body: DecoratedBox(
@@ -148,18 +174,6 @@ final class _PremiumPageState extends State<PremiumPage>
                                                 color: colors.onSurfaceVariant,
                                               ),
                                         ),
-                                        if (state.plan case final current?) ...[
-                                          const SizedBox(
-                                            height: AppSpacing.space2,
-                                          ),
-                                          Text(
-                                            '${l.billingCurrentPlan}: ${current.value.replaceAll('_', ' ')}',
-                                            style: theme.textTheme.labelMedium
-                                                ?.copyWith(
-                                                  color: colors.primary,
-                                                ),
-                                          ),
-                                        ],
                                       ],
                                     ),
                                   ),
@@ -209,80 +223,75 @@ final class _PremiumPageState extends State<PremiumPage>
                                 ),
                               ],
                               const SizedBox(height: AppSpacing.space5),
-                              if (state.loading && products.isEmpty)
-                                NexLingoSkeleton(
-                                  label: l.billingLoading,
-                                  child: const Row(
-                                    children: [
-                                      Expanded(child: SkeletonBox(height: 240)),
-                                      SizedBox(width: 12),
-                                      Expanded(child: SkeletonBox(height: 240)),
-                                      SizedBox(width: 12),
-                                      Expanded(child: SkeletonBox(height: 240)),
-                                    ],
-                                  ),
+                              if (coldLoading)
+                                PremiumLoading(
+                                  planCount:
+                                      BillingPlan.values.length -
+                                      (state.plan?.index ?? 0),
                                 )
                               else if (products.isNotEmpty) ...[
                                 LayoutBuilder(
                                   builder: (context, constraints) {
-                                    final minimum =
+                                    final stacked =
+                                        plans.length == 1 ||
+                                        constraints.maxWidth < 280 ||
                                         MediaQuery.textScalerOf(
                                               context,
                                             ).scale(14) >
-                                            19
-                                        ? 176.0
-                                        : 112.0;
-                                    return SingleChildScrollView(
-                                      scrollDirection: Axis.horizontal,
-                                      child: SizedBox(
-                                        width: math.max(
-                                          constraints.maxWidth,
-                                          minimum * (products.length + 1) +
-                                              12 * products.length,
-                                        ),
-                                        child: IntrinsicHeight(
-                                          child: Row(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.stretch,
-                                            children: [
-                                              Expanded(
-                                                child: _PlanOption(
-                                                  plan: BillingPlan.basic,
-                                                  state: state,
-                                                  selected:
-                                                      selected ==
-                                                      BillingPlan.basic,
-                                                  onTap: state.busy
-                                                      ? null
-                                                      : () => setState(
-                                                          () => _selected =
-                                                              BillingPlan.basic,
-                                                        ),
+                                            18;
+                                    final options = [
+                                      for (final plan in plans)
+                                        _PlanOption(
+                                          plan: plan,
+                                          product: products
+                                              .where((p) => p.plan == plan)
+                                              .firstOrNull,
+                                          state: state,
+                                          selected: selected == plan,
+                                          horizontal: stacked,
+                                          onTap: state.busy
+                                              ? null
+                                              : () => setState(
+                                                  () => _selected = plan,
                                                 ),
+                                        ),
+                                    ];
+                                    if (stacked) {
+                                      return Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          for (
+                                            var i = 0;
+                                            i < options.length;
+                                            i++
+                                          ) ...[
+                                            if (i > 0)
+                                              const SizedBox(
+                                                height: AppSpacing.space2,
                                               ),
-                                              for (final p in products) ...[
-                                                const SizedBox(
-                                                  width: AppSpacing.space3,
-                                                ),
-                                                Expanded(
-                                                  child: _PlanOption(
-                                                    plan: p.plan,
-                                                    product: p,
-                                                    state: state,
-                                                    selected:
-                                                        selected == p.plan,
-                                                    onTap: state.busy
-                                                        ? null
-                                                        : () => setState(
-                                                            () => _selected =
-                                                                p.plan,
-                                                          ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ],
-                                          ),
-                                        ),
+                                            options[i],
+                                          ],
+                                        ],
+                                      );
+                                    }
+                                    return IntrinsicHeight(
+                                      child: Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          for (
+                                            var i = 0;
+                                            i < options.length;
+                                            i++
+                                          ) ...[
+                                            if (i > 0)
+                                              const SizedBox(
+                                                width: AppSpacing.space2,
+                                              ),
+                                            Expanded(child: options[i]),
+                                          ],
+                                        ],
                                       ),
                                     );
                                   },
@@ -293,8 +302,8 @@ final class _PremiumPageState extends State<PremiumPage>
                                   style: theme.textTheme.titleLarge,
                                 ),
                                 const SizedBox(height: AppSpacing.space3),
-                                _Comparison(
-                                  products: products,
+                                PremiumPlanComparison(
+                                  plans: plans,
                                   selected: selected,
                                 ),
                               ] else
@@ -339,7 +348,24 @@ final class _PremiumPageState extends State<PremiumPage>
                   ),
                 ),
               ),
-              if (product != null && state.offered(product))
+              if (coldLoading)
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 840),
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.space4),
+                      child: NexLingoSkeleton(
+                        key: const Key('billingCheckoutLoading'),
+                        label: l.billingLoading,
+                        child: const SkeletonBox(
+                          height: 52,
+                          width: double.infinity,
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+              else if (product != null && (state.offered(product) || renewal))
                 Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 840),
@@ -347,15 +373,28 @@ final class _PremiumPageState extends State<PremiumPage>
                       padding: const EdgeInsets.all(AppSpacing.space4),
                       child: NexLingoPrimaryButton(
                         buttonKey: const Key('billingCheckout'),
-                        label: l.premiumUpgradeAction,
-                        icon: Icons.arrow_upward_rounded,
-                        loading: state.busy,
-                        loadingLabel: state.preparing
+                        label: renewal
+                            ? l.billingRenew
+                            : l.premiumUpgradeAction,
+                        icon: renewal
+                            ? Icons.autorenew_rounded
+                            : Icons.arrow_upward_rounded,
+                        loading: state.busy || state.managing,
+                        loadingLabel: state.managing
+                            ? l.billingRenew
+                            : state.preparing
                             ? l.billingQuerying
                             : billingActionText(l, state.action),
-                        onPressed: state.canRequest(product)
-                            ? () => widget.cubit?.checkout(product)
-                            : null,
+                        onPressed: renewal
+                            ? (canRenew
+                                  ? () => widget.cubit?.manage(widget.openLink)
+                                  : null)
+                            : (hasPrice &&
+                                      state.load == BillingLoad.ready &&
+                                      !state.managing &&
+                                      state.canRequest(product)
+                                  ? () => widget.cubit?.checkout(product)
+                                  : null),
                       ),
                     ),
                   ),
@@ -393,12 +432,14 @@ final class _PlanOption extends StatelessWidget {
     required this.state,
     required this.selected,
     required this.onTap,
+    required this.horizontal,
     this.product,
   });
   final BillingPlan plan;
   final BillingProduct? product;
   final BillingState state;
   final bool selected;
+  final bool horizontal;
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
@@ -406,17 +447,81 @@ final class _PlanOption extends StatelessWidget {
     final c = theme.colorScheme;
     final l = context.l10n;
     final offer = state.offers
-        .where((o) => o.productId == product?.id)
+        .where((o) => o.productId == product?.id && o.price.trim().isNotEmpty)
         .firstOrNull;
     final accent = plan == BillingPlan.proMax ? c.tertiary : c.primary;
+    final name = Text(
+      billingPlanLabel(context, plan),
+      style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+      textAlign: horizontal ? TextAlign.start : TextAlign.center,
+    );
+    final purpose = Text(
+      switch (plan) {
+        BillingPlan.basic => l.billingBasicFocus,
+        BillingPlan.premium => l.billingPremiumFocus,
+        BillingPlan.proMax => l.billingProFocus,
+      },
+      style: theme.textTheme.bodySmall?.copyWith(color: c.onSurfaceVariant),
+      textAlign: horizontal ? TextAlign.start : TextAlign.center,
+    );
+    final price = plan == BillingPlan.basic
+        ? Text(l.billingFree, style: theme.textTheme.titleSmall)
+        : offer != null
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                offer.price,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: accent,
+                  fontWeight: FontWeight.w700,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              Text(
+                _pricePeriod(context, offer),
+                style: theme.textTheme.bodySmall,
+                textAlign: TextAlign.center,
+              ),
+            ],
+          )
+        : state.loading
+        ? NexLingoSkeleton(
+            label: l.billingQuerying,
+            child: const SkeletonLine(),
+          )
+        : Semantics(
+            label: l.billingPriceUnavailable,
+            child: const ExcludeSemantics(
+              child: Text('--', textAlign: TextAlign.center),
+            ),
+          );
+    final badge = state.plan == plan
+        ? Container(
+            key: ValueKey('billingCurrentBadge-${plan.name}'),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.space2,
+              vertical: AppSpacing.space1,
+            ),
+            decoration: BoxDecoration(
+              color: c.primaryContainer,
+              borderRadius: BorderRadius.circular(AppRadius.small),
+            ),
+            child: Text(
+              l.billingYourPlan,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: c.onPrimaryContainer,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          )
+        : const SizedBox(height: AppSpacing.space6);
     return Semantics(
       button: true,
       selected: selected,
       child: Material(
         key: ValueKey('billingPlan-${plan.name}'),
-        color: selected
-            ? Color.alphaBlend(c.primary.withValues(alpha: .06), c.surface)
-            : c.surface,
+        color: c.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.large),
           side: BorderSide(
@@ -430,155 +535,46 @@ final class _PlanOption extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.space2,
-              vertical: AppSpacing.space5,
+              vertical: AppSpacing.space3,
             ),
-            child: Column(
-              children: [
-                CircleAvatar(
-                  radius: 24,
-                  backgroundColor: accent.withValues(alpha: .1),
-                  child: Icon(_planIcon(plan), color: accent, size: 28),
-                ),
-                const SizedBox(height: AppSpacing.space3),
-                Text(
-                  plan.value.replaceAll('_', ' '),
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: AppSpacing.space4),
-                if (plan == BillingPlan.basic)
-                  Text(
-                    l.billingFree,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: c.onSurfaceVariant,
-                    ),
+            child: horizontal
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(_planIcon(plan), color: accent, size: 24),
+                          const SizedBox(width: AppSpacing.space3),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [name, purpose],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.space2),
+                      price,
+                      const SizedBox(height: AppSpacing.space2),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: badge,
+                      ),
+                    ],
                   )
-                else if (offer != null) ...[
-                  Text(
-                    offer.price,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: accent,
-                      fontWeight: FontWeight.w700,
-                    ),
-                    textAlign: TextAlign.center,
+                : Column(
+                    children: [
+                      badge,
+                      const SizedBox(height: AppSpacing.space2),
+                      Icon(_planIcon(plan), color: accent, size: 24),
+                      const SizedBox(height: AppSpacing.space2),
+                      name,
+                      const SizedBox(height: AppSpacing.space1),
+                      purpose,
+                      const SizedBox(height: AppSpacing.space3),
+                      price,
+                    ],
                   ),
-                  Text(
-                    _pricePeriod(context, offer),
-                    style: theme.textTheme.bodySmall,
-                    textAlign: TextAlign.center,
-                  ),
-                ] else if (state.loading)
-                  NexLingoSkeleton(
-                    label: l.billingQuerying,
-                    child: const SkeletonLine(),
-                  )
-                else
-                  Text(
-                    l.billingPriceUnavailable,
-                    style: theme.textTheme.bodySmall,
-                    textAlign: TextAlign.center,
-                  ),
-                const Spacer(),
-                const SizedBox(height: AppSpacing.space4),
-                Container(
-                  constraints: const BoxConstraints(minHeight: 44),
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.space2,
-                    vertical: AppSpacing.space2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: selected ? c.primary : c.surface,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: selected ? c.primary : c.outlineVariant,
-                    ),
-                  ),
-                  child: Text(
-                    selected
-                        ? l.billingSelected
-                        : state.plan == plan
-                        ? l.billingCurrent
-                        : l.billingBuy,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: selected ? c.onPrimary : c.primary,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-final class _Comparison extends StatelessWidget {
-  const _Comparison({required this.products, required this.selected});
-  final List<BillingProduct> products;
-  final BillingPlan selected;
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final l = context.l10n;
-    final c = theme.colorScheme;
-    final plans = [BillingPlan.basic, ...products.map((p) => p.plan)];
-    Widget cell(String value, {BillingPlan? plan, bool heading = false}) =>
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.space2,
-            vertical: AppSpacing.space3,
-          ),
-          color: plan == selected ? c.primary.withValues(alpha: .06) : null,
-          child: Text(
-            value,
-            style: heading
-                ? theme.textTheme.labelLarge?.copyWith(color: c.primary)
-                : theme.textTheme.bodySmall,
-          ),
-        );
-    return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: SizedBox(
-          width: math.max(
-            constraints.maxWidth,
-            (MediaQuery.textScalerOf(context).scale(14) > 19 ? 176.0 : 112.0) *
-                plans.length,
-          ),
-          child: Table(
-            defaultVerticalAlignment: TableCellVerticalAlignment.top,
-            border: TableBorder(
-              horizontalInside: BorderSide(color: c.outlineVariant),
-            ),
-            children: [
-              TableRow(
-                children: [
-                  for (final p in plans)
-                    cell(p.value.replaceAll('_', ' '), plan: p, heading: true),
-                ],
-              ),
-              TableRow(
-                children: [
-                  cell(l.billingBasicDescription, plan: BillingPlan.basic),
-                  for (final p in products) cell(p.description, plan: p.plan),
-                ],
-              ),
-              TableRow(
-                children: [
-                  cell(l.billingFree, plan: BillingPlan.basic),
-                  for (final p in products)
-                    cell(
-                      l.billingDays(p.durationDays).replaceFirst('/ ', ''),
-                      plan: p.plan,
-                    ),
-                ],
-              ),
-            ],
           ),
         ),
       ),

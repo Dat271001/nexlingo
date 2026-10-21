@@ -187,6 +187,7 @@ final class PronunciationLearningRepositoryImpl
       );
       final dto = _data(value.success, value.data, value.message);
       return IpaPracticeResult(
+        practiceId: dto.practiceId,
         overallScore: dto.overallScore,
         fluencyScore: dto.fluencyScore,
         completenessScore: dto.completenessScore,

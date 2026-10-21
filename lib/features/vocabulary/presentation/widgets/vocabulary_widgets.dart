@@ -11,6 +11,7 @@ import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_list_c
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
 import 'package:nexlingo/shared/widgets/app_network_image.dart';
+import 'package:nexlingo/shared/widgets/learning_artwork.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_notice.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
@@ -473,49 +474,75 @@ final class VocabularyTopicTile extends StatelessWidget {
     final vi = Localizations.localeOf(context).languageCode == 'vi';
     return Card(
       margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         key: Key('vocabTopic-${topic.id}'),
         borderRadius: BorderRadius.circular(AppRadius.small),
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.space4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: AppSpacing.space10,
-                child: VocabularyImage(url: topic.iconUrl, aspectRatio: 1),
-              ),
-              const SizedBox(height: AppSpacing.space3),
-              Text(
-                vi ? topic.nameVi : topic.nameEn,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              Text(
-                vi ? topic.nameEn : topic.nameVi,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              if (topic.vocabularyCount != null) ...[
-                const SizedBox(height: AppSpacing.space3),
-                Text(context.l10n.vocabWordCount(topic.vocabularyCount!)),
-                if (topic.masteredCount != null &&
-                    topic.vocabularyCount! > 0) ...[
-                  const SizedBox(height: AppSpacing.space2),
-                  LinearProgressIndicator(
-                    value: (topic.masteredCount! / topic.vocabularyCount!)
-                        .clamp(0, 1),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AspectRatio(
+              aspectRatio: 1.8,
+              child: AppNetworkImage(
+                url: topic.iconUrl,
+                errorWidget: ColoredBox(
+                  color: Theme.of(context).colorScheme.surfaceContainerLow,
+                  child: const Center(
+                    child: LearningArt(LearningArtwork.flashcards, size: 112),
                   ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.space4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          vi ? topic.nameVi : topic.nameEn,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.space2),
+                      Icon(
+                        Icons.arrow_forward_rounded,
+                        color: Theme.of(context).colorScheme.primary,
+                        size: 20,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.space1),
                   Text(
-                    context.l10n.vocabMasteryCount(
-                      topic.masteredCount!,
-                      topic.vocabularyCount!,
-                    ),
+                    vi ? topic.nameEn : topic.nameVi,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
+                  if (topic.vocabularyCount != null) ...[
+                    const SizedBox(height: AppSpacing.space3),
+                    Text(context.l10n.vocabWordCount(topic.vocabularyCount!)),
+                    if (topic.masteredCount != null &&
+                        topic.vocabularyCount! > 0) ...[
+                      const SizedBox(height: AppSpacing.space2),
+                      LinearProgressIndicator(
+                        value: (topic.masteredCount! / topic.vocabularyCount!)
+                            .clamp(0, 1),
+                      ),
+                      Text(
+                        context.l10n.vocabMasteryCount(
+                          topic.masteredCount!,
+                          topic.vocabularyCount!,
+                        ),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ],
                 ],
-              ],
-            ],
-          ),
+              ),
+            ),
+          ],
         ),
       ),
     );

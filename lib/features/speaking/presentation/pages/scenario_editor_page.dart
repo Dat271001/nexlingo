@@ -113,6 +113,9 @@ final class _ScenarioEditorPageState extends State<ScenarioEditorPage> {
         await showNexLingoDialog(
               context: context,
               title: l.scenarioDiscardTitle,
+              message: l.scenarioDiscardMessage,
+              icon: Icons.edit_off_outlined,
+              destructive: true,
               primaryLabel: l.scenarioDiscard,
               secondaryLabel: l.scenarioKeepEditing,
             ) ==

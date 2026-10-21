@@ -23,6 +23,7 @@ import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
+
 import 'package:nexlingo/features/adaptive_learning/domain/entities/today_plan.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/adaptive_learning_scope.dart';
 import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
@@ -37,6 +38,7 @@ import 'package:nexlingo/features/home/presentation/seasonal/home_personalizatio
 import 'package:nexlingo/features/home/presentation/seasonal/home_season_cubit.dart';
 import 'package:nexlingo/features/home/presentation/seasonal/seasonal_artwork.dart';
 import 'package:nexlingo/features/home/presentation/seasonal/seasonal_home_header.dart';
+import 'package:nexlingo/features/progress/domain/learning_progress.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/presentation/vocabulary_routes.dart';
@@ -45,6 +47,8 @@ import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/mascot/nexlingo_mascot.dart';
 import 'package:nexlingo/shared/widgets/app_avatar.dart';
 import 'package:nexlingo/shared/widgets/app_bottom_navigation_bar.dart';
+import 'package:nexlingo/shared/widgets/learning_artwork.dart';
+
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -55,6 +59,7 @@ import '../../../helpers/fakes/fake_onboarding_repository.dart';
 import '../../../helpers/flutter_sdk_fonts.dart';
 import '../../../helpers/notification_test_support.dart';
 import '../../adaptive_learning/adaptive_fixtures.dart';
+import '../../progress/progress_fixtures.dart';
 import '../../vocabulary/helpers/vocabulary_fakes.dart';
 import '../helpers/pump_home_transitions.dart';
 
@@ -99,8 +104,287 @@ class _Repository extends VocabularyFakeRepository {
   }
 }
 
+AdaptiveFakeRepository _reviewOnlyPlan() =>
+    AdaptiveFakeRepository()
+      ..result = Result.success(fixturePlan(activities: []));
+
 void main() {
   setUpNotificationTests();
+  for (final (type, route, payload, artwork) in [
+    (
+      'VOCABULARY_REVIEW',
+      'VOCABULARY_REVIEW',
+      <String, dynamic>{'mode': 'DUE'},
+      LearningArtwork.flashcards,
+    ),
+    (
+      'VOCABULARY_TOPIC',
+      'VOCABULARY_TOPIC',
+      <String, dynamic>{'topicId': 1},
+      LearningArtwork.vocabulary,
+    ),
+    (
+      'PRONUNCIATION',
+      'IPA_PHONEME',
+      <String, dynamic>{'phonemeId': 17},
+      LearningArtwork.pronunciation,
+    ),
+    (
+      'SPEAKING',
+      'SPEAKING_SESSION',
+      <String, dynamic>{'scenarioId': 3},
+      LearningArtwork.conversation,
+    ),
+    (
+      'ASSIGNMENT',
+      'ASSIGNMENT',
+      <String, dynamic>{'courseId': 1, 'assignmentId': 4},
+      LearningArtwork.assignment,
+    ),
+    (
+      'ROADMAP_MODULE',
+      'ROADMAP_MODULE',
+      <String, dynamic>{
+        'moduleKey': 'IPA:IPA_VOWELS_BASIC',
+        'moduleType': 'IPA_PRONUNCIATION',
+      },
+      LearningArtwork.roadmap,
+    ),
+  ]) {
+    for (final (width, scale) in [(390.0, 1.0), (320.0, 2.0)]) {
+      testWidgets(
+        'continuation artwork and text-only button: $type/$width/$scale',
+        (tester) async {
+          final adaptive = AdaptiveFakeRepository()
+            ..result = Result.success(
+              fixturePlan(
+                activities: [
+                  activityJson(type: type, route: route, payload: payload),
+                ],
+              ),
+            );
+          await _pump(
+            tester,
+            adaptive: adaptive,
+            size: Size(width, 844),
+            scale: scale,
+          );
+          final illustration = find.byKey(const Key('homeContinueArtwork'));
+          expect(tester.widget<LearningArt>(illustration).artwork, artwork);
+          final action = find.byKey(const Key('homeContinueAction'));
+          expect(
+            find.descendant(of: action, matching: find.byType(Icon)),
+            findsNothing,
+          );
+          final l = AppLocalizations.of(tester.element(find.byType(HomePage)));
+          expect(
+            find.descendant(of: action, matching: find.text(l.continueToNext)),
+            findsOneWidget,
+          );
+          await tester.ensureVisible(action);
+          await pumpHomeTransitions(tester);
+          final card = tester.getRect(
+            find.byKey(const Key('homeContinueCard')),
+          );
+          expect(
+            tester.getRect(illustration).left,
+            greaterThanOrEqualTo(card.left),
+          );
+          expect(tester.getRect(action).right, lessThanOrEqualTo(card.right));
+          expect(tester.getRect(action).bottom, lessThanOrEqualTo(card.bottom));
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
+  for (final status in [
+    'IN_PROGRESS',
+    'COMPLETED',
+    'REMOVED',
+    'TODO',
+    'UNKNOWN',
+  ]) {
+    testWidgets('focus prioritizes only an actionable activity: $status', (
+      tester,
+    ) async {
+      final adaptive = AdaptiveFakeRepository()
+        ..result = Result.success(
+          fixturePlan(activities: [activityJson(status: status)]),
+        );
+      final repo = _Repository();
+      final router = await _pump(tester, repo: repo, adaptive: adaptive);
+      if (status == 'IN_PROGRESS' || status == 'TODO') {
+        expect(find.text('Review 5 words today'), findsNothing);
+      } else {
+        expect(find.text('Review 5 words today'), findsOneWidget);
+      }
+      await _tap(tester, 'homeContinueAction');
+      expect(
+        router.state.uri.path,
+        status == 'IN_PROGRESS' || status == 'TODO'
+            ? AppRoutes.pronunciationIpaDetail(17)
+            : AppRoutes.vocabularyReview,
+      );
+      expect(repo.reviews, isEmpty);
+      expect(repo.games, isEmpty);
+    });
+  }
+  for (final (resume, next, assignmentDone, expected) in [
+    (true, 'assignment', false, AppRoutes.pronunciationList),
+    (false, 'assignment', false, '/learning/assignments/1/4'),
+    (false, 'missing', false, AppRoutes.pronunciationIpaDetail(17)),
+    (false, 'assignment', true, AppRoutes.pronunciationIpaDetail(17)),
+  ]) {
+    testWidgets(
+      'zero review selects remaining work: $resume/$next/$assignmentDone',
+      (tester) async {
+        final activities = fixturePlan(
+          activities: [
+            activityJson(status: 'TODO'),
+            {
+              ...activityJson(
+                type: 'ASSIGNMENT',
+                route: 'ASSIGNMENT',
+                payload: {'courseId': 1, 'assignmentId': 4},
+                status: 'TODO',
+              ),
+              'recommendationId': 'assignment',
+              'title': 'Office vocabulary',
+              'isCompleted': assignmentDone,
+            },
+            activityJson(
+              type: 'ROADMAP_MODULE',
+              route: 'ROADMAP_MODULE',
+              payload: {
+                'moduleKey': 'IPA:IPA_VOWELS_BASIC',
+                'moduleType': 'IPA_PRONUNCIATION',
+              },
+              status: resume ? 'IN_PROGRESS' : 'COMPLETED',
+            )..['recommendationId'] = 'roadmap-ipa',
+            activityJson(
+              type: 'VOCABULARY_REVIEW',
+              route: 'VOCABULARY_REVIEW',
+              payload: {'mode': 'DUE'},
+              status: 'COMPLETED',
+            )..['recommendationId'] = 'review',
+          ],
+        ).activities;
+        final adaptive = AdaptiveFakeRepository()
+          ..result = Result.success(
+            TodayPlan(
+              date: DateTime(2026, 10, 21),
+              timezone: 'Asia/Ho_Chi_Minh',
+              isCompleted: false,
+              nextRecommendationId: next,
+              activities: activities,
+            ),
+          );
+        final repo = _Repository()
+          ..summary = const VocabularySummary(dueTodayCount: 0);
+        final router = await _pump(tester, repo: repo, adaptive: adaptive);
+        expect(find.text('No words due for review'), findsNothing);
+        expect(find.text("Today's plan completed"), findsNothing);
+        final l = AppLocalizations.of(tester.element(find.byType(HomePage)));
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('homeContinueAction')),
+            matching: find.text(resume ? l.continueToNext : l.homeBegin),
+          ),
+          findsOneWidget,
+        );
+        await _tap(tester, 'homeContinueAction');
+        expect(router.state.uri.path, expected);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+  testWidgets('unsupported remaining work opens plan instead of review-empty', (
+    tester,
+  ) async {
+    final adaptive = AdaptiveFakeRepository()
+      ..result = Result.success(
+        fixturePlan(activities: [activityJson(route: 'UNSUPPORTED')]),
+      );
+    final repo = _Repository()
+      ..summary = const VocabularySummary(dueTodayCount: 0);
+    final router = await _pump(tester, repo: repo, adaptive: adaptive);
+    expect(find.text('No words due for review'), findsNothing);
+    await _tap(tester, 'homeContinueAction');
+    expect(router.state.uri.path, AppRoutes.todayPlan);
+  });
+  testWidgets('failed plan with zero review does not claim nothing remains', (
+    tester,
+  ) async {
+    final adaptive = AdaptiveFakeRepository()
+      ..result = const Result.failure(
+        AppFailure(code: AppErrorCode.networkUnavailable, message: 'fixture'),
+      );
+    final repo = _Repository()
+      ..summary = const VocabularySummary(dueTodayCount: 0);
+    final router = await _pump(tester, repo: repo, adaptive: adaptive);
+    expect(find.text('No words due for review'), findsNothing);
+    await _tap(tester, 'homeContinueAction');
+    expect(router.state.uri.path, AppRoutes.todayPlan);
+  });
+  testWidgets('unsupported in-progress activity falls back to due review', (
+    tester,
+  ) async {
+    final adaptive = AdaptiveFakeRepository()
+      ..result = Result.success(
+        fixturePlan(activities: [activityJson(route: 'UNSUPPORTED')]),
+      );
+    await _pump(tester, adaptive: adaptive);
+    expect(find.text('Review 5 words today'), findsOneWidget);
+    expect(find.byKey(const Key('homeContinueCard')), findsOneWidget);
+  });
+  testWidgets('completed plan never resumes a stale in-progress activity', (
+    tester,
+  ) async {
+    final adaptive = AdaptiveFakeRepository()
+      ..result = Result.success(fixturePlan(completed: true));
+    final router = await _pump(tester, adaptive: adaptive);
+    await _tap(tester, 'homeContinueAction');
+    expect(router.state.uri.path, AppRoutes.vocabularyReview);
+  });
+  for (final due in <int?>[0, null]) {
+    testWidgets(
+      'completed plan only celebrates with confirmed empty review: $due',
+      (tester) async {
+        final repo = _Repository()
+          ..summary = VocabularySummary(dueTodayCount: due);
+        final adaptive = AdaptiveFakeRepository()
+          ..result = Result.success(fixturePlan(completed: true));
+        final router = await _pump(tester, repo: repo, adaptive: adaptive);
+        expect(find.byKey(const Key('homeContinueCard')), findsOneWidget);
+        expect(find.byKey(const Key('homeContinueArtwork')), findsOneWidget);
+        expect(
+          find.text("Today's plan completed"),
+          due == 0 ? findsOneWidget : findsNothing,
+        );
+        await _tap(tester, 'homeContinueAction');
+        expect(
+          router.state.uri.path,
+          due == 0 ? AppRoutes.vocabularyWords : AppRoutes.todayPlan,
+        );
+      },
+    );
+  }
+
+  testWidgets('focus becomes an illustrated empty state after review', (
+    tester,
+  ) async {
+    final repo = _Repository();
+    final router = await _pump(tester, repo: repo, adaptive: _reviewOnlyPlan());
+    await _tap(tester, 'homeContinueAction');
+    repo.summary = const VocabularySummary(dueTodayCount: 0);
+    router.pop();
+    await pumpHomeTransitions(tester);
+    expect(find.byKey(const Key('homeContinueCard')), findsOneWidget);
+    expect(find.byKey(const Key('homeContinueSection')), findsOneWidget);
+    expect(find.text('No words due for review'), findsOneWidget);
+    expect(find.byKey(const Key('homeContinueArtwork')), findsOneWidget);
+    expect(find.byKey(const Key('homePlanAction')), findsOneWidget);
+  });
   testWidgets(
     'seasonal entry scrolls, cancels and applies without data reads or scroll resets',
     (tester) async {
@@ -150,7 +434,7 @@ void main() {
         );
         expect(plan.calls, 1);
         expect(repo.summaryCalls, 1);
-        expect(repo.statsCalls, 1);
+        expect(repo.statsCalls, 0);
       }
       await tester.dragFrom(tester.getCenter(hero), const Offset(-150, 0));
       await pumpHomeTransitions(tester);
@@ -160,11 +444,11 @@ void main() {
             .artwork,
         'assets/images/seasons/winter.jpg',
       );
-      await _tap(tester, 'homeQuick-speaking');
+      await _tap(tester, 'homeContinueAction');
       router.pop();
       await pumpHomeTransitions(tester);
       expect(repo.summaryCalls, 2);
-      expect(repo.statsCalls, 2);
+      expect(repo.statsCalls, 0);
       expect(tester.takeException(), isNull);
     },
   );
@@ -215,110 +499,68 @@ void main() {
     (320.0, 1.6, 'vi', false),
     (720.0, 1.6, 'en', true),
   ]) {
-    testWidgets('Home first load keeps real card frames $width/$scale/$locale', (
-      tester,
-    ) async {
-      final stats = Completer<Result<VocabularyStats>>();
-      final summary = Completer<Result<VocabularySummary>>();
-      final plan = Completer<Result<TodayPlan>>();
-      final repo = _Repository()
-        ..pendingStats = stats
-        ..pendingSummary = summary;
-      final adaptive = AdaptiveFakeRepository()..onLoad = () => plan.future;
-      final boundary = GlobalKey();
-      await _pump(
-        tester,
-        repo: repo,
-        adaptive: adaptive,
-        settle: false,
-        size: Size(width, 844),
-        scale: scale,
-        locale: Locale(locale),
-        dark: dark,
-        boundary: boundary,
-      );
-      final hero = find.byKey(const Key('homeHeroSurface'));
-      final card = find.byKey(const Key('homeContinueCard'));
-      final initialHero = tester.getSize(hero);
-      final initialScene = tester.getRect(
-        find.byKey(const Key('homeScenicHeader')),
-      );
-      _expectFloatingPlan(tester);
-      final initialCard = tester.getSize(card);
-      expect(find.byKey(const Key('homePlanProgressLoading')), findsOneWidget);
-      final progressSize = tester.getSize(
-        find.byKey(const Key('homePlanProgressLoading')),
-      );
-      expect(find.byKey(const Key('homePlanProgress')), findsNothing);
-      expect(find.byKey(const Key('homeMasteryProgress')), findsNothing);
-      expect(
-        tester.getSize(find.byKey(const Key('homeMasteryLoading'))).height,
-        8,
-      );
-      expect(_homeMetrics(), findsNWidgets(3));
-      expect(
-        tester
-            .widget<FilledButton>(find.byKey(const Key('homePlanAction')))
-            .onPressed,
-        isNull,
-      );
-      await _capture(tester, boundary, 'stable-$width-$scale-$locale-loading');
-      final metricsSize = tester.getSize(
-        find.byKey(const Key('homeJourneyMetrics')),
-      );
-      stats.complete(Result.success(repo.stats));
-      summary.complete(Result.success(repo.summary));
-      plan.complete(adaptive.result);
-      await pumpHomeTransitions(tester);
-      expect(find.byKey(const Key('homePlanDate')), findsNothing);
-      expect(tester.getSize(hero).width, initialHero.width);
-      expect(tester.getSize(card).width, initialCard.width);
-      expect(tester.getSize(card).height, closeTo(initialCard.height, 1));
-      // A status headline may wrap differently; the summary remains card-sized.
-      expect(
-        tester.getSize(hero).height,
-        closeTo(initialHero.height, 30 * scale),
-      );
-      expect(find.byKey(const Key('homePlanProgressLoading')), findsNothing);
-      _expectFloatingPlan(tester);
-      expect(
-        tester.getRect(find.byKey(const Key('homeScenicHeader'))),
-        initialScene,
-      );
-      expect(
-        tester.getSize(find.byKey(const Key('homePlanProgress'))).height,
-        progressSize.height,
-      );
-      expect(find.byKey(const Key('homeMasteryLoading')), findsNothing);
-      expect(find.byKey(const Key('homeMasteryProgress')), findsOneWidget);
-      expect(
-        tester.getSize(find.byKey(const Key('homeJourneyMetrics'))).width,
-        metricsSize.width,
-      );
-      expect(
-        tester.getSize(find.byKey(const Key('homeJourneyMetrics'))).height,
-        closeTo(metricsSize.height, 1),
-      );
-      expect(
-        tester
-            .widget<FilledButton>(find.byKey(const Key('homePlanAction')))
-            .onPressed,
-        isNotNull,
-      );
-      expect(adaptive.calls, 1);
-      expect(repo.statsCalls, 1);
-      expect(repo.summaryCalls, 1);
-      await _capture(tester, boundary, 'stable-$width-$scale-$locale-ready');
-      await tester.ensureVisible(_homeMetrics().last);
-      await pumpHomeTransitions(tester);
-      await _capture(tester, boundary, 'stable-$width-$scale-$locale-journey');
-      expect(tester.takeException(), isNull);
-    });
+    testWidgets(
+      'Home cold load preserves plan and rhythm frames $width/$scale',
+      (tester) async {
+        final progress = ProgressFake()..pendingSummary = Completer();
+        final repo = _Repository()..pendingSummary = Completer();
+        final pendingPlan = Completer<Result<TodayPlan>>();
+        final adaptive = AdaptiveFakeRepository()
+          ..onLoad = () => pendingPlan.future;
+        await _pump(
+          tester,
+          repo: repo,
+          progress: progress,
+          adaptive: adaptive,
+          settle: false,
+          size: Size(width, 844),
+          scale: scale,
+          locale: Locale(locale),
+          dark: dark,
+        );
+        final hero = find.byKey(const Key('homeHeroSurface'));
+        final heroWidth = tester.getSize(hero).width;
+        final metrics = find.byKey(const Key('homeJourneyMetrics'));
+        final metricWidth = tester.getSize(metrics).width;
+        expect(find.byKey(const Key('homeFocusLoading')), findsOneWidget);
+        expect(find.byKey(const Key('homeContinueAction')), findsNothing);
+        expect(_homeMetrics(), findsNWidgets(2));
+        _expectFloatingPlan(tester);
+        progress.pendingSummary!.complete(
+          const Result.success(
+            LearningProgressSummary(streak: 7, todayMinutes: 24),
+          ),
+        );
+        repo.pendingSummary!.complete(Result.success(repo.summary));
+        await tester.pump();
+        await tester.pump();
+        expect(find.byKey(const Key('homeMetricValue-minutes')), findsNothing);
+        expect(find.byKey(const Key('homeFocusLoading')), findsOneWidget);
+        expect(
+          find.byKey(const Key('homePlanProgressLoading')),
+          findsOneWidget,
+        );
+        pendingPlan.complete(adaptive.result);
+        await pumpHomeTransitions(tester);
+        expect(find.byKey(const Key('homeFocusLoading')), findsNothing);
+        expect(find.byKey(const Key('homeContinueCard')), findsOneWidget);
+        expect(tester.getSize(hero).width, heroWidth);
+        expect(tester.getSize(metrics).width, metricWidth);
+        expect(find.byKey(const Key('homeMasteryProgress')), findsNothing);
+        expect(progress.summaryCalls, 1);
+        expect(progress.profileCalls, 0);
+        expect(progress.historyCalls, isEmpty);
+        expect(progress.milestoneCalls, 0);
+        expect(repo.statsCalls, 0);
+        expect(repo.summaryCalls, 1);
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
   for (final language in ['en', 'vi']) {
     for (final scale in [1.0, 2.0]) {
       testWidgets(
-        'Journey balances metrics inside one surface at $language/$scale',
+        'Journey balances two app-wide rhythm cards at $language/$scale',
         (tester) async {
           final boundary = GlobalKey();
           await _pump(
@@ -331,49 +573,44 @@ void main() {
           final metrics = _homeMetrics();
           await tester.ensureVisible(metrics.last);
           await pumpHomeTransitions(tester);
-          expect(metrics, findsNWidgets(3));
+          expect(metrics, findsNWidgets(2));
           final group = find.byKey(const Key('homeJourneyMetrics'));
-          final surface = tester.widget<NexLingoCard>(group);
-          expect(surface.borderRadius, BorderRadius.circular(AppRadius.xLarge));
-          expect(surface.level, NexLingoCardLevel.standard);
+          final surfaces = tester
+              .widgetList<NexLingoCard>(
+                find.descendant(of: group, matching: find.byType(NexLingoCard)),
+              )
+              .toList();
+          expect(surfaces, hasLength(2));
+          expect(surfaces.map((card) => card.color).toSet(), hasLength(2));
           expect(
-            surface.color,
-            Theme.of(tester.element(group)).colorScheme.surface,
+            find.descendant(
+              of: group,
+              matching: find.byKey(const Key('homeMetricArt-minutes')),
+            ),
+            findsOneWidget,
           );
-          final accents =
-              [
-                    Icons.local_fire_department_outlined,
-                    Icons.bolt_outlined,
-                    Icons.school_outlined,
-                  ]
-                  .map(
-                    (icon) => tester
-                        .widget<Icon>(
-                          find.descendant(
-                            of: group,
-                            matching: find.byIcon(icon),
-                          ),
-                        )
-                        .color,
-                  )
-                  .toSet();
-          expect(accents, hasLength(3));
-          expect(accents, isNot(contains(null)));
           expect(
-            find.descendant(of: group, matching: find.byType(NexLingoCard)),
-            findsNothing,
+            find.descendant(
+              of: group,
+              matching: find.byKey(const Key('homeMetricArt-streak')),
+            ),
+            findsOneWidget,
           );
           final first = tester.getRect(metrics.first);
           final last = tester.getRect(metrics.last);
-          expect(first.width, closeTo(last.width, .01));
-          if (scale == 1) {
-            expect(first.top, last.top);
-            expect(first.height, last.height);
-            expect(first.right, lessThan(last.left));
-          } else {
-            expect(first.left, last.left);
-            expect(first.bottom, lessThan(last.top));
+          for (final id in ['streak', 'minutes']) {
+            final art = tester.getRect(find.byKey(Key('homeMetricArt-$id')));
+            final value = tester.getRect(
+              find.byKey(Key('homeMetricValue-$id')),
+            );
+            expect(art.right, lessThan(value.left));
+            expect(art.center.dy, closeTo(value.center.dy, .01));
+            final card = tester.getRect(find.byKey(Key('homeMetric-$id')));
+            expect((art.left + value.right) / 2, closeTo(card.center.dx, .01));
           }
+          expect(first.width, closeTo(last.width, .01));
+          expect(first.top, last.top);
+          expect(first.right, lessThan(last.left));
           _expectStatsTextFits(tester);
           await _capture(tester, boundary, 'journey-$language-$scale');
           expect(tester.takeException(), isNull);
@@ -463,7 +700,7 @@ void main() {
               .widget<RefreshIndicator>(find.byType(RefreshIndicator))
               .onRefresh();
           await pumpHomeTransitions(tester);
-          expect(find.text('771\nVocabulary XP'), findsOneWidget);
+          expect(find.text('771\nVocabulary XP'), findsNothing);
           expect(tester.element(find.byType(HomePage)), same(home));
           await _capture(
             tester,
@@ -534,28 +771,38 @@ void main() {
       expect(find.text('Mina Tran'), findsOneWidget);
       expect(find.byKey(const Key('homeProfileAction')), findsNothing);
       expect(find.byKey(const Key('homeUpgradeAction')), findsOneWidget);
-      expect(find.text('770\nVocabulary XP'), findsOneWidget);
-      expect(find.text('7\nDay streak'), findsOneWidget);
-      expect(find.text('12 / 40 mastered'), findsOneWidget);
-      expect(repo.statsCalls, 1);
+      expect(find.text('770\nVocabulary XP'), findsNothing);
+      expect(find.text('Day streak'), findsOneWidget);
+      expect(find.text('Review 5 words today'), findsNothing);
+      expect(repo.statsCalls, 0);
       expect(repo.summaryCalls, 1);
       expect(repo.searches, isEmpty);
       expect(repo.games, isEmpty);
       final theme = Theme.of(tester.element(find.byType(HomePage)));
       expect(theme.scaffoldBackgroundColor, Colors.white);
       expect(find.byType(NexLingoMascot), findsNothing);
-      expect(
-        tester
-            .widget<LinearProgressIndicator>(
-              find.byKey(const Key('homeMasteryProgress')),
-            )
-            .value,
-        12 / 40,
-      );
+      expect(find.byKey(const Key('homeMasteryProgress')), findsNothing);
       final hero = tester.widget<NexLingoCard>(
         find.byKey(const Key('homeHeroSurface')),
       );
-      expect(hero.color, theme.colorScheme.surface);
+      expect(
+        hero.color,
+        Color.alphaBlend(
+          theme.colorScheme.primary.withValues(alpha: .13),
+          theme.colorScheme.surface,
+        ),
+      );
+      final planButton = tester.widget<FilledButton>(
+        find.byKey(const Key('homePlanAction')),
+      );
+      expect(
+        planButton.style!.backgroundColor!.resolve({}),
+        theme.colorScheme.primary,
+      );
+      expect(
+        planButton.style!.foregroundColor!.resolve({}),
+        theme.colorScheme.onPrimary,
+      );
       expect(
         find.byKey(const ValueKey('assets/images/seasons/summer.jpg')),
         findsOneWidget,
@@ -564,15 +811,31 @@ void main() {
           .widget<Text>(find.byKey(const Key('homeHeroTitle')))
           .style!
           .color!;
-      final luminances = [
-        hero.color!.computeLuminance(),
-        foreground.computeLuminance(),
-      ]..sort();
+      final backdrop =
+          tester
+                  .widget<DecoratedBox>(
+                    find.byKey(const Key('homePlanBackdrop')),
+                  )
+                  .decoration
+              as BoxDecoration;
+      expect(backdrop.image, isNotNull);
+      expect(backdrop.image!.image, isA<ResizeImage>());
       expect(
-        (luminances.last + .05) / (luminances.first + .05),
-        greaterThanOrEqualTo(4.5),
-        reason: 'Daily plan text retains AA contrast.',
+        (backdrop.image!.image as ResizeImage).imageProvider,
+        const AssetImage('assets/images/home_study_nook.png'),
       );
+      expect(backdrop.image!.fit, BoxFit.fitWidth);
+      for (final color in [backdrop.color!]) {
+        final luminances = [
+          color.computeLuminance(),
+          foreground.computeLuminance(),
+        ]..sort();
+        expect(
+          (luminances.last + .05) / (luminances.first + .05),
+          greaterThanOrEqualTo(4.5),
+          reason: 'Daily plan fallback surface retains AA text contrast.',
+        );
+      }
       expect(find.textContaining('Premium'), findsNothing);
       expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isFalse);
       final notification = tester.widget<IconButton>(
@@ -580,122 +843,49 @@ void main() {
       );
       expect(notification.onPressed, isNotNull);
       expect(notification.tooltip, 'Notifications');
-      for (final (label, value) in [
-        ('Day streak', '7'),
-        ('Vocabulary XP', '770'),
-        ('Words mastered', '12'),
-      ]) {
-        expect(
-          find.descendant(
-            of: find.byKey(ValueKey('homeMetric-$label')),
-            matching: find.text('$value\n$label'),
-          ),
-          findsOneWidget,
-        );
-      }
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('homeMetricValue-streak')))
+            .data,
+        '7',
+      );
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('homeMetricValue-minutes')))
+            .data,
+        '24',
+      );
     },
   );
 
-  for (final count in [0, 1, 2, 3]) {
-    testWidgets(
-      'renders available XP/streak for data case $count without inventing mastery',
-      (tester) async {
-        final repo = _Repository()
-          ..stats = VocabularyStats(
-            totalXp: count >= 1 ? 0 : null,
-            currentStreak: count >= 2 ? 3 : null,
-          )
-          ..summary = VocabularySummary(masteredCount: count >= 3 ? 1 : null);
-        await _pump(tester, repo: repo);
+  for (final value in <int?>[null, 0, 7, 999999]) {
+    testWidgets('rhythm renders missing and returned values honestly: $value', (
+      tester,
+    ) async {
+      final progress = ProgressFake()
+        ..overview = LearningProgressSummary(
+          streak: value,
+          todayMinutes: value,
+        );
+      final repo = _Repository();
+      await _pump(tester, repo: repo, progress: progress);
+      final expected = value == null
+          ? '\u2014'
+          : value == 999999
+          ? '1M'
+          : '$value';
+      for (final id in ['streak', 'minutes']) {
         expect(
-          find.byWidgetPredicate(
-            (w) =>
-                w.key is ValueKey<String> &&
-                (w.key! as ValueKey<String>).value.startsWith('homeMetric-'),
-          ),
-          findsNWidgets(count),
+          tester.widget<Text>(find.byKey(Key('homeMetricValue-$id'))).data,
+          expected,
         );
-        expect(find.byKey(const Key('homeMasteryProgress')), findsNothing);
-        expect(find.text('A2'), findsNothing);
-        expect(find.textContaining('lesson'), findsNothing);
-      },
-    );
-  }
-
-  for (final value in [0, 7, 999999]) {
-    testWidgets(
-      'unified statistics preserve backend values and refresh $value',
-      (tester) async {
-        final repo = _Repository()
-          ..stats = VocabularyStats(totalXp: value, currentStreak: value)
-          ..summary = VocabularySummary(
-            total: value + 10,
-            masteredCount: value,
-          );
-        final plan = AdaptiveFakeRepository();
-        final boundary = GlobalKey();
-        await _pump(tester, repo: repo, adaptive: plan, boundary: boundary);
-        final group = find.byKey(const Key('homeJourneyMetrics'));
-        final initial = tester.getSize(group);
-        final captions = <String>[];
-        for (final metric in _homeMetrics().evaluate()) {
-          final text = find.descendant(
-            of: find.byWidget(metric.widget),
-            matching: find.byType(Text),
-          );
-          captions.add(tester.widget<Text>(text).textSpan!.toPlainText());
-        }
-        final expected = value == 999999 ? '1M' : '$value';
-        expect(captions, [
-          '$expected\nDay streak',
-          '$expected\nVocabulary XP',
-          '$expected\nWords mastered',
-        ]);
-        expect(initial.height, lessThanOrEqualTo(140));
-        expect(
-          tester.getRect(group).width,
-          tester.getRect(find.byKey(const Key('homeHeroSurface'))).width,
-        );
-        expect(repo.statsCalls, 1);
-        expect(repo.summaryCalls, 1);
-        expect(plan.calls, 1);
-        await tester.ensureVisible(group);
-        await pumpHomeTransitions(tester);
-        await _capture(tester, boundary, 'refined-statistics-initial-$value');
-        final pendingStats = Completer<Result<VocabularyStats>>();
-        final pendingSummary = Completer<Result<VocabularySummary>>();
-        repo.pendingStats = pendingStats;
-        repo.pendingSummary = pendingSummary;
-        final refresh = tester
-            .widget<RefreshIndicator>(find.byType(RefreshIndicator))
-            .onRefresh();
-        await tester.pump();
-        expect(tester.getSize(group), initial);
-        for (final caption in captions) {
-          expect(find.text(caption), findsOneWidget);
-        }
-        pendingStats.complete(
-          const Result.success(VocabularyStats(totalXp: 25, currentStreak: 2)),
-        );
-        pendingSummary.complete(
-          const Result.success(VocabularySummary(total: 40, masteredCount: 4)),
-        );
-        await refresh;
-        await pumpHomeTransitions(tester);
-        expect(find.text('25\nVocabulary XP'), findsOneWidget);
-        expect(find.text('2\nDay streak'), findsOneWidget);
-        expect(find.text('4\nWords mastered'), findsOneWidget);
-        expect(tester.getSize(group), initial);
-        expect(repo.statsCalls, 2);
-        expect(repo.summaryCalls, 2);
-        expect(plan.calls, 2);
-        _expectStatsTextFits(tester);
-        await tester.ensureVisible(group);
-        await pumpHomeTransitions(tester);
-        await _capture(tester, boundary, 'refined-statistics-$value');
-        expect(tester.takeException(), isNull);
-      },
-    );
+      }
+      expect(repo.statsCalls, 0);
+      expect(progress.summaryCalls, 1);
+      expect(_homeMetrics(), findsNWidgets(2));
+      expect(find.byKey(const Key('homeMasteryProgress')), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
   }
 
   for (final (name, completed, empty) in [
@@ -737,10 +927,13 @@ void main() {
         _expectFloatingPlan(tester);
         final card = tester.widget<NexLingoCard>(surface);
         expect(card.borderRadius, BorderRadius.circular(AppRadius.x2Large));
-        expect(card.level, NexLingoCardLevel.interactive);
+        expect(card.level, NexLingoCardLevel.featured);
+        final backdrop = tester.widget<DecoratedBox>(
+          find.byKey(const Key('homePlanBackdrop')),
+        );
         expect(
-          find.descendant(of: surface, matching: find.byType(Image)),
-          findsNothing,
+          (backdrop.decoration as BoxDecoration).image?.image,
+          isA<ResizeImage>(),
         );
         expect(
           find.descendant(of: surface, matching: find.byType(NexLingoCard)),
@@ -799,12 +992,15 @@ void main() {
         fullName: 'Alexanderthelongestname Nguyen Minh Anh',
         email: 'long@example.test',
       ),
-      repo: _Repository()
-        ..stats = const VocabularyStats(totalXp: 9999999, currentStreak: 1234),
+      progress: ProgressFake()
+        ..overview = const LearningProgressSummary(
+          streak: 1234,
+          todayMinutes: 9999999,
+        ),
     );
-    await tester.ensureVisible(find.text('10M\nVocabulary XP'));
+    await tester.ensureVisible(find.text('10M'));
     await pumpHomeTransitions(tester);
-    expect(find.text('10M\nVocabulary XP').hitTestable(), findsOneWidget);
+    expect(find.text('10M').hitTestable(), findsOneWidget);
     _expectStatsTextFits(tester);
     expect(tester.takeException(), isNull);
   });
@@ -832,77 +1028,69 @@ void main() {
     }
   });
 
-  testWidgets('loading is local and retains usable learning actions', (
-    tester,
-  ) async {
-    final repo = _Repository()
-      ..pendingStats = Completer()
-      ..pendingSummary = Completer();
-    final key = GlobalKey();
-    await _pump(tester, repo: repo, settle: false, boundary: key);
-    expect(find.bySemanticsLabel('Loading your progress...'), findsNWidgets(2));
-    expect(
-      find.bySemanticsLabel('Checking your review queue...'),
-      findsNothing,
-    );
-    expect(
-      tester
-          .widget<FilledButton>(find.byKey(const Key('homeContinueAction')))
-          .onPressed,
-      isNotNull,
-    );
-    await _capture(tester, key, 'loading');
-    await tester.pumpWidget(const SizedBox());
-    repo.pendingStats!.complete(Result.success(repo.stats));
-    repo.pendingSummary!.complete(Result.success(repo.summary));
-    await tester.pump();
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets(
-    'partial failure keeps summary and scoped retry reads only stats',
+    'cold snapshot waits for review while quick links remain available',
     (tester) async {
-      final repo = _Repository()..failStats = true;
-      final key = GlobalKey();
-      await _pump(tester, repo: repo, boundary: key);
-      expect(find.text('12 / 40 mastered'), findsOneWidget);
-      expect(find.byKey(const Key('homeQuick-speaking')), findsOneWidget);
-      await _capture(tester, key, 'partial-error');
-      repo.failStats = false;
-      await _tap(tester, 'appNotificationActionButton');
-      expect(find.text('770\nVocabulary XP'), findsOneWidget);
-      expect(repo.statsCalls, 2);
-      expect(repo.summaryCalls, 1);
+      final repo = _Repository()..pendingSummary = Completer();
+      await _pump(tester, repo: repo, settle: false);
+      expect(find.byKey(const Key('homeFocusLoading')), findsOneWidget);
+      expect(find.byKey(const Key('homeContinueAction')), findsNothing);
+      expect(find.byKey(const Key('homeSuggestions')), findsOneWidget);
+      expect(find.byKey(const Key('homePracticeAction')), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      repo.pendingSummary!.complete(Result.success(repo.summary));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
     },
   );
 
+  testWidgets('rhythm retry commits a complete Home refresh', (tester) async {
+    final progress = ProgressFake()..summaryFailure = progressNetworkFailure;
+    final repo = _Repository();
+    await _pump(
+      tester,
+      repo: repo,
+      progress: progress,
+      adaptive: _reviewOnlyPlan(),
+    );
+    expect(find.text('Review 5 words today'), findsOneWidget);
+    progress.summaryFailure = null;
+    await _tap(tester, 'appNotificationActionButton');
+    expect(progress.summaryCalls, 2);
+    expect(repo.summaryCalls, 2);
+    expect(repo.statsCalls, 0);
+  });
+
   testWidgets(
-    'summary error offers banner retry and usable dictionary recommendation',
+    'summary error offers banner retry and restores contextual review',
     (tester) async {
       final repo = _Repository()..failSummary = true;
-      await _pump(tester, repo: repo);
-      expect(find.text('770\nVocabulary XP'), findsOneWidget);
+      await _pump(tester, repo: repo, adaptive: _reviewOnlyPlan());
+      expect(find.byKey(const Key('homeContinueCard')), findsOneWidget);
+      expect(find.text('No words due for review'), findsNothing);
+      expect(find.text("Today's plan completed"), findsNothing);
+      expect(find.text('770\nVocabulary XP'), findsNothing);
       expect(find.byKey(const Key('homeMasteryProgress')), findsNothing);
       expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
       repo.failSummary = false;
       await _tap(tester, 'appNotificationActionButton');
       expect(repo.summaryCalls, 2);
-      expect(repo.statsCalls, 1);
-      await _tap(tester, 'homeRecommendationAction');
+      expect(repo.statsCalls, 0);
+      await _tap(tester, 'homeContinueAction');
       expect(find.text(AppRoutes.vocabularyReview), findsOneWidget);
     },
   );
 
   for (final (key, path) in [
     ('homePlanAction', AppRoutes.todayPlan),
+    ('homeRecommendationAction', AppRoutes.vocabularyReview),
     ('homeQuick-pronunciation', AppRoutes.pronunciationList),
     ('homeQuick-speaking', AppRoutes.speaking),
     ('homeQuick-games', AppRoutes.vocabularyGames),
     ('homeUpgradeAction', AppRoutes.premium),
     ('appShellNavItem-3', AppRoutes.progress),
     ('appShellNavItem-1', AppRoutes.roadmap),
-    ('homeContinueAction', AppRoutes.learning),
-    ('homeRecommendationAction', AppRoutes.vocabularyReview),
+    ('homeContinueAction', AppRoutes.pronunciationIpaDetail(17)),
   ]) {
     testWidgets('$key navigates to $path', (tester) async {
       await _pump(tester);
@@ -911,91 +1099,162 @@ void main() {
     });
   }
 
-  testWidgets(
-    'no due data: plan still opens Today Plan and recommendation opens Dictionary',
-    (tester) async {
-      for (final due in <int?>[0, null]) {
-        final repo = _Repository()
-          ..summary = VocabularySummary(dueTodayCount: due);
-        final router = await _pump(tester, repo: repo);
-        await _tap(tester, 'homePlanAction');
-        expect(router.state.uri.path, AppRoutes.todayPlan);
-        router.go(AppRoutes.home);
-        await pumpHomeTransitions(tester);
-        await _tap(tester, 'homeRecommendationAction');
-        expect(find.text(AppRoutes.vocabularyWords), findsOneWidget);
+  testWidgets('zero and unknown due counts retain a truthful contextual card', (
+    tester,
+  ) async {
+    for (final due in <int?>[0, null]) {
+      final repo = _Repository()
+        ..summary = VocabularySummary(dueTodayCount: due);
+      final router = await _pump(
+        tester,
+        repo: repo,
+        adaptive: _reviewOnlyPlan(),
+      );
+      expect(find.byKey(const Key('homeContinueSection')), findsOneWidget);
+      expect(find.byKey(const Key('homeContinueCard')), findsOneWidget);
+      expect(find.byKey(const Key('homeContinueArtwork')), findsOneWidget);
+      expect(find.text("Today's plan completed"), findsNothing);
+      expect(
+        find.text('No words due for review'),
+        due == 0 ? findsOneWidget : findsNothing,
+      );
+      if (due == 0) {
+        final action = find.byKey(const Key('homeContinueAction'));
+        expect(
+          find.descendant(of: action, matching: find.text('Discover')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: action, matching: find.byType(Icon)),
+          findsNothing,
+        );
       }
+      expect(find.byKey(const Key('homeSuggestions')), findsOneWidget);
+      await _tap(tester, 'homeContinueAction');
+      expect(
+        router.state.uri.path,
+        due == 0 ? AppRoutes.vocabularyWords : AppRoutes.todayPlan,
+      );
+    }
+  });
+
+  testWidgets(
+    'four quick cards stay equal and open catalog without due words',
+    (tester) async {
+      final repo = _Repository()
+        ..summary = const VocabularySummary(dueTodayCount: 0);
+      final router = await _pump(tester, repo: repo, scale: 1.6);
+      expect(find.byKey(const Key('homePracticeAction')), findsNothing);
+      expect(find.text('Recommended for you'), findsOneWidget);
+      expect(
+        tester.getRect(find.byKey(const Key('homeSuggestionsTitle'))).bottom,
+        lessThan(tester.getRect(find.byKey(const Key('homeSuggestions'))).top),
+      );
+      final first = tester.getSize(find.byKey(Key(_suggestionKeys.first)));
+      for (final key in _suggestionKeys) {
+        final card = find.byKey(Key(key));
+        expect(tester.getSize(card), first);
+        await tester.ensureVisible(card);
+        await pumpHomeTransitions(tester);
+        expect(card.hitTestable(), findsOneWidget);
+      }
+      await _tap(tester, 'homeRecommendationAction');
+      expect(router.state.uri.path, AppRoutes.vocabularyWords);
+      expect(repo.reviews, isEmpty);
+      expect(tester.takeException(), isNull);
     },
   );
 
-  testWidgets('return refreshes server stats without any mutation', (
-    tester,
-  ) async {
-    final repo = _Repository();
-    final router = await _pump(tester, repo: repo);
-    await _tap(tester, 'homeQuick-speaking');
-    repo.stats = const VocabularyStats(totalXp: 800);
-    router.go(AppRoutes.home);
-    await pumpHomeTransitions(tester);
-    expect(find.text('800\nVocabulary XP'), findsOneWidget);
-    expect(repo.statsCalls, 2);
-    expect(repo.games, isEmpty);
-    expect(repo.reviews, isEmpty);
-  });
+  testWidgets(
+    'return refreshes rhythm, review and shared plan without mutations',
+    (tester) async {
+      final repo = _Repository();
+      final progress = ProgressFake();
+      final adaptive = AdaptiveFakeRepository();
+      final router = await _pump(
+        tester,
+        repo: repo,
+        progress: progress,
+        adaptive: adaptive,
+      );
+      await _tap(tester, 'homeContinueAction');
+      progress.overview = const LearningProgressSummary(
+        streak: 8,
+        todayMinutes: 30,
+      );
+      router.pop();
+      await pumpHomeTransitions(tester);
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('homeMetricValue-minutes')))
+            .data,
+        '30',
+      );
+      expect(progress.summaryCalls, 2);
+      expect(repo.summaryCalls, 2);
+      expect(repo.statsCalls, 0);
+      expect(adaptive.calls, 2);
+      expect(repo.games, isEmpty);
+      expect(repo.reviews, isEmpty);
+    },
+  );
 
-  testWidgets('refresh retains current content and shares in-flight reads', (
+  testWidgets('refresh retains content and coalesces pending summary reads', (
     tester,
   ) async {
     final repo = _Repository();
-    await _pump(tester, repo: repo);
-    repo.pendingStats = Completer();
+    final progress = ProgressFake()
+      ..overview = const LearningProgressSummary(streak: 7, todayMinutes: 24);
+    await _pump(
+      tester,
+      repo: repo,
+      progress: progress,
+      adaptive: _reviewOnlyPlan(),
+    );
+    progress.pendingSummary = Completer();
     repo.pendingSummary = Completer();
     final refresh = tester.widget<RefreshIndicator>(
       find.byType(RefreshIndicator),
     );
     final first = refresh.onRefresh();
     final second = refresh.onRefresh();
-    expect(repo.statsCalls, 2);
-    expect(repo.summaryCalls, 2);
     await tester.pump();
-    expect(find.text('770\nVocabulary XP'), findsOneWidget);
-    expect(find.text('12 / 40 mastered'), findsOneWidget);
-    expect(find.byKey(const Key('homeStatsLoading')), findsNothing);
+    expect(progress.summaryCalls, 2);
+    expect(repo.summaryCalls, 2);
+    expect(find.text('Review 5 words today'), findsOneWidget);
+    expect(find.byKey(const Key('homeFocusLoading')), findsNothing);
     expect(
       tester
-          .widget<LinearProgressIndicator>(
-            find.byKey(const Key('homeMasteryProgress')),
-          )
-          .value,
-      12 / 40,
+          .widget<Text>(find.byKey(const Key('homeMetricValue-minutes')))
+          .data,
+      '24',
     );
-    repo.pendingStats!.complete(Result.success(repo.stats));
-    repo.pendingSummary!.complete(Result.success(repo.summary));
+    progress.pendingSummary!.complete(
+      const Result.success(
+        LearningProgressSummary(streak: 8, todayMinutes: 45),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(
+      tester
+          .widget<Text>(find.byKey(const Key('homeMetricValue-minutes')))
+          .data,
+      '24',
+    );
+    repo.pendingSummary!.complete(
+      const Result.success(VocabularySummary(dueTodayCount: 6)),
+    );
     await first;
     await second;
     await pumpHomeTransitions(tester);
-  });
-
-  testWidgets('retry and pull refresh share an in-flight stats read', (
-    tester,
-  ) async {
-    final repo = _Repository()..failStats = true;
-    await _pump(tester, repo: repo);
-    repo.pendingStats = Completer();
-    final retry = tester.widget<TextButton>(
-      find.byKey(const Key('appNotificationActionButton')),
+    expect(
+      tester
+          .widget<Text>(find.byKey(const Key('homeMetricValue-minutes')))
+          .data,
+      '45',
     );
-    retry.onPressed!();
-    retry.onPressed!();
-    final refresh = tester.widget<RefreshIndicator>(
-      find.byType(RefreshIndicator),
-    );
-    final pending = refresh.onRefresh();
-    expect(repo.statsCalls, 2);
-    repo.pendingStats!.complete(Result.success(repo.stats));
-    await pending;
-    await pumpHomeTransitions(tester);
-    expect(find.text('770\nVocabulary XP'), findsOneWidget);
+    expect(find.text('Review 6 words today'), findsOneWidget);
   });
 
   testWidgets('resume reads only when Home is visible', (tester) async {
@@ -1004,26 +1263,26 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await pumpHomeTransitions(tester);
-    expect(repo.statsCalls, 2);
-    await _tap(tester, 'homeQuick-speaking');
+    expect(repo.statsCalls, 0);
+    await _tap(tester, 'homeContinueAction');
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await pumpHomeTransitions(tester);
-    expect(repo.statsCalls, 2);
+    expect(repo.statsCalls, 0);
     router.go(AppRoutes.home);
     await pumpHomeTransitions(tester);
-    expect(repo.statsCalls, 3);
+    expect(repo.summaryCalls, 3);
   });
 
   testWidgets('account-keyed Home ignores previous account delayed stats', (
     tester,
   ) async {
-    final oldStats = Completer<Result<VocabularyStats>>();
-    final repo = _Repository()..pendingStats = oldStats;
+    final oldStats = Completer<Result<LearningProgressSummary>>();
+    final progress = ProgressFake()..pendingSummary = oldStats;
     late SessionBloc session;
     await _pump(
       tester,
-      repo: repo,
+      progress: progress,
       settle: false,
       onSession: (value) => session = value,
     );
@@ -1044,8 +1303,11 @@ void main() {
       await SharedPreferences.getInstance(),
     );
     await _acknowledge(cache, nextUser);
-    repo.pendingStats = null;
-    repo.stats = const VocabularyStats(totalXp: 123);
+    progress.pendingSummary = null;
+    progress.overview = const LearningProgressSummary(
+      streak: 3,
+      todayMinutes: 123,
+    );
     session.add(const SessionAuthenticatedDetected(nextUser));
     await pumpHomeTransitions(tester);
     final nextSeason = tester
@@ -1055,15 +1317,27 @@ void main() {
     expect(oldSeason.isClosed, isTrue);
     expect(nextSeason.state.season, HomeSeason.summer);
     expect(find.text('Next Learner'), findsOneWidget);
-    expect(find.text('123\nVocabulary XP'), findsOneWidget);
-    oldStats.complete(const Result.success(VocabularyStats(totalXp: 999)));
+    expect(
+      tester
+          .widget<Text>(find.byKey(const Key('homeMetricValue-minutes')))
+          .data,
+      '123',
+    );
+    oldStats.complete(
+      const Result.success(LearningProgressSummary(todayMinutes: 999)),
+    );
     await pumpHomeTransitions(tester);
-    expect(find.text('999\nVocabulary XP'), findsNothing);
-    expect(find.text('123\nVocabulary XP'), findsOneWidget);
+    expect(find.text('999'), findsNothing);
+    expect(
+      tester
+          .widget<Text>(find.byKey(const Key('homeMetricValue-minutes')))
+          .data,
+      '123',
+    );
   });
 
   testWidgets(
-    'compact daily CTA and equal horizontal suggestions retain real actions',
+    'compact daily CTA and contextual continuation retain real actions',
     (tester) async {
       final boundary = GlobalKey();
       await _pump(
@@ -1078,6 +1352,17 @@ void main() {
       expect(hero.right, closeTo(header.right, .01));
       expect(hero.left, closeTo(header.left, .01));
       final cta = tester.getRect(find.byKey(const Key('homePlanAction')));
+      final controls = tester.getRect(
+        find.byKey(const Key('homePlanControls')),
+      );
+      final description = tester.getRect(
+        find.byKey(const Key('homePlanDescription')),
+      );
+      final topics = find.byKey(const Key('homePlanTopics'));
+      final contentBottom = topics.evaluate().isEmpty
+          ? description.bottom
+          : tester.getRect(topics).bottom;
+      expect(controls.top - contentBottom, inInclusiveRange(8, 24));
       final ring = tester.getRect(find.byKey(const Key('homePlanProgress')));
       final section = tester.getRect(
         find.byKey(const Key('homeContinueSection')),
@@ -1086,8 +1371,8 @@ void main() {
       final metrics = tester.getRect(
         find.byKey(const Key('homeJourneyMetrics')),
       );
-      expect(metrics.top - hero.bottom, 16);
-      expect(section.top - metrics.bottom, 20);
+      expect(metrics.top - hero.bottom, closeTo(16, .01));
+      expect(section.top - metrics.bottom, closeTo(20, .01));
       expect(ring.left - hero.left, closeTo(16, .01));
       expect(cta.left - ring.right, closeTo(16, .01));
       expect(ring.center.dy, inInclusiveRange(cta.top, cta.bottom));
@@ -1109,48 +1394,67 @@ void main() {
       final style = tester
           .widget<FilledButton>(find.byKey(const Key('homePlanAction')))
           .style!;
-      expect(style.backgroundColor!.resolve({}), colors.primaryContainer);
-      expect(style.foregroundColor!.resolve({}), colors.primary);
-      final vocabularyStyle = tester
-          .widget<FilledButton>(find.byKey(const Key('homeContinueAction')))
-          .style!;
-      expect(
-        style.minimumSize!.resolve({}),
-        vocabularyStyle.minimumSize!.resolve({}),
-      );
-      expect(style.padding!.resolve({}), vocabularyStyle.padding!.resolve({}));
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('homePlanAction')),
-          matching: find.byIcon(Icons.arrow_forward_rounded),
-        ),
-        findsNothing,
-      );
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('homePlanAction')),
-          matching: find.text('Tiếp tục'),
-        ),
-        findsOneWidget,
-      );
-      expect(cta.height, greaterThanOrEqualTo(AppMetrics.touchTarget));
-      Rect? previous;
-      for (final key in _suggestionKeys) {
-        final rect = tester.getRect(find.byKey(ValueKey(key)));
-        expect(rect.width, greaterThanOrEqualTo(AppMetrics.touchTarget));
-        if (previous != null) {
-          expect(rect.top, previous.top);
-          expect(rect.left, greaterThan(previous.right));
-          expect(rect.size, previous.size);
-        }
-        previous = rect;
-      }
-      for (final key in _suggestionKeys) {
-        await tester.ensureVisible(find.byKey(ValueKey(key)));
-        await pumpHomeTransitions(tester);
-        expect(find.byKey(ValueKey(key)).hitTestable(), findsOneWidget);
-      }
+      expect(style.backgroundColor!.resolve({}), colors.primary);
+      expect(style.foregroundColor!.resolve({}), colors.onPrimary);
+      expect(style.minimumSize!.resolve({})!.height, 32);
+      expect(cta.height, greaterThanOrEqualTo(48));
+      final action = find.byKey(const Key('homeContinueAction'));
+      await tester.ensureVisible(action);
+      await pumpHomeTransitions(tester);
+      expect(action.hitTestable(), findsOneWidget);
+      expect(tester.getSize(action).height, greaterThanOrEqualTo(48));
       expect(find.byKey(const Key('homeSearchAction')), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  for (final width in [360.0, 390.0]) {
+    testWidgets('review card keeps artwork, copy and action inline at $width', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        size: Size(width, 844),
+        locale: const Locale('vi'),
+        adaptive: _reviewOnlyPlan(),
+      );
+      final action = find.byKey(const Key('homeContinueAction'));
+      await tester.ensureVisible(action);
+      await pumpHomeTransitions(tester);
+      final card = tester.getRect(find.byKey(const Key('homeContinueCard')));
+      final artwork = tester.getRect(
+        find.byKey(const Key('homeContinueArtwork')),
+      );
+      final title = tester.getRect(find.byKey(const Key('homeContinueTitle')));
+      final button = tester.getRect(action);
+      expect(artwork.right, lessThan(title.left));
+      expect(title.right, lessThan(button.left));
+      expect(button.center.dy, closeTo(card.center.dy, 1));
+      expect(button.right, lessThan(card.right));
+      expect(button.height, greaterThanOrEqualTo(48));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets(
+    'review action stays within card with large text on small screen',
+    (tester) async {
+      await _pump(
+        tester,
+        size: const Size(320, 844),
+        scale: 2,
+        locale: const Locale('vi'),
+        adaptive: _reviewOnlyPlan(),
+      );
+      final action = find.byKey(const Key('homeContinueAction'));
+      await tester.ensureVisible(action);
+      await pumpHomeTransitions(tester);
+      final card = tester.getRect(find.byKey(const Key('homeContinueCard')));
+      final title = tester.getRect(find.byKey(const Key('homeContinueTitle')));
+      final button = tester.getRect(action);
+      expect(button.top, greaterThan(title.bottom));
+      expect(button.right, lessThan(card.right));
+      expect(button.bottom, lessThan(card.bottom));
       expect(tester.takeException(), isNull);
     },
   );
@@ -1210,16 +1514,18 @@ void main() {
     },
   );
 
-  testWidgets('quick action semantics identify a named button', (tester) async {
+  testWidgets('review action semantics identify a named button', (
+    tester,
+  ) async {
     final semantics = tester.ensureSemantics();
     try {
-      await _pump(tester);
-      await tester.ensureVisible(find.byKey(const Key('homeQuick-speaking')));
+      await _pump(tester, adaptive: _reviewOnlyPlan());
+      await tester.ensureVisible(find.byKey(const Key('homeContinueAction')));
       await pumpHomeTransitions(tester);
       final data = tester
-          .getSemantics(find.byKey(const Key('homeQuick-speaking')))
+          .getSemantics(find.byKey(const Key('homeContinueAction')))
           .getSemanticsData();
-      expect(data.label, contains('AI Speaking'));
+      expect(data.label, contains('Review now'));
       expect(data.flagsCollection.isButton, isTrue);
       expect(data.flagsCollection.isFocused, isNot(ui.Tristate.none));
       expect(data.hasAction(ui.SemanticsAction.tap), isTrue);
@@ -1409,7 +1715,7 @@ void main() {
             ]) {
               _expectReadableText(tester, find.byKey(ValueKey(surface)));
             }
-            expect(_homeMetrics(), findsNWidgets(3));
+            expect(_homeMetrics(), findsNWidgets(2));
             _expectStatsTextFits(tester);
             final scroll = tester.state<ScrollableState>(
               find.descendant(
@@ -1445,14 +1751,16 @@ void main() {
                 epsilon: .01,
               ),
             );
-            expect(
-              find.byKey(const Key('homeNotifications')).hitTestable(),
-              findsNothing,
-            );
-            expect(
-              find.byKey(const Key('homeUpgradeAction')).hitTestable(),
-              findsNothing,
-            );
+            if (scroll.position.pixels >= header.bottom) {
+              expect(
+                find.byKey(const Key('homeNotifications')).hitTestable(),
+                findsNothing,
+              );
+              expect(
+                find.byKey(const Key('homeUpgradeAction')).hitTestable(),
+                findsNothing,
+              );
+            }
             expect(
               tester.getRect(find.byKey(const Key('homePersonalizeAction'))),
               rectMoreOrLessEquals(
@@ -1491,9 +1799,7 @@ void main() {
     final key = GlobalKey();
     await _pump(tester, dark: true, scale: 1.6, boundary: key);
     await _capture(tester, key, 'dark-top');
-    await tester.ensureVisible(
-      find.byKey(const Key('homeRecommendationAction')),
-    );
+    await tester.ensureVisible(find.byKey(const Key('homeContinueAction')));
     await pumpHomeTransitions(tester);
     await _capture(tester, key, 'dark-recommendation');
     expect(tester.takeException(), isNull);
@@ -1624,6 +1930,7 @@ Future<void> _tap(WidgetTester tester, String key) async {
 Future<GoRouter> _pump(
   WidgetTester tester, {
   _Repository? repo,
+  ProgressFake? progress,
   AdaptiveFakeRepository? adaptive,
   Size size = const Size(390, 844),
   double dpr = 1,
@@ -1666,6 +1973,13 @@ Future<GoRouter> _pump(
   onSession?.call(session);
   addTearDown(session.close);
   final repository = repo ?? _Repository();
+  final rhythm =
+      progress ??
+      (ProgressFake()
+        ..overview = const LearningProgressSummary(
+          streak: 7,
+          todayMinutes: 24,
+        ));
   if (getIt.isRegistered<VocabularyRepository>()) {
     await getIt.unregister<VocabularyRepository>();
   }
@@ -1705,7 +2019,10 @@ Future<GoRouter> _pump(
                   path: path,
                   builder: (_, _) => path == AppRoutes.home
                       ? VocabularyEntry(
-                          builder: (repo) => HomePage(repository: repo),
+                          builder: (repo) => HomePage(
+                            repository: repo,
+                            progressRepository: rhythm,
+                          ),
                         )
                       : Scaffold(body: Text(path)),
                 ),
@@ -1718,6 +2035,8 @@ Future<GoRouter> _pump(
         AppRoutes.learning,
         AppRoutes.vocabularyWords,
         AppRoutes.pronunciationList,
+        AppRoutes.pronunciationIpaDetail(17),
+        '/learning/assignments/1/4',
         AppRoutes.speaking,
         AppRoutes.vocabularyGames,
         AppRoutes.vocabularyReview,
@@ -1763,7 +2082,12 @@ Future<GoRouter> _pump(
       value: session,
       child: SeasonalHomeScope(
         child: AdaptiveLearningScope(
-          repository: adaptive ?? AdaptiveFakeRepository(),
+          repository:
+              adaptive ??
+              (AdaptiveFakeRepository()
+                ..result = Result.success(
+                  fixturePlan(activities: [activityJson(status: 'TODO')]),
+                )),
           child: RepaintBoundary(
             key: boundary,
             child: MaterialApp.router(

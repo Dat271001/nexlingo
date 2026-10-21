@@ -20,6 +20,7 @@ Future<void> showLogoutConfirmation(BuildContext context) async {
       dialogKey: const Key('logoutConfirmationDialog'),
       title: l10n.logoutConfirmationTitle,
       message: l10n.logoutConfirmationMessage,
+      icon: Icons.logout_rounded,
       primaryLabel: l10n.logoutButton,
       destructive: true,
       primaryKey: const Key('logoutConfirmButton'),

@@ -26,18 +26,24 @@ import 'package:nexlingo/shared/widgets/app_empty_state.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
 import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
 import 'package:nexlingo/shared/widgets/app_section_header.dart';
+import 'package:nexlingo/shared/widgets/learning_artwork.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 final class IpaDetailScreen extends StatelessWidget {
   const IpaDetailScreen({
     required this.phonemeId,
+    this.assignmentCourseId,
+    this.assignmentId,
+    this.assignmentStatus,
     this.repository,
     this.audioPlaybackRepository,
     super.key,
   });
 
   final int? phonemeId;
+  final int? assignmentCourseId, assignmentId;
+  final String? assignmentStatus;
   final PronunciationLearningRepository? repository;
   final AudioPlaybackRepository? audioPlaybackRepository;
 
@@ -62,15 +68,27 @@ final class IpaDetailScreen extends StatelessWidget {
           ),
         ),
       ],
-      child: _IpaDetailView(phonemeId: phonemeId),
+      child: _IpaDetailView(
+        phonemeId: phonemeId,
+        assignmentCourseId: assignmentCourseId,
+        assignmentId: assignmentId,
+        assignmentStatus: assignmentStatus,
+      ),
     );
   }
 }
 
 final class _IpaDetailView extends StatelessWidget {
-  const _IpaDetailView({required this.phonemeId});
+  const _IpaDetailView({
+    required this.phonemeId,
+    this.assignmentCourseId,
+    this.assignmentId,
+    this.assignmentStatus,
+  });
 
   final int? phonemeId;
+  final int? assignmentCourseId, assignmentId;
+  final String? assignmentStatus;
 
   @override
   Widget build(BuildContext context) {
@@ -149,7 +167,12 @@ final class _IpaDetailView extends StatelessWidget {
                   retryLabel: l10n.tryAgain,
                   retryButtonKey: const Key('ipaDetailRetryButton'),
                 ),
-                IpaDetailStatus.ready => _ReadyIpaDetail(state: state),
+                IpaDetailStatus.ready => _ReadyIpaDetail(
+                  state: state,
+                  assignmentCourseId: assignmentCourseId,
+                  assignmentId: assignmentId,
+                  assignmentStatus: assignmentStatus,
+                ),
               };
             },
           ),
@@ -160,9 +183,16 @@ final class _IpaDetailView extends StatelessWidget {
 }
 
 final class _ReadyIpaDetail extends StatelessWidget {
-  const _ReadyIpaDetail({required this.state});
+  const _ReadyIpaDetail({
+    required this.state,
+    this.assignmentCourseId,
+    this.assignmentId,
+    this.assignmentStatus,
+  });
 
   final IpaDetailState state;
+  final int? assignmentCourseId, assignmentId;
+  final String? assignmentStatus;
 
   @override
   Widget build(BuildContext context) {
@@ -194,7 +224,12 @@ final class _ReadyIpaDetail extends StatelessWidget {
                       const SizedBox(height: AppSpacing.space5),
                       _IpaOptionalMediaSection(detail: detail),
                       const SizedBox(height: AppSpacing.space6),
-                      _IpaExamplesSection(detail: detail),
+                      _IpaExamplesSection(
+                        detail: detail,
+                        assignmentCourseId: assignmentCourseId,
+                        assignmentId: assignmentId,
+                        assignmentStatus: assignmentStatus,
+                      ),
                     ],
                   ),
                 ],
@@ -230,12 +265,30 @@ final class _IpaDetailHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Expanded(
-                child: Text(
-                  detail.phoneme.symbol,
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    color: colors.title,
-                    fontWeight: FontWeight.w700,
-                  ),
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.space5,
+                          vertical: AppSpacing.space3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.primaryContainer,
+                          borderRadius: BorderRadius.circular(AppRadius.large),
+                        ),
+                        child: Text(
+                          detail.phoneme.symbol,
+                          style: theme.textTheme.headlineMedium?.copyWith(
+                            color: theme.colorScheme.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.space3),
+                    const LearningArt(LearningArtwork.pronunciation),
+                  ],
                 ),
               ),
               const SizedBox(width: AppSpacing.space2),
@@ -345,17 +398,33 @@ final class _IpaOptionalMediaSection extends StatelessWidget {
       );
     }
 
-    return Text(
-      tip,
-      style: theme.textTheme.bodyLarge?.copyWith(color: colors.body),
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.space4),
+      decoration: BoxDecoration(
+        border: Border(
+          left: BorderSide(color: theme.colorScheme.primary, width: 3),
+        ),
+        color: theme.colorScheme.surfaceContainerLow,
+      ),
+      child: Text(
+        tip,
+        style: theme.textTheme.bodyMedium?.copyWith(color: colors.body),
+      ),
     );
   }
 }
 
 final class _IpaExamplesSection extends StatelessWidget {
-  const _IpaExamplesSection({required this.detail});
+  const _IpaExamplesSection({
+    required this.detail,
+    this.assignmentCourseId,
+    this.assignmentId,
+    this.assignmentStatus,
+  });
 
   final IpaPhonemeDetail detail;
+  final int? assignmentCourseId, assignmentId;
+  final String? assignmentStatus;
 
   @override
   Widget build(BuildContext context) {
@@ -386,11 +455,21 @@ final class _IpaExamplesSection extends StatelessWidget {
                   : null,
               onPracticePressed: () async {
                 unawaited(context.read<PronunciationPlaybackCubit>().stop());
+                final path = AppRoutes.pronunciationIpaPractice(
+                  detail.phoneme.id,
+                  example.id,
+                );
                 await context.push<void>(
-                  AppRoutes.pronunciationIpaPractice(
-                    detail.phoneme.id,
-                    example.id,
-                  ),
+                  assignmentCourseId != null && assignmentId != null
+                      ? Uri(
+                          path: path,
+                          queryParameters: {
+                            'courseId': '$assignmentCourseId',
+                            'assignmentId': '$assignmentId',
+                            'assignmentStatus': assignmentStatus ?? '',
+                          },
+                        ).toString()
+                      : path,
                 );
                 if (context.mounted) {
                   await context.read<IpaDetailCubit>().refreshHistory();

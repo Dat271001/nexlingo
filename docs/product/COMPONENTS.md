@@ -1,5 +1,18 @@
 # Component Registry
 
+## Learning Filters And Artwork
+
+- `AppFilterBar<T>` shares Dictionary's single-select ChoiceChip row with
+  vocabulary progress and assignment statuses. It scrolls horizontally; each
+  feature retains query and loading ownership.
+- `LearningBooksArt` is the Today Plan book illustration. `LearningArt` uses
+  `LearningArtwork` for streak, XP, mastery, flashcards and pronunciation.
+  Both reserve their layout, exclude decorative semantics and decode bundled
+  assets at display size without a network request. Match artwork to its domain
+  instead of repeating the book image across every learning surface.
+- `AssignmentSummary` and `AssignmentCard` remain feature-owned; submission
+  rules stay in the repository/cubit.
+
 This registry is intentionally small. It lists shared primitives and meaningful reusable component families that future agents should inspect before creating new UI.
 
 Do not catalog every feature-local widget. Do not create a new shared abstraction merely because a shared `AppCard`, `AppButton`, or `AppScaffold` is absent. Add shared abstractions only when there is demonstrated reuse or a clear product-level pattern.
@@ -50,20 +63,31 @@ bounding region repaints. Its controller pauses offscreen,
 on hidden routes/tabs and in the background; reduced motion and memory pressure
 fall back to static artwork. No blur, shaders or whole-page animation ticks.
 
-`TodayPlanHomeCard` remains the sole Home adapter to the existing TodayPlanCubit.
+`TodayPlanHomeCard` renders the primary Home action from the shared TodayPlanCubit.
+On Home, `HomeOverviewCubit` starts plan/rhythm/review reads together and supplies
+one committed snapshot to `TodayPlanHomeCard`, `HomeLearningRhythm` and
+`HomeLearningFocus`. First reads keep skeletons until a complete usable snapshot
+or settled batch exists; warm refreshes retain the previous snapshot. Return,
+resume, pull and retry join the same refresh. Cards outside Home retain their
+standalone live-state behavior. No new persistent cache or auth wait is added.
 Its `TodayPlanSummary` is a compact 24 dp rounded interactive card floating over
 the header's lower fade, with state-specific supporting copy, backend minutes, a slim progress
 bar and a compact tonal Start/Continue CTA beside progress (stacked at narrow
 widths/large text; existing review, empty and retry states retain their actions).
 Progress changes animate briefly unless reduced motion is
-enabled. Statistics follow inside one lightly tinted 20 dp rounded surface:
-equal centered columns adapt to inline rows when text needs more room.
-They explicitly label vocabulary XP, not global XP. Neither seasonal previews
+enabled. `HomeLearningRhythm` follows with two equal compact surfaces for
+learner-summary streak and today's total minutes, preserving unknown values.
+`HomeLearningFocus` observes the same plan and offers one supported in-progress
+activity, otherwise due vocabulary review. It hides when neither is available.
+Vocabulary XP/mastery no longer occupy Home. Four horizontally scrollable
+quick-action cards follow: review/catalog, pronunciation, speaking and word
+games, without a separate Practice link. Neither seasonal previews
 nor Apply fetch a plan. See the focused
 `2026-10-13-home-plan-statistics-refinement.md` spec for these two surfaces;
 the October 14 `2026-10-14-premium-seasonal-home.md` spec supersedes artwork
 and overlap; `2026-10-14-home-final-polish.md` supersedes CTA, ambient
-visibility and preview presentation. Statistics and lower sections are unchanged.
+visibility and preview presentation. The October 20
+`2026-10-20-home-learning-focus.md` spec supersedes statistics and lower sections.
 
 `HomeSeasonCubit` holds only account-scoped device-local visual preference.
 Draft selection belongs to the personalization page; persist only on Apply.
@@ -197,11 +221,14 @@ No shadow, intrinsic sizing, extra clipping or animation is added.
 `lib/shared/widgets/nexlingo_dialog.dart` owns simple confirmation/error/info
 dialog presentation. Use `showNexLingoDialog` and handle its typed primary,
 secondary or null (dismissed) result in the caller. Keep business effects and
-duplicate/pending guards in the feature. Primary comes first, with full-width
-stacked actions on narrow/large-text layouts and equal-width horizontal actions
-when space permits. Supports message or custom body, optional icon, semantic
+duplicate/pending guards in the feature. Short measured labels use compact
+trailing actions: secondary first, primary last. Destructive compact actions
+have a red outline and light semantic surface. Long labels retain primary-first,
+full-width stacked actions or equal-width horizontal actions on wide layouts.
+Measure actual localized text scale, retain 48dp touch targets, and scroll content.
+Supports message or custom body, a semantic fallback icon (caller may override),
 destructive styling and per-flow barrier dismissal. Complex interactive sheets
-remain feature-owned.
+with long actions remain feature-owned.
 Optional `onPrimary` runs a feature-owned async operation after a busy frame.
 While pending, the pressed button shows a spinner and repeat/Cancel/Back/barrier
 actions are blocked. Return false to retain the dialog after a recoverable
@@ -297,12 +324,14 @@ loading/receipt panel is appended below the card. `FlashcardResultPage` replaces
 the completed study screen inside the same route, reusing the session frame,
 mascot and statistic cards; only acknowledged count/XP appear in its summary.
 
-Vocabulary game selection uses `VocabularyGameCard` with local, reduced-motion
-aware press feedback and `VocabularyGameIcon`. `GameHistoryItemCard`,
-`GameHistorySummary` and `GameHistorySkeleton` render existing result fields and
-paged totals without deriving new game statistics. History reuses shared empty,
-error, summary and skeleton components; its feature body owns only presentation
-and callbacks, while the existing Cubit retains fetching/pagination ownership.
+Live mini-games use `RoundCatalogPage`, `RoundWordsPage`, `WordRoundPage` and
+`RoundHistoryPage`. Topic and assignment word lists share server status and
+progress presentation. `RoundFooter` pins the action inside SafeArea; selected
+options show an in-button spinner. `WordRoundCubit` owns frozen requests,
+server feedback and recovery, never local grading. `RoundPagedView` retains
+items during refresh and uses localized empty/banner/skeleton presentation.
+`WordSubmissionPage` renders immutable submission snapshots and graded teacher
+feedback. The previous local-game widgets remain unrouted compatibility code.
 
 ### Contextual Mascot Reactions
 

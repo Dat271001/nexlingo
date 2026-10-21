@@ -30,6 +30,71 @@ const _destinations = {
 
 void main() {
   setUpAll(loadNavigationCaptureFonts);
+  testWidgets(
+    'progress card uses four aligned API counters and matching bars',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await _pump(
+        tester,
+        _Repository()
+          ..summary = const VocabularySummary(
+            total: 6,
+            newCount: 0,
+            learningCount: 5,
+            reviewingCount: 2,
+            masteredCount: 1,
+            dueTodayCount: 0,
+          ),
+        locale: const Locale('vi'),
+      );
+      expect(find.text('Tiến độ từ vựng'), findsOneWidget);
+      final card = tester.getRect(
+        find.byKey(const Key('learnProgressSummary')),
+      );
+      final divider = tester.getRect(
+        find.byKey(const Key('learnStatusDivider')),
+      );
+      final counts = tester.getRect(find.byKey(const Key('learnStatusCounts')));
+      expect(divider.left, closeTo(card.left, 2));
+      expect(divider.right, closeTo(card.right, 2));
+      expect(counts.top, closeTo(divider.bottom, 1));
+      expect(counts.bottom, closeTo(card.bottom, 2));
+      for (final (index, value) in [(0, '0'), (1, '5'), (2, '1'), (3, '0')]) {
+        final counter = find.byKey(ValueKey('learnStatusCount-$index'));
+        expect(tester.widget<Text>(counter).data, value);
+        expect(
+          tester.getRect(counter).bottom,
+          closeTo(
+            tester
+                .getRect(find.byKey(const ValueKey('learnStatusCount-0')))
+                .bottom,
+            1,
+          ),
+        );
+      }
+      expect(
+        tester
+            .widget<LinearProgressIndicator>(
+              find.byKey(const Key('learnProgressBar')),
+            )
+            .value,
+        1 / 6,
+      );
+      expect(
+        tester
+            .widget<CircularProgressIndicator>(
+              find.byKey(const Key('learnProgressRing')),
+            )
+            .value,
+        1 / 6,
+      );
+      expect(find.byKey(const Key('vocabPrimaryStudy')), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'all overview actions keep existing destinations and never write',
@@ -83,7 +148,7 @@ void main() {
       material.color,
       Theme.of(
         tester.element(find.byType(VocabularyHomePage)),
-      ).colorScheme.primary,
+      ).colorScheme.surface,
     );
     expect(material.elevation, 2);
   });
@@ -218,7 +283,7 @@ void main() {
         final count = tester.getRect(
           find.byKey(const Key('learnProgressCount')),
         );
-        expect(ring.size, const Size.square(64));
+        expect(ring.size, const Size.square(76));
         expect(count.left, greaterThan(ring.right));
         final counts = tester.getRect(
           find.byKey(const Key('learnStatusCounts')),
