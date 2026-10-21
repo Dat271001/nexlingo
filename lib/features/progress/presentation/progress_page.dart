@@ -19,10 +19,10 @@ import 'widgets/progress_changes_focus.dart';
 import 'widgets/progress_history_chart.dart';
 import 'widgets/progress_milestones.dart';
 import 'widgets/progress_overview_cards.dart';
-import 'widgets/progress_skeleton.dart';
-import 'widgets/progress_skills.dart';
-import 'widgets/progress_skill_link.dart';
 import 'widgets/progress_segmented_control.dart';
+import 'widgets/progress_skeleton.dart';
+import 'widgets/progress_skill_link.dart';
+import 'widgets/progress_skills.dart';
 
 enum ProgressView { overview, activity, skills, milestones }
 

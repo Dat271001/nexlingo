@@ -46,8 +46,9 @@ final class _NotificationPageState extends State<NotificationPage> {
 
   Future<void> _open(NotificationItem item) async {
     final accepted = await widget.cubit.markRead(item);
-    if (!mounted || !accepted || !(ModalRoute.isCurrentOf(context) ?? false))
+    if (!mounted || !accepted || !(ModalRoute.isCurrentOf(context) ?? false)) {
       return;
+    }
     final location = notificationLocation(item.refUrl);
     if (location != null) await context.push<void>(location);
   }

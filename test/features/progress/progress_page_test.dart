@@ -426,7 +426,7 @@ void main() {
           if (skill == 'vocabulary' || skill == 'pronunciation') {
             final up = skill == 'vocabulary';
             final context = tester.element(tile);
-            final l = AppLocalizations.of(context)!;
+            final l = AppLocalizations.of(context);
             final color = up
                 ? context.appColors.success
                 : Theme.of(context).colorScheme.error;

@@ -32,13 +32,13 @@ import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_cas
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
-import 'package:nexlingo/features/progress/domain/learning_progress.dart';
 import 'package:nexlingo/features/home/domain/home_season.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
 import 'package:nexlingo/features/home/presentation/seasonal/home_personalization_page.dart';
 import 'package:nexlingo/features/home/presentation/seasonal/home_season_cubit.dart';
 import 'package:nexlingo/features/home/presentation/seasonal/seasonal_artwork.dart';
 import 'package:nexlingo/features/home/presentation/seasonal/seasonal_home_header.dart';
+import 'package:nexlingo/features/progress/domain/learning_progress.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/presentation/vocabulary_routes.dart';
@@ -59,9 +59,9 @@ import '../../../helpers/fakes/fake_onboarding_repository.dart';
 import '../../../helpers/flutter_sdk_fonts.dart';
 import '../../../helpers/notification_test_support.dart';
 import '../../adaptive_learning/adaptive_fixtures.dart';
+import '../../progress/progress_fixtures.dart';
 import '../../vocabulary/helpers/vocabulary_fakes.dart';
 import '../helpers/pump_home_transitions.dart';
-import '../../progress/progress_fixtures.dart';
 
 class _Repository extends VocabularyFakeRepository {
   VocabularyStats stats = const VocabularyStats(totalXp: 770, currentStreak: 7);

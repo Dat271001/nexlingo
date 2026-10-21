@@ -9,7 +9,7 @@ void main() {
     for (final saved in <String?>[null, 'invalid']) {
       test('defaults to light before and after loading $saved', () async {
         SharedPreferences.setMockInitialValues(<String, Object>{
-          if (saved != null) 'settings.theme_mode': saved,
+          'settings.theme_mode': ?saved,
         });
         final storage = ThemeModeStorage(await SharedPreferences.getInstance());
         final cubit = ThemeCubit(storage);
