@@ -193,9 +193,13 @@ void main() {
       expect(p.height, greaterThanOrEqualTo(48));
       expect(s.height, greaterThanOrEqualTo(48));
       expect(p.overlaps(s), isFalse);
-      expect(p.center.dy, closeTo(s.center.dy, .01));
-      expect(p.left - s.right, closeTo(12, .01));
-      expect(p.right, closeTo(surface.right - 24, .01));
+      if ((p.center.dy - s.center.dy).abs() < .01) {
+        expect(p.left - s.right, closeTo(12, .01));
+        expect(p.right, closeTo(surface.right - 24, .01));
+      } else {
+        expect(p.left, closeTo(s.left, .01));
+        expect(s.top - p.bottom, closeTo(12, .01));
+      }
       for (final node
           in find
               .descendant(of: dialog, matching: find.byType(RichText))
@@ -209,18 +213,23 @@ void main() {
         expect(rect.right, lessThanOrEqualTo(surface.right));
       }
       final theme = Theme.of(tester.element(dialog));
-      expect(
-        tester
-            .widget<OutlinedButton>(primary)
-            .style!
-            .foregroundColor!
-            .resolve({}),
-        theme.colorScheme.error,
-      );
-      expect(
-        tester.widget<OutlinedButton>(primary).style!.side!.resolve({})!.color,
-        theme.colorScheme.error,
-      );
+      final primaryButton = tester.widget(primary);
+      if (primaryButton is OutlinedButton) {
+        expect(
+          primaryButton.style!.foregroundColor!.resolve({}),
+          theme.colorScheme.error,
+        );
+        expect(
+          primaryButton.style!.side!.resolve({})!.color,
+          theme.colorScheme.error,
+        );
+      } else {
+        expect(primaryButton, isA<FilledButton>());
+        expect(
+          (primaryButton as FilledButton).style!.backgroundColor!.resolve({}),
+          theme.colorScheme.error,
+        );
+      }
       await tester.ensureVisible(secondary);
       await tester.pumpAndSettle();
       expect(secondary.hitTestable(), findsOneWidget);

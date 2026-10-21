@@ -58,10 +58,6 @@ final class _AppOnboardingPageState extends State<AppOnboardingPage> {
   bool get _isFirstPage => _currentPage == 0;
 
   bool get _isFinalPage => _currentPage == _pageCount - 1;
-  Duration get _pageDuration => MediaQuery.disableAnimationsOf(context)
-      ? Duration.zero
-      : const Duration(milliseconds: 260);
-
   @override
   void initState() {
     super.initState();
@@ -143,10 +139,7 @@ final class _AppOnboardingPageState extends State<AppOnboardingPage> {
     if (_isBusy) return;
 
     if (!_isFirstPage) {
-      _pageController.previousPage(
-        duration: _pageDuration,
-        curve: Curves.easeInOut,
-      );
+      _goToPage(_currentPage - 1);
       return;
     }
 
@@ -163,7 +156,19 @@ final class _AppOnboardingPageState extends State<AppOnboardingPage> {
       return;
     }
 
-    _pageController.nextPage(duration: _pageDuration, curve: Curves.easeInOut);
+    _goToPage(_currentPage + 1);
+  }
+
+  void _goToPage(int page) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pageController.jumpToPage(page);
+      return;
+    }
+    _pageController.animateToPage(
+      page,
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeInOut,
+    );
   }
 
   void _onSkipPressed() {

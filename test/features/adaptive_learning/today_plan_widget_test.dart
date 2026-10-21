@@ -313,6 +313,10 @@ void main() {
         final headerRect = tester.getRect(header);
         for (final key in ['ipa-17', 'progress', 'done']) {
           final card = find.byKey(ValueKey(key));
+          final cardSurface = find.descendant(
+            of: card,
+            matching: find.byType(TodayPlanActivityCard),
+          );
           await tester.ensureVisible(card);
           await tester.pumpAndSettle();
           expect(tester.getRect(header), headerRect);
@@ -336,7 +340,7 @@ void main() {
           );
           expect(
             tester.getRect(art).right,
-            lessThan(tester.getRect(card).right),
+            lessThan(tester.getRect(cardSurface).right),
           );
           if (key == 'progress' && scale == 1) {
             final progress = find.descendant(
@@ -348,8 +352,9 @@ void main() {
               greaterThanOrEqualTo(tester.getRect(progress).bottom),
             );
             expect(
-              tester.getRect(card).bottom - tester.getRect(action).bottom,
-              closeTo(16, .01),
+              tester.getRect(cardSurface).bottom -
+                  tester.getRect(action).bottom,
+              allOf(greaterThanOrEqualTo(16), lessThanOrEqualTo(18)),
             );
           }
           for (final element

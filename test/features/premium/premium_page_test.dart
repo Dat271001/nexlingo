@@ -286,6 +286,8 @@ void main() {
     expect(find.byKey(const Key('billingCheckoutLoading')), findsNothing);
     expect(tester.getRect(option), before);
     expect(find.byType(NexLingoSkeleton), findsNothing);
+    expect(cubit.state.load, BillingLoad.backend);
+    await tester.pump();
     expect(tester.widget<FilledButton>(checkout).onPressed, isNull);
     repository.catalogGate!.complete(Result.success(billingCatalog));
     await refresh;

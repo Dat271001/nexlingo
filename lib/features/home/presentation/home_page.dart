@@ -119,7 +119,7 @@ final class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   SafeArea(
                     top: false,
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
                       child: Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(

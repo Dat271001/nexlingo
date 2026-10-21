@@ -928,9 +928,12 @@ void main() {
         final card = tester.widget<NexLingoCard>(surface);
         expect(card.borderRadius, BorderRadius.circular(AppRadius.x2Large));
         expect(card.level, NexLingoCardLevel.featured);
+        final backdrop = tester.widget<DecoratedBox>(
+          find.byKey(const Key('homePlanBackdrop')),
+        );
         expect(
-          find.descendant(of: surface, matching: find.byType(Image)),
-          findsOneWidget,
+          (backdrop.decoration as BoxDecoration).image?.image,
+          isA<ResizeImage>(),
         );
         expect(
           find.descendant(of: surface, matching: find.byType(NexLingoCard)),

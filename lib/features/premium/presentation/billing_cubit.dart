@@ -271,10 +271,12 @@ final class BillingCubit extends Cubit<BillingState> {
   }
 
   Future<void> load() async {
-    await _activation;
     if (_account == null || isClosed || _loading) return;
     _loading = true;
     final epoch = _epoch;
+    if (_store.supported) emit(state.copy(load: BillingLoad.backend));
+    await _activation;
+    if (!_active(epoch)) return;
     if (!_store.supported) {
       try {
         await _refreshPlan(epoch);
@@ -285,7 +287,6 @@ final class BillingCubit extends Cubit<BillingState> {
       }
       return;
     }
-    emit(state.copy(load: BillingLoad.backend));
     try {
       await _refreshPlan(epoch);
       if (!_active(epoch)) return;

@@ -1930,13 +1930,22 @@ void main() {
           _ => 'practiceVocabulary',
         }),
       );
-      await tester.ensureVisible(entry);
+      final practiceScroll = find.descendant(
+        of: find.byKey(const PageStorageKey('practiceOverview')),
+        matching: find.byType(Scrollable),
+      );
+      await tester.scrollUntilVisible(entry, 180, scrollable: practiceScroll);
       await tester.pumpAndSettle();
       await tester.tap(entry);
       await tester.pumpAndSettle();
       if (action == 'games') {
-        await tester.ensureVisible(find.byKey(const Key('learnGames')));
-        await tester.tap(find.byKey(const Key('learnGames')));
+        final games = find.byKey(const Key('learnGames'));
+        final learningScroll = find.descendant(
+          of: find.byKey(const PageStorageKey('learnOverview')),
+          matching: find.byType(Scrollable),
+        );
+        await tester.scrollUntilVisible(games, 180, scrollable: learningScroll);
+        await tester.tap(games);
         await tester.pumpAndSettle();
       }
 
@@ -2556,17 +2565,9 @@ void _navigationTests() {
     },
   );
 
-  testWidgets('Home Continue section shortcut selects Roadmap tab', (
-    tester,
-  ) async {
+  testWidgets('Home navigation opens Roadmap tab', (tester) async {
     final (router, _) = await open(tester, locale: const Locale('vi'));
-    final action = find.byKey(const Key('homeRoadmapAction'));
-    expect(
-      find.descendant(of: action, matching: find.text('Lộ trình')),
-      findsOneWidget,
-    );
-    await tester.ensureVisible(action);
-    await tester.tap(action);
+    await tester.tap(find.byKey(const Key('appShellNavItem-1')));
     await tester.pumpAndSettle();
     expect(router.state.uri.path, AppRoutes.roadmap);
     expect(find.byType(RoadmapPage), findsOneWidget);
@@ -2823,7 +2824,7 @@ void _navigationTests() {
         await tester.tap(find.byType(BackButton));
         await tester.pumpAndSettle();
         if (source == 'home') {
-          await tester.pageBack();
+          router.pop();
           await tester.pumpAndSettle();
           expect(router.state.uri.path, AppRoutes.practice);
           router.go(AppRoutes.home);

@@ -496,30 +496,26 @@ final class _PlanOption extends StatelessWidget {
               child: Text('--', textAlign: TextAlign.center),
             ),
           );
-    final badge = Visibility(
-      visible: state.plan == plan,
-      maintainSize: true,
-      maintainAnimation: true,
-      maintainState: true,
-      child: Container(
-        key: ValueKey('billingCurrentBadge-${plan.name}'),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.space2,
-          vertical: AppSpacing.space1,
-        ),
-        decoration: BoxDecoration(
-          color: c.primaryContainer,
-          borderRadius: BorderRadius.circular(AppRadius.small),
-        ),
-        child: Text(
-          l.billingYourPlan,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: c.onPrimaryContainer,
-          ),
-          textAlign: TextAlign.center,
-        ),
-      ),
-    );
+    final badge = state.plan == plan
+        ? Container(
+            key: ValueKey('billingCurrentBadge-${plan.name}'),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.space2,
+              vertical: AppSpacing.space1,
+            ),
+            decoration: BoxDecoration(
+              color: c.primaryContainer,
+              borderRadius: BorderRadius.circular(AppRadius.small),
+            ),
+            child: Text(
+              l.billingYourPlan,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: c.onPrimaryContainer,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          )
+        : const SizedBox(height: AppSpacing.space6);
     return Semantics(
       button: true,
       selected: selected,
