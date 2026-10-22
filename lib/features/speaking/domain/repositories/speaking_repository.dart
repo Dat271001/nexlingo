@@ -30,7 +30,7 @@ bool isSpeakingCancellation(AppFailure? failure) =>
     failure?.cause is SpeakingRequestCancelled;
 
 abstract interface class SpeakingRepository {
-  Future<Result<SpeakingScenarioPage>> scenarios({int page = 0});
+  Future<Result<SpeakingScenarioPage>> scenarios({int page = 0, String? title});
   Future<Result<SpeakingReportPageResult>> reports({
     int page = 0,
     int size = 20,

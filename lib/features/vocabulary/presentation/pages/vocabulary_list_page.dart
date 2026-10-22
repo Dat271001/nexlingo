@@ -15,6 +15,7 @@ import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_list_c
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_revision.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_widgets.dart';
+import 'package:nexlingo/shared/widgets/app_filter_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
@@ -208,34 +209,18 @@ final class _LevelFilter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     return Semantics(
       container: true,
       label: context.l10n.vocabLevelFilter,
-      child: SingleChildScrollView(
+      child: AppFilterBar<CefrLevel?>(
         key: const Key('vocabLevelFilter'),
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          spacing: AppSpacing.space2,
-          children: [
-            for (final level in [null, ...CefrLevel.values])
-              ChoiceChip(
-                key: Key('vocabLevel-${level?.backendValue ?? 'all'}'),
-                label: Text(level?.backendValue ?? context.l10n.vocabAllLevels),
-                selected: selected == level,
-                onSelected: (_) => onSelected(level),
-                showCheckmark: true,
-                checkmarkColor: colors.primary,
-                iconTheme: const IconThemeData(size: 16),
-                labelStyle: theme.textTheme.labelLarge?.copyWith(
-                  color: selected == level
-                      ? colors.primary
-                      : colors.onSurfaceVariant,
-                ),
-              ),
-          ],
-        ),
+        selected: selected,
+        onSelected: onSelected,
+        optionKey: (level) => Key('vocabLevel-${level?.backendValue ?? 'all'}'),
+        options: {
+          for (final level in [null, ...CefrLevel.values])
+            level: level?.backendValue ?? context.l10n.vocabAllLevels,
+        },
       ),
     );
   }

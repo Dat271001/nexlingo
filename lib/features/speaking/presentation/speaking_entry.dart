@@ -5,9 +5,11 @@ import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/permission_repository.dart';
+import 'package:nexlingo/features/vocabulary/domain/repositories/minigame_repository.dart';
 
 import '../data/services/mlkit_translation_service.dart';
 import '../data/storage/speaking_journal_impl.dart';
+import '../domain/repositories/custom_scenario_repository.dart';
 import '../domain/repositories/speaking_repository.dart';
 import 'pages/speaking_page.dart';
 
@@ -15,17 +17,46 @@ final class SpeakingEntry extends StatelessWidget {
   const SpeakingEntry({
     required this.dependencies,
     this.initialScenarioId,
+    this.customScenario = false,
+    this.initialMine = false,
+    this.courseId,
+    this.assignmentId,
+    this.assignmentSubmitted = false,
     super.key,
   });
   final AppDependencies dependencies;
   final int? initialScenarioId;
+  final bool customScenario;
+  final bool initialMine;
+  final int? courseId, assignmentId;
+  final bool assignmentSubmitted;
   @override
   Widget build(BuildContext context) => BlocBuilder<SessionBloc, SessionState>(
     builder: (context, state) {
       if (state is! SessionAuthenticated) return const SizedBox.shrink();
       return SpeakingPage(
-        key: ValueKey((state.user.id, initialScenarioId)),
+        key: ValueKey((
+          state.user.id,
+          initialScenarioId,
+          customScenario,
+          initialMine,
+          courseId,
+          assignmentId,
+          assignmentSubmitted,
+        )),
         initialScenarioId: initialScenarioId,
+        customScenario: customScenario,
+        initialMine: initialMine,
+        onAssignmentCompleted:
+            courseId != null && assignmentId != null && !assignmentSubmitted
+            ? (resultRefId) async =>
+                  (await getIt<MinigameRepository>().submitAssignment(
+                    courseId!,
+                    assignmentId!,
+                    resultRefId,
+                  )).isSuccess
+            : null,
+        customRepository: getIt<CustomScenarioRepository>(),
         repository: getIt<SpeakingRepository>(),
         journal: SpeakingJournalImpl(accountId: state.user.id),
         recorder: dependencies.audioRecordingRepository,
@@ -36,6 +67,20 @@ final class SpeakingEntry extends StatelessWidget {
         studentAvatarUrl: state.user.avatarUrl,
       );
     },
+  );
+}
+
+final class CustomScenariosEntry extends StatelessWidget {
+  const CustomScenariosEntry({required this.builder, super.key});
+  final Widget Function(CustomScenarioRepository) builder;
+  @override
+  Widget build(BuildContext context) => BlocBuilder<SessionBloc, SessionState>(
+    builder: (context, state) => state is! SessionAuthenticated
+        ? const SizedBox.shrink()
+        : KeyedSubtree(
+            key: ValueKey(state.user.id),
+            child: builder(getIt<CustomScenarioRepository>()),
+          ),
   );
 }
 

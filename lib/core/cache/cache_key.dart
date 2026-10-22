@@ -10,6 +10,7 @@ enum CacheResource {
   word,
   progress,
   gameHistory,
+  learningProgress,
 }
 
 final class CacheKey {

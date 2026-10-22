@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/mini_game_question.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
+import 'package:nexlingo/features/vocabulary/presentation/widgets/mini_game_controls.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/mini_game_question_view.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 
@@ -55,7 +56,7 @@ void main() {
   });
 
   testWidgets(
-    'listen replay calls player action and choices lock while saving',
+    'listen icon below answers calls player with no caption and choices lock',
     (tester) async {
       var replayed = 0;
       int? chosen;
@@ -71,6 +72,17 @@ void main() {
             replay: () => replayed++,
             choose: (id) => chosen = id,
           ),
+        ),
+      );
+      final l = AppLocalizations.of(
+        tester.element(find.byType(MiniGameQuestionView)),
+      );
+      expect(find.text(l.vocabReplay), findsNothing);
+      expect(find.byTooltip(l.vocabReplay), findsOneWidget);
+      expect(
+        tester.getRect(find.byKey(const Key('vocabReplay'))).top,
+        greaterThan(
+          tester.getRect(find.byKey(const Key('vocabOption-3'))).bottom,
         ),
       );
       await tester.tap(find.byKey(const Key('vocabReplay')));
@@ -137,6 +149,144 @@ void main() {
     );
     expect(find.textContaining('windowsill'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('choice feedback keeps geometry stable and exposes correctness', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    tester.view.physicalSize = const Size(320, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    const key = Key('longChoice');
+    const text = 'An unusually long answer that must remain fully readable';
+    await tester.pumpWidget(
+      _app(
+        MiniGameChoice(controlKey: key, text: text, onTap: () {}),
+        large: true,
+      ),
+    );
+    final size = tester.getSize(find.byKey(key));
+    await tester.pumpWidget(
+      _app(
+        const MiniGameChoice(
+          controlKey: key,
+          text: text,
+          onTap: null,
+          wrong: true,
+          selected: true,
+        ),
+        large: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byKey(key)), size);
+    expect(find.byIcon(Icons.close), findsOneWidget);
+    final labels = AppLocalizations.of(
+      tester.element(find.byType(MiniGameChoice)),
+    );
+    expect(
+      find.bySemanticsLabel('$text, ${labels.vocabIncorrect}'),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(
+      _app(
+        const MiniGameChoice(
+          controlKey: key,
+          text: text,
+          onTap: null,
+          correct: true,
+        ),
+        large: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byKey(key)), size);
+    expect(
+      find.bySemanticsLabel('$text, ${labels.vocabCorrect}'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+    semantics.dispose();
+  });
+
+  testWidgets(
+    'long scramble wraps repeated letters with complete answer semantics',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 720);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      const word = VocabularyWord(
+        id: 1,
+        word: 'extraordinary',
+        definitionVi: 'Unusually remarkable and memorable',
+      );
+      final tiles = word.word.split('');
+      await tester.pumpWidget(
+        _app(
+          _view(
+            WordScrambleQuestion(
+              target: word,
+              tiles: tiles,
+              layout: List.filled(tiles.length, null),
+            ),
+            selected: [0, 1, 2],
+          ),
+          large: true,
+        ),
+      );
+      expect(find.byKey(const Key('vocabAnswerTile-2')), findsOneWidget);
+      final last = find.byKey(Key('vocabTile-${tiles.length - 1}'));
+      await tester.ensureVisible(last);
+      expect(last.hitTestable(), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('vocabCheckAnswer')));
+      expect(
+        find.byKey(const Key('vocabCheckAnswer')).hitTestable(),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('fill selection inserts the chosen word into every blank', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        MiniGameQuestionView(
+          question: FillContextQuestion(
+            target: _cat,
+            sentence: 'A ____ and another ____.',
+            originalSentence: 'A cat and another cat.',
+            options: const [_cat, _sun],
+          ),
+          selectedOptionId: 2,
+          isCorrect: false,
+          locked: true,
+          onChoose: (_) {},
+          onSelectTile: (_) {},
+          onRemoveTile: (_) {},
+          onReset: () {},
+          onCheck: () {},
+          onSelectWord: (_) {},
+          onSelectMeaning: (_) {},
+        ),
+      ),
+    );
+    final sentence = tester.widget<Text>(
+      find.byKey(const Key('miniGameSentence')),
+    );
+    expect(sentence.textSpan!.toPlainText(), 'A sun and another sun.');
+    final correct = tester.widget<MiniGameChoice>(
+      find.byWidgetPredicate(
+        (w) =>
+            w is MiniGameChoice && w.controlKey == const Key('vocabOption-1'),
+      ),
+    );
+    expect(correct.correct, isTrue);
+    expect(correct.onTap, isNull);
   });
 }
 

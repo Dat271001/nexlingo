@@ -15,6 +15,7 @@ import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_revisi
 import 'package:nexlingo/features/vocabulary/presentation/widgets/game_history_body.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_games_app_bar.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_widgets.dart';
+import 'package:nexlingo/shared/widgets/app_filter_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 
 final class VocabularyProgressPage extends StatefulWidget {
@@ -82,40 +83,23 @@ final class _StatusFilter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return SingleChildScrollView(
+    return AppFilterBar<VocabularyStatus?>(
       key: const PageStorageKey('vocabProgressFilter'),
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        spacing: AppSpacing.space2,
-        children: [
-          for (final status in [
-            null,
-            ...VocabularyStatus.values.where(
-              (s) => s != VocabularyStatus.unknown,
-            ),
-          ])
-            ChoiceChip(
-              key: Key('vocabProgressFilter-${status?.name ?? 'all'}'),
-              label: Text(
-                status == null
-                    ? context.l10n.vocabAllStatuses
-                    : vocabularyStatusLabel(context, status),
-              ),
-              selected: selected == status,
-              onSelected: (_) => onSelected(status),
-              showCheckmark: true,
-              checkmarkColor: colors.primary,
-              iconTheme: const IconThemeData(size: 16),
-              labelStyle: theme.textTheme.labelLarge?.copyWith(
-                color: selected == status
-                    ? colors.primary
-                    : colors.onSurfaceVariant,
-              ),
-            ),
-        ],
-      ),
+      selected: selected,
+      onSelected: onSelected,
+      optionKey: (status) =>
+          Key('vocabProgressFilter-${status?.name ?? 'all'}'),
+      options: {
+        for (final status in [
+          null,
+          ...VocabularyStatus.values.where(
+            (s) => s != VocabularyStatus.unknown,
+          ),
+        ])
+          status: status == null
+              ? context.l10n.vocabAllStatuses
+              : vocabularyStatusLabel(context, status),
+      },
     );
   }
 }

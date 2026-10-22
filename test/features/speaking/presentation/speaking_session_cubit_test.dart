@@ -11,7 +11,64 @@ import 'package:nexlingo/features/speaking/presentation/bloc/speaking_session_cu
 import '../speaking_fakes.dart';
 
 Future<void> tick() => Future<void>.delayed(const Duration(milliseconds: 5));
+
+class _SlowCleanupJournal extends SpeakingFakeJournal {
+  final cleanup = Completer<void>();
+  @override
+  Future<void> releaseRecording(String path) async {
+    released.add(path);
+    await cleanup.future;
+  }
+}
+
 void main() {
+  test(
+    'transcript gate distinguishes greeting, local audio and resumed STT',
+    () {
+      expect(const SpeakingSessionState().awaitingStudentTranscript, isFalse);
+      expect(
+        SpeakingSessionState(
+          session: testSession([testTurn(status: 'PENDING', text: '')]),
+        ).awaitingStudentTranscript,
+        isFalse,
+      );
+      expect(
+        const SpeakingSessionState(
+          localMessage: SpeakingPendingMessage(key: 'audio'),
+        ).awaitingStudentTranscript,
+        isTrue,
+      );
+      expect(
+        const SpeakingSessionState(
+          localMessage: SpeakingPendingMessage(key: 'text', text: 'Hello'),
+        ).awaitingStudentTranscript,
+        isFalse,
+      );
+      for (final status in ['PENDING', 'COMPLETED', 'FAILED']) {
+        for (final text in ['', '   ', 'Actual transcript']) {
+          final state = SpeakingSessionState(
+            session: testSession([
+              testTurn(),
+              testTurn(
+                id: 102,
+                index: 2,
+                speaker: 'STUDENT',
+                status: status,
+                text: text,
+              ),
+              testTurn(id: 103, index: 3, status: 'PENDING', text: ''),
+            ]),
+          );
+          expect(
+            state.awaitingStudentTranscript,
+            status == 'PENDING' && text.trim().isEmpty,
+            reason: '$status / "$text"',
+          );
+        }
+      }
+    },
+  );
+
   late SpeakingFakeRepository repo;
   late SpeakingFakeJournal journal;
   late SpeakingSessionCubit cubit;
@@ -40,12 +97,60 @@ void main() {
   }
 
   test(
-    'text bubble waits for accepted ID and silent cancel preserves retry identity',
+    'early audio readiness survives until its AI text snapshot arrives',
+    () async {
+      await cubit.start(1);
+      repo.send(const SpeakingAudioEvent(10, '/audio/10'));
+      expect(cubit.state.audioReadyIds, contains(10));
+      repo.send(
+        SpeakingTurnEvent(
+          testTurn(status: 'PENDING', audio: 'PENDING'),
+          textFinal: true,
+        ),
+      );
+      expect(cubit.targetAi!.id, 10);
+      expect(cubit.state.audioReadyIds, contains(10));
+      expect(repo.starts, hasLength(1));
+    },
+  );
+
+  test(
+    'accepted input connects SSE before slow retained-file cleanup finishes',
+    () async {
+      final slow = _SlowCleanupJournal();
+      await cubit.close();
+      cubit = SpeakingSessionCubit(repository: repo, journal: slow);
+      await cubit.initialize();
+      await greet();
+      final streamsBefore = repo.streams.length;
+      await cubit.submitRecording('sample.wav');
+      expect(slow.entry!.studentTurnId, 102);
+      expect(slow.released, hasLength(1));
+      expect(slow.cleanup.isCompleted, isFalse);
+      expect(repo.streams.length, streamsBefore + 1);
+      repo.send(
+        SpeakingTurnEvent(
+          testTurn(
+            id: 102,
+            index: 2,
+            speaker: 'STUDENT',
+            text: 'Fast transcript',
+          ),
+        ),
+      );
+      expect(cubit.state.session!.turns.last.transcriptText, 'Fast transcript');
+      slow.cleanup.complete();
+    },
+  );
+
+  test(
+    'text bubble appears immediately and silent cancel preserves retry identity',
     () async {
       await greet();
       repo.uploadPending = Completer();
       final sent = cubit.submitText('A room please.');
-      expect(cubit.state.localMessage, isNull);
+      expect(cubit.state.localMessage!.text, 'A room please.');
+      expect(cubit.state.localMessage!.turnId, isNull);
       await tick();
       repo.uploadPending!.complete(
         const Result.failure(

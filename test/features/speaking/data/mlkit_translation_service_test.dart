@@ -10,6 +10,24 @@ void main() {
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
   test(
+    'preparation checks cached models once without downloading or translating',
+    () async {
+      final calls = <MethodCall>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        if (call.method == 'nlp#manageLanguageModelModels') return false;
+        return null;
+      });
+      final service = MlKitTranslationService();
+      await service.prepare();
+      await service.prepare();
+      expect(calls, hasLength(1));
+      expect((calls.single.arguments as Map)['task'], 'check');
+      await service.close();
+    },
+  );
+
+  test(
     'loads EN/VI only on demand, reuses translator, closes native resources',
     () async {
       final calls = <MethodCall>[];

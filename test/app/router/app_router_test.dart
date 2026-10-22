@@ -14,6 +14,7 @@ import 'package:nexlingo/app/authentication_flow.dart';
 import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/app/notification_scope.dart';
 import 'package:nexlingo/app/router/app_router.dart';
+import 'package:nexlingo/app/seasonal_home_scope.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
 import 'package:nexlingo/core/auth/session_snapshot.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
@@ -30,6 +31,7 @@ import 'package:nexlingo/core/theme/theme_cubit.dart';
 import 'package:nexlingo/core/theme/theme_mode_storage.dart';
 import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
+import 'package:nexlingo/features/adaptive_learning/domain/repositories/adaptive_learning_repository.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/adaptive_learning_scope.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/pages/today_plan_page.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/widgets/today_plan_cards.dart';
@@ -55,12 +57,15 @@ import 'package:nexlingo/features/authentication/presentation/bloc/session/sessi
 import 'package:nexlingo/features/goal_survey/domain/entities/goal_survey_submission.dart';
 import 'package:nexlingo/features/goal_survey/domain/repositories/goal_survey_repository.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
+import 'package:nexlingo/features/home/presentation/seasonal/home_personalization_page.dart';
+import 'package:nexlingo/features/home/presentation/seasonal/home_season_cubit.dart';
 import 'package:nexlingo/features/notifications/application/fcm_service.dart';
 import 'package:nexlingo/features/notifications/domain/push_gateway.dart';
 import 'package:nexlingo/features/notifications/presentation/notification_page.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/roadmap_generation_status.dart';
 import 'package:nexlingo/features/practice/presentation/practice_page.dart';
+import 'package:nexlingo/features/progress/domain/learning_progress.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/backend_localized_text.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_bookmark.dart';
@@ -79,15 +84,20 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/audio_record
 import 'package:nexlingo/features/pronunciation/domain/repositories/permission_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart';
 import 'package:nexlingo/features/roadmap/presentation/roadmap_page.dart';
+import 'package:nexlingo/features/speaking/domain/repositories/custom_scenario_repository.dart';
 import 'package:nexlingo/features/speaking/domain/repositories/speaking_repository.dart';
+import 'package:nexlingo/features/speaking/presentation/pages/scenario_editor_page.dart';
 import 'package:nexlingo/features/speaking/presentation/pages/speaking_page.dart';
 import 'package:nexlingo/features/vocabulary/data/repositories/cached_vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
+import 'package:nexlingo/features/vocabulary/domain/repositories/minigame_repository.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
-import 'package:nexlingo/features/vocabulary/presentation/pages/mini_game_page.dart';
+import 'package:nexlingo/features/vocabulary/presentation/pages/round_catalog_pages.dart';
+import 'package:nexlingo/features/vocabulary/presentation/pages/round_words_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_home_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_list_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_progress_page.dart';
+import 'package:nexlingo/features/vocabulary/presentation/pages/word_round_page.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/notifications/notifications.dart';
 import 'package:nexlingo/shared/widgets/app_bottom_navigation_bar.dart';
@@ -98,8 +108,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/adaptive_learning/adaptive_fixtures.dart';
 import '../../features/notifications/notification_fakes.dart';
+import '../../features/progress/progress_fixtures.dart';
+import '../../features/speaking/custom_scenario_fakes.dart';
 import '../../features/speaking/speaking_fakes.dart';
 import '../../features/vocabulary/helpers/vocabulary_fakes.dart';
+import '../../features/vocabulary/round_fixtures.dart';
 import '../../helpers/fakes/fake_app_preferences.dart';
 import '../../helpers/fakes/fake_authentication_repository.dart';
 import '../../helpers/fakes/fake_onboarding_repository.dart';
@@ -170,8 +183,16 @@ void main() {
     );
     addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
     getIt.registerSingleton<VocabularyRepository>(VocabularyFakeRepository());
+    getIt.registerSingleton<MinigameRepository>(RoundFake());
+    getIt.registerSingleton<LearningProgressRepository>(ProgressFake());
   });
   tearDown(() async {
+    if (getIt.isRegistered<LearningProgressRepository>()) {
+      await getIt.unregister<LearningProgressRepository>();
+    }
+    if (getIt.isRegistered<MinigameRepository>()) {
+      await getIt.unregister<MinigameRepository>();
+    }
     if (getIt.isRegistered<VocabularyRepository>()) {
       await getIt.unregister<VocabularyRepository>();
     }
@@ -730,11 +751,13 @@ void main() {
       ),
     );
     // Use an interior offset: offstage viewport changes can clamp an edge offset.
-    scroll.position.jumpTo(scroll.position.maxScrollExtent / 2);
+    scroll.position.jumpTo(20);
     await tester.pumpAndSettle();
-    // Premium is in the page content, below the horizontal suggestions.
-    await tester.ensureVisible(find.byKey(const Key('homeUpgradeAction')));
-    await tester.pumpAndSettle();
+    // PRO moves with the scene and is still reachable at this shallow offset.
+    expect(
+      find.byKey(const Key('homeUpgradeAction')).hitTestable(),
+      findsOneWidget,
+    );
     final offset = scroll.position.pixels;
     final viewport = scroll.position.viewportDimension;
     expect(offset, greaterThan(0));
@@ -747,7 +770,7 @@ void main() {
     expect(find.byType(NavigationRail), findsNothing);
     expect(scroll.position.viewportDimension, viewport);
     expect(scroll.position.pixels, closeTo(offset, .01));
-    await tester.tap(find.byTooltip('Close'));
+    await tester.tap(find.byKey(const Key('billingClose')));
     await tester.pumpAndSettle();
     expect(router.routerDelegate.currentConfiguration.uri.path, AppRoutes.home);
     expect(tester.state(find.byType(HomePage)), same(home));
@@ -1317,7 +1340,7 @@ void main() {
       onboardingRepository: onboardingRepository,
       goalSurveyRepository: const _StubGoalSurveyRepository(),
       placementTestRepository: FakePlacementTestRepository(),
-      audioPlaybackRepository: const _StubAudioPlaybackRepository(),
+      audioPlaybackRepository: _StubAudioPlaybackRepository(),
       audioRecordingRepository: const _StubAudioRecordingRepository(),
     );
     final router = createAppRouter(dependencies);
@@ -1479,6 +1502,25 @@ void main() {
     expect(find.text('Change password'), findsNothing);
   });
 
+  testWidgets('Profile information requires an authenticated session', (
+    tester,
+  ) async {
+    final dependencies = await _createDependencies();
+    addTearDown(() => _closeDependencies(dependencies));
+    final router = createAppRouter(dependencies);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      _RouterTestApp(dependencies: dependencies, router: router),
+    );
+    dependencies.sessionBloc.add(const SessionRestorationRequested());
+    await tester.pumpAndSettle();
+    router.go(AppRoutes.profileInformation);
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, AppRoutes.login);
+    expect(find.byKey(const Key('profileInformationPage')), findsNothing);
+    expect(find.byKey(const Key('loginEmailField')), findsOneWidget);
+  });
+
   testWidgets('Speaking entry preserves the existing Login guard', (
     tester,
   ) async {
@@ -1596,6 +1638,8 @@ void main() {
     await tester.tap(find.byKey(const Key('appShellNavItem-2')));
     await tester.pumpAndSettle();
     final practice = tester.element(find.byType(PracticePage));
+    await tester.ensureVisible(find.byKey(const Key('practiceVocabulary')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('practiceVocabulary')));
     await tester.pumpAndSettle();
 
@@ -1824,7 +1868,7 @@ void main() {
   for (final (action, destination) in [
     ('pronunciation', find.byKey(const Key('pronunciationHomeScreen'))),
     ('vocabulary', find.byType(VocabularyListPage)),
-    ('games', find.byType(VocabularyGamesPage)),
+    ('games', find.byType(RoundCatalogPage)),
     ('speaking', find.byType(SpeakingPage)),
   ]) {
     testWidgets('Home $action action opens real destination and returns', (
@@ -1840,11 +1884,15 @@ void main() {
       final speaking = SpeakingFakeRepository();
       if (action == 'speaking') {
         getIt.registerSingleton<SpeakingRepository>(speaking);
+        getIt.registerSingleton<CustomScenarioRepository>(
+          CustomScenarioFakeRepository(),
+        );
         getIt.registerSingleton<PermissionRepository>(
           const _UnusedPermissionRepository(),
         );
         addTearDown(() async {
           await getIt.unregister<SpeakingRepository>();
+          await getIt.unregister<CustomScenarioRepository>();
           await getIt.unregister<PermissionRepository>();
         });
       }
@@ -1870,17 +1918,36 @@ void main() {
       await tester.pumpAndSettle();
 
       final home = tester.element(find.byType(HomePage));
+      final practice = find.byKey(const Key('appShellNavItem-2'));
+      await tester.ensureVisible(practice);
+      await tester.tap(practice);
+      await tester.pumpAndSettle();
       final entry = find.byKey(
-        Key(
-          action == 'vocabulary'
-              ? 'homeRecommendationAction'
-              : 'homeQuick-$action',
-        ),
+        Key(switch (action) {
+          'vocabulary' => 'practiceWords',
+          'pronunciation' => 'practicePronunciation',
+          'speaking' => 'practiceSpeakingCta',
+          _ => 'practiceVocabulary',
+        }),
       );
-      await tester.ensureVisible(entry);
+      final practiceScroll = find.descendant(
+        of: find.byKey(const PageStorageKey('practiceOverview')),
+        matching: find.byType(Scrollable),
+      );
+      await tester.scrollUntilVisible(entry, 180, scrollable: practiceScroll);
       await tester.pumpAndSettle();
       await tester.tap(entry);
       await tester.pumpAndSettle();
+      if (action == 'games') {
+        final games = find.byKey(const Key('learnGames'));
+        final learningScroll = find.descendant(
+          of: find.byKey(const PageStorageKey('learnOverview')),
+          matching: find.byType(Scrollable),
+        );
+        await tester.scrollUntilVisible(games, 180, scrollable: learningScroll);
+        await tester.tap(games);
+        await tester.pumpAndSettle();
+      }
 
       expect(destination, findsOneWidget);
       expect(find.byType(NavigationRail), findsNothing);
@@ -1888,6 +1955,13 @@ void main() {
       expect(speaking.starts, isEmpty);
       expect(speaking.uploads, isEmpty);
       await tester.pageBack();
+      await tester.pumpAndSettle();
+      if (action == 'games') {
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+      }
+      expect(router.state.uri.path, AppRoutes.practice);
+      router.go(AppRoutes.home);
       await tester.pumpAndSettle();
       expect(router.state.uri.path, AppRoutes.home);
       expect(tester.element(find.byType(HomePage)), same(home));
@@ -1897,7 +1971,7 @@ void main() {
             .selectedIndex,
         0,
       );
-      expect(find.byKey(const Key('homeContinueAction')), findsOneWidget);
+      expect(find.byKey(const Key('homeSuggestions')), findsOneWidget);
     });
   }
 
@@ -2444,17 +2518,56 @@ void _navigationTests() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Home Continue section shortcut selects Roadmap tab', (
-    tester,
-  ) async {
+  testWidgets(
+    'seasonal personalization uses the root navigator and keeps Home alive',
+    (tester) async {
+      final plan = AdaptiveFakeRepository();
+      final (router, dependencies) = await open(
+        tester,
+        adaptiveRepository: plan,
+      );
+      final home = tester.state(find.byType(HomePage));
+      final seasons = tester
+          .element(find.byType(HomePage))
+          .read<HomeSeasonCubit>();
+      await tester.runAsync(seasons.load);
+      await tester.pumpAndSettle();
+      final reads = plan.calls;
+      await tester.tap(find.byKey(const Key('homePersonalizeAction')));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.homePersonalization);
+      expect(find.byType(HomePersonalizationPage), findsOneWidget);
+      hidden(tester);
+      await tester.tap(find.byKey(const Key('chooseSeason-winter')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('applyHomeSeason')));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.home);
+      expect(tester.state(find.byType(HomePage)), same(home));
+      expect(plan.calls, reads);
+      selected(tester, 0);
+      await tester.tap(find.byKey(const Key('homePersonalizeAction')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<Semantics>(find.byKey(const Key('chooseSeason-winter')))
+            .properties
+            .selected,
+        isTrue,
+      );
+      dependencies.sessionBloc.add(const SessionExpiredDetected());
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.login);
+      expect(router.canPop(), isFalse);
+      expect(seasons.isClosed, isTrue);
+      expect(find.byType(HomePersonalizationPage), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Home navigation opens Roadmap tab', (tester) async {
     final (router, _) = await open(tester, locale: const Locale('vi'));
-    final action = find.byKey(const Key('homeRoadmapAction'));
-    expect(
-      find.descendant(of: action, matching: find.text('Lộ trình')),
-      findsOneWidget,
-    );
-    await tester.ensureVisible(action);
-    await tester.tap(action);
+    await tester.tap(find.byKey(const Key('appShellNavItem-1')));
     await tester.pumpAndSettle();
     expect(router.state.uri.path, AppRoutes.roadmap);
     expect(find.byType(RoadmapPage), findsOneWidget);
@@ -2574,9 +2687,34 @@ void _navigationTests() {
     },
   );
 
+  testWidgets('assignments have independent route and legacy links redirect', (
+    tester,
+  ) async {
+    final (router, _) = await open(tester);
+    router.go('/learning/assignments');
+    await tester.pumpAndSettle();
+    expect(find.byType(WordAssignmentsPage), findsOneWidget);
+    expect(find.byType(RoundCatalogPage), findsNothing);
+    router.go('${AppRoutes.vocabularyGames}/assignments');
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/learning/assignments');
+    expect(find.byType(WordAssignmentsPage), findsOneWidget);
+    router.go('${AppRoutes.vocabularyGames}/assignments/3/6');
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/learning/assignments/3/6');
+    expect(find.byType(RoundWordsPage), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(WordAssignmentsPage), findsOneWidget);
+    router.go(AppRoutes.vocabularyGames);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('roundAssignments')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final source in ['home', 'learn', 'direct']) {
     testWidgets(
-      'game completion returns to picker and preserves $source caller',
+      'word round completion preserves $source caller and refreshes words',
       (tester) async {
         final boundary = GlobalKey();
         final (router, _) = await open(
@@ -2584,83 +2722,119 @@ void _navigationTests() {
           boundary: boundary,
           locale: const Locale('vi'),
         );
-        final repo = getIt<VocabularyRepository>() as VocabularyFakeRepository;
+        final legacy =
+            getIt<VocabularyRepository>() as VocabularyFakeRepository;
+        final repo = getIt<MinigameRepository>() as RoundFake;
         if (source == 'direct') {
           router.go('${AppRoutes.vocabularyGame('LISTEN_CHOOSE')}?topicId=1');
         } else {
-          if (source == 'learn') {
+          if (source == 'home') {
+            final practice = find.byKey(const Key('appShellNavItem-2'));
+            await tester.ensureVisible(practice);
+            await tester.tap(practice);
+            await tester.pumpAndSettle();
+            await tester.ensureVisible(
+              find.byKey(const Key('practiceVocabulary')),
+            );
+            await tester.tap(find.byKey(const Key('practiceVocabulary')));
+            await tester.pumpAndSettle();
+          } else {
             router.go(AppRoutes.learning);
             await tester.pumpAndSettle();
           }
-          final entry = find.byKey(
-            Key(source == 'home' ? 'homeQuick-games' : 'learnGames'),
-          );
+          final entry = find.byKey(const Key('learnGames'));
           await tester.ensureVisible(entry);
           await tester.tap(entry);
           await tester.pumpAndSettle();
-          final l = AppLocalizations.of(
-            tester.element(find.byType(VocabularyGamesPage)),
-          );
-          await tester.tap(find.text(l.vocabListenChoose));
+          expect(find.byType(RoundCatalogPage), findsOneWidget);
+          await tester.tap(find.byKey(const Key('vocabTopic-1')));
         }
         await tester.pumpAndSettle();
+        final words = tester.element(find.byType(RoundWordsPage));
+        expect(repo.wordReads, 1);
+        await tester.tap(find.byKey(const Key('roundWord-3')));
+        await tester.pumpAndSettle();
         hidden(tester);
-        for (var i = 0; i < vocabularyTestWords.length; i++) {
-          final option = find
-              .byWidgetPredicate(
-                (widget) =>
-                    widget.key is ValueKey<String> &&
-                    (widget.key! as ValueKey<String>).value.startsWith(
-                      'vocabOption-',
-                    ),
-              )
-              .first;
-          await tester.ensureVisible(option);
-          await tester.tap(option);
+        Future<void> dismissReaction() async {
+          final dismiss = find.byKey(const Key('wordRoundDismissReaction'));
+          if (dismiss.evaluate().isNotEmpty) {
+            await tester.tap(dismiss);
+            await tester.pumpAndSettle();
+          }
+        }
+
+        for (var position = 1; position <= 4; position++) {
+          await dismissReaction();
+          if (position <= 2) {
+            final choice = find.byKey(const Key('roundOption-B'));
+            await tester.ensureVisible(choice);
+            await tester.tap(choice);
+          } else if (position == 3) {
+            for (final index in [3, 1, 0, 5, 4, 2, 6]) {
+              final tile = find.byKey(Key('roundTile-$index'));
+              await tester.ensureVisible(tile);
+              await tester.tap(tile);
+              await tester.pump();
+            }
+            await tester.tap(find.byKey(const Key('roundPrimary')));
+          } else {
+            final input = find.byKey(const Key('roundTextAnswer'));
+            await tester.ensureVisible(input);
+            await tester.enterText(input, 'commute');
+            await tester.testTextInput.receiveAction(TextInputAction.done);
+            await tester.pump();
+            expect(repo.attempts, hasLength(3));
+            await tester.tap(find.byKey(const Key('roundPrimary')));
+          }
           await tester.pumpAndSettle();
-          await tester.pump(const Duration(milliseconds: 300));
-          expect(find.byKey(const Key('vocabNext')), findsNothing);
+          await dismissReaction();
+          expect(repo.attempts, hasLength(position));
+          await tester.tap(find.byKey(const Key('roundPrimary')));
+          await tester.pumpAndSettle();
         }
-        expect(repo.games, hasLength(vocabularyTestWords.length));
-        expect(repo.reviews, isEmpty);
-        final l = AppLocalizations.of(
-          tester.element(find.byType(MiniGamePage)),
-        );
-        expect(find.text(l.vocabBackToGames), findsOneWidget);
-        expect(find.text(l.vocabBackToVocabulary), findsNothing);
-        await tester.ensureVisible(find.byKey(const Key('vocabSessionBack')));
-        await captureNavigation(tester, boundary, 'game-result-$source');
-        await tester.tap(find.byKey(const Key('vocabSessionBack')));
+        expect(repo.completes, 1);
+        expect(repo.attempts.map((a) => a.answer), [
+          'B',
+          'B',
+          'commute',
+          'commute',
+        ]);
+        expect(repo.attempts.map((a) => a.attemptId).toSet(), hasLength(4));
+        expect(legacy.games, isEmpty);
+        expect(legacy.reviews, isEmpty);
+        expect(find.text('100/100'), findsOneWidget);
+        await captureNavigation(tester, boundary, 'word-round-result-$source');
+        await tester.tap(find.byKey(const Key('roundPrimary')));
         await tester.pumpAndSettle();
-        expect(find.byType(VocabularyGamesPage), findsOneWidget);
-        expect(find.byType(MiniGamePage), findsNothing);
-        hidden(tester);
-        if (source == 'direct') {
-          expect(
-            tester
-                .widget<VocabularyGamesPage>(find.byType(VocabularyGamesPage))
-                .topicId,
-            1,
-          );
-        }
-        final picker = tester.element(find.byType(VocabularyGamesPage));
+        expect(find.byType(WordRoundPage), findsNothing);
+        expect(tester.element(find.byType(RoundWordsPage)), same(words));
+        expect(repo.wordReads, 2);
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+        expect(find.byType(RoundCatalogPage), findsOneWidget);
+        final catalog = tester.element(find.byType(RoundCatalogPage));
+        final l = AppLocalizations.of(catalog);
         await tester.tap(find.byTooltip(l.vocabHistory));
         await tester.pumpAndSettle();
-        expect(find.byType(VocabularyGameHistoryPage), findsOneWidget);
+        expect(find.byType(RoundHistoryPage), findsOneWidget);
         hidden(tester);
         await tester.tap(find.byType(BackButton));
         await tester.pumpAndSettle();
-        expect(tester.element(find.byType(VocabularyGamesPage)), same(picker));
+        expect(tester.element(find.byType(RoundCatalogPage)), same(catalog));
         await tester.tap(find.byType(BackButton));
         await tester.pumpAndSettle();
         if (source == 'home') {
+          router.pop();
+          await tester.pumpAndSettle();
+          expect(router.state.uri.path, AppRoutes.practice);
+          router.go(AppRoutes.home);
+          await tester.pumpAndSettle();
           selected(tester, 0);
         } else {
           hidden(tester);
           expect(router.state.uri.path, AppRoutes.learning);
         }
         expect(router.canPop(), isFalse);
-        expect(repo.games, hasLength(vocabularyTestWords.length));
         expect(tester.takeException(), isNull);
       },
     );
@@ -2700,6 +2874,49 @@ void _navigationTests() {
       expect(router.canPop(), isFalse);
     },
   );
+
+  testWidgets(
+    'Profile information is a separate page with preserved Back destination',
+    (tester) async {
+      final (router, _) = await open(tester);
+      await tester.tap(find.byKey(const Key('appShellNavItem-4')));
+      await tester.pumpAndSettle();
+      for (final key in [
+        'profilePersonalInformation',
+        'profileIdentityDetails',
+      ]) {
+        await tester.ensureVisible(find.byKey(Key(key)));
+        await tester.tap(find.byKey(Key(key)));
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, AppRoutes.profileInformation);
+        expect(find.byKey(const Key('profileInformationPage')), findsOneWidget);
+        expect(find.byType(BottomSheet), findsNothing);
+        hidden(tester);
+        await tester.tap(find.byKey(const Key('profileInformationBack')));
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, AppRoutes.profile);
+        selected(tester, 4);
+        expect(router.canPop(), isFalse);
+      }
+    },
+  );
+
+  testWidgets('Profile information direct entry has a safe Back destination', (
+    tester,
+  ) async {
+    final (router, _) = await open(tester);
+    router.go(AppRoutes.profileInformation);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('profileInformationPage')), findsOneWidget);
+    expect(router.canPop(), isFalse);
+    hidden(tester);
+    await tester.tap(find.byKey(const Key('profileInformationBack')));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, AppRoutes.profile);
+    selected(tester, 4);
+    expect(router.canPop(), isFalse);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'Profile direct password and Settings password return to their callers',
@@ -2844,7 +3061,11 @@ void _navigationTests() {
       getIt.registerSingleton<VocabularyRepository>(
         _NoDueVocabularyRepository(),
       );
-      final (router, _) = await open(tester);
+      final (router, _) = await open(
+        tester,
+        adaptiveRepository: AdaptiveFakeRepository()
+          ..result = Result.success(fixturePlan(activities: [])),
+      );
       final home = tester.element(find.byType(HomePage));
       final button = find.byKey(Key(action));
       await tester.ensureVisible(button);
@@ -2852,7 +3073,9 @@ void _navigationTests() {
       await tester.pumpAndSettle();
       expect(
         router.state.uri.path,
-        action == 'homePlanAction' ? AppRoutes.todayPlan : AppRoutes.learning,
+        action == 'homePlanAction'
+            ? AppRoutes.todayPlan
+            : AppRoutes.vocabularyWords,
       );
       hidden(tester);
       await tester.binding.handlePopRoute();
@@ -2865,12 +3088,16 @@ void _navigationTests() {
 
   for (final (action, description) in [
     ('homePlanAction', 'Home Today Plan'),
-    ('homeRecommendationAction', 'Home recommendation review'),
+    ('homeContinueAction', 'Home contextual review'),
   ]) {
     testWidgets(
       '$description guarded exit returns Home without a learning mutation',
       (tester) async {
-        final (router, _) = await open(tester);
+        final (router, _) = await open(
+          tester,
+          adaptiveRepository: AdaptiveFakeRepository()
+            ..result = Result.success(fixturePlan(activities: [])),
+        );
         final home = tester.element(find.byType(HomePage));
         final entry = find.byKey(Key(action));
         await tester.ensureVisible(entry);
@@ -2976,6 +3203,73 @@ void _navigationTests() {
   });
 
   testWidgets(
+    'Progress category routes preserve the overview and hide shell navigation',
+    (tester) async {
+      final (router, _) = await open(tester);
+      final progress = getIt<LearningProgressRepository>() as ProgressFake;
+      router.go(AppRoutes.progress);
+      await tester.pumpAndSettle();
+      selected(tester, 3);
+      expect(progress.summaryCalls, 2);
+      expect(progress.profileCalls, 1);
+      expect(progress.historyCalls, [ProgressRange.week]);
+      expect(progress.milestoneCalls, 0);
+      for (final (key, path) in [
+        ('progressActivityEntry', AppRoutes.progressActivity),
+        ('progressSkillsEntry', AppRoutes.progressSkills),
+        ('progressMilestonesEntry', AppRoutes.progressMilestones),
+      ]) {
+        final reads = progress.summaryCalls;
+        final profileReads = progress.profileCalls;
+        final historyReads = progress.historyCalls.length;
+        await tester.scrollUntilVisible(
+          find.byKey(Key(key)),
+          180,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(find.byKey(Key(key)));
+        await tester.pumpAndSettle();
+        hidden(tester);
+        expect(router.state.uri.path, path);
+        expect(progress.summaryCalls, reads);
+        expect(progress.profileCalls, profileReads);
+        expect(progress.historyCalls.length, historyReads);
+        expect(find.byKey(const Key('progressPinnedHeader')), findsNothing);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        selected(tester, 3);
+        expect(router.state.uri.path, AppRoutes.progress);
+        expect(progress.summaryCalls, reads + 1);
+      }
+      expect(progress.profileCalls, 4);
+      expect(progress.historyCalls, List.filled(4, ProgressRange.week));
+      expect(progress.milestoneCalls, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Progress discards pending account data on session expiration', (
+    tester,
+  ) async {
+    final (router, dependencies) = await open(tester);
+    final progress = getIt<LearningProgressRepository>() as ProgressFake;
+    progress.pendingSummary = Completer<Result<LearningProgressSummary>>();
+    router.go(AppRoutes.progress);
+    await tester.pump();
+    await tester.pump();
+    final requests = progress.summaryCalls;
+    expect(requests, 2);
+    dependencies.sessionBloc.add(const SessionExpiredDetected());
+    await tester.pumpAndSettle();
+    progress.pendingSummary!.complete(Result.success(progress.overview));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, AppRoutes.login);
+    expect(progress.summaryCalls, requests);
+    expect(find.byKey(const Key('progressOverviewCard')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
     'full-screen list preserves scroll on detail Back and Progress reads on tab returns',
     (tester) async {
       final repo = getIt<VocabularyRepository>() as VocabularyFakeRepository;
@@ -3024,11 +3318,14 @@ void _navigationTests() {
       await tester.tap(find.byKey(const Key('appShellNavItem-3')));
       await tester.pumpAndSettle();
       final summaries = repo.summaries;
+      final progress = getIt<LearningProgressRepository>() as ProgressFake;
+      final progressReads = progress.summaryCalls;
       for (final index in [4, 3, 3]) {
         await tester.tap(find.byKey(Key('appShellNavItem-$index')));
         await tester.pumpAndSettle();
       }
       expect(repo.summaries, summaries);
+      expect(progress.summaryCalls, progressReads + 1);
     },
   );
 
@@ -3117,13 +3414,20 @@ void _navigationTests() {
     'Speaking legacy selection is full-screen and retains its owner under an overlay',
     (tester) async {
       final speaking = SpeakingFakeRepository();
+      final custom = CustomScenarioFakeRepository();
       getIt.registerSingleton<SpeakingRepository>(speaking);
+      getIt.registerSingleton<CustomScenarioRepository>(custom);
+      getIt.registerSingleton<AdaptiveLearningRepository>(
+        AdaptiveFakeRepository(),
+      );
       getIt.registerSingleton<PermissionRepository>(
         const _UnusedPermissionRepository(),
       );
       addTearDown(() async {
         await getIt.unregister<SpeakingRepository>();
+        await getIt.unregister<CustomScenarioRepository>();
         await getIt.unregister<PermissionRepository>();
+        await getIt.unregister<AdaptiveLearningRepository>();
       });
       final (router, _) = await open(tester);
       router.go('/learning/speaking');
@@ -3155,6 +3459,20 @@ void _navigationTests() {
       expect(speaking.uploads, isEmpty);
       expect(speaking.texts, isEmpty);
       expect(speaking.processingRetries, isEmpty);
+      unawaited(router.push(AppRoutes.speakingScenarioCreate));
+      await tester.pumpAndSettle();
+      expect(find.byType(ScenarioEditorPage), findsOneWidget);
+      hidden(tester);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(tester.element(find.byType(SpeakingPage)), same(element));
+      expect(custom.usageReads, 0);
+      router.go(AppRoutes.speakingScenarios);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.speaking);
+      expect(router.state.uri.queryParameters['tab'], 'mine');
+      expect(find.byKey(const Key('speakingTabMine')), findsOneWidget);
+      expect(custom.requests, [0]);
       await tester.pageBack();
       await tester.pumpAndSettle();
       selected(tester, 2);
@@ -3395,26 +3713,28 @@ final class _RouterTestAppState extends State<_RouterTestApp> {
           BlocProvider<ThemeCubit>.value(value: dependencies.themeCubit),
           BlocProvider<LocaleCubit>.value(value: dependencies.localeCubit),
         ],
-        child: AdaptiveLearningScope(
-          repository: widget.adaptiveRepository ?? AdaptiveFakeRepository(),
-          child: MaterialApp.router(
-            debugShowCheckedModeBanner: false,
-            title: 'Nexlingo',
-            routerConfig: router ?? createAppRouter(dependencies),
-            locale: dependencies.localeCubit.state.locale,
-            theme: navigationCaptureTheme(
-              dark ? AppTheme.dark() : AppTheme.light(),
-            ),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(context).copyWith(
-                textScaler: TextScaler.linear(scale),
-                disableAnimations: disableAnimations,
-                padding: EdgeInsets.only(bottom: inset),
-                viewPadding: EdgeInsets.only(bottom: inset),
+        child: SeasonalHomeScope(
+          child: AdaptiveLearningScope(
+            repository: widget.adaptiveRepository ?? AdaptiveFakeRepository(),
+            child: MaterialApp.router(
+              debugShowCheckedModeBanner: false,
+              title: 'Nexlingo',
+              routerConfig: router ?? createAppRouter(dependencies),
+              locale: dependencies.localeCubit.state.locale,
+              theme: navigationCaptureTheme(
+                dark ? AppTheme.dark() : AppTheme.light(),
               ),
-              child: AppNotificationHost(child: child ?? const SizedBox()),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  textScaler: TextScaler.linear(scale),
+                  disableAnimations: disableAnimations,
+                  padding: EdgeInsets.only(bottom: inset),
+                  viewPadding: EdgeInsets.only(bottom: inset),
+                ),
+                child: AppNotificationHost(child: child ?? const SizedBox()),
+              ),
             ),
           ),
         ),
@@ -3500,7 +3820,7 @@ Future<AppDependencies> _createDependencies({
     onboardingRepository: resolvedOnboardingRepository,
     goalSurveyRepository: const _StubGoalSurveyRepository(),
     placementTestRepository: FakePlacementTestRepository(),
-    audioPlaybackRepository: const _StubAudioPlaybackRepository(),
+    audioPlaybackRepository: _StubAudioPlaybackRepository(),
     audioRecordingRepository: const _StubAudioRecordingRepository(),
   );
 }
@@ -3533,11 +3853,10 @@ final class _UnusedPermissionRepository implements PermissionRepository {
 }
 
 final class _StubAudioPlaybackRepository implements AudioPlaybackRepository {
-  const _StubAudioPlaybackRepository();
+  final states = StreamController<PlaybackState>.broadcast();
 
   @override
-  Stream<PlaybackState> get playbackState =>
-      const Stream<PlaybackState>.empty();
+  Stream<PlaybackState> get playbackState => states.stream;
 
   @override
   Future<Result<void>> pause() async => const Result<void>.success(null);
@@ -3549,6 +3868,8 @@ final class _StubAudioPlaybackRepository implements AudioPlaybackRepository {
 
   @override
   Future<Result<void>> playFromUrl(String url) async {
+    states.add(PlaybackState.playing);
+    states.add(PlaybackState.completed);
     return const Result<void>.success(null);
   }
 
@@ -3605,6 +3926,8 @@ final class _StubGoalSurveyRepository implements GoalSurveyRepository {
 }
 
 Future<void> _closeDependencies(AppDependencies dependencies) async {
+  final audio = dependencies.audioPlaybackRepository;
+  if (audio is _StubAudioPlaybackRepository) await audio.states.close();
   await dependencies.sessionBloc.close();
   await dependencies.themeCubit.close();
   await dependencies.localeCubit.close();
@@ -3943,6 +4266,8 @@ void _roadmapNavigationTests() {
     await tester.pumpAndSettle();
     expect(find.byType(PracticePage), findsOneWidget);
     expect(router.state.uri.path, AppRoutes.practice);
+    await tester.ensureVisible(find.byKey(const Key('practiceVocabulary')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('practiceVocabulary')));
     await tester.pumpAndSettle();
     expect(router.state.uri.path, AppRoutes.learning);

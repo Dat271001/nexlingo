@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
-import 'package:nexlingo/design_system/foundations/app_typography.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/roadmap_progress.dart';
 import 'package:nexlingo/features/roadmap/presentation/widgets/roadmap_module_card.dart';
 
@@ -17,104 +16,116 @@ final class RoadmapSummary extends StatelessWidget {
     final l = context.l10n;
     final level = progress.cefrLevel?.trim();
     final percent = roadmapDisplayPercent(progress.percentCompleted);
-    return Row(
-      children: [
-        Expanded(
-          flex: 2,
-          child: Column(
-            key: const Key('roadmapSummaryIdentity'),
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (level != null && level.isNotEmpty) ...[
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: colors.primaryContainer,
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.space3,
-                      vertical: AppSpacing.space1,
-                    ),
-                    child: Text(
-                      l.roadmapLevel(level),
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: colors.onPrimaryContainer,
-                      ),
-                    ),
-                  ),
+    final dark = theme.brightness == Brightness.dark;
+    final base = colors.primaryContainer;
+    final largeText = MediaQuery.textScalerOf(context).scale(14) > 18;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.xLarge),
+      child: ColoredBox(
+        color: base,
+        child: Stack(
+          children: [
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: AspectRatio(
+                aspectRatio: 3,
+                child: Image.asset(
+                  'assets/images/roadmap_mountains.png',
+                  fit: BoxFit.cover,
+                  alignment: Alignment.centerRight,
+                  cacheWidth: 1400,
+                  excludeFromSemantics: true,
+                  color: dark ? base.withValues(alpha: .65) : null,
+                  colorBlendMode: dark ? BlendMode.srcATop : null,
+                  errorBuilder: (_, _, _) => const SizedBox.expand(),
                 ),
-                const SizedBox(height: AppSpacing.space2),
-              ],
-              _SummaryText(
-                text: l.roadmapTitle,
-                style: AppTypography.sectionTitle(context),
               ),
-            ],
-          ),
-        ),
-        if (percent != null) ...[
-          const SizedBox(width: AppSpacing.space3),
-          Expanded(
-            child: Column(
-              key: const Key('roadmapSummaryProgress'),
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                _SummaryText(
-                  text: l.roadmapOverallProgress,
-                  textAlign: TextAlign.end,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-                Text(
-                  '${percent.toStringAsFixed(percent == percent.roundToDouble() ? 0 : 1)}%',
-                  key: const Key('roadmapOverallPercent'),
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: colors.primary,
-                  ),
-                ),
-              ],
             ),
-          ),
-        ],
-      ],
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      base,
+                      base.withValues(alpha: largeText ? .9 : 0),
+                    ],
+                    stops: const [.35, .8],
+                  ),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [base.withValues(alpha: 0), base],
+                    stops: const [.6, .85],
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.space4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FractionallySizedBox(
+                    alignment: AlignmentDirectional.centerStart,
+                    widthFactor: MediaQuery.textScalerOf(context).scale(14) > 18
+                        ? 1
+                        : .64,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (level != null && level.isNotEmpty)
+                          Text(
+                            l.roadmapLevel(level),
+                            style: theme.textTheme.titleLarge,
+                          ),
+                        const SizedBox(height: AppSpacing.space2),
+                        Text(
+                          l.roadmapLevelDescription,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (percent != null) ...[
+                    const SizedBox(height: AppSpacing.space5),
+                    Row(
+                      key: const Key('roadmapSummaryProgress'),
+                      children: [
+                        Expanded(
+                          child: LinearProgressIndicator(
+                            value: percent / 100,
+                            minHeight: 8,
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                            semanticsLabel: l.roadmapOverallProgress,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.space3),
+                        Text(
+                          '${percent.toStringAsFixed(percent == percent.roundToDouble() ? 0 : 1)}%',
+                          key: const Key('roadmapOverallPercent'),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: colors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
-}
-
-/// Wrap first; fit only when an unbreakable word exceeds its summary column.
-final class _SummaryText extends StatelessWidget {
-  const _SummaryText({
-    required this.text,
-    required this.style,
-    this.textAlign = TextAlign.start,
-  });
-
-  final String text;
-  final TextStyle? style;
-  final TextAlign textAlign;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final effectiveStyle = DefaultTextStyle.of(context).style.merge(style);
-      final painter = TextPainter(
-        text: TextSpan(text: text, style: effectiveStyle),
-        textScaler: MediaQuery.textScalerOf(context),
-        textDirection: Directionality.of(context),
-      )..layout();
-      final wordWidth = painter.minIntrinsicWidth;
-      painter.dispose();
-      final label = Text(text, style: style, textAlign: textAlign);
-      if (wordWidth <= constraints.maxWidth) return label;
-      return FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: textAlign == TextAlign.end
-            ? AlignmentDirectional.centerEnd
-            : AlignmentDirectional.centerStart,
-        child: SizedBox(width: wordWidth, child: label),
-      );
-    },
-  );
 }

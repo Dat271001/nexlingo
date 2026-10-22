@@ -44,6 +44,9 @@ import 'package:nexlingo/features/onboarding/data/data_sources/onboarding_remote
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
 import 'package:nexlingo/features/placement_test/data/placement_test_repository_impl.dart';
 import 'package:nexlingo/features/placement_test/domain/repositories/placement_test_repository.dart';
+import 'package:nexlingo/features/premium/data/billing_repository_impl.dart';
+import 'package:nexlingo/features/premium/data/google_billing_store.dart';
+import 'package:nexlingo/features/premium/presentation/billing_cubit.dart';
 import 'package:nexlingo/features/profile/domain/profile_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
@@ -142,6 +145,16 @@ Future<void> bootstrap(AppConfig config) async {
         adaptiveLearningRepository: getIt<AdaptiveLearningRepository>(),
         notificationRepository: notificationRepository,
         fcmService: fcmService,
+        billingCubit: BillingCubit(
+          repository: BillingRepositoryImpl(
+            getIt<Dio>(
+              instanceName: BackendDioQualifiers.authenticatedBackendDio,
+            ),
+            getIt<TokenManager>(),
+            refreshCoordinator: getIt<TokenRefreshCoordinator>(),
+          ),
+          store: GoogleBillingStore(),
+        ),
       );
 
       final hasOAuthCallback = await oauthBrowser.hasPendingCallback();

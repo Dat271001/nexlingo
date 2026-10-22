@@ -14,6 +14,7 @@ import 'package:nexlingo/features/notifications/application/fcm_service.dart';
 import 'package:nexlingo/features/notifications/domain/notification_repository.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
 import 'package:nexlingo/features/placement_test/domain/repositories/placement_test_repository.dart';
+import 'package:nexlingo/features/premium/presentation/billing_cubit.dart';
 import 'package:nexlingo/features/profile/domain/profile_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
@@ -39,6 +40,7 @@ final class AppDependencies {
     this.exchangeOAuthCode,
     this.notificationRepository,
     this.fcmService,
+    this.billingCubit,
   });
 
   final SessionBloc sessionBloc;
@@ -60,4 +62,5 @@ final class AppDependencies {
   final ExchangeOAuthCodeUseCase? exchangeOAuthCode;
   final NotificationRepository? notificationRepository;
   final FcmService? fcmService;
+  final BillingCubit? billingCubit;
 }

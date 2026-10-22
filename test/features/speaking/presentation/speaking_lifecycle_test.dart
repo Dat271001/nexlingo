@@ -65,27 +65,32 @@ void main() {
     expect(repo.ends, [42]);
   });
 
-  test('unresolved upload disables End and creates no bubble', () async {
-    await ready();
-    repo.uploadPending = Completer();
-    final sending = cubit.submitText('Hello');
-    await tick();
-    expect(cubit.canEnd, false);
-    expect(cubit.state.localMessage, isNull);
-    await cubit.endSession();
-    expect(repo.ends, isEmpty);
-    repo.uploadPending!.complete(
-      const Result.success(
-        SpeakingInputAccepted(
-          turnId: 102,
-          status: SpeakingTurnStatus.pending,
-          transcript: 'Hello',
+  test(
+    'unresolved upload disables End and keeps one local pending bubble',
+    () async {
+      await ready();
+      repo.uploadPending = Completer();
+      final sending = cubit.submitText('Hello');
+      await tick();
+      expect(cubit.canEnd, false);
+      expect(cubit.state.localMessage!.text, 'Hello');
+      expect(cubit.state.localMessage!.turnId, isNull);
+      expect(cubit.state.session!.studentTurnCount, 0);
+      await cubit.endSession();
+      expect(repo.ends, isEmpty);
+      repo.uploadPending!.complete(
+        const Result.success(
+          SpeakingInputAccepted(
+            turnId: 102,
+            status: SpeakingTurnStatus.pending,
+            transcript: 'Hello',
+          ),
         ),
-      ),
-    );
-    await sending;
-    expect(cubit.state.localMessage!.turnId, 102);
-  });
+      );
+      await sending;
+      expect(cubit.state.localMessage!.turnId, 102);
+    },
+  );
 
   test('deferred switch locks Start until active check completes', () async {
     repo.snapshot = testSession([
@@ -304,6 +309,15 @@ void main() {
         await cubit.endSession();
         expect(repo.ends, [42]);
         expect(cubit.state.phase, SpeakingPhase.ending);
+        if (greeting == 'failed') {
+          expect(cubit.state.failure, isNotNull);
+          expect(
+            states
+                .where((s) => s.phase == SpeakingPhase.ending)
+                .every((s) => s.failure != null),
+            isTrue,
+          );
+        }
         expect(cubit.state.showsReport, false);
         expect(cubit.state.canRecord, false);
         repo.endPending!.complete(

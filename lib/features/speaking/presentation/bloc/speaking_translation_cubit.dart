@@ -20,6 +20,19 @@ final class SpeakingTranslationCubit
     extends Cubit<Map<SpeakingTranslationKey, SpeakingTranslationState>> {
   SpeakingTranslationCubit(this._service) : super(const {});
   final TranslationService? _service;
+  int _generation = 0;
+
+  Future<void> prepare() async {
+    final service = _service;
+    if (service case final PreparedTranslationService prepared) {
+      await speakingCleanup(prepared.prepare);
+    }
+  }
+
+  void clear() {
+    _generation++;
+    if (!isClosed) emit(const {});
+  }
 
   Future<void> toggle(SpeakingTranslationKey key) async {
     if (isClosed || key.text.trim().isEmpty) return;
@@ -36,8 +49,9 @@ final class SpeakingTranslationCubit
       return;
     }
     _set(key, const SpeakingTranslationState(loading: true, expanded: true));
+    final generation = _generation;
     final result = await _service?.translateEnglishToVietnamese(key.text);
-    if (isClosed) return;
+    if (isClosed || generation != _generation) return;
     _set(
       key,
       SpeakingTranslationState(

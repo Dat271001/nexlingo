@@ -18,6 +18,21 @@ Business decisions future agents must not invent. Unknown behavior must be recor
 
 ## Known / Verified
 
+### Learning Progress
+
+Home answers what to study today; Roadmap what comes next; Practice what to
+practise; Progress what has changed. The Progress tab shows a compact summary,
+then opens Activity, Skills or Milestones. Summary, profile and 7d history feed
+compact previews on the tab; full milestone data loads on entry. Loaded data
+snapshots passed to detail screens are account-bound. Skills lead to evidence
+details and existing reports. Range changes request only history;
+visible return/resume refreshes sections without polling. Failed sections keep
+their previous in-memory data and provide banner/retry. No disk cache is added.
+Skills open evidence details and existing vocabulary/IPA/speaking reports;
+focus skills link into existing practice destinations. Placement-only scores
+remain labeled; missing Speaking is unassessed. Backend 5017 offers the existing
+session/account-setup resolver, not a guessed placement session or local score.
+
 ### Onboarding / Auth / Session
 
 Evidence: `lib/app/router/app_router.dart`, `lib/features/authentication/`, `lib/features/onboarding/`, `README.md`, `test/app/router/app_router_test.dart`, session/auth tests.
@@ -98,10 +113,22 @@ In-app child screens and Home shortcuts use push so AppBar/system Back returns t
 
 The same five-item bottom bar is used in portrait and landscape.
 
+### Seasonal Home Personalization
+
+Home -> translucent palette action at the bottom-right of its full-bleed scenic header ->
+`/home/personalization` on the root navigator, without bottom tabs -> swipe or
+tap Spring/Summer/Autumn/Winter -> Apply -> Home at the previous scroll offset.
+Preview uses the shared scenic header without Today Plan or API reads. Back discards
+the draft; Apply stores a device-local account-scoped preference. Theme changes
+do not refresh learning data. Invalid/missing preferences fall back to Summer.
+Home itself has no horizontal theme-switch gesture.
+The saved season shows an Already applied state. Other seasons enable Apply; Back exits without saving. Four visual thumbnails and finite swipes
+control the same local draft. No confirmation dialog is required.
+
 ### Adaptive Today Plan
 
 October 7: Authenticated Home reads `GET /recommendations/today` and opens a
-dedicated Today Plan page from the blue card or its CTA. Both screens share one
+dedicated Today Plan page from the compact floating plan card or its CTA. Both screens share one
 account-scoped in-memory state. The backend owns the date, timezone, order,
 minutes, progress and completion. Returning from an activity refreshes once;
 pull-to-refresh is explicit. Refresh errors retain the last good plan. Logout
@@ -129,10 +156,12 @@ Practice -> Vocabulary Home -> topics or searchable A1-C2 word catalog -> word d
 
 Due review -> bounded server queue -> optional tap/Check reveal -> AGAIN/HARD/FAIR/GOOD/EASY -> server acknowledgement -> short feedback -> automatic next card -> batch result. Ratings are visible on both faces. Check requires nonblank input and compares it with the provided meaning (case and whitespace normalized), showing only a green/red input border. It never submits a rating or writes progress. Learning flashcards use the existing word/topic/catalog source with the same rating flow, as explicitly approved on October 4. Completing a batch does not claim mastery or that all daily review is complete. Failed submissions retain the card, clear selection styling, and show an actionless transient banner; re-tapping the rating retries the frozen payload. Different ratings cannot replace an ambiguous pending write. Explicit missing-progress rejection (8005) permits a fresh rating attempt but does not create local progress. Both per-card time and automatic advancement pause while hidden/backgrounded. Overview summary counts and progress filters remain server-owned.
 
-Mini-games -> Listen & Choose, Word Scramble, Fill in Context, or Matching -> local answer feedback and current-answer lock -> automatic next question after 300ms (immediate with reduced motion) -> local in-session result. Matching retains unmatched pairs after a wrong attempt. Questions use only real vocabulary records. A separate feature-owned FIFO silently saves answers through the existing repository, retrying transient failures at 1s/3s with the same answer, duration and UUID, then dropping failures. Completion and exit never await sync. Remaining queued work is discarded on disposal/account change. No local XP/SRS rules; backend refresh remains authoritative.
+Mini-games -> topic -> playable words in server order -> start/resume one word -> Match the meaning, Listen & Choose, Word Scramble, Fill in Context -> server feedback after each answer -> Continue -> server completion/result. Each answer sends only answer + UUID; an ambiguous failure retains the exact payload for explicit retry. Cross-device conflicts reload the round snapshot. No locally generated questions, scoring, best-effort dropping, or calls to removed game endpoints occur in live routes. Returning refreshes the word list. Matching chooses one meaning; Fill uses text input; multi-word Scramble preserves server grouping.
 
-Completed game -> Back to games -> existing game picker with its topic context.
-Picker Back -> actual caller (Home, Learn or topic). Completed flashcard/review
+Practice -> separate Assignments entry (All/To do/Submitted/Graded) -> vocabulary assignment word list -> complete all required words -> Submit/Resubmit with an empty body -> immutable submitted snapshot and teacher feedback when graded. Assignments use `/learning/assignments`; old nested game links redirect there. Server available/canSubmit/status control actions without requiring a local round ID; 9014 refreshes and highlights missing words. Speaking and Pronunciation details open the existing practice routes and submit their server result reference. Unknown modules remain unavailable. Pro Max access classification is deferred. No class-management or teacher authoring surface is introduced.
+
+Completed round -> Done -> retained word list, or Play again -> a new server round.
+Word list/catalog Back -> actual caller (Home, Learn or topic). Completed flashcard/review
 -> Back -> source detail/catalog/Home; standalone fallback remains Learn.
 Flashcard submission shows a circular loader only inside the selected rating,
 locking all five actions. No loading or receipt block is appended below the card.
@@ -176,6 +205,22 @@ Profile -> Settings -> choose theme mode or language -> preference persists -> a
 
 Applicable alternatives: system theme, system locale, logout action.
 
+### Android Subscription Upgrade
+
+Evidence: `features/premium/`, `app/billing_scope.dart`, and the
+[approved billing contract](../superpowers/specs/2026-10-16-google-play-billing.md).
+
+Home/Profile/AI quota prompt -> existing Premium route -> backend products and
+current plan -> Google price -> explicit purchase -> backend verify -> complete
+eligible purchase -> refresh ai-usage. Back keeps the account-owned listener alive.
+Login starts one listener and restores; logout discards account-specific state.
+
+PREMIUM only offers PRO_MAX, with a verified Google replacement purchase when
+applicable. PRO_MAX has no buy CTA. Pending/unverified purchases never grant local
+access or get completed. Restore re-verifies; manage opens Google subscriptions.
+Missing products, package mismatch, unavailable store, verification errors and
+empty restore have localized feedback and recovery without duplicate purchases.
+
 ## Inferred From Current Implementation
 
 - Home quick actions suggest pronunciation practice is currently one of the strongest product entry points.
@@ -189,7 +234,8 @@ Applicable alternatives: system theme, system locale, logout action.
 - Backend curriculum/unlock rules and the identity semantics of nextSuggestedModule.
 - XP, streak, achievement, and progress rules beyond the verified vocabulary response fields and onboarding daily XP goal setting.
 - Profile editing, avatar, learner level, or account management depth.
-- Subscription/payment/premium behavior.
+- Payment channels outside the verified Android Google Play flow, promotional
+  offers/multiple base plans and PRO_MAX teacher/class placement.
 - Offline learning or cache semantics.
 - Analytics/audit events.
 - Production password recovery, social providers other than Google, and OTP/email verification policy.

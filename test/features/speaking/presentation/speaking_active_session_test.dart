@@ -160,7 +160,8 @@ void main() {
     );
     await cubit.initialize();
     await cubit.resumeSpeakingSession(42);
-    expect(cubit.state.session, isNull);
+    expect(cubit.state.session?.id, 42);
+    expect(cubit.state.session?.turns, repo.activeCandidates.single.turns);
     expect(cubit.state.failure, isNotNull);
     expect(repo.reportIds, [42]);
     expect(repo.starts, isEmpty);

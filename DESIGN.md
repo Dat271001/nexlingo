@@ -39,6 +39,35 @@ If this file, `docs/design.md`, and implemented tokens/components disagree, use 
   and at most one supporting mascot on a major screen.
 - Review responsive behavior, long text, localization, accessibility, SafeArea, and keyboard behavior where applicable.
 
+## Root Screens: Premium Blue 2.0
+
+- Preserve Home's scenic image, crop and proportions. Today Plan remains its
+  primary action; compact semantic statistics keep numbers ahead of artwork.
+- Root Learn, Practice and Progress use natural-height editorial titles on a
+  white (dark-theme surface) canvas, not the detail-page blue AppBar treatment.
+- Roadmap and Practice pin their editorial title/subtitle above scrolling
+  content. Roadmap uses an illustrated level summary without internal tabs;
+  three-line lesson cards are blue when available, green when completed and
+  gray when locked, with trailing actions rather than leading module icons.
+- Practice leads with an illustrated Speaking card and two balanced illustrated
+  skill tiles (Vocabulary and Pronunciation). Games belong inside Vocabulary.
+  Compact bordered utility rows follow; keep sections unframed. This approved
+  illustration-led screen uses bundled artwork, not continuous animation.
+- Progress answers how learning has changed: a fixed editorial header, compact
+  illustrated CEFR/mastery card and three drill-down previews for activity,
+  skills and milestones. The ability card uses bundled pale-blue artwork with
+  a real-data sparkline; preview bars and numbers are live widgets, not bitmap text.
+  Show seven server-dated study indicators, three skills and current/target
+  milestone values. Keep interactive charts, six skill tiles, full deltas/focus and achievement lists
+  on their detail screens, not the overview. Detail pages use the shared AppBar
+  and native Back; skills lead to evidence and existing reports. Keep sections
+  unframed; individual skill/milestone items use existing card tokens. Do not
+  duplicate Home XP or compute CEFR, mastery, trends or achievements locally.
+  Chart nulls remain gaps; missing skills are unassessed, not zero.
+- Use existing semantic colors, flexible content heights and reduced-motion
+  behavior. Retain native ink feedback and existing progress transitions;
+  no entrance animations on tab switches, animated gradients or new UI packages.
+
 ## Deeper Reference
 
 Use `docs/design.md` for the current token/component reference, aligned with the

@@ -40,6 +40,7 @@ Widget _host({
   AssetBundle? bundle,
   GlobalKey? boundary,
   String? label,
+  int? reactionId,
 }) => MaterialApp(
   home: Scaffold(
     body: MediaQuery(
@@ -57,6 +58,7 @@ Widget _host({
                 animate: animate,
                 semanticLabel: label,
                 onReady: ready,
+                reactionId: reactionId,
               ),
             ),
           ),
@@ -95,6 +97,102 @@ MascotController _controller(WidgetTester t) =>
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('facial expressions differ and interrupted poses reset', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_host());
+    await _loaded(tester);
+    final c = _controller(tester);
+    final leftEye = c.artboard.component('LeftEye')!;
+    final rightEye = c.artboard.component('RightEye')!;
+    final brow = c.artboard.component('LeftBrow')!;
+    final mouth = c.artboard.component('Mouth')!;
+    final hand = c.artboard.component('RightHand')!;
+    final faces = <String>{};
+    for (final mode in [
+      NexLingoMascotState.greeting,
+      NexLingoMascotState.success,
+      NexLingoMascotState.celebrating,
+      NexLingoMascotState.encouraging,
+    ]) {
+      c.show(mode);
+      for (var i = 0; i < 25; i++) {
+        c.advance(1 / 60);
+      }
+      expect(brow.y, lessThan(-71));
+      expect(mouth.scaleX, greaterThan(1.04));
+      if (mode == NexLingoMascotState.success) {
+        expect(rightEye.scaleY, lessThan(leftEye.scaleY - .3));
+      }
+      faces.add(
+        '${leftEye.scaleY.toStringAsFixed(2)}:${mouth.scaleY.toStringAsFixed(2)}',
+      );
+      c.show(NexLingoMascotState.idle);
+      for (var i = 0; i < 20; i++) {
+        c.advance(1 / 60);
+      }
+      expect(brow.y, closeTo(-70, .001));
+      expect(mouth.scaleX, closeTo(1, .001));
+      expect(hand.rotation, closeTo(0, .001));
+    }
+    expect(faces.length, 4);
+    leftEye.dispose();
+    rightEye.dispose();
+    brow.dispose();
+    mouth.dispose();
+    hand.dispose();
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'new reaction replays expression without reloading or replay on rebuild',
+    (tester) async {
+      final bundle = _Bundle(
+        () => rootBundle.load('assets/rive/nexlingo_mascot.riv'),
+      );
+      Widget host(int id, {bool ticker = true}) => _host(
+        state: NexLingoMascotState.celebrating,
+        reactionId: id,
+        bundle: bundle,
+        ticker: ticker,
+      );
+      await tester.pumpWidget(host(1));
+      await _loaded(tester);
+      final c = _controller(tester);
+      final arm = c.artboard.component('RightArm')!;
+      for (var i = 0; i < 150; i++) {
+        c.advance(1 / 60);
+      }
+      expect(arm.rotation, closeTo(0, .001));
+      await tester.pumpWidget(host(1));
+      for (var i = 0; i < 20; i++) {
+        c.advance(1 / 60);
+      }
+      expect(arm.rotation, closeTo(0, .001));
+      await tester.pumpWidget(host(2));
+      for (var i = 0; i < 20; i++) {
+        c.advance(1 / 60);
+      }
+      expect(arm.rotation.abs(), greaterThan(.02));
+      expect(_controller(tester), same(c));
+      expect(bundle.loads, 1);
+      for (var i = 0; i < 150; i++) {
+        c.advance(1 / 60);
+      }
+      expect(arm.rotation, closeTo(0, .001));
+      await tester.pumpWidget(host(3, ticker: false));
+      expect(c.active, false);
+      await tester.pumpWidget(host(3));
+      for (var i = 0; i < 20; i++) {
+        c.advance(1 / 60);
+      }
+      expect(arm.rotation, closeTo(0, .001));
+      expect(bundle.loads, 1);
+      arm.dispose();
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   for (final missing in ['NexLingoMascot', 'MascotStateMachine', 'mode']) {
     testWidgets('missing $missing falls back after valid file import', (

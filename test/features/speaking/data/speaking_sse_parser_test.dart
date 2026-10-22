@@ -8,6 +8,74 @@ import '../speaking_fixtures.dart';
 void main() {
   const parser = SpeakingSseParser();
   test(
+    'session SSE distinguishes absent, null and finite turn allowance',
+    () async {
+      for (final fields in <Map<String, dynamic>>[
+        {},
+        {'studentTurnLimit': null},
+        {'studentTurnLimit': 7},
+      ]) {
+        final events = await parser
+            .parse(
+              Stream.value(
+                utf8.encode(
+                  'event: session\ndata: ${jsonEncode({'sessionId': 42, 'status': 'ONGOING', ...fields})}\n\n',
+                ),
+              ),
+            )
+            .toList();
+        final event = events.single as SpeakingSessionEvent;
+        expect(event.turnLimitIncluded, fields.containsKey('studentTurnLimit'));
+        expect(event.studentTurnLimit, fields['studentTurnLimit']);
+      }
+    },
+  );
+  test('session-only terminal events support the runtime contract', () async {
+    final events = await parser
+        .parse(
+          Stream.value(
+            utf8.encode(
+              'event: done\ndata: {"sessionId":2}\n\n'
+              'event: error\ndata: {"sessionId":2}\n\n',
+            ),
+          ),
+        )
+        .toList();
+    final done = events.first as SpeakingDoneEvent;
+    final error = events.last as SpeakingErrorEvent;
+    expect(done.sessionId, 2);
+    expect(done.turnId, isNull);
+    expect(error.sessionId, 2);
+    expect(error.turnId, isNull);
+    expect(error.errorCode, isNull);
+  });
+
+  test(
+    'optional terminal metadata remains strictly validated when present',
+    () async {
+      for (final payload in [
+        '{"turnId":0}',
+        '{"turnId":"2"}',
+        '{"errorCode":42}',
+      ]) {
+        final json = <String, dynamic>{
+          'sessionId': 2,
+          ...jsonDecode(payload) as Map<String, dynamic>,
+        };
+        await expectLater(
+          parser
+              .parse(
+                Stream.value(
+                  utf8.encode('event: error\ndata: ${jsonEncode(json)}\n\n'),
+                ),
+              )
+              .toList(),
+          throwsA(isA<SpeakingSseException>()),
+        );
+      }
+    },
+  );
+  test(
     'Dio Uint8List stream decodes without runtime transformer type error',
     () async {
       final wire = utf8.encode(

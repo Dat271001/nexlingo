@@ -1,179 +1,345 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/core/navigation/app_external_links.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
-import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
-import 'package:nexlingo/shared/widgets/nexlingo_layered_content.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
-import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
-
-enum PremiumPlan { sixMonths, oneYear, lifetime }
+import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
+import '../domain/billing_models.dart';
+import 'billing_copy.dart';
+import 'billing_cubit.dart';
+import 'premium_loading.dart';
+import 'premium_plan_comparison.dart';
 
 final class PremiumPage extends StatefulWidget {
   const PremiumPage({
+    this.cubit,
     this.onClose,
-    this.onSupportPressed,
-    this.onUpgradePressed,
+    this.openLink = openAppExternalLink,
     super.key,
   });
+  final BillingCubit? cubit;
   final VoidCallback? onClose;
-  final VoidCallback? onSupportPressed;
-  final ValueChanged<PremiumPlan>? onUpgradePressed;
+  final Future<bool> Function(Uri) openLink;
   @override
   State<PremiumPage> createState() => _PremiumPageState();
 }
 
-final class _PremiumPageState extends State<PremiumPage> {
-  PremiumPlan _selectedPlan = PremiumPlan.oneYear;
+final class _PremiumPageState extends State<PremiumPage>
+    with WidgetsBindingObserver {
+  BillingPlan? _selected;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(widget.cubit?.load());
+  }
 
   @override
-  Widget build(BuildContext context) {
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        !(widget.cubit?.state.busy ?? true)) {
+      unawaited(widget.cubit?.load());
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.cubit == null
+      ? _page(
+          context,
+          const BillingState(
+            load: BillingLoad.unsupported,
+            purchaseSupported: false,
+          ),
+        )
+      : BlocBuilder<BillingCubit, BillingState>(
+          bloc: widget.cubit,
+          builder: _page,
+        );
+
+  Widget _page(BuildContext context, BillingState state) {
     final l = context.l10n;
     final theme = Theme.of(context);
-    // These are the existing main-branch offers, not the paused VNPAY catalog.
-    final offers = [
-      (
-        PremiumPlan.sixMonths,
-        l.premiumSixMonths,
-        l.premiumFullAccess,
-        '1.099.000đ',
-        '690.000đ',
-        '-38%',
-      ),
-      (
-        PremiumPlan.oneYear,
-        l.premiumOneYear,
-        l.premiumAdvancedAccess,
-        '2.299.000đ',
-        '1.090.000đ',
-        '-47%',
-      ),
-      (
-        PremiumPlan.lifetime,
-        l.premiumLifetime,
-        l.premiumLifetimeAccess,
-        '3.499.000đ',
-        '1.490.000đ',
-        '-42%',
-      ),
+    final colors = theme.colorScheme;
+    final products = state.catalog?.products ?? const <BillingProduct>[];
+    final coldLoading = state.loading && products.isEmpty;
+    final plans = [
+      for (final plan in BillingPlan.values)
+        if (plan.index >= (state.plan?.index ?? 0) &&
+            (plan == BillingPlan.basic ||
+                plan == state.plan ||
+                products.any((p) => p.plan == plan)))
+          plan,
     ];
+    final selected =
+        (plans.contains(_selected) ? _selected : null) ??
+        products.where(state.offered).firstOrNull?.plan ??
+        state.plan ??
+        BillingPlan.basic;
+    final product = products.where((p) => p.plan == selected).firstOrNull;
+    final renewal = selected == state.plan && selected != BillingPlan.basic;
+    final hasPrice =
+        product != null &&
+        state.offers.any(
+          (offer) =>
+              offer.productId == product.id && offer.price.trim().isNotEmpty,
+        );
+    final canRenew =
+        renewal &&
+        hasPrice &&
+        state.load == BillingLoad.ready &&
+        state.purchaseSupported &&
+        !state.busy &&
+        !state.managing &&
+        state.action != BillingAction.pending &&
+        state.subscription?.productId == product.id;
     return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
-      appBar: nexLingoAppBar(
-        context,
-        title: Text(l.premiumTitle),
-        leading: IconButton(
-          icon: const Icon(Icons.close_rounded),
-          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-          onPressed:
-              widget.onClose ??
-              () {
-                Navigator.of(context).maybePop();
-              },
+      backgroundColor: colors.surface,
+      body: DecoratedBox(
+        key: const Key('premiumBackground'),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color.alphaBlend(
+                colors.primary.withValues(alpha: .12),
+                colors.surface,
+              ),
+              colors.surface,
+            ],
+          ),
         ),
-      ),
-      body: SafeArea(
-        top: false,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final largeText = MediaQuery.textScalerOf(context).scale(14) > 20;
-            final inlineAction = constraints.maxHeight < 400 || largeText;
-            final action = NexLingoPrimaryButton(
-              buttonKey: const Key('premiumUpgrade'),
-              label: l.premiumUpgradeAction,
-              icon: Icons.workspace_premium_outlined,
-              onPressed: () => widget.onUpgradePressed?.call(_selectedPlan),
-            );
-            final security = Text(
-              l.premiumSecurePayment,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall,
-            );
-            return Column(
-              children: [
-                Expanded(
+        child: SafeArea(
+          child: Column(
+            children: [
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: IconButton(
+                  key: const Key('billingClose'),
+                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed:
+                      widget.onClose ?? () => Navigator.of(context).maybePop(),
+                ),
+              ),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: () async {
+                    if (!state.busy) await widget.cubit?.load();
+                  },
                   child: SingleChildScrollView(
                     key: const Key('premiumScroll'),
+                    physics: const AlwaysScrollableScrollPhysics(),
                     child: Center(
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 640),
-                        child: NexLingoLayeredContent(
-                          header: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              ExcludeSemantics(
-                                child: Image.asset(
-                                  'assets/rive/image.png',
-                                  height: AppSpacing.space20,
-                                  cacheHeight: 240,
-                                  fit: BoxFit.contain,
-                                  filterQuality: FilterQuality.low,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      SizedBox(
-                                        height: 128,
-                                        child: Icon(
-                                          Icons.workspace_premium_outlined,
-                                          size: 64,
-                                          color: theme.colorScheme.tertiary,
-                                        ),
-                                      ),
-                                ),
-                              ),
-                              const SizedBox(height: AppSpacing.space3),
-                              Text(
-                                l.premiumTitle,
-                                style: theme.textTheme.headlineMedium,
-                                textAlign: TextAlign.center,
-                              ),
-                              const SizedBox(height: AppSpacing.space2),
-                              Text(
-                                l.premiumSubtitle,
-                                textAlign: TextAlign.center,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
+                        constraints: const BoxConstraints(maxWidth: 840),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.space4,
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              for (final offer in offers) ...[
-                                _PlanCard(
-                                  key: ValueKey('premiumPlan-${offer.$1.name}'),
-                                  title: offer.$2,
-                                  description: offer.$3,
-                                  oldPrice: offer.$4,
-                                  price: offer.$5,
-                                  discount: offer.$6,
-                                  badge: offer.$1 == PremiumPlan.oneYear
-                                      ? l.premiumPopular
-                                      : null,
-                                  selected: _selectedPlan == offer.$1,
-                                  onTap: () =>
-                                      setState(() => _selectedPlan = offer.$1),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          l.billingTitle,
+                                          style: theme.textTheme.headlineSmall
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                        ),
+                                        const SizedBox(
+                                          height: AppSpacing.space2,
+                                        ),
+                                        Text(
+                                          l.billingIntro,
+                                          style: theme.textTheme.bodyMedium
+                                              ?.copyWith(
+                                                color: colors.onSurfaceVariant,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.space2),
+                                  ExcludeSemantics(
+                                    child: Image.asset(
+                                      'assets/rive/image.png',
+                                      width: 88,
+                                      height: 112,
+                                      cacheWidth: 264,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (state.subscription
+                                  case final subscription?) ...[
+                                if (subscription.expiresAt case final date?)
+                                  Text(
+                                    l.billingExpires(
+                                      DateFormat.yMMMd(
+                                        l.localeName,
+                                      ).format(date),
+                                    ),
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                Text(
+                                  subscription.autoRenewing
+                                      ? l.billingAutoRenew
+                                      : l.billingNotRenewing,
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                                TextButton(
+                                  key: const Key('billingManage'),
+                                  onPressed: state.busy || state.managing
+                                      ? null
+                                      : () => widget.cubit?.manage(
+                                          widget.openLink,
+                                        ),
+                                  child: state.managing
+                                      ? const SizedBox.square(
+                                          dimension: 18,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : Text(l.billingManage),
+                                ),
+                              ],
+                              const SizedBox(height: AppSpacing.space5),
+                              if (coldLoading)
+                                PremiumLoading(
+                                  planCount:
+                                      BillingPlan.values.length -
+                                      (state.plan?.index ?? 0),
+                                )
+                              else if (products.isNotEmpty) ...[
+                                LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    final stacked =
+                                        plans.length == 1 ||
+                                        constraints.maxWidth < 280 ||
+                                        MediaQuery.textScalerOf(
+                                              context,
+                                            ).scale(14) >
+                                            18;
+                                    final options = [
+                                      for (final plan in plans)
+                                        _PlanOption(
+                                          plan: plan,
+                                          product: products
+                                              .where((p) => p.plan == plan)
+                                              .firstOrNull,
+                                          state: state,
+                                          selected: selected == plan,
+                                          horizontal: stacked,
+                                          onTap: state.busy
+                                              ? null
+                                              : () => setState(
+                                                  () => _selected = plan,
+                                                ),
+                                        ),
+                                    ];
+                                    if (stacked) {
+                                      return Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          for (
+                                            var i = 0;
+                                            i < options.length;
+                                            i++
+                                          ) ...[
+                                            if (i > 0)
+                                              const SizedBox(
+                                                height: AppSpacing.space2,
+                                              ),
+                                            options[i],
+                                          ],
+                                        ],
+                                      );
+                                    }
+                                    return IntrinsicHeight(
+                                      child: Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          for (
+                                            var i = 0;
+                                            i < options.length;
+                                            i++
+                                          ) ...[
+                                            if (i > 0)
+                                              const SizedBox(
+                                                width: AppSpacing.space2,
+                                              ),
+                                            Expanded(child: options[i]),
+                                          ],
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                ),
+                                const SizedBox(height: AppSpacing.space6),
+                                Text(
+                                  l.billingCompare,
+                                  style: theme.textTheme.titleLarge,
                                 ),
                                 const SizedBox(height: AppSpacing.space3),
-                              ],
-                              const SizedBox(height: AppSpacing.space2),
-                              _Benefits(),
-                              const SizedBox(height: AppSpacing.space5),
-                              Text(
-                                l.premiumSupportTitle,
-                                style: theme.textTheme.titleMedium,
-                              ),
-                              NexLingoNavigationRow(
-                                icon: Icons.support_agent_outlined,
-                                title: l.premiumSupportAction,
-                                subtitle: l.premiumSupportSubtitle,
-                                onTap: widget.onSupportPressed ?? () {},
-                              ),
-                              if (inlineAction) ...[
-                                const SizedBox(height: AppSpacing.space5),
-                                action,
-                                const SizedBox(height: AppSpacing.space2),
-                                security,
-                              ],
+                                PremiumPlanComparison(
+                                  plans: plans,
+                                  selected: selected,
+                                ),
+                              ] else
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: AppSpacing.space10,
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      Icon(
+                                        Icons.auto_stories_outlined,
+                                        size: 40,
+                                        color: colors.primary,
+                                      ),
+                                      const SizedBox(height: AppSpacing.space4),
+                                      Text(
+                                        state.load == BillingLoad.unsupported
+                                            ? l.billingNotOpen
+                                            : l.billingUnavailable,
+                                        style: theme.textTheme.titleMedium,
+                                        textAlign: TextAlign.center,
+                                      ),
+                                      if (state.load ==
+                                          BillingLoad.unsupported) ...[
+                                        const SizedBox(
+                                          height: AppSpacing.space2,
+                                        ),
+                                        Text(
+                                          l.billingKeepLearning,
+                                          textAlign: TextAlign.center,
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              const SizedBox(height: AppSpacing.space6),
                             ],
                           ),
                         ),
@@ -181,182 +347,237 @@ final class _PremiumPageState extends State<PremiumPage> {
                     ),
                   ),
                 ),
-                if (!inlineAction)
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surface,
-                      border: Border(
-                        top: BorderSide(
-                          color: theme.colorScheme.outlineVariant,
-                        ),
-                      ),
-                    ),
+              ),
+              if (coldLoading)
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 840),
                     child: Padding(
                       padding: const EdgeInsets.all(AppSpacing.space4),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 640),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              action,
-                              const SizedBox(height: AppSpacing.space2),
-                              security,
-                            ],
-                          ),
+                      child: NexLingoSkeleton(
+                        key: const Key('billingCheckoutLoading'),
+                        label: l.billingLoading,
+                        child: const SkeletonBox(
+                          height: 52,
+                          width: double.infinity,
                         ),
                       ),
                     ),
                   ),
-              ],
-            );
-          },
+                )
+              else if (product != null && (state.offered(product) || renewal))
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 840),
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.space4),
+                      child: NexLingoPrimaryButton(
+                        buttonKey: const Key('billingCheckout'),
+                        label: renewal
+                            ? l.billingRenew
+                            : l.premiumUpgradeAction,
+                        icon: renewal
+                            ? Icons.autorenew_rounded
+                            : Icons.arrow_upward_rounded,
+                        loading: state.busy || state.managing,
+                        loadingLabel: state.managing
+                            ? l.billingRenew
+                            : state.preparing
+                            ? l.billingQuerying
+                            : billingActionText(l, state.action),
+                        onPressed: renewal
+                            ? (canRenew
+                                  ? () => widget.cubit?.manage(widget.openLink)
+                                  : null)
+                            : (hasPrice &&
+                                      state.load == BillingLoad.ready &&
+                                      !state.managing &&
+                                      state.canRequest(product)
+                                  ? () => widget.cubit?.checkout(product)
+                                  : null),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-final class _PlanCard extends StatelessWidget {
-  const _PlanCard({
-    required this.title,
-    required this.description,
-    required this.oldPrice,
-    required this.price,
-    required this.discount,
+IconData _planIcon(BillingPlan plan) => switch (plan) {
+  BillingPlan.basic => Icons.spa_outlined,
+  BillingPlan.premium => Icons.diamond_outlined,
+  BillingPlan.proMax => Icons.workspace_premium_outlined,
+};
+
+String _pricePeriod(BuildContext context, StoreOffer offer) {
+  final l = context.l10n;
+  final match = RegExp(r'^P(\d+)([DWMY])$').firstMatch(offer.period);
+  final count = match == null ? 0 : int.parse(match[1]!);
+  return switch (match?[2]) {
+    'D' => l.billingDays(count),
+    'W' => l.billingWeeks(count),
+    'M' => l.billingMonths(count),
+    'Y' => l.billingYears(count),
+    _ => '',
+  };
+}
+
+final class _PlanOption extends StatelessWidget {
+  const _PlanOption({
+    required this.plan,
+    required this.state,
     required this.selected,
     required this.onTap,
-    this.badge,
-    super.key,
+    required this.horizontal,
+    this.product,
   });
-  final String title, description, oldPrice, price, discount;
-  final String? badge;
+  final BillingPlan plan;
+  final BillingProduct? product;
+  final BillingState state;
   final bool selected;
-  final VoidCallback onTap;
-
+  final bool horizontal;
+  final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final radius = BorderRadius.circular(AppRadius.large);
+    final c = theme.colorScheme;
+    final l = context.l10n;
+    final offer = state.offers
+        .where((o) => o.productId == product?.id && o.price.trim().isNotEmpty)
+        .firstOrNull;
+    final accent = plan == BillingPlan.proMax ? c.tertiary : c.primary;
+    final name = Text(
+      billingPlanLabel(context, plan),
+      style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+      textAlign: horizontal ? TextAlign.start : TextAlign.center,
+    );
+    final purpose = Text(
+      switch (plan) {
+        BillingPlan.basic => l.billingBasicFocus,
+        BillingPlan.premium => l.billingPremiumFocus,
+        BillingPlan.proMax => l.billingProFocus,
+      },
+      style: theme.textTheme.bodySmall?.copyWith(color: c.onSurfaceVariant),
+      textAlign: horizontal ? TextAlign.start : TextAlign.center,
+    );
+    final price = plan == BillingPlan.basic
+        ? Text(l.billingFree, style: theme.textTheme.titleSmall)
+        : offer != null
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                offer.price,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: accent,
+                  fontWeight: FontWeight.w700,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              Text(
+                _pricePeriod(context, offer),
+                style: theme.textTheme.bodySmall,
+                textAlign: TextAlign.center,
+              ),
+            ],
+          )
+        : state.loading
+        ? NexLingoSkeleton(
+            label: l.billingQuerying,
+            child: const SkeletonLine(),
+          )
+        : Semantics(
+            label: l.billingPriceUnavailable,
+            child: const ExcludeSemantics(
+              child: Text('--', textAlign: TextAlign.center),
+            ),
+          );
+    final badge = state.plan == plan
+        ? Container(
+            key: ValueKey('billingCurrentBadge-${plan.name}'),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.space2,
+              vertical: AppSpacing.space1,
+            ),
+            decoration: BoxDecoration(
+              color: c.primaryContainer,
+              borderRadius: BorderRadius.circular(AppRadius.small),
+            ),
+            child: Text(
+              l.billingYourPlan,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: c.onPrimaryContainer,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          )
+        : const SizedBox(height: AppSpacing.space6);
     return Semantics(
-      selected: selected,
       button: true,
+      selected: selected,
       child: Material(
-        color: selected ? colors.primaryContainer : colors.surface,
+        key: ValueKey('billingPlan-${plan.name}'),
+        color: c.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: radius,
+          borderRadius: BorderRadius.circular(AppRadius.large),
           side: BorderSide(
-            color: selected ? colors.primary : colors.outlineVariant,
+            color: selected ? c.primary : c.outlineVariant,
+            width: selected ? 2 : 1,
           ),
         ),
         child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.large),
           onTap: onTap,
-          borderRadius: radius,
           child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.space4),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ExcludeSemantics(
-                  child: Icon(
-                    selected
-                        ? Icons.check_circle
-                        : Icons.radio_button_unchecked,
-                    color: selected ? colors.primary : colors.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.space3),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.space2,
+              vertical: AppSpacing.space3,
+            ),
+            child: horizontal
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(title, style: theme.textTheme.titleMedium),
-                      if (badge != null) ...[
-                        const SizedBox(height: AppSpacing.space1),
-                        Text(
-                          badge!,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: colors.primary,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: AppSpacing.space1),
-                      Text(
-                        description,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.space3),
-                      Wrap(
-                        spacing: AppSpacing.space2,
-                        runSpacing: AppSpacing.space1,
-                        crossAxisAlignment: WrapCrossAlignment.center,
+                      Row(
                         children: [
-                          Text(price, style: theme.textTheme.titleMedium),
-                          Text(
-                            oldPrice,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              decoration: TextDecoration.lineThrough,
-                            ),
-                          ),
-                          Text(
-                            discount,
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: colors.primary,
+                          Icon(_planIcon(plan), color: accent, size: 24),
+                          const SizedBox(width: AppSpacing.space3),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [name, purpose],
                             ),
                           ),
                         ],
                       ),
+                      const SizedBox(height: AppSpacing.space2),
+                      price,
+                      const SizedBox(height: AppSpacing.space2),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: badge,
+                      ),
+                    ],
+                  )
+                : Column(
+                    children: [
+                      badge,
+                      const SizedBox(height: AppSpacing.space2),
+                      Icon(_planIcon(plan), color: accent, size: 24),
+                      const SizedBox(height: AppSpacing.space2),
+                      name,
+                      const SizedBox(height: AppSpacing.space1),
+                      purpose,
+                      const SizedBox(height: AppSpacing.space3),
+                      price,
                     ],
                   ),
-                ),
-              ],
-            ),
           ),
         ),
       ),
-    );
-  }
-}
-
-final class _Benefits extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final theme = Theme.of(context);
-    final items = [
-      (Icons.shield_outlined, l.premiumAnytime, l.premiumUnlimited),
-      (Icons.school_outlined, l.premiumContent, l.premiumExclusive),
-      (Icons.bar_chart_rounded, l.premiumProgress, l.premiumPersonalized),
-    ];
-    return Wrap(
-      spacing: AppSpacing.space4,
-      runSpacing: AppSpacing.space3,
-      children: [
-        for (final item in items)
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ExcludeSemantics(
-                child: Icon(
-                  item.$1,
-                  color: theme.colorScheme.onSurfaceVariant,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.space2),
-              Flexible(
-                child: Text(
-                  '${item.$2} · ${item.$3}',
-                  style: theme.textTheme.bodySmall,
-                ),
-              ),
-            ],
-          ),
-      ],
     );
   }
 }

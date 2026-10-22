@@ -24,9 +24,20 @@ final class SpeakingHomeCubit extends Cubit<SpeakingHomeState> {
     : _repository = repository.scoped(),
       super(const SpeakingHomeState());
   final SpeakingRepository _repository;
+  String _query = '';
+  int _generation = 0;
+  Future<void> search(String text) async {
+    _query = text.trim();
+    _generation++;
+    _repository.cancelPendingRequests();
+    emit(SpeakingHomeState(selected: state.selected));
+    await load();
+  }
+
   Future<void> load({bool more = false}) async {
     if (state.loading || (more && !state.hasMore)) return;
     final page = more ? state.page + 1 : 0;
+    final gen = _generation;
     emit(
       SpeakingHomeState(
         items: state.items,
@@ -36,8 +47,15 @@ final class SpeakingHomeCubit extends Cubit<SpeakingHomeState> {
         selected: state.selected,
       ),
     );
-    final result = await _repository.scenarios(page: page);
-    if (isClosed || isSpeakingCancellation(result.failureOrNull)) return;
+    final result = await _repository.scenarios(
+      page: page,
+      title: _query.isEmpty ? null : _query,
+    );
+    if (isClosed ||
+        gen != _generation ||
+        isSpeakingCancellation(result.failureOrNull)) {
+      return;
+    }
     if (result.isFailure) {
       emit(
         SpeakingHomeState(

@@ -239,6 +239,7 @@ Map<String, dynamic> _$IpaMinimalPairResponseDtoToJson(
 PronunciationResultResponseDto _$PronunciationResultResponseDtoFromJson(
   Map<String, dynamic> json,
 ) => PronunciationResultResponseDto(
+  practiceId: (json['practiceId'] as num?)?.toInt(),
   overallScore: (json['overallScore'] as num?)?.toInt(),
   fluencyScore: (json['fluencyScore'] as num?)?.toInt(),
   completenessScore: (json['completenessScore'] as num?)?.toInt(),
@@ -251,6 +252,7 @@ PronunciationResultResponseDto _$PronunciationResultResponseDtoFromJson(
 Map<String, dynamic> _$PronunciationResultResponseDtoToJson(
   PronunciationResultResponseDto instance,
 ) => <String, dynamic>{
+  'practiceId': instance.practiceId,
   'overallScore': instance.overallScore,
   'fluencyScore': instance.fluencyScore,
   'completenessScore': instance.completenessScore,

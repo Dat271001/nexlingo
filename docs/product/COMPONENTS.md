@@ -1,5 +1,18 @@
 # Component Registry
 
+## Learning Filters And Artwork
+
+- `AppFilterBar<T>` shares Dictionary's single-select ChoiceChip row with
+  vocabulary progress and assignment statuses. It scrolls horizontally; each
+  feature retains query and loading ownership.
+- `LearningBooksArt` is the Today Plan book illustration. `LearningArt` uses
+  `LearningArtwork` for streak, XP, mastery, flashcards and pronunciation.
+  Both reserve their layout, exclude decorative semantics and decode bundled
+  assets at display size without a network request. Match artwork to its domain
+  instead of repeating the book image across every learning surface.
+- `AssignmentSummary` and `AssignmentCard` remain feature-owned; submission
+  rules stay in the repository/cubit.
+
 This registry is intentionally small. It lists shared primitives and meaningful reusable component families that future agents should inspect before creating new UI.
 
 Do not catalog every feature-local widget. Do not create a new shared abstraction merely because a shared `AppCard`, `AppButton`, or `AppScaffold` is absent. Add shared abstractions only when there is demonstrated reuse or a clear product-level pattern.
@@ -24,6 +37,63 @@ Use these before hardcoded visual values.
 - Do not add a second responsive framework.
 
 ## Shared State Widgets
+
+### Full-Bleed Seasonal Home Header
+
+`SeasonalHomeHeader` is the shared Home/personalization composition. Artwork
+starts at the viewport's top and side edges; greeting, PRO and notifications
+respect actual safe insets. The 48 dp palette action sits at the lower right,
+12 dp above the plan. Home extends only the decorative background 64-96 dp
+behind the next naturally sized card; a static bottom gradient blends into the
+page color. No transform, blank layout gap, rounded image edge or blur is used.
+The entire header scrolls with Home; there is no pinned greeting or Home swipe
+gesture for theme changes. A local `StatusBarRegion` provides dark system icons
+over a light top scrim, reverting to the page's theme after scrolling away.
+The personalization carousel previews this header inside a padded rounded frame,
+never the Today Plan, and blends into its neutral surface without overflow. A
+locally neutral shared AppBar and one set of thumbnail season labels frame the
+selection; the shared Apply button stays inside the bottom SafeArea.
+
+`SeasonalArtwork` owns bounded image decoding and retains the decoded scene until
+its replacement is ready. Only the image crossfades, respecting reduced motion,
+route visibility and app lifecycle. Four photographic JPEGs share one room and
+camera. `SeasonalAmbience` adds at most twelve subtle outdoor marks above the
+scrim, clipped to the visible glass and control-free spacer. Only their tight
+bounding region repaints. Its controller pauses offscreen,
+on hidden routes/tabs and in the background; reduced motion and memory pressure
+fall back to static artwork. No blur, shaders or whole-page animation ticks.
+
+`TodayPlanHomeCard` renders the primary Home action from the shared TodayPlanCubit.
+On Home, `HomeOverviewCubit` starts plan/rhythm/review reads together and supplies
+one committed snapshot to `TodayPlanHomeCard`, `HomeLearningRhythm` and
+`HomeLearningFocus`. First reads keep skeletons until a complete usable snapshot
+or settled batch exists; warm refreshes retain the previous snapshot. Return,
+resume, pull and retry join the same refresh. Cards outside Home retain their
+standalone live-state behavior. No new persistent cache or auth wait is added.
+Its `TodayPlanSummary` is a compact 24 dp rounded interactive card floating over
+the header's lower fade, with state-specific supporting copy, backend minutes, a slim progress
+bar and a compact tonal Start/Continue CTA beside progress (stacked at narrow
+widths/large text; existing review, empty and retry states retain their actions).
+Progress changes animate briefly unless reduced motion is
+enabled. `HomeLearningRhythm` follows with two equal compact surfaces for
+learner-summary streak and today's total minutes, preserving unknown values.
+`HomeLearningFocus` observes the same plan and offers one supported in-progress
+activity, otherwise due vocabulary review. It hides when neither is available.
+Vocabulary XP/mastery no longer occupy Home. Four horizontally scrollable
+quick-action cards follow: review/catalog, pronunciation, speaking and word
+games, without a separate Practice link. Neither seasonal previews
+nor Apply fetch a plan. See the focused
+`2026-10-13-home-plan-statistics-refinement.md` spec for these two surfaces;
+the October 14 `2026-10-14-premium-seasonal-home.md` spec supersedes artwork
+and overlap; `2026-10-14-home-final-polish.md` supersedes CTA, ambient
+visibility and preview presentation. The October 20
+`2026-10-20-home-learning-focus.md` spec supersedes statistics and lower sections.
+
+`HomeSeasonCubit` holds only account-scoped device-local visual preference.
+Draft selection belongs to the personalization page; persist only on Apply.
+Thumbnails and the finite carousel share that draft. Back discards it and the
+saved selection disables redundant writes. Home retains its scroll offset.
+See `docs/superpowers/specs/2026-10-13-full-bleed-seasonal-home.md`.
 
 ### Network Images
 
@@ -151,11 +221,14 @@ No shadow, intrinsic sizing, extra clipping or animation is added.
 `lib/shared/widgets/nexlingo_dialog.dart` owns simple confirmation/error/info
 dialog presentation. Use `showNexLingoDialog` and handle its typed primary,
 secondary or null (dismissed) result in the caller. Keep business effects and
-duplicate/pending guards in the feature. Primary comes first, with full-width
-stacked actions on narrow/large-text layouts and equal-width horizontal actions
-when space permits. Supports message or custom body, optional icon, semantic
+duplicate/pending guards in the feature. Short measured labels use compact
+trailing actions: secondary first, primary last. Destructive compact actions
+have a red outline and light semantic surface. Long labels retain primary-first,
+full-width stacked actions or equal-width horizontal actions on wide layouts.
+Measure actual localized text scale, retain 48dp touch targets, and scroll content.
+Supports message or custom body, a semantic fallback icon (caller may override),
 destructive styling and per-flow barrier dismissal. Complex interactive sheets
-remain feature-owned.
+with long actions remain feature-owned.
 Optional `onPrimary` runs a feature-owned async operation after a busy frame.
 While pending, the pressed button shows a spinner and repeat/Cancel/Back/barrier
 actions are blocked. Return false to retain the dialog after a recoverable
@@ -251,9 +324,32 @@ loading/receipt panel is appended below the card. `FlashcardResultPage` replaces
 the completed study screen inside the same route, reusing the session frame,
 mascot and statistic cards; only acknowledged count/XP appear in its summary.
 
-Vocabulary game selection uses `VocabularyGameCard` with local, reduced-motion
-aware press feedback and `VocabularyGameIcon`. `GameHistoryItemCard`,
-`GameHistorySummary` and `GameHistorySkeleton` render existing result fields and
-paged totals without deriving new game statistics. History reuses shared empty,
-error, summary and skeleton components; its feature body owns only presentation
-and callbacks, while the existing Cubit retains fetching/pagination ownership.
+Live mini-games use `RoundCatalogPage`, `RoundWordsPage`, `WordRoundPage` and
+`RoundHistoryPage`. Topic and assignment word lists share server status and
+progress presentation. `RoundFooter` pins the action inside SafeArea; selected
+options show an in-button spinner. `WordRoundCubit` owns frozen requests,
+server feedback and recovery, never local grading. `RoundPagedView` retains
+items during refresh and uses localized empty/banner/skeleton presentation.
+`WordSubmissionPage` renders immutable submission snapshots and graded teacher
+feedback. The previous local-game widgets remain unrouted compatibility code.
+
+### Contextual Mascot Reactions
+
+`shared/mascot/mascot_reaction_overlay.dart` provides `MascotReaction`,
+`MascotReactionController` and `MascotReactionOverlay`. Place the overlay above
+the page in a bounded Stack; the feature owns and disposes the controller and
+supplies localized copy and a verified event. The shared widget owns transient
+display, early dismissal, pointer/semantics isolation, SafeArea, lifecycle and
+reduced motion. One retained mascot receives bounded local motion accents.
+
+Mini-games and Placement Test use feature-local adapters. Correctness, streak
+thresholds and event deduplication stay in those adapters, never in the shared
+component. Placement uses backend feedback only; unknown correctness is neutral.
+See the [shared mascot contract](../superpowers/specs/2026-10-12-shared-mascot-placement.md).
+
+The overlay supplies `NexLingoMascot.reactionId` only for new reactions, replaying
+the authored expression without replacing the artboard. Normal rebuilds retain
+the pose. Placement no longer repeats coach text/icons in the question header;
+backend answer explanations remain available. Reading passages have localized
+task guidance and a full-text card in the existing question scroll. See the
+[reading/expression follow-up](../superpowers/specs/2026-10-12-placement-reading-expressions.md).

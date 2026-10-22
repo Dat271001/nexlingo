@@ -15,12 +15,15 @@ rive design/mascot --once
 Copy-Item design/mascot/build/nexlingo_mascot.riv assets/rive/nexlingo_mascot.riv
 ```
 
-One artboard `NexLingoMascot`, one machine `MascotStateMachine`, number `mode`.
+One artboard `NexLingoMascot`, one machine `MascotStateMachine`, number `mode`
+and an optional `replay` trigger for explicit new reactions.
 0 idle, 1 greeting, 2 thinking, 3 listening, 4 speaking, 5 success,
-6 celebrate, 7 encourage. Eight timelines, 55 vector shapes. Greeting (800ms),
+6 celebrate, 7 encourage. Eight timelines, 57 vector shapes. Greeting (800ms),
 success (667ms) and celebrate (900ms) settle into separate idle-hold states;
 holding the same input does not restart the gesture. Idle is a four-second loop.
-Mode transitions blend over 160ms. `generate.mjs` keys shared pose properties
+Mode transitions blend over 160ms. Facial/limb keyframes use cubic easing:
+greeting blink/wave, success wink, smiling celebration eyes, and an encouraging
+nod with softened eyebrows and smile. `generate.mjs` keys shared pose properties
 in every timeline to reset interrupted expressions without invalid mixed states.
 
 The input is intentionally retained to meet the requested asset contract even

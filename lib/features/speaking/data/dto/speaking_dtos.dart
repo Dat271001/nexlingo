@@ -430,10 +430,14 @@ final class SpeakingStartDto {
     this.status,
     this.turns,
     this.startedAt,
+    this.hintUsedCount,
+    this.studentTurnLimit,
   });
   final int? id;
   final int? greetingTurnId;
   final int? scenarioId;
+  final int? hintUsedCount;
+  final int? studentTurnLimit;
   final String? startedAt;
   final String? status;
   final List<SpeakingTurnDto>? turns;
@@ -449,6 +453,7 @@ final class SpeakingReportDto {
     this.status,
     this.turns,
     this.hintUsedCount,
+    this.studentTurnLimit,
     this.taskCompletionScore,
     this.fluencyScore,
     this.intonationScore,
@@ -459,6 +464,7 @@ final class SpeakingReportDto {
   final String? status;
   final List<SpeakingTurnDto>? turns;
   final int? hintUsedCount;
+  final int? studentTurnLimit;
   final int? taskCompletionScore;
   final int? fluencyScore;
   final int? intonationScore;
@@ -564,6 +570,8 @@ extension SpeakingStartMapping on SpeakingStartDto {
     scenarioId: scenarioId,
     greetingTurnId: greetingTurnId,
     startedAt: startedAt,
+    hintUsedCount: hintUsedCount,
+    studentTurnLimit: studentTurnLimit,
     turnsIncluded: turns != null,
     turns: List.unmodifiable((turns ?? []).map((e) => e.toDomain())),
   );
@@ -576,6 +584,7 @@ extension SpeakingReportMapping on SpeakingReportDto {
     turns: List.unmodifiable((turns ?? []).map((e) => e.toDomain())),
     turnsIncluded: turns != null,
     hintUsedCount: hintUsedCount,
+    studentTurnLimit: studentTurnLimit,
     taskCompletionScore: taskCompletionScore,
     fluencyScore: fluencyScore,
     intonationScore: intonationScore,

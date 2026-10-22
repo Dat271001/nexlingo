@@ -9,10 +9,772 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get progressSubtitle => 'See how far you have come.';
+
+  @override
+  String progressStudiedDays(int count) {
+    return 'Studied on $count days in the last 7 days';
+  }
+
+  @override
+  String get progressStudied => 'Studied';
+
+  @override
+  String get progressNotStudied => 'No study recorded';
+
+  @override
+  String get progressCurrentValue => 'Current';
+
+  @override
+  String get progressTargetValue => 'Target';
+
+  @override
+  String get progressCompletion => 'Completed';
+
+  @override
+  String get progressActivityHint => 'Study time and your learning rhythm';
+
+  @override
+  String get progressSkillsHint => 'Scores, changes and practice evidence';
+
+  @override
+  String get progressMilestonesHint => 'Upcoming goals and achievements';
+
+  @override
+  String get progressAbility => 'Your learning profile';
+
+  @override
+  String get progressMastery => 'Mastery score';
+
+  @override
+  String get progressActivity => 'Learning activity';
+
+  @override
+  String get progressMinutes => 'Minutes';
+
+  @override
+  String get homeTodayMinutes => 'Minutes today';
+
+  @override
+  String homeReviewDueTitle(int count) {
+    return 'Review $count words today';
+  }
+
+  @override
+  String get homeReviewDueSubtitle =>
+      'A short review to keep what you\'ve learned.';
+
+  @override
+  String get homeNoDueWords => 'No words due for review';
+
+  @override
+  String get homeDiscover => 'Discover';
+
+  @override
+  String get homeNoDueWordsBody => 'Discover a few new words to keep learning.';
+
+  @override
+  String get homeReviewNow => 'Review now';
+
+  @override
+  String get homeExplorePractice => 'Explore practice';
+
+  @override
+  String get progressDailyMinutesTitle => 'Daily study time';
+
+  @override
+  String get progressDailyMasteryTitle => 'Daily mastery';
+
+  @override
+  String progressPeak(String value) {
+    return 'Highest: $value';
+  }
+
+  @override
+  String get progressDayDetailsTitle => 'Day details';
+
+  @override
+  String get progressKeepRhythmTitle => 'Keep your learning rhythm';
+
+  @override
+  String get progressKeepRhythmBody =>
+      'Continue with activities tailored to you in today\'s plan.';
+
+  @override
+  String get progressStudyToday => 'Study today';
+
+  @override
+  String get progressPoints => 'Mastery';
+
+  @override
+  String progressRange(int count) {
+    return '$count days';
+  }
+
+  @override
+  String progressDayMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String progressDayActivities(int count) {
+    return '$count activities';
+  }
+
+  @override
+  String get progressNoData => 'No assessment yet';
+
+  @override
+  String get progressNoHistory => 'Your learning history will appear here.';
+
+  @override
+  String get progressPlacementSource => 'Placement assessment';
+
+  @override
+  String get progressPracticeSource => 'Practice assessment';
+
+  @override
+  String get progressLowEvidence => 'Limited practice data';
+
+  @override
+  String get progressUp => 'Improving';
+
+  @override
+  String get progressDown => 'Decreasing';
+
+  @override
+  String get progressStable => 'Stable';
+
+  @override
+  String get progressChanges => 'Changes & Focus';
+
+  @override
+  String progressCompared(String date) {
+    return 'Compared with $date';
+  }
+
+  @override
+  String progressDelta(String value) {
+    return '$value points';
+  }
+
+  @override
+  String get progressNoChanges => 'No notable changes in this period.';
+
+  @override
+  String get progressFocus => 'Recommended focus';
+
+  @override
+  String get progressFocusEmpty => 'No focus skills recommended yet.';
+
+  @override
+  String get progressMilestones => 'Milestones';
+
+  @override
+  String get progressNextMilestone => 'Next milestone';
+
+  @override
+  String get progressAchieved => 'Achieved';
+
+  @override
+  String get progressNoMilestones =>
+      'Your milestones will appear as you learn.';
+
+  @override
+  String progressStreakMilestone(String value) {
+    return '$value-day streak';
+  }
+
+  @override
+  String progressActivityMilestone(String value) {
+    return '$value learning activities';
+  }
+
+  @override
+  String progressSkillMilestone(String skill, String value) {
+    return '$skill: $value points';
+  }
+
+  @override
+  String get progressModuleMilestone => 'Lesson completed';
+
+  @override
+  String get progressWeekMilestone => 'Roadmap week completed';
+
+  @override
+  String get progressRoadmapMilestone => 'Roadmap completed';
+
+  @override
+  String get progressMoreMilestones => 'All achievements';
+
+  @override
+  String get progressMilestoneJourney => 'Your milestone journey';
+
+  @override
+  String get progressUpcomingGoals => 'Next goals';
+
+  @override
+  String get progressLearnNow => 'Learn now';
+
+  @override
+  String progressMilestoneCount(int count) {
+    return '$count milestones';
+  }
+
+  @override
+  String progressMilestoneRemaining(String amount, String milestone) {
+    return '$amount to go · $milestone';
+  }
+
+  @override
+  String progressMilestonePoints(String value) {
+    return '$value points';
+  }
+
+  @override
+  String progressMilestoneDays(String value) {
+    return '$value days';
+  }
+
+  @override
+  String progressMilestoneActivities(String value) {
+    return '$value activities';
+  }
+
+  @override
+  String progressMilestoneWeeks(String value) {
+    return '$value weeks';
+  }
+
+  @override
+  String get progressMilestoneStreakHint => 'Keep learning on consecutive days';
+
+  @override
+  String get progressMilestoneActivityHint =>
+      'Build progress through learning activities';
+
+  @override
+  String get progressMilestoneRoadmapHint =>
+      'Complete the learning content in your roadmap';
+
+  @override
+  String get progressMilestoneSkillHint =>
+      'Strengthen your skills through practice';
+
+  @override
+  String get progressKeepStreak => 'Learn today to keep your streak.';
+
+  @override
+  String get progressPlacementRequired =>
+      'Take your placement test to see your learning profile.';
+
+  @override
+  String get progressSkillDetail => 'Skill details';
+
+  @override
+  String get progressRecentScore => 'Latest score';
+
+  @override
+  String get progressEvidenceLabel => 'Practice evidence';
+
+  @override
+  String get progressLastPracticeLabel => 'Last practice';
+
+  @override
+  String progressEvidence(int count) {
+    return 'Practice evidence: $count';
+  }
+
+  @override
+  String progressLastPractice(String date) {
+    return 'Last practised: $date';
+  }
+
+  @override
+  String get progressOpenReport => 'View details';
+
+  @override
+  String progressChartDay(String date, String value) {
+    return '$date, $value';
+  }
+
+  @override
+  String get roundWords => 'Word practice';
+
+  @override
+  String get roundNextWord => 'Play next word';
+
+  @override
+  String get roundNotStarted => 'Not started';
+
+  @override
+  String get roundInProgress => 'In progress';
+
+  @override
+  String get roundReplayNeeded => 'Play again';
+
+  @override
+  String get roundCompleted => 'Completed';
+
+  @override
+  String get roundExperience => 'Experience';
+
+  @override
+  String get roundGameBreakdown => 'Game breakdown';
+
+  @override
+  String get roundReplayReason =>
+      'Play this word again to count towards this assignment.';
+
+  @override
+  String get roundAssignments => 'Assignments';
+
+  @override
+  String get roundVocabularyModule => 'Vocabulary';
+
+  @override
+  String get roundSpeakingModule => 'Speaking';
+
+  @override
+  String get roundPronunciationModule => 'Pronunciation';
+
+  @override
+  String get roundStartSpeaking => 'Start speaking practice';
+
+  @override
+  String get roundStartPronunciation => 'Practice pronunciation';
+
+  @override
+  String get roundSubmitFailure =>
+      'The result could not be submitted. Reopen the assignment to try again.';
+
+  @override
+  String get roundSubmit => 'Submit assignment';
+
+  @override
+  String get roundResubmit => 'Resubmit';
+
+  @override
+  String get roundSubmission => 'Your submission';
+
+  @override
+  String get roundUnavailable => 'This assignment is temporarily unavailable.';
+
+  @override
+  String get roundMissingWords =>
+      'Complete the highlighted words before submitting.';
+
+  @override
+  String get roundNoDeadline => 'No deadline';
+
+  @override
+  String get roundDeadline => 'Due';
+
+  @override
+  String get roundSubmitted => 'Submitted';
+
+  @override
+  String get roundLate => 'Submitted late';
+
+  @override
+  String get roundGraded => 'Graded';
+
+  @override
+  String get roundAll => 'All';
+
+  @override
+  String get roundTodo => 'To do';
+
+  @override
+  String get roundNoAssignments => 'No assignments here yet.';
+
+  @override
+  String get roundNotSubmitted => 'Not submitted yet';
+
+  @override
+  String get roundUnsupportedAssignment =>
+      'This assignment type is not available yet.';
+
+  @override
+  String get roundTeacherFeedback => 'Teacher feedback';
+
+  @override
+  String get roundAttempts => 'Attempts';
+
+  @override
+  String get roundAverageScore => 'Average score';
+
+  @override
+  String get roundTopicHistory => 'Topic overview';
+
+  @override
+  String get roundWrongWords => 'Words to revisit';
+
+  @override
+  String get roundSpeedBonus => 'Speed bonus';
+
+  @override
+  String get roundTypeAnswer => 'Type the missing word';
+
+  @override
+  String get roundMatchMeaning => 'Choose the meaning';
+
+  @override
+  String get roundUpgrade => 'Upgrade plan';
+
+  @override
+  String get roundAccessLost => 'You no longer have access to this assignment.';
+
+  @override
+  String get billingTitle => 'Upgrade plan';
+
+  @override
+  String get billingIntro => 'Choose your plan, go further together';
+
+  @override
+  String get billingFree => 'Free';
+
+  @override
+  String get billingSelected => 'Selected';
+
+  @override
+  String get billingCompare => 'What\'s included in an upgrade?';
+
+  @override
+  String get billingPlanLabel => 'Plan';
+
+  @override
+  String get billingBenefits => 'Benefits';
+
+  @override
+  String get billingDuration => 'Duration';
+
+  @override
+  String get billingBasicDescription =>
+      'Learn English with basic features and usage limits.';
+
+  @override
+  String get billingBasicPlan => 'Basic';
+
+  @override
+  String get billingYourPlan => 'Your plan';
+
+  @override
+  String get billingRenew => 'Manage renewal';
+
+  @override
+  String get billingBasicFocus => 'Core learning';
+
+  @override
+  String get billingPremiumFocus => 'More with AI';
+
+  @override
+  String get billingProFocus => 'Teacher support';
+
+  @override
+  String get billingBenefitCore => 'Core learning features';
+
+  @override
+  String get billingBenefitAi => 'Unlimited AI uses';
+
+  @override
+  String get billingBenefitScenarios => 'Up to 20 custom scenarios';
+
+  @override
+  String get billingBenefitTurns => '20 speaking turns per session';
+
+  @override
+  String get billingBenefitTeacher => 'Teacher progress tracking';
+
+  @override
+  String get billingBenefitFeedback => 'Teacher assignments and feedback';
+
+  @override
+  String get billingIncluded => 'A higher plan is active';
+
+  @override
+  String get billingNotIncluded => 'This benefit is not included';
+
+  @override
+  String get billingPremiumDifference =>
+      'Beyond Free: more AI speaking practice and custom scenarios.';
+
+  @override
+  String get billingProDifference =>
+      'Everything in Premium, plus teacher support.';
+
+  @override
+  String get billingCatalogDetails => 'Plan details';
+
+  @override
+  String get billingHeading => 'A plan for your learning';
+
+  @override
+  String get billingOptions => 'Plan options';
+
+  @override
+  String get billingPriceUnavailable => 'Price unavailable';
+
+  @override
+  String get billingNotOpen => 'Upgrades aren\'t available yet';
+
+  @override
+  String get billingKeepLearning =>
+      'You can keep learning with your current plan.';
+
+  @override
+  String get billingCurrentPlan => 'Current plan';
+
+  @override
+  String get billingBasicAccess => 'Keep learning at your own pace.';
+
+  @override
+  String get billingPaidAccess => 'Your plan benefits are active.';
+
+  @override
+  String get billingLoading => 'Loading plans...';
+
+  @override
+  String get billingQuerying => 'Loading prices...';
+
+  @override
+  String get billingBuy => 'Choose plan';
+
+  @override
+  String get billingUpgrade => 'Upgrade to PRO MAX';
+
+  @override
+  String get billingCurrent => 'Current plan';
+
+  @override
+  String get billingUnavailable => 'Plan currently unavailable';
+
+  @override
+  String get billingReload => 'Reload plans';
+
+  @override
+  String get billingRestore => 'Restore purchases';
+
+  @override
+  String get billingManage => 'Manage subscription';
+
+  @override
+  String get billingSecure =>
+      'Payment through Google Play. Review the price and terms before purchasing.';
+
+  @override
+  String get billingAutoRenew => 'Renews automatically';
+
+  @override
+  String get billingNotRenewing => 'Auto-renewal is off';
+
+  @override
+  String billingExpires(String date) {
+    return 'Active until $date';
+  }
+
+  @override
+  String get billingLaunching => 'Opening checkout...';
+
+  @override
+  String get billingWaiting => 'Waiting for payment...';
+
+  @override
+  String get billingVerifying => 'Verifying purchase...';
+
+  @override
+  String get billingRestoring => 'Restoring purchases...';
+
+  @override
+  String get billingPending => 'Purchase is awaiting payment';
+
+  @override
+  String get billingSuccess => 'Your plan has been updated.';
+
+  @override
+  String get billingNoPurchases => 'No purchases to restore.';
+
+  @override
+  String get billingCanceled => 'Payment canceled.';
+
+  @override
+  String get billingInactive => 'This purchase no longer has active benefits.';
+
+  @override
+  String get billingInvalidPurchase =>
+      'Could not verify this purchase. Please contact support.';
+
+  @override
+  String get billingOtherAccount =>
+      'This subscription belongs to another NexLingo account.';
+
+  @override
+  String get billingConfiguration =>
+      'Could not open checkout. Please try again later.';
+
+  @override
+  String get billingStoreUnavailable =>
+      'Could not load payment details. Please try again later.';
+
+  @override
+  String get billingNetwork =>
+      'Connection interrupted. Please try again when you are online.';
+
+  @override
+  String get billingRefreshFailed =>
+      'Could not load your current plan. Please reload.';
+
+  @override
+  String get billingCompletionFailed =>
+      'Could not complete the purchase. Please restore purchases.';
+
+  @override
+  String get billingError =>
+      'Could not process the purchase. Please restore purchases or contact support.';
+
+  @override
+  String billingDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: 'day',
+    );
+    return '/ $_temp0';
+  }
+
+  @override
+  String billingWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count weeks',
+      one: 'week',
+    );
+    return '/ $_temp0';
+  }
+
+  @override
+  String billingMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count months',
+      one: 'month',
+    );
+    return '/ $_temp0';
+  }
+
+  @override
+  String billingYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count years',
+      one: 'year',
+    );
+    return '/ $_temp0';
+  }
+
+  @override
+  String get homePersonalizationTitle => 'Your space';
+
+  @override
+  String get homePersonalizationBody =>
+      'Choose a favorite setting for your learning journey.';
+
+  @override
+  String get homePersonalize => 'Change scenery';
+
+  @override
+  String get homeSeasonSpring => 'Spring';
+
+  @override
+  String get homeSeasonSummer => 'Summer';
+
+  @override
+  String get homeSeasonAutumn => 'Autumn';
+
+  @override
+  String get homeSeasonWinter => 'Winter';
+
+  @override
+  String get homeSeasonApply => 'Apply';
+
+  @override
+  String get homeSeasonApplied => 'Already applied';
+
+  @override
+  String get homeSeasonSpringDescription =>
+      'A fresh start, full of inspiration.';
+
+  @override
+  String get homeSeasonSummerDescription =>
+      'Fresh energy for your learning journey.';
+
+  @override
+  String get homeSeasonAutumnDescription =>
+      'A peaceful corner for everyday focus.';
+
+  @override
+  String get homeSeasonWinterDescription => 'A cozy space for new goals.';
+
+  @override
+  String get homeSeasonSaved => 'Your learning space is updated.';
+
+  @override
+  String get homeSeasonSaveError =>
+      'Could not save your scenery. Please try again.';
+
+  @override
+  String get homeVocabularyXp => 'Vocabulary XP';
+
+  @override
+  String get homeMasteredWords => 'Words mastered';
+
+  @override
+  String get homeVocabularySection => 'Your vocabulary';
+
+  @override
+  String get speakingSystemLabel => 'NexLingo · System';
+
+  @override
+  String get speakingSystemInterrupted =>
+      'We cannot continue the response right now. Your conversation is still saved. You can return later.';
+
+  @override
+  String get speakingConnectionInterrupted =>
+      'Connection interrupted. NexLingo is reconnecting…';
+
+  @override
   String get notificationsTitle => 'Notifications';
 
   @override
-  String get notificationsReadAll => 'Read all';
+  String get notificationsReadAll => 'Mark all as read';
+
+  @override
+  String get notificationsAll => 'All';
+
+  @override
+  String get notificationsYesterday => 'Yesterday';
+
+  @override
+  String get notificationsEarlier => 'Earlier';
+
+  @override
+  String get notificationsEmptyBody =>
+      'New notifications will appear here when there are updates for you.';
+
+  @override
+  String get notificationsUnreadEmpty => 'You\'re all caught up!';
+
+  @override
+  String get notificationsUnreadEmptyBody =>
+      'Switch to All to see your previous notifications.';
+
+  @override
+  String get notificationsNoLoadedMatches =>
+      'No matching notifications in the loaded results. Load more to keep looking.';
 
   @override
   String get notificationsEmpty => 'No notifications yet';
@@ -142,14 +904,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get speakingCheckingActive => 'Checking your conversations...';
 
   @override
-  String get speakingUnfinishedTitle => 'You have an unfinished conversation';
+  String get speakingUnfinishedTitle => 'Switch conversation?';
 
   @override
   String get speakingUnfinishedMessage =>
-      'Continue your current conversation, or end it to begin a new topic.';
+      'Your current conversation will end before the new topic opens.';
 
   @override
-  String get speakingEndAndStart => 'End & start new topic';
+  String get speakingEndAndStart => 'End and start new';
 
   @override
   String get speakingSwitchFailed =>
@@ -320,22 +1082,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setupAssessmentPersonal => 'Your own starting point';
 
   @override
-  String get setupCoachReady => 'Take your time. You\'ve got this.';
+  String get setupCoachReady => 'Ready?';
 
   @override
-  String get setupCoachCorrect => 'Nice work. Keep going.';
+  String get setupCoachCorrect => 'Keep it up!';
 
   @override
   String setupCoachStreak(int count) {
-    return '$count in a row. You\'re doing well.';
+    return '$count in a row!';
   }
 
   @override
-  String get setupCoachEncourage => 'That one was tricky. Keep going.';
+  String get setupCoachEncourage => 'Keep going!';
 
   @override
-  String get setupCoachSupport =>
-      'Some questions are meant to be challenging. This helps us find the right level.';
+  String get setupCoachSupport => 'Take your time with the next one.';
+
+  @override
+  String get mascotComplete => 'Well done!';
+
+  @override
+  String get setupDailyXp => 'XP per day';
+
+  @override
+  String get placementFeedbackOverview => 'Feedback';
+
+  @override
+  String get placementFocusAreas => 'Focus areas';
 
   @override
   String get setupPreviousAnswer => 'About your previous answer';
@@ -607,6 +1380,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeBuildHabit => 'Keep your learning going';
 
   @override
+  String get homeTodayPlanQuestion => 'What to learn today?';
+
+  @override
+  String get homeTodayPlanDiscover => 'Explore the lessons suggested for you.';
+
+  @override
+  String homeTodayPlanPreview(String activity) {
+    return 'Suggested today: $activity.';
+  }
+
+  @override
   String get homeReviewWords => 'Vocabulary review';
 
   @override
@@ -778,7 +1562,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get speakingStart => 'Start conversation';
 
   @override
-  String get speakingResume => 'Continue conversation';
+  String get speakingResume => 'Continue';
 
   @override
   String get speakingStarting => 'Starting conversation...';
@@ -895,17 +1679,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your speaking allowance is currently unavailable.';
 
   @override
-  String get speakingLeaveTitle => 'Leave this conversation?';
+  String get speakingLeaveTitle => 'Are you sure you want to leave?';
 
   @override
   String get speakingLeaveMessage =>
-      'Leave to continue this conversation later. Ending prevents further replies. Unsent recordings will be discarded; sent replies may continue processing.';
+      'Leave to continue later, or end for feedback if you have spoken. Unsent recordings will be discarded.';
 
   @override
   String get speakingStay => 'Keep practicing';
 
   @override
-  String get speakingLeave => 'Leave';
+  String get speakingLeave => 'Leave conversation';
 
   @override
   String get speakingNewResponse => 'New response';
@@ -939,6 +1723,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingPage1Title => 'Learn English Your Way';
 
   @override
+  String get onboardingPage1Heading => 'Learn English';
+
+  @override
+  String get onboardingPage1Emphasis => 'Your Way';
+
+  @override
   String get onboardingPage1Description =>
       'Build a learning journey based on your goals, level, and daily schedule.';
 
@@ -946,15 +1736,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingPage2Title => 'Practice Every Day';
 
   @override
+  String get onboardingPage2Heading => 'Practice';
+
+  @override
+  String get onboardingPage2Emphasis => 'Every Day';
+
+  @override
   String get onboardingPage2Description =>
       'Improve your speaking, pronunciation, vocabulary, and communication skills through practical exercises.';
 
   @override
-  String get onboardingPage3Title => 'Practice With Feedback';
+  String get onboardingPage3Title => 'Practice With Smart Feedback';
+
+  @override
+  String get onboardingPage3Heading => 'Practice With';
+
+  @override
+  String get onboardingPage3Emphasis => 'Smart Feedback';
 
   @override
   String get onboardingPage3Description =>
-      'Review feedback from supported practice and continue with the next setup step.';
+      'Get clear feedback from your practice to see your progress and know what to learn next.';
 
   @override
   String get onboardingLoadingStatus => 'Checking your onboarding progress';
@@ -1049,6 +1851,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placementAnswerLabel => 'Your answer';
+
+  @override
+  String get placementReadingPassage => 'Reading passage';
+
+  @override
+  String get placementReadingChoose =>
+      'Read the passage, then choose the best answer below.';
+
+  @override
+  String get placementReadingEnter =>
+      'Read the passage, then enter your answer below.';
 
   @override
   String get placementAnswerRequired =>
@@ -1322,6 +2135,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get premiumUpgradeAction => 'Upgrade now';
+
+  @override
+  String get homeUpgradePro => 'Upgrade PRO';
 
   @override
   String get premiumSecurePayment => 'Safe and secure payment';
@@ -2691,7 +3507,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vocabQuickPractice => 'Quick practice';
 
   @override
-  String get vocabProgress => 'Learning progress';
+  String get vocabProgress => 'Vocabulary progress';
 
   @override
   String get vocabHistory => 'Game history';
@@ -2739,7 +3555,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vocabLevelFilter => 'Filter by level';
 
   @override
-  String get vocabAllStatuses => 'All statuses';
+  String get vocabAllStatuses => 'All';
 
   @override
   String get vocabDueOnly => 'Due only';
@@ -2989,10 +3805,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get miniGameNextTry => 'Try the next one!';
 
   @override
-  String get miniGameKeepGoing => 'It\'s okay, let\'s keep going!';
+  String get miniGameKeepGoing => 'Keep going!';
 
   @override
   String get miniGameInfo => 'Word information';
+
+  @override
+  String get miniGameYourWord => 'Your word';
+
+  @override
+  String miniGameCorrectCount(int count) {
+    return '$count correct';
+  }
+
+  @override
+  String get miniGameLetters => 'Letter bank';
+
+  @override
+  String get miniGameReady => 'Let\'s play!';
+
+  @override
+  String miniGameWinStreak(int count) {
+    return '$count in a row!';
+  }
+
+  @override
+  String get miniGameTryAgain => 'Take your time and try again.';
+
+  @override
+  String miniGameLetterSlot(int position) {
+    return 'Letter position $position';
+  }
 
   @override
   String get vocabIncorrect => 'Not quite';
@@ -3030,7 +3873,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Choose the word that fits the sentence.';
 
   @override
-  String get vocabMatchingFlash => 'Match words';
+  String get vocabMatchingFlash => 'Match the meaning';
 
   @override
   String get vocabMatchingFlashDescription =>
@@ -3160,6 +4003,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roadmapTitle => 'Personalized roadmap';
 
   @override
+  String get roadmapSubtitle => 'Learn at your level. Make progress every day.';
+
+  @override
+  String get roadmapLevelDescription =>
+      'Keep completing lessons to build your skills.';
+
+  @override
+  String roadmapLesson(int number) {
+    return 'Lesson $number';
+  }
+
+  @override
   String roadmapLevel(String level) {
     return 'Level $level';
   }
@@ -3189,7 +4044,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roadmapMilestone => 'Milestone';
 
   @override
-  String get roadmapCompleted => 'Done';
+  String get roadmapCompleted => 'Completed';
 
   @override
   String get roadmapAvailable => 'Ready';
@@ -3250,10 +4105,28 @@ class AppLocalizationsEn extends AppLocalizations {
       'Build your vocabulary with words and topics.';
 
   @override
-  String get practiceSubtitle => 'Choose a skill to work on today';
+  String get practiceSubtitle => 'What would you like to practise today?';
 
   @override
-  String get practiceOtherActivities => 'Other activities';
+  String get practiceOtherActivities => 'Learning tools';
+
+  @override
+  String get practiceCommunicationSection => 'Communication';
+
+  @override
+  String get practiceSkillsSection => 'Build your skills';
+
+  @override
+  String get practiceStartSpeaking => 'Start';
+
+  @override
+  String get practiceAssignmentsSubtitle => 'Practise by topic and skill';
+
+  @override
+  String get practiceDictionarySubtitle => 'Find meanings, examples and usage';
+
+  @override
+  String get practiceFlashcardsSubtitle => 'Learn and remember with word cards';
 
   @override
   String get practiceWordLookup => 'Vocabulary lookup';
@@ -3266,18 +4139,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get practiceVocabularyCardDescription =>
-      'Review and remember words with spaced repetition';
+      'Review words. Remember for longer.';
 
   @override
   String get practicePronunciationCardDescription =>
-      'Explore IPA sounds and improve pronunciation';
+      'Build clear pronunciation with IPA.';
 
   @override
-  String get practiceSpeakingCardTitle => 'AI Speaking';
+  String get practiceSpeakingCardTitle => 'Speak\nwith AI';
 
   @override
   String get practiceSpeakingCardDescription =>
-      'Practise real-life conversations by scenario';
+      'Speak English confidently in real-life situations.';
 
   @override
   String get practiceGamesCardTitle => 'Mini Games';
@@ -3414,4 +4287,217 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get todayPlanDue => 'Due soon';
+
+  @override
+  String get scenarioDiscovery => 'English conversation';
+
+  @override
+  String get scenarioSearch => 'Search situations';
+
+  @override
+  String get scenarioCreateTitle => 'Personalize your AI';
+
+  @override
+  String get scenarioDetail => 'Situation details';
+
+  @override
+  String get scenarioCreateSubtitle =>
+      'Create your own character and conversation.';
+
+  @override
+  String get scenarioCreate => 'Create situation';
+
+  @override
+  String get scenarioMine => 'My situations';
+
+  @override
+  String get scenarioEmpty => 'Your first conversation starts here.';
+
+  @override
+  String get scenarioEdit => 'Edit situation';
+
+  @override
+  String get scenarioDelete => 'Delete situation';
+
+  @override
+  String get scenarioDeleteConfirm =>
+      'Delete this situation? Previous conversation reports remain available.';
+
+  @override
+  String get scenarioSave => 'Save situation';
+
+  @override
+  String get scenarioTitle => 'Situation name';
+
+  @override
+  String get scenarioSituation => 'Conversation setting';
+
+  @override
+  String get scenarioRole => 'AI character';
+
+  @override
+  String get scenarioBehavior => 'AI communication style';
+
+  @override
+  String get scenarioGoals => 'Practice goals';
+
+  @override
+  String get scenarioLevel => 'English level';
+
+  @override
+  String get scenarioHints => 'Suggested phrases';
+
+  @override
+  String get scenarioAdvanced => 'More options';
+
+  @override
+  String get scenarioProfileLevel => 'Use profile level';
+
+  @override
+  String get scenarioAddGoal => 'Add goal';
+
+  @override
+  String get scenarioAddHint => 'Add phrase';
+
+  @override
+  String get scenarioRemove => 'Remove';
+
+  @override
+  String get scenarioIdea => 'Describe your conversation idea';
+
+  @override
+  String get scenarioQuotaTitle => 'Usage limit reached';
+
+  @override
+  String get scenarioQuotaBody =>
+      'You have reached your current plan\'s limit. Explore upgrade options to keep practicing.';
+
+  @override
+  String get scenarioUpgrade => 'Upgrade now';
+
+  @override
+  String get scenarioLater => 'Not now';
+
+  @override
+  String get scenarioSystemTab => 'System';
+
+  @override
+  String get scenarioOwnedTab => 'My scenarios';
+
+  @override
+  String get scenarioAll => 'All';
+
+  @override
+  String get scenarioOngoing => 'In progress';
+
+  @override
+  String get scenarioNoOngoing => 'No conversations in progress.';
+
+  @override
+  String get scenarioProfileUnavailable =>
+      'Your profile has no level yet. You can select a level below.';
+
+  @override
+  String scenarioInputLimit(String field, int count) {
+    return '$field: up to $count characters.';
+  }
+
+  @override
+  String get scenarioSuggest => 'Ask AI';
+
+  @override
+  String get scenarioSuggestCost =>
+      'Each request uses one AI allowance, including rejected suggestions.';
+
+  @override
+  String get scenarioSuggesting => 'AI is preparing your situation...';
+
+  @override
+  String get scenarioPreview => 'Suggested situation';
+
+  @override
+  String get scenarioApply => 'Apply and create';
+
+  @override
+  String get scenarioEditMore => 'Edit further';
+
+  @override
+  String get scenarioRejected => 'This suggestion could not be accepted.';
+
+  @override
+  String get scenarioMissing =>
+      'This situation no longer exists or is unavailable.';
+
+  @override
+  String get scenarioDuplicate =>
+      'You already have a situation with this name.';
+
+  @override
+  String get scenarioLimit => 'Your plan\'s situation limit has been reached.';
+
+  @override
+  String get scenarioMalformed =>
+      'AI could not prepare a valid situation. Please try again later.';
+
+  @override
+  String get scenarioUnavailable =>
+      'AI is temporarily unavailable. Please try again later.';
+
+  @override
+  String get scenarioDiscardTitle => 'Discard changes?';
+
+  @override
+  String get scenarioDiscardMessage =>
+      'Your unsaved changes will be lost. Keep editing to save them.';
+
+  @override
+  String get scenarioDiscard => 'Discard';
+
+  @override
+  String get scenarioKeepEditing => 'Keep editing';
+
+  @override
+  String get scenarioPractice => 'Start speaking';
+
+  @override
+  String get scenarioUsage => 'AI allowance';
+
+  @override
+  String get scenarioUnlimited => 'Unlimited';
+
+  @override
+  String scenarioUsageLeft(int count) {
+    return '$count AI requests left today';
+  }
+
+  @override
+  String scenarioCount(int count, int limit) {
+    return '$count/$limit situations';
+  }
+
+  @override
+  String scenarioTurnsPerSession(int count) {
+    return '$count turns per custom session';
+  }
+
+  @override
+  String scenarioLength(int min, int max) {
+    return 'Enter $min–$max characters.';
+  }
+
+  @override
+  String speakingTurnsLeft(int count) {
+    return '$count speaking turns left';
+  }
+
+  @override
+  String get speakingTurnLimit =>
+      'You have used all speaking turns. End the conversation to view your report.';
+
+  @override
+  String get speakingRestoring => 'Restoring conversation...';
+
+  @override
+  String get speakingRestoringSubtitle =>
+      'Reconnecting and syncing your messages.';
 }

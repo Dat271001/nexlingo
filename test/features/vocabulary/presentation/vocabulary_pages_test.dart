@@ -216,6 +216,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('miniGameDismissReaction')));
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(const Key('vocabReplay')));
       await tester.tap(find.byKey(const Key('vocabReplay')));
       await tester.pump();
       expect(audio.played, hasLength(1));
@@ -760,6 +763,10 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
+          if (entry.value is MiniGamePage) {
+            await tester.tap(find.byKey(const Key('miniGameDismissReaction')));
+            await tester.pump();
+          }
           if (const bool.fromEnvironment('VOCAB_CAPTURE')) {
             await tester.runAsync(() async {
               final image =

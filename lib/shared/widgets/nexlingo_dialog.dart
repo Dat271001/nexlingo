@@ -1,5 +1,6 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
@@ -108,20 +109,17 @@ final class _NexLingoDialogState extends State<NexLingoDialog> {
     final secondaryLabel = widget.secondaryLabel;
     final message = widget.message;
     final body = widget.body;
-    final icon = widget.icon;
+    final icon =
+        widget.icon ??
+        (widget.destructive
+            ? Icons.warning_amber_rounded
+            : Icons.help_outline_rounded);
     final destructive = widget.destructive;
     final primaryOutlined = widget.primaryOutlined;
     final primaryKey = widget.primaryKey;
     final secondaryKey = widget.secondaryKey;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final buttonShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppRadius.large),
-    );
-    const buttonPadding = EdgeInsets.symmetric(
-      horizontal: AppSpacing.space4,
-      vertical: AppSpacing.space3,
-    );
     return PopScope(
       canPop: !_busy,
       child: Dialog(
@@ -143,28 +141,32 @@ final class _NexLingoDialogState extends State<NexLingoDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (icon != null) ...[
-                ExcludeSemantics(
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Icon(
-                      icon,
-                      color: destructive ? colors.error : colors.primary,
-                    ),
+              ExcludeSemantics(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Icon(
+                    icon,
+                    color: destructive ? colors.error : colors.primary,
                   ),
                 ),
-                const SizedBox(height: AppSpacing.space3),
-              ],
+              ),
+              const SizedBox(height: AppSpacing.space3),
               Semantics(
                 namesRoute: true,
                 header: true,
-                child: Text(title, style: theme.textTheme.titleLarge),
+                child: Text(
+                  title,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
               if (message != null || body != null) ...[
                 const SizedBox(height: AppSpacing.space3),
                 DefaultTextStyle(
                   style: theme.textTheme.bodyMedium!.copyWith(
                     color: colors.onSurfaceVariant,
+                    height: 1.5,
                   ),
                   child: body ?? Text(message!),
                 ),
@@ -172,14 +174,55 @@ final class _NexLingoDialogState extends State<NexLingoDialog> {
               const SizedBox(height: AppSpacing.space6),
               LayoutBuilder(
                 builder: (context, constraints) {
+                  final labelStyle = theme.textTheme.labelLarge!;
+                  double actionWidth(String label) {
+                    final painter = TextPainter(
+                      text: TextSpan(text: label, style: labelStyle),
+                      textDirection: Directionality.of(context),
+                      textScaler: MediaQuery.textScalerOf(context),
+                      locale: Localizations.maybeLocaleOf(context),
+                      maxLines: 1,
+                    )..layout();
+                    final width =
+                        painter.width.ceilToDouble() + AppSpacing.space4 * 2;
+                    painter.dispose();
+                    return math.max(AppMetrics.touchTarget * 2, width);
+                  }
+
+                  final width = math.max(
+                    actionWidth(primaryLabel),
+                    secondaryLabel == null ? 0.0 : actionWidth(secondaryLabel),
+                  );
+                  final compact =
+                      width <= 160 &&
+                      (secondaryLabel == null
+                              ? width
+                              : width * 2 + AppSpacing.space3) <=
+                          constraints.maxWidth;
+                  final buttonShape = RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(
+                      compact ? AppRadius.medium : AppRadius.large,
+                    ),
+                  );
+                  final buttonPadding = EdgeInsets.symmetric(
+                    horizontal: AppSpacing.space4,
+                    vertical: compact ? AppSpacing.space2 : AppSpacing.space3,
+                  );
+                  final minimumSize = Size(0, compact ? 40 : 52);
                   final horizontal =
                       constraints.maxWidth >= 360 &&
                       MediaQuery.textScalerOf(context).scale(14) <= 18.2;
-                  final primary = primaryOutlined
+                  final primary = primaryOutlined || (compact && destructive)
                       ? OutlinedButton(
                           key: primaryKey,
                           style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(0, 52),
+                            minimumSize: minimumSize,
+                            tapTargetSize: MaterialTapTargetSize.padded,
+                            visualDensity: VisualDensity.standard,
+                            textStyle: labelStyle,
+                            backgroundColor: compact && destructive
+                                ? colors.errorContainer.withValues(alpha: .22)
+                                : null,
                             padding: buttonPadding,
                             shape: buttonShape,
                             foregroundColor: destructive
@@ -208,7 +251,10 @@ final class _NexLingoDialogState extends State<NexLingoDialog> {
                       : FilledButton(
                           key: primaryKey,
                           style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 52),
+                            minimumSize: minimumSize,
+                            tapTargetSize: MaterialTapTargetSize.padded,
+                            visualDensity: VisualDensity.standard,
+                            textStyle: labelStyle,
                             padding: buttonPadding,
                             shape: buttonShape,
                             backgroundColor: destructive ? colors.error : null,
@@ -240,12 +286,13 @@ final class _NexLingoDialogState extends State<NexLingoDialog> {
                       : OutlinedButton(
                           key: secondaryKey,
                           style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(0, 52),
+                            minimumSize: minimumSize,
+                            tapTargetSize: MaterialTapTargetSize.padded,
+                            visualDensity: VisualDensity.standard,
                             padding: buttonPadding,
                             shape: buttonShape,
-                            foregroundColor:
-                                theme.brightness == Brightness.light
-                                ? AppColors.neutral900
+                            foregroundColor: compact
+                                ? colors.onSurfaceVariant
                                 : colors.onSurface,
                             side: BorderSide(color: colors.outlineVariant),
                             textStyle: theme.textTheme.labelLarge,
@@ -263,6 +310,17 @@ final class _NexLingoDialogState extends State<NexLingoDialog> {
                             textAlign: TextAlign.center,
                           ),
                         );
+                  if (compact) {
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      spacing: AppSpacing.space3,
+                      children: [
+                        if (secondary != null)
+                          SizedBox(width: width, child: secondary),
+                        SizedBox(width: width, child: primary),
+                      ],
+                    );
+                  }
                   return Flex(
                     direction: horizontal ? Axis.horizontal : Axis.vertical,
                     mainAxisSize: MainAxisSize.min,

@@ -10,6 +10,7 @@ import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
+import 'package:nexlingo/design_system/theme/app_theme_extensions.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_roadmap.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/roadmap_progress.dart';
 import 'package:nexlingo/features/roadmap/presentation/roadmap_module_destination.dart';
@@ -132,7 +133,7 @@ void main() {
     (430.0, 1.0, 'vi', true),
   ]) {
     testWidgets(
-      'summary columns and compact previews $width/$scale/$locale/$dark',
+      'summary hierarchy and compact previews $width/$scale/$locale/$dark',
       (tester) async {
         tester.view.physicalSize = Size(width, 850);
         tester.view.devicePixelRatio = 1;
@@ -159,16 +160,29 @@ void main() {
           find.byKey(const Key('roadmapSummaryProgress')),
         );
         final summary = tester.getRect(find.byType(RoadmapSummary));
-        expect(identity.left, closeTo(summary.left, .1));
-        expect(progress.right, closeTo(summary.right, .1));
-        expect(identity.right, lessThan(progress.left));
-        expect(identity.center.dy, closeTo(progress.center.dy, .1));
+        expect(progress.right, closeTo(summary.right - 16, .1));
+        expect(identity.bottom, lessThan(progress.top));
+        expect(progress.left, closeTo(summary.left + 16, .1));
         final title = locale == 'vi'
             ? 'Lộ trình cá nhân hóa'
             : 'Personalized roadmap';
-        expect(tester.widget<Text>(find.text(title)).style!.fontSize, 18);
+        expect(tester.widget<Text>(find.text(title)).style!.fontSize, 24);
+        if (locale == 'en') {
+          final paragraph = tester.renderObject<RenderParagraph>(
+            find.text(title),
+          );
+          expect(
+            paragraph.getBoxesForSelection(
+              const TextSelection(baseOffset: 0, extentOffset: 12),
+            ),
+            hasLength(1),
+          );
+        }
         expect(find.text('Repeated week title'), findsNothing);
         expect(find.text('Repeated week description'), findsNothing);
+        expect(find.byType(TabBar), findsNothing);
+        expect(find.text('Sắp tới'), findsNothing);
+        expect(find.text('Xong'), findsNothing);
         await captureNavigation(
           tester,
           boundary,
@@ -188,6 +202,10 @@ void main() {
           scrollable: find.byType(Scrollable).first,
         );
         await tester.pumpAndSettle();
+        expect(
+          tester.getRect(find.byKey(const Key('roadmapSummaryIdentity'))),
+          identity,
+        );
         await captureNavigation(
           tester,
           boundary,
@@ -307,16 +325,19 @@ void main() {
         matching: find.byType(NexLingoCard),
       );
       expect(skeletonCards, findsNWidgets(3));
-      expect(tester.getSize(skeletonCards.first).height, greaterThan(150));
-      expect(tester.getSize(skeletonCards.last).height, greaterThan(100));
+      expect(tester.getSize(skeletonCards.first).height, greaterThan(80));
+      expect(tester.getSize(skeletonCards.last).height, greaterThan(80));
       await captureNavigation(tester, boundary, 'roadmap-module-skeleton');
       pending.complete(Result.success(_progress()));
       await tester.pumpAndSettle();
       expect(find.text('Cấp độ A2'), findsWidgets);
       expect(find.textContaining('B1'), findsNothing);
       expect(find.text('35%'), findsOneWidget);
-      expect(find.text('15 từ vựng'), findsOneWidget);
-      expect(find.text('2 / 15 đã hoàn thành'), findsOneWidget);
+      expect(find.text('15 từ vựng · Cấp độ A2'), findsOneWidget);
+      expect(find.text('2 / 15 đã hoàn thành'), findsNothing);
+      expect(find.text('Bài 1'), findsOneWidget);
+      expect(find.text('Bài 3'), findsOneWidget);
+      expect(find.text('Bài 5'), findsOneWidget);
       expect(
         tester.getTopLeft(find.byKey(const ValueKey('roadmapWeek-1'))).dy,
         lessThan(
@@ -341,7 +362,7 @@ void main() {
               find.byType(LinearProgressIndicator),
             )
             .value,
-        .64,
+        .35,
       );
       expect(repo.progressCallCount, 1);
       expect(tester.takeException(), isNull);
@@ -580,7 +601,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Past module'), findsOneWidget);
       expect(find.text('Daily routines and habits'), findsOneWidget);
-      expect(find.text('Tuần 3 · Sắp tới'), findsOneWidget);
+      expect(find.text('Tuần 3'), findsOneWidget);
       expect(find.text('Future module'), findsOneWidget);
       expect(find.text('Future second module'), findsNothing);
       final futureCard = find.byKey(const ValueKey('future'));
@@ -691,11 +712,11 @@ void main() {
   );
 
   for (final (status, label) in [
-    (RoadmapModuleStatus.completed, 'Xong'),
+    (RoadmapModuleStatus.completed, 'Hoàn thành'),
     (RoadmapModuleStatus.inProgress, 'Tiếp tục'),
-    (RoadmapModuleStatus.available, 'Sẵn sàng'),
-    (RoadmapModuleStatus.locked, 'Chưa mở'),
-    (RoadmapModuleStatus.unknown, 'Chưa khả dụng'),
+    (RoadmapModuleStatus.available, 'Tiếp tục'),
+    (RoadmapModuleStatus.locked, null),
+    (RoadmapModuleStatus.unknown, null),
   ]) {
     testWidgets(
       'module $status maps safely and navigation respects backend state',
@@ -718,19 +739,32 @@ void main() {
             ),
           ),
         );
-        expect(find.text(label), findsOneWidget);
+        if (label != null) {
+          expect(find.text(label), findsOneWidget);
+        } else {
+          expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
+          expect(find.byType(FilledButton), findsNothing);
+        }
+        expect(find.byIcon(Icons.menu_book_rounded), findsNothing);
+        final card = tester.widget<NexLingoCard>(find.byType(NexLingoCard));
+        final context = tester.element(find.byType(RoadmapModuleCard));
+        expect(
+          card.color,
+          status == RoadmapModuleStatus.completed
+              ? context.appColors.successSurface
+              : allowed
+              ? Theme.of(context).colorScheme.primaryContainer
+              : Theme.of(context).colorScheme.surfaceContainerLow,
+        );
         if (status == RoadmapModuleStatus.inProgress) {
           final button = tester.widget<FilledButton>(find.byType(FilledButton));
           final padding = button.style!.padding!.resolve({})! as EdgeInsets;
-          expect(padding.horizontal, padding.vertical * 2);
+          expect(padding.horizontal, 24);
           final colors = Theme.of(
             tester.element(find.byType(FilledButton)),
           ).colorScheme;
-          expect(button.style!.foregroundColor!.resolve({}), colors.primary);
-          expect(
-            button.style!.backgroundColor!.resolve({}),
-            colors.primaryContainer,
-          );
+          expect(button.style!.foregroundColor!.resolve({}), colors.onPrimary);
+          expect(button.style!.backgroundColor!.resolve({}), colors.primary);
           final bounds = tester.getRect(find.byType(FilledButton));
           final cardBounds = tester.getRect(find.byType(RoadmapModuleCard));
           expect(bounds.right, closeTo(cardBounds.right - 16, 1));

@@ -67,28 +67,10 @@ jobs:
           dart run rive_native:setup --verbose --clean --platform linux
           test -s build/rive_native/native/build/linux/bin/lib/debug_shared/librive_native.so
 
+      # Test output stays in the Actions run logs; do not store it as an artifact.
       - name: Test
-        run: |
-          set -o pipefail
-          flutter test --no-pub --reporter expanded 2>&1 | tee flutter-test.log
+        run: flutter test --no-pub --reporter expanded
 
-      - name: Upload test log
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: flutter-test-${{ github.run_id }}-${{ github.run_attempt }}
-          path: flutter-test.log
-          if-no-files-found: ignore
-          retention-days: 14
-
-      # Preserve the existing intentional Android integration smoke build.
+      # Preserve the Android smoke build while avoiding APK artifact storage.
       - name: Build Android profile APK
         run: flutter build apk --profile --flavor development -t lib/main_development.dart
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: nexlingo-profile-apk
-          path: build/app/outputs/flutter-apk/app-development-profile.apk
-          if-no-files-found: error
-          retention-days: 14

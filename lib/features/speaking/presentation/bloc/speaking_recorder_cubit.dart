@@ -112,7 +112,7 @@ final class SpeakingRecorderCubit extends Cubit<SpeakingRecorderState> {
     _amplitudeSamples = 0;
     _audibleSamples = 0;
     emit(const SpeakingRecorderState(phase: SpeakingRecordPhase.preparing));
-    await _audio.stop();
+    await _audio.quiet();
     if (!_current(gen)) return;
     final permission = await _permissions.requestMicrophonePermission();
     if (!_current(gen)) return;

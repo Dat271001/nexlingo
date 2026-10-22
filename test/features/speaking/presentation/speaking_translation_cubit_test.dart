@@ -26,6 +26,19 @@ final class _Translation implements TranslationService {
 void main() {
   const key = (sessionId: 42, turnId: 10, text: 'Hello');
   test(
+    'session change clears cached content and rejects late translation',
+    () async {
+      final service = _Translation()..pending = Completer();
+      final cubit = SpeakingTranslationCubit(service);
+      final operation = cubit.toggle(key);
+      cubit.clear();
+      service.pending!.complete(const Result.success('Late'));
+      await operation;
+      expect(cubit.state, isEmpty);
+      await cubit.close();
+    },
+  );
+  test(
     'on-demand translation locks duplicates, caches and toggles locally',
     () async {
       final service = _Translation()..pending = Completer();

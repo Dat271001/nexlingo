@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/design_system/theme/app_theme_extensions.dart';
+import 'package:nexlingo/shared/widgets/learning_artwork.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 import '../../domain/entities/today_plan.dart';
@@ -16,46 +18,88 @@ final class TodayPlanSummaryCard extends StatelessWidget {
     final l = context.l10n;
     final theme = Theme.of(context);
     final percent = planPercent(plan.progressPercent);
+    final minutes = planMinutesLabel(context, plan);
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          l.todayPlanProgress,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        if (percent != null) ...[
+          const SizedBox(height: AppSpacing.space2),
+          Text(
+            l.todayPlanPercent(percent.round()),
+            style: theme.textTheme.titleLarge?.copyWith(
+              color: theme.colorScheme.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ],
+    );
+    final duration = minutes == null
+        ? null
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.track_changes_rounded,
+                size: 22,
+                color: theme.colorScheme.primary,
+              ),
+              const SizedBox(width: AppSpacing.space2),
+              Flexible(
+                child: Text(
+                  minutes,
+                  key: const Key('todayPlanTotalMinutes'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          );
     return NexLingoCard(
+      borderRadius: BorderRadius.circular(AppRadius.xLarge),
+      border: BorderSide(
+        color: theme.colorScheme.primary.withValues(alpha: .12),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.space5),
+        padding: const EdgeInsets.all(AppSpacing.space4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              l.todayPlanProgress,
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                if (duration == null) return heading;
+                if (constraints.maxWidth < 290 ||
+                    MediaQuery.textScalerOf(context).scale(14) > 18) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      heading,
+                      const SizedBox(height: AppSpacing.space2),
+                      duration,
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(flex: 3, child: heading),
+                    const SizedBox(width: AppSpacing.space3),
+                    Flexible(flex: 2, child: duration),
+                  ],
+                );
+              },
             ),
             if (percent != null) ...[
-              const SizedBox(height: AppSpacing.space2),
-              Text(
-                l.todayPlanPercent(percent.round()),
-                style: theme.textTheme.titleLarge?.copyWith(
-                  color: theme.colorScheme.primary,
-                ),
-              ),
               const SizedBox(height: AppSpacing.space4),
               PlanProgress(value: percent),
             ],
-            const SizedBox(height: AppSpacing.space3),
-            Wrap(
-              spacing: AppSpacing.space4,
-              runSpacing: AppSpacing.space2,
-              children: [
-                if (plan.completedMinutes case final minutes?)
-                  Text(
-                    l.todayPlanMinutesDone(minutes),
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                if (plan.estimatedMinutes case final minutes?)
-                  Text(
-                    l.todayPlanEstimate(minutes),
-                    style: theme.textTheme.bodySmall,
-                  ),
-              ],
-            ),
           ],
         ),
       ),
@@ -64,14 +108,18 @@ final class TodayPlanSummaryCard extends StatelessWidget {
 }
 
 final class PlanProgress extends StatelessWidget {
-  const PlanProgress({required this.value, super.key});
+  const PlanProgress({required this.value, this.color, super.key});
   final double value;
+  final Color? color;
   @override
   Widget build(BuildContext context) => LinearProgressIndicator(
     value: value / 100,
+    color: color,
     minHeight: AppSpacing.space2,
     borderRadius: BorderRadius.circular(AppRadius.pill),
-    backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+    backgroundColor: Theme.of(
+      context,
+    ).colorScheme.primary.withValues(alpha: .10),
     semanticsLabel: context.l10n.todayPlanPercent(value.round()),
   );
 }
@@ -93,11 +141,18 @@ final class TodayPlanActivityCard extends StatelessWidget {
     final l = context.l10n;
     final accent = planAccent(context, activity.type);
     final percent = planPercent(activity.progressPercent);
+    final completed =
+        activity.isCompleted || activity.status == PlanActivityStatus.completed;
+    final overdue = activity.reasonCode == PlanReason.assignmentOverdue;
     final actionable =
-        activity.status == PlanActivityStatus.todo ||
-        activity.status == PlanActivityStatus.inProgress;
+        !completed &&
+        (activity.status == PlanActivityStatus.todo ||
+            activity.status == PlanActivityStatus.inProgress);
+    final showProgress = percent != null && (actionable || completed);
     final unavailable = todayPlanLocation(activity.navigation) == null;
-    final label = unavailable && actionable
+    final label = completed
+        ? l.todayPlanDone
+        : unavailable && actionable
         ? l.todayPlanUnavailableLabel
         : switch (activity.status) {
             PlanActivityStatus.todo => l.homeBegin,
@@ -106,132 +161,225 @@ final class TodayPlanActivityCard extends StatelessWidget {
             PlanActivityStatus.removed => l.todayPlanRemoved,
             PlanActivityStatus.unknown => l.todayPlanUnavailableLabel,
           };
-    final radius = BorderRadius.circular(AppRadius.x2Large);
+    final radius = BorderRadius.circular(AppRadius.xLarge);
+    final cardAccent = completed ? context.appColors.success : accent;
     return NexLingoCard(
       borderRadius: radius,
-      border: next
+      color: Color.alphaBlend(
+        cardAccent.withValues(alpha: .045),
+        theme.colorScheme.surface,
+      ),
+      border: completed
+          ? BorderSide(color: context.appColors.success.withValues(alpha: .6))
+          : next
           ? BorderSide(color: theme.colorScheme.primary.withValues(alpha: .45))
-          : null,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.space4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ExcludeSemantics(
-                  child: Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: .1),
-                      borderRadius: BorderRadius.circular(AppRadius.large),
-                    ),
-                    child: Icon(planIcon(activity.type), color: accent),
+          : BorderSide(color: accent.withValues(alpha: .16)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (overdue)
+            Align(
+              alignment: Alignment.topRight,
+              child: Container(
+                key: const Key('todayPlanOverdueBadge'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.space3,
+                  vertical: AppSpacing.space1,
+                ),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.errorContainer,
+                  borderRadius: const BorderRadius.only(
+                    topRight: Radius.circular(AppRadius.xLarge),
+                    bottomLeft: Radius.circular(AppRadius.medium),
                   ),
                 ),
-                const SizedBox(width: AppSpacing.space3),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: AppSpacing.space2,
-                        runSpacing: AppSpacing.space2,
+                child: Text(
+                  l.todayPlanOverdue,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onErrorContainer,
+                  ),
+                ),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.space4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _Tag(
-                            label: planCategory(context, activity.type),
-                            accent: accent,
+                          Wrap(
+                            spacing: AppSpacing.space2,
+                            runSpacing: AppSpacing.space2,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              _Tag(
+                                label: planCategory(context, activity.type),
+                                accent: accent,
+                              ),
+                              if (activity.estimatedMinutes case final minutes?)
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.schedule_rounded,
+                                      size: 16,
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                    const SizedBox(width: AppSpacing.space1),
+                                    Flexible(
+                                      child: Text(
+                                        l.todayPlanMinutes(minutes),
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                              color: theme
+                                                  .colorScheme
+                                                  .onSurfaceVariant,
+                                            ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                            ],
                           ),
-                          if (activity.priority == PlanPriority.p0 &&
-                              activity.reasonCode ==
-                                  PlanReason.assignmentOverdue)
-                            _Tag(
-                              label: l.todayPlanOverdue,
-                              accent: theme.colorScheme.error,
+                          const SizedBox(height: AppSpacing.space2),
+                          Text(
+                            planTitle(context, activity),
+                            key: ValueKey(
+                              'activityTitle-${activity.recommendationId}',
                             ),
-                          if (activity.priority == PlanPriority.p1 &&
-                              activity.reasonCode == PlanReason.assignmentDue)
-                            _Tag(label: l.todayPlanDue, accent: accent),
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (!overdue) ...[
+                            const SizedBox(height: AppSpacing.space1),
+                            Text(
+                              planReason(context, activity.reasonCode),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
-                      const SizedBox(height: AppSpacing.space2),
-                      Text(
-                        planTitle(context, activity),
-                        style: theme.textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: AppSpacing.space1),
-                      Text(
-                        planReason(context, activity.reasonCode),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            if (activity.status == PlanActivityStatus.inProgress &&
-                percent != null) ...[
-              const SizedBox(height: AppSpacing.space3),
-              PlanProgress(value: percent),
-              const SizedBox(height: AppSpacing.space2),
-              Wrap(
-                spacing: AppSpacing.space3,
-                children: [
-                  Text(
-                    l.todayPlanPercent(percent.round()),
-                    style: theme.textTheme.labelSmall,
-                  ),
-                  if (activity.totalUnits != null &&
-                      activity.totalUnits! > 0 &&
-                      activity.completedUnits != null)
-                    Text(
-                      l.todayPlanUnits(
-                        activity.completedUnits!,
-                        activity.totalUnits!,
-                      ),
-                      style: theme.textTheme.labelSmall,
                     ),
-                ],
-              ),
-            ],
-            const SizedBox(height: AppSpacing.space2),
-            Row(
-              children: [
-                Expanded(
-                  child: activity.estimatedMinutes == null
-                      ? const SizedBox.shrink()
-                      : Text(
-                          l.todayPlanMinutes(activity.estimatedMinutes!),
-                          style: theme.textTheme.bodySmall,
-                        ),
+                    const SizedBox(width: AppSpacing.space3),
+                    LearningArt(switch (activity.type) {
+                      PlanActivityType.pronunciation ||
+                      PlanActivityType.speaking =>
+                        LearningArtwork.pronunciation,
+                      PlanActivityType.roadmapModule => LearningArtwork.mastery,
+                      _ => LearningArtwork.flashcards,
+                    }, size: 56),
+                  ],
                 ),
-                const SizedBox(width: AppSpacing.space2),
-                Flexible(
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: FilledButton.tonal(
+                if (showProgress) ...[
+                  const SizedBox(height: AppSpacing.space3),
+                  PlanProgress(
+                    value: percent,
+                    color: completed ? context.appColors.success : null,
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.space1),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final progress = showProgress
+                        ? Wrap(
+                            spacing: AppSpacing.space3,
+                            runSpacing: AppSpacing.space1,
+                            children: [
+                              Text(
+                                l.todayPlanPercent(percent.round()),
+                                style: theme.textTheme.labelSmall,
+                              ),
+                              if (activity.totalUnits != null &&
+                                  activity.totalUnits! > 0 &&
+                                  activity.completedUnits != null)
+                                Text(
+                                  l.todayPlanUnits(
+                                    activity.completedUnits!,
+                                    activity.totalUnits!,
+                                  ),
+                                  style: theme.textTheme.labelSmall,
+                                ),
+                            ],
+                          )
+                        : null;
+                    final action = FilledButton(
+                      key: ValueKey(
+                        'activityAction-${activity.recommendationId}',
+                      ),
                       onPressed: actionable && !busy ? onOpen : null,
                       style: FilledButton.styleFrom(
-                        backgroundColor: theme.colorScheme.primaryContainer,
-                        foregroundColor: theme.colorScheme.onPrimaryContainer,
+                        disabledBackgroundColor: completed
+                            ? context.appColors.success.withValues(alpha: .1)
+                            : null,
+                        disabledForegroundColor: completed
+                            ? context.appColors.success
+                            : null,
+                        backgroundColor: unavailable
+                            ? theme.colorScheme.primary.withValues(alpha: .08)
+                            : theme.colorScheme.primary,
+                        foregroundColor: unavailable
+                            ? theme.colorScheme.primary
+                            : theme.colorScheme.onPrimary,
                         textStyle: theme.textTheme.labelMedium,
+                        minimumSize: const Size(48, 32),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.space3,
+                          vertical: AppSpacing.space1,
+                        ),
+                        tapTargetSize: MaterialTapTargetSize.padded,
+                        visualDensity: VisualDensity.standard,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
                       ),
                       child: Text(label, textAlign: TextAlign.center),
-                    ),
-                  ),
+                    );
+                    if (progress == null) {
+                      return Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: action,
+                      );
+                    }
+                    if (constraints.maxWidth < 280 ||
+                        MediaQuery.textScalerOf(context).scale(14) > 18) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          progress,
+                          Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: action,
+                          ),
+                        ],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        Expanded(child: progress),
+                        const SizedBox(width: AppSpacing.space2),
+                        Flexible(
+                          child: Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: action,
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
-                if (activity.status == PlanActivityStatus.completed) ...[
-                  const SizedBox(width: AppSpacing.space2),
-                  Icon(Icons.check_circle_outline, color: accent, size: 20),
-                ],
               ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -245,7 +393,7 @@ final class _Tag extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: accent.withValues(alpha: .1),
-      borderRadius: BorderRadius.circular(AppRadius.small),
+      borderRadius: BorderRadius.circular(AppRadius.medium),
     ),
     child: Padding(
       padding: const EdgeInsets.symmetric(

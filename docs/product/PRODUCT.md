@@ -17,11 +17,15 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
 - Auth/session: local App Onboarding, login/register, token-backed session restoration, logout, protected routes, and authenticated change password.
 - Backend account setup: status-gated Placement Test, backend-scored result, Goal Survey, supported daily XP goal setting, and onboarding completion.
 - Main navigation: Home, Roadmap, Practice, Progress, Profile shell destinations. Roadmap reads backend roadmap/progress; Practice groups existing vocabulary, IPA, Speaking and games. Settings belongs under Profile; active learning/recording retains focused full-screen exits.
-- Contextual Vocabulary: Practice opens the live topic/word catalog, contextual word detail, flashcards, due SRS review, progress, and four mini-games. Summary, XP, streak, status, and SRS scheduling come from the existing backend; only immediate mini-game correctness is evaluated locally.
+- Contextual Vocabulary: Practice opens the live topic/word catalog, contextual word detail, flashcards, due SRS review, progress, and server-owned word rounds. Each round contains four fixed question types. The backend owns correctness, score, XP, streak, status and SRS scheduling. Student vocabulary assignments share the playable word list and support submission and teacher feedback.
 - Pronunciation Learning: IPA-backed Pronunciation Home, IPA Library, IPA Detail, Listen/TTS fallback, Practice recording, server-scored Result, per-phoneme History, Rules, Minimal Pairs, Mastery, and Bookmarks.
 - Dialogue Pronunciation Practice is temporarily unavailable in the migrated Pronunciation Learning module because the current IPA OpenAPI exposes no verified dialogue contract.
 - Old global pronunciation history is no longer a production capability; pronunciation history is scoped to the selected IPA phoneme.
 - Settings: theme mode and language selection.
+- Android subscriptions: PREMIUM and PRO_MAX through Google Play Billing,
+  backend verification and ai-usage as the entitlement authority. Login restores
+  purchases; the existing Premium route shows store prices, restore and Google
+  subscription management. See the [billing contract](../superpowers/specs/2026-10-16-google-play-billing.md).
 
 ## Product Principles
 
@@ -88,7 +92,8 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
 - Real lesson progression rules.
 - XP, streak, and progress rules beyond the existing vocabulary gamification/SRS response fields and onboarding daily-goal setting. The client must not invent award formulas or level thresholds.
 - Production profile data model.
-- Subscription, payment, or premium behavior.
+- Payment behavior outside the verified Android Google Play contract, additional
+  base-plan/offer selection, and PRO_MAX teacher/class placement.
 - Analytics/audit requirements.
 - Offline cache or persistence semantics.
 - Additional roles or permissions.
