@@ -5,21 +5,27 @@ import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/notifications/domain/notification_item.dart';
 import 'package:nexlingo/features/notifications/domain/notification_repository.dart';
+import 'package:nexlingo/features/notifications/domain/notification_target.dart';
 import 'package:nexlingo/features/notifications/domain/push_gateway.dart';
 
 const notificationFailure = AppFailure(
   code: AppErrorCode.networkUnavailable,
   message: 'fixture offline',
 );
-NotificationItem notification(int id, {bool read = false, String? refUrl}) =>
-    NotificationItem(
-      id: id,
-      title: 'Practice reminder $id',
-      message: 'Your vocabulary review is ready.',
-      read: read,
-      createdAt: DateTime(2026, 10, 8),
-      refUrl: refUrl,
-    );
+NotificationItem notification(
+  int id, {
+  bool read = false,
+  String? refUrl,
+  NotificationTarget? target,
+}) => NotificationItem(
+  id: id,
+  title: 'Practice reminder $id',
+  message: 'Your vocabulary review is ready.',
+  read: read,
+  createdAt: DateTime(2026, 10, 8),
+  refUrl: refUrl,
+  target: target,
+);
 
 class FakeNotificationRepository implements NotificationRepository {
   List<NotificationItem> items = [notification(1), notification(2, read: true)];

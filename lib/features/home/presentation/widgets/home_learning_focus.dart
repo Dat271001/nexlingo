@@ -23,13 +23,8 @@ import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 import 'home_quick_actions.dart';
 
 final class HomeLearningRhythm extends StatelessWidget {
-  const HomeLearningRhythm({
-    required this.section,
-    required this.onRetry,
-    super.key,
-  });
+  const HomeLearningRhythm({required this.section, super.key});
   final ProgressSection<LearningProgressSummary> section;
-  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -60,8 +55,6 @@ final class HomeLearningRhythm extends StatelessWidget {
         AppErrorFeedback(
           message: section.failure == null ? null : l.homeStatsError,
           errorIdentity: section.failure,
-          retryLabel: l.tryAgain,
-          onRetry: onRetry,
         ),
         IntrinsicHeight(
           key: const Key('homeJourneyMetrics'),
@@ -147,12 +140,10 @@ final class HomeLearningRhythm extends StatelessWidget {
 final class HomeLearningFocus extends StatelessWidget {
   const HomeLearningFocus({
     required this.section,
-    required this.onRetry,
     this.planSnapshot,
     super.key,
   });
   final VocabularyHomeSection<VocabularySummary> section;
-  final VoidCallback onRetry;
   final TodayPlanState? planSnapshot;
 
   @override
@@ -214,8 +205,6 @@ final class HomeLearningFocus extends StatelessWidget {
         AppErrorFeedback(
           message: section.failure == null ? null : l.homeReviewError,
           errorIdentity: section.failure,
-          retryLabel: l.tryAgain,
-          onRetry: onRetry,
         ),
         const SizedBox(height: AppSpacing.space5),
         Text(
@@ -258,6 +247,7 @@ final class HomeLearningFocus extends StatelessWidget {
               PlanActivityType.vocabularyTopic => LearningArtwork.vocabulary,
               PlanActivityType.roadmapModule => LearningArtwork.roadmap,
               PlanActivityType.unknown => LearningArtwork.roadmap,
+              PlanActivityType.skillExercise => LearningArtwork.assignment,
               PlanActivityType.vocabularyReview ||
               null => LearningArtwork.flashcards,
             },

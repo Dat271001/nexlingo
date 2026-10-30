@@ -48,18 +48,18 @@ final class _AppShellState extends State<AppShell> {
       ),
       AppBottomNavigationItem(
         label: l10n.roadmapTab,
-        icon: Icons.near_me_outlined,
-        selectedIcon: Icons.near_me_rounded,
+        icon: Icons.explore_outlined,
+        selectedIcon: Icons.explore_rounded,
       ),
       AppBottomNavigationItem(
         label: l10n.practiceTab,
-        icon: Icons.fitness_center_outlined,
-        selectedIcon: Icons.fitness_center_rounded,
+        icon: Icons.school_outlined,
+        selectedIcon: Icons.school_rounded,
       ),
       AppBottomNavigationItem(
         label: l10n.progressTab,
-        icon: Icons.bar_chart_outlined,
-        selectedIcon: Icons.bar_chart_rounded,
+        icon: Icons.insert_chart_outlined_rounded,
+        selectedIcon: Icons.insert_chart_rounded,
       ),
       AppBottomNavigationItem(
         label: l10n.profileNavigationTab,
@@ -72,6 +72,7 @@ final class _AppShellState extends State<AppShell> {
       child: ListenableBuilder(
         listenable: _focus,
         builder: (context, _) => Scaffold(
+          extendBody: true,
           body: widget.navigationShell,
           bottomNavigationBar: !widget.showNavigation || _focus.focused
               ? null

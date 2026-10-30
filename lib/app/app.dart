@@ -7,6 +7,7 @@ import 'package:nexlingo/app/app_config.dart';
 import 'package:nexlingo/app/app_dependencies.dart';
 import 'package:nexlingo/app/authentication_flow.dart';
 import 'package:nexlingo/app/billing_scope.dart';
+import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/app/notification_scope.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/app/seasonal_home_scope.dart';
@@ -19,6 +20,7 @@ import 'package:nexlingo/features/adaptive_learning/presentation/adaptive_learni
 import 'package:nexlingo/features/authentication/presentation/bloc/login/login_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/premium/presentation/billing_copy.dart';
+import 'package:nexlingo/features/vocabulary/domain/repositories/minigame_repository.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/notifications/notifications.dart';
 
@@ -125,6 +127,7 @@ final class _NexlingoAppState extends State<NexlingoApp> {
         ? app
         : NotificationScope(
             repository: repository,
+            assignmentRepository: getIt<MinigameRepository>(),
             service: service,
             session: widget.dependencies.sessionBloc,
             router: _router,

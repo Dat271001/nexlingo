@@ -9,8 +9,6 @@ final class AppErrorFeedback extends StatefulWidget {
     required this.message,
     this.title,
     this.errorIdentity,
-    this.retryLabel,
-    this.onRetry,
     this.child = const SizedBox.shrink(),
     super.key,
   });
@@ -18,8 +16,6 @@ final class AppErrorFeedback extends StatefulWidget {
   final String? message;
   final String? title;
   final Object? errorIdentity;
-  final String? retryLabel;
-  final VoidCallback? onRetry;
   final Widget child;
 
   @override
@@ -74,17 +70,6 @@ final class _AppErrorFeedbackState extends State<AppErrorFeedback> {
         type: AppNotificationType.error,
         title: widget.title,
         message: widget.message!,
-        actionLabel: widget.onRetry == null ? null : widget.retryLabel,
-        onAction: widget.onRetry == null
-            ? null
-            : () {
-                if (mounted &&
-                    _active &&
-                    generation == _generation &&
-                    widget.message != null) {
-                  widget.onRetry?.call();
-                }
-              },
       );
       _notification = notification;
       AppNotification.show(notification);

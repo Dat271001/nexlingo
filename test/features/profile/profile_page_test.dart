@@ -86,12 +86,13 @@ void main() {
     final theme = Theme.of(tester.element(row));
     expect(theme.splashFactory, NoSplash.splashFactory);
     expect(theme.highlightColor, Colors.transparent);
-    final details = tester.widget<IconButton>(
-      find.byKey(const Key('profileIdentityDetails')),
-    );
+    expect(find.byKey(const Key('profileIdentityDetails')), findsNothing);
     expect(
-      details.style?.overlayColor?.resolve({WidgetState.pressed}),
-      Colors.transparent,
+      find.descendant(
+        of: find.byKey(const Key('profileIdentity')),
+        matching: find.byType(IconButton),
+      ),
+      findsNothing,
     );
 
     Future<List<int>?> pixels() => tester.runAsync(() async {
@@ -272,6 +273,26 @@ void main() {
   }
 
   for (final dark in [false, true]) {
+    testWidgets('Personal information compact account layout dark=$dark', (
+      tester,
+    ) async {
+      final boundary = GlobalKey();
+      await _pump(
+        tester,
+        locale: const Locale('vi'),
+        dark: dark,
+        boundary: boundary,
+      );
+      await _tap(tester, 'profilePersonalInformation');
+      expect(find.byKey(const Key('profileInformationAvatar')), findsOneWidget);
+      expect(find.byType(SelectableText), findsNWidgets(2));
+      expect(find.text('Tài khoản'), findsOneWidget);
+      _expectTextFits(tester);
+      await captureNavigation(tester, boundary, 'personal-information-$dark');
+    });
+  }
+
+  for (final dark in [false, true]) {
     testWidgets(
       'long identity and page remain readable at 320/1.6 dark=$dark',
       (tester) async {
@@ -287,7 +308,7 @@ void main() {
         );
         _expectTextFits(tester);
         await captureNavigation(tester, boundary, 'profile-long-320-1.6-$dark');
-        await _tap(tester, 'profileIdentityDetails');
+        await _tap(tester, 'profilePersonalInformation');
         expect(find.byKey(const Key('profileInformationPage')), findsOneWidget);
         _expectTextFits(tester);
         await tester.ensureVisible(
@@ -310,32 +331,29 @@ void main() {
   }
 
   testWidgets(
-    'both information entries open the same read-only live session fields',
+    'information row opens read-only live session fields without identity button',
     (tester) async {
       final (session, auth) = await _pump(tester);
       final page = tester.element(find.byType(ProfilePage));
-      for (final key in [
-        'profileIdentityDetails',
-        'profilePersonalInformation',
-      ]) {
-        await _tap(tester, key);
-        final sheet = find.byKey(const Key('profileInformationPage'));
-        expect(sheet, findsOneWidget);
-        expect(
-          find.descendant(of: sheet, matching: find.text(_user.email)),
-          findsOneWidget,
-        );
-        expect(
-          find.descendant(of: sheet, matching: find.text(_user.fullName)),
-          findsOneWidget,
-        );
-        expect(find.byType(TextField), findsNothing);
-        await tester.binding.handlePopRoute();
-        await tester.pumpAndSettle();
-        expect(sheet, findsNothing);
-        expect(tester.element(find.byType(ProfilePage)), same(page));
-      }
-      await _tap(tester, 'profileIdentityDetails');
+      expect(find.byKey(const Key('profileIdentityDetails')), findsNothing);
+      await _tap(tester, 'profilePersonalInformation');
+      final sheet = find.byKey(const Key('profileInformationPage'));
+      expect(sheet, findsOneWidget);
+      expect(
+        find.descendant(of: sheet, matching: find.text(_user.email)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: sheet, matching: find.text(_user.fullName)),
+        findsNWidgets(2),
+      );
+      expect(find.byType(SelectableText), findsNWidgets(2));
+      expect(find.byType(TextFormField), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+      expect(tester.element(find.byType(ProfilePage)), same(page));
+      await _tap(tester, 'profilePersonalInformation');
       session.add(const SessionUserUpdated(_longUser));
       await tester.pumpAndSettle();
       expect(
@@ -343,7 +361,7 @@ void main() {
           of: find.byKey(const Key('profileInformationPage')),
           matching: find.text(_longUser.fullName),
         ),
-        findsOneWidget,
+        findsNWidgets(2),
       );
       expect(auth.changePasswordCallCount, 0);
       expect(auth.logoutCallCount, 0);
@@ -504,7 +522,7 @@ void main() {
         tester.widget<Text>(find.byKey(const Key('profileDisplayName'))).data,
         'Profile',
       );
-      await _tap(tester, 'profileIdentityDetails');
+      await _tap(tester, 'profilePersonalInformation');
       expect(find.text('Not provided'), findsNWidgets(2));
       expect(find.text('profile-fixture'), findsNothing);
       expect(tester.takeException(), isNull);
@@ -528,7 +546,14 @@ void main() {
       expect(find.byType(NexLingoNavigationRow), findsNWidgets(8));
       await captureNavigation(tester, boundary, 'profile-error-banner');
       repo.fail = false;
-      await tester.tap(find.byKey(const Key('appNotificationActionButton')));
+      expect(
+        find.byKey(const Key('appNotificationActionButton')),
+        findsNothing,
+      );
+      await tester
+          .state<RefreshIndicatorState>(find.byType(RefreshIndicator))
+          .widget
+          .onRefresh();
       await tester.pumpAndSettle();
       expect(repo.forces, [false, true]);
       expect(find.byKey(const Key('appNotificationBanner')), findsNothing);

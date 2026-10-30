@@ -80,6 +80,11 @@ Map<String, dynamic> wordsJson() => {
 };
 
 class RoundFake implements MinigameRepository {
+  @override
+  Future<Result<VocabPage<WordAssignment>>> courseAssignments(
+    int courseId, {
+    int page = 0,
+  }) => assignments(page: page);
   int starts = 0, reads = 0, completes = 0, wordReads = 0;
   final attempts = <FrozenRoundAnswer>[];
   Future<Result<WordRound>> Function()? onStart, onRead, onComplete;

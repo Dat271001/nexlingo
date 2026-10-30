@@ -1,7 +1,10 @@
+import 'notification_target.dart';
+
 final class PushNotice {
-  const PushNotice({required this.id, this.refUrl});
+  const PushNotice({required this.id, this.refUrl, this.target});
   final String id;
   final String? refUrl;
+  final NotificationTarget? target;
 }
 
 abstract interface class PushGateway {

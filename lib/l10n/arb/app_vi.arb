@@ -1,4 +1,169 @@
 {
+  "authCheckEmailTitle": "Kiểm tra email của bạn",
+  "authCheckSpamHint": "Email có thể mất vài phút để đến. Bạn nhớ kiểm tra cả thư mục Spam nhé.",
+  "authReturnToLogin": "Về đăng nhập",
+  "authEmailRateLimited": "Bạn đã gửi quá nhiều yêu cầu. Vui lòng chờ rồi thử lại.",
+  "authEmailWait": "Vui lòng chờ để gửi lại",
+  "registerNameLength": "Họ tên cần từ 2 đến 100 ký tự.",
+  "forgotPasswordTitle": "Quên mật khẩu?",
+  "forgotPasswordDescription": "Nhập email tài khoản để nhận mã xác thực gồm 6 chữ số.",
+  "forgotPasswordSendLink": "Gửi mã xác thực",
+  "authOtpTitle": "Xác thực email",
+  "authRegisterOtpDescription": "Nhập mã 6 số đã gửi đến email để hoàn tất đăng ký tài khoản.",
+  "authResetOtpDescription": "Nếu email này liên kết với tài khoản, mã 6 số đã được gửi. Bạn hãy kiểm tra cả hộp thư rác.",
+  "authOtpLabel": "Mã 6 số",
+  "authOtpVerify": "Xác thực",
+  "authOtpInvalid": "Vui lòng nhập đủ 6 chữ số.",
+  "authOtpExpired": "Mã đã hết hạn. Hãy yêu cầu mã mới.",
+  "authOtpExpires": "Mã còn hiệu lực {time}",
+  "@authOtpExpires": {"placeholders":{"time":{"type":"String"}}},
+  "authOtpResend": "Gửi lại",
+  "registrationSuccessTitle": "Đăng ký thành công",
+  "registrationSuccessDescription": "Tài khoản của bạn đã sẵn sàng. Hãy đăng nhập để bắt đầu hành trình học của bạn.",
+  "authOtpResendIn": "Gửi lại sau {time}",
+  "@authOtpResendIn": {"placeholders":{"time":{"type":"String"}}},
+  "authOtpSending": "Đang gửi mã...",
+  "authOtpEditEmail": "Đổi email",
+  "authOtpFailed": "Chưa thể xác thực. Hãy kiểm tra mã mới nhất; mã có thể sai, hết hạn hoặc đã được sử dụng.",
+  "authOtpResendFailed": "Chưa gửi được mã mới. Vui lòng thử lại.",
+  "authOtpNewCode": "Nhận mã xác thực mới",
+  "authResetTitle": "Đặt mật khẩu mới",
+  "authPasswordRules": "Dùng 8-72 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt (@#$%^&+=!), không có khoảng trắng.",
+  "authResetSubmit": "Lưu mật khẩu mới",
+  "authResetExpired": "Phiên xác thực đã hết hạn. Hãy nhận mã mới để tiếp tục.",
+  "authResetFailed": "Mật khẩu chưa được thay đổi. Hãy thử lại hoặc nhận mã mới nếu phiên xác thực không còn hợp lệ.",
+  "authResetSuccess": "Đã đổi mật khẩu. Bạn có thể đăng nhập bằng mật khẩu mới.",
+  "forgotPasswordEmailDescription": "Nếu email thuộc tài khoản đủ điều kiện, hãy nhập mã xác thực 6 số rồi đặt mật khẩu mới.",
+  "forgotPasswordFailed": "Chưa thể gửi yêu cầu. Vui lòng kiểm tra kết nối và thử lại.",
+  "rlgLevelFilter": "Cấp độ",
+  "rlgGrammarFilter": "Chủ điểm",
+  "practiceReadingDescription": "Đọc hiểu theo chủ đề",
+  "practiceListeningDescription": "Nghe và nắm ý chính",
+  "practiceGrammarDescription": "Nắm quy tắc, dùng đúng câu",
+  "rlgQuestions": "Câu hỏi",
+  "rlgQuestionAnswered": "Đã trả lời",
+  "rlgQuestionNotAnswered": "Chưa trả lời",
+  "speakingRetryExhausted": "Phiên này đã hết lượt thử lại. Hãy quay về luyện tập để bắt đầu phiên mới.",
+  "rlgFirstAttempt": "Lần nộp đầu tiên sẽ được tính cho bài tập này.",
+  "assignmentNewSession": "Phiên này bắt đầu trước khi giao bài. Hãy bắt đầu phiên mới để làm bài tập.",
+  "rlgReading": "Luyện đọc",
+  "rlgListening": "Luyện nghe",
+  "rlgGrammar": "Ngữ pháp",
+  "rlgPracticeSubtitle": "Đọc, nghe và vận dụng tiếng Anh",
+  "rlgAllLevels": "Mọi cấp độ",
+  "rlgAllGrammar": "Mọi chủ điểm",
+  "rlgCatalogEmpty": "Chưa có bài luyện phù hợp",
+  "rlgHistory": "Lịch sử luyện tập",
+  "rlgHistoryEmpty": "Chưa có lượt làm đã nộp",
+  "rlgMore": "Xem thêm",
+  "rlgSubmit": "Nộp bài",
+  "rlgSubmitTitle": "Nộp bài luyện?",
+  "rlgSubmitBody": "Bạn có thể kiểm tra lại câu trả lời trước khi nộp. Kết quả và giải thích sẽ có sau khi chấm bài.",
+  "rlgCancel": "Kiểm tra lại",
+  "rlgQuestion": "Câu {number}",
+  "rlgAnswered": "Đã trả lời {done}/{total} câu",
+  "rlgUnanswered": "Câu chưa trả lời",
+  "rlgAnswerHint": "Nhập câu trả lời",
+  "rlgCorrectionHint": "Nhập từ hoặc cụm từ thay thế",
+  "rlgOrdering": "Sắp xếp thành câu",
+  "rlgMatching": "Ghép các cặp tương ứng",
+  "rlgTrue": "Đúng",
+  "rlgFalse": "Sai",
+  "rlgNotGiven": "Không đề cập",
+  "rlgRule": "Ghi nhớ",
+  "rlgPassage": "Bài đọc",
+  "rlgListeningCount": "Đã nghe {count} lần · Khuyến nghị {recommended} lần",
+  "rlgListenLimit": "Đã đạt giới hạn 100 lần nghe của bài này.",
+  "rlgAudioError": "Không phát được âm thanh. Thử lại khi kết nối ổn định.",
+  "rlgPlay": "Phát",
+  "rlgPause": "Tạm dừng",
+  "rlgReplayAudio": "Nghe lại từ đầu",
+  "rlgResults": "Kết quả bài luyện",
+  "rlgAnswerReview": "Chi tiết câu trả lời",
+  "rlgCorrectStatus": "Chính xác",
+  "rlgReviewNeeded": "Cần xem lại",
+  "rlgCorrectCount": "{correct}/{total} câu đúng",
+  "rlgDuration": "{seconds} giây",
+  "rlgSelected": "Câu trả lời của bạn",
+  "rlgExpected": "Đáp án",
+  "rlgExplanation": "Giải thích",
+  "rlgTranscript": "Nội dung bài nghe",
+  "rlgReplay": "Làm lại",
+  "rlgDone": "Hoàn tất",
+  "rlgPending": "Chưa nhận được kết quả. Câu trả lời đã được giữ nguyên để gửi lại an toàn.",
+  "rlgRetrySubmit": "Gửi lại bài",
+  "rlgLinkPending": "Bài luyện đã chấm xong. Bài tập giáo viên đang chờ xác nhận nộp.",
+  "rlgLinkRetry": "Nộp bài tập",
+  "rlgLinked": "Đã nộp bài tập",
+  "rlgStorageError": "Chưa lưu được nháp trên thiết bị. Hãy thử lại trước khi rời màn hình.",
+  "rlgUnavailable": "Bài luyện không còn khả dụng. Hãy chọn bài khác.",
+  "rlgChanged": "Bài luyện đã được cập nhật. Hãy bắt đầu lượt mới.",
+  "rlgExpired": "Lượt làm không còn khả dụng. Hãy bắt đầu lại.",
+  "rlgInvalid": "Câu trả lời hoặc lượt làm chưa hợp lệ. Hãy kiểm tra lại bài.",
+  "rlgError": "Chưa tải được bài. Vui lòng thử lại.",
+  "rlgCatalog": "Danh sách bài luyện",
+  "rlgBusyExit": "Bài đang được nộp. Vui lòng đợi phản hồi để tránh mất trạng thái.",
+  "rlgBest": "Cao nhất: {score}/100",
+  "rlgMinutes": "{minutes} phút",
+  "rlgDraftConflict": "Có một bài tập khác đang chờ nộp với lượt làm này. Hãy hoàn tất bài đó trước.",
+  "@rlgQuestion": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "@rlgAnswered": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@rlgListeningCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "recommended": {
+        "type": "int"
+      }
+    }
+  },
+  "@rlgCorrectCount": {
+    "placeholders": {
+      "correct": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@rlgDuration": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "@rlgBest": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "@rlgMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "progressSubtitle": "Nhìn lại sự tiến bộ của bạn.",
   "progressStudiedDays": "Đã học {count} ngày trong 7 ngày qua",
   "@progressStudiedDays": {"placeholders":{"count":{"type":"int"}}},
@@ -118,7 +283,7 @@
   "roundSubmitFailure": "Chưa thể nộp kết quả. Hãy mở lại bài tập để thử lại.",
   "roundSubmit": "Nộp bài",
   "roundResubmit": "Nộp lại",
-  "roundSubmission": "Bài đã nộp",
+  "roundSubmission": "Kết quả chấm",
   "roundUnavailable": "Nội dung bài tập tạm thời không khả dụng.",
   "roundMissingWords": "Hoàn thành các từ được đánh dấu trước khi nộp bài.",
   "roundNoDeadline": "Không có hạn nộp",
@@ -132,6 +297,12 @@
   "roundNotSubmitted": "Chưa nộp bài",
   "roundUnsupportedAssignment": "Loại bài tập này chưa được hỗ trợ.",
   "roundTeacherFeedback": "Nhận xét của giáo viên",
+  "roundTeacherScore": "Điểm giáo viên",
+  "roundListenFeedback": "Nghe nhận xét",
+  "roundFeedbackPending": "Chưa có nhận xét từ giáo viên.",
+  "roundPracticeResults": "Kết quả luyện tập",
+  "roundSubmittedWords": "Từ vựng đã nộp",
+  "roundNeedsReview": "Cần ôn lại",
   "roundAttempts": "Số lượt chơi",
   "roundAverageScore": "Điểm trung bình",
   "roundTopicHistory": "Tổng quan chủ đề",
@@ -183,6 +354,9 @@
   "billingCurrent": "Đang sử dụng",
   "billingIncluded": "Đã có gói cao hơn",
   "billingUnavailable": "Gói hiện chưa khả dụng",
+  "billingItemUnavailable": "Gói này hiện chưa thể mua trên Google Play. Vui lòng kiểm tra tài khoản Google Play và bản cài ứng dụng, rồi thử lại.",
+  "billingOfferChanged": "Giá hoặc kỳ hạn vừa được cập nhật. Vui lòng xem lại thông tin gói trước khi tiếp tục thanh toán.",
+  "billingAlreadyOwned": "Tài khoản Google Play đã có gói này. Hãy khôi phục giao dịch để kiểm tra và đồng bộ quyền lợi.",
   "billingReload": "Tải lại gói",
   "billingRestore": "Khôi phục giao dịch",
   "billingManage": "Quản lý gói",
@@ -278,7 +452,7 @@
   "notificationsNoLoadedMatches": "Chưa có thông báo phù hợp trong phần đã tải. Tải thêm để xem tiếp.",
   "notificationsEmpty": "Chưa có thông báo",
   "notificationsLoadError": "Không thể cập nhật thông báo. Vui lòng thử lại.",
-  "notificationsNewMessage": "Bạn có thông báo mới.",
+  "notificationsOpenError": "Không thể mở hoạt động này. Vui lòng thử lại sau.",
   "notificationsOpen": "Mở",
   "notificationsLoadMore": "Xem thêm",
   "notificationsRead": "Đã đọc",
@@ -314,11 +488,13 @@
   "speakingEndEmptyConfirm": "Kết thúc cuộc hội thoại này? Phiên này sẽ không tạo báo cáo đánh giá vì bạn chưa có lượt nói.",
   "speakingEndSpokenConfirm": "AI sẽ đánh giá cuộc hội thoại và tạo báo cáo cho bạn. Bạn sẽ không thể thêm câu trả lời.",
   "speakingCheckingActive": "Đang kiểm tra hội thoại của bạn...",
-  "speakingUnfinishedTitle": "Đổi hội thoại?",
-  "speakingUnfinishedMessage": "Hội thoại đang dở sẽ kết thúc trước khi mở chủ đề mới.",
+  "speakingUnfinishedTitle": "Bạn có hội thoại chưa kết thúc",
+  "speakingAssignmentResumeNotice": "Bạn vẫn có thể tiếp tục hội thoại này, nhưng kết quả không được dùng để nộp bài tập đang chọn.",
+  "speakingUnfinishedMessage": "Tiếp tục hội thoại đang dở, hoặc kết thúc hội thoại đó để bắt đầu lượt luyện mới.",
   "speakingEndAndStart": "Kết thúc và mở mới",
   "speakingSwitchFailed": "Chưa xác nhận được hội thoại hiện tại đã kết thúc. Hãy kiểm tra trạng thái trước khi bắt đầu phiên mới.",
   "speakingTask": "Xem nhiệm vụ",
+  "speakingTaskTitle": "Nhiệm vụ hội thoại",
   "speakingAllScenarios": "Chọn chủ đề",
   "speakingRecognizing": "Đang nhận diện giọng nói...",
   "speakingRecordingTapStop": "Đang thu âm, bấm để dừng",
@@ -717,8 +893,8 @@
   "loginFormDescription": "Tiếp tục lộ trình học tiếng Anh của bạn.",
   "registerHeaderTitle": "Bắt đầu học hôm nay",
   "registerHeaderSubtitle": "Xây dựng kỹ năng tiếng Anh từng bài một.",
-  "registerFormDescription": "Tạo tài khoản, sau đó đăng nhập để tiếp tục.",
-  "registerSuccessMessage": "Tài khoản đã được tạo. Hãy đăng nhập để tiếp tục.",
+  "registerFormDescription": "Tạo tài khoản để bắt đầu hành trình học của bạn.",
+  "registerSuccessMessage": "Đăng ký thành công. Hãy đăng nhập để tiếp tục.",
   "registerFailed": "Đăng ký không thành công. Vui lòng kiểm tra thông tin và thử lại.",
   "notificationErrorLabel": "Lỗi",
   "notificationSuccessLabel": "Thành công",
@@ -780,7 +956,7 @@
   "registerTitle": "Tạo tài khoản",
   "registerSubtitle": "Bắt đầu với hồ sơ bảo mật và sẵn sàng kiểm tra đầu vào.",
   "otpTitle": "Xác minh email",
-  "otpSubtitle": "Nhập mã 6 chữ số đã gửi tới email của bạn.",
+  "otpSubtitle": "Kiểm tra email và nhập mã xác thực gồm 6 số để tiếp tục.",
   "homeTab": "Trang chủ",
   "learningTab": "Học",
   "progressTab": "Tiến độ",
@@ -919,6 +1095,7 @@
   "errorPlaybackFailed": "Phát lại thất bại. Vui lòng thử lại.",
   "errorNetworkConnection": "Không có kết nối internet. Vui lòng kiểm tra mạng.",
   "errorTimeout": "Hết thời gian chờ. Vui lòng thử lại.",
+  "authRequestTimeout": "Hệ thống phản hồi quá lâu. Vui lòng thử lại sau.",
   "errorValidation": "Dữ liệu không hợp lệ. Vui lòng kiểm tra bản ghi.",
   "errorPayloadTooLarge": "Bản ghi quá dài. Vui lòng ghi ngắn hơn.",
   "errorUnsupportedFormat": "Định dạng âm thanh không được hỗ trợ. Vui lòng thử lại.",
@@ -1070,6 +1247,7 @@
   "pronunciationHomeMasteryTitle": "M\u1ee9c th\u00e0nh th\u1ea1o",
   "pronunciationHomeMasteryDescription": "Xem tr\u1ea1ng th\u00e1i ph\u00e1t \u00e2m do m\u00e1y ch\u1ee7 cung c\u1ea5p.",
   "ipaMasteryTitle": "M\u1ee9c th\u00e0nh th\u1ea1o",
+  "ipaMasteryOverview": "Tổng quan phát âm",
   "ipaMasterySubtitle": "Tr\u1ea1ng th\u00e1i th\u00e0nh th\u1ea1o IPA do m\u00e1y ch\u1ee7 cung c\u1ea5p.",
   "ipaMasteryErrorTitle": "Kh\u00f4ng th\u1ec3 t\u1ea3i m\u1ee9c th\u00e0nh th\u1ea1o",
   "ipaMasteryTotalPhonemes": "T\u1ed5ng \u00e2m v\u1ecb",
@@ -1497,9 +1675,9 @@
   "practiceWordLookup": "Tra cứu từ vựng",
   "vocabDictionary": "Từ điển",
   "vocabDictionarySubtitle": "Tra cứu nghĩa, phiên âm",
-  "practiceVocabularyCardDescription": "Ôn tập và ghi nhớ lâu hơn.",
-  "practicePronunciationCardDescription": "Cải thiện phát âm chuẩn IPA.",
-  "practiceSpeakingCardTitle": "Luyện nói\ncùng AI",
+  "practiceVocabularyCardDescription": "Ôn tập, ghi nhớ lâu.",
+  "practicePronunciationCardDescription": "Phát âm chuẩn IPA.",
+  "practiceSpeakingCardTitle": "Luyện nói cùng AI",
   "practiceSpeakingCardDescription": "Tự tin giao tiếp tiếng Anh qua những tình huống thực tế.",
   "practiceGamesCardTitle": "Mini Games",
   "practiceGamesCardDescription": "Vừa học vừa chơi qua thử thách từ vựng",

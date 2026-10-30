@@ -96,6 +96,7 @@ void main() {
       final offers = await store.query([premiumProduct]);
       expect(offers.single.price, '99.000 ₫');
       expect(offers.single.period, 'P1M');
+      expect(offers.single.basePlanId, 'monthly');
       await store.buy(offers.single, billingCatalog.accountId);
       final param =
           verify(
@@ -225,6 +226,41 @@ void main() {
     );
     verifyNever(() => client.completePurchase(any()));
   });
+  for (final (response, problem) in [
+    (BillingResponse.itemUnavailable, BillingProblem.unavailable),
+    (BillingResponse.itemAlreadyOwned, BillingProblem.alreadyOwned),
+    (BillingResponse.networkError, BillingProblem.network),
+    (BillingResponse.developerError, BillingProblem.configuration),
+    (BillingResponse.error, BillingProblem.storeUnavailable),
+  ]) {
+    test(
+      'maps $response from the native callback without losing its reason',
+      () async {
+        final result = store.purchases.first;
+        updates.add([
+          PurchaseDetails(
+              productID: '',
+              verificationData: PurchaseVerificationData(
+                localVerificationData: '',
+                serverVerificationData: '',
+                source: 'google_play',
+              ),
+              transactionDate: null,
+              status: PurchaseStatus.error,
+            )
+            ..error = IAPError(
+              source: 'google_play',
+              code: 'purchase_error',
+              message: response.toString(),
+            ),
+        ]);
+        final purchase = (await result).single;
+        expect(purchase.problem, problem);
+        expect(purchase.status, StorePurchaseStatus.error);
+        verifyNever(() => client.completePurchase(any()));
+      },
+    );
+  }
 
   test(
     'late catalog and stream from previous account cannot repopulate cache',

@@ -20,6 +20,9 @@ Use `ResponsiveBuilder` to derive layout from available constraints, not from de
 - Use lazy lists and slivers for long content.
 - Use `SafeArea` at page boundaries, not repeatedly in nested widgets.
 - Add keyboard-aware bottom padding from `viewInsets.bottom`.
+- Let root-tab scroll viewports reach the bottom behind floating navigation.
+  Put inherited bottom navigation clearance in trailing scroll padding, not
+  an outer bottom SafeArea; keep fixed headers safe and final actions reachable.
 - Keep `AppBottomNavigationBar` in portrait, landscape and wide layouts; do not
   switch to a rail at a width breakpoint. Preserve branch state on rotation and
   existing navigation hiding for focused learning/recording flows.

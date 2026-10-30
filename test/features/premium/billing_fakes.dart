@@ -108,6 +108,7 @@ class FakeBillingStore implements BillingStore {
   int restoreCount = 0, buyCount = 0, resetCount = 0;
   int packageCount = 0, availableCount = 0;
   StorePurchase? replacement;
+  Object? buyError;
   String? accountId;
   @override
   void reset() => resetCount++;
@@ -154,6 +155,7 @@ class FakeBillingStore implements BillingStore {
     buyCount++;
     this.accountId = accountId;
     replacement = replacing;
+    if (buyError case final error?) throw error;
     return launched;
   }
 

@@ -33,6 +33,49 @@ import '../../../helpers/widget_test_app.dart';
 void main() {
   tearDown(AppNotification.removeCurrent);
   group('RegisterPage', () {
+    testWidgets(
+      'timeout shows one banner without an inline error or retry action',
+      (tester) async {
+        final fixture = await _pumpRegisterPage(
+          tester,
+          repository: FakeAuthenticationRepository(
+            registerResult: const Result<void>.failure(
+              AppFailure(
+                code: AppErrorCode.timeout,
+                message: 'private timeout',
+              ),
+            ),
+          ),
+        );
+        await _enterValidRegisterFields(tester);
+        await tester.ensureVisible(find.text('Create account'));
+        await tester.tap(find.text('Create account'));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
+        expect(find.byKey(const Key('registerError')), findsNothing);
+        expect(
+          AppNotification.listenable.value?.message,
+          'The system is taking too long to respond. Please try again later.',
+        );
+        expect(AppNotification.listenable.value?.onAction, isNull);
+        expect(AppNotification.listenable.value?.actionLabel, isNull);
+        expect(find.text('private timeout'), findsNothing);
+        expect(find.text('learner@example.test'), findsOneWidget);
+        expect(fixture.repository.registerCallCount, 1);
+
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+        expect(AppNotification.listenable.value, isNull);
+        await tester.ensureVisible(find.text('Create account'));
+        await tester.tap(find.text('Create account'));
+        await tester.pumpAndSettle();
+        expect(fixture.repository.registerCallCount, 2);
+        expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
+        expect(find.byKey(const Key('registerError')), findsNothing);
+      },
+    );
+
     testWidgets('renders redesigned register fields supported by API only', (
       tester,
     ) async {
@@ -41,7 +84,7 @@ void main() {
       expect(find.byKey(const Key('registerBackground')), findsOneWidget);
       expect(find.text('Create your account'), findsOneWidget);
       expect(
-        find.text('Create your account, then log in to continue.'),
+        find.text('Create an account to start your learning journey.'),
         findsOneWidget,
       );
       expect(find.textContaining('email verification'), findsNothing);
@@ -158,33 +201,33 @@ void main() {
       },
     );
 
-    testWidgets(
-      'successful registration shows feedback without authenticating',
-      (tester) async {
-        var registrationSucceeded = false;
-        final fixture = await _pumpRegisterPage(
-          tester,
-          repository: FakeAuthenticationRepository(
-            registerResult: const Result<void>.success(null),
-          ),
-          onRegistrationSucceeded: () => registrationSucceeded = true,
-        );
+    testWidgets('accepted registration opens OTP without claiming success', (
+      tester,
+    ) async {
+      var registrationSucceeded = false;
+      final fixture = await _pumpRegisterPage(
+        tester,
+        repository: FakeAuthenticationRepository(
+          registerResult: const Result<void>.success(null),
+        ),
+        onLoginPressed: () => registrationSucceeded = true,
+      );
 
-        await _enterValidRegisterFields(tester);
-        await tester.ensureVisible(find.text('Create account'));
-        await tester.tap(find.text('Create account'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
+      await _enterValidRegisterFields(tester);
+      await tester.ensureVisible(find.text('Create account'));
+      await tester.tap(find.text('Create account'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
 
-        expect(fixture.repository.registerCallCount, 1);
-        expect(
-          find.text('Account created. Log in to continue.'),
-          findsOneWidget,
-        );
-        expect(registrationSucceeded, isTrue);
-        expect(fixture.sessionBloc.state, isNot(isA<SessionAuthenticated>()));
-      },
-    );
+      expect(fixture.repository.registerCallCount, 1);
+      expect(find.text('Check your email'), findsNothing);
+      expect(find.byKey(const Key('emailReceiptLoginButton')), findsNothing);
+      expect(find.byKey(const Key('authOtpField')), findsOneWidget);
+      expect(AppNotification.listenable.value, isNull);
+      expect(fixture.sessionBloc.state, isNot(isA<SessionAuthenticated>()));
+      expect(registrationSucceeded, isFalse);
+      await tester.pumpWidget(const SizedBox());
+    });
 
     testWidgets(
       'backend registration failure stays on Register with generic copy',
@@ -205,7 +248,7 @@ void main() {
                 ),
               ),
             ),
-            onRegistrationSucceeded: () => registrationSucceeded = true,
+            onLoginPressed: () => registrationSucceeded = true,
           );
 
           await _enterValidRegisterFields(tester);
@@ -220,11 +263,11 @@ void main() {
             findsOneWidget,
           );
           expect(
-            find.bySemanticsLabel(
-              'Registration failed. Check your details and try again.',
-            ),
+            find.byKey(const Key('appNotificationBanner')),
             findsOneWidget,
           );
+          expect(find.byKey(const Key('registerError')), findsNothing);
+          expect(AppNotification.listenable.value?.onAction, isNull);
           expect(find.textContaining('Email already exists'), findsNothing);
           expect(registrationSucceeded, isFalse);
           expect(fixture.sessionBloc.state, isNot(isA<SessionAuthenticated>()));
@@ -329,7 +372,6 @@ Future<void> _enterValidRegisterFields(WidgetTester tester) async {
 Future<_RegisterPageFixture> _pumpRegisterPage(
   WidgetTester tester, {
   VoidCallback? onLoginPressed,
-  VoidCallback? onRegistrationSucceeded,
   FakeAuthenticationRepository? repository,
   Size? viewSize,
   TextScaler? textScaler,
@@ -372,7 +414,6 @@ Future<_RegisterPageFixture> _pumpRegisterPage(
           data: AppTheme.light(),
           child: RegisterPage(
             registerBloc: registerBloc,
-            onRegistrationSucceeded: onRegistrationSucceeded ?? () {},
             onLoginPressed: onLoginPressed,
             openExternalLink: openExternalLink,
           ),

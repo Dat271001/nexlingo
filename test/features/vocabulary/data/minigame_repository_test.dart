@@ -88,9 +88,9 @@ void main() {
       );
     },
   );
-  test('history filters and one-based pagination map correctly', () async {
+  test('history filters and zero-based pagination map correctly', () async {
     adapter.data = {
-      'currentPage': 2,
+      'currentPage': 1,
       'pageSize': 20,
       'totalPages': 3,
       'totalElements': 41,

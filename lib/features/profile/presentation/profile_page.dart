@@ -89,8 +89,6 @@ final class _ProfilePageState extends State<ProfilePage> {
                   ? null
                   : context.l10n.vocabLoadError,
               errorIdentity: state.failure,
-              retryLabel: context.l10n.tryAgain,
-              onRetry: () => _refresh(force: true),
               child: _content(context),
             ),
           ),
@@ -105,6 +103,7 @@ final class _ProfilePageState extends State<ProfilePage> {
       ),
       body: SafeArea(
         top: false,
+        bottom: false,
         child: BlocConsumer<SessionBloc, SessionState>(
           listenWhen: (previous, current) =>
               previous is SessionAuthenticated &&
@@ -122,7 +121,9 @@ final class _ProfilePageState extends State<ProfilePage> {
               onRefresh: () => _refresh(force: true),
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.zero,
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.paddingOf(context).bottom,
+                ),
                 children: [
                   Center(
                     child: ConstrainedBox(
@@ -142,11 +143,7 @@ final class _ProfilePageState extends State<ProfilePage> {
                           AppSpacing.space4,
                           AppSpacing.space4,
                         ),
-                        header: _ProfileIdentity(
-                          name: name,
-                          email: email,
-                          onDetails: _showPersonalInformation,
-                        ),
+                        header: _ProfileIdentity(name: name, email: email),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -198,14 +195,9 @@ final class _ProfilePageState extends State<ProfilePage> {
 }
 
 final class _ProfileIdentity extends StatelessWidget {
-  const _ProfileIdentity({
-    required this.name,
-    required this.email,
-    required this.onDetails,
-  });
+  const _ProfileIdentity({required this.name, required this.email});
 
   final String name, email;
-  final VoidCallback onDetails;
 
   @override
   Widget build(BuildContext context) {
@@ -226,26 +218,6 @@ final class _ProfileIdentity extends StatelessWidget {
           color: AppColors.onPrimary,
         ),
       ),
-    );
-    final details = IconButton.filledTonal(
-      key: const Key('profileIdentityDetails'),
-      tooltip: l.profilePersonalInformation,
-      style:
-          IconButton.styleFrom(
-            iconSize: AppMetrics.iconSmall,
-            minimumSize: const Size.square(AppMetrics.touchTarget),
-            backgroundColor: AppColors.onPrimary.withValues(alpha: .14),
-            foregroundColor: AppColors.onPrimary,
-            shape: const CircleBorder(),
-          ).copyWith(
-            overlayColor: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.pressed)
-                  ? Colors.transparent
-                  : null,
-            ),
-          ),
-      onPressed: onDetails,
-      icon: const Icon(Icons.badge_outlined),
     );
     final identity = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -280,7 +252,7 @@ final class _ProfileIdentity extends StatelessWidget {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // Keep room for readable identity text beside both fixed-size icons.
+          // Stack long identity text when the avatar leaves too little room.
           final stacked =
               constraints.maxWidth < 280 ||
               MediaQuery.textScalerOf(context).scale(16) > 20;
@@ -288,7 +260,7 @@ final class _ProfileIdentity extends StatelessWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(children: [avatar, const Spacer(), details]),
+                avatar,
                 const SizedBox(height: AppSpacing.space3),
                 identity,
               ],
@@ -299,8 +271,6 @@ final class _ProfileIdentity extends StatelessWidget {
               avatar,
               const SizedBox(width: AppSpacing.space3),
               Expanded(child: identity),
-              const SizedBox(width: AppSpacing.space2),
-              details,
             ],
           );
         },

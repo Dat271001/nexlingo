@@ -31,6 +31,26 @@ final class PremiumPage extends StatefulWidget {
 final class _PremiumPageState extends State<PremiumPage>
     with WidgetsBindingObserver {
   BillingPlan? _selected;
+  bool _startingCheckout = false;
+
+  Future<void> _checkout(BillingProduct product) async {
+    if (_startingCheckout) {
+      return;
+    }
+    setState(() => _startingCheckout = true);
+    try {
+      // Paint the locked button before Play can cover the Flutter surface.
+      await WidgetsBinding.instance.endOfFrame;
+      if (mounted) {
+        await widget.cubit?.checkout(product);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _startingCheckout = false);
+      }
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -41,6 +61,7 @@ final class _PremiumPageState extends State<PremiumPage>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed &&
+        !_startingCheckout &&
         !(widget.cubit?.state.busy ?? true)) {
       unawaited(widget.cubit?.load());
     }
@@ -70,6 +91,7 @@ final class _PremiumPageState extends State<PremiumPage>
     final l = context.l10n;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final busy = _startingCheckout || state.busy;
     final products = state.catalog?.products ?? const <BillingProduct>[];
     final coldLoading = state.loading && products.isEmpty;
     final plans = [
@@ -98,7 +120,7 @@ final class _PremiumPageState extends State<PremiumPage>
         hasPrice &&
         state.load == BillingLoad.ready &&
         state.purchaseSupported &&
-        !state.busy &&
+        !busy &&
         !state.managing &&
         state.action != BillingAction.pending &&
         state.subscription?.productId == product.id;
@@ -122,20 +144,52 @@ final class _PremiumPageState extends State<PremiumPage>
         child: SafeArea(
           child: Column(
             children: [
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: IconButton(
-                  key: const Key('billingClose'),
-                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed:
-                      widget.onClose ?? () => Navigator.of(context).maybePop(),
-                ),
+              Row(
+                children: [
+                  IconButton(
+                    key: const Key('billingClose'),
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).closeButtonTooltip,
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed:
+                        widget.onClose ??
+                        () => Navigator.of(context).maybePop(),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    key: const Key('billingReload'),
+                    tooltip: l.billingReload,
+                    icon: const Icon(Icons.refresh_rounded),
+                    onPressed:
+                        widget.cubit == null ||
+                            busy ||
+                            state.loading ||
+                            state.managing
+                        ? null
+                        : () => widget.cubit?.load(),
+                  ),
+                  IconButton(
+                    key: const Key('billingRestore'),
+                    tooltip: l.billingRestore,
+                    icon: const Icon(Icons.restore_rounded),
+                    onPressed:
+                        widget.cubit == null ||
+                            busy ||
+                            state.loading ||
+                            state.managing ||
+                            !state.canRestore
+                        ? null
+                        : () => widget.cubit?.restore(),
+                  ),
+                ],
               ),
               Expanded(
                 child: RefreshIndicator(
                   onRefresh: () async {
-                    if (!state.busy) await widget.cubit?.load();
+                    if (!busy) {
+                      await widget.cubit?.load();
+                    }
                   },
                   child: SingleChildScrollView(
                     key: const Key('premiumScroll'),
@@ -207,7 +261,7 @@ final class _PremiumPageState extends State<PremiumPage>
                                 ),
                                 TextButton(
                                   key: const Key('billingManage'),
-                                  onPressed: state.busy || state.managing
+                                  onPressed: busy || state.managing
                                       ? null
                                       : () => widget.cubit?.manage(
                                           widget.openLink,
@@ -249,7 +303,7 @@ final class _PremiumPageState extends State<PremiumPage>
                                           state: state,
                                           selected: selected == plan,
                                           horizontal: stacked,
-                                          onTap: state.busy
+                                          onTap: busy
                                               ? null
                                               : () => setState(
                                                   () => _selected = plan,
@@ -379,10 +433,12 @@ final class _PremiumPageState extends State<PremiumPage>
                         icon: renewal
                             ? Icons.autorenew_rounded
                             : Icons.arrow_upward_rounded,
-                        loading: state.busy || state.managing,
+                        loading: busy || state.managing,
                         loadingLabel: state.managing
                             ? l.billingRenew
-                            : state.preparing
+                            : state.preparing ||
+                                  (_startingCheckout &&
+                                      state.action == BillingAction.idle)
                             ? l.billingQuerying
                             : billingActionText(l, state.action),
                         onPressed: renewal
@@ -392,8 +448,9 @@ final class _PremiumPageState extends State<PremiumPage>
                             : (hasPrice &&
                                       state.load == BillingLoad.ready &&
                                       !state.managing &&
+                                      !_startingCheckout &&
                                       state.canRequest(product)
-                                  ? () => widget.cubit?.checkout(product)
+                                  ? () => _checkout(product)
                                   : null),
                       ),
                     ),

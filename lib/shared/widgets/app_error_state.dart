@@ -25,8 +25,6 @@ final class AppErrorState extends StatelessWidget {
     return AppErrorFeedback(
       title: title,
       message: message,
-      retryLabel: retryLabel,
-      onRetry: onRetry,
       child: onRetry == null
           ? const SizedBox.shrink()
           : Center(

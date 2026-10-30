@@ -359,13 +359,15 @@ void main() {
       expect(find.text('Second message.'), findsOneWidget);
     });
 
-    testWidgets('optional action invokes once and dismisses', (tester) async {
+    testWidgets('non-error navigation action invokes once and dismisses', (
+      tester,
+    ) async {
       await _pumpNotificationHost(tester);
       var actionCount = 0;
 
       AppNotification.showWarning(
-        message: 'Connection is unavailable.',
-        actionLabel: 'Try again',
+        message: 'An update is available.',
+        actionLabel: 'View details',
         onAction: () => actionCount += 1,
         duration: Duration.zero,
       );
@@ -378,6 +380,35 @@ void main() {
 
       expect(actionCount, 1);
       expect(find.byKey(const Key('appNotificationBanner')), findsNothing);
+    });
+
+    testWidgets('error data cannot expose or execute a retry action', (
+      tester,
+    ) async {
+      await _pumpNotificationHost(tester);
+      var retries = 0;
+      AppNotification.show(
+        AppNotificationData(
+          type: AppNotificationType.error,
+          message: 'Could not complete payment.',
+          actionLabel: 'Try again',
+          onAction: () => retries++,
+          duration: Duration.zero,
+        ),
+      );
+      await _pumpBannerAnimation(tester);
+      expect(AppNotification.listenable.value!.actionLabel, isNull);
+      expect(AppNotification.listenable.value!.onAction, isNull);
+      expect(
+        find.byKey(const Key('appNotificationActionButton')),
+        findsNothing,
+      );
+      AppNotification.invokeCurrentAction();
+      expect(retries, 0);
+      expect(find.byType(AppNotificationBanner), findsOneWidget);
+      await tester.tap(find.byKey(const Key('appNotificationCloseButton')));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppNotificationBanner), findsNothing);
     });
 
     testWidgets(

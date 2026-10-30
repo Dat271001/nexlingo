@@ -41,6 +41,12 @@ If this file, `docs/design.md`, and implemented tokens/components disagree, use 
 
 ## Root Screens: Premium Blue 2.0
 
+- Root navigation is one floating fully rounded pill with transparent outer
+  margins, not an opaque bottom strip. A tonal capsule contains the selected
+  filled icon and small label; inactive destinations use outlined icons. Keep
+  safe insets, 48dp touch targets and existing focused-flow hiding. Only compact
+  navigation labels cap text scaling at 1.5x; screen content remains unchanged.
+
 - Preserve Home's scenic image, crop and proportions. Today Plan remains its
   primary action; compact semantic statistics keep numbers ahead of artwork.
 - Root Learn, Practice and Progress use natural-height editorial titles on a
@@ -49,9 +55,11 @@ If this file, `docs/design.md`, and implemented tokens/components disagree, use 
   content. Roadmap uses an illustrated level summary without internal tabs;
   three-line lesson cards are blue when available, green when completed and
   gray when locked, with trailing actions rather than leading module icons.
-- Practice leads with an illustrated Speaking card and two balanced illustrated
-  skill tiles (Vocabulary and Pronunciation). Games belong inside Vocabulary.
-  Compact bordered utility rows follow; keep sections unframed. This approved
+- Practice leads with an illustrated Speaking card and five landscape illustrated
+  skill tiles in 2-2-1 rows: Vocabulary, Pronunciation, Reading, Listening and
+  Grammar. Large text can stack tiles. Games belong inside Vocabulary.
+  Compact bordered utility rows contain only Assignments, Dictionary and
+  Flashcards, with plain blue icons; keep sections unframed. This approved
   illustration-led screen uses bundled artwork, not continuous animation.
 - Progress answers how learning has changed: a fixed editorial header, compact
   illustrated CEFR/mastery card and three drill-down previews for activity,
@@ -66,9 +74,19 @@ If this file, `docs/design.md`, and implemented tokens/components disagree, use 
   Chart nulls remain gaps; missing skills are unassessed, not zero.
 - Use existing semantic colors, flexible content heights and reduced-motion
   behavior. Retain native ink feedback and existing progress transitions;
-  no entrance animations on tab switches, animated gradients or new UI packages.
+  root tab changes use one direct 320ms horizontal transition and a sliding
+  selection capsule, honoring reduced motion. No per-card entrance animations,
+  animated gradients or new UI packages.
 
 ## Deeper Reference
+
+Operation errors use one shared Material-styled notification banner, never an
+additional error sheet or inline error panel. Banners never offer Retry; retain
+recovery on the originating page. Non-error navigation actions such as Open may
+remain. Purchase checkout paints a locked, in-button loading state before opening
+the store; do not attempt to restyle or suppress Google Play-owned dialogs.
+Do not add an app banner for native checkout errors after invoking the store;
+preflight, restore and backend failures still use the shared error banner.
 
 Use `docs/design.md` for the current token/component reference, aligned with the
 September 27 Premium Blue revamp. When it drifts from implementation, follow the drift

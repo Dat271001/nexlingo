@@ -5,16 +5,16 @@ import 'word_round_mapper.dart';
 abstract final class WordAssignmentMapper {
   static VocabPage<WordAssignment> assignments(Object? value) {
     final j = WordRoundMapper.object(value);
-    final page = WordRoundMapper.integer(j['currentPage'], min: 1);
+    final page = WordRoundMapper.integer(j['currentPage']);
     final pages = WordRoundMapper.integer(j['totalPages']);
     final total = WordRoundMapper.integer(j['totalElements']);
     WordRoundMapper.integer(j['pageSize'], min: 1);
-    if ((pages == 0 && (total != 0 || page != 1)) ||
-        (pages > 0 && page > pages)) {
+    if ((pages == 0 && (total != 0 || page != 0)) ||
+        (pages > 0 && page >= pages)) {
       throw const FormatException('Invalid assignment pagination');
     }
     return VocabPage(
-      page: page - 1,
+      page: page,
       totalPages: pages,
       totalElements: total,
       items: List.unmodifiable(
@@ -37,6 +37,7 @@ abstract final class WordAssignmentMapper {
                 ? null
                 : WordRoundMapper.integer(a['wordCount']),
             deadlineAt: WordRoundMapper.date(a['deadlineAt']),
+            createdAt: WordRoundMapper.date(a['createdAt']),
             submissionStatus: WordRoundMapper.optionalText(
               submitted?['status'],
             ),

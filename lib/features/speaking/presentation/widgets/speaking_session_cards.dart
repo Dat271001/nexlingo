@@ -145,7 +145,7 @@ final class SpeakingScenarioCard extends StatelessWidget {
   );
 }
 
-enum SpeakingConflictAction { started }
+enum SpeakingConflictAction { started, resume }
 
 typedef SpeakingConflictChoice = ({
   SpeakingConflictAction action,
@@ -158,12 +158,14 @@ final class SpeakingConflictSheet extends StatefulWidget {
     required this.current,
     required this.scenarios,
     required this.nextScenarioId,
+    this.resumeNotice,
     super.key,
   });
   final SpeakingSessionCubit cubit;
   final SpeakingResumeCandidate current;
   final List<SpeakingScenario> scenarios;
   final int nextScenarioId;
+  final String? resumeNotice;
   @override
   State<SpeakingConflictSheet> createState() => _SpeakingConflictSheetState();
 }
@@ -207,6 +209,10 @@ final class _SpeakingConflictSheetState extends State<SpeakingConflictSheet> {
                 ),
                 const SizedBox(height: AppSpacing.space2),
                 Text(context.l10n.speakingUnfinishedMessage),
+                if (widget.resumeNotice case final notice?) ...[
+                  const SizedBox(height: AppSpacing.space2),
+                  Text(notice),
+                ],
                 const SizedBox(height: AppSpacing.space4),
                 Text(
                   speakingScenarioTitle(context, scenario),
@@ -220,6 +226,18 @@ final class _SpeakingConflictSheetState extends State<SpeakingConflictSheet> {
                     errorIdentity: state.failure,
                   ),
                 const SizedBox(height: AppSpacing.space5),
+                FilledButton.icon(
+                  key: const Key('speakingConflictResume'),
+                  onPressed: state.switching || state.activeLoading
+                      ? null
+                      : () => _choose(
+                          SpeakingConflictAction.resume,
+                          active.sessionId,
+                        ),
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: Text(context.l10n.speakingResume),
+                ),
+                const SizedBox(height: AppSpacing.space2),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

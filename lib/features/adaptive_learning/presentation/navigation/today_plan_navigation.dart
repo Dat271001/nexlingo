@@ -1,10 +1,14 @@
 import 'package:nexlingo/app/router/app_router.dart';
+import 'package:nexlingo/features/skill_practice/presentation/exercise_presentation.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/round_words_page.dart';
 
 import '../../domain/entities/today_plan.dart';
 
 String? todayPlanLocation(TodayPlanDestination destination) =>
     switch (destination) {
+      SkillExerciseDestination(:final exerciseId) => ExerciseLocations.attempt(
+        exerciseId,
+      ),
       VocabularyReviewDestination() => AppRoutes.vocabularyReview,
       IpaPhonemeDestination(:final phonemeId) =>
         AppRoutes.pronunciationIpaDetail(phonemeId),

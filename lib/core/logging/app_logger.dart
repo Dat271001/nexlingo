@@ -31,28 +31,30 @@ final class ConsoleAppLogger implements AppLogger {
 
   @override
   void debug(String message) {
-    if (kDebugMode) debugPrint('[Nexlingo][DEBUG] $message');
+    if (!kReleaseMode) {
+      debugPrint('[Nexlingo][DEBUG] $message', wrapWidth: 1000);
+    }
   }
 
   @override
   void error(String message, {Object? error, StackTrace? stackTrace}) {
-    if (!kDebugMode) return;
-    debugPrint('[Nexlingo][ERROR] $message');
+    if (kReleaseMode) return;
+    debugPrint('[Nexlingo][ERROR] $message', wrapWidth: 1000);
     if (error != null) {
-      debugPrint('  error: $error');
+      debugPrint('  error: $error', wrapWidth: 1000);
     }
     if (stackTrace != null) {
-      debugPrint('  stack: $stackTrace');
+      debugPrint('  stack: $stackTrace', wrapWidth: 1000);
     }
   }
 
   @override
   void info(String message) {
-    if (kDebugMode) debugPrint('[Nexlingo][INFO] $message');
+    if (!kReleaseMode) debugPrint('[Nexlingo][INFO] $message', wrapWidth: 1000);
   }
 
   @override
   void warning(String message) {
-    if (kDebugMode) debugPrint('[Nexlingo][WARN] $message');
+    if (!kReleaseMode) debugPrint('[Nexlingo][WARN] $message', wrapWidth: 1000);
   }
 }

@@ -63,9 +63,9 @@ void main() {
     expect(r.answered.first.correctAnswerText, 'Option B');
     expect(r.nextReviewAt!.hour, 10);
   });
-  test('history response page one maps to request page zero', () {
+  test('history response keeps zero-based request page', () {
     final j = {
-      'currentPage': 1,
+      'currentPage': 0,
       'pageSize': 20,
       'totalPages': 2,
       'totalElements': 21,
@@ -76,7 +76,7 @@ void main() {
     expect(p.hasMore, isTrue);
     expect(p.items.first.score, isNull);
     expect(
-      () => WordRoundMapper.history({...j, 'currentPage': 0}),
+      () => WordRoundMapper.history({...j, 'currentPage': -1}),
       throwsFormatException,
     );
   });

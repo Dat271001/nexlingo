@@ -8,6 +8,8 @@ import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/adaptive_learning/domain/entities/learner_profile.dart';
 import 'package:nexlingo/features/adaptive_learning/domain/entities/today_plan.dart';
+import 'package:nexlingo/features/skill_practice/domain/skill_exercise.dart';
+import 'package:nexlingo/features/skill_practice/presentation/exercise_presentation.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/system_ui/status_bar_region.dart';
@@ -168,6 +170,7 @@ final class _ProgressPageState extends State<ProgressPage> {
                 )
               : null,
           body: SafeArea(
+            bottom: !overview,
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(
@@ -242,11 +245,16 @@ final class _ProgressPageState extends State<ProgressPage> {
                                   ),
                                   physics:
                                       const AlwaysScrollableScrollPhysics(),
-                                  padding: const EdgeInsets.fromLTRB(
+                                  padding: EdgeInsets.fromLTRB(
                                     AppSpacing.space4,
                                     0,
                                     AppSpacing.space4,
-                                    AppSpacing.space6,
+                                    AppSpacing.space6 +
+                                        (overview
+                                            ? MediaQuery.paddingOf(
+                                                context,
+                                              ).bottom
+                                            : 0),
                                   ),
                                   children: [
                                     if (overview ||
@@ -396,6 +404,24 @@ final class _ProgressPageState extends State<ProgressPage> {
                                         LearnerSkillType.speaking,
                                         AppRoutes.speakingHistory,
                                       ),
+                                      for (final skill
+                                          in ExerciseSkill.values) ...[
+                                        const Divider(height: 1),
+                                        _link(
+                                          context,
+                                          'progress-${skill.name}',
+                                          exerciseSkillLabel(context, skill),
+                                          switch (skill) {
+                                            ExerciseSkill.reading =>
+                                              LearnerSkillType.reading,
+                                            ExerciseSkill.listening =>
+                                              LearnerSkillType.listening,
+                                            ExerciseSkill.grammar =>
+                                              LearnerSkillType.grammar,
+                                          },
+                                          ExerciseLocations.history(skill),
+                                        ),
+                                      ],
                                     ],
                                   ],
                                 ),
@@ -454,8 +480,6 @@ final class _Section<T> extends StatelessWidget {
             ? null
             : context.l10n.progressLoadFailure,
         errorIdentity: state.failure,
-        onRetry: retry,
-        retryLabel: context.l10n.tryAgain,
       ),
       if (state.data case final data?)
         builder(data)

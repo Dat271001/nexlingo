@@ -30,6 +30,7 @@ final class SpeakingDiscovery extends StatefulWidget {
     this.owned,
     this.initialMine = false,
     this.onTabChanged,
+    this.opening = false,
     super.key,
   });
   final SpeakingHomeCubit home;
@@ -39,6 +40,7 @@ final class SpeakingDiscovery extends StatefulWidget {
   final ValueChanged<int> onResume, onReport, onDetail;
   final VoidCallback onCreate;
   final bool initialMine;
+  final bool opening;
   final ValueChanged<bool>? onTabChanged;
   @override
   State<SpeakingDiscovery> createState() => _SpeakingDiscoveryState();
@@ -118,9 +120,11 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
     final l = context.l10n;
     final session = widget.session;
     final busy =
+        session.activeLoading ||
         session.switching ||
         session.phase == SpeakingPhase.starting ||
         session.phase == SpeakingPhase.recovering;
+    final locked = busy || widget.opening;
     final active = session.resumeCandidate;
     final ownedIds = owned.items.map((s) => s.id).toSet();
     bool isOwned(SpeakingSession s) =>
@@ -161,7 +165,7 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
         ),
         children: [
           if (widget.owned != null) ...[
-            _CreateScenarioCard(onPressed: busy ? null : widget.onCreate),
+            _CreateScenarioCard(onPressed: locked ? null : widget.onCreate),
             const SizedBox(height: AppSpacing.space5),
             Container(
               padding: const EdgeInsets.all(AppSpacing.space1),
@@ -244,7 +248,7 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
               onChanged: _mine
                   ? (value) => setState(() => _ownedQuery = value)
                   : null,
-              onSubmitted: busy
+              onSubmitted: locked
                   ? null
                   : (query) {
                       if (!_mine) _searchSystem(query);
@@ -256,7 +260,7 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
                 suffixIcon: IconButton(
                   tooltip: l.scenarioSearch,
                   icon: const Icon(Icons.arrow_forward),
-                  onPressed: busy
+                  onPressed: locked
                       ? null
                       : () {
                           if (!_mine) {
@@ -273,8 +277,12 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
               session: visibleActive,
               scenario: activeMetadata,
               loading: busy || session.activeLoading,
-              onPressed: () =>
-                  _preview(activeMetadata, sessionId: visibleActive.sessionId),
+              onPressed: locked
+                  ? null
+                  : () => _preview(
+                      activeMetadata,
+                      sessionId: visibleActive.sessionId,
+                    ),
             ),
           ],
           for (final report in reports)
@@ -290,7 +298,7 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
                         : l.speakingEvaluationFailed,
                   ),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: busy ? null : () => widget.onReport(report.id),
+                  onTap: locked ? null : () => widget.onReport(report.id),
                 ),
               ),
             ),
@@ -304,11 +312,11 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
                   ? ValueKey('customScenario-${scenario.id}')
                   : null,
               loading: busy && home.selected?.id == scenario.id,
-              onPressed: busy
+              onPressed: locked
                   ? null
                   : () => _mine
                         ? widget.onDetail(scenario.id)
-                        : _preview(scenario),
+                        : widget.onScenario(scenario),
             ),
           if ((!loading || _ongoing) &&
               visible.isEmpty &&

@@ -79,22 +79,24 @@ Sensitive values are never logged by the logging interceptor.
 
 ## Debug Network Console
 
-`SafeLoggingInterceptor` is registered only with `kDebugMode`. It prints bounded,
+`SafeLoggingInterceptor` is registered in non-release builds. It prints complete,
 indented request/response blocks with existing X-Request-ID and independent
-per-request duration. Profile/release skip console logging and body formatting,
-regardless of flavor. Logging never changes request data or consumes streams.
+per-request duration in debug/profile for every flavor, including production.
+Release skips console logging and body formatting. Logging never changes request
+data or consumes streams.
 
 ANSI colors are auto-detected: cyan requests, green 2xx, yellow redirects, red
 failures. For an IDE that supports ANSI but is not detected, use
 `--dart-define=NETWORK_LOG_COLORS=true`; set it to `false` for plain ASCII labels.
-These flags cannot enable release/profile logging.
+These flags cannot enable release logging.
 
-Passwords, tokens, secrets, cookies and OAuth codes are recursively redacted.
-OAuth exchange bodies/headers remain suppressed. Speaking catalog and ordinary
-session JSON are visible in debug with the same credential redaction. Raw text,
-binary/audio and unknown objects are summarized; multipart shows size/type but
-not private filenames. Large structures and output are bounded (default 8,000
-formatted characters per section, configurable in the interceptor constructor).
+Passwords, tokens, OTP/OAuth codes, secrets, cookies and payment credentials are
+recursively redacted, including known credential values echoed by the server.
+Auth bodies/headers retain ordinary diagnostic fields rather than being hidden
+entirely. JSON arrays and text are not truncated by default; an explicit optional
+length limit is available in the interceptor constructor. Binary/audio and unknown
+objects are summarized; multipart shows size/type but not private filenames.
+Cycles and pathological recursion are guarded without consuming streams.
 SSE logs contain lifecycle/turn metadata, never heartbeats or conversation text.
 `--dart-define=NETWORK_LOG_VERBOSE_SSE=true` includes report turn metadata in
 debug only; it never enables SSE payload dumps. Use test accounts when debugging:

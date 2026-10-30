@@ -66,6 +66,7 @@ dependencies:
   in_app_purchase: ^3.3.1
   in_app_purchase_android: ^0.5.4
   package_info_plus: ^10.2.2
+  pinput: 6.0.2
 
 dev_dependencies:
   flutter_test:

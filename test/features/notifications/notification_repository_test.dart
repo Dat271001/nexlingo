@@ -10,9 +10,11 @@ import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/auth/token_pair.dart';
 import 'package:nexlingo/core/auth/token_refresh_coordinator.dart';
 import 'package:nexlingo/core/network/interceptors/auth_interceptor.dart';
+import 'package:nexlingo/features/notifications/application/fcm_service.dart';
 import 'package:nexlingo/features/notifications/data/notification_repository_impl.dart';
 
 import '../../helpers/fakes/fake_token_storage.dart';
+import 'notification_fakes.dart';
 
 final class _Adapter implements HttpClientAdapter {
   final requests = <RequestOptions>[];
@@ -145,6 +147,35 @@ void main() {
     expect((await repo.unreadCount('a')).isFailure, isTrue);
   });
   test(
+    'target is authoritative and offset-free dates use Vietnam time',
+    () async {
+      adapter.data = {
+        'currentPage': 0,
+        'totalPages': 1,
+        'content': [
+          {
+            'id': 31,
+            'read': false,
+            'createdAt': '2026-10-24T09:00:00',
+            'refUrl': '/roadmap',
+            'target': {
+              'route': 'ASSIGNMENT',
+              'courseId': 10,
+              'assignmentId': 3,
+            },
+          },
+          {'id': 32, 'refUrl': '/roadmap', 'target': null},
+        ],
+      };
+      final items = (await repo.load('a')).dataOrNull!.items;
+      expect(items.first.createdAt, DateTime.utc(2026, 10, 24, 2));
+      expect(items.first.target!.courseId, 10);
+      expect(items.first.target!.assignmentId, 3);
+      expect(items.every((item) => item.refUrl == null), isTrue);
+      expect(items.last.target, isNull);
+    },
+  );
+  test(
     'PATCH one/all read parse string envelopes and reject success false',
     () async {
       expect((await repo.markRead('a', 99)).isSuccess, isTrue);
@@ -179,4 +210,23 @@ void main() {
     expect((await repo.removeToken('a', 'token')).isFailure, isTrue);
     expect(adapter.requests.length, 1);
   });
+  test(
+    'logout service sends DELETE for this device with the current account bearer',
+    () async {
+      final gateway = FakePushGateway();
+      final service = FcmService(gateway, repo);
+      addTearDown(gateway.close);
+      addTearDown(service.dispose);
+      service.bindAccount('a');
+      await service.start();
+      await service.beforeLogout();
+      final request = adapter.requests.last;
+      expect(request.method, 'DELETE');
+      expect(request.path, '/api/v1/notifications/token');
+      expect(request.queryParameters, {'token': 'device-1'});
+      expect(request.headers['authorization'], 'Bearer access-a');
+      expect(tokens.accessToken, 'access-a');
+      expect(adapter.requests.where((r) => r.method == 'DELETE'), hasLength(1));
+    },
+  );
 }

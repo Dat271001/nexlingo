@@ -1,4 +1,169 @@
 {
+  "authCheckEmailTitle": "Check your email",
+  "authCheckSpamHint": "Email may take a few minutes to arrive. Please check your spam folder too.",
+  "authReturnToLogin": "Back to login",
+  "authEmailRateLimited": "Too many requests. Please wait before trying again.",
+  "authEmailWait": "Please wait to try again",
+  "registerNameLength": "Use 2 to 100 characters for your name.",
+  "forgotPasswordTitle": "Forgot password?",
+  "forgotPasswordDescription": "Enter your account email to receive a six-digit verification code.",
+  "forgotPasswordSendLink": "Send verification code",
+  "authOtpTitle": "Verify your email",
+  "authRegisterOtpDescription": "Enter the six-digit code sent to your email to finish creating your account.",
+  "authResetOtpDescription": "If this email is linked to an account, a six-digit code has been sent. Check your inbox and spam folder.",
+  "authOtpLabel": "6-digit code",
+  "authOtpVerify": "Verify",
+  "authOtpInvalid": "Enter all six digits.",
+  "authOtpExpired": "This code has expired. Request a new one.",
+  "authOtpExpires": "Code expires in {time}",
+  "@authOtpExpires": {"placeholders":{"time":{"type":"String"}}},
+  "authOtpResend": "Resend",
+  "registrationSuccessTitle": "Registration successful",
+  "registrationSuccessDescription": "Your account is ready. Log in to start your learning journey.",
+  "authOtpResendIn": "Resend in {time}",
+  "@authOtpResendIn": {"placeholders":{"time":{"type":"String"}}},
+  "authOtpSending": "Sending code...",
+  "authOtpEditEmail": "Change email",
+  "authOtpFailed": "The code could not be verified. Check the latest code; it may be incorrect, expired or already used.",
+  "authOtpResendFailed": "The new code could not be sent. Please try again.",
+  "authOtpNewCode": "Request a new code",
+  "authResetTitle": "Set a new password",
+  "authPasswordRules": "Use 8-72 characters with uppercase and lowercase letters, a number and a special character (@#$%^&+=!). No spaces.",
+  "authResetSubmit": "Save new password",
+  "authResetExpired": "Your verification has expired. Request a new code to continue.",
+  "authResetFailed": "Your password has not been changed. Try again or request a new code if your verification is no longer valid.",
+  "authResetSuccess": "Password changed. Sign in with your new password.",
+  "forgotPasswordEmailDescription": "If this email belongs to an eligible account, enter the six-digit code to verify it, then set your new password.",
+  "forgotPasswordFailed": "Unable to send a verification code. Check your connection and try again.",
+  "rlgLevelFilter": "Level",
+  "rlgGrammarFilter": "Topic",
+  "practiceReadingDescription": "Read and understand",
+  "practiceListeningDescription": "Listen for key ideas",
+  "practiceGrammarDescription": "Build clear, correct sentences",
+  "rlgQuestions": "Questions",
+  "rlgQuestionAnswered": "Answered",
+  "rlgQuestionNotAnswered": "Not answered",
+  "speakingRetryExhausted": "This session cannot be retried. Return to practice to start a new session.",
+  "rlgFirstAttempt": "The first submission counts toward this assignment.",
+  "assignmentNewSession": "This session began before the assignment. Start a new session for this assignment.",
+  "rlgReading": "Reading",
+  "rlgListening": "Listening",
+  "rlgGrammar": "Grammar",
+  "rlgPracticeSubtitle": "Read, listen and use English",
+  "rlgAllLevels": "All levels",
+  "rlgAllGrammar": "All grammar points",
+  "rlgCatalogEmpty": "No matching exercises yet",
+  "rlgHistory": "Practice history",
+  "rlgHistoryEmpty": "No submitted attempts yet",
+  "rlgMore": "Load more",
+  "rlgSubmit": "Submit",
+  "rlgSubmitTitle": "Submit this exercise?",
+  "rlgSubmitBody": "You can review your answers before submitting. Results and explanations appear after grading.",
+  "rlgCancel": "Review answers",
+  "rlgQuestion": "Question {number}",
+  "rlgAnswered": "{done}/{total} answered",
+  "rlgUnanswered": "Unanswered questions",
+  "rlgAnswerHint": "Enter your answer",
+  "rlgCorrectionHint": "Enter the replacement word or phrase",
+  "rlgOrdering": "Build the sentence",
+  "rlgMatching": "Match the pairs",
+  "rlgTrue": "True",
+  "rlgFalse": "False",
+  "rlgNotGiven": "Not given",
+  "rlgRule": "Rule summary",
+  "rlgPassage": "Reading passage",
+  "rlgListeningCount": "Played {count} times · Recommended: {recommended}",
+  "rlgListenLimit": "This exercise has reached the API limit of 100 listens.",
+  "rlgAudioError": "Audio could not play. Try again when your connection is stable.",
+  "rlgPlay": "Play",
+  "rlgPause": "Pause",
+  "rlgReplayAudio": "Replay from the beginning",
+  "rlgResults": "Exercise results",
+  "rlgAnswerReview": "Answer review",
+  "rlgCorrectStatus": "Correct",
+  "rlgReviewNeeded": "Review needed",
+  "rlgCorrectCount": "{correct}/{total} correct",
+  "rlgDuration": "{seconds} seconds",
+  "rlgSelected": "Your answer",
+  "rlgExpected": "Expected answer",
+  "rlgExplanation": "Explanation",
+  "rlgTranscript": "Transcript",
+  "rlgReplay": "Try again",
+  "rlgDone": "Done",
+  "rlgPending": "No result received yet. Your answers are frozen so they can be safely sent again.",
+  "rlgRetrySubmit": "Retry submission",
+  "rlgLinkPending": "Your exercise is graded. The teacher assignment is awaiting submission confirmation.",
+  "rlgLinkRetry": "Submit assignment",
+  "rlgLinked": "Assignment submitted",
+  "rlgStorageError": "Your draft could not be saved on this device. Please retry before leaving.",
+  "rlgUnavailable": "This exercise is no longer available. Choose another exercise.",
+  "rlgChanged": "This exercise was updated. Please start a new attempt.",
+  "rlgExpired": "This attempt is no longer available. Please start again.",
+  "rlgInvalid": "The answers or attempt are not valid. Please review the exercise.",
+  "rlgError": "Unable to load this exercise. Please retry.",
+  "rlgCatalog": "Exercise catalog",
+  "rlgBusyExit": "Submission is in progress. Please wait for confirmation before leaving.",
+  "rlgBest": "Best: {score}/100",
+  "rlgMinutes": "{minutes} min",
+  "rlgDraftConflict": "Another assignment is pending for this attempt. Please finish that submission first.",
+  "@rlgQuestion": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "@rlgAnswered": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@rlgListeningCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "recommended": {
+        "type": "int"
+      }
+    }
+  },
+  "@rlgCorrectCount": {
+    "placeholders": {
+      "correct": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@rlgDuration": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "@rlgBest": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "@rlgMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "progressSubtitle": "See how far you have come.",
   "progressStudiedDays": "Studied on {count} days in the last 7 days",
   "@progressStudiedDays": {"placeholders":{"count":{"type":"int"}}},
@@ -118,7 +283,7 @@
   "roundSubmitFailure": "The result could not be submitted. Reopen the assignment to try again.",
   "roundSubmit": "Submit assignment",
   "roundResubmit": "Resubmit",
-  "roundSubmission": "Your submission",
+  "roundSubmission": "Grading results",
   "roundUnavailable": "This assignment is temporarily unavailable.",
   "roundMissingWords": "Complete the highlighted words before submitting.",
   "roundNoDeadline": "No deadline",
@@ -132,6 +297,12 @@
   "roundNotSubmitted": "Not submitted yet",
   "roundUnsupportedAssignment": "This assignment type is not available yet.",
   "roundTeacherFeedback": "Teacher feedback",
+  "roundTeacherScore": "Teacher score",
+  "roundListenFeedback": "Listen to feedback",
+  "roundFeedbackPending": "No teacher feedback yet.",
+  "roundPracticeResults": "Practice results",
+  "roundSubmittedWords": "Submitted words",
+  "roundNeedsReview": "Review",
   "roundAttempts": "Attempts",
   "roundAverageScore": "Average score",
   "roundTopicHistory": "Topic overview",
@@ -183,6 +354,9 @@
   "billingCurrent": "Current plan",
   "billingIncluded": "A higher plan is active",
   "billingUnavailable": "Plan currently unavailable",
+  "billingItemUnavailable": "This plan cannot be purchased on Google Play right now. Check your Google Play account and app installation, then try again.",
+  "billingOfferChanged": "The price or billing period was just updated. Please review the plan details before continuing to payment.",
+  "billingAlreadyOwned": "Your Google Play account already owns this plan. Restore purchases to check and sync your benefits.",
   "billingReload": "Reload plans",
   "billingRestore": "Restore purchases",
   "billingManage": "Manage subscription",
@@ -278,7 +452,7 @@
   "notificationsNoLoadedMatches": "No matching notifications in the loaded results. Load more to keep looking.",
   "notificationsEmpty": "No notifications yet",
   "notificationsLoadError": "Could not update notifications. Please try again.",
-  "notificationsNewMessage": "You have a new notification.",
+  "notificationsOpenError": "Could not open this activity. Please try again later.",
   "notificationsOpen": "Open",
   "notificationsLoadMore": "Load more",
   "notificationsRead": "Read",
@@ -314,11 +488,13 @@
   "speakingEndEmptyConfirm": "End this conversation? This session will not generate an evaluation report because you haven't spoken yet.",
   "speakingEndSpokenConfirm": "AI will evaluate your conversation and prepare a report. You won't be able to add more answers.",
   "speakingCheckingActive": "Checking your conversations...",
-  "speakingUnfinishedTitle": "Switch conversation?",
-  "speakingUnfinishedMessage": "Your current conversation will end before the new topic opens.",
+  "speakingUnfinishedTitle": "You have an unfinished conversation",
+  "speakingAssignmentResumeNotice": "You can continue this conversation, but its result will not be submitted for the selected assignment.",
+  "speakingUnfinishedMessage": "Continue your conversation, or end it to start a new practice session.",
   "speakingEndAndStart": "End and start new",
   "speakingSwitchFailed": "Could not confirm that the current conversation has ended. Check its status before starting a new one.",
   "speakingTask": "View task",
+  "speakingTaskTitle": "Conversation task",
   "speakingAllScenarios": "Choose a topic",
   "speakingRecognizing": "Recognizing your speech...",
   "speakingRecordingTapStop": "Recording, tap to stop",
@@ -751,8 +927,8 @@
   "loginFormDescription": "Continue your English learning path.",
   "registerHeaderTitle": "Start learning today",
   "registerHeaderSubtitle": "Build your English skills one lesson at a time.",
-  "registerFormDescription": "Create your account, then log in to continue.",
-  "registerSuccessMessage": "Account created. Log in to continue.",
+  "registerFormDescription": "Create an account to start your learning journey.",
+  "registerSuccessMessage": "Registration successful. Log in to continue.",
   "registerFailed": "Registration failed. Check your details and try again.",
   "notificationErrorLabel": "Error",
   "notificationSuccessLabel": "Success",
@@ -814,7 +990,7 @@
   "registerTitle": "Create your account",
   "registerSubtitle": "Start with a secure profile and placement-ready setup.",
   "otpTitle": "Verify your email",
-  "otpSubtitle": "Enter the 6-digit code sent to your email.",
+  "otpSubtitle": "Check your email and enter the 6-digit verification code to continue.",
   "homeTab": "Home",
   "learningTab": "Learn",
   "progressTab": "Progress",
@@ -955,6 +1131,7 @@
   "errorPlaybackFailed": "Playback failed. Please try again.",
   "errorNetworkConnection": "No internet connection. Please check your network.",
   "errorTimeout": "Request timed out. Please try again.",
+  "authRequestTimeout": "The system is taking too long to respond. Please try again later.",
   "errorValidation": "Invalid input. Please check your recording.",
   "errorPayloadTooLarge": "Recording is too long. Please record a shorter clip.",
   "errorUnsupportedFormat": "Audio format not supported. Please try again.",
@@ -1050,6 +1227,7 @@
   "pronunciationHomeMasteryTitle": "Mastery",
   "pronunciationHomeMasteryDescription": "Review your backend-reported pronunciation status.",
   "ipaMasteryTitle": "Mastery",
+  "ipaMasteryOverview": "Pronunciation overview",
   "ipaMasterySubtitle": "Backend-reported IPA mastery status.",
   "ipaMasteryErrorTitle": "Could not load mastery",
   "ipaMasteryTotalPhonemes": "Total phonemes",
@@ -1530,9 +1708,9 @@
   "practiceWordLookup": "Vocabulary lookup",
   "vocabDictionary": "Dictionary",
   "vocabDictionarySubtitle": "Look up meanings and pronunciation",
-  "practiceVocabularyCardDescription": "Review words. Remember for longer.",
-  "practicePronunciationCardDescription": "Build clear pronunciation with IPA.",
-  "practiceSpeakingCardTitle": "Speak\nwith AI",
+  "practiceVocabularyCardDescription": "Learn words that stick.",
+  "practicePronunciationCardDescription": "Speak clearly with IPA.",
+  "practiceSpeakingCardTitle": "Speak with AI",
   "practiceSpeakingCardDescription": "Speak English confidently in real-life situations.",
   "practiceGamesCardTitle": "Mini Games",
   "practiceGamesCardDescription": "Build your vocabulary through playful challenges",

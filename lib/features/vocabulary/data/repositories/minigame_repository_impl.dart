@@ -208,6 +208,16 @@ final class MinigameRepositoryImpl implements MinigameRepository {
     return _api.assignments(status: status, page: page, size: size);
   }, WordAssignmentMapper.assignments);
   @override
+  Future<Result<VocabPage<WordAssignment>>> courseAssignments(
+    int courseId, {
+    int page = 0,
+  }) => _call(() {
+    _id(courseId);
+    _page(page, 20);
+    return _api.courseAssignments(courseId, page, 20);
+  }, WordAssignmentMapper.assignments);
+
+  @override
   Future<Result<RoundWordList>> assignmentWords(
     int courseId,
     int assignmentId,

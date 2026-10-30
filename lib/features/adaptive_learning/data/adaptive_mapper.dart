@@ -80,6 +80,9 @@ TodayPlanDestination mapPlanDestination(
   int? id(String key) => _id(t[key]) ?? _id(nav[key]);
   String? text(String key) => _text(t[key]) ?? _text(nav[key]);
   return switch ((type, nav['route'])) {
+    (PlanActivityType.skillExercise, 'SKILL_EXERCISE')
+        when id('exerciseId') != null =>
+      SkillExerciseDestination(id('exerciseId')!),
     (PlanActivityType.vocabularyReview, 'VOCABULARY_REVIEW')
         when text('mode') != null =>
       VocabularyReviewDestination(text('mode')!),
@@ -158,6 +161,7 @@ TodayPlanTarget _target(Object? value) {
 }
 
 PlanActivityType _type(String? s) => switch (s) {
+  'SKILL_EXERCISE' => PlanActivityType.skillExercise,
   'VOCABULARY_REVIEW' => PlanActivityType.vocabularyReview,
   'ROADMAP_MODULE' => PlanActivityType.roadmapModule,
   'PRONUNCIATION' => PlanActivityType.pronunciation,

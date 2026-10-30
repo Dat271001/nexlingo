@@ -60,10 +60,7 @@ void main() {
         addTearDown(() {
           unawaited(bloc.close());
         });
-        final key = await mount(
-          tester,
-          RegisterPage(registerBloc: bloc, onRegistrationSucceeded: () {}),
-        );
+        final key = await mount(tester, RegisterPage(registerBloc: bloc));
         await captureNavigation(tester, key, 'register-$label');
         tester.view.viewInsets = const FakeViewPadding(bottom: 280);
         await tester.pump();

@@ -12,7 +12,9 @@ String billingProblemText(AppLocalizations l, BillingProblem problem) =>
       BillingProblem.otherAccount => l.billingOtherAccount,
       BillingProblem.configuration ||
       BillingProblem.planNotFound => l.billingConfiguration,
-      BillingProblem.unavailable ||
+      BillingProblem.unavailable => l.billingItemUnavailable,
+      BillingProblem.offerChanged => l.billingOfferChanged,
+      BillingProblem.alreadyOwned => l.billingAlreadyOwned,
       BillingProblem.storeUnavailable => l.billingStoreUnavailable,
       BillingProblem.network => l.billingNetwork,
       BillingProblem.refresh => l.billingRefreshFailed,
@@ -31,18 +33,56 @@ String billingActionText(AppLocalizations l, BillingAction action) =>
       BillingAction.idle => '',
     };
 
-final class BillingFeedback extends StatelessWidget {
+final class BillingFeedback extends StatefulWidget {
   const BillingFeedback({required this.cubit, required this.child, super.key});
   final BillingCubit cubit;
   final Widget child;
   @override
+  State<BillingFeedback> createState() => _BillingFeedbackState();
+}
+
+final class _BillingFeedbackState extends State<BillingFeedback> {
+  AppNotificationData? _owned;
+
+  void _dismissOwned() {
+    if (_owned != null && identical(_owned, AppNotification.listenable.value)) {
+      AppNotification.dismissCurrent();
+    }
+    _owned = null;
+  }
+
+  @override
+  void dispose() {
+    final owned = _owned;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (owned != null && identical(owned, AppNotification.listenable.value)) {
+        AppNotification.dismissCurrent();
+      }
+    });
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) =>
       BlocListener<BillingCubit, BillingState>(
-        bloc: cubit,
-        listenWhen: (previous, next) => previous.noticeId != next.noticeId,
+        bloc: widget.cubit,
+        listenWhen: (previous, next) =>
+            previous.noticeId != next.noticeId ||
+            (next.noticeId == 0 &&
+                next.load == BillingLoad.initial &&
+                next.action == BillingAction.idle),
         listener: (context, state) {
+          if (state.load == BillingLoad.initial && state.noticeId == 0) {
+            _dismissOwned();
+            return;
+          }
           final l = context.l10n;
           if (state.problem case final problem?) {
+            // Play owns checkout error UI; do not report it a second time.
+            if (state.storeCheckoutFailure) {
+              _dismissOwned();
+              return;
+            }
             AppNotification.showError(message: billingProblemText(l, problem));
           } else if (state.notice case final notice?) {
             final message = switch (notice) {
@@ -60,8 +100,11 @@ final class BillingFeedback extends StatelessWidget {
                 message: message,
               ),
             );
+          } else {
+            return;
           }
+          _owned = AppNotification.listenable.value;
         },
-        child: child,
+        child: widget.child,
       );
 }

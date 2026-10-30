@@ -12,6 +12,12 @@ final class MinigamePayload {
 
 @RestApi()
 abstract class MinigameApi {
+  @GET('/api/v1/student/courses/{courseId}/assignments')
+  Future<MinigamePayload> courseAssignments(
+    @Path('courseId') int courseId,
+    @Query('page') int page,
+    @Query('size') int size,
+  );
   factory MinigameApi(Dio dio) = _MinigameApi;
 
   @GET('/api/v1/vocabularies/topics/{id}/words')

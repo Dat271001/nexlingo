@@ -9,6 +9,364 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get authCheckEmailTitle => 'Kiểm tra email của bạn';
+
+  @override
+  String get authCheckSpamHint =>
+      'Email có thể mất vài phút để đến. Bạn nhớ kiểm tra cả thư mục Spam nhé.';
+
+  @override
+  String get authReturnToLogin => 'Về đăng nhập';
+
+  @override
+  String get authEmailRateLimited =>
+      'Bạn đã gửi quá nhiều yêu cầu. Vui lòng chờ rồi thử lại.';
+
+  @override
+  String get authEmailWait => 'Vui lòng chờ để gửi lại';
+
+  @override
+  String get registerNameLength => 'Họ tên cần từ 2 đến 100 ký tự.';
+
+  @override
+  String get forgotPasswordTitle => 'Quên mật khẩu?';
+
+  @override
+  String get forgotPasswordDescription =>
+      'Nhập email tài khoản để nhận mã xác thực gồm 6 chữ số.';
+
+  @override
+  String get forgotPasswordSendLink => 'Gửi mã xác thực';
+
+  @override
+  String get authOtpTitle => 'Xác thực email';
+
+  @override
+  String get authRegisterOtpDescription =>
+      'Nhập mã 6 số đã gửi đến email để hoàn tất đăng ký tài khoản.';
+
+  @override
+  String get authResetOtpDescription =>
+      'Nếu email này liên kết với tài khoản, mã 6 số đã được gửi. Bạn hãy kiểm tra cả hộp thư rác.';
+
+  @override
+  String get authOtpLabel => 'Mã 6 số';
+
+  @override
+  String get authOtpVerify => 'Xác thực';
+
+  @override
+  String get authOtpInvalid => 'Vui lòng nhập đủ 6 chữ số.';
+
+  @override
+  String get authOtpExpired => 'Mã đã hết hạn. Hãy yêu cầu mã mới.';
+
+  @override
+  String authOtpExpires(String time) {
+    return 'Mã còn hiệu lực $time';
+  }
+
+  @override
+  String get authOtpResend => 'Gửi lại';
+
+  @override
+  String get registrationSuccessTitle => 'Đăng ký thành công';
+
+  @override
+  String get registrationSuccessDescription =>
+      'Tài khoản của bạn đã sẵn sàng. Hãy đăng nhập để bắt đầu hành trình học của bạn.';
+
+  @override
+  String authOtpResendIn(String time) {
+    return 'Gửi lại sau $time';
+  }
+
+  @override
+  String get authOtpSending => 'Đang gửi mã...';
+
+  @override
+  String get authOtpEditEmail => 'Đổi email';
+
+  @override
+  String get authOtpFailed =>
+      'Chưa thể xác thực. Hãy kiểm tra mã mới nhất; mã có thể sai, hết hạn hoặc đã được sử dụng.';
+
+  @override
+  String get authOtpResendFailed => 'Chưa gửi được mã mới. Vui lòng thử lại.';
+
+  @override
+  String get authOtpNewCode => 'Nhận mã xác thực mới';
+
+  @override
+  String get authResetTitle => 'Đặt mật khẩu mới';
+
+  @override
+  String get authPasswordRules =>
+      'Dùng 8-72 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt (@#\$%^&+=!), không có khoảng trắng.';
+
+  @override
+  String get authResetSubmit => 'Lưu mật khẩu mới';
+
+  @override
+  String get authResetExpired =>
+      'Phiên xác thực đã hết hạn. Hãy nhận mã mới để tiếp tục.';
+
+  @override
+  String get authResetFailed =>
+      'Mật khẩu chưa được thay đổi. Hãy thử lại hoặc nhận mã mới nếu phiên xác thực không còn hợp lệ.';
+
+  @override
+  String get authResetSuccess =>
+      'Đã đổi mật khẩu. Bạn có thể đăng nhập bằng mật khẩu mới.';
+
+  @override
+  String get forgotPasswordEmailDescription =>
+      'Nếu email thuộc tài khoản đủ điều kiện, hãy nhập mã xác thực 6 số rồi đặt mật khẩu mới.';
+
+  @override
+  String get forgotPasswordFailed =>
+      'Chưa thể gửi yêu cầu. Vui lòng kiểm tra kết nối và thử lại.';
+
+  @override
+  String get rlgLevelFilter => 'Cấp độ';
+
+  @override
+  String get rlgGrammarFilter => 'Chủ điểm';
+
+  @override
+  String get practiceReadingDescription => 'Đọc hiểu theo chủ đề';
+
+  @override
+  String get practiceListeningDescription => 'Nghe và nắm ý chính';
+
+  @override
+  String get practiceGrammarDescription => 'Nắm quy tắc, dùng đúng câu';
+
+  @override
+  String get rlgQuestions => 'Câu hỏi';
+
+  @override
+  String get rlgQuestionAnswered => 'Đã trả lời';
+
+  @override
+  String get rlgQuestionNotAnswered => 'Chưa trả lời';
+
+  @override
+  String get speakingRetryExhausted =>
+      'Phiên này đã hết lượt thử lại. Hãy quay về luyện tập để bắt đầu phiên mới.';
+
+  @override
+  String get rlgFirstAttempt =>
+      'Lần nộp đầu tiên sẽ được tính cho bài tập này.';
+
+  @override
+  String get assignmentNewSession =>
+      'Phiên này bắt đầu trước khi giao bài. Hãy bắt đầu phiên mới để làm bài tập.';
+
+  @override
+  String get rlgReading => 'Luyện đọc';
+
+  @override
+  String get rlgListening => 'Luyện nghe';
+
+  @override
+  String get rlgGrammar => 'Ngữ pháp';
+
+  @override
+  String get rlgPracticeSubtitle => 'Đọc, nghe và vận dụng tiếng Anh';
+
+  @override
+  String get rlgAllLevels => 'Mọi cấp độ';
+
+  @override
+  String get rlgAllGrammar => 'Mọi chủ điểm';
+
+  @override
+  String get rlgCatalogEmpty => 'Chưa có bài luyện phù hợp';
+
+  @override
+  String get rlgHistory => 'Lịch sử luyện tập';
+
+  @override
+  String get rlgHistoryEmpty => 'Chưa có lượt làm đã nộp';
+
+  @override
+  String get rlgMore => 'Xem thêm';
+
+  @override
+  String get rlgSubmit => 'Nộp bài';
+
+  @override
+  String get rlgSubmitTitle => 'Nộp bài luyện?';
+
+  @override
+  String get rlgSubmitBody =>
+      'Bạn có thể kiểm tra lại câu trả lời trước khi nộp. Kết quả và giải thích sẽ có sau khi chấm bài.';
+
+  @override
+  String get rlgCancel => 'Kiểm tra lại';
+
+  @override
+  String rlgQuestion(int number) {
+    return 'Câu $number';
+  }
+
+  @override
+  String rlgAnswered(int done, int total) {
+    return 'Đã trả lời $done/$total câu';
+  }
+
+  @override
+  String get rlgUnanswered => 'Câu chưa trả lời';
+
+  @override
+  String get rlgAnswerHint => 'Nhập câu trả lời';
+
+  @override
+  String get rlgCorrectionHint => 'Nhập từ hoặc cụm từ thay thế';
+
+  @override
+  String get rlgOrdering => 'Sắp xếp thành câu';
+
+  @override
+  String get rlgMatching => 'Ghép các cặp tương ứng';
+
+  @override
+  String get rlgTrue => 'Đúng';
+
+  @override
+  String get rlgFalse => 'Sai';
+
+  @override
+  String get rlgNotGiven => 'Không đề cập';
+
+  @override
+  String get rlgRule => 'Ghi nhớ';
+
+  @override
+  String get rlgPassage => 'Bài đọc';
+
+  @override
+  String rlgListeningCount(int count, int recommended) {
+    return 'Đã nghe $count lần · Khuyến nghị $recommended lần';
+  }
+
+  @override
+  String get rlgListenLimit => 'Đã đạt giới hạn 100 lần nghe của bài này.';
+
+  @override
+  String get rlgAudioError =>
+      'Không phát được âm thanh. Thử lại khi kết nối ổn định.';
+
+  @override
+  String get rlgPlay => 'Phát';
+
+  @override
+  String get rlgPause => 'Tạm dừng';
+
+  @override
+  String get rlgReplayAudio => 'Nghe lại từ đầu';
+
+  @override
+  String get rlgResults => 'Kết quả bài luyện';
+
+  @override
+  String get rlgAnswerReview => 'Chi tiết câu trả lời';
+
+  @override
+  String get rlgCorrectStatus => 'Chính xác';
+
+  @override
+  String get rlgReviewNeeded => 'Cần xem lại';
+
+  @override
+  String rlgCorrectCount(int correct, int total) {
+    return '$correct/$total câu đúng';
+  }
+
+  @override
+  String rlgDuration(int seconds) {
+    return '$seconds giây';
+  }
+
+  @override
+  String get rlgSelected => 'Câu trả lời của bạn';
+
+  @override
+  String get rlgExpected => 'Đáp án';
+
+  @override
+  String get rlgExplanation => 'Giải thích';
+
+  @override
+  String get rlgTranscript => 'Nội dung bài nghe';
+
+  @override
+  String get rlgReplay => 'Làm lại';
+
+  @override
+  String get rlgDone => 'Hoàn tất';
+
+  @override
+  String get rlgPending =>
+      'Chưa nhận được kết quả. Câu trả lời đã được giữ nguyên để gửi lại an toàn.';
+
+  @override
+  String get rlgRetrySubmit => 'Gửi lại bài';
+
+  @override
+  String get rlgLinkPending =>
+      'Bài luyện đã chấm xong. Bài tập giáo viên đang chờ xác nhận nộp.';
+
+  @override
+  String get rlgLinkRetry => 'Nộp bài tập';
+
+  @override
+  String get rlgLinked => 'Đã nộp bài tập';
+
+  @override
+  String get rlgStorageError =>
+      'Chưa lưu được nháp trên thiết bị. Hãy thử lại trước khi rời màn hình.';
+
+  @override
+  String get rlgUnavailable =>
+      'Bài luyện không còn khả dụng. Hãy chọn bài khác.';
+
+  @override
+  String get rlgChanged => 'Bài luyện đã được cập nhật. Hãy bắt đầu lượt mới.';
+
+  @override
+  String get rlgExpired => 'Lượt làm không còn khả dụng. Hãy bắt đầu lại.';
+
+  @override
+  String get rlgInvalid =>
+      'Câu trả lời hoặc lượt làm chưa hợp lệ. Hãy kiểm tra lại bài.';
+
+  @override
+  String get rlgError => 'Chưa tải được bài. Vui lòng thử lại.';
+
+  @override
+  String get rlgCatalog => 'Danh sách bài luyện';
+
+  @override
+  String get rlgBusyExit =>
+      'Bài đang được nộp. Vui lòng đợi phản hồi để tránh mất trạng thái.';
+
+  @override
+  String rlgBest(int score) {
+    return 'Cao nhất: $score/100';
+  }
+
+  @override
+  String rlgMinutes(int minutes) {
+    return '$minutes phút';
+  }
+
+  @override
+  String get rlgDraftConflict =>
+      'Có một bài tập khác đang chờ nộp với lượt làm này. Hãy hoàn tất bài đó trước.';
+
+  @override
   String get progressSubtitle => 'Nhìn lại sự tiến bộ của bạn.';
 
   @override
@@ -354,7 +712,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get roundResubmit => 'Nộp lại';
 
   @override
-  String get roundSubmission => 'Bài đã nộp';
+  String get roundSubmission => 'Kết quả chấm';
 
   @override
   String get roundUnavailable => 'Nội dung bài tập tạm thời không khả dụng.';
@@ -395,6 +753,24 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get roundTeacherFeedback => 'Nhận xét của giáo viên';
+
+  @override
+  String get roundTeacherScore => 'Điểm giáo viên';
+
+  @override
+  String get roundListenFeedback => 'Nghe nhận xét';
+
+  @override
+  String get roundFeedbackPending => 'Chưa có nhận xét từ giáo viên.';
+
+  @override
+  String get roundPracticeResults => 'Kết quả luyện tập';
+
+  @override
+  String get roundSubmittedWords => 'Từ vựng đã nộp';
+
+  @override
+  String get roundNeedsReview => 'Cần ôn lại';
 
   @override
   String get roundAttempts => 'Số lượt chơi';
@@ -546,6 +922,18 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get billingUnavailable => 'Gói hiện chưa khả dụng';
+
+  @override
+  String get billingItemUnavailable =>
+      'Gói này hiện chưa thể mua trên Google Play. Vui lòng kiểm tra tài khoản Google Play và bản cài ứng dụng, rồi thử lại.';
+
+  @override
+  String get billingOfferChanged =>
+      'Giá hoặc kỳ hạn vừa được cập nhật. Vui lòng xem lại thông tin gói trước khi tiếp tục thanh toán.';
+
+  @override
+  String get billingAlreadyOwned =>
+      'Tài khoản Google Play đã có gói này. Hãy khôi phục giao dịch để kiểm tra và đồng bộ quyền lợi.';
 
   @override
   String get billingReload => 'Tải lại gói';
@@ -759,7 +1147,8 @@ class AppLocalizationsVi extends AppLocalizations {
       'Không thể cập nhật thông báo. Vui lòng thử lại.';
 
   @override
-  String get notificationsNewMessage => 'Bạn có thông báo mới.';
+  String get notificationsOpenError =>
+      'Không thể mở hoạt động này. Vui lòng thử lại sau.';
 
   @override
   String get notificationsOpen => 'Mở';
@@ -880,11 +1269,15 @@ class AppLocalizationsVi extends AppLocalizations {
   String get speakingCheckingActive => 'Đang kiểm tra hội thoại của bạn...';
 
   @override
-  String get speakingUnfinishedTitle => 'Đổi hội thoại?';
+  String get speakingUnfinishedTitle => 'Bạn có hội thoại chưa kết thúc';
+
+  @override
+  String get speakingAssignmentResumeNotice =>
+      'Bạn vẫn có thể tiếp tục hội thoại này, nhưng kết quả không được dùng để nộp bài tập đang chọn.';
 
   @override
   String get speakingUnfinishedMessage =>
-      'Hội thoại đang dở sẽ kết thúc trước khi mở chủ đề mới.';
+      'Tiếp tục hội thoại đang dở, hoặc kết thúc hội thoại đó để bắt đầu lượt luyện mới.';
 
   @override
   String get speakingEndAndStart => 'Kết thúc và mở mới';
@@ -895,6 +1288,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get speakingTask => 'Xem nhiệm vụ';
+
+  @override
+  String get speakingTaskTitle => 'Nhiệm vụ hội thoại';
 
   @override
   String get speakingAllScenarios => 'Chọn chủ đề';
@@ -2046,11 +2442,11 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get registerFormDescription =>
-      'Tạo tài khoản, sau đó đăng nhập để tiếp tục.';
+      'Tạo tài khoản để bắt đầu hành trình học của bạn.';
 
   @override
   String get registerSuccessMessage =>
-      'Tài khoản đã được tạo. Hãy đăng nhập để tiếp tục.';
+      'Đăng ký thành công. Hãy đăng nhập để tiếp tục.';
 
   @override
   String get registerFailed =>
@@ -2245,7 +2641,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get otpTitle => 'Xác minh email';
 
   @override
-  String get otpSubtitle => 'Nhập mã 6 chữ số đã gửi tới email của bạn.';
+  String get otpSubtitle =>
+      'Kiểm tra email và nhập mã xác thực gồm 6 số để tiếp tục.';
 
   @override
   String get homeTab => 'Trang chủ';
@@ -2668,6 +3065,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get errorTimeout => 'Hết thời gian chờ. Vui lòng thử lại.';
 
   @override
+  String get authRequestTimeout =>
+      'Hệ thống phản hồi quá lâu. Vui lòng thử lại sau.';
+
+  @override
   String get errorValidation =>
       'Dữ liệu không hợp lệ. Vui lòng kiểm tra bản ghi.';
 
@@ -2939,6 +3340,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get ipaMasteryTitle => 'Mức thành thạo';
+
+  @override
+  String get ipaMasteryOverview => 'Tổng quan phát âm';
 
   @override
   String get ipaMasterySubtitle =>
@@ -4096,14 +4500,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get vocabDictionarySubtitle => 'Tra cứu nghĩa, phiên âm';
 
   @override
-  String get practiceVocabularyCardDescription => 'Ôn tập và ghi nhớ lâu hơn.';
+  String get practiceVocabularyCardDescription => 'Ôn tập, ghi nhớ lâu.';
 
   @override
-  String get practicePronunciationCardDescription =>
-      'Cải thiện phát âm chuẩn IPA.';
+  String get practicePronunciationCardDescription => 'Phát âm chuẩn IPA.';
 
   @override
-  String get practiceSpeakingCardTitle => 'Luyện nói\ncùng AI';
+  String get practiceSpeakingCardTitle => 'Luyện nói cùng AI';
 
   @override
   String get practiceSpeakingCardDescription =>

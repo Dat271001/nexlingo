@@ -38,6 +38,24 @@ Use these before hardcoded visual values.
 
 ## Shared State Widgets
 
+### `AppBottomNavigationBar`
+
+Five shell destinations share one bounded floating surface with rounded corners
+and transparent margins. `AppShell.extendBody` exposes the page behind it while
+inherited bottom padding keeps final content reachable. A tonal capsule contains
+the selected filled icon and small label; inactive icons are outlined. Height
+adapts to measured localized labels (navigation-only scale cap 1.5x), retaining
+48dp targets, focus order, selected semantics and reduced-motion behavior.
+Existing route ownership, same-tab no-op and focused-learning hiding are unchanged.
+Icons are 20dp with 11sp labels; Home uses bundled Material home outline/rounded
+fill icons without a chimney. The outer surface is a full pill with a soft shadow.
+Root scroll viewports reach the screen bottom; bottom navigation clearance belongs
+inside scroll content, not an outer SafeArea. Detail pages keep their own insets.
+One shared capsule glides between destinations. `AppBranchTransition` preserves
+branch Navigators while sliding directly between selected pages over 320ms,
+retargets interrupted motion and disables inactive focus/semantics/tickers.
+Reduced motion bypasses both transitions.
+
 ### Full-Bleed Seasonal Home Header
 
 `SeasonalHomeHeader` is the shared Home/personalization composition. Artwork
@@ -240,9 +258,15 @@ Without this callback, confirmation/navigation behavior remains immediate.
 Use the shared overlay notification presenter for global operation feedback from presentation listeners. Supported variants are error, success, warning and information. Keep field validation inline, keep data/domain layers unaware of UI notifications, and route operation feedback through `AppNotification` instead of feature-local SnackBars. Opaque semantic surfaces and icons support light/dark themes.
 
 Errors expire after 4.5 seconds by default. Do not also insert an error card/text
-into page content. `AppErrorFeedback` bridges render-state failures to this
+into page content. Purchase errors follow this same rule, with no additional
+app-owned bottom sheet. Exception: native store-checkout errors suppress the app
+banner to avoid repeating Google Play's own UI; preflight/restore/backend errors
+remain visible. Google Play's payment sheet is not app-themeable.
+`AppErrorFeedback` bridges render-state failures to this
 presenter without taking layout space, reports each visible failure once, and
-guards dismissal/retry on route or tab changes. Prefer existing Bloc listeners
+guards dismissal on route or tab changes. Error banners have no action; banners
+of any variant must never offer Retry. Keep retry/refresh/restore on the page.
+Non-error navigation actions such as Open remain supported. Prefer Bloc listeners
 where they already own the notification. Preserve domain/learning status content
 and field validation; those are not transient operation errors.
 

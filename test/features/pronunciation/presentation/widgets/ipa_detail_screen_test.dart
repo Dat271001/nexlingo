@@ -23,9 +23,11 @@ import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/notifications/app_notification_host.dart';
 
+import '../../../../app/router/navigation_capture.dart';
 import 'pronunciation_learning_widget_test_app.dart';
 
 void main() {
+  setUpAll(loadNavigationCaptureFonts);
   tearDown(AppNotification.removeCurrent);
   testWidgets('missing optional male audio disables only that action', (
     tester,
@@ -325,6 +327,7 @@ void main() {
           (const Size(390, 844), const TextScaler.linear(1.6)),
           (const Size(1024, 768), TextScaler.noScaling),
         ]) {
+          final boundary = GlobalKey();
           await resetPronunciationLearningWidgetTree(tester);
           await pumpIpaDetail(
             tester,
@@ -342,6 +345,8 @@ void main() {
             ),
             size: configuration.$1,
             textScaler: configuration.$2,
+            locale: const Locale('vi'),
+            boundary: boundary,
           );
           await tester.pumpAndSettle();
 
@@ -364,6 +369,15 @@ void main() {
             find.byKey(const Key('ipaPracticeExampleButton-10')),
             findsOneWidget,
           );
+          await tester.ensureVisible(
+            find.byKey(const Key('ipaExampleWordCard-10')),
+          );
+          await tester.pumpAndSettle();
+          await captureNavigation(
+            tester,
+            boundary,
+            'ipa-example-${configuration.$1.width}-${configuration.$2.scale(1)}',
+          );
         }
       });
 
@@ -378,6 +392,7 @@ Future<GoRouter> pumpIpaDetail(
   Locale locale = const Locale('en'),
   Size size = const Size(390, 844),
   TextScaler textScaler = TextScaler.noScaling,
+  GlobalKey? boundary,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -431,11 +446,14 @@ Future<GoRouter> pumpIpaDetail(
   await tester.pumpWidget(
     MaterialApp.router(
       routerConfig: router,
-      theme: AppTheme.light(),
+      theme: navigationCaptureTheme(AppTheme.light()),
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      builder: (_, child) => AppNotificationHost(child: child!),
+      builder: (_, child) => RepaintBoundary(
+        key: boundary,
+        child: AppNotificationHost(child: child!),
+      ),
     ),
   );
   return router;

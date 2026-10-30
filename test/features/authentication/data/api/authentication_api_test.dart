@@ -175,6 +175,8 @@ Map<String, dynamic> _responseFor(RequestOptions options) {
         'userId': 42,
         'email': 'learner@example.test',
         'fullName': 'Test Learner',
+        'expiresInSeconds': 600,
+        'resendAfterSeconds': 30,
         'role': 'LEARNER',
         'provider': 'LOCAL',
       },
@@ -187,6 +189,8 @@ Map<String, dynamic> _responseFor(RequestOptions options) {
       'message': 'ok',
       'data': <String, dynamic>{
         'id': 42,
+        'expiresInSeconds': 600,
+        'resendAfterSeconds': 30,
         'email': 'learner@example.test',
         'fullName': 'Test Learner',
         'role': 'LEARNER',

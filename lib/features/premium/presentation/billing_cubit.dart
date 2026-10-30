@@ -34,6 +34,7 @@ final class BillingState {
     this.managing = false,
     this.purchaseSupported = true,
     this.preparing = false,
+    this.storeCheckoutFailure = false,
   });
   final BillingLoad load;
   final BillingAction action;
@@ -46,6 +47,7 @@ final class BillingState {
   final BillingNotice? notice;
   final int noticeId;
   final bool recoveryRequired, managing, purchaseSupported, preparing;
+  final bool storeCheckoutFailure;
   bool get busy =>
       preparing ||
       action != BillingAction.idle && action != BillingAction.pending;
@@ -92,6 +94,7 @@ final class BillingState {
     bool? managing,
     bool? purchaseSupported,
     bool? preparing,
+    bool storeCheckoutFailure = false,
   }) => BillingState(
     load: load ?? this.load,
     action: action ?? this.action,
@@ -107,6 +110,7 @@ final class BillingState {
     managing: managing ?? this.managing,
     purchaseSupported: purchaseSupported ?? this.purchaseSupported,
     preparing: preparing ?? this.preparing,
+    storeCheckoutFailure: storeCheckoutFailure,
   );
 }
 
@@ -212,7 +216,11 @@ final class BillingCubit extends Cubit<BillingState> {
         _notify(BillingNotice.canceled);
         return;
       case StorePurchaseStatus.error:
-        _error(BillingProblem.storeUnavailable);
+        _error(
+          purchase.problem ?? BillingProblem.storeUnavailable,
+          recovery: purchase.problem == BillingProblem.alreadyOwned,
+          storeCheckoutFailure: true,
+        );
         return;
       case StorePurchaseStatus.purchased:
       case StorePurchaseStatus.restored:
@@ -427,15 +435,35 @@ final class BillingCubit extends Cubit<BillingState> {
       }
     }
     emit(state.copy(action: BillingAction.launching, productId: product.id));
+    var storeCheckoutStarted = false;
     try {
-      final launched = await _store.buy(offer, accountId, replacing: previous);
+      // Prices can remain visible while Play's ProductDetails/offer token ages.
+      // Refresh under the same purchase lock, then require the displayed terms.
+      final offers = await _store.query(state.catalog!.products);
+      if (!_active(epoch) || received != _received) return;
+      emit(state.copy(offers: offers));
+      final fresh = offers
+          .where((item) => item.productId == product.id)
+          .firstOrNull;
+      if (fresh == null) {
+        throw const BillingException(BillingProblem.unavailable);
+      }
+      if (fresh.price != offer.price ||
+          fresh.period != offer.period ||
+          fresh.basePlanId != offer.basePlanId) {
+        throw const BillingException(BillingProblem.offerChanged);
+      }
+      storeCheckoutStarted = true;
+      final launched = await _store.buy(fresh, accountId, replacing: previous);
       if (!_active(epoch) || received != _received) return;
       if (!launched) {
         throw const BillingException(BillingProblem.storeUnavailable);
       }
       emit(state.copy(action: BillingAction.waiting));
     } on Object catch (error) {
-      if (_active(epoch)) _error(_problem(error));
+      if (_active(epoch) && received == _received) {
+        _error(_problem(error), storeCheckoutFailure: storeCheckoutStarted);
+      }
     }
   }
 
@@ -487,12 +515,14 @@ final class BillingCubit extends Cubit<BillingState> {
     BillingProblem problem, {
     bool recovery = false,
     bool keepAction = false,
+    bool storeCheckoutFailure = false,
   }) => emit(
     state.copy(
       action: keepAction ? state.action : BillingAction.idle,
       problem: problem,
       noticeId: state.noticeId + 1,
       recoveryRequired: recovery || state.recoveryRequired,
+      storeCheckoutFailure: storeCheckoutFailure,
     ),
   );
 

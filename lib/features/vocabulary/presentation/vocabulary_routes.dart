@@ -213,6 +213,10 @@ List<RouteBase> vocabularyRoutes(AppDependencies dependencies) => [
                       repository: getIt<MinigameRepository>(),
                       playbackRepository: dependencies.audioPlaybackRepository,
                       roundId: id,
+                      resultEntry:
+                          state.uri.queryParameters['view'] == 'result',
+                      showGreeting:
+                          state.uri.queryParameters['showGreeting'] != 'false',
                     ),
                   ),
                 );
@@ -272,8 +276,10 @@ GoRoute _assignmentRoute(AppDependencies dependencies, {bool legacy = false}) =>
                 .toString()
           : null,
       builder: (context, state) => VocabularyEntry(
-        builder: (_) =>
-            WordAssignmentsPage(repository: getIt<MinigameRepository>()),
+        builder: (_) => WordAssignmentsPage(
+          repository: getIt<MinigameRepository>(),
+          courseId: _id(state.uri.queryParameters['courseId']),
+        ),
       ),
       routes: [
         GoRoute(

@@ -35,6 +35,7 @@ String planCategory(BuildContext context, PlanActivityType type) =>
       PlanActivityType.speaking => context.l10n.homeSpeakingAction,
       PlanActivityType.roadmapModule => context.l10n.roadmapTab,
       PlanActivityType.assignment => context.l10n.todayPlanAssignment,
+      PlanActivityType.skillExercise => context.l10n.practiceTitle,
       PlanActivityType.unknown => context.l10n.todayPlanActivity,
     };
 String planTitle(BuildContext context, TodayPlanActivity activity) =>
@@ -64,6 +65,7 @@ IconData planIcon(PlanActivityType type) => switch (type) {
   PlanActivityType.speaking => Icons.chat_bubble_outline_rounded,
   PlanActivityType.roadmapModule => Icons.route_outlined,
   PlanActivityType.assignment => Icons.assignment_outlined,
+  PlanActivityType.skillExercise => Icons.menu_book_rounded,
   PlanActivityType.unknown => Icons.auto_stories_outlined,
 };
 Color planAccent(BuildContext context, PlanActivityType type) => switch (type) {

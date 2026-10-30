@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
+import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
@@ -36,8 +37,10 @@ import '../widgets/custom_scenario_widgets.dart';
 import '../widgets/speaking_discovery.dart';
 import '../widgets/speaking_message.dart';
 import '../widgets/speaking_session_cards.dart';
+import '../widgets/speaking_task_sheet.dart';
 import '../widgets/speaking_voice_composer.dart';
 import 'speaking_report_view.dart';
+import 'speaking_scenario_detail_page.dart';
 
 enum _SpeakingExitAction { leave, end }
 
@@ -68,6 +71,7 @@ final class SpeakingPage extends StatefulWidget {
     this.studentAvatarUrl,
     this.initialScenarioId,
     this.onAssignmentCompleted,
+    this.assignmentCreatedAt,
     this.customScenario = false,
     this.initialMine = false,
     this.customRepository,
@@ -82,7 +86,8 @@ final class SpeakingPage extends StatefulWidget {
   final String studentName;
   final String? studentAvatarUrl;
   final int? initialScenarioId;
-  final Future<bool> Function(int resultRefId)? onAssignmentCompleted;
+  final Future<Result<void>> Function(int resultRefId)? onAssignmentCompleted;
+  final DateTime? assignmentCreatedAt;
   final bool customScenario;
   final bool initialMine;
   final CustomScenarioRepository? customRepository;
@@ -100,6 +105,7 @@ final class _SpeakingPageState extends State<SpeakingPage>
   final _customScenarios = <int, SpeakingScenario>{};
   final _metadataRequests = <int>{};
   final _assignmentResultsSubmitted = <int>{};
+  final _assignmentExcludedSessions = <int>{};
   late bool _discoveryMine = widget.initialMine;
   late SpeakingSessionCubit _session = _createSession();
   SpeakingSessionCubit _createSession() => SpeakingSessionCubit(
@@ -137,7 +143,6 @@ final class _SpeakingPageState extends State<SpeakingPage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     unawaited(_audio.prepare());
-    unawaited(_translations.prepare());
     unawaited(_initialize());
   }
 
@@ -413,6 +418,7 @@ final class _SpeakingPageState extends State<SpeakingPage>
     if (state.phase == SpeakingPhase.report &&
         completed?.hasGeneratedReport == true &&
         widget.onAssignmentCompleted != null &&
+        !_assignmentExcludedSessions.contains(completed?.id) &&
         _assignmentResultsSubmitted.add(completed!.id)) {
       unawaited(_submitAssignmentResult(completed.id));
     }
@@ -537,9 +543,22 @@ final class _SpeakingPageState extends State<SpeakingPage>
   }
 
   Future<void> _submitAssignmentResult(int resultRefId) async {
-    final success = await widget.onAssignmentCompleted!(resultRefId);
-    if (!mounted || success) return;
-    AppNotification.showError(message: context.l10n.roundSubmitFailure);
+    if (_predatesAssignment(_session.state.session?.startedAt)) {
+      AppNotification.showWarning(message: context.l10n.assignmentNewSession);
+      return;
+    }
+    final result = await widget.onAssignmentCompleted!(resultRefId);
+    if (!mounted || result.isSuccess) return;
+    AppNotification.showError(
+      message: result.failureOrNull?.message ?? context.l10n.roundSubmitFailure,
+    );
+  }
+
+  bool _predatesAssignment(String? startedAt) {
+    final date = DateTime.tryParse(startedAt ?? '');
+    return date != null &&
+        widget.assignmentCreatedAt != null &&
+        date.isBefore(widget.assignmentCreatedAt!);
   }
 
   void _toggleHints() {
@@ -887,28 +906,33 @@ final class _SpeakingPageState extends State<SpeakingPage>
 
   Future<void> _openScenario(SpeakingScenario scenario) async {
     if (_scenarioOpening || _conflictOpen) return;
-    _scenarioOpening = true;
+    setState(() => _scenarioOpening = true);
     final owner = _session;
     _home.select(scenario);
     try {
-      var active = owner.state.resumeCandidate;
-      if (active != null) {
-        if (active.scenarioId == scenario.id) {
-          await owner.resumeSpeakingSession(active.sessionId);
-        } else {
-          await _showConflict(scenario, active);
-        }
+      await owner.loadActive();
+      if (!mounted || !identical(owner, _session) || _leaving) return;
+      if (!owner.state.activeLoaded || owner.state.activeFailure != null) {
         return;
       }
-      if (!owner.state.activeLoaded || owner.state.activeLoading) {
-        AppNotification.showWarning(
-          message: context.l10n.speakingCheckingActive,
-        );
-        await owner.loadActive();
+      var active = owner.state.resumeCandidate;
+      if (active != null) {
+        await _showConflict(scenario, active);
         return;
       }
       if (owner.state.requiresRecovery) {
         await owner.recoverPrevious();
+        return;
+      }
+      final confirmed = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => SpeakingScenarioDetailPage(scenario: scenario),
+        ),
+      );
+      if (!mounted ||
+          !identical(owner, _session) ||
+          _leaving ||
+          confirmed != true) {
         return;
       }
       await owner.start(scenario.id);
@@ -918,7 +942,7 @@ final class _SpeakingPageState extends State<SpeakingPage>
         await _showConflict(scenario, active);
       }
     } finally {
-      _scenarioOpening = false;
+      if (mounted) setState(() => _scenarioOpening = false);
     }
   }
 
@@ -930,7 +954,7 @@ final class _SpeakingPageState extends State<SpeakingPage>
     final owner = _session;
     owner.logConflict(active.sessionId);
     try {
-      await showNexLingoBottomSheet<SpeakingConflictChoice>(
+      final choice = await showNexLingoBottomSheet<SpeakingConflictChoice>(
         context: context,
         isDismissible: false,
         enableDrag: false,
@@ -939,11 +963,35 @@ final class _SpeakingPageState extends State<SpeakingPage>
           current: active,
           scenarios: _home.state.items,
           nextScenarioId: scenario.id,
+          resumeNotice:
+              widget.onAssignmentCompleted != null &&
+                  (active.scenarioId != widget.initialScenarioId ||
+                      _predatesAssignment(active.startedAt))
+              ? context.l10n.speakingAssignmentResumeNotice
+              : null,
         ),
       );
+      if (mounted &&
+          identical(owner, _session) &&
+          !_leaving &&
+          choice?.action == SpeakingConflictAction.resume) {
+        await _resumeSession(choice!.sessionId);
+      }
     } finally {
       _conflictOpen = false;
     }
+  }
+
+  Future<void> _resumeSession(int sessionId) async {
+    final candidate = _session.state.activeSessions
+        .where((session) => session.id == sessionId)
+        .firstOrNull;
+    if (widget.onAssignmentCompleted != null &&
+        (candidate?.scenarioId != widget.initialScenarioId ||
+            _predatesAssignment(candidate?.startedAt))) {
+      _assignmentExcludedSessions.add(sessionId);
+    }
+    await _session.resumeSpeakingSession(sessionId);
   }
 
   Widget _selection(BuildContext context, SpeakingSessionState session) =>
@@ -951,10 +999,11 @@ final class _SpeakingPageState extends State<SpeakingPage>
         home: _home,
         owned: _owned,
         session: session,
+        opening: _scenarioOpening,
         initialMine: _discoveryMine,
         onTabChanged: (mine) => _discoveryMine = mine,
         onScenario: _openScenario,
-        onResume: _session.resumeSpeakingSession,
+        onResume: _resumeSession,
         onReport: (id) => _openReports(AppRoutes.speakingReport(id)),
         onCreate: () => _openScenarioPage(AppRoutes.speakingScenarioCreate),
         onDetail: (id) => _openScenarioPage(AppRoutes.speakingScenario(id)),
@@ -969,40 +1018,7 @@ final class _SpeakingPageState extends State<SpeakingPage>
       label: Text(context.l10n.speakingTask),
       onPressed: () => showNexLingoBottomSheet<void>(
         context: context,
-        builder: (context) => SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.space5),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  speakingScenarioTitle(context, scenario),
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                if (scenario.aiRoleName case final role?)
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.space3),
-                    child: Text(role),
-                  ),
-                if (scenario.contextDescription case final description?)
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.space3),
-                    child: Text(description),
-                  ),
-                if (scenario.goalDescription case final goal?)
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.space3),
-                    child: Text(
-                      goal,
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
+        builder: (context) => SpeakingTaskSheet(scenario: scenario),
       ),
     );
   }
@@ -1156,10 +1172,11 @@ String _error(BuildContext context, AppFailure? failure) {
   if (cause is SpeakingError) {
     return switch (cause.code) {
       5010 || 5012 => context.l10n.speakingFormat,
-      5011 => context.l10n.speakingSize,
+      5011 || 4009 => context.l10n.speakingSize,
       8104 => context.l10n.speakingConflict,
       8101 => context.l10n.scenarioMissing,
       8116 => context.l10n.speakingTurnLimit,
+      8119 => context.l10n.speakingRetryExhausted,
       6001 => context.l10n.speakingQuota,
       _ =>
         cause.symbolicCode == 'SPEAKING_AUDIO_NO_SPEECH'

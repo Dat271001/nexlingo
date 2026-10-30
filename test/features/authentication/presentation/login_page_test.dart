@@ -19,10 +19,12 @@ import 'package:nexlingo/core/theme/theme_mode_storage.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/dto/authentication_dtos.dart';
+import 'package:nexlingo/features/authentication/data/dto/email_otp_dtos.dart';
 import 'package:nexlingo/features/authentication/data/repositories/authentication_repository_impl.dart';
 import 'package:nexlingo/features/authentication/domain/entities/auth_session.dart';
 import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
 import 'package:nexlingo/features/authentication/domain/entities/oauth_failure.dart';
+import 'package:nexlingo/features/authentication/domain/entities/otp_challenge.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/oauth_browser.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/delete_account_use_case.dart';
@@ -53,6 +55,34 @@ void main() {
   tearDown(AppNotification.removeCurrent);
 
   group('LoginPage', () {
+    testWidgets('recovery link is plain text and passes the trimmed email', (
+      tester,
+    ) async {
+      String? email;
+      final boundary = GlobalKey();
+      await _pumpLoginPage(
+        tester,
+        viewSize: const Size(390, 844),
+        captureKey: boundary,
+        onForgotPasswordPressed: (value) => email = value,
+      );
+      final link = find.byKey(const Key('loginForgotPasswordButton'));
+      final surface = tester.widget<Material>(
+        find.descendant(of: link, matching: find.byType(Material)),
+      );
+      expect(surface.color, Colors.transparent);
+      expect((surface.shape! as OutlinedBorder).side, BorderSide.none);
+      await captureNavigation(tester, boundary, 'login-text-recovery-link');
+      await tester.enterText(
+        find.byKey(const Key('loginEmailField')),
+        ' $_validEmail ',
+      );
+      await tester.ensureVisible(link);
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+      expect(email, _validEmail);
+      expect(tester.testTextInput.isVisible, isFalse);
+    });
     testWidgets(
       'Google cancellation leaves entered form intact and announces no error',
       (tester) async {
@@ -697,6 +727,7 @@ Future<_LoginPageFixture> _pumpLoginPage(
   WidgetTester tester, {
   Locale? locale,
   VoidCallback? onRegisterPressed,
+  ValueChanged<String>? onForgotPasswordPressed,
   TextScaler? textScaler,
   EdgeInsets viewInsets = EdgeInsets.zero,
   AuthenticationRepository? repository,
@@ -778,6 +809,7 @@ Future<_LoginPageFixture> _pumpLoginPage(
               child: LoginPage(
                 loginBloc: loginBloc,
                 onRegisterPressed: onRegisterPressed,
+                onForgotPasswordPressed: onForgotPasswordPressed,
               ),
             ),
           ),
@@ -816,6 +848,12 @@ final class _LoginPageFixture {
 
 final class _LoginRemoteDataSource implements AuthenticationRemoteDataSource {
   @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('Unexpected OTP fixture call');
+  @override
+  Future<void> forgotPassword(String email) => throw UnimplementedError();
+
+  @override
   Future<void> deleteAccount(String refreshToken) => throw UnimplementedError();
 
   @override
@@ -840,7 +878,7 @@ final class _LoginRemoteDataSource implements AuthenticationRemoteDataSource {
   }
 
   @override
-  Future<void> register(RegisterRequestDto request) {
+  Future<RegisterOtpResponseDto> register(RegisterRequestDto request) {
     throw UnimplementedError('register is not used by LoginPage tests.');
   }
 
@@ -853,12 +891,19 @@ final class _LoginRemoteDataSource implements AuthenticationRemoteDataSource {
   Future<void> logout(String refreshToken, {String? accessToken}) async {}
 
   @override
-  Future<void> changePassword(ChangePasswordRequestDto request) {
+  Future<TokenPairDto> changePassword(ChangePasswordRequestDto request) {
     throw UnimplementedError('changePassword is not used by LoginPage tests.');
   }
 }
 
 final class _PendingLoginRepository implements AuthenticationRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('Unexpected OTP fixture call');
+  @override
+  Future<Result<void>> forgotPassword(String email) =>
+      throw UnimplementedError();
+
   @override
   Future<Result<void>> deleteAccount() => throw UnimplementedError();
 
@@ -897,7 +942,7 @@ final class _PendingLoginRepository implements AuthenticationRepository {
   Future<Result<void>> logout() async => const Result<void>.success(null);
 
   @override
-  Future<Result<void>> register({
+  Future<Result<OtpChallenge>> register({
     required String fullName,
     required String email,
     required String password,

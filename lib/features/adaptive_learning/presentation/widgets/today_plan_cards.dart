@@ -130,11 +130,12 @@ final class TodayPlanActivityCard extends StatelessWidget {
     required this.onOpen,
     this.next = false,
     this.busy = false,
+    this.opening = false,
     super.key,
   });
   final TodayPlanActivity activity;
   final VoidCallback onOpen;
-  final bool next, busy;
+  final bool next, busy, opening;
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -317,7 +318,9 @@ final class TodayPlanActivityCard extends StatelessWidget {
                       ),
                       onPressed: actionable && !busy ? onOpen : null,
                       style: FilledButton.styleFrom(
-                        disabledBackgroundColor: completed
+                        disabledBackgroundColor: opening
+                            ? theme.colorScheme.primary
+                            : completed
                             ? context.appColors.success.withValues(alpha: .1)
                             : null,
                         disabledForegroundColor: completed
@@ -341,7 +344,26 @@ final class TodayPlanActivityCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(AppRadius.pill),
                         ),
                       ),
-                      child: Text(label, textAlign: TextAlign.center),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Visibility(
+                            visible: !opening,
+                            maintainSize: true,
+                            maintainAnimation: true,
+                            maintainState: true,
+                            child: Text(label, textAlign: TextAlign.center),
+                          ),
+                          if (opening)
+                            SizedBox.square(
+                              dimension: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: theme.colorScheme.onPrimary,
+                              ),
+                            ),
+                        ],
+                      ),
                     );
                     if (progress == null) {
                       return Align(

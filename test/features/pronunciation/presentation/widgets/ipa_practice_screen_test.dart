@@ -333,7 +333,7 @@ void main() {
       repository: repository,
       onAssignmentResult: (resultRefId) async {
         resultIds.add(resultRefId);
-        return true;
+        return const Result.success(null);
       },
     );
     await tester.pumpAndSettle();
@@ -366,7 +366,7 @@ void main() {
       repository: repository,
       onAssignmentResult: (resultRefId) async {
         resultIds.add(resultRefId);
-        return true;
+        return const Result.success(null);
       },
     );
     await tester.pumpAndSettle();
@@ -654,7 +654,7 @@ Future<void> pumpIpaPractice(
   FakePermissionRepository? permissionRepository,
   int? phonemeId = 1,
   int? exampleWordId = 10,
-  Future<bool> Function(int resultRefId)? onAssignmentResult,
+  Future<Result<void>> Function(int resultRefId)? onAssignmentResult,
   Size size = const Size(390, 844),
   TextScaler textScaler = TextScaler.noScaling,
 }) async {
@@ -696,7 +696,7 @@ Future<GoRouter> pumpIpaPracticeRoute(
   FakeAudioRecordingRepository? recordingRepository,
   FakeAudioPlaybackRepository? playbackRepository,
   FakePermissionRepository? permissionRepository,
-  Future<bool> Function(int resultRefId)? onAssignmentResult,
+  Future<Result<void>> Function(int resultRefId)? onAssignmentResult,
 }) async {
   final router = GoRouter(
     initialLocation: '/practice',

@@ -37,6 +37,19 @@ final class IpaExampleWordCard extends StatelessWidget {
     final showIcons =
         MediaQuery.sizeOf(context).width >= 360 &&
         MediaQuery.textScalerOf(context).scale(1) <= 1.2;
+    final practiceStyle = FilledButton.styleFrom(
+      minimumSize: const Size(0, AppSpacing.space8 + AppSpacing.space1),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.space2,
+        vertical: AppSpacing.space2,
+      ),
+      textStyle: theme.textTheme.labelMedium,
+      iconSize: AppMetrics.iconSmall,
+      tapTargetSize: MaterialTapTargetSize.padded,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.medium),
+      ),
+    );
 
     return Material(
       color: colors.surfaceRaised,
@@ -45,39 +58,45 @@ final class IpaExampleWordCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.medium),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.space4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              title,
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: colors.title,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            if (ipa != null && ipa.isNotEmpty) ...<Widget>[
-              const SizedBox(height: AppSpacing.space1),
-              Text(
-                ipa,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.muted,
-                  fontWeight: FontWeight.w600,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.space4,
+          vertical: AppSpacing.space3,
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) => Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: colors.title,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (ipa != null && ipa.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: AppSpacing.space1),
+                      Text(
+                        ipa,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.muted,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-            ],
-            const SizedBox(height: AppSpacing.space4),
-            LayoutBuilder(
-              builder: (context, constraints) => SizedBox(
-                height: _actionHeight(
-                  context,
-                  width: constraints.maxWidth,
-                  showIcons: showIcons,
-                  audioLabel: audioEnabled ? audioLabel : audioUnavailableLabel,
-                  practiceLabel: practiceLabel,
+              const SizedBox(width: AppSpacing.space3),
+              SizedBox(
+                width: math.min(
+                  AppSpacing.space16 * 4,
+                  constraints.maxWidth * .72,
                 ),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     Expanded(
                       child: IpaAudioButton(
@@ -94,8 +113,20 @@ final class IpaExampleWordCard extends StatelessWidget {
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(
                             horizontal: AppSpacing.space2,
+                            vertical: AppSpacing.space2,
+                          ),
+                          minimumSize: const Size(
+                            0,
+                            AppSpacing.space8 + AppSpacing.space1,
                           ),
                           textStyle: theme.textTheme.labelMedium,
+                          iconSize: AppMetrics.iconSmall,
+                          tapTargetSize: MaterialTapTargetSize.padded,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(
+                              AppRadius.medium,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -106,12 +137,7 @@ final class IpaExampleWordCard extends StatelessWidget {
                               key: Key(
                                 'ipaPracticeExampleButton-${example.id}',
                               ),
-                              style: FilledButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: AppSpacing.space2,
-                                ),
-                                textStyle: theme.textTheme.labelMedium,
-                              ),
+                              style: practiceStyle,
                               onPressed: onPracticePressed,
                               icon: const Icon(Icons.mic_outlined),
                               label: Text(
@@ -123,12 +149,7 @@ final class IpaExampleWordCard extends StatelessWidget {
                               key: Key(
                                 'ipaPracticeExampleButton-${example.id}',
                               ),
-                              style: FilledButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: AppSpacing.space2,
-                                ),
-                                textStyle: theme.textTheme.labelMedium,
-                              ),
+                              style: practiceStyle,
                               onPressed: onPracticePressed,
                               child: Text(
                                 practiceLabel,
@@ -139,43 +160,12 @@ final class IpaExampleWordCard extends StatelessWidget {
                   ],
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
-}
-
-double _actionHeight(
-  BuildContext context, {
-  required double width,
-  required bool showIcons,
-  required String audioLabel,
-  required String practiceLabel,
-}) {
-  final painter = TextPainter(
-    textDirection: Directionality.of(context),
-    textScaler: MediaQuery.textScalerOf(context),
-    locale: Localizations.localeOf(context),
-  );
-  final labelWidth = math.max(
-    1.0,
-    (width - AppSpacing.space2) / 2 -
-        AppSpacing.space4 -
-        (showIcons ? AppMetrics.icon + AppSpacing.space2 : 0.0),
-  );
-  var height = AppMetrics.buttonHeight;
-  for (final label in <String>[audioLabel, practiceLabel]) {
-    painter.text = TextSpan(
-      text: label,
-      style: Theme.of(context).textTheme.labelMedium,
-    );
-    painter.layout(maxWidth: labelWidth);
-    height = math.max(height, painter.height + AppSpacing.space3 * 2);
-  }
-  painter.dispose();
-  return height.ceilToDouble();
 }
 
 String _exampleTitle(IpaExampleWord example) {

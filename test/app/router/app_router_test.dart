@@ -40,12 +40,16 @@ import 'package:nexlingo/features/authentication/data/data_sources/authenticatio
 import 'package:nexlingo/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/system_oauth_browser.dart';
 import 'package:nexlingo/features/authentication/data/dto/authentication_dtos.dart';
+import 'package:nexlingo/features/authentication/data/dto/email_otp_dtos.dart';
 import 'package:nexlingo/features/authentication/data/repositories/authentication_repository_impl.dart';
+import 'package:nexlingo/features/authentication/domain/entities/auth_session.dart';
+import 'package:nexlingo/features/authentication/domain/entities/otp_challenge.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/oauth_browser.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/change_password_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/delete_account_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/exchange_oauth_code_use_case.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/forgot_password_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/register_use_case.dart';
@@ -60,6 +64,7 @@ import 'package:nexlingo/features/home/presentation/home_page.dart';
 import 'package:nexlingo/features/home/presentation/seasonal/home_personalization_page.dart';
 import 'package:nexlingo/features/home/presentation/seasonal/home_season_cubit.dart';
 import 'package:nexlingo/features/notifications/application/fcm_service.dart';
+import 'package:nexlingo/features/notifications/domain/notification_target.dart';
 import 'package:nexlingo/features/notifications/domain/push_gateway.dart';
 import 'package:nexlingo/features/notifications/presentation/notification_page.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
@@ -124,6 +129,73 @@ const String _routerLoginEmail = 'learner@example.test';
 const String _routerLoginPassword = 'English1';
 
 void main() {
+  for (final entry in ['inbox target', 'inbox legacy', 'push']) {
+    testWidgets('Roadmap notification $entry selects its own tab', (
+      tester,
+    ) async {
+      final deps = await _createDependencies();
+      addTearDown(() => _closeDependencies(deps));
+      deps.sessionBloc.add(
+        const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+      );
+      await tester.pump();
+      await tester.pump();
+      final router = createAppRouter(deps);
+      addTearDown(router.dispose);
+      router.go(AppRoutes.home);
+      const target = NotificationTarget(NotificationRoute.roadmap, null);
+      final repo = FakeNotificationRepository()
+        ..items = [
+          notification(
+            1,
+            target: entry == 'inbox legacy' ? null : target,
+            refUrl: entry == 'inbox legacy' ? AppRoutes.roadmap : null,
+          ),
+        ];
+      final gateway = FakePushGateway();
+      addTearDown(gateway.close);
+      await tester.pumpWidget(
+        NotificationScope(
+          repository: repo,
+          service: FcmService(gateway, repo),
+          session: deps.sessionBloc,
+          router: router,
+          child: _RouterTestApp(dependencies: deps, router: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+      if (entry == 'push') {
+        gateway.taps.add(const PushNotice(id: 'roadmap', target: target));
+      } else {
+        await tester.tap(find.byKey(const Key('homeNotifications')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Practice reminder 1'));
+      }
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.roadmap);
+      expect(find.byType(RoadmapPage), findsOneWidget);
+      expect(
+        tester
+            .widget<AppBottomNavigationBar>(find.byType(AppBottomNavigationBar))
+            .selectedIndex,
+        1,
+      );
+      tester
+          .widget<AppBottomNavigationBar>(find.byType(AppBottomNavigationBar))
+          .onSelected(0);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.home);
+      expect(find.byType(HomePage), findsOneWidget);
+      expect(find.byType(NotificationPage), findsNothing);
+      tester
+          .widget<AppBottomNavigationBar>(find.byType(AppBottomNavigationBar))
+          .onSelected(1);
+      await tester.pumpAndSettle();
+      expect(find.byType(RoadmapPage, skipOffstage: false), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
   testWidgets(
     'notification cold tap and Home bell reuse shell routes with normal Back',
     (tester) async {
@@ -1418,7 +1490,7 @@ void main() {
   });
 
   testWidgets(
-    'Register success shows feedback and returns to Login without OTP or session auth',
+    'Register verifies OTP then waits on success until explicit Login',
     (tester) async {
       final dependencies = await _createDependencies();
       addTearDown(() => _closeDependencies(dependencies));
@@ -1453,10 +1525,205 @@ void main() {
       await tester.tap(find.text('Create account'));
       await tester.pumpAndSettle();
 
-      expect(router.routeInformationProvider.value.uri.path, AppRoutes.login);
-      expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
-      expect(find.text('Account created. Log in to continue.'), findsOneWidget);
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        AppRoutes.register,
+      );
+      expect(find.byKey(const Key('appNotificationBanner')), findsNothing);
+      expect(find.textContaining('Registration successful.'), findsNothing);
+      expect(find.byKey(const Key('authOtpField')), findsOneWidget);
+      expect(find.byKey(const Key('registerSubmitButton')), findsNothing);
       expect(dependencies.sessionBloc.state, isA<SessionUnauthenticated>());
+      await tester.enterText(find.byKey(const Key('authOtpField')), '123456');
+      await tester.ensureVisible(find.byKey(const Key('authOtpVerify')));
+      await tester.tap(find.byKey(const Key('authOtpVerify')));
+      await tester.pumpAndSettle();
+      expect(dependencies.sessionBloc.state, isA<SessionUnauthenticated>());
+      expect(router.state.uri.path, AppRoutes.register);
+      expect(find.byKey(const Key('registrationSuccessTitle')), findsOneWidget);
+      expect(find.byKey(const Key('authOtpField')), findsNothing);
+      await tester.ensureVisible(
+        find.byKey(const Key('registrationSuccessLogin')),
+      );
+      await tester.tap(find.byKey(const Key('registrationSuccessLogin')));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.login);
+      expect(find.byKey(const Key('registrationSuccessTitle')), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'verified registration enters backend setup only after credential login',
+    (tester) async {
+      final repository = FakeAuthenticationRepository(
+        restoreSessionResult: const Result.success(null),
+        registerResult: const Result.success(null),
+        loginResult: Result.success(
+          AuthSession(
+            user: DemoAuthenticatedUsers.learner,
+            tokenPair: TokenPair(
+              accessToken: 'new-access',
+              refreshToken: 'new-refresh',
+              snapshot: SessionSnapshot(
+                userId: DemoAuthenticatedUsers.learner.id,
+                email: DemoAuthenticatedUsers.learner.email,
+                fullName: DemoAuthenticatedUsers.learner.fullName,
+                onboardingCompleted: false,
+                updatedAt: DateTime.now().toUtc(),
+              ),
+            ),
+          ),
+        ),
+      )..verifyRegistrationResult = const Result.success(null);
+      final onboarding = FakeOnboardingRepository(
+        status: _status(
+          placementTestCompleted: false,
+          goalSurveyCompleted: false,
+          settingsCompleted: false,
+          onboardingCompleted: false,
+          nextStep: 'GOAL_SURVEY',
+        ),
+      );
+      final deps = await _createDependencies(
+        repository: repository,
+        onboardingRepository: onboarding,
+      );
+      addTearDown(() => _closeDependencies(deps));
+      final router = createAppRouter(deps);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        _RouterTestApp(dependencies: deps, router: router),
+      );
+      deps.sessionBloc.add(const SessionRestorationRequested());
+      await tester.pumpAndSettle();
+      router.go(AppRoutes.register);
+      await tester.pumpAndSettle();
+      for (final entry in {
+        'registerFullNameField': 'Demo Learner',
+        'registerEmailField': DemoAuthenticatedUsers.learner.email,
+        'registerPasswordField': 'Password1!',
+        'registerConfirmPasswordField': 'Password1!',
+      }.entries) {
+        await tester.enterText(find.byKey(Key(entry.key)), entry.value);
+      }
+      await tester.ensureVisible(find.byKey(const Key('registerSubmitButton')));
+      await tester.tap(find.byKey(const Key('registerSubmitButton')));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.register);
+      expect(onboarding.statusCallCount, 0);
+      await tester.enterText(find.byKey(const Key('authOtpField')), '012345');
+      await tester.ensureVisible(find.byKey(const Key('authOtpVerify')));
+      await tester.tap(find.byKey(const Key('authOtpVerify')));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.register);
+      expect(onboarding.statusCallCount, 0);
+      expect(repository.loginCallCount, 0);
+      expect(deps.sessionBloc.state, isA<SessionUnauthenticated>());
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.login);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.enterText(
+        find.byKey(const Key('loginEmailField')),
+        DemoAuthenticatedUsers.learner.email,
+      );
+      await tester.enterText(
+        find.byKey(const Key('loginPasswordField')),
+        'Password1!',
+      );
+      await tester.ensureVisible(find.byKey(const Key('loginSubmitButton')));
+      await tester.tap(find.byKey(const Key('loginSubmitButton')));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.onboarding);
+      expect(onboarding.statusCallCount, 1);
+      expect(repository.verifyRegistrationCalls, 1);
+      expect(find.byType(HomePage), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'Forgot password verifies OTP, resets and returns to the original Login',
+    (tester) async {
+      final repository =
+          FakeAuthenticationRepository(
+              restoreSessionResult: const Result.success(null),
+            )
+            ..verifyResetResult = const Result.success(
+              PasswordResetGrant(token: 'reset-token', expiresInSeconds: 600),
+            );
+      final dependencies = await _createDependencies(repository: repository);
+      addTearDown(() => _closeDependencies(dependencies));
+      final router = createAppRouter(dependencies);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        _RouterTestApp(dependencies: dependencies, router: router),
+      );
+      dependencies.sessionBloc.add(const SessionRestorationRequested());
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('loginEmailField')),
+        'learner@example.test',
+      );
+      await tester.ensureVisible(
+        find.byKey(const Key('loginForgotPasswordButton')),
+      );
+      final forgotButton = tester.widget<TextButton>(
+        find.byKey(const Key('loginForgotPasswordButton')),
+      );
+      expect(
+        forgotButton.style!.backgroundColor!.resolve({}),
+        Colors.transparent,
+      );
+      expect(forgotButton.style!.side!.resolve({}), BorderSide.none);
+      expect(forgotButton.style!.elevation!.resolve({}), 0);
+      await tester.tap(find.byKey(const Key('loginForgotPasswordButton')));
+      await tester.pumpAndSettle();
+      final recoveryRoute = GoRouterState.of(
+        tester.element(find.byKey(const Key('forgotPasswordEmailField'))),
+      );
+      expect(recoveryRoute.uri.path, AppRoutes.forgotPassword);
+      expect(recoveryRoute.uri.query, isEmpty);
+      await tester.ensureVisible(
+        find.byKey(const Key('forgotPasswordSubmitButton')),
+      );
+      await tester.tap(find.byKey(const Key('forgotPasswordSubmitButton')));
+      await tester.pumpAndSettle();
+      expect(repository.forgotPasswordCallCount, 1);
+      expect(repository.lastForgotPasswordEmail, 'learner@example.test');
+      expect(find.byKey(const Key('authOtpField')), findsOneWidget);
+      expect(dependencies.sessionBloc.state, isA<SessionUnauthenticated>());
+      await tester.enterText(find.byKey(const Key('authOtpField')), '012345');
+      await tester.ensureVisible(find.byKey(const Key('authOtpVerify')));
+      await tester.tap(find.byKey(const Key('authOtpVerify')));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.forgotPassword);
+      expect(router.state.uri.query, isEmpty);
+      await tester.enterText(
+        find.byKey(const Key('resetPasswordField')),
+        'Password2!',
+      );
+      await tester.enterText(
+        find.byKey(const Key('resetConfirmPasswordField')),
+        'Password2!',
+      );
+      await tester.ensureVisible(find.byKey(const Key('resetPasswordSubmit')));
+      await tester.tap(find.byKey(const Key('resetPasswordSubmit')));
+      await tester.pumpAndSettle();
+      expect(repository.resetPasswordCalls, 1);
+      expect(repository.verifyResetCalls, 1);
+      expect(repository.loginCallCount, 0);
+      expect(router.routeInformationProvider.value.uri.path, AppRoutes.login);
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('loginEmailField')))
+            .controller
+            ?.text,
+        'learner@example.test',
+      );
     },
   );
 
@@ -1713,14 +1980,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(router.routeInformationProvider.value.uri.path, AppRoutes.practice);
 
-    final activePracticeLabel = tester.widget<Text>(
-      find.descendant(
-        of: find.byKey(const Key('appShellNavItem-2')),
-        matching: find.text('Practice'),
+    final activePracticeLabel = DefaultTextStyle.of(
+      tester.element(
+        find.descendant(
+          of: find.byKey(const Key('appShellNavItem-2')),
+          matching: find.text('Practice'),
+        ),
       ),
     );
-    expect(activePracticeLabel.style?.color, AppColors.primary);
-    expect(activePracticeLabel.style?.fontWeight, FontWeight.w600);
+    expect(activePracticeLabel.style.color, AppColors.primary);
+    expect(activePracticeLabel.style.fontWeight, FontWeight.w600);
 
     final shell = tester.element(find.byType(StatefulNavigationShell));
     for (final size in [const Size(844, 390), const Size(390, 844)]) {
@@ -2881,23 +3150,21 @@ void _navigationTests() {
       final (router, _) = await open(tester);
       await tester.tap(find.byKey(const Key('appShellNavItem-4')));
       await tester.pumpAndSettle();
-      for (final key in [
-        'profilePersonalInformation',
-        'profileIdentityDetails',
-      ]) {
-        await tester.ensureVisible(find.byKey(Key(key)));
-        await tester.tap(find.byKey(Key(key)));
-        await tester.pumpAndSettle();
-        expect(router.state.uri.path, AppRoutes.profileInformation);
-        expect(find.byKey(const Key('profileInformationPage')), findsOneWidget);
-        expect(find.byType(BottomSheet), findsNothing);
-        hidden(tester);
-        await tester.tap(find.byKey(const Key('profileInformationBack')));
-        await tester.pumpAndSettle();
-        expect(router.state.uri.path, AppRoutes.profile);
-        selected(tester, 4);
-        expect(router.canPop(), isFalse);
-      }
+      expect(find.byKey(const Key('profileIdentityDetails')), findsNothing);
+      await tester.ensureVisible(
+        find.byKey(const Key('profilePersonalInformation')),
+      );
+      await tester.tap(find.byKey(const Key('profilePersonalInformation')));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.profileInformation);
+      expect(find.byKey(const Key('profileInformationPage')), findsOneWidget);
+      expect(find.byType(BottomSheet), findsNothing);
+      hidden(tester);
+      await tester.tap(find.byKey(const Key('profileInformationBack')));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.profile);
+      selected(tester, 4);
+      expect(router.canPop(), isFalse);
     },
   );
 
@@ -3546,82 +3813,168 @@ void _navigationTests() {
   ]) {
     for (final language in ['en', 'vi']) {
       testWidgets('rendered five tabs $width/$scale/$language', (tester) async {
-        tester.view.physicalSize = Size(width, height);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-        final deps = await _createDependencies(locale: Locale(language));
-        addTearDown(() => _closeDependencies(deps));
-        deps.sessionBloc.add(
-          const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
-        );
-        final router = createAppRouter(deps);
-        addTearDown(router.dispose);
-        final boundary = GlobalKey();
-        await tester.pumpWidget(
-          RepaintBoundary(
-            key: boundary,
-            child: _RouterTestApp(
-              dependencies: deps,
-              router: router,
-              scale: scale,
-              inset: 24,
-              dark: width == 430,
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        for (var index = 0; index < 5; index++) {
-          await tester.tap(find.byKey(Key('appShellNavItem-$index')));
-          await tester.pumpAndSettle();
-          selected(tester, index);
-          for (var item = 0; item < 5; item++) {
-            final target = find.byKey(Key('appShellNavItem-$item'));
-            expect(target.hitTestable(), findsOneWidget);
-            expect(
-              tester.getSize(target).shortestSide,
-              greaterThanOrEqualTo(48),
-            );
-            expect(tester.getSize(target).height, greaterThanOrEqualTo(72));
-            expect(
-              tester.getRect(target).bottom,
-              lessThanOrEqualTo(height - 24),
-            );
+        final previousShadows = debugDisableShadows;
+        try {
+          if (const bool.fromEnvironment('NAVIGATION_CAPTURE')) {
+            debugDisableShadows = false;
           }
-          await captureNavigation(
-            tester,
-            boundary,
-            '${width.toInt()}-$scale-$language-tab$index',
+          tester.view.physicalSize = Size(width, height);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          final deps = await _createDependencies(locale: Locale(language));
+          addTearDown(() => _closeDependencies(deps));
+          deps.sessionBloc.add(
+            const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
           );
-          if (index == 2) {
-            final result = router.push<void>(AppRoutes.vocabularyWords);
+          final router = createAppRouter(deps);
+          addTearDown(router.dispose);
+          final boundary = GlobalKey();
+          await tester.pumpWidget(
+            RepaintBoundary(
+              key: boundary,
+              child: _RouterTestApp(
+                dependencies: deps,
+                router: router,
+                scale: scale,
+                inset: 24,
+                dark: width == 430,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          for (var index = 0; index < 5; index++) {
+            await tester.tap(find.byKey(Key('appShellNavItem-$index')));
             await tester.pumpAndSettle();
-            hidden(tester);
-            final page = tester.getRect(find.byType(VocabularyListPage));
-            expect(page.left, 0);
-            expect(page.right, width);
-            expect(page.bottom, height);
+            selected(tester, index);
+            final rootScroll = find
+                .byWidgetPredicate(
+                  (widget) =>
+                      widget is Scrollable &&
+                      widget.axisDirection == AxisDirection.down,
+                )
+                .first;
+            expect(
+              tester.getRect(rootScroll).bottom,
+              closeTo(height, .01),
+              reason:
+                  'Tab $index must scroll behind the floating bar and gesture area',
+            );
+            if (index == 0) {
+              expect(find.byIcon(Icons.home_rounded), findsOneWidget);
+            }
+            for (var item = 0; item < 5; item++) {
+              final target = find.byKey(Key('appShellNavItem-$item'));
+              expect(target.hitTestable(), findsOneWidget);
+              expect(
+                tester.getSize(target).shortestSide,
+                greaterThanOrEqualTo(48),
+              );
+              expect(tester.getSize(target).height, greaterThanOrEqualTo(48));
+              expect(
+                tester.getRect(target).bottom,
+                lessThanOrEqualTo(height - 24),
+              );
+            }
             await captureNavigation(
               tester,
               boundary,
-              '${width.toInt()}-$scale-$language-fullscreen-words',
+              '${width.toInt()}-$scale-$language-tab$index',
             );
-            await tester.binding.handlePopRoute();
+            final scrollState = tester.state<ScrollableState>(rootScroll);
+            scrollState.position.jumpTo(scrollState.position.maxScrollExtent);
             await tester.pumpAndSettle();
-            await result;
-            selected(tester, 2);
+            if (index > 0) {
+              final list = find.ancestor(
+                of: rootScroll,
+                matching: find.byType(ListView),
+              );
+              final trailing = list.evaluate().isNotEmpty
+                  ? tester
+                        .widget<ListView>(list.first)
+                        .padding!
+                        .resolve(TextDirection.ltr)
+                        .bottom
+                  : tester
+                        .widget<SliverPadding>(find.byType(SliverPadding).first)
+                        .padding
+                        .resolve(TextDirection.ltr)
+                        .bottom;
+              expect(
+                trailing,
+                greaterThanOrEqualTo(
+                  height -
+                      tester
+                          .getTopLeft(
+                            find.byKey(const Key('appShellNavSurface')),
+                          )
+                          .dy,
+                ),
+                reason:
+                    'Tab $index must let its last content clear the floating bar',
+              );
+            }
+            await captureNavigation(
+              tester,
+              boundary,
+              '${width.toInt()}-$scale-$language-tab$index-scrolled',
+            );
+            if (index == 2) {
+              final result = router.push<void>(AppRoutes.vocabularyWords);
+              await tester.pumpAndSettle();
+              hidden(tester);
+              final page = tester.getRect(find.byType(VocabularyListPage));
+              expect(page.left, 0);
+              expect(page.right, width);
+              expect(page.bottom, height);
+              await captureNavigation(
+                tester,
+                boundary,
+                '${width.toInt()}-$scale-$language-fullscreen-words',
+              );
+              await tester.binding.handlePopRoute();
+              await tester.pumpAndSettle();
+              await result;
+              selected(tester, 2);
+            }
+            expect(tester.takeException(), isNull);
           }
+          for (final index in [3, 0, 2, 0]) {
+            tester.platformDispatcher.accessibilityFeaturesTestValue =
+                const FakeAccessibilityFeatures();
+            await tester.pump();
+            await tester.tap(find.byKey(Key('appShellNavItem-$index')));
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 80));
+            final slide = tester.widget<FractionalTranslation>(
+              find.byKey(ValueKey('appShellBranchSlide-$index')),
+            );
+            expect(slide.translation.dx.abs(), inExclusiveRange(0, 1));
+            if (index == 0) {
+              await captureNavigation(
+                tester,
+                boundary,
+                '${width.toInt()}-$scale-$language-return-home-mid-slide',
+              );
+            }
+            tester.platformDispatcher.accessibilityFeaturesTestValue =
+                const FakeAccessibilityFeatures(disableAnimations: true);
+            await tester.pumpAndSettle();
+            selected(tester, index);
+            expect(tester.takeException(), isNull);
+          }
+          router.go(AppRoutes.settings);
+          await tester.pumpAndSettle();
+          hidden(tester);
+          await captureNavigation(
+            tester,
+            boundary,
+            '${width.toInt()}-$scale-$language-settings',
+          );
           expect(tester.takeException(), isNull);
+        } finally {
+          debugDisableShadows = previousShadows;
         }
-        router.go(AppRoutes.settings);
-        await tester.pumpAndSettle();
-        hidden(tester);
-        await captureNavigation(
-          tester,
-          boundary,
-          '${width.toInt()}-$scale-$language-settings',
-        );
-        expect(tester.takeException(), isNull);
       });
     }
   }
@@ -3646,6 +3999,7 @@ double _focusTraversalOrderFor(WidgetTester tester, Key key) {
   final orderFinder = find.descendant(
     of: find.byKey(key),
     matching: find.byType(FocusTraversalOrder),
+    matchRoot: true,
   );
   expect(orderFinder, findsOneWidget);
   final focusOrder = tester.widget<FocusTraversalOrder>(orderFinder).order;
@@ -3814,6 +4168,7 @@ Future<AppDependencies> _createDependencies({
     oauthBrowser: oauthBrowser,
     exchangeOAuthCode: ExchangeOAuthCodeUseCase(authRepository),
     registerUseCase: RegisterUseCase(authRepository),
+    forgotPasswordUseCase: ForgotPasswordUseCase(authRepository),
     changePasswordUseCase: ChangePasswordUseCase(authRepository),
     logoutUseCase: LogoutUseCase(authRepository),
     restoreSessionUseCase: RestoreSessionUseCase(authRepository),
@@ -3960,6 +4315,12 @@ OnboardingStatus _status({
 final class _RouterAuthenticationRemoteDataSource
     implements AuthenticationRemoteDataSource {
   @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('Unexpected OTP fixture call');
+  @override
+  Future<void> forgotPassword(String email) async {}
+
+  @override
   Future<void> deleteAccount(String refreshToken) async {}
 
   @override
@@ -4020,7 +4381,7 @@ final class _RouterAuthenticationRemoteDataSource
   }
 
   @override
-  Future<void> register(RegisterRequestDto request) {
+  Future<RegisterOtpResponseDto> register(RegisterRequestDto request) {
     throw UnimplementedError('register is not used by router tests.');
   }
 
@@ -4043,7 +4404,7 @@ final class _RouterAuthenticationRemoteDataSource
   Future<void> logout(String refreshToken, {String? accessToken}) async {}
 
   @override
-  Future<void> changePassword(ChangePasswordRequestDto request) {
+  Future<TokenPairDto> changePassword(ChangePasswordRequestDto request) {
     throw UnimplementedError('changePassword is not used by router tests.');
   }
 }

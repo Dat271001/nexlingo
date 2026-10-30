@@ -150,8 +150,6 @@ final class _AccountSetupPageState extends State<AccountSetupPage> {
                   AppErrorFeedback(
                     message: l10n.onboardingRecoveryNetworkBody,
                     errorIdentity: destination.failure,
-                    onRetry: destination.isBusy ? null : widget.onRetry,
-                    retryLabel: l10n.onboardingRecoveryCheckAgain,
                   ),
                 Expanded(
                   key: const ValueKey('setupContent'),

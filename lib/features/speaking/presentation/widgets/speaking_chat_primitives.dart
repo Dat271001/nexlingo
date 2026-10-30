@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:nexlingo/design_system/foundations/app_color_scheme.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
@@ -56,26 +57,44 @@ final class SpeakingMessageShell extends StatelessWidget {
     child: LayoutBuilder(
       builder: (context, constraints) {
         final colors = Theme.of(context).colorScheme;
+        final appColors =
+            Theme.of(context).extension<AppColorScheme>() ??
+            AppColorScheme.light();
         final bubble = Flexible(
           child: ConstrainedBox(
             constraints: BoxConstraints(
-              maxWidth: math.min(
-                constraints.maxWidth * (student ? .84 : .92),
-                constraints.maxWidth -
-                    AppMetrics.speakingAvatar -
-                    AppSpacing.space2,
+              maxWidth: math.max(
+                0.0,
+                math.min(
+                  constraints.maxWidth *
+                          AppMetrics.speakingMessageWidthFraction -
+                      AppMetrics.speakingAvatar -
+                      AppSpacing.space2,
+                  AppMetrics.speakingBubbleMaxWidth,
+                ),
               ),
             ),
             child: Material(
               color: outlined
-                  ? colors.surface
+                  ? appColors.primarySubtle
                   : student
                   ? colors.primary
                   : colors.surfaceContainerLow,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.large),
+                borderRadius: BorderRadius.only(
+                  topLeft: const Radius.circular(AppRadius.x2Large),
+                  topRight: const Radius.circular(AppRadius.x2Large),
+                  bottomLeft: Radius.circular(
+                    student ? AppRadius.x2Large : AppRadius.sm,
+                  ),
+                  bottomRight: Radius.circular(
+                    student ? AppRadius.sm : AppRadius.x2Large,
+                  ),
+                ),
                 side: outlined
-                    ? BorderSide(color: colors.primary)
+                    ? BorderSide(
+                        color: appColors.selectedBorder.withValues(alpha: .6),
+                      )
                     : BorderSide.none,
               ),
               child: Padding(
@@ -94,7 +113,7 @@ final class SpeakingMessageShell extends StatelessWidget {
             Flexible(
               child: Row(
                 mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   if (!student) ...[
                     avatar,

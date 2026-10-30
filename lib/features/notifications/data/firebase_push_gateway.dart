@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/push_gateway.dart';
+import 'push_notice_mapper.dart';
 
 @pragma('vm:entry-point')
 Future<void> nexlingoBackgroundMessage(RemoteMessage message) async {
@@ -66,10 +67,8 @@ final class FirebasePushGateway implements PushGateway {
     return message == null ? null : _notice(message);
   }
 
-  static PushNotice _notice(RemoteMessage message) => PushNotice(
-    id: message.messageId ?? '${message.sentTime}:${message.data}',
-    refUrl: message.data['refUrl'] is String
-        ? message.data['refUrl'] as String
-        : null,
+  static PushNotice _notice(RemoteMessage message) => parsePushNotice(
+    message.data,
+    fallbackId: message.messageId ?? '${message.sentTime}:${message.data}',
   );
 }

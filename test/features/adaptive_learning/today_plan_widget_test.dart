@@ -22,15 +22,192 @@ import 'package:nexlingo/features/adaptive_learning/presentation/bloc/today_plan
 import 'package:nexlingo/features/adaptive_learning/presentation/pages/today_plan_page.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/widgets/today_plan_cards.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/widgets/today_plan_home_card.dart';
+import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
+import 'package:nexlingo/features/vocabulary/domain/entities/word_assignment.dart';
+import 'package:nexlingo/features/vocabulary/domain/repositories/minigame_repository.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/widgets/learning_artwork.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
+import '../../app/router/navigation_capture.dart';
 import '../../helpers/notification_test_support.dart';
 import 'adaptive_fixtures.dart';
 
 void main() {
   setUpNotificationTests();
+  setUpAll(loadNavigationCaptureFonts);
+  for (final module in [
+    'VOCABULARY',
+    'PRONUNCIATION',
+    'SPEAKING',
+    'READING',
+    'LISTENING',
+    'GRAMMAR',
+    'FUTURE',
+  ]) {
+    testWidgets(
+      'plan resolves $module before navigating without vocabulary interstitial',
+      (tester) async {
+        final assignments = _PlanAssignments()..paginate = module == 'READING';
+        final repo = AdaptiveFakeRepository()
+          ..result = Result.success(
+            fixturePlan(
+              activities: [
+                activityJson(
+                  type: 'ASSIGNMENT',
+                  route: 'ASSIGNMENT',
+                  payload: {'courseId': 2, 'assignmentId': 3},
+                ),
+              ],
+            ),
+          );
+        final boundary = GlobalKey();
+        final (router, _) = await pumpPlan(
+          tester,
+          repo,
+          assignmentRepository: assignments,
+          boundary: boundary,
+        );
+        final action = find.byKey(const Key('activityAction-ipa-17'));
+        await tester.ensureVisible(action);
+        await tester.pumpAndSettle();
+        final size = tester.getSize(action);
+        await tester.tap(action);
+        await tester.pump();
+        await tester.tap(action, warnIfMissed: false);
+        await tester.pump();
+        expect(assignments.calls, assignments.paginate ? [0, 1] : [0]);
+        expect(router.state.uri.path, AppRoutes.todayPlan);
+        expect(tester.getSize(action), size);
+        expect(
+          find.descendant(
+            of: action,
+            matching: find.byType(CircularProgressIndicator),
+          ),
+          findsOneWidget,
+        );
+        if (module == 'READING') {
+          await captureNavigation(
+            tester,
+            boundary,
+            'today-plan-resolving-assignment',
+          );
+        }
+        final createdAt = DateTime(2026, 10, 19, 9);
+        assignments.pending.complete(
+          Result.success(
+            VocabPage(
+              items: [
+                WordAssignment(
+                  id: 3,
+                  courseId: 2,
+                  title: 'Assigned lesson',
+                  moduleType: module,
+                  refId: 81,
+                  createdAt: createdAt,
+                ),
+              ],
+              page: assignments.paginate ? 1 : 0,
+              totalPages: 1,
+              totalElements: 1,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, switch (module) {
+          'PRONUNCIATION' => '/practice/pronunciation/ipa/81',
+          'SPEAKING' => '/practice/speaking',
+          'READING' ||
+          'LISTENING' ||
+          'GRAMMAR' => '/practice/exercises/start/81',
+          _ => '/learning/assignments/2/3',
+        });
+        if ({
+          'PRONUNCIATION',
+          'SPEAKING',
+          'READING',
+          'LISTENING',
+          'GRAMMAR',
+        }.contains(module)) {
+          expect(router.state.uri.queryParameters['courseId'], '2');
+          expect(router.state.uri.queryParameters['assignmentId'], '3');
+        }
+        if ({'READING', 'LISTENING', 'GRAMMAR'}.contains(module)) {
+          expect(
+            router.state.uri.queryParameters['skill'],
+            module.toLowerCase(),
+          );
+          expect(
+            router.state.uri.queryParameters['createdAt'],
+            createdAt.toIso8601String(),
+          );
+        }
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, AppRoutes.todayPlan);
+        expect(router.canPop(), isFalse);
+        expect(repo.calls, 2);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+  for (final missing in [false, true]) {
+    testWidgets(
+      'assignment resolution failure remains on plan and releases CTA: missing=$missing',
+      (tester) async {
+        final assignments = _PlanAssignments();
+        final repo = AdaptiveFakeRepository()
+          ..result = Result.success(
+            fixturePlan(
+              activities: [
+                activityJson(
+                  type: 'ASSIGNMENT',
+                  route: 'ASSIGNMENT',
+                  payload: {'courseId': 2, 'assignmentId': 3},
+                ),
+              ],
+            ),
+          );
+        final (router, _) = await pumpPlan(
+          tester,
+          repo,
+          assignmentRepository: assignments,
+        );
+        final action = find.byKey(const Key('activityAction-ipa-17'));
+        await tester.ensureVisible(action);
+        await tester.tap(action);
+        await tester.pump();
+        assignments.pending.complete(
+          missing
+              ? const Result.success(
+                  VocabPage(
+                    items: <WordAssignment>[],
+                    page: 0,
+                    totalPages: 1,
+                    totalElements: 0,
+                  ),
+                )
+              : const Result.failure(
+                  AppFailure(
+                    code: AppErrorCode.networkUnavailable,
+                    message: 'offline',
+                  ),
+                ),
+        );
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, AppRoutes.todayPlan);
+        expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
+        expect(tester.widget<FilledButton>(action).onPressed, isNotNull);
+        expect(
+          find.descendant(
+            of: action,
+            matching: find.byType(CircularProgressIndicator),
+          ),
+          findsNothing,
+        );
+      },
+    );
+  }
   for (final (status, percent, units, total, visible) in [
     ('TODO', 0.0, 0, 1, true),
     ('IN_PROGRESS', 8.33, 1, 12, true),
@@ -655,6 +832,7 @@ Future<(GoRouter, TodayPlanCubit)> pumpPlan(
   double scale = 1,
   bool home = false,
   GlobalKey? boundary,
+  MinigameRepository? assignmentRepository,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -678,7 +856,10 @@ Future<(GoRouter, TodayPlanCubit)> pumpPlan(
       ),
       GoRoute(
         path: AppRoutes.todayPlan,
-        builder: (_, _) => TodayPlanPage(cubit: cubit),
+        builder: (_, _) => TodayPlanPage(
+          cubit: cubit,
+          assignmentRepository: assignmentRepository,
+        ),
       ),
       GoRoute(
         path: AppRoutes.pronunciationIpaDetail(17),
@@ -688,10 +869,20 @@ Future<(GoRouter, TodayPlanCubit)> pumpPlan(
         path: '/learning/assignments/2/3',
         builder: (_, _) => const Scaffold(body: Text('Assignment destination')),
       ),
+      for (final path in [
+        '/practice/pronunciation/ipa/81',
+        '/practice/speaking',
+        '/practice/exercises/start/81',
+      ])
+        GoRoute(
+          path: path,
+          builder: (_, _) =>
+              const Scaffold(body: Text('Direct practice destination')),
+        ),
     ],
   );
   addTearDown(router.dispose);
-  var theme = AppTheme.light();
+  var theme = navigationCaptureTheme(AppTheme.light());
   if (const bool.fromEnvironment('PLAN_CAPTURE')) {
     final texts = theme.textTheme.apply(fontFamily: 'Roboto');
     theme = theme.copyWith(
@@ -735,4 +926,30 @@ Future<(GoRouter, TodayPlanCubit)> pumpPlan(
   );
   await tester.pumpAndSettle();
   return (router, cubit);
+}
+
+final class _PlanAssignments extends Fake implements MinigameRepository {
+  final pending = Completer<Result<VocabPage<WordAssignment>>>();
+  final calls = <int>[];
+  bool paginate = false;
+  @override
+  Future<Result<VocabPage<WordAssignment>>> courseAssignments(
+    int courseId, {
+    int page = 0,
+  }) {
+    calls.add(page);
+    if (paginate && page == 0) {
+      return Future.value(
+        const Result.success(
+          VocabPage(
+            items: <WordAssignment>[],
+            page: 0,
+            totalPages: 2,
+            totalElements: 1,
+          ),
+        ),
+      );
+    }
+    return pending.future;
+  }
 }

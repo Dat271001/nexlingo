@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -121,18 +122,82 @@ Future<void> reveal(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
+  for (final (width, scale, dark) in [
+    (390.0, 1.0, false),
+    (320.0, 1.6, false),
+    (320.0, 1.6, true),
+  ]) {
+    testWidgets('day detail shimmer matches content $width/$scale/$dark', (
+      tester,
+    ) async {
+      final repo = ProgressFake();
+      final history = await repo.history(ProgressRange.week);
+      final pending = Completer<Result<LearningProgressHistory>>();
+      repo.pendingHistory[ProgressRange.week] = pending;
+      final boundary = GlobalKey();
+      await pumpProgress(
+        tester,
+        repo,
+        view: ProgressView.activity,
+        width: width,
+        scale: scale,
+        dark: dark,
+        locale: 'vi',
+        boundary: boundary,
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      final placeholder = find.byKey(const Key('progressDayDetailsSkeleton'));
+      await tester.ensureVisible(placeholder);
+      await tester.pump();
+      final placeholderSize = tester.getSize(placeholder);
+      for (final key in [
+        'progressPreviousDaySkeleton',
+        'progressNextDaySkeleton',
+        'progressStudyTodaySkeleton',
+      ]) {
+        expect(find.byKey(Key(key)), findsOneWidget);
+      }
+      final card = tester.widget<NexLingoCard>(placeholder);
+      expect(card.borderRadius, BorderRadius.circular(AppRadius.xLarge));
+      expect(tester.takeException(), isNull);
+      await captureNavigation(
+        tester,
+        boundary,
+        'rhythm-detail-loading-$width-$scale-$dark',
+      );
+      pending.complete(history);
+      await tester.pumpAndSettle();
+      expect(placeholder, findsNothing);
+      final details = find.byKey(const Key('progressDayDetails'));
+      await reveal(tester, details);
+      expect(tester.getSize(details).width, placeholderSize.width);
+      if (scale == 1) {
+        expect(
+          tester.getSize(details).height,
+          closeTo(placeholderSize.height, 24),
+        );
+      }
+      expect(tester.takeException(), isNull);
+      await captureNavigation(
+        tester,
+        boundary,
+        'rhythm-detail-loaded-$width-$scale-$dark',
+      );
+    });
+  }
+
   for (final (key, icon, route) in [
     (
       'progressVocabulary',
-      Icons.menu_book_rounded,
+      CupertinoIcons.square_stack,
       AppRoutes.progressVocabulary,
     ),
     (
       'progressPronunciation',
-      Icons.mic_rounded,
+      CupertinoIcons.mic,
       AppRoutes.progressPronunciation,
     ),
-    ('progressSpeaking', Icons.forum_rounded, AppRoutes.speakingHistory),
+    ('progressSpeaking', CupertinoIcons.chat_bubble, AppRoutes.speakingHistory),
   ]) {
     testWidgets('compact report $key has a distinct icon and keeps its route', (
       tester,
@@ -153,6 +218,15 @@ void main() {
         find.descendant(of: link, matching: find.byIcon(icon)),
         findsOneWidget,
       );
+      for (final item in tester.widgetList<Icon>(
+        find.descendant(of: link, matching: find.byType(Icon)),
+      )) {
+        expect(item.color, Theme.of(tester.element(link)).colorScheme.primary);
+      }
+      expect(
+        find.descendant(of: link, matching: find.byType(Container)),
+        findsNothing,
+      );
       expect(tester.getSize(link).height, greaterThanOrEqualTo(56));
       expect(tester.getRect(link).right, lessThanOrEqualTo(320));
       expect(
@@ -167,6 +241,41 @@ void main() {
   }
   setUpAll(loadNavigationCaptureFonts);
   tearDown(AppNotification.removeCurrent);
+  testWidgets('six study links use distinct simple blue icons', (tester) async {
+    final boundary = GlobalKey();
+    await pumpProgress(
+      tester,
+      ProgressFake(),
+      view: ProgressView.skills,
+      locale: 'vi',
+      boundary: boundary,
+    );
+    await tester.pumpAndSettle();
+    const icons = {
+      'progressVocabulary': CupertinoIcons.square_stack,
+      'progressPronunciation': CupertinoIcons.mic,
+      'progressSpeaking': CupertinoIcons.chat_bubble,
+      'progress-reading': CupertinoIcons.doc_text,
+      'progress-listening': CupertinoIcons.headphones,
+      'progress-grammar': CupertinoIcons.textformat_abc,
+    };
+    expect(icons.values.toSet(), hasLength(6));
+    for (final entry in icons.entries) {
+      final link = find.byKey(Key(entry.key));
+      await reveal(tester, link);
+      final icon = tester.widget<Icon>(
+        find.descendant(of: link, matching: find.byIcon(entry.value)),
+      );
+      expect(icon.size, 22);
+      expect(icon.color, Theme.of(tester.element(link)).colorScheme.primary);
+      expect(
+        find.descendant(of: link, matching: find.byType(Container)),
+        findsNothing,
+      );
+    }
+    await captureNavigation(tester, boundary, 'simple-study-icons');
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('rhythm uses equal range tabs and a pill metric switch', (
     tester,
   ) async {
@@ -454,7 +563,7 @@ void main() {
         final icon = tester.widget<Icon>(
           find.descendant(
             of: report,
-            matching: find.byIcon(Icons.menu_book_rounded),
+            matching: find.byIcon(CupertinoIcons.square_stack),
           ),
         );
         expect(
@@ -463,6 +572,10 @@ void main() {
         );
         expect(
           find.descendant(of: report, matching: find.byType(NexLingoCard)),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: report, matching: find.byType(Container)),
           findsNothing,
         );
         expect(tester.takeException(), isNull);
@@ -775,7 +888,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(AppNotification.listenable.value, isNotNull);
       repo.historyFailure = null;
-      AppNotification.listenable.value!.onAction!();
+      expect(AppNotification.listenable.value!.onAction, isNull);
+      await tester.tap(find.byKey(const Key('appNotificationCloseButton')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Try Again'));
       await tester.pumpAndSettle();
       expect(repo.historyCalls, [ProgressRange.week, ProgressRange.week]);
       expect(repo.summaryCalls, 0);
@@ -843,7 +959,10 @@ void main() {
       expect(find.byKey(const Key('progressSkillsEntry')), findsOneWidget);
       expect(AppNotification.listenable.value, isNotNull);
       repo.summaryFailure = null;
-      AppNotification.listenable.value!.onAction!();
+      expect(AppNotification.listenable.value!.onAction, isNull);
+      await tester.tap(find.byKey(const Key('appNotificationCloseButton')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Try Again'));
       await tester.pumpAndSettle();
       expect(find.text('54.51 / 100'), findsOneWidget);
       expect(repo.summaryCalls, 2);

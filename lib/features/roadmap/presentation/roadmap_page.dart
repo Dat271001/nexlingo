@@ -95,9 +95,15 @@ final class _RoadmapPageState extends State<RoadmapPage> {
                           physics: const AlwaysScrollableScrollPhysics(),
                           slivers: [
                             SliverPadding(
-                              padding: ContentConstraints.pagePadding(
-                                MediaQuery.sizeOf(context).width,
-                              ),
+                              padding:
+                                  ContentConstraints.pagePadding(
+                                    MediaQuery.sizeOf(context).width,
+                                  ) +
+                                  EdgeInsets.only(
+                                    bottom: MediaQuery.paddingOf(
+                                      context,
+                                    ).bottom,
+                                  ),
                               sliver: SliverMainAxisGroup(
                                 slivers: _slivers(context, state),
                               ),
@@ -160,8 +166,6 @@ final class _RoadmapPageState extends State<RoadmapPage> {
           child: AppErrorFeedback(
             message: l.roadmapErrorBody,
             errorIdentity: state.failure,
-            retryLabel: l.vocabRetry,
-            onRetry: _cubit.load,
           ),
         ),
       if (weeks.isEmpty)
