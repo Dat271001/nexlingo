@@ -96,6 +96,87 @@ void main() {
     expect(cubit.state.canRecord, true);
   }
 
+  Future<void> failedGreeting() async {
+    await cubit.start(1);
+    repo.snapshot = testSession([
+      testTurn(status: 'FAILED', text: 'Retained final greeting'),
+    ]);
+    await cubit.reconcile();
+    expect(cubit.canRetryGreeting, true);
+  }
+
+  test(
+    'SKIPPED immediately releases recorder without waiting for AI or using a turn',
+    () async {
+      await greet();
+      await cubit.submitRecording('silence.wav');
+      repo.send(
+        SpeakingTurnEvent(
+          testTurn(
+            id: 102,
+            index: 2,
+            speaker: 'STUDENT',
+            status: 'SKIPPED',
+            text: '',
+            errorCode: 'SPEAKING_AUDIO_NO_SPEECH',
+          ),
+        ),
+      );
+      await tick();
+      expect(cubit.state.canRecord, isTrue);
+      expect(cubit.state.localMessage, isNull);
+      expect(cubit.state.session!.studentTurnCount, 0);
+      expect(cubit.canRetryTurn(102), isFalse);
+      expect(repo.streams.last.hasListener, isFalse);
+      expect(cubit.state.failure, isNull);
+    },
+  );
+  test(
+    'restored skipped turn is ready and cancelled session has no report',
+    () async {
+      repo.snapshot = testSession([
+        testTurn(),
+        testTurn(
+          id: 102,
+          index: 2,
+          speaker: 'STUDENT',
+          status: 'SKIPPED',
+          text: '',
+        ),
+      ]);
+      repo.activeCandidates = [repo.snapshot];
+      await cubit.resumeSpeakingSession(42);
+      expect(cubit.state.canRecord, isTrue);
+      expect(repo.streams, isEmpty);
+      repo.snapshot = repo.snapshot.replace(
+        status: SpeakingSessionStatus.cancelled,
+      );
+      repo.activeCandidates = [];
+      await cubit.reconcile();
+      expect(cubit.state.session, isNull);
+      expect(cubit.state.phase, isNot(SpeakingPhase.report));
+    },
+  );
+  test(
+    '8119 hides all processing retry actions and prevents repeat POST',
+    () async {
+      await failedGreeting();
+      repo.retryResult = const Result.failure(
+        AppFailure(
+          code: AppErrorCode.server,
+          message: 'Retry limit reached',
+          cause: SpeakingError(code: 8119),
+        ),
+      );
+      await cubit.retryGreetingProcessing();
+      expect(cubit.canRetryGreeting, isFalse);
+      expect(cubit.canRetryTurn(10), isFalse);
+      expect(cubit.canRetrySession, isFalse);
+      await cubit.retryGreetingProcessing();
+      expect(repo.processingRetries, hasLength(1));
+    },
+  );
+
   test(
     'early audio readiness survives until its AI text snapshot arrives',
     () async {
@@ -428,15 +509,6 @@ void main() {
       expect(cubit.state.session!.turns, isEmpty);
     },
   );
-
-  Future<void> failedGreeting() async {
-    await cubit.start(1);
-    repo.snapshot = testSession([
-      testTurn(status: 'FAILED', text: 'Retained final greeting'),
-    ]);
-    await cubit.reconcile();
-    expect(cubit.canRetryGreeting, true);
-  }
 
   test(
     'retry locks duplicates, keeps IDs/text, and 202 is not completion',

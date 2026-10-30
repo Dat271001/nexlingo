@@ -315,8 +315,13 @@ final class _RoundTopicHistoryPageState extends State<RoundTopicHistoryPage> {
 }
 
 final class WordAssignmentsPage extends StatefulWidget {
-  const WordAssignmentsPage({required this.repository, super.key});
+  const WordAssignmentsPage({
+    required this.repository,
+    this.courseId,
+    super.key,
+  });
   final MinigameRepository repository;
+  final int? courseId;
   @override
   State<WordAssignmentsPage> createState() => _WordAssignmentsPageState();
 }
@@ -324,7 +329,9 @@ final class WordAssignmentsPage extends StatefulWidget {
 final class _WordAssignmentsPageState extends State<WordAssignmentsPage> {
   String filter = 'ALL';
   late final cubit = RoundPageCubit<WordAssignment>(
-    (page) => widget.repository.assignments(page: page, status: filter),
+    (page) => widget.courseId == null
+        ? widget.repository.assignments(page: page, status: filter)
+        : widget.repository.courseAssignments(widget.courseId!, page: page),
   )..load();
   @override
   void dispose() {
@@ -340,29 +347,33 @@ final class _WordAssignmentsPageState extends State<WordAssignmentsPage> {
       body: RoundPagedView(
         cubit: cubit,
         empty: l.roundNoAssignments,
-        header: Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.space4),
-          child: AppFilterBar<String>(
-            key: const Key('assignmentStatusFilter'),
-            options: {
-              'ALL': l.roundAll,
-              'TODO': l.roundTodo,
-              'SUBMITTED': l.roundSubmitted,
-              'GRADED': l.roundGraded,
-            },
-            selected: filter,
-            onSelected: (selected) {
-              if (filter == selected) return;
-              setState(() => filter = selected);
-              unawaited(cubit.reset());
-            },
-          ),
-        ),
+        header: widget.courseId != null
+            ? const SizedBox.shrink()
+            : Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.space4),
+                child: AppFilterBar<String>(
+                  key: const Key('assignmentStatusFilter'),
+                  options: {
+                    'ALL': l.roundAll,
+                    'TODO': l.roundTodo,
+                    'SUBMITTED': l.roundSubmitted,
+                    'GRADED': l.roundGraded,
+                  },
+                  selected: filter,
+                  onSelected: (selected) {
+                    if (filter == selected) return;
+                    setState(() => filter = selected);
+                    unawaited(cubit.reset());
+                  },
+                ),
+              ),
         itemBuilder: (context, a) => AssignmentCard(
           assignment: a,
           onTap: () async {
             await context.push(
-              RoundLocations.assignment(a.courseId, a.id),
+              a.submissionStatus == 'GRADED'
+                  ? RoundLocations.submission(a.courseId, a.id)
+                  : RoundLocations.assignment(a.courseId, a.id),
               extra: a,
             );
             if (mounted) await cubit.load(refresh: true);

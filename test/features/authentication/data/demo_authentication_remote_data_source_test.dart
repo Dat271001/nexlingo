@@ -50,11 +50,9 @@ void main() {
         ),
       );
 
-      final session = await dataSource.verifyOtp(
-        VerifyOtpRequestDto(
-          challengeId: challenge.challengeId,
-          otp: DemoAuthenticationRemoteDataSource.demoOtp,
-        ),
+      final session = await dataSource.verifyRegistration(
+        challenge.email,
+        DemoAuthenticationRemoteDataSource.demoOtp,
       );
 
       expect(session.user.email, 'new@example.com');

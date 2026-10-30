@@ -12,6 +12,29 @@ import '../../../../helpers/network/fake_dio_adapter.dart';
 
 void main() {
   group('ApiAuthenticationRemoteDataSource', () {
+    test(
+      'recovery uses public POST query without a password or body',
+      () async {
+        final fixture = _RemoteFixture();
+        await fixture.dataSource.forgotPassword('learner@example.test');
+        final request = fixture.publicAdapter.requests.single;
+        expect(request.method, 'POST');
+        expect(request.path, '/api/v1/auth/forgot-password');
+        expect(request.queryParameters, {'email': 'learner@example.test'});
+        expect(request.data, isNull);
+        expect(request.extra, AuthenticationRequestExtras.publicAuth);
+        expect(fixture.authenticatedAdapter.requests, isEmpty);
+      },
+    );
+
+    test('recovery rejects an unsuccessful envelope', () async {
+      final fixture = _RemoteFixture(loginSuccess: false);
+      await expectLater(
+        fixture.dataSource.forgotPassword('learner@example.test'),
+        throwsA(isA<ApiResponseContractException>()),
+      );
+    });
+
     test('uses the public API for login with public-auth metadata', () async {
       final fixture = _RemoteFixture();
 
@@ -58,7 +81,7 @@ void main() {
       final fixture = _RemoteFixture();
 
       final user = await fixture.dataSource.me();
-      await fixture.dataSource.changePassword(
+      final tokens = await fixture.dataSource.changePassword(
         const ChangePasswordRequestDto(
           oldPassword: 'ExistingPassword',
           newPassword: 'Password2!',
@@ -67,6 +90,8 @@ void main() {
       );
 
       expect(user.email, 'learner@example.test');
+      expect(tokens.accessToken, 'changed-access');
+      expect(tokens.refreshToken, 'changed-refresh');
       expect(
         fixture.authenticatedAdapter.requests.map((request) => request.path),
         <String>['/api/v1/users/me', '/api/v1/auth/change-password'],
@@ -200,6 +225,22 @@ Map<String, dynamic> _responseFor(
   required bool loginSuccess,
   required String loginAccessToken,
 }) {
+  if (options.path.contains('forgot-password')) {
+    return {'success': loginSuccess, 'data': null};
+  }
+  if (options.path.contains('change-password')) {
+    return {
+      'success': true,
+      'data': {
+        'accessToken': 'changed-access',
+        'refreshToken': 'changed-refresh',
+        'tokenType': 'Bearer',
+        'userId': 42,
+        'email': 'learner@example.test',
+        'role': 'STUDENT',
+      },
+    };
+  }
   if (options.path.contains('login') || options.path.contains('refresh')) {
     return <String, dynamic>{
       'success': loginSuccess,
@@ -224,6 +265,8 @@ Map<String, dynamic> _responseFor(
       'message': 'ok',
       'data': <String, dynamic>{
         'id': 42,
+        'expiresInSeconds': 600,
+        'resendAfterSeconds': 30,
         'email': 'learner@example.test',
         'fullName': 'Test Learner',
         'role': 'LEARNER',

@@ -2,9 +2,59 @@ import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/authentication/domain/entities/auth_session.dart';
+import 'package:nexlingo/features/authentication/domain/entities/otp_challenge.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
 
 final class FakeAuthenticationRepository implements AuthenticationRepository {
+  OtpChallenge challenge = const OtpChallenge(
+    email: 'learner@example.test',
+    expiresInSeconds: 600,
+    resendAfterSeconds: 30,
+  );
+  Result<void>? verifyRegistrationResult;
+  Future<Result<void>> Function()? onVerifyRegistration;
+  Result<OtpChallenge>? resendRegistrationResult;
+  Result<PasswordResetGrant>? verifyResetResult;
+  Result<void> resetPasswordResult = const Result.success(null);
+  int verifyRegistrationCalls = 0,
+      resendRegistrationCalls = 0,
+      verifyResetCalls = 0,
+      resetPasswordCalls = 0;
+  String? lastOtp, lastResetToken;
+
+  @override
+  Future<Result<OtpChallenge>> resendRegistrationOtp(String email) async {
+    resendRegistrationCalls++;
+    return resendRegistrationResult ?? Result.success(challenge);
+  }
+
+  @override
+  Future<Result<void>> verifyRegistration(String email, String otp) async {
+    verifyRegistrationCalls++;
+    lastOtp = otp;
+    return onVerifyRegistration?.call() ??
+        verifyRegistrationResult ??
+        _unexpected<void>();
+  }
+
+  @override
+  Future<Result<PasswordResetGrant>> verifyResetOtp(
+    String email,
+    String otp,
+  ) async {
+    verifyResetCalls++;
+    lastOtp = otp;
+    return verifyResetResult ?? _unexpected<PasswordResetGrant>();
+  }
+
+  @override
+  Future<Result<void>> resetPassword(String token, String newPassword) async {
+    resetPasswordCalls++;
+    lastResetToken = token;
+    lastNewPassword = newPassword;
+    return resetPasswordResult;
+  }
+
   @override
   Future<Result<AuthSession>> exchangeOAuthCode(String code) async {
     exchangeCallCount++;
@@ -16,6 +66,18 @@ final class FakeAuthenticationRepository implements AuthenticationRepository {
   Result<void> deleteAccountResult = const Result.success(null);
   Future<Result<void>> Function()? onDeleteAccount;
   int deleteAccountCallCount = 0;
+  Result<void> forgotPasswordResult = const Result.success(null);
+  Future<Result<void>> Function(String)? onForgotPassword;
+  Future<Result<void>> Function()? onRegister;
+  int forgotPasswordCallCount = 0;
+  String? lastForgotPasswordEmail;
+
+  @override
+  Future<Result<void>> forgotPassword(String email) async {
+    forgotPasswordCallCount++;
+    lastForgotPasswordEmail = email;
+    return onForgotPassword?.call(email) ?? forgotPasswordResult;
+  }
 
   @override
   Future<Result<void>> deleteAccount() async {
@@ -69,7 +131,7 @@ final class FakeAuthenticationRepository implements AuthenticationRepository {
   }
 
   @override
-  Future<Result<void>> register({
+  Future<Result<OtpChallenge>> register({
     required String fullName,
     required String email,
     required String password,
@@ -78,7 +140,17 @@ final class FakeAuthenticationRepository implements AuthenticationRepository {
     lastRegisterFullName = fullName;
     lastRegisterEmail = email;
     lastRegisterPassword = password;
-    return _registerResult;
+    final result = await (onRegister?.call() ?? Future.value(_registerResult));
+    return result.fold(
+      onSuccess: (_) => Result.success(
+        OtpChallenge(
+          email: email,
+          expiresInSeconds: challenge.expiresInSeconds,
+          resendAfterSeconds: challenge.resendAfterSeconds,
+        ),
+      ),
+      onFailure: Result.failure,
+    );
   }
 
   @override

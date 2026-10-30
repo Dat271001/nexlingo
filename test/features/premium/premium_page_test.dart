@@ -75,6 +75,285 @@ void main() {
   }
 
   final checkout = find.byKey(const Key('billingCheckout'));
+  void expectErrorBanner() {
+    expect(find.byType(AppNotificationBanner), findsOneWidget);
+    expect(AppNotification.listenable.value?.type, AppNotificationType.error);
+    expect(AppNotification.listenable.value?.onAction, isNull);
+    expect(find.byKey(const Key('appNotificationActionButton')), findsNothing);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.byKey(const Key('billingStoreProblem')), findsNothing);
+  }
+
+  Future<void> closeBanner(WidgetTester tester) async {
+    await tester.tap(find.byKey(const Key('appNotificationCloseButton')));
+    await tester.pumpAndSettle();
+  }
+
+  void expectNoAppError() {
+    expect(AppNotification.listenable.value, isNull);
+    expect(find.byType(AppNotificationBanner), findsNothing);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.byKey(const Key('billingStoreProblem')), findsNothing);
+  }
+
+  testWidgets(
+    'checkout paints loading before querying and blocks duplicate taps',
+    (tester) async {
+      final boundary = GlobalKey();
+      await pump(tester, boundary: boundary);
+      store.events.clear();
+      store.queryGate = Completer<List<StoreOffer>>();
+      await tester.tap(checkout);
+      expect(store.events, isEmpty);
+      await tester.pump();
+      expect(tester.widget<FilledButton>(checkout).onPressed, isNull);
+      expect(
+        find.descendant(
+          of: checkout,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<IconButton>(find.byKey(const Key('billingReload')))
+            .onPressed,
+        isNull,
+      );
+      await tester.tap(checkout);
+      await tester.pump();
+      expect(store.buyCount, 0);
+      await captureNavigation(tester, boundary, 'billing-checkout-loading');
+      store.queryGate!.complete(billingOffers);
+      await tester.pump();
+      expect(store.buyCount, 1);
+      store.controller.add([
+        const StorePurchase(
+          productId: '',
+          token: '',
+          status: StorePurchaseStatus.canceled,
+        ),
+      ]);
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(checkout).onPressed, isNotNull);
+    },
+  );
+
+  for (final (width, scale, dark, language) in [
+    (390.0, 1.0, false, 'vi'),
+    (320.0, 2.0, false, 'vi'),
+    (390.0, 1.0, true, 'en'),
+  ]) {
+    testWidgets(
+      'preflight failure has one banner and page reload never purchases $width/$scale/$language',
+      (tester) async {
+        final boundary = GlobalKey();
+        await pump(
+          tester,
+          width: width,
+          scale: scale,
+          dark: dark,
+          language: language,
+          boundary: boundary,
+        );
+        store.offers = [];
+        await tester.tap(checkout);
+        await tester.pumpAndSettle();
+        expectErrorBanner();
+        expect(tester.takeException(), isNull);
+        await captureNavigation(
+          tester,
+          boundary,
+          'billing-error-$width-$scale-$language',
+        );
+        await closeBanner(tester);
+        store.offers = billingOffers;
+        await tester.tap(find.byKey(const Key('billingReload')));
+        await tester.pumpAndSettle();
+        expect(store.buyCount, 0);
+        expect(tester.widget<FilledButton>(checkout).onPressed, isNotNull);
+        expect(tester.takeException(), isNull);
+      },
+    );
+    testWidgets(
+      'Play error does not add app feedback $width/$scale/$language',
+      (tester) async {
+        final boundary = GlobalKey();
+        await pump(
+          tester,
+          width: width,
+          scale: scale,
+          dark: dark,
+          language: language,
+          boundary: boundary,
+        );
+        await tester.tap(checkout);
+        await tester.pump();
+        const error = StorePurchase(
+          productId: '',
+          token: '',
+          status: StorePurchaseStatus.error,
+          problem: BillingProblem.unavailable,
+        );
+        store.controller.add([error]);
+        await tester.pumpAndSettle();
+        expectNoAppError();
+        store.controller.add([error]);
+        await tester.pumpAndSettle();
+        expectNoAppError();
+        expect(tester.widget<FilledButton>(checkout).onPressed, isNotNull);
+        expect(tester.takeException(), isNull);
+        await captureNavigation(
+          tester,
+          boundary,
+          'billing-store-error-$width-$scale-$language',
+        );
+        await tester.tap(find.byKey(const Key('billingReload')));
+        await tester.pumpAndSettle();
+        expect(store.buyCount, 1);
+        expect(tester.takeException(), isNull);
+        store.offers = [];
+        await tester.tap(checkout);
+        await tester.pumpAndSettle();
+        expectErrorBanner();
+      },
+    );
+  }
+
+  testWidgets('account reset dismisses owned error without another purchase', (
+    tester,
+  ) async {
+    await pump(tester);
+    store.offers = [];
+    await tester.tap(checkout);
+    await tester.pumpAndSettle();
+    expectErrorBanner();
+    await tester.runAsync(() => cubit.setAccount(null));
+    await tester.pumpAndSettle();
+    expect(AppNotification.listenable.value, isNull);
+    expect(store.buyCount, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('account reset preserves a newer unrelated notification', (
+    tester,
+  ) async {
+    await pump(tester);
+    store.offers = [];
+    await tester.tap(checkout);
+    await tester.pumpAndSettle();
+    expectErrorBanner();
+    AppNotification.showSuccess(message: 'Unrelated update');
+    await tester.runAsync(() => cubit.setAccount(null));
+    await tester.pumpAndSettle();
+    expect(AppNotification.listenable.value?.message, 'Unrelated update');
+  });
+
+  testWidgets('owned subscription can restore from page without buying again', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.tap(checkout);
+    await tester.pump();
+    store.controller.add([
+      const StorePurchase(
+        productId: '',
+        token: '',
+        status: StorePurchaseStatus.error,
+        problem: BillingProblem.alreadyOwned,
+      ),
+    ]);
+    await tester.pumpAndSettle();
+    expectNoAppError();
+    final previous = store.restoreCount;
+    await tester.tap(find.byKey(const Key('billingRestore')));
+    await tester.pumpAndSettle();
+    expect(store.restoreCount, previous + 1);
+    expect(store.buyCount, 1);
+  });
+
+  for (final throwsError in [false, true]) {
+    testWidgets(
+      'native launch failure does not add app feedback, throws=$throwsError',
+      (tester) async {
+        await pump(tester);
+        store.launched = false;
+        if (throwsError) {
+          store.buyError = const BillingException(
+            BillingProblem.storeUnavailable,
+          );
+        }
+        await tester.tap(checkout);
+        await tester.pumpAndSettle();
+        expectNoAppError();
+        expect(store.buyCount, 1);
+        expect(tester.widget<FilledButton>(checkout).onPressed, isNotNull);
+      },
+    );
+  }
+
+  testWidgets('store failure does not dismiss unrelated feedback', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.tap(checkout);
+    await tester.pump();
+    AppNotification.showSuccess(message: 'Unrelated update');
+    store.controller.add([
+      const StorePurchase(
+        productId: '',
+        token: '',
+        status: StorePurchaseStatus.error,
+        problem: BillingProblem.unavailable,
+      ),
+    ]);
+    await tester.pumpAndSettle();
+    expect(AppNotification.listenable.value?.message, 'Unrelated update');
+    expect(tester.widget<FilledButton>(checkout).onPressed, isNotNull);
+  });
+
+  testWidgets('verification failure can restore without a new purchase', (
+    tester,
+  ) async {
+    await pump(tester);
+    repository.verification = billingFailure(BillingProblem.network);
+    await tester.tap(checkout);
+    await tester.pump();
+    store.controller.add([purchasedPremium]);
+    await tester.pumpAndSettle();
+    expectErrorBanner();
+    expect(repository.verified, hasLength(1));
+    await closeBanner(tester);
+    final previous = store.restoreCount;
+    await tester.tap(find.byKey(const Key('billingRestore')));
+    await tester.pumpAndSettle();
+    expect(store.restoreCount, previous + 1);
+    expect(store.buyCount, 1);
+    expect(store.completed, isEmpty);
+  });
+
+  testWidgets('canceled payment is not a purchase error', (tester) async {
+    await pump(tester);
+    await tester.tap(checkout);
+    await tester.pump();
+    store.controller.add([
+      const StorePurchase(
+        productId: '',
+        token: '',
+        status: StorePurchaseStatus.canceled,
+      ),
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(
+      AppNotification.listenable.value?.type,
+      AppNotificationType.information,
+    );
+    expect(store.buyCount, 1);
+    expect(repository.verified, isEmpty);
+    expect(tester.widget<FilledButton>(checkout).onPressed, isNotNull);
+  });
   void expectBenefits(WidgetTester tester) {
     for (final plan in BillingPlan.values) {
       for (final (id, minimum) in [
@@ -151,8 +430,8 @@ void main() {
           findsOneWidget,
         );
       }
-      expect(find.byKey(const Key('billingReload')), findsNothing);
-      expect(find.byKey(const Key('billingRestore')), findsNothing);
+      expect(find.byKey(const Key('billingReload')), findsOneWidget);
+      expect(find.byKey(const Key('billingRestore')), findsOneWidget);
       expect(find.byKey(const Key('billingActions')), findsNothing);
       expect(tester.getBottomRight(checkout).dy, lessThanOrEqualTo(780));
       expect(checkout.hitTestable(), findsOneWidget);
@@ -306,7 +585,7 @@ void main() {
       expect(store.buyCount, 0);
       expect(AppNotification.listenable.value, isNull);
       expect(cubit.state.preparing, false);
-      expect(find.byKey(const Key('billingRestore')), findsNothing);
+      expect(find.byKey(const Key('billingRestore')), findsOneWidget);
       store.offers = billingOffers;
       await tester
           .widget<RefreshIndicator>(find.byType(RefreshIndicator))
@@ -484,7 +763,7 @@ void main() {
     repository.catalogResult = billingFailure(BillingProblem.network);
     await pump(tester);
     expect(find.text('Gói hiện chưa khả dụng'), findsOneWidget);
-    expect(find.byKey(const Key('billingReload')), findsNothing);
+    expect(find.byKey(const Key('billingReload')), findsOneWidget);
     expect(AppNotification.listenable.value!.type, AppNotificationType.error);
     await tester.tap(find.byKey(const Key('appNotificationCloseButton')));
     await tester.pumpAndSettle();

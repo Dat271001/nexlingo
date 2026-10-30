@@ -9,6 +9,368 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get authCheckEmailTitle => 'Check your email';
+
+  @override
+  String get authCheckSpamHint =>
+      'Email may take a few minutes to arrive. Please check your spam folder too.';
+
+  @override
+  String get authReturnToLogin => 'Back to login';
+
+  @override
+  String get authEmailRateLimited =>
+      'Too many requests. Please wait before trying again.';
+
+  @override
+  String get authEmailWait => 'Please wait to try again';
+
+  @override
+  String get registerNameLength => 'Use 2 to 100 characters for your name.';
+
+  @override
+  String get forgotPasswordTitle => 'Forgot password?';
+
+  @override
+  String get forgotPasswordDescription =>
+      'Enter your account email to receive a six-digit verification code.';
+
+  @override
+  String get forgotPasswordSendLink => 'Send verification code';
+
+  @override
+  String get authOtpTitle => 'Verify your email';
+
+  @override
+  String get authRegisterOtpDescription =>
+      'Enter the six-digit code sent to your email to finish creating your account.';
+
+  @override
+  String get authResetOtpDescription =>
+      'If this email is linked to an account, a six-digit code has been sent. Check your inbox and spam folder.';
+
+  @override
+  String get authOtpLabel => '6-digit code';
+
+  @override
+  String get authOtpVerify => 'Verify';
+
+  @override
+  String get authOtpInvalid => 'Enter all six digits.';
+
+  @override
+  String get authOtpExpired => 'This code has expired. Request a new one.';
+
+  @override
+  String authOtpExpires(String time) {
+    return 'Code expires in $time';
+  }
+
+  @override
+  String get authOtpResend => 'Resend';
+
+  @override
+  String get registrationSuccessTitle => 'Registration successful';
+
+  @override
+  String get registrationSuccessDescription =>
+      'Your account is ready. Log in to start your learning journey.';
+
+  @override
+  String authOtpResendIn(String time) {
+    return 'Resend in $time';
+  }
+
+  @override
+  String get authOtpSending => 'Sending code...';
+
+  @override
+  String get authOtpEditEmail => 'Change email';
+
+  @override
+  String get authOtpFailed =>
+      'The code could not be verified. Check the latest code; it may be incorrect, expired or already used.';
+
+  @override
+  String get authOtpResendFailed =>
+      'The new code could not be sent. Please try again.';
+
+  @override
+  String get authOtpNewCode => 'Request a new code';
+
+  @override
+  String get authResetTitle => 'Set a new password';
+
+  @override
+  String get authPasswordRules =>
+      'Use 8-72 characters with uppercase and lowercase letters, a number and a special character (@#\$%^&+=!). No spaces.';
+
+  @override
+  String get authResetSubmit => 'Save new password';
+
+  @override
+  String get authResetExpired =>
+      'Your verification has expired. Request a new code to continue.';
+
+  @override
+  String get authResetFailed =>
+      'Your password has not been changed. Try again or request a new code if your verification is no longer valid.';
+
+  @override
+  String get authResetSuccess =>
+      'Password changed. Sign in with your new password.';
+
+  @override
+  String get forgotPasswordEmailDescription =>
+      'If this email belongs to an eligible account, enter the six-digit code to verify it, then set your new password.';
+
+  @override
+  String get forgotPasswordFailed =>
+      'Unable to send a verification code. Check your connection and try again.';
+
+  @override
+  String get rlgLevelFilter => 'Level';
+
+  @override
+  String get rlgGrammarFilter => 'Topic';
+
+  @override
+  String get practiceReadingDescription => 'Read and understand';
+
+  @override
+  String get practiceListeningDescription => 'Listen for key ideas';
+
+  @override
+  String get practiceGrammarDescription => 'Build clear, correct sentences';
+
+  @override
+  String get rlgQuestions => 'Questions';
+
+  @override
+  String get rlgQuestionAnswered => 'Answered';
+
+  @override
+  String get rlgQuestionNotAnswered => 'Not answered';
+
+  @override
+  String get speakingRetryExhausted =>
+      'This session cannot be retried. Return to practice to start a new session.';
+
+  @override
+  String get rlgFirstAttempt =>
+      'The first submission counts toward this assignment.';
+
+  @override
+  String get assignmentNewSession =>
+      'This session began before the assignment. Start a new session for this assignment.';
+
+  @override
+  String get rlgReading => 'Reading';
+
+  @override
+  String get rlgListening => 'Listening';
+
+  @override
+  String get rlgGrammar => 'Grammar';
+
+  @override
+  String get rlgPracticeSubtitle => 'Read, listen and use English';
+
+  @override
+  String get rlgAllLevels => 'All levels';
+
+  @override
+  String get rlgAllGrammar => 'All grammar points';
+
+  @override
+  String get rlgCatalogEmpty => 'No matching exercises yet';
+
+  @override
+  String get rlgHistory => 'Practice history';
+
+  @override
+  String get rlgHistoryEmpty => 'No submitted attempts yet';
+
+  @override
+  String get rlgMore => 'Load more';
+
+  @override
+  String get rlgSubmit => 'Submit';
+
+  @override
+  String get rlgSubmitTitle => 'Submit this exercise?';
+
+  @override
+  String get rlgSubmitBody =>
+      'You can review your answers before submitting. Results and explanations appear after grading.';
+
+  @override
+  String get rlgCancel => 'Review answers';
+
+  @override
+  String rlgQuestion(int number) {
+    return 'Question $number';
+  }
+
+  @override
+  String rlgAnswered(int done, int total) {
+    return '$done/$total answered';
+  }
+
+  @override
+  String get rlgUnanswered => 'Unanswered questions';
+
+  @override
+  String get rlgAnswerHint => 'Enter your answer';
+
+  @override
+  String get rlgCorrectionHint => 'Enter the replacement word or phrase';
+
+  @override
+  String get rlgOrdering => 'Build the sentence';
+
+  @override
+  String get rlgMatching => 'Match the pairs';
+
+  @override
+  String get rlgTrue => 'True';
+
+  @override
+  String get rlgFalse => 'False';
+
+  @override
+  String get rlgNotGiven => 'Not given';
+
+  @override
+  String get rlgRule => 'Rule summary';
+
+  @override
+  String get rlgPassage => 'Reading passage';
+
+  @override
+  String rlgListeningCount(int count, int recommended) {
+    return 'Played $count times · Recommended: $recommended';
+  }
+
+  @override
+  String get rlgListenLimit =>
+      'This exercise has reached the API limit of 100 listens.';
+
+  @override
+  String get rlgAudioError =>
+      'Audio could not play. Try again when your connection is stable.';
+
+  @override
+  String get rlgPlay => 'Play';
+
+  @override
+  String get rlgPause => 'Pause';
+
+  @override
+  String get rlgReplayAudio => 'Replay from the beginning';
+
+  @override
+  String get rlgResults => 'Exercise results';
+
+  @override
+  String get rlgAnswerReview => 'Answer review';
+
+  @override
+  String get rlgCorrectStatus => 'Correct';
+
+  @override
+  String get rlgReviewNeeded => 'Review needed';
+
+  @override
+  String rlgCorrectCount(int correct, int total) {
+    return '$correct/$total correct';
+  }
+
+  @override
+  String rlgDuration(int seconds) {
+    return '$seconds seconds';
+  }
+
+  @override
+  String get rlgSelected => 'Your answer';
+
+  @override
+  String get rlgExpected => 'Expected answer';
+
+  @override
+  String get rlgExplanation => 'Explanation';
+
+  @override
+  String get rlgTranscript => 'Transcript';
+
+  @override
+  String get rlgReplay => 'Try again';
+
+  @override
+  String get rlgDone => 'Done';
+
+  @override
+  String get rlgPending =>
+      'No result received yet. Your answers are frozen so they can be safely sent again.';
+
+  @override
+  String get rlgRetrySubmit => 'Retry submission';
+
+  @override
+  String get rlgLinkPending =>
+      'Your exercise is graded. The teacher assignment is awaiting submission confirmation.';
+
+  @override
+  String get rlgLinkRetry => 'Submit assignment';
+
+  @override
+  String get rlgLinked => 'Assignment submitted';
+
+  @override
+  String get rlgStorageError =>
+      'Your draft could not be saved on this device. Please retry before leaving.';
+
+  @override
+  String get rlgUnavailable =>
+      'This exercise is no longer available. Choose another exercise.';
+
+  @override
+  String get rlgChanged =>
+      'This exercise was updated. Please start a new attempt.';
+
+  @override
+  String get rlgExpired =>
+      'This attempt is no longer available. Please start again.';
+
+  @override
+  String get rlgInvalid =>
+      'The answers or attempt are not valid. Please review the exercise.';
+
+  @override
+  String get rlgError => 'Unable to load this exercise. Please retry.';
+
+  @override
+  String get rlgCatalog => 'Exercise catalog';
+
+  @override
+  String get rlgBusyExit =>
+      'Submission is in progress. Please wait for confirmation before leaving.';
+
+  @override
+  String rlgBest(int score) {
+    return 'Best: $score/100';
+  }
+
+  @override
+  String rlgMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get rlgDraftConflict =>
+      'Another assignment is pending for this attempt. Please finish that submission first.';
+
+  @override
   String get progressSubtitle => 'See how far you have come.';
 
   @override
@@ -355,7 +717,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roundResubmit => 'Resubmit';
 
   @override
-  String get roundSubmission => 'Your submission';
+  String get roundSubmission => 'Grading results';
 
   @override
   String get roundUnavailable => 'This assignment is temporarily unavailable.';
@@ -397,6 +759,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get roundTeacherFeedback => 'Teacher feedback';
+
+  @override
+  String get roundTeacherScore => 'Teacher score';
+
+  @override
+  String get roundListenFeedback => 'Listen to feedback';
+
+  @override
+  String get roundFeedbackPending => 'No teacher feedback yet.';
+
+  @override
+  String get roundPracticeResults => 'Practice results';
+
+  @override
+  String get roundSubmittedWords => 'Submitted words';
+
+  @override
+  String get roundNeedsReview => 'Review';
 
   @override
   String get roundAttempts => 'Attempts';
@@ -548,6 +928,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get billingUnavailable => 'Plan currently unavailable';
+
+  @override
+  String get billingItemUnavailable =>
+      'This plan cannot be purchased on Google Play right now. Check your Google Play account and app installation, then try again.';
+
+  @override
+  String get billingOfferChanged =>
+      'The price or billing period was just updated. Please review the plan details before continuing to payment.';
+
+  @override
+  String get billingAlreadyOwned =>
+      'Your Google Play account already owns this plan. Restore purchases to check and sync your benefits.';
 
   @override
   String get billingReload => 'Reload plans';
@@ -784,7 +1176,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not update notifications. Please try again.';
 
   @override
-  String get notificationsNewMessage => 'You have a new notification.';
+  String get notificationsOpenError =>
+      'Could not open this activity. Please try again later.';
 
   @override
   String get notificationsOpen => 'Open';
@@ -904,11 +1297,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get speakingCheckingActive => 'Checking your conversations...';
 
   @override
-  String get speakingUnfinishedTitle => 'Switch conversation?';
+  String get speakingUnfinishedTitle => 'You have an unfinished conversation';
+
+  @override
+  String get speakingAssignmentResumeNotice =>
+      'You can continue this conversation, but its result will not be submitted for the selected assignment.';
 
   @override
   String get speakingUnfinishedMessage =>
-      'Your current conversation will end before the new topic opens.';
+      'Continue your conversation, or end it to start a new practice session.';
 
   @override
   String get speakingEndAndStart => 'End and start new';
@@ -919,6 +1316,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get speakingTask => 'View task';
+
+  @override
+  String get speakingTaskTitle => 'Conversation task';
 
   @override
   String get speakingAllScenarios => 'Choose a topic';
@@ -2073,10 +2473,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get registerFormDescription =>
-      'Create your account, then log in to continue.';
+      'Create an account to start your learning journey.';
 
   @override
-  String get registerSuccessMessage => 'Account created. Log in to continue.';
+  String get registerSuccessMessage =>
+      'Registration successful. Log in to continue.';
 
   @override
   String get registerFailed =>
@@ -2272,7 +2673,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get otpTitle => 'Verify your email';
 
   @override
-  String get otpSubtitle => 'Enter the 6-digit code sent to your email.';
+  String get otpSubtitle =>
+      'Check your email and enter the 6-digit verification code to continue.';
 
   @override
   String get homeTab => 'Home';
@@ -2699,6 +3101,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorTimeout => 'Request timed out. Please try again.';
 
   @override
+  String get authRequestTimeout =>
+      'The system is taking too long to respond. Please try again later.';
+
+  @override
   String get errorValidation => 'Invalid input. Please check your recording.';
 
   @override
@@ -2972,6 +3378,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ipaMasteryTitle => 'Mastery';
+
+  @override
+  String get ipaMasteryOverview => 'Pronunciation overview';
 
   @override
   String get ipaMasterySubtitle => 'Backend-reported IPA mastery status.';
@@ -4138,15 +4547,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vocabDictionarySubtitle => 'Look up meanings and pronunciation';
 
   @override
-  String get practiceVocabularyCardDescription =>
-      'Review words. Remember for longer.';
+  String get practiceVocabularyCardDescription => 'Learn words that stick.';
 
   @override
-  String get practicePronunciationCardDescription =>
-      'Build clear pronunciation with IPA.';
+  String get practicePronunciationCardDescription => 'Speak clearly with IPA.';
 
   @override
-  String get practiceSpeakingCardTitle => 'Speak\nwith AI';
+  String get practiceSpeakingCardTitle => 'Speak with AI';
 
   @override
   String get practiceSpeakingCardDescription =>

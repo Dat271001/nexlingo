@@ -17,6 +17,7 @@ import 'package:nexlingo/features/vocabulary/presentation/pages/round_catalog_pa
 import 'package:nexlingo/features/vocabulary/presentation/pages/round_words_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/word_round_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/word_submission_page.dart';
+import 'package:nexlingo/features/vocabulary/presentation/widgets/word_round_report.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/word_round_widgets.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/widgets/app_filter_bar.dart';
@@ -29,6 +30,139 @@ import '../round_fixtures.dart';
 void main() {
   setUpAll(loadNavigationCaptureFonts);
   setUpNotificationTests();
+
+  for (final fails in [false, true]) {
+    testWidgets(
+      'submitted round keeps result presentation while loading: $fails',
+      (tester) async {
+        final pending = Completer<Result<WordRound>>();
+        final repo = RoundFake()..onRead = () => pending.future;
+        final audio = VocabularyFakeAudio();
+        addTearDown(audio.states.close);
+        final boundary = await pumpPage(
+          tester,
+          WordRoundPage(
+            repository: repo,
+            playbackRepository: audio,
+            roundId: 41,
+            resultEntry: true,
+          ),
+          locale: 'vi',
+        );
+        final l = AppLocalizations.of(
+          tester.element(find.byType(WordRoundPage)),
+        );
+        expect(find.text(l.vocabResultTitle), findsOneWidget);
+        expect(find.text(l.roundWords), findsNothing);
+        expect(find.byType(WordRoundReportSkeleton), findsOneWidget);
+        expect(find.byKey(const Key('roundPrimary')), findsNothing);
+        expect(
+          find.byKey(const Key('wordRoundReactionBackdrop')),
+          findsNothing,
+        );
+        expect(repo.reads, 1);
+        await captureNavigation(
+          tester,
+          boundary,
+          'submitted-round-loading-$fails',
+        );
+        final completed = Result.success(
+          WordRoundMapper.round(roundJson(completed: true)),
+        );
+        pending.complete(
+          fails
+              ? const Result.failure(
+                  AppFailure(
+                    code: AppErrorCode.networkUnavailable,
+                    message: 'offline',
+                  ),
+                )
+              : completed,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(l.vocabResultTitle), findsOneWidget);
+        expect(find.text(l.roundWords), findsNothing);
+        if (fails) {
+          repo.onRead = () async => completed;
+          await tester.tap(find.byKey(const Key('roundPrimary')));
+          await tester.pumpAndSettle();
+          expect(repo.reads, 2);
+        }
+        expect(find.byType(WordRoundReport), findsOneWidget);
+        expect(find.byType(WordRoundReportSkeleton), findsNothing);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+  }
+
+  for (final showGreeting in [false, true]) {
+    testWidgets('round opening greeting is optional: $showGreeting', (
+      tester,
+    ) async {
+      final audio = VocabularyFakeAudio();
+      addTearDown(audio.states.close);
+      await pumpPage(
+        tester,
+        WordRoundPage(
+          repository: RoundFake(),
+          playbackRepository: audio,
+          roundId: 41,
+          showGreeting: showGreeting,
+        ),
+      );
+      expect(
+        find.byKey(const Key('wordRoundReactionBackdrop')),
+        showGreeting ? findsOneWidget : findsNothing,
+      );
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  testWidgets('grading results opens round without the greeting flag default', (
+    tester,
+  ) async {
+    final audio = VocabularyFakeAudio();
+    addTearDown(audio.states.close);
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => WordSubmissionPage(
+            repository: _AssignmentRepo(),
+            courseId: 3,
+            assignmentId: 6,
+            playbackRepository: audio,
+          ),
+        ),
+        GoRoute(
+          path: '${RoundLocations.games}/round/:roundId',
+          builder: (_, _) => const Scaffold(body: Text('Saved round')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(
+        routerConfig: router,
+        theme: AppTheme.light(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Commute'));
+    await tester.tap(find.text('Commute'));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, RoundLocations.round(41));
+    expect(router.state.uri.queryParameters['showGreeting'], 'false');
+    expect(router.state.uri.queryParameters['view'], 'result');
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(WordSubmissionPage), findsOneWidget);
+    expect(find.text('Excellent work'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets(
     'game catalog searches backend topics and clearing restores results',
@@ -286,6 +420,78 @@ void main() {
 
   for (final correct in [true, false]) {
     testWidgets(
+      'scramble feedback uses tiles and live semantics only $correct',
+      (tester) async {
+        final repo = RoundFake()
+          ..onStart = (() async =>
+              Result.success(WordRoundMapper.round(roundJson(position: 3))))
+          ..onAnswer = (attempt) async => Result.success(
+            WordRoundMapper.answer({
+              'answered': {
+                ...questionJson(3, answered: true),
+                'answer': attempt.answer,
+                'correct': correct,
+              },
+              'speedBonus': false,
+              'totalXp': 30,
+              'currentStreak': 1,
+              'nextQuestion': questionJson(4),
+            }),
+          );
+        final audio = VocabularyFakeAudio();
+        addTearDown(audio.states.close);
+        final boundary = await pumpPage(
+          tester,
+          WordRoundPage(
+            repository: repo,
+            playbackRepository: audio,
+            vocabularyId: 3,
+          ),
+          width: 320,
+          locale: 'vi',
+        );
+        await dismiss(tester);
+        for (final index in [3, 1, 0, 5, 4, 2, 6]) {
+          final tile = find.byKey(ValueKey('roundTile-$index'));
+          await tester.ensureVisible(tile);
+          await tester.tap(tile);
+          await tester.pump();
+        }
+        await tester.tap(find.byKey(const Key('roundPrimary')));
+        await tester.pumpAndSettle();
+        await dismiss(tester);
+        final slot = find.byKey(const ValueKey('roundSlot-0'));
+        await tester.ensureVisible(slot);
+        final button = tester.widget<OutlinedButton>(slot);
+        final context = tester.element(slot);
+        expect(
+          button.style!.side!.resolve({WidgetState.disabled})!.color,
+          roundFeedbackColor(context, correct),
+        );
+        expect(
+          button.style!.backgroundColor!.resolve({WidgetState.disabled}),
+          roundFeedbackBackground(context, correct),
+        );
+        expect(find.byIcon(Icons.check_circle_outline), findsNothing);
+        expect(find.byIcon(Icons.cancel_outlined), findsNothing);
+        final l = AppLocalizations.of(context);
+        expect(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is Semantics &&
+                widget.properties.liveRegion == true &&
+                widget.properties.label ==
+                    (correct ? l.vocabCorrect : l.vocabIncorrect),
+          ),
+          findsOneWidget,
+        );
+        expect(repo.attempts.single.answer, 'commute');
+        await captureNavigation(tester, boundary, 'scramble-feedback-$correct');
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+    testWidgets(
       'server feedback colors selected answer $correct without extra card',
       (tester) async {
         final repo = RoundFake()
@@ -376,8 +582,131 @@ void main() {
     expect(find.byKey(const Key('appNotificationBanner')), findsNothing);
     expect(tester.takeException(), isNull);
     await captureNavigation(tester, boundary, 'assignments-filter');
+    repo
+      ..moduleType = 'VOCABULARY'
+      ..submissionStatus = 'GRADED'
+      ..title = 'Bài tập Flashcard: Ôn tập 10 từ vựng Tuần 1';
+    final normalBoundary = await pumpPage(
+      tester,
+      WordAssignmentsPage(repository: repo),
+      width: 390,
+      locale: 'vi',
+    );
+    expect(tester.takeException(), isNull);
+    await captureNavigation(tester, normalBoundary, 'assignments-card-390');
     await tester.pumpWidget(const SizedBox());
   });
+
+  for (final module in [
+    'VOCABULARY',
+    'SPEAKING',
+    'PRONUNCIATION',
+    'READING',
+    'LISTENING',
+    'GRAMMAR',
+  ]) {
+    testWidgets('graded $module card opens report and Back retains filter', (
+      tester,
+    ) async {
+      final repo = _AssignmentListRepo()
+        ..moduleType = module
+        ..submissionStatus = 'GRADED';
+      final audio = VocabularyFakeAudio();
+      addTearDown(audio.states.close);
+      final router = GoRouter(
+        initialLocation: RoundLocations.assignments,
+        routes: [
+          GoRoute(
+            path: RoundLocations.assignments,
+            builder: (_, _) => WordAssignmentsPage(repository: repo),
+            routes: [
+              GoRoute(
+                path: ':courseId/:assignmentId',
+                builder: (_, _) =>
+                    const Scaffold(body: Text('Assignment entry')),
+                routes: [
+                  GoRoute(
+                    path: 'submission',
+                    builder: (_, state) => WordSubmissionPage(
+                      repository: _AssignmentRepo(),
+                      courseId: int.parse(state.pathParameters['courseId']!),
+                      assignmentId: int.parse(
+                        state.pathParameters['assignmentId']!,
+                      ),
+                      playbackRepository: audio,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(
+          routerConfig: router,
+          locale: const Locale('vi'),
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final filters = find.byKey(const Key('assignmentStatusFilter'));
+      tester.widget<AppFilterBar<String>>(filters).onSelected('GRADED');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pronunciation assignment'));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, RoundLocations.submission(3, 6));
+      expect(find.text('Kết quả chấm'), findsOneWidget);
+      expect(find.text('Excellent work'), findsOneWidget);
+      expect(find.text('Assignment entry'), findsNothing);
+      expect(repo.wordReads, 0);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, RoundLocations.assignments);
+      expect(tester.widget<AppFilterBar<String>>(filters).selected, 'GRADED');
+      expect(repo.filters, ['ALL', 'GRADED', 'GRADED']);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  for (final status in [null, 'SUBMITTED', 'LATE']) {
+    testWidgets('ungraded $status card still opens assignment entry', (
+      tester,
+    ) async {
+      final repo = _AssignmentListRepo()..submissionStatus = status;
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, _) => WordAssignmentsPage(repository: repo),
+          ),
+          GoRoute(
+            path: RoundLocations.assignment(3, 6),
+            builder: (_, _) => const Scaffold(body: Text('Assignment entry')),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(
+          routerConfig: router,
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pronunciation assignment'));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, RoundLocations.assignment(3, 6));
+      expect(find.text('Assignment entry'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
 
   for (final module in ['SPEAKING', 'PRONUNCIATION']) {
     testWidgets('assignment detail opens existing $module route', (
@@ -545,7 +874,8 @@ void main() {
         locale: 'vi',
       );
       expect(find.text('Excellent work'), findsOneWidget);
-      expect(find.text('90.0/100'), findsOneWidget);
+      expect(find.text('Kết quả chấm'), findsOneWidget);
+      expect(find.text('90 / 100', findRichText: true), findsOneWidget);
       expect(find.text('Commute'), legacy ? findsNothing : findsOneWidget);
       expect(find.textContaining('FILL_CONTEXT'), findsNothing);
       expect(tester.takeException(), isNull);
@@ -708,6 +1038,9 @@ class _AssignmentRepo extends RoundFake {
 
 class _AssignmentListRepo extends RoundFake {
   final filters = <String>[];
+  String moduleType = 'PRONUNCIATION';
+  String title = 'Pronunciation assignment';
+  String? submissionStatus;
   @override
   Future<Result<VocabPage<WordAssignment>>> assignments({
     String status = 'ALL',
@@ -715,14 +1048,18 @@ class _AssignmentListRepo extends RoundFake {
     int size = 20,
   }) async {
     filters.add(status);
-    return const Result.success(
+    return Result.success(
       VocabPage(
         items: [
           WordAssignment(
             id: 6,
             courseId: 3,
-            title: 'Pronunciation assignment',
-            moduleType: 'PRONUNCIATION',
+            title: title,
+            moduleType: moduleType,
+            submissionStatus: submissionStatus,
+            courseName: 'Tiếng Anh Giao Tiếp Toàn Diện',
+            deadlineAt: DateTime(2026, 9, 30, 3, 9),
+            wordCount: moduleType == 'VOCABULARY' ? 3 : null,
           ),
         ],
         page: 0,

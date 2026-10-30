@@ -26,10 +26,6 @@ final class RecoverableErrorPanel extends StatelessWidget {
     return AppErrorFeedback(
       title: title,
       message: message,
-      onRetry: startNew ?? onRetrySameRecording,
-      retryLabel: startNew == null
-          ? l10n.retrySameRecording
-          : l10n.startNewAssessment,
       child: Wrap(
         alignment: WrapAlignment.center,
         spacing: AppSpacing.sm,

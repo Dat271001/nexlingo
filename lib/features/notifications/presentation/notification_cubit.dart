@@ -148,8 +148,6 @@ final class NotificationCubit extends Cubit<NotificationState> {
         ),
       );
       refreshCount();
-    } else {
-      emit(state.copyWith(errorVersion: state.errorVersion + 1));
     }
     emit(state.copyWith(clearReading: true));
     _refreshAfterMutation();

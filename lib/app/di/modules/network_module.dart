@@ -38,6 +38,10 @@ import 'package:nexlingo/features/progress/data/learning_progress_repository_imp
 import 'package:nexlingo/features/progress/domain/learning_progress.dart';
 import 'package:nexlingo/features/pronunciation/data/api/pronunciation_learning_api.dart';
 import 'package:nexlingo/features/pronunciation/data/data_sources/pronunciation_learning_remote_data_source.dart';
+import 'package:nexlingo/features/skill_practice/data/exercise_draft_store.dart';
+import 'package:nexlingo/features/skill_practice/data/skill_exercise_api.dart';
+import 'package:nexlingo/features/skill_practice/data/skill_exercise_repository_impl.dart';
+import 'package:nexlingo/features/skill_practice/domain/skill_exercise_repository.dart';
 import 'package:nexlingo/features/speaking/data/repositories/custom_scenario_repository_impl.dart';
 import 'package:nexlingo/features/speaking/data/repositories/speaking_repository_impl.dart';
 import 'package:nexlingo/features/speaking/domain/repositories/custom_scenario_repository.dart';
@@ -53,6 +57,21 @@ import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repo
 
 @module
 abstract class NetworkModule {
+  @lazySingleton
+  SkillExerciseRepository skillExerciseRepository(
+    @Named(BackendDioQualifiers.authenticatedBackendDio) Dio dio,
+    TokenManager tokens,
+    MinigameRepository assignments,
+    TokenRefreshCoordinator refresh,
+    SwrCache cache,
+  ) => SkillExerciseRepositoryImpl(
+    SkillExerciseApi(dio),
+    tokens,
+    assignments,
+    refresh,
+    cache: cache,
+  );
+
   @lazySingleton
   LearningProgressRepository learningProgressRepository(
     @Named(BackendDioQualifiers.authenticatedBackendDio) Dio dio,
@@ -121,7 +140,7 @@ abstract class NetworkModule {
 
   @lazySingleton
   AppLogger appLogger(AppConfig config) {
-    return kDebugMode ? const ConsoleAppLogger() : const NoopAppLogger();
+    return kReleaseMode ? const NoopAppLogger() : const ConsoleAppLogger();
   }
 
   @lazySingleton
@@ -133,7 +152,15 @@ abstract class NetworkModule {
   TokenManager tokenManager(FlutterSecureStorage storage, SwrCache cache) {
     return TokenManager(
       SecureTokenStorage(storage),
-      onSessionCleared: cache.clearAccount,
+      onSessionCleared: () async {
+        await cache.clearAccount();
+        try {
+          await PreferencesExerciseDraftStore.clearAll();
+        } on Object {
+          // Local storage failure must not prevent clearing authentication.
+          // Drafts remain account-scoped and old session writes are rejected.
+        }
+      },
     );
   }
 
@@ -148,7 +175,7 @@ abstract class NetworkModule {
     return factory.create(config)
       ..interceptors.addAll(<Interceptor>[
         requestIdInterceptor,
-        if (kDebugMode) safeLoggingInterceptor,
+        if (!kReleaseMode) safeLoggingInterceptor,
       ]);
   }
 
@@ -165,7 +192,7 @@ abstract class NetworkModule {
     final dio = factory.create(config)
       ..interceptors.addAll(<Interceptor>[
         requestIdInterceptor,
-        if (kDebugMode) safeLoggingInterceptor,
+        if (!kReleaseMode) safeLoggingInterceptor,
         AuthInterceptor(tokenManager),
       ]);
     dio.interceptors.add(

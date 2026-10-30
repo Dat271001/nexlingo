@@ -1,5 +1,34 @@
 import 'package:nexlingo/features/authentication/data/dto/authentication_dtos.dart';
+import 'package:nexlingo/features/authentication/data/dto/email_otp_dtos.dart';
 import 'package:nexlingo/features/authentication/domain/entities/oauth_failure.dart';
+
+final class ApiResponseRegisterOtpDto {
+  ApiResponseRegisterOtpDto.fromJson(Map<String, dynamic> json)
+    : success = json['success'] == true,
+      data = json['success'] == true && json['data'] is Map<String, dynamic>
+          ? RegisterOtpResponseDto.fromJson(
+              json['data'] as Map<String, dynamic>,
+            )
+          : null;
+  final bool success;
+  final RegisterOtpResponseDto? data;
+  RegisterOtpResponseDto requireData() =>
+      _requireData(success: success, data: data);
+}
+
+final class ApiResponseResetOtpDto {
+  ApiResponseResetOtpDto.fromJson(Map<String, dynamic> json)
+    : success = json['success'] == true,
+      data = json['success'] == true && json['data'] is Map<String, dynamic>
+          ? VerifyResetOtpResponseDto.fromJson(
+              json['data'] as Map<String, dynamic>,
+            )
+          : null;
+  final bool success;
+  final VerifyResetOtpResponseDto? data;
+  VerifyResetOtpResponseDto requireData() =>
+      _requireData(success: success, data: data);
+}
 
 final class ApiResponseContractException implements Exception {
   const ApiResponseContractException(this.message);
@@ -78,6 +107,29 @@ final class ApiResponseUserResponseDto {
 
   UserResponseDto requireData() {
     return _requireData(success: success, data: data);
+  }
+}
+
+final class ApiResponseTokenPairDto {
+  const ApiResponseTokenPairDto(this.success, this.data);
+  final bool success;
+  final TokenPairDto? data;
+
+  factory ApiResponseTokenPairDto.fromJson(Map<String, dynamic> json) =>
+      ApiResponseTokenPairDto(
+        json['success'] == true,
+        json['data'] is Map<String, dynamic>
+            ? TokenPairDto.fromJson(json['data'] as Map<String, dynamic>)
+            : null,
+      );
+
+  TokenPairDto requireData() {
+    final tokens = _requireData(success: success, data: data);
+    if (tokens.accessToken.trim().isEmpty ||
+        tokens.refreshToken.trim().isEmpty) {
+      throw const ApiResponseContractException('Missing rotated tokens');
+    }
+    return tokens;
   }
 }
 

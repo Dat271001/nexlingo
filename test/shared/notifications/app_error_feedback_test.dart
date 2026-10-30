@@ -44,7 +44,7 @@ void main() {
     expect(find.byType(AppNotificationBanner), findsOneWidget);
   });
 
-  testWidgets('retry runs once and a new attempt can report the same error', (
+  testWidgets('page retry remains available without a banner action', (
     tester,
   ) async {
     var retries = 0;
@@ -57,15 +57,21 @@ void main() {
         builder: (_, value, _) => AppErrorFeedback(
           message: 'Offline',
           errorIdentity: value,
-          retryLabel: 'Try again',
-          onRetry: () => retries++,
+          child: Center(
+            child: TextButton(
+              onPressed: () => retries++,
+              child: const Text('Try again'),
+            ),
+          ),
         ),
       ),
     );
-    await tester.tap(find.byKey(const Key('appNotificationActionButton')));
+    expect(find.byKey(const Key('appNotificationActionButton')), findsNothing);
+    expect(AppNotification.listenable.value!.onAction, isNull);
+    await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(retries, 1);
-    expect(AppNotification.listenable.value, isNull);
+    AppNotification.dismissCurrent();
     attempt.value++;
     await tester.pumpAndSettle();
     expect(find.text('Offline'), findsOneWidget);
@@ -98,19 +104,11 @@ void main() {
     expect(AppNotification.listenable.value, isNull);
   });
 
-  testWidgets('leaving route removes its banner and disables stale retry', (
+  testWidgets('leaving route removes its non-actionable error banner', (
     tester,
   ) async {
-    var retries = 0;
-    await _pump(
-      tester,
-      AppErrorFeedback(
-        message: 'Route failure',
-        retryLabel: 'Retry',
-        onRetry: () => retries++,
-      ),
-    );
-    final staleAction = AppNotification.listenable.value!.onAction!;
+    await _pump(tester, const AppErrorFeedback(message: 'Route failure'));
+    expect(AppNotification.listenable.value!.onAction, isNull);
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
     final route = MaterialPageRoute<void>(
       builder: (_) => const Scaffold(body: Text('Next page')),
@@ -118,8 +116,6 @@ void main() {
     final popped = navigator.push<void>(route);
     await tester.pumpAndSettle();
     expect(AppNotification.listenable.value, isNull);
-    staleAction();
-    expect(retries, 0);
     navigator.pop();
     await tester.pumpAndSettle();
     await popped;
@@ -127,7 +123,6 @@ void main() {
   });
 
   testWidgets('disposal never dismisses a newer notification', (tester) async {
-    var retries = 0;
     final visible = ValueNotifier<bool>(true);
     addTearDown(visible.dispose);
     await _pump(
@@ -135,20 +130,13 @@ void main() {
       ValueListenableBuilder<bool>(
         valueListenable: visible,
         builder: (_, show, _) => show
-            ? AppErrorFeedback(
-                message: 'Old failure',
-                retryLabel: 'Retry',
-                onRetry: () => retries++,
-              )
+            ? const AppErrorFeedback(message: 'Old failure')
             : const SizedBox.shrink(),
       ),
     );
-    final staleAction = AppNotification.listenable.value!.onAction!;
     AppNotification.showSuccess(message: 'New notification');
     visible.value = false;
     await tester.pumpAndSettle();
-    staleAction();
-    expect(retries, 0);
     expect(find.text('New notification'), findsOneWidget);
     expect(find.byType(AppNotificationBanner), findsOneWidget);
   });

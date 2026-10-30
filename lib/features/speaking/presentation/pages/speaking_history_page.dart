@@ -175,10 +175,6 @@ final class _SpeakingHistoryPageState extends State<SpeakingHistoryPage> {
                           child: AppErrorFeedback(
                             message: l.speakingHistoryErrorBody,
                             errorIdentity: state.failure,
-                            retryLabel: l.speakingRetry,
-                            onRetry: state.failedMore
-                                ? _cubit.loadMore
-                                : _cubit.refresh,
                             child: TextButton.icon(
                               key: const Key('speakingHistoryPageRetry'),
                               onPressed: state.failedMore

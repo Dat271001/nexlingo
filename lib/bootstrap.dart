@@ -29,6 +29,7 @@ import 'package:nexlingo/features/authentication/domain/repositories/authenticat
 import 'package:nexlingo/features/authentication/domain/use_cases/change_password_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/delete_account_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/exchange_oauth_code_use_case.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/forgot_password_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/register_use_case.dart';
@@ -133,6 +134,7 @@ Future<void> bootstrap(AppConfig config) async {
         oauthBrowser: oauthBrowser,
         exchangeOAuthCode: ExchangeOAuthCodeUseCase(repository),
         registerUseCase: RegisterUseCase(repository),
+        forgotPasswordUseCase: ForgotPasswordUseCase(repository),
         changePasswordUseCase: ChangePasswordUseCase(repository),
         logoutUseCase: logout,
         restoreSessionUseCase: restoreSession,

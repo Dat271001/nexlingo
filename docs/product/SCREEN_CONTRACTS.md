@@ -4,6 +4,13 @@ Screen contracts are task-local reasoning tools. For meaningful feature/UI work,
 
 ## When A Contract Is Required
 
+Register email-OTP and Forgot Password OTP/reset contracts:
+[Email OTP auth](../superpowers/specs/2026-10-28-auth-email-otp.md).
+Requesting a code does not create an account or change a password. Registration
+verify shows a success screen and requires explicit Login before authentication;
+recovery verify only grants access to reset the password. Current refinement:
+[Registration success and OTP cells](../superpowers/specs/2026-10-28-registration-success-otp-cells.md).
+
 The adaptive Progress tab contract and state matrix are recorded in
 [Learning Progress](../superpowers/specs/2026-10-19-learning-progress.md).
 It preserves existing detail routes while replacing vocabulary-only overview

@@ -46,13 +46,22 @@ final class SpeakingTurnView extends StatelessWidget {
         builder: (context, value) {
           final turn = value.$1;
           if (turn == null) return const SizedBox.shrink();
-          final owner = context.read<SpeakingSessionCubit>();
           final student = turn.speaker == SpeakingRole.student;
           final failed =
               turn.status == SpeakingTurnStatus.failed || turn.hasNoSpeech;
           final colors = Theme.of(context).colorScheme;
           final foreground = student ? colors.onPrimary : colors.onSurface;
           final text = turn.transcriptText;
+          if (turn.skipped) {
+            return Padding(
+              padding: const EdgeInsets.all(AppSpacing.space3),
+              child: Text(
+                context.l10n.speakingSilence,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            );
+          }
           // STT owns the pending student bubble until real transcript arrives.
           if (!student && text.isEmpty && !failed && value.$5) {
             return const SizedBox.shrink();
@@ -75,15 +84,6 @@ final class SpeakingTurnView extends StatelessWidget {
               url: student ? studentAvatarUrl : aiAvatarUrl,
               name: studentName,
             ),
-            action:
-                text.isEmpty ||
-                    (!value.$2 && turn.status != SpeakingTurnStatus.completed)
-                ? null
-                : SpeakingTranslationButton(
-                    sessionId: owner.state.session!.id,
-                    turnId: turnId,
-                    text: text,
-                  ),
             child: DefaultTextStyle.merge(
               style: TextStyle(color: foreground),
               child: Column(
@@ -97,8 +97,9 @@ final class SpeakingTurnView extends StatelessWidget {
                           if (!student)
                             WidgetSpan(
                               alignment: PlaceholderAlignment.middle,
-                              child: SizedBox.square(
-                                dimension: AppMetrics.touchTarget,
+                              child: SizedBox(
+                                width: AppMetrics.iconSmall + AppSpacing.space2,
+                                height: AppMetrics.touchTarget,
                                 child: hasAudio
                                     ? _MessageAudio(turnId: turnId)
                                     : null,
@@ -121,13 +122,6 @@ final class SpeakingTurnView extends StatelessWidget {
                     Semantics(
                       label: context.l10n.speakingRecognizing,
                       child: const Icon(Icons.graphic_eq_rounded),
-                    ),
-                  if (text.isNotEmpty)
-                    SpeakingMessageTranslation(
-                      sessionId: owner.state.session!.id,
-                      turnId: turnId,
-                      text: text,
-                      foreground: foreground,
                     ),
                   if (student &&
                       turn.evaluationStatus ==
@@ -466,10 +460,13 @@ final class _MessageAudio extends StatelessWidget {
               padding: EdgeInsets.zero,
               alignment: Alignment.centerLeft,
               backgroundColor: Colors.transparent,
+              overlayColor: Colors.transparent,
+              shadowColor: Colors.transparent,
+              elevation: 0,
               side: BorderSide.none,
             ),
             constraints: const BoxConstraints.tightFor(
-              width: AppMetrics.touchTarget,
+              width: AppMetrics.iconSmall + AppSpacing.space2,
               height: AppMetrics.touchTarget,
             ),
             tooltip: phase == SpeakingPlaybackPhase.failure

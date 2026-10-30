@@ -10,15 +10,20 @@ import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
+import 'package:nexlingo/features/notifications/domain/notification_target.dart';
 import 'package:nexlingo/features/notifications/presentation/notification_cubit.dart';
 import 'package:nexlingo/features/notifications/presentation/notification_navigation.dart';
 import 'package:nexlingo/features/notifications/presentation/notification_page.dart';
 import 'package:nexlingo/features/notifications/presentation/notification_widgets.dart';
+import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
+import 'package:nexlingo/features/vocabulary/domain/entities/word_assignment.dart';
+import 'package:nexlingo/features/vocabulary/presentation/navigation/assignment_navigation.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/notifications/notifications.dart';
 
 import '../../app/router/navigation_capture.dart';
 import '../../helpers/notification_test_support.dart';
+import 'assignment_navigation_fake.dart';
 import 'notification_fakes.dart';
 
 void main() {
@@ -166,7 +171,40 @@ void main() {
       tester.view.physicalSize.width / tester.view.devicePixelRatio,
     );
     expect(find.byType(NotificationDayHeading), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byKey(const Key('notificationsMenu')),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('notificationsReadAll')), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+  testWidgets('read-all menu is bounded and disabled when everything is read', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    repo.items = [notification(1, read: true)];
+    repo.count = 0;
+    final boundary = GlobalKey();
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: boundary,
+        child: app(NotificationPage(cubit: cubit), scale: 2),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('notificationsMenu')));
+    await tester.pumpAndSettle();
+    final action = find.byKey(const Key('notificationsReadAll'));
+    expect(tester.widget<PopupMenuItem<String>>(action).enabled, isFalse);
+    expect(tester.getRect(action).right, lessThanOrEqualTo(320));
+    expect(tester.takeException(), isNull);
+    await captureNavigation(tester, boundary, 'notification-menu-large-text');
   });
   testWidgets('read/unread styles, read-all loading and successful update', (
     tester,
@@ -181,6 +219,8 @@ void main() {
     );
     expect(unread.color, isNot(read.color));
     repo.pendingMutation = Completer();
+    await tester.tap(find.byKey(const Key('notificationsMenu')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('notificationsReadAll')));
     await tester.pump();
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -194,7 +234,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('notification-1-true')), findsOneWidget);
   });
-  testWidgets('mutation error uses transient banner, retains unread item', (
+  testWidgets('mark-read failure is silent and retains unread item', (
     tester,
   ) async {
     repo.failMutation = true;
@@ -203,7 +243,7 @@ void main() {
     await tester.tap(find.text('Practice reminder 1'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('notification-1-false')), findsOneWidget);
-    expect(AppNotification.listenable.value?.type, AppNotificationType.error);
+    expect(AppNotification.listenable.value, isNull);
     await tester.pumpWidget(const SizedBox());
     AppNotification.removeCurrent();
   });
@@ -264,21 +304,100 @@ void main() {
       expect(notificationLocation(path), isNull);
     }
   });
+  for (final success in [true, false]) {
+    testWidgets(
+      'assignment opens before mark-read settles ($success); Back keeps inbox',
+      (tester) async {
+        const target = NotificationTarget(
+          NotificationRoute.assignment,
+          10,
+          assignmentId: 3,
+        );
+        const location = '/learning/assignments/10/3';
+        repo.items = [notification(1, target: target)];
+        repo.pendingMutation = Completer();
+        final router = GoRouter(
+          initialLocation: AppRoutes.notifications,
+          routes: [
+            GoRoute(
+              path: AppRoutes.notifications,
+              builder: (_, _) => NotificationPage(
+                cubit: cubit,
+                assignmentRepository: NotificationAssignmentFake(),
+              ),
+            ),
+            GoRoute(
+              path: location,
+              builder: (_, _) =>
+                  const Scaffold(body: Text('Assignment fixture')),
+            ),
+          ],
+        );
+        addTearDown(router.dispose);
+        await tester.pumpWidget(
+          MaterialApp.router(
+            routerConfig: router,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Practice reminder 1'));
+        await tester.pumpAndSettle();
+        expect(find.text('Assignment fixture'), findsOneWidget);
+        expect(repo.calls.where((call) => call == 'read:a:1'), hasLength(1));
+        expect(repo.pendingMutation!.isCompleted, isFalse);
+        repo.pendingMutation!.complete(
+          success
+              ? const Result.success(null)
+              : const Result.failure(notificationFailure),
+        );
+        await tester.pumpAndSettle();
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(find.byKey(ValueKey('notification-1-$success')), findsOneWidget);
+        expect(AppNotification.listenable.value, isNull);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+  }
   testWidgets(
-    'item navigates only after successful mark-read; Back keeps inbox',
+    'pending assignment stays in inbox, locks taps and retries errors',
     (tester) async {
-      repo.items = [notification(1, refUrl: AppRoutes.roadmap)];
-      repo.pendingMutation = Completer();
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      repo.items = [
+        notification(
+          1,
+          target: const NotificationTarget(
+            NotificationRoute.assignment,
+            10,
+            assignmentId: 3,
+          ),
+        ),
+      ];
+      var pending = Completer<Result<VocabPage<WordAssignment>>>();
+      final assignments = NotificationAssignmentFake()
+        ..onLoad = (_) => pending.future;
+      final data = notificationAssignmentPage('READING');
+      final location = assignmentPracticeLocation(data.items.single)!;
+      final boundary = GlobalKey();
       final router = GoRouter(
         initialLocation: AppRoutes.notifications,
         routes: [
           GoRoute(
             path: AppRoutes.notifications,
-            builder: (_, _) => NotificationPage(cubit: cubit),
+            builder: (_, _) => NotificationPage(
+              cubit: cubit,
+              assignmentRepository: assignments,
+            ),
           ),
           GoRoute(
-            path: AppRoutes.roadmap,
-            builder: (_, _) => const Scaffold(body: Text('Roadmap fixture')),
+            path: Uri.parse(location).path,
+            builder: (_, _) => const Scaffold(body: Text('Reading fixture')),
           ),
         ],
       );
@@ -286,22 +405,50 @@ void main() {
       await tester.pumpWidget(
         MaterialApp.router(
           routerConfig: router,
+          theme: navigationCaptureTheme(AppTheme.light()),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => RepaintBoundary(
+            key: boundary,
+            child: buildTestNotificationHost(context, child),
+          ),
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Practice reminder 1'));
+      final tile = find.byType(NotificationItemTile);
+      await tester.tap(tile);
       await tester.pump();
-      expect(find.text('Roadmap fixture'), findsNothing);
-      repo.pendingMutation!.complete(const Result.success(null));
+      expect(router.state.uri.path, AppRoutes.notifications);
+      expect(tester.widget<NotificationItemTile>(tile).loading, isTrue);
+      expect(tester.widget<NotificationItemTile>(tile).onTap, isNull);
+      await tester.tap(tile);
+      await tester.pump();
+      expect(assignments.pages, [0]);
+      await captureNavigation(
+        tester,
+        boundary,
+        'notification-resolving-assignment',
+      );
+      pending.complete(const Result.failure(notificationFailure));
       await tester.pumpAndSettle();
-      expect(find.text('Roadmap fixture'), findsOneWidget);
+      expect(router.state.uri.path, AppRoutes.notifications);
+      expect(tester.widget<NotificationItemTile>(tile).loading, isFalse);
+      expect(AppNotification.listenable.value, isNotNull);
+      expect(AppNotification.listenable.value?.onAction, isNull);
+      AppNotification.removeCurrent();
+      pending = Completer<Result<VocabPage<WordAssignment>>>();
+      await tester.tap(tile);
+      await tester.pump();
+      pending.complete(Result.success(data));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.toString(), location);
+      expect(find.text('Reading fixture'), findsOneWidget);
       router.pop();
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('notification-1-true')), findsOneWidget);
+      expect(router.state.uri.path, AppRoutes.notifications);
+      expect(tester.widget<NotificationItemTile>(tile).loading, isFalse);
+      expect(assignments.pages, [0, 0]);
       expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox());
     },
   );
   for (final (size, scale) in [

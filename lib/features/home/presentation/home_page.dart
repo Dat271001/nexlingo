@@ -139,13 +139,10 @@ final class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                     const SizedBox(height: AppSpacing.space4),
                                     HomeLearningRhythm(
                                       section: snapshot.rhythm,
-                                      onRetry: () =>
-                                          unawaited(_refresh(force: true)),
                                     ),
                                     HomeLearningFocus(
                                       section: snapshot.review,
                                       planSnapshot: snapshot.plan,
-                                      onRetry: () => _refresh(force: true),
                                     ),
                                     const SizedBox(height: AppSpacing.space4),
                                   ],

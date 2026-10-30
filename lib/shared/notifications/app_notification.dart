@@ -34,8 +34,6 @@ abstract final class AppNotification {
   static void showError({
     required String message,
     String? title,
-    String? actionLabel,
-    AppNotificationActionCallback? onAction,
     Duration? duration,
     bool dismissible = true,
   }) {
@@ -44,8 +42,6 @@ abstract final class AppNotification {
         type: AppNotificationType.error,
         message: message,
         title: title,
-        actionLabel: actionLabel,
-        onAction: onAction,
         duration: duration,
         dismissible: dismissible,
       ),

@@ -31,7 +31,7 @@ const _destinations = {
 void main() {
   setUpAll(loadNavigationCaptureFonts);
   testWidgets(
-    'progress card uses four aligned API counters and matching bars',
+    'progress card uses four aligned API counters and one mastery bar',
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
@@ -83,14 +83,7 @@ void main() {
             .value,
         1 / 6,
       );
-      expect(
-        tester
-            .widget<CircularProgressIndicator>(
-              find.byKey(const Key('learnProgressRing')),
-            )
-            .value,
-        1 / 6,
-      );
+      expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(find.byKey(const Key('vocabPrimaryStudy')), findsNothing);
       expect(tester.takeException(), isNull);
     },
@@ -122,13 +115,12 @@ void main() {
     await _pump(tester, repo);
     expect(
       tester
-          .widget<CircularProgressIndicator>(
-            find.byKey(const Key('learnProgressRing')),
+          .widget<LinearProgressIndicator>(
+            find.byKey(const Key('learnProgressBar')),
           )
           .value,
       12 / 40,
     );
-    expect(find.text('12/40'), findsOneWidget);
     expect(find.text('12 of 40 words mastered'), findsOneWidget);
     expect(find.text("Today's progress"), findsNothing);
     expect(repo.summaries, 1);
@@ -150,7 +142,7 @@ void main() {
         tester.element(find.byType(VocabularyHomePage)),
       ).colorScheme.surface,
     );
-    expect(material.elevation, 2);
+    expect(material.elevation, 0);
   });
 
   testWidgets(
@@ -163,7 +155,7 @@ void main() {
           .widget<RefreshIndicator>(find.byType(RefreshIndicator))
           .onRefresh();
       await tester.pumpAndSettle();
-      expect(find.text('13/40'), findsOneWidget);
+      expect(find.text('13 of 40 words mastered'), findsOneWidget);
       expect(find.byKey(const Key('learnHeader')), findsNothing);
       expect(find.byType(AppBottomNavigationBar), findsNothing);
       expect(tester.takeException(), isNull);
@@ -181,6 +173,7 @@ void main() {
       (tester) async {
         await _pump(tester, _Repository()..summary = summary);
         expect(find.byKey(const Key('learnProgressRing')), findsNothing);
+        expect(find.byKey(const Key('learnProgressBar')), findsNothing);
         expect(find.byKey(const Key('learnProgressCount')), findsNothing);
         await _reveal(tester, 'vocabBrowseWords');
         expect(
@@ -195,6 +188,7 @@ void main() {
   testWidgets(
     'zero due has no learn-new button but review still opens the due queue',
     (tester) async {
+      final boundary = GlobalKey();
       await _pump(
         tester,
         _Repository()
@@ -203,9 +197,12 @@ void main() {
             masteredCount: 0,
             dueTodayCount: 0,
           ),
+        boundary: boundary,
       );
       expect(find.text('Learn new words'), findsNothing);
       expect(find.byKey(const Key('vocabPrimaryStudy')), findsNothing);
+      expect(find.text('No words are due for review'), findsOneWidget);
+      await captureNavigation(tester, boundary, 'overview-no-due');
       await _reveal(tester, 'vocabReviewNow');
       await tester.tap(find.byKey(const Key('vocabReviewNow')));
       await tester.pumpAndSettle();
@@ -217,8 +214,15 @@ void main() {
     'pending reads stay single flight and refresh failure retains summary',
     (tester) async {
       final repo = _Repository()..pending = Completer();
-      await _pump(tester, repo, settle: false);
+      final boundary = GlobalKey();
+      await _pump(tester, repo, settle: false, boundary: boundary);
       await tester.pump();
+      expect(
+        find.byKey(const Key('vocabularyOverviewSkeleton')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('learnProgressSummary')), findsNothing);
+      await captureNavigation(tester, boundary, 'overview-cold-loading');
       final refresh = tester
           .widget<RefreshIndicator>(find.byType(RefreshIndicator))
           .onRefresh;
@@ -238,7 +242,7 @@ void main() {
       await refresh();
       await tester.pumpAndSettle();
       await _reveal(tester, 'learnProgressSummary');
-      expect(find.text('12/40'), findsOneWidget);
+      expect(find.text('12 of 40 words mastered'), findsOneWidget);
       await _reveal(tester, 'learnSummaryError');
       expect(find.byKey(const Key('learnSummaryError')), findsOneWidget);
       repo.fail = false;
@@ -279,12 +283,10 @@ void main() {
         expect(find.byKey(const Key('learnMascot')), findsNothing);
         expect(find.byKey(const Key('learnHeader')), findsNothing);
         expect(find.byType(AppBottomNavigationBar), findsNothing);
-        final ring = tester.getRect(find.byKey(const Key('learnProgressRing')));
         final count = tester.getRect(
           find.byKey(const Key('learnProgressCount')),
         );
-        expect(ring.size, const Size.square(76));
-        expect(count.left, greaterThan(ring.right));
+        expect(find.byKey(const Key('learnProgressRing')), findsNothing);
         final counts = tester.getRect(
           find.byKey(const Key('learnStatusCounts')),
         );
@@ -295,9 +297,9 @@ void main() {
         final summary = tester.getRect(
           find.byKey(const Key('learnProgressSummary')),
         );
-        expect(counts.top, greaterThanOrEqualTo(ring.bottom));
-        expect(primary.top, greaterThan(counts.bottom));
-        expect(primary.bottom, lessThanOrEqualTo(summary.bottom - 16));
+        expect(counts.top, greaterThan(count.bottom));
+        expect(primary.top, greaterThan(summary.bottom));
+        expect(counts.bottom, lessThanOrEqualTo(summary.bottom));
         final suffix = '${width.toInt()}-$scale-$language';
         await captureNavigation(tester, boundary, '$suffix-top');
         for (final key in [
@@ -333,7 +335,7 @@ void main() {
         final flashcards = tester.getSize(
           find.byKey(const Key('learnFlashcards')),
         );
-        expect(topics, flashcards);
+        expect(topics.width, flashcards.width);
         expect(find.byKey(const Key('learnHistory')), findsNothing);
         expect(find.byKey(const Key('learnProgressLink')), findsNothing);
         expect(find.text('Kiến thức hôm nay'), findsNothing);
@@ -447,6 +449,8 @@ Future<GoRouter> _pump(
 class _Repository extends VocabularyFakeRepository {
   VocabularySummary summary = const VocabularySummary(
     total: 40,
+    newCount: 10,
+    learningCount: 18,
     masteredCount: 12,
     dueTodayCount: 5,
   );

@@ -42,6 +42,19 @@ App launch -> local App Onboarding when `hasSeenAppIntro` is missing/false -> St
 
 Fresh Login -> one POST login -> atomic secure tokens/identity/aggregate snapshot -> central resolver. Auth aggregate true or explicit null needs no onboarding status or profile GET; false reads status once. Unknown status opens the recoverable setup hub. Login never parses nextStep.
 
+Register -> validated form -> pending six-digit email OTP (not an account)
+-> accepted verification -> AuthResponse -> existing session/onboarding resolver.
+Resend uses the email-query endpoint and server timing. Failures retain the
+current step. No polling, sensitive URL parameters or automatic POST replay.
+
+Login -> Forgot Password (preserves typed email) -> public POST with query email
+-> neutral six-digit OTP verification -> backend resetToken -> new password and
+local confirmation -> accepted reset -> Login. Recovery never authenticates.
+Resend reuses forgot-password. Forms lock during requests and honor Retry-After;
+OTP expiry is ten minutes per user, registration timing and reset-grant expiry
+come from backend metadata. No sensitive data persistence or automatic POST retry.
+See [Email OTP auth](../superpowers/specs/2026-10-28-auth-email-otp.md).
+
 Login entry requests notification permission after the first frame without
 blocking navigation or form input. Intro/Register do not trigger this prompt;
 late Firebase initialization must not prompt after leaving Login. Permission
@@ -89,7 +102,12 @@ Goal Survey limitations:
 The typed catalog submits learningGoal and 1-3 focusSkills using backend enum codes. Optional dailyStudyMinutes is 5-120 and otherGoalText supports at most 200 characters; no new free-text editor is introduced. Locked survey responses trigger status resolution, not another mutation.
 
 Register flow:
-Unauthenticated Register -> local validation -> `RegisterBloc` / `RegisterUseCase` submission -> Register success -> localized feedback -> Login. Register success does not authenticate the session and does not navigate to OTP.
+Unauthenticated Register -> local validation -> `RegisterBloc` / `RegisterUseCase`
+request -> pending OTP -> Registration successful -> explicit Login -> credential
+login -> authenticated session/setup resolver. Registration verification does not
+persist or activate its returned credentials on Mobile.
+Only verify creates the account; sending a code does not. The app starts its
+session only after the user signs in from Login.
 The October 4 presentation removes the local terms checkbox/gate. A notice below
 the Register and Login buttons links to the same public Terms and Privacy pages
 as Profile. Backend registration fields and other validation remain unchanged.
@@ -238,6 +256,6 @@ empty restore have localized feedback and recovery without duplicate purchases.
   offers/multiple base plans and PRO_MAX teacher/class placement.
 - Offline learning or cache semantics.
 - Analytics/audit events.
-- Production password recovery, social providers other than Google, and OTP/email verification policy.
+- Social providers other than Google and native email-link callback behavior.
 - New AI capabilities beyond current pronunciation assessment behavior.
 - Dialogue Pronunciation Practice is temporarily unavailable in the migrated Pronunciation Learning module because the current IPA OpenAPI exposes no verified dialogue contract.

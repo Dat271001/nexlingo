@@ -9,8 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _enabled = bool.fromEnvironment('NAVIGATION_CAPTURE');
 
-Future<void> loadNavigationCaptureFonts() async {
-  if (!_enabled) return;
+Future<void> loadNavigationCaptureFonts({bool force = false}) async {
+  if (!_enabled && !force) return;
   final config =
       jsonDecode(File('.dart_tool/package_config.json').readAsStringSync())
           as Map<String, dynamic>;
@@ -40,6 +40,10 @@ Future<void> loadNavigationCaptureFonts() async {
     );
   }
   await roboto.load();
+  await (FontLoader('packages/cupertino_icons/CupertinoIcons')..addFont(
+        rootBundle.load('packages/cupertino_icons/assets/CupertinoIcons.ttf'),
+      ))
+      .load();
   await (FontLoader('MaterialIcons')..addFont(
         Future.value(
           ByteData.sublistView(
@@ -52,8 +56,8 @@ Future<void> loadNavigationCaptureFonts() async {
       .load();
 }
 
-ThemeData navigationCaptureTheme(ThemeData theme) {
-  if (!_enabled) return theme;
+ThemeData navigationCaptureTheme(ThemeData theme, {bool force = false}) {
+  if (!_enabled && !force) return theme;
   final text = theme.textTheme.apply(fontFamily: 'Roboto');
   return theme.copyWith(
     textTheme: text,

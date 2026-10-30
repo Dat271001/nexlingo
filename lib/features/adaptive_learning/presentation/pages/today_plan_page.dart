@@ -8,6 +8,9 @@ import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/logging/app_logger.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/features/vocabulary/domain/entities/word_assignment.dart';
+import 'package:nexlingo/features/vocabulary/domain/repositories/minigame_repository.dart';
+import 'package:nexlingo/features/vocabulary/presentation/navigation/assignment_navigation.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/system_ui/status_bar_region.dart';
@@ -24,16 +27,19 @@ final class TodayPlanPage extends StatefulWidget {
   const TodayPlanPage({
     required this.cubit,
     this.logger = const NoopAppLogger(),
+    this.assignmentRepository,
     super.key,
   });
   final TodayPlanCubit cubit;
   final AppLogger logger;
+  final MinigameRepository? assignmentRepository;
   @override
   State<TodayPlanPage> createState() => _TodayPlanPageState();
 }
 
 final class _TodayPlanPageState extends State<TodayPlanPage> {
   bool _opening = false;
+  String? _openingId;
   @override
   void initState() {
     super.initState();
@@ -42,7 +48,7 @@ final class _TodayPlanPageState extends State<TodayPlanPage> {
 
   Future<void> _open(TodayPlanActivity activity) async {
     if (_opening) return;
-    final location = todayPlanLocation(activity.navigation);
+    var location = todayPlanLocation(activity.navigation);
     if (location == null) {
       widget.logger.warning(
         'Today Plan destination unavailable; no navigation performed.',
@@ -50,12 +56,68 @@ final class _TodayPlanPageState extends State<TodayPlanPage> {
       AppNotification.showError(message: context.l10n.todayPlanUnavailable);
       return;
     }
-    setState(() => _opening = true);
+    setState(() {
+      _opening = true;
+      _openingId = activity.recommendationId;
+    });
     try {
-      await context.push<void>(location);
+      WordAssignment? assignment;
+      if (activity.navigation case AssignmentDestination(
+        :final courseId,
+        :final assignmentId,
+      )) {
+        final repository = widget.assignmentRepository;
+        if (repository != null) {
+          var page = 0;
+          while (mounted) {
+            final result = await repository.courseAssignments(
+              courseId,
+              page: page,
+            );
+            if (!mounted) return;
+            if (result.isFailure) {
+              AppNotification.showError(
+                message: context.l10n.todayPlanUnavailable,
+              );
+              return;
+            }
+            final data = result.dataOrNull!;
+            assignment = data.items
+                .where(
+                  (item) =>
+                      item.courseId == courseId && item.id == assignmentId,
+                )
+                .firstOrNull;
+            if (assignment != null || !data.hasMore || data.page != page) break;
+            page++;
+          }
+          if (!mounted) return;
+          if (assignment == null) {
+            AppNotification.showError(
+              message: context.l10n.todayPlanUnavailable,
+            );
+            return;
+          }
+          final skillExercise = {
+            'READING',
+            'LISTENING',
+            'GRAMMAR',
+          }.contains(assignment.moduleType);
+          if (!skillExercise || assignment.submissionStatus == null) {
+            location = assignmentPracticeLocation(assignment) ?? location;
+          }
+        }
+      }
+      if (!mounted) return;
+      await context.push<void>(location, extra: assignment);
       if (mounted) await widget.cubit.refresh();
     } finally {
-      if (mounted) setState(() => _opening = false);
+      if (mounted) {
+        setState(() {
+          _opening = false;
+          _openingId = null;
+        });
+      }
     }
   }
 
@@ -138,6 +200,9 @@ final class _TodayPlanPageState extends State<TodayPlanPage> {
                                               child: TodayPlanActivityCard(
                                                 activity: activity,
                                                 busy: _opening,
+                                                opening:
+                                                    _openingId ==
+                                                    activity.recommendationId,
                                                 next:
                                                     activity.recommendationId ==
                                                     plan.nextRecommendationId,

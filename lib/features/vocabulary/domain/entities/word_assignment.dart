@@ -10,6 +10,7 @@ final class WordAssignment {
     this.submissionStatus,
     this.refId,
     this.description,
+    this.createdAt,
   });
   final int id, courseId;
   final int? wordCount;
@@ -18,6 +19,7 @@ final class WordAssignment {
   final int? refId;
   final String? description;
   final DateTime? deadlineAt;
+  final DateTime? createdAt;
 }
 
 final class SubmittedWord {

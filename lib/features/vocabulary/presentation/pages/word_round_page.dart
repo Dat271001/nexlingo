@@ -28,11 +28,15 @@ final class WordRoundPage extends StatefulWidget {
     required this.playbackRepository,
     this.vocabularyId,
     this.roundId,
+    this.showGreeting = true,
+    this.resultEntry = false,
     super.key,
   });
   final MinigameRepository repository;
   final AudioPlaybackRepository playbackRepository;
   final int? vocabularyId, roundId;
+  final bool showGreeting;
+  final bool resultEntry;
   @override
   State<WordRoundPage> createState() => _WordRoundPageState();
 }
@@ -56,7 +60,7 @@ final class _WordRoundPageState extends State<WordRoundPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!greeted) {
+    if (!greeted && widget.showGreeting && !widget.resultEntry) {
       greeted = true;
       reaction.value = MascotReaction(
         state: NexLingoMascotState.idle,
@@ -148,10 +152,11 @@ final class _WordRoundPageState extends State<WordRoundPage> {
           state.round?.completed == true &&
           (state.phase == WordRoundPhase.completed ||
               state.phase == WordRoundPhase.loading);
+      final awaitingResult = widget.resultEntry && state.round == null;
       return VocabularySessionFrame(
-        title: finished ? l.vocabResultTitle : l.roundWords,
+        title: finished || awaitingResult ? l.vocabResultTitle : l.roundWords,
         useBackButton: true,
-        active: !finished,
+        active: !finished && !awaitingResult,
         pending: state.pending != null,
         audio: audio,
         onPause: () {
@@ -167,7 +172,7 @@ final class _WordRoundPageState extends State<WordRoundPage> {
             if (mounted) _autoPlay(cubit.state);
           });
         },
-        scrollResetKey: finished ? 'result' : q?.id,
+        scrollResetKey: finished || awaitingResult ? 'result' : q?.id,
         overlay: MascotReactionOverlay(
           controller: reaction,
           keyPrefix: 'wordRound',
@@ -198,12 +203,13 @@ final class _WordRoundPageState extends State<WordRoundPage> {
                 ),
               ),
         footer:
-            q != null &&
-                q.options.isNotEmpty &&
-                state.feedback == null &&
-                state.failure == null &&
-                (state.phase == WordRoundPhase.ready ||
-                    state.phase == WordRoundPhase.sending)
+            (awaitingResult && state.busy) ||
+                q != null &&
+                    q.options.isNotEmpty &&
+                    state.feedback == null &&
+                    state.failure == null &&
+                    (state.phase == WordRoundPhase.ready ||
+                        state.phase == WordRoundPhase.sending)
             ? null
             : RoundFooter(
                 child: Column(
@@ -275,7 +281,9 @@ final class _WordRoundPageState extends State<WordRoundPage> {
               ? _result(context, state.round!)
               : q == null
               ? state.busy
-                    ? const NexLingoSkeleton(rows: 4)
+                    ? awaitingResult
+                          ? const WordRoundReportSkeleton()
+                          : const NexLingoSkeleton(rows: 4)
                     : const SizedBox.shrink()
               : _question(context, state, q),
         ),
@@ -317,118 +325,125 @@ final class _WordRoundPageState extends State<WordRoundPage> {
             :final letters,
             :final wordLengths,
           ) =>
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  definition,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: AppSpacing.space4),
-                Wrap(
-                  spacing: AppSpacing.space3,
-                  runSpacing: AppSpacing.space2,
-                  children: [
-                    for (var group = 0; group < wordLengths.length; group++)
-                      Wrap(
-                        spacing: AppSpacing.space1,
-                        runSpacing: AppSpacing.space1,
-                        children: [
-                          for (
-                            var local = 0;
-                            local < wordLengths[group];
-                            local++
-                          )
-                            Builder(
-                              builder: (context) {
-                                final index =
-                                    wordLengths
-                                        .take(group)
-                                        .fold(0, (a, b) => a + b) +
-                                    local;
-                                return SizedBox.square(
-                                  dimension: 48,
-                                  child: OutlinedButton(
-                                    key: ValueKey('roundSlot-$index'),
-                                    style: OutlinedButton.styleFrom(
-                                      padding: EdgeInsets.zero,
-                                      backgroundColor:
-                                          feedbackBackground ??
-                                          Theme.of(
-                                            context,
-                                          ).colorScheme.surfaceContainerLow,
-                                      disabledBackgroundColor:
-                                          feedbackBackground ??
-                                          Theme.of(
-                                            context,
-                                          ).colorScheme.surfaceContainerLow,
-                                      side: BorderSide(
-                                        color:
-                                            feedbackColor ??
+            Semantics(
+              liveRegion: correct != null,
+              label: correct == null
+                  ? null
+                  : (correct ? l.vocabCorrect : l.vocabIncorrect),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    definition,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: AppSpacing.space4),
+                  Wrap(
+                    spacing: AppSpacing.space3,
+                    runSpacing: AppSpacing.space2,
+                    children: [
+                      for (var group = 0; group < wordLengths.length; group++)
+                        Wrap(
+                          spacing: AppSpacing.space1,
+                          runSpacing: AppSpacing.space1,
+                          children: [
+                            for (
+                              var local = 0;
+                              local < wordLengths[group];
+                              local++
+                            )
+                              Builder(
+                                builder: (context) {
+                                  final index =
+                                      wordLengths
+                                          .take(group)
+                                          .fold(0, (a, b) => a + b) +
+                                      local;
+                                  return SizedBox.square(
+                                    dimension: 48,
+                                    child: OutlinedButton(
+                                      key: ValueKey('roundSlot-$index'),
+                                      style: OutlinedButton.styleFrom(
+                                        padding: EdgeInsets.zero,
+                                        backgroundColor:
+                                            feedbackBackground ??
                                             Theme.of(
                                               context,
-                                            ).colorScheme.outline,
+                                            ).colorScheme.surfaceContainerLow,
+                                        disabledBackgroundColor:
+                                            feedbackBackground ??
+                                            Theme.of(
+                                              context,
+                                            ).colorScheme.surfaceContainerLow,
+                                        side: BorderSide(
+                                          color:
+                                              feedbackColor ??
+                                              Theme.of(
+                                                context,
+                                              ).colorScheme.outline,
+                                        ),
+                                      ),
+                                      onPressed:
+                                          !state.canEdit ||
+                                              index >= tiles.length
+                                          ? null
+                                          : () => setState(
+                                              () => tiles.removeAt(index),
+                                            ),
+                                      child: Text(
+                                        index < tiles.length
+                                            ? letters[tiles[index]]
+                                            : '_',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleLarge
+                                            ?.copyWith(
+                                              color: Theme.of(
+                                                context,
+                                              ).colorScheme.onSurface,
+                                            ),
                                       ),
                                     ),
-                                    onPressed:
-                                        !state.canEdit || index >= tiles.length
-                                        ? null
-                                        : () => setState(
-                                            () => tiles.removeAt(index),
-                                          ),
-                                    child: Text(
-                                      index < tiles.length
-                                          ? letters[tiles[index]]
-                                          : '_',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleLarge
-                                          ?.copyWith(
-                                            color: Theme.of(
-                                              context,
-                                            ).colorScheme.onSurface,
-                                          ),
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                        ],
-                      ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.space4),
-                Wrap(
-                  spacing: AppSpacing.space2,
-                  runSpacing: AppSpacing.space2,
-                  children: [
-                    for (var i = 0; i < letters.length; i++)
-                      SizedBox.square(
-                        dimension: 48,
-                        child: OutlinedButton(
-                          key: ValueKey('roundTile-$i'),
-                          style: OutlinedButton.styleFrom(
-                            padding: EdgeInsets.zero,
-                          ),
-                          onPressed: !state.canEdit || tiles.contains(i)
-                              ? null
-                              : () => setState(() => tiles.add(i)),
-                          child: Text(letters[i]),
+                                  );
+                                },
+                              ),
+                          ],
                         ),
-                      ),
-                  ],
-                ),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: IconButton(
-                    tooltip: l.vocabReset,
-                    icon: const Icon(Icons.restart_alt),
-                    onPressed: state.canEdit && tiles.isNotEmpty
-                        ? () => setState(tiles.clear)
-                        : null,
+                    ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: AppSpacing.space4),
+                  Wrap(
+                    spacing: AppSpacing.space2,
+                    runSpacing: AppSpacing.space2,
+                    children: [
+                      for (var i = 0; i < letters.length; i++)
+                        SizedBox.square(
+                          dimension: 48,
+                          child: OutlinedButton(
+                            key: ValueKey('roundTile-$i'),
+                            style: OutlinedButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                            ),
+                            onPressed: !state.canEdit || tiles.contains(i)
+                                ? null
+                                : () => setState(() => tiles.add(i)),
+                            child: Text(letters[i]),
+                          ),
+                        ),
+                    ],
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: IconButton(
+                      tooltip: l.vocabReset,
+                      icon: const Icon(Icons.restart_alt),
+                      onPressed: state.canEdit && tiles.isNotEmpty
+                          ? () => setState(tiles.clear)
+                          : null,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ContextPrompt(:final sentence, :final translation) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -541,15 +556,6 @@ final class _WordRoundPageState extends State<WordRoundPage> {
               ),
             ),
         ],
-        if (q.prompt is ScramblePrompt && correct != null)
-          Align(
-            alignment: Alignment.centerRight,
-            child: Icon(
-              correct ? Icons.check_circle_outline : Icons.cancel_outlined,
-              color: feedbackColor,
-              semanticLabel: correct ? l.vocabCorrect : l.vocabIncorrect,
-            ),
-          ),
         if (q.prompt case ListeningPrompt(:final audioUrl))
           Align(
             alignment: Alignment.center,

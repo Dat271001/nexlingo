@@ -21,6 +21,8 @@ enum BillingProblem {
   link,
   refresh,
   completion,
+  offerChanged,
+  alreadyOwned,
 }
 
 final class BillingException implements Exception {
@@ -55,10 +57,12 @@ final class StoreOffer {
     required this.productId,
     required this.price,
     required this.period,
+    this.basePlanId,
   });
   final String productId, price;
   // ISO 8601 period reported by Google, never inferred from a backend price.
   final String period;
+  final String? basePlanId;
 }
 
 enum StorePurchaseStatus { pending, purchased, restored, canceled, error }
@@ -69,10 +73,12 @@ final class StorePurchase {
     required this.token,
     required this.status,
     this.needsCompletion = false,
+    this.problem,
   });
   final String productId, token;
   final StorePurchaseStatus status;
   final bool needsCompletion;
+  final BillingProblem? problem;
 }
 
 final class BillingEntitlement {

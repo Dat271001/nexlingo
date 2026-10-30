@@ -1,5 +1,9 @@
 # Transient Error Banners
 
+Update 2026-10-26: banner Retry below is superseded by
+[Billing Banner Feedback](2026-10-26-billing-banner-feedback.md). Recovery now
+belongs only to the originating page; error banners have no action callbacks.
+
 Approved direction: the user's request to stop inserting error cards into page
 content and use the existing app banner for a few seconds instead. Existing
 notification host is the app's Material-styled overlay, with 4.5s error expiry.

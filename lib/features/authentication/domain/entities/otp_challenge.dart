@@ -1,11 +1,22 @@
 final class OtpChallenge {
   const OtpChallenge({
-    required this.challengeId,
     required this.email,
-    required this.cooldownSeconds,
+    required this.expiresInSeconds,
+    required this.resendAfterSeconds,
   });
 
-  final String challengeId;
   final String email;
-  final int cooldownSeconds;
+  final int expiresInSeconds, resendAfterSeconds;
+}
+
+final class PasswordResetGrant {
+  const PasswordResetGrant({
+    required this.token,
+    required this.expiresInSeconds,
+  });
+  final String token;
+  final int expiresInSeconds;
+
+  @override
+  String toString() => 'PasswordResetGrant(redacted)';
 }

@@ -77,8 +77,6 @@ final class VocabularyNotice extends StatelessWidget {
   Widget build(BuildContext context) => error
       ? AppErrorFeedback(
           message: message,
-          retryLabel: context.l10n.vocabRetry,
-          onRetry: onRetry,
           child: onRetry == null
               ? const SizedBox.shrink()
               : TextButton.icon(

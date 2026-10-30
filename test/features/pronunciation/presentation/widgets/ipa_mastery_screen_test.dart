@@ -13,14 +13,17 @@ import 'package:nexlingo/features/pronunciation/domain/entities/ipa_enums.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_mastery.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_mastery_screen.dart';
+import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_mastery_summary_card.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/l10n/generated/app_localizations_en.dart';
 import 'package:nexlingo/l10n/generated/app_localizations_vi.dart';
 
+import '../../../../app/router/navigation_capture.dart';
 import '../../../../helpers/notification_test_support.dart';
 import 'pronunciation_learning_widget_test_app.dart';
 
 void main() {
+  setUpAll(loadNavigationCaptureFonts);
   setUpNotificationTests();
   testWidgets('renders loading while mastery is being fetched', (tester) async {
     final completer = Completer<Result<IpaMasterySummary>>();
@@ -69,7 +72,37 @@ void main() {
     expect(find.text(l10n.ipaMasteryUnlearned), findsOneWidget);
     expect(find.text(l10n.ipaMasteryOverallPercent), findsOneWidget);
     expect(find.text('42.5%'), findsOneWidget);
+    expect(find.byKey(const Key('ipaMasterySummaryCard')), findsOneWidget);
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(
+            find.byKey(const Key('ipaMasteryOverallProgress')),
+          )
+          .value,
+      .425,
+    );
   });
+
+  testWidgets(
+    'missing summary metrics remain absent instead of inferred from rows',
+    (tester) async {
+      await pumpIpaMastery(
+        tester,
+        repository: FakePronunciationLearningRepository(
+          mastery: IpaMasterySummary(
+            totalPhonemes: 12,
+            phonemes: _summary().phonemes,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('12'), findsOneWidget);
+      expect(find.text('0%'), findsNothing);
+      expect(find.byKey(const Key('ipaMasteryOverallProgress')), findsNothing);
+      expect(find.text(AppLocalizationsEn().ipaMasteryLearning), findsNothing);
+      expect(find.byKey(const Key('ipaMasteryRow-7')), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'per-phoneme rows show localized known status and returned row fields',
@@ -287,14 +320,18 @@ void main() {
     (tester) async {
       final errors = await captureFlutterErrors(tester, () async {
         final completer = Completer<Result<IpaMasterySummary>>();
+        final loadingBoundary = GlobalKey();
         await pumpIpaMastery(
           tester,
           repository: FakePronunciationLearningRepository(
             masteryCompleter: completer,
           ),
+          boundary: loadingBoundary,
         );
         await tester.pump();
         expect(find.byKey(const Key('ipaMasteryLoading')), findsOneWidget);
+        expect(find.byType(IpaMasterySkeleton), findsOneWidget);
+        await captureNavigation(tester, loadingBoundary, 'mastery-loading');
         completer.complete(Result<IpaMasterySummary>.success(_summary()));
         await tester.pumpAndSettle();
 
@@ -321,8 +358,10 @@ void main() {
           (const Size(320, 568), TextScaler.noScaling),
           (const Size(390, 844), TextScaler.noScaling),
           (const Size(390, 844), const TextScaler.linear(1.6)),
+          (const Size(430, 900), TextScaler.noScaling),
           (const Size(1024, 768), TextScaler.noScaling),
         ]) {
+          final boundary = GlobalKey();
           await resetPronunciationLearningWidgetTree(tester);
           await pumpIpaMastery(
             tester,
@@ -335,29 +374,83 @@ void main() {
                     status: IpaMasteryStatusValue.fromRaw('EXPERIMENTAL'),
                     name: const BackendLocalizedText(
                       en: 'Future long backend mastery name',
+                      vi: 'Âm có tên dài từ hệ thống',
                     ),
                     averageScore: 81.25,
                     maxScore: 95,
                     practiceCount: 6,
+                  ),
+                  IpaPhonemeMastery(
+                    id: 9,
+                    symbol: '/i:/',
+                    status: IpaMasteryStatusValue.fromRaw('MASTERED'),
+                    name: const BackendLocalizedText(
+                      en: 'Long ee',
+                      vi: 'Nguyên âm i dài',
+                    ),
+                    averageScore: 92,
+                    maxScore: 98,
+                    practiceCount: 12,
+                  ),
+                  IpaPhonemeMastery(
+                    id: 10,
+                    symbol: '/æ/',
+                    status: IpaMasteryStatusValue.fromRaw('LEARNING'),
+                    name: const BackendLocalizedText(
+                      en: 'Short a',
+                      vi: 'Nguyên âm a ngắn',
+                    ),
+                    averageScore: 74,
+                    maxScore: 86,
+                    practiceCount: 5,
+                  ),
+                  IpaPhonemeMastery(
+                    id: 11,
+                    symbol: '/θ/',
+                    status: IpaMasteryStatusValue.fromRaw('NEEDS_PRACTICE'),
+                    name: const BackendLocalizedText(
+                      en: 'Unvoiced th',
+                      vi: 'Phụ âm th vô thanh',
+                    ),
+                    averageScore: 58,
+                    maxScore: 70,
+                    practiceCount: 3,
                   ),
                 ],
               ),
             ),
             size: configuration.$1,
             textScaler: configuration.$2,
+            dark: configuration.$1.width == 430,
+            locale:
+                configuration.$1.width == 390 || configuration.$1.width == 430
+                ? const Locale('vi')
+                : const Locale('en'),
+            boundary: boundary,
           );
           await tester.pumpAndSettle();
 
           expect(find.byKey(const Key('ipaMasteryScreen')), findsOneWidget);
-          await tester.drag(
-            find.byKey(const Key('ipaMasteryScreen')),
-            const Offset(0, -600),
+          await captureNavigation(
+            tester,
+            boundary,
+            'mastery-${configuration.$1.width}-${configuration.$2.scale(1)}',
           );
+          await tester.ensureVisible(find.byKey(const Key('ipaMasteryRow-8')));
           await tester.pumpAndSettle();
           expect(find.byKey(const Key('ipaMasteryRow-8')), findsOneWidget);
           expect(
-            find.text(AppLocalizationsEn().ipaMasteryUnknownStatus),
+            find.text(
+              AppLocalizations.of(
+                tester.element(find.byKey(const Key('ipaMasteryRow-8'))),
+              ).ipaMasteryUnknownStatus,
+            ),
             findsOneWidget,
+          );
+          await captureNavigation(
+            tester,
+            boundary,
+            'mastery-details-${configuration.$1.width}-${configuration.$2.scale(1)}',
           );
         }
 
@@ -385,6 +478,8 @@ Future<void> pumpIpaMastery(
   Locale locale = const Locale('en'),
   Size size = const Size(390, 844),
   TextScaler textScaler = TextScaler.noScaling,
+  bool dark = false,
+  GlobalKey? boundary,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -394,12 +489,18 @@ Future<void> pumpIpaMastery(
   final screenKey = UniqueKey();
   await tester.pumpWidget(
     MaterialApp(
-      theme: AppTheme.light(),
+      theme: navigationCaptureTheme(dark ? AppTheme.dark() : AppTheme.light()),
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      builder: (context, child) =>
-          buildTestNotificationHost(context, child, textScaler: textScaler),
+      builder: (context, child) => RepaintBoundary(
+        key: boundary,
+        child: buildTestNotificationHost(
+          context,
+          child,
+          textScaler: textScaler,
+        ),
+      ),
       home: MediaQuery(
         data: MediaQueryData(size: size, textScaler: textScaler),
         child: IpaMasteryScreen(key: screenKey, repository: repository),

@@ -1,5 +1,6 @@
 import 'package:nexlingo/features/authentication/data/data_sources/authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/dto/authentication_dtos.dart';
+import 'package:nexlingo/features/authentication/data/dto/email_otp_dtos.dart';
 import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
 
 abstract final class DemoAuthenticatedUsers {
@@ -26,6 +27,11 @@ final class DemoAuthenticationRemoteDataSource
   Future<AuthSessionDto> exchangeOAuthCode(String code) =>
       throw UnsupportedError('OAuth requires the production API data source.');
   DemoAuthenticationRemoteDataSource();
+
+  @override
+  Future<void> forgotPassword(String email) => throw UnsupportedError(
+    'Password recovery requires the production API data source.',
+  );
 
   @override
   Future<void> deleteAccount(String refreshToken) => throw UnsupportedError(
@@ -57,31 +63,31 @@ final class DemoAuthenticationRemoteDataSource
   }
 
   @override
-  Future<OtpChallengeDto> register(RegisterRequestDto request) async {
+  Future<RegisterOtpResponseDto> register(RegisterRequestDto request) async {
     await _smallDelay();
     final email = request.email.trim().toLowerCase();
-    final challengeId = 'challenge-${email.hashCode.abs()}';
-    _registrations[challengeId] = _PendingRegistration(
+    _registrations[email] = _PendingRegistration(
       fullName: request.fullName.trim(),
       email: email,
     );
-    return OtpChallengeDto(
-      challengeId: challengeId,
+    return RegisterOtpResponseDto(
       email: email,
-      cooldownSeconds: 30,
+      expiresInSeconds: 600,
+      resendAfterSeconds: 30,
     );
   }
 
-  Future<OtpChallengeDto> resendOtp(ResendOtpRequestDto request) async {
+  @override
+  Future<RegisterOtpResponseDto> resendRegistrationOtp(String email) async {
     await _smallDelay();
-    final registration = _registrations[request.challengeId];
+    final registration = _registrations[email];
     if (registration == null) {
       throw const DemoAuthenticationException('Unknown OTP challenge');
     }
-    return OtpChallengeDto(
-      challengeId: request.challengeId,
+    return RegisterOtpResponseDto(
       email: registration.email,
-      cooldownSeconds: 30,
+      expiresInSeconds: 600,
+      resendAfterSeconds: 30,
     );
   }
 
@@ -110,13 +116,14 @@ final class DemoAuthenticationRemoteDataSource
     );
   }
 
-  Future<AuthSessionDto> verifyOtp(VerifyOtpRequestDto request) async {
+  @override
+  Future<AuthSessionDto> verifyRegistration(String email, String otp) async {
     await _smallDelay();
-    final registration = _registrations[request.challengeId];
+    final registration = _registrations[email];
     if (registration == null) {
       throw const DemoAuthenticationException('Unknown OTP challenge');
     }
-    if (request.otp != demoOtp) {
+    if (otp != demoOtp) {
       throw const DemoAuthenticationException('Invalid OTP');
     }
     return _sessionFor(
@@ -127,6 +134,14 @@ final class DemoAuthenticationRemoteDataSource
       ),
     );
   }
+
+  @override
+  Future<VerifyResetOtpResponseDto> verifyResetOtp(String email, String otp) =>
+      throw UnsupportedError('Password recovery requires the production API.');
+
+  @override
+  Future<void> resetPassword(String token, String newPassword) =>
+      throw UnsupportedError('Password recovery requires the production API.');
 
   @override
   Future<UserResponseDto> me() {
@@ -148,7 +163,7 @@ final class DemoAuthenticationRemoteDataSource
   Future<void> logout(String refreshToken, {String? accessToken}) async {}
 
   @override
-  Future<void> changePassword(ChangePasswordRequestDto request) async {
+  Future<TokenPairDto> changePassword(ChangePasswordRequestDto request) async {
     throw UnsupportedError(
       'Change password is unavailable in the demo fixture',
     );

@@ -6,8 +6,10 @@ import 'package:nexlingo/app/account_setup/account_setup_page.dart';
 import 'package:nexlingo/app/account_setup/session_destination.dart';
 import 'package:nexlingo/app/app_dependencies.dart';
 import 'package:nexlingo/app/di/injection.dart';
+import 'package:nexlingo/app/router/app_branch_transition.dart';
 import 'package:nexlingo/app/router/app_shell.dart';
 import 'package:nexlingo/app/router/router_refresh_notifier.dart';
+import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/logging/app_logger.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
@@ -17,12 +19,14 @@ import 'package:nexlingo/features/adaptive_learning/presentation/pages/today_pla
 import 'package:nexlingo/features/app_onboarding/presentation/app_onboarding_page.dart';
 import 'package:nexlingo/features/authentication/domain/entities/oauth_callback.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/change_password/change_password_bloc.dart';
+import 'package:nexlingo/features/authentication/presentation/bloc/forgot_password/forgot_password_cubit.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/login/login_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/register/register_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
 import 'package:nexlingo/features/authentication/presentation/pages/change_password_page.dart';
+import 'package:nexlingo/features/authentication/presentation/pages/forgot_password_page.dart';
 import 'package:nexlingo/features/authentication/presentation/pages/login_page.dart';
 import 'package:nexlingo/features/authentication/presentation/pages/register_page.dart';
 import 'package:nexlingo/features/authentication/presentation/show_logout_confirmation.dart';
@@ -49,6 +53,7 @@ import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciati
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_rules_screen.dart';
 import 'package:nexlingo/features/roadmap/presentation/roadmap_page.dart';
 import 'package:nexlingo/features/settings/presentation/settings_page.dart';
+import 'package:nexlingo/features/skill_practice/presentation/exercise_routes.dart';
 import 'package:nexlingo/features/speaking/presentation/pages/custom_scenario_pages.dart';
 import 'package:nexlingo/features/speaking/presentation/pages/scenario_editor_page.dart';
 import 'package:nexlingo/features/speaking/presentation/pages/speaking_history_page.dart';
@@ -71,6 +76,7 @@ abstract final class AppRoutes {
   static const String onboarding = '/onboarding';
   static const String login = '/login';
   static const String register = '/register';
+  static const String forgotPassword = '/forgot-password';
   static const String home = '/home';
   static const String todayPlan = '/today-plan';
   static const String notifications = '/notifications';
@@ -141,6 +147,7 @@ GoRouter createAppRouter(AppDependencies dependencies) {
         _redirect(dependencies.sessionBloc.state, state.uri.path),
     errorBuilder: (context, state) => const NotFoundPage(),
     routes: <RouteBase>[
+      ...exerciseRoutes(),
       GoRoute(
         path: AppRoutes.profileInformation,
         builder: (context, state) => const PersonalInformationPage(),
@@ -250,7 +257,9 @@ GoRouter createAppRouter(AppDependencies dependencies) {
         pageBuilder: (context, state) => _authTransitionPage(
           state: state,
           motion: _AuthPageMotion.login,
-          child: const _LoginRoute(),
+          child: _LoginRoute(
+            canRecoverPassword: dependencies.forgotPasswordUseCase != null,
+          ),
         ),
       ),
       GoRoute(
@@ -259,22 +268,54 @@ GoRouter createAppRouter(AppDependencies dependencies) {
           return _authTransitionPage(
             state: state,
             motion: _AuthPageMotion.register,
-            child: RegisterPage(
-              registerBloc: RegisterBloc(
-                register: dependencies.registerUseCase,
+            child: BlocProvider(
+              create: (_) =>
+                  RegisterBloc(register: dependencies.registerUseCase),
+              child: Builder(
+                builder: (context) => RegisterPage(
+                  registerBloc: context.read<RegisterBloc>(),
+                  onLoginPressed: () =>
+                      _switchAuthRoute(context, AppRoutes.login),
+                ),
               ),
-              onLoginPressed: () => _switchAuthRoute(context, AppRoutes.login),
-              onRegistrationSucceeded: () => context.go(AppRoutes.login),
             ),
           );
         },
+      ),
+      GoRoute(
+        path: AppRoutes.forgotPassword,
+        redirect: (_, state) =>
+            dependencies.forgotPasswordUseCase == null ? AppRoutes.login : null,
+        pageBuilder: (context, state) => _authTransitionPage(
+          state: state,
+          motion: _AuthPageMotion.register,
+          child: BlocProvider(
+            create: (_) =>
+                ForgotPasswordCubit(dependencies.forgotPasswordUseCase!),
+            child: ForgotPasswordPage(
+              initialEmail: state.extra is String ? state.extra! as String : '',
+              onLoginPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go(AppRoutes.login);
+                }
+              },
+            ),
+          ),
+        ),
       ),
       GoRoute(
         path: AppRoutes.premium,
         builder: (context, state) =>
             PremiumPage(cubit: dependencies.billingCubit),
       ),
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
+        navigatorContainerBuilder: (context, shell, children) =>
+            AppBranchTransition(
+              currentIndex: shell.currentIndex,
+              children: children,
+            ),
         builder: (context, state, navigationShell) {
           return AppShell(
             navigationShell: navigationShell,
@@ -312,6 +353,7 @@ GoRouter createAppRouter(AppDependencies dependencies) {
                 builder: (context, state) => SessionDestination(
                   child: NotificationPage(
                     cubit: context.read<NotificationCubit>(),
+                    assignmentRepository: getIt<MinigameRepository>(),
                   ),
                 ),
               ),
@@ -320,6 +362,7 @@ GoRouter createAppRouter(AppDependencies dependencies) {
                 builder: (context, state) => SessionDestination(
                   child: TodayPlanPage(
                     cubit: context.read<TodayPlanCubit>(),
+                    assignmentRepository: getIt<MinigameRepository>(),
                     logger: getIt.isRegistered<AppLogger>()
                         ? getIt<AppLogger>()
                         : const NoopAppLogger(),
@@ -370,6 +413,9 @@ GoRouter createAppRouter(AppDependencies dependencies) {
                       ),
                       assignmentId: int.tryParse(
                         state.uri.queryParameters['assignmentId'] ?? '',
+                      ),
+                      assignmentCreatedAt: DateTime.tryParse(
+                        state.uri.queryParameters['createdAt'] ?? '',
                       ),
                       assignmentSubmitted:
                           state.uri.queryParameters['assignmentStatus'] ==
@@ -581,7 +627,7 @@ int? _parsePositiveInt(String? value) {
   return int.tryParse(value);
 }
 
-Future<bool> Function(int resultRefId)? _assignmentResultCallback(
+Future<Result<void>> Function(int resultRefId)? _assignmentResultCallback(
   GoRouterState state,
 ) {
   final courseId = int.tryParse(state.uri.queryParameters['courseId'] ?? '');
@@ -600,7 +646,10 @@ Future<bool> Function(int resultRefId)? _assignmentResultCallback(
         courseId,
         assignmentId,
         resultRefId,
-      )).isSuccess;
+      )).fold(
+        onSuccess: (_) => const Result.success(null),
+        onFailure: Result.failure,
+      );
 }
 
 const Duration _authFormTransitionDuration = Duration(milliseconds: 320);
@@ -676,7 +725,9 @@ CustomTransitionPage<void> _authTransitionPage({
 
 String? _redirect(SessionState sessionState, String location) {
   final isAuthRoute =
-      location == AppRoutes.login || location == AppRoutes.register;
+      location == AppRoutes.login ||
+      location == AppRoutes.register ||
+      location == AppRoutes.forgotPassword;
   final isSplash = location == AppRoutes.splash;
   final isIntro = location == AppRoutes.appIntro;
   final isOnboarding = location == AppRoutes.onboarding;
@@ -691,7 +742,7 @@ String? _redirect(SessionState sessionState, String location) {
     SessionOnboardingRequired() || SessionOnboardingStatusFailure() =>
       isOnboarding ? null : AppRoutes.onboarding,
     SessionUnauthenticated() => isAuthRoute ? null : AppRoutes.login,
-    SessionExpired() => location == AppRoutes.login ? null : AppRoutes.login,
+    SessionExpired() => isAuthRoute ? null : AppRoutes.login,
     SessionAuthenticated() =>
       isAuthRoute || isSplash || isOnboarding || isIntro
           ? AppRoutes.home
@@ -916,11 +967,15 @@ final class _ProgressRoute extends StatelessWidget {
 }
 
 final class _LoginRoute extends StatelessWidget {
-  const _LoginRoute();
+  const _LoginRoute({required this.canRecoverPassword});
+  final bool canRecoverPassword;
   @override
   Widget build(BuildContext context) => LoginPage(
     loginBloc: context.read<LoginBloc>(),
     onRegisterPressed: () => _switchAuthRoute(context, AppRoutes.register),
+    onForgotPasswordPressed: canRecoverPassword
+        ? (email) => context.push(AppRoutes.forgotPassword, extra: email)
+        : null,
   );
 }
 

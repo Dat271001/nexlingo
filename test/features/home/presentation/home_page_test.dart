@@ -1055,14 +1055,18 @@ void main() {
     );
     expect(find.text('Review 5 words today'), findsOneWidget);
     progress.summaryFailure = null;
-    await _tap(tester, 'appNotificationActionButton');
+    expect(find.byKey(const Key('appNotificationActionButton')), findsNothing);
+    await tester
+        .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+        .onRefresh();
+    await tester.pumpAndSettle();
     expect(progress.summaryCalls, 2);
     expect(repo.summaryCalls, 2);
     expect(repo.statsCalls, 0);
   });
 
   testWidgets(
-    'summary error offers banner retry and restores contextual review',
+    'summary error has no banner action and page refresh restores review',
     (tester) async {
       final repo = _Repository()..failSummary = true;
       await _pump(tester, repo: repo, adaptive: _reviewOnlyPlan());
@@ -1073,7 +1077,14 @@ void main() {
       expect(find.byKey(const Key('homeMasteryProgress')), findsNothing);
       expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
       repo.failSummary = false;
-      await _tap(tester, 'appNotificationActionButton');
+      expect(
+        find.byKey(const Key('appNotificationActionButton')),
+        findsNothing,
+      );
+      await tester
+          .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+          .onRefresh();
+      await tester.pumpAndSettle();
       expect(repo.summaryCalls, 2);
       expect(repo.statsCalls, 0);
       await _tap(tester, 'homeContinueAction');

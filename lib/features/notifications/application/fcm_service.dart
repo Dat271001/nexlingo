@@ -140,26 +140,40 @@ final class FcmService {
     bindAccount(null);
     final cleanupGeneration = _generation;
     if (account == null) return;
+    var active = true;
+    bool current() => active && !_disposed && _generation == cleanupGeneration;
     try {
       await (() async {
+        // Read the SDK token even if a refresh event was missed. Keep this read
+        // alongside pending registration so logout retains its short deadline.
+        final deviceToken = _logoutToken();
         // Complete any already-issued registration before its removal.
         await _tokenWork;
-        if (_disposed || _generation != cleanupGeneration) return;
-        if (tokens.isEmpty && _ready) {
-          // A previous process may have registered this token even if Android
-          // notification permission has since been disabled.
-          final token = await _gateway.getToken().timeout(
-            const Duration(seconds: 1),
-          );
-          if (token != null && token.isNotEmpty) tokens.add(token);
-        }
-        if (_disposed || _generation != cleanupGeneration) return;
+        if (!current()) return;
+        final token = await deviceToken;
+        if (token != null && token.isNotEmpty) tokens.add(token);
+        if (!current()) return;
         await Future.wait(
           tokens.map((token) => _repository.removeToken(account, token)),
         );
       })().timeout(const Duration(seconds: 3));
     } catch (_) {
       // Logout always proceeds. Every transport call has its own deadline.
+    } finally {
+      active = false;
+    }
+  }
+
+  Future<String?> _logoutToken() async {
+    try {
+      return await (() async {
+        if (!_ready) await start();
+        if (!_ready || _disposed) return null;
+        return _gateway.getToken();
+      })().timeout(const Duration(seconds: 1));
+    } catch (_) {
+      // SDK failure must not prevent removal of tokens already known locally.
+      return null;
     }
   }
 

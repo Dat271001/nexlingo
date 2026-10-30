@@ -357,9 +357,9 @@ final class OtpChallengeDto {
 
   OtpChallenge toDomain() {
     return OtpChallenge(
-      challengeId: challengeId,
       email: email,
-      cooldownSeconds: cooldownSeconds,
+      expiresInSeconds: 600,
+      resendAfterSeconds: cooldownSeconds,
     );
   }
 }

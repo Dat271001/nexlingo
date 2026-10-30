@@ -4,10 +4,35 @@ import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/design_system/theme/app_theme_extensions.dart';
 import 'package:nexlingo/shared/mascot/nexlingo_mascot.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
 import '../../domain/entities/word_round.dart';
 import 'vocabulary_widgets.dart';
 import 'word_round_widgets.dart';
+
+final class WordRoundReportSkeleton extends StatelessWidget {
+  const WordRoundReportSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) => const NexLingoSkeleton(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SkeletonBox(height: 180),
+        SizedBox(height: AppSpacing.space6),
+        SkeletonLine(fraction: .5),
+        SizedBox(height: AppSpacing.space4),
+        SkeletonBox(height: 64),
+        SizedBox(height: AppSpacing.space3),
+        SkeletonBox(height: 64),
+        SizedBox(height: AppSpacing.space3),
+        SkeletonBox(height: 64),
+        SizedBox(height: AppSpacing.space3),
+        SkeletonBox(height: 64),
+      ],
+    ),
+  );
+}
 
 final class WordRoundReport extends StatelessWidget {
   const WordRoundReport({required this.round, super.key});

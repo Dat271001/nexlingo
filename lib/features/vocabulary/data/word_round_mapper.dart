@@ -228,16 +228,16 @@ abstract final class WordRoundMapper {
   }
 
   static VocabPage<WordRound> history(Object? value) {
-    final j = object(value), page = integer(j['currentPage'], min: 1);
+    final j = object(value), page = integer(j['currentPage']);
     final pages = integer(j['totalPages']), total = integer(j['totalElements']);
     integer(j['pageSize'], min: 1);
-    if ((pages == 0 && (total != 0 || page != 1)) ||
-        (pages > 0 && page > pages)) {
+    if ((pages == 0 && (total != 0 || page != 0)) ||
+        (pages > 0 && page >= pages)) {
       throw const FormatException('Invalid round pagination');
     }
     return VocabPage(
       items: List.unmodifiable(list(j['content']).map(round)),
-      page: page - 1,
+      page: page,
       totalPages: pages,
       totalElements: total,
     );

@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
+import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/core/responsive/responsive_builder.dart';
@@ -50,7 +51,7 @@ final class IpaPracticeScreen extends StatelessWidget {
   final AudioRecordingRepository? recordingRepository;
   final AudioPlaybackRepository? playbackRepository;
   final PermissionRepository? permissionRepository;
-  final Future<bool> Function(int resultRefId)? onAssignmentResult;
+  final Future<Result<void>> Function(int resultRefId)? onAssignmentResult;
 
   @override
   Widget build(BuildContext context) {
@@ -77,7 +78,7 @@ final class IpaPracticeScreen extends StatelessWidget {
 
 final class _IpaPracticeView extends StatefulWidget {
   const _IpaPracticeView({this.onAssignmentResult});
-  final Future<bool> Function(int resultRefId)? onAssignmentResult;
+  final Future<Result<void>> Function(int resultRefId)? onAssignmentResult;
 
   @override
   State<_IpaPracticeView> createState() => _IpaPracticeViewState();
@@ -103,10 +104,12 @@ final class _IpaPracticeViewState extends State<_IpaPracticeView> {
           return;
         }
         unawaited(
-          submit(resultId).then((success) {
-            if (context.mounted && !success) {
+          submit(resultId).then((result) {
+            if (context.mounted && result.isFailure) {
               AppNotification.showError(
-                message: context.l10n.roundSubmitFailure,
+                message:
+                    result.failureOrNull?.message ??
+                    context.l10n.roundSubmitFailure,
               );
             }
           }),

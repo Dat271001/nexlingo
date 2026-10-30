@@ -5,6 +5,7 @@ enum PlanActivityType {
   speaking,
   assignment,
   vocabularyTopic,
+  skillExercise,
   unknown,
 }
 
@@ -78,6 +79,11 @@ final class VocabularyTopicDestination extends TodayPlanDestination {
 
 final class UnsupportedDestination extends TodayPlanDestination {
   const UnsupportedDestination();
+}
+
+final class SkillExerciseDestination extends TodayPlanDestination {
+  const SkillExerciseDestination(this.exerciseId);
+  final int exerciseId;
 }
 
 final class TodayPlanTarget {

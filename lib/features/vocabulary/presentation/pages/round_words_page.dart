@@ -22,7 +22,19 @@ abstract final class RoundLocations {
   static const assignments = '/learning/assignments';
   static String words(int topic) => '$games/topic/$topic';
   static String play(int word) => '$games/word/$word';
-  static String round(int id) => '$games/round/$id';
+  static String round(
+    int id, {
+    bool showGreeting = true,
+    bool resultEntry = false,
+  }) => Uri(
+    path: '$games/round/$id',
+    queryParameters: showGreeting && !resultEntry
+        ? null
+        : {
+            if (!showGreeting) 'showGreeting': 'false',
+            if (resultEntry) 'view': 'result',
+          },
+  ).toString();
   static String assignment(int course, int id) => '$assignments/$course/$id';
   static String submission(int course, int id) =>
       '${assignment(course, id)}/submission';

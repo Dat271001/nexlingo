@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:nexlingo/design_system/foundations/app_metrics.dart';
+import 'package:nexlingo/design_system/foundations/app_radius.dart';
+import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
@@ -146,24 +149,7 @@ class ProgressSkeleton extends StatelessWidget {
               ),
             ),
             SizedBox(height: 16),
-            NexLingoCard(
-              child: Padding(
-                padding: EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    SkeletonLine(fraction: .5),
-                    SizedBox(height: 24),
-                    SkeletonBox(height: 40, width: 120),
-                    SizedBox(height: 16),
-                    SkeletonLine(fraction: .6),
-                    SizedBox(height: 24),
-                    SkeletonBox(height: 72),
-                    SizedBox(height: 16),
-                    SkeletonBox(height: 48),
-                  ],
-                ),
-              ),
-            ),
+            _DayDetailsSkeleton(),
           ],
         ),
       );
@@ -209,6 +195,153 @@ class ProgressSkeleton extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+final class _DayDetailsSkeleton extends StatelessWidget {
+  const _DayDetailsSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    double lineHeight(TextStyle style) =>
+        scaler.scale(style.fontSize!) * (style.height ?? 1);
+    final labelHeight = lineHeight(theme.textTheme.labelSmall!);
+    final dateHeight = lineHeight(theme.textTheme.labelLarge!);
+    final bodyHeight = lineHeight(theme.textTheme.bodySmall!);
+    return NexLingoCard(
+      key: const Key('progressDayDetailsSkeleton'),
+      borderRadius: BorderRadius.circular(AppRadius.xLarge),
+      border: BorderSide(
+        color: theme.colorScheme.outlineVariant.withValues(alpha: .5),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.space4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const ClipOval(
+                  child: SkeletonBox(
+                    key: Key('progressPreviousDaySkeleton'),
+                    height: AppMetrics.touchTarget,
+                    width: AppMetrics.touchTarget,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.space2),
+                Expanded(
+                  child: Column(
+                    children: [
+                      SizedBox(
+                        height: labelHeight,
+                        child: const Center(
+                          child: FractionallySizedBox(
+                            widthFactor: .55,
+                            child: SkeletonLine(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.space1),
+                      SizedBox(
+                        height: dateHeight,
+                        child: const Center(child: SkeletonLine()),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.space2),
+                const ClipOval(
+                  child: SkeletonBox(
+                    key: Key('progressNextDaySkeleton'),
+                    height: AppMetrics.touchTarget,
+                    width: AppMetrics.touchTarget,
+                  ),
+                ),
+              ],
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: AppSpacing.space4),
+              child: Divider(height: 1),
+            ),
+            Center(
+              child: FractionallySizedBox(
+                widthFactor: .4,
+                child: SkeletonBox(
+                  height: lineHeight(theme.textTheme.headlineMedium!),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.space2),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const SkeletonBox(height: 18, width: 18),
+                const SizedBox(width: AppSpacing.space2),
+                Flexible(
+                  child: FractionallySizedBox(
+                    widthFactor: .55,
+                    child: SizedBox(
+                      height: bodyHeight,
+                      child: const Center(child: SkeletonLine()),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.space5),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primary.withValues(alpha: .04),
+                borderRadius: BorderRadius.circular(AppRadius.large),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.space4),
+                child: LayoutBuilder(
+                  builder: (context, constraints) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        height: dateHeight,
+                        child: const Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: SkeletonLine(fraction: .65),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.space1),
+                      for (
+                        var i = 0;
+                        i <
+                            (scaler.scale(12) > 18 && constraints.maxWidth < 300
+                                ? 3
+                                : 2);
+                        i++
+                      )
+                        SizedBox(
+                          height: bodyHeight,
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: SkeletonLine(fraction: i == 0 ? 1 : .8),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.space4),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.large),
+              child: const SkeletonBox(
+                key: Key('progressStudyTodaySkeleton'),
+                height: AppMetrics.buttonHeight,
+              ),
+            ),
+          ],
         ),
       ),
     );

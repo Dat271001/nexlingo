@@ -4,6 +4,7 @@ import 'package:nexlingo/features/adaptive_learning/domain/repositories/adaptive
 import 'package:nexlingo/features/authentication/domain/repositories/oauth_browser.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/change_password_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/exchange_oauth_code_use_case.dart';
+import 'package:nexlingo/features/authentication/domain/use_cases/forgot_password_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/register_use_case.dart';
@@ -41,6 +42,7 @@ final class AppDependencies {
     this.notificationRepository,
     this.fcmService,
     this.billingCubit,
+    this.forgotPasswordUseCase,
   });
 
   final SessionBloc sessionBloc;
@@ -48,6 +50,7 @@ final class AppDependencies {
   final LocaleCubit localeCubit;
   final LoginUseCase loginUseCase;
   final RegisterUseCase registerUseCase;
+  final ForgotPasswordUseCase? forgotPasswordUseCase;
   final ChangePasswordUseCase changePasswordUseCase;
   final LogoutUseCase logoutUseCase;
   final RestoreSessionUseCase restoreSessionUseCase;

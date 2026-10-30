@@ -73,6 +73,8 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/permission_r
     as _i204;
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart'
     as _i1067;
+import 'package:nexlingo/features/skill_practice/domain/skill_exercise_repository.dart'
+    as _i969;
 import 'package:nexlingo/features/speaking/domain/repositories/custom_scenario_repository.dart'
     as _i525;
 import 'package:nexlingo/features/speaking/domain/repositories/speaking_repository.dart'
@@ -275,6 +277,15 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i920.TokenManager>(),
         gh<_i519.SwrCache>(),
         gh<_i590.TokenRefreshCoordinator>(),
+      ),
+    );
+    gh.lazySingleton<_i969.SkillExerciseRepository>(
+      () => networkModule.skillExerciseRepository(
+        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
+        gh<_i920.TokenManager>(),
+        gh<_i1044.MinigameRepository>(),
+        gh<_i590.TokenRefreshCoordinator>(),
+        gh<_i519.SwrCache>(),
       ),
     );
     gh.lazySingleton<_i949.PronunciationLearningRemoteDataSource>(

@@ -57,6 +57,7 @@ List<SpeakingTurn> upsertSpeakingTurns(
         previous != null &&
         t.status == SpeakingTurnStatus.pending &&
         (previous.status == SpeakingTurnStatus.completed ||
+            previous.skipped ||
             finalizedIds.contains(t.id))) {
       continue;
     }

@@ -6,10 +6,11 @@ enum SpeakingSessionStatus {
   evaluating,
   evaluationFailed,
   completed,
+  cancelled,
   unknown,
 }
 
-enum SpeakingTurnStatus { pending, completed, failed, unknown }
+enum SpeakingTurnStatus { pending, completed, failed, skipped, unknown }
 
 enum SpeakingEvaluationStatus {
   pending,
@@ -123,6 +124,11 @@ final class SpeakingTurn {
   bool get hasNoSpeech =>
       errorCode == 'SPEAKING_AUDIO_NO_SPEECH' ||
       audioAnalysisStatus == SpeakingAnalysisStatus.noSpeech;
+  bool get skipped => status == SpeakingTurnStatus.skipped;
+  bool get terminal =>
+      status == SpeakingTurnStatus.completed ||
+      status == SpeakingTurnStatus.failed ||
+      skipped;
 
   SpeakingTurn withAudio(String url) => SpeakingTurn(
     id: id,
@@ -179,7 +185,7 @@ final class SpeakingSession {
   final bool unsupportedContent;
   final bool turnsIncluded;
   int get studentTurnCount => turns
-      .where((turn) => turn.speaker == SpeakingRole.student)
+      .where((turn) => turn.speaker == SpeakingRole.student && !turn.skipped)
       .map((t) => t.id)
       .toSet()
       .length;
@@ -201,11 +207,12 @@ final class SpeakingSession {
           intonationScore != null ||
           xpEarned != null);
   bool get endedWithoutStudentTurns =>
-      status == SpeakingSessionStatus.completed &&
-      turnsIncluded &&
-      studentTurnCount == 0 &&
-      turns.every((turn) => turn.speaker == SpeakingRole.ai) &&
-      !hasGeneratedReport;
+      status == SpeakingSessionStatus.cancelled ||
+      (status == SpeakingSessionStatus.completed &&
+          turnsIncluded &&
+          studentTurnCount == 0 &&
+          turns.every((turn) => turn.speaker == SpeakingRole.ai) &&
+          !hasGeneratedReport);
   bool get canSubmit => remainingStudentTurns != 0 && responseComplete;
   bool get responseComplete =>
       status == SpeakingSessionStatus.ongoing &&
@@ -213,7 +220,7 @@ final class SpeakingSession {
       turns.length < 201 &&
       turns.every(
         (t) =>
-            t.status == SpeakingTurnStatus.completed &&
+            (t.status == SpeakingTurnStatus.completed || t.skipped) &&
             t.speaker != SpeakingRole.unknown,
       );
   SpeakingSession replace({
