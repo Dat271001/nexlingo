@@ -60,3 +60,4 @@ artifacts/vocabulary-ui/*.png
 .env.*
 !.env.example
 upload_certificate.pem
+android/.kotlin/sessions/kotlin-compiler-15652805995615683757.salive
