@@ -44,6 +44,7 @@ import 'package:nexlingo/features/skill_practice/data/skill_exercise_repository_
 import 'package:nexlingo/features/skill_practice/domain/skill_exercise_repository.dart';
 import 'package:nexlingo/features/speaking/data/repositories/custom_scenario_repository_impl.dart';
 import 'package:nexlingo/features/speaking/data/repositories/speaking_repository_impl.dart';
+import 'package:nexlingo/features/speaking/data/storage/speaking_recovery_storage.dart';
 import 'package:nexlingo/features/speaking/domain/repositories/custom_scenario_repository.dart';
 import 'package:nexlingo/features/speaking/domain/repositories/speaking_repository.dart';
 import 'package:nexlingo/features/vocabulary/data/api/minigame_api.dart';
@@ -149,9 +150,19 @@ abstract class NetworkModule {
   }
 
   @lazySingleton
-  TokenManager tokenManager(FlutterSecureStorage storage, SwrCache cache) {
+  SpeakingRecoveryStorage speakingRecoveryStorage(AppLogger logger) =>
+      SpeakingRecoveryStorage(logger: logger);
+
+  @lazySingleton
+  TokenManager tokenManager(
+    FlutterSecureStorage storage,
+    SwrCache cache,
+    SpeakingRecoveryStorage speakingStorage,
+  ) {
     return TokenManager(
       SecureTokenStorage(storage),
+      onSessionEnding: speakingStorage.purgeAccount,
+      onSessionRestoring: speakingStorage.reconcile,
       onSessionCleared: () async {
         await cache.clearAccount();
         try {

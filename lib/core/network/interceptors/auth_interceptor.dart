@@ -14,10 +14,41 @@ final class AuthInterceptor extends Interceptor {
       return;
     }
 
+    // Keep the original owner when Dio dispatches this request again.
+    options.extra.putIfAbsent(
+      RequestExtraKeys.sessionRevision,
+      () => _tokenManager.sessionRevision,
+    );
+    if (isStale(options, _tokenManager)) {
+      handler.reject(staleSession(options));
+      return;
+    }
     final accessToken = _tokenManager.accessToken;
     if (accessToken != null && accessToken.isNotEmpty) {
       options.headers['authorization'] = 'Bearer $accessToken';
     }
     handler.next(options);
   }
+
+  @override
+  void onResponse(
+    Response<dynamic> response,
+    ResponseInterceptorHandler handler,
+  ) {
+    if (isStale(response.requestOptions, _tokenManager)) {
+      handler.reject(staleSession(response.requestOptions));
+      return;
+    }
+    handler.next(response);
+  }
+
+  static bool isStale(RequestOptions options, TokenManager tokens) =>
+      options.extra[RequestExtraKeys.skipAuthentication] != true &&
+      options.extra[RequestExtraKeys.sessionRevision] != tokens.sessionRevision;
+
+  static DioException staleSession(RequestOptions options) => DioException(
+    requestOptions: options,
+    type: DioExceptionType.cancel,
+    message: 'The originating session is no longer active.',
+  );
 }

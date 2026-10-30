@@ -160,7 +160,11 @@ void main() {
         final request = fixture.authenticatedAdapter.requests.single;
         expect(request.path, '/api/v1/auth/logout');
         expect(request.queryParameters['refreshToken'], 'refresh-token');
-        expect(request.extra, AuthenticationRequestExtras.logout);
+        expect(request.extra, {
+          ...AuthenticationRequestExtras.logout,
+          RequestExtraKeys.sessionRevision:
+              fixture.tokenManager.sessionRevision,
+        });
         expect(request.headers['authorization'], 'Bearer access-token');
         expect(fixture.publicAdapter.requests, isEmpty);
       },

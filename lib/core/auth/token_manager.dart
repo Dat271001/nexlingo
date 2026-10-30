@@ -5,11 +5,19 @@ import 'package:nexlingo/core/auth/token_pair.dart';
 import 'package:nexlingo/core/storage/token_storage.dart';
 
 final class TokenManager {
-  TokenManager(this._storage, {Future<void> Function()? onSessionCleared})
-    : _onSessionCleared = onSessionCleared;
+  TokenManager(
+    this._storage, {
+    Future<void> Function()? onSessionCleared,
+    Future<void> Function(String? accountId)? onSessionEnding,
+    Future<void> Function(String? accountId)? onSessionRestoring,
+  }) : _onSessionCleared = onSessionCleared,
+       _onSessionEnding = onSessionEnding,
+       _onSessionRestoring = onSessionRestoring;
 
   final TokenStorage _storage;
   final Future<void> Function()? _onSessionCleared;
+  final Future<void> Function(String? accountId)? _onSessionEnding;
+  final Future<void> Function(String? accountId)? _onSessionRestoring;
 
   TokenPair? _tokenPair;
   int _sessionRevision = 0;
@@ -25,9 +33,32 @@ final class TokenManager {
   int get sessionRevision => _sessionRevision;
 
   Future<int> establishSession(TokenPair tokenPair) async {
+    final previous = _tokenPair;
     final revision = ++_sessionRevision;
     _tokenPair = null;
-    await writeTokenPair(tokenPair);
+    _canRestoreFromStorage = false;
+    await _serializeMutation(() async {
+      try {
+        if (previous != null) {
+          await _onSessionEnding?.call(previous.snapshot?.userId);
+        }
+        if (previous == null ||
+            previous.snapshot?.userId != tokenPair.snapshot?.userId) {
+          // Explicit login starts a new session, never revives recovery left by
+          // an interrupted sign-out. Secure restoration takes the other path.
+          await _onSessionEnding?.call(tokenPair.snapshot?.userId);
+        }
+      } on Object {
+        // Cleanup failure must not leave a restorable previous credential.
+        await _storage.clear();
+        rethrow;
+      }
+      if (revision != _sessionRevision) return;
+      await _storage.writeTokenPair(tokenPair);
+      if (revision != _sessionRevision) return;
+      _tokenPair = tokenPair;
+      _canRestoreFromStorage = true;
+    });
     return revision;
   }
 
@@ -43,6 +74,10 @@ final class TokenManager {
         return null;
       }
 
+      await _onSessionRestoring?.call(tokenPair?.snapshot?.userId);
+      if (expectedRevision != _sessionRevision || !_canRestoreFromStorage) {
+        return null;
+      }
       _tokenPair = tokenPair;
       return tokenPair;
     });
@@ -113,15 +148,27 @@ final class TokenManager {
   }
 
   Future<void> clear() {
+    final accountId = _tokenPair?.snapshot?.userId;
     _sessionRevision += 1;
     _tokenPair = null;
     _canRestoreFromStorage = false;
     final clearRevision = _sessionRevision;
-    final clearData = _onSessionCleared?.call();
+    final clearData = _onSessionCleared == null
+        ? null
+        : Future<void>.sync(_onSessionCleared);
+    // The serialized token queue may still be awaiting a previous mutation.
+    // Observe errors immediately, then propagate them from clear() below.
+    clearData?.ignore();
 
     return _serializeMutation(() async {
-      await clearData;
-      await _storage.clear();
+      try {
+        await Future.wait<void>([
+          ?clearData,
+          if (_onSessionEnding != null) _onSessionEnding(accountId),
+        ]);
+      } finally {
+        await _storage.clear();
+      }
       if (clearRevision == _sessionRevision) {
         _canRestoreFromStorage = true;
       }

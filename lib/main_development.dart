@@ -5,6 +5,8 @@ import 'package:nexlingo/core/config/environment.dart';
 
 Future<void> main() {
   return bootstrap(
-    AppConfig(buildConfig: BuildConfig.forEnvironment(Environment.development)),
+    () => AppConfig(
+      buildConfig: BuildConfig.forEnvironment(Environment.development),
+    ),
   );
 }

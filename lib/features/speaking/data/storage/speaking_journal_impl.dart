@@ -1,36 +1,66 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../domain/entities/speaking_models.dart';
 import '../../domain/repositories/speaking_journal.dart';
+import 'speaking_recovery_storage.dart';
 
 final class SpeakingJournalImpl implements SpeakingJournal {
   SpeakingJournalImpl({
     required String accountId,
+    required TokenManager tokenManager,
+    SpeakingRecoveryStorage? storage,
     Future<SharedPreferences> Function()? preferences,
     Future<Directory> Function()? supportDirectory,
-  }) : _account = Uri.encodeComponent(accountId),
-       _preferences = preferences ?? SharedPreferences.getInstance,
-       _supportDirectory = supportDirectory ?? getApplicationSupportDirectory {
-    if (accountId.isEmpty) throw ArgumentError('Account is required.');
-  }
+  }) : _account = SpeakingRecoveryStorage.accountKey(accountId),
+       _accountId = accountId,
+       _tokens = tokenManager,
+       _revision = tokenManager.sessionRevision,
+       _storage =
+           storage ??
+           SpeakingRecoveryStorage(
+             preferences: preferences,
+             supportDirectory: supportDirectory,
+           );
   final String _account;
-  final Future<SharedPreferences> Function() _preferences;
-  final Future<Directory> Function() _supportDirectory;
+  final String _accountId;
+  final TokenManager _tokens;
+  final int _revision;
+  final SpeakingRecoveryStorage _storage;
+  Future<SharedPreferences> _preferences() => _storage.preferences();
   String get _key => 'speaking.journal.v1.$_account';
-  Future<Directory> _root() async => Directory(
-    '${(await _supportDirectory()).path}/speaking_uploads/$_account',
-  );
+  Future<Directory> _root() => _storage.root(_account);
+
+  bool get _active =>
+      _tokens.sessionRevision == _revision &&
+      _tokens.currentTokenPair?.snapshot?.userId == _accountId;
+
+  void _requireActive() {
+    if (!_active) {
+      throw const AppFailure(
+        code: AppErrorCode.unauthorized,
+        message: 'The originating session is no longer active.',
+      );
+    }
+  }
 
   Future<Result<T>> _run<T>(Future<T> Function() action) async {
     try {
-      return Result.success(await action());
+      _requireActive();
+      return await _storage.run(_account, () async {
+        _requireActive();
+        final value = await action();
+        _requireActive();
+        return Result.success(value);
+      });
+    } on AppFailure catch (failure) {
+      return Result.failure(failure);
     } on Object {
       return const Result.failure(
         AppFailure(
@@ -162,7 +192,7 @@ final class SpeakingJournalImpl implements SpeakingJournal {
     }
     final root = await (await _root()).create(recursive: true);
     final target = File('${root.path}/$inputKey.wav');
-    if (await target.exists()) {
+    if (!await _owns(target.path) || await target.exists()) {
       throw const FileSystemException('Recording already retained.');
     }
     final original = File(originalPath);
@@ -183,14 +213,7 @@ final class SpeakingJournalImpl implements SpeakingJournal {
     return target.path;
   });
 
-  Future<bool> _owns(String path) async {
-    final root = (await _root()).absolute.path;
-    final file = File(path).absolute;
-    return file.parent.path == root &&
-        RegExp(
-          r'^[A-Za-z0-9_-]{8,100}\.(wav|txt)$',
-        ).hasMatch(file.uri.pathSegments.last);
-  }
+  Future<bool> _owns(String path) => _storage.owns(_account, path);
 
   @override
   Future<Result<String>> retainText(String text, String inputKey) =>
@@ -202,7 +225,9 @@ final class SpeakingJournalImpl implements SpeakingJournal {
         }
         final root = await (await _root()).create(recursive: true);
         final file = File('${root.path}/$inputKey.txt');
-        if (await file.exists()) throw const FileSystemException();
+        if (!await _owns(file.path) || await file.exists()) {
+          throw const FileSystemException();
+        }
         try {
           await file.writeAsString(text, encoding: utf8, flush: true);
         } on Object {
@@ -224,13 +249,12 @@ final class SpeakingJournalImpl implements SpeakingJournal {
 
   @override
   Future<void> releaseRecording(String ownedPath) async {
-    if (!await _owns(ownedPath)) return;
-    final file = File(ownedPath);
-    try {
+    if (!_active) return;
+    await _storage.run(_account, () async {
+      if (!_active || !await _owns(ownedPath)) return;
+      final file = File(ownedPath);
       if (await file.exists()) await file.delete();
-    } on FileSystemException {
-      // An acknowledged submission must not become retryable due to cleanup.
-    }
+    });
   }
 
   Future<void> _claimQueue = Future.value();
