@@ -1607,10 +1607,13 @@ void main() {
           ),
         ),
       );
-      expect(scroll.position.maxScrollExtent, greaterThan(rect.height));
-      scroll.position.jumpTo(rect.height + 1);
+      // The status region follows layout; scenery extends under the plan card.
+      final header = find.byType(SeasonalHomeHeader);
+      final pastHeader = tester.getRect(header).bottom + 1;
+      expect(scroll.position.maxScrollExtent, greaterThanOrEqualTo(pastHeader));
+      scroll.position.jumpTo(pastHeader);
       await pumpHomeTransitions(tester);
-      expect(tester.getRect(scene).bottom, lessThanOrEqualTo(0));
+      expect(tester.getRect(header).bottom, lessThanOrEqualTo(0));
       expect(
         find.byKey(const Key('homePersonalizeAction')).hitTestable(),
         findsNothing,

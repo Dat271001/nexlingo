@@ -290,18 +290,28 @@ void main() {
         final counts = tester.getRect(
           find.byKey(const Key('learnStatusCounts')),
         );
-        final primary = tester.getRect(
-          find.byKey(const Key('vocabPrimaryStudy')),
-        );
         expect(find.byKey(const Key('vocabLearnNewWords')), findsNothing);
         final summary = tester.getRect(
           find.byKey(const Key('learnProgressSummary')),
         );
         expect(counts.top, greaterThan(count.bottom));
-        expect(primary.top, greaterThan(summary.bottom));
         expect(counts.bottom, lessThanOrEqualTo(summary.bottom));
         final suffix = '${width.toInt()}-$scale-$language';
         await captureNavigation(tester, boundary, '$suffix-top');
+        final position = tester
+            .state<ScrollableState>(
+              find.descendant(
+                of: find.byKey(const PageStorageKey('learnOverview')),
+                matching: find.byType(Scrollable),
+              ),
+            )
+            .position;
+        final summaryBottom = summary.bottom + position.pixels;
+        await _reveal(tester, 'vocabPrimaryStudy');
+        final primaryAction = find.byKey(const Key('vocabPrimaryStudy'));
+        expect(primaryAction.hitTestable(), findsOneWidget);
+        final primary = tester.getRect(primaryAction);
+        expect(primary.top + position.pixels, greaterThan(summaryBottom));
         for (final key in [
           'learnProgressSummary',
           'vocabBrowseWords',
