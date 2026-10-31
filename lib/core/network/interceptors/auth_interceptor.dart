@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
+import 'package:nexlingo/core/error/app_exception.dart';
 import 'package:nexlingo/core/network/request_options_extension.dart';
 
 final class AuthInterceptor extends Interceptor {
@@ -49,6 +51,10 @@ final class AuthInterceptor extends Interceptor {
   static DioException staleSession(RequestOptions options) => DioException(
     requestOptions: options,
     type: DioExceptionType.cancel,
+    error: const AppException(
+      code: AppErrorCode.unauthorized,
+      message: 'The originating session is no longer active.',
+    ),
     message: 'The originating session is no longer active.',
   );
 }

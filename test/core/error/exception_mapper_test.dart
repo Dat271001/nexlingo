@@ -5,9 +5,29 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_exception.dart';
 import 'package:nexlingo/core/error/exception_mapper.dart';
+import 'package:nexlingo/core/network/interceptors/auth_interceptor.dart';
 
 void main() {
   group('ExceptionMapper', () {
+    test('stale-session cancellation retains its safe auth failure', () {
+      final failure = ExceptionMapper.toFailure(
+        AuthInterceptor.staleSession(RequestOptions(path: '/private')),
+      );
+      expect(failure.code, AppErrorCode.unauthorized);
+      expect(failure.message, 'The originating session is no longer active.');
+      expect(failure.cause, isA<AppException>());
+    });
+
+    test('ordinary cancellation is not misclassified as session expiry', () {
+      final failure = ExceptionMapper.toFailure(
+        DioException(
+          requestOptions: RequestOptions(path: '/private'),
+          type: DioExceptionType.cancel,
+        ),
+      );
+      expect(failure.code, AppErrorCode.unknown);
+    });
+
     test('preserves AppException code and safe message', () {
       final failure = ExceptionMapper.toFailure(
         const AppException(

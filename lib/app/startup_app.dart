@@ -100,6 +100,9 @@ final class _StartupAppState extends State<StartupApp> {
                                 if (!_invalidConfiguration) ...[
                                   const SizedBox(height: AppSpacing.space6),
                                   FilledButton.icon(
+                                    style: FilledButton.styleFrom(
+                                      textStyle: theme.textTheme.labelLarge,
+                                    ),
                                     onPressed: _busy ? null : _start,
                                     icon: _busy
                                         ? const SizedBox.square(

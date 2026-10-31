@@ -2,29 +2,34 @@
 
 Date: 2026-10-30. Remediation branch: `fix/owasp-mobile-production`.
 
-## SEC-003: BLOCKED - BACKEND CONTRACT REQUIRED
+## SEC-003: PARTIALLY FIXED - LOGOUT CONTRACT STILL REQUIRED
 
 Evidence inspected: `authentication_api.dart`, generated Retrofit transport,
 existing auth contract tests, and the endpoint matrix in
 `../superpowers/specs/2026-08-19-real-backend-auth-integration-design.md`.
-No checked-in OpenAPI contract or verified body-based alternative was found.
-The mobile API annotations and authentication endpoints are deliberately unchanged.
+The user subsequently confirmed the deployed refresh contract on 2026-10-30,
+with a Swagger screenshot showing an application/json `refreshToken` body and
+the same authentication response envelope. Mobile refresh now uses that body;
+its Retrofit client is regenerated and URI/body contract tests cover the change.
+This confirms the requested contract, not a live staging verification.
+No equivalent logout contract has been supplied, so logout is unchanged.
 
 Current verified client contract:
 
 | Method/path | Credential location | Existing response model |
 | --- | --- | --- |
-| POST `/api/v1/auth/refresh-token` | query `refreshToken` | `ApiResponseAuthResponseDto` |
+| POST `/api/v1/auth/refresh-token` | JSON body `refreshToken`; no query | `ApiResponseAuthResponseDto` |
 | POST `/api/v1/auth/logout` | query `refreshToken`, bound Authorization header when available | `ApiResponseVoidDto` |
 
 POST does not protect query strings from proxy/access-log/APM capture. Client
 redaction remains enabled, but does not sanitize receiving infrastructure.
 Actual production URL retention has not been established by this work.
 
-### Proposed Contract, Not Yet Verified
+### Verified Refresh / Proposed Logout Body
 
-Keep the existing paths/methods and response envelopes/status semantics. Accept
-`Content-Type: application/json` with the following request for both operations:
+Refresh now sends the following body with `Content-Type: application/json`.
+The same format is proposed for logout, pending backend confirmation; keep
+existing paths/methods and response envelopes/status semantics:
 
 ```json
 {"refreshToken":"SYNTHETIC_TEST_VALUE_ONLY"}
@@ -37,9 +42,9 @@ Backend must define expiry/reuse/rotation behavior, atomic refresh replacement,
 logout idempotence and handling of a body and query supplied simultaneously.
 Recommended: reject conflicting values rather than selecting one silently.
 
-No new response fields are proposed. Backend must publish the final Swagger and
-examples before mobile annotations change; existing DTO names do not prove a
-deployed server supports this body.
+No new response fields are proposed. Backend must publish the logout Swagger and
+examples before that annotation changes. Refresh does not fall back to query
+credentials after errors.
 
 ### Migration Order
 
@@ -51,8 +56,9 @@ deployed server supports this body.
    temporarily for older mobile versions. Agree a version/deprecation window.
 3. Verify on authorized staging using synthetic accounts/credentials: refresh,
    rejection, rotation, logout, expired access token and simultaneous requests.
-4. Mobile changes source annotations to a body DTO, regenerates Retrofit with
+4. Mobile changes source annotations to a JSON body, regenerates Retrofit with
    the pinned SDK, adds URI/body contract tests and reruns auth/network suites.
+   Implemented for refresh in this remediation; logout remains pending.
    Never fall back automatically to query after a body error: that would restore
    the exposure and could duplicate security operations.
 5. Release-owner validation of the mobile candidate, then backend observes

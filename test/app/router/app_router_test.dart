@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -89,6 +90,7 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/audio_record
 import 'package:nexlingo/features/pronunciation/domain/repositories/permission_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart';
 import 'package:nexlingo/features/roadmap/presentation/roadmap_page.dart';
+import 'package:nexlingo/features/speaking/data/storage/speaking_recovery_storage.dart';
 import 'package:nexlingo/features/speaking/domain/repositories/custom_scenario_repository.dart';
 import 'package:nexlingo/features/speaking/domain/repositories/speaking_repository.dart';
 import 'package:nexlingo/features/speaking/presentation/pages/scenario_editor_page.dart';
@@ -2152,6 +2154,7 @@ void main() {
       final dependencies = await _createDependencies();
       final speaking = SpeakingFakeRepository();
       if (action == 'speaking') {
+        await _registerSpeakingRecovery(tester);
         getIt.registerSingleton<SpeakingRepository>(speaking);
         getIt.registerSingleton<CustomScenarioRepository>(
           CustomScenarioFakeRepository(),
@@ -3680,6 +3683,7 @@ void _navigationTests() {
   testWidgets(
     'Speaking legacy selection is full-screen and retains its owner under an overlay',
     (tester) async {
+      await _registerSpeakingRecovery(tester);
       final speaking = SpeakingFakeRepository();
       final custom = CustomScenarioFakeRepository();
       getIt.registerSingleton<SpeakingRepository>(speaking);
@@ -4095,6 +4099,34 @@ final class _RouterTestAppState extends State<_RouterTestApp> {
       ),
     );
   }
+}
+
+Future<void> _registerSpeakingRecovery(WidgetTester tester) async {
+  final directory = await tester.runAsync(
+    () => Directory.systemTemp.createTemp('nexlingo-router-speaking-'),
+  );
+  final tokens = TokenManager(FakeTokenStorage());
+  await tokens.establishSession(
+    TokenPair(
+      accessToken: 'router-access',
+      refreshToken: 'router-refresh',
+      snapshot: SessionSnapshot(
+        userId: DemoAuthenticatedUsers.learner.id,
+        fullName: DemoAuthenticatedUsers.learner.fullName,
+        email: DemoAuthenticatedUsers.learner.email,
+        updatedAt: DateTime.utc(2026, 10, 30),
+      ),
+    ),
+  );
+  getIt.registerSingleton<TokenManager>(tokens);
+  getIt.registerSingleton<SpeakingRecoveryStorage>(
+    SpeakingRecoveryStorage(supportDirectory: () async => directory!),
+  );
+  addTearDown(() async {
+    await getIt.unregister<TokenManager>();
+    await getIt.unregister<SpeakingRecoveryStorage>();
+    await directory!.delete(recursive: true);
+  });
 }
 
 Future<AppDependencies> _createDependencies({

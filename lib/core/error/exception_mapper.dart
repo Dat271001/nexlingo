@@ -39,6 +39,9 @@ abstract final class ExceptionMapper {
   }
 
   static AppFailure _mapDioException(DioException error) {
+    if (error.type == DioExceptionType.cancel && error.error is AppException) {
+      return toFailure(error.error!);
+    }
     final statusCode = error.response?.statusCode;
     if (_isTimeout(error.type)) {
       return AppFailure(

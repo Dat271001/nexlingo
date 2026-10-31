@@ -53,7 +53,7 @@ abstract class AuthenticationApi {
 
   @POST('/api/v1/auth/refresh-token')
   Future<ApiResponseAuthResponseDto> refreshToken(
-    @Query('refreshToken') String refreshToken,
+    @Body() Map<String, String> request,
     @Extras() Map<String, dynamic> extras,
   );
 

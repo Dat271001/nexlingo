@@ -44,9 +44,17 @@ and the explicitly approved task define the implementation.
 3. Verify documented refresh/logout contract; document backend blocker if needed.
 4. Implement/test independent startup failure and retry lifecycle.
 5. Correct verified documentation; record external hardening requirements.
-6. Format, generate only required DI code, analyze, focused/full tests as feasible,
+6. Format, generate required DI/Retrofit code, analyze, focused/full tests as feasible,
    inspect rendered fallback where practical, review diff and write result report.
 
-External unknowns: OAuth binding/origin relationship, backend body support,
+External unknowns: OAuth binding/origin relationship, logout body support,
 telemetry approval, platform backup and signed artifacts. They block those
 specific changes/sign-off, not the approved mobile fixes.
+
+## Follow-Up Approval
+
+On 2026-10-30 the user committed the first implementation and merged main-dev
+into this working branch (`ddcb07a`). The user explicitly authorized a follow-up
+commit and confirmed refresh JSON body support via Swagger. Refresh alone is
+migrated to `{"refreshToken":"..."}`; logout remains contract-blocked. No push,
+deployment or telemetry integration is included.

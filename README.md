@@ -82,8 +82,10 @@ explicit skip-refresh requests, and requires opt-in plus an idempotency key for
 non-idempotent requests. Each authenticated request retains its originating
 session revision; stale responses/retries are cancelled after account changes.
 Timeout/network/server failures retain credentials. Only rejected refresh
-credentials expire the session. Refresh-token URL transport still requires the
-backend migration documented in `docs/audits/BACKEND_SECURITY_CHANGES_REQUIRED.md`.
+credentials expire the session. Refresh sends JSON `{"refreshToken":"..."}`
+without query credentials, following the backend contract confirmed on 2026-10-30.
+Logout still needs a verified body-based backend contract; see
+`docs/audits/BACKEND_SECURITY_CHANGES_REQUIRED.md`.
 
 Sensitive values are never logged by the logging interceptor.
 

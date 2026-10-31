@@ -1,5 +1,10 @@
 # Nexlingo Audit Handoff
 
+> Historical audit at `50faa7c9`. Implementation was subsequently authorized;
+> see [Security Remediation Result](SECURITY_REMEDIATION_RESULT.md) for current
+> changes, verification and remaining release gates. Findings below describe
+> the original audited revision.
+
 Date: 2026-10-30. **Audit only. Await explicit approval before implementing fixes.**
 
 ## Revision and Scope

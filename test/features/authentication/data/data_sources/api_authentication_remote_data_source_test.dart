@@ -163,6 +163,11 @@ void main() {
 
       final tokenPair = await operation('refresh-token-for-test');
 
+      final request = fixture.publicAdapter.requests.single;
+      expect(request.uri.query, isEmpty);
+      expect(request.data, {'refreshToken': 'refresh-token-for-test'});
+      expect(request.contentType, Headers.jsonContentType);
+
       expect(
         tokenPair,
         const TokenPair(

@@ -51,29 +51,30 @@ void main() {
       },
     );
 
-    test(
-      'refresh uses the versioned public-auth endpoint and refresh query',
-      () async {
-        final fixture = _ApiFixture();
+    test('refresh sends a JSON body without credentials in the URL', () async {
+      final fixture = _ApiFixture();
 
-        await fixture.api.refreshToken(
-          'refresh-token-for-test',
-          AuthenticationRequestExtras.publicAuth,
-        );
+      await fixture.api.refreshToken({
+        'refreshToken': 'refresh-token-for-test',
+      }, AuthenticationRequestExtras.publicAuth);
 
-        expect(fixture.singleRequest.path, '/api/v1/auth/refresh-token');
-        expect(
-          fixture.singleRequest.extra,
-          AuthenticationRequestExtras.publicAuth,
-        );
-        expect(
-          fixture.singleRequest.queryParameters.length == 1 &&
-              fixture.singleRequest.queryParameters['refreshToken'] ==
-                  'refresh-token-for-test',
-          isTrue,
-        );
-      },
-    );
+      expect(fixture.singleRequest.path, '/api/v1/auth/refresh-token');
+      expect(
+        fixture.singleRequest.extra,
+        AuthenticationRequestExtras.publicAuth,
+      );
+      expect(fixture.singleRequest.method, 'POST');
+      expect(fixture.singleRequest.contentType, Headers.jsonContentType);
+      expect(fixture.singleRequest.queryParameters, isEmpty);
+      expect(fixture.singleRequest.uri.query, isEmpty);
+      expect(
+        fixture.singleRequest.uri.toString(),
+        isNot(contains('refresh-token-for-test')),
+      );
+      expect(fixture.singleRequest.data, {
+        'refreshToken': 'refresh-token-for-test',
+      });
+    });
 
     test('logout uses its versioned endpoint, query, and metadata', () async {
       final fixture = _ApiFixture();
