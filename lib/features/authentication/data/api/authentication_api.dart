@@ -65,7 +65,7 @@ abstract class AuthenticationApi {
 
   @POST('/api/v1/auth/logout')
   Future<ApiResponseVoidDto> logout(
-    @Query('refreshToken') String refreshToken,
+    @Body() Map<String, String> request,
     @Extras() Map<String, dynamic> extras, {
     @Header('authorization') String? authorization,
   });

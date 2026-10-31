@@ -1,8 +1,8 @@
 # Backend Security Changes Required
 
-Date: 2026-10-30. Remediation branch: `fix/owasp-mobile-production`.
+Updated: 2026-10-31. Remediation branch: `fix/owasp-mobile-production`.
 
-## SEC-003: PARTIALLY FIXED - LOGOUT CONTRACT STILL REQUIRED
+## SEC-003: MOBILE TRANSPORT FIXED - STAGING VERIFICATION REQUIRED
 
 Evidence inspected: `authentication_api.dart`, generated Retrofit transport,
 existing auth contract tests, and the endpoint matrix in
@@ -12,23 +12,25 @@ with a Swagger screenshot showing an application/json `refreshToken` body and
 the same authentication response envelope. Mobile refresh now uses that body;
 its Retrofit client is regenerated and URI/body contract tests cover the change.
 This confirms the requested contract, not a live staging verification.
-No equivalent logout contract has been supplied, so logout is unchanged.
+The 2026-10-31 implementation request explicitly confirms the same JSON-body
+support for logout. Its annotation, caller and generated transport now use that
+body, preserving the captured bearer and local cleanup on revocation failure.
 
 Current verified client contract:
 
 | Method/path | Credential location | Existing response model |
 | --- | --- | --- |
 | POST `/api/v1/auth/refresh-token` | JSON body `refreshToken`; no query | `ApiResponseAuthResponseDto` |
-| POST `/api/v1/auth/logout` | query `refreshToken`, bound Authorization header when available | `ApiResponseVoidDto` |
+| POST `/api/v1/auth/logout` | JSON body `refreshToken`; no query; captured Authorization when available | `ApiResponseVoidDto` |
 
 POST does not protect query strings from proxy/access-log/APM capture. Client
 redaction remains enabled, but does not sanitize receiving infrastructure.
 Actual production URL retention has not been established by this work.
 
-### Verified Refresh / Proposed Logout Body
+### Confirmed Refresh And Logout Body
 
 Refresh now sends the following body with `Content-Type: application/json`.
-The same format is proposed for logout, pending backend confirmation; keep
+The same format is now implemented for logout, following backend confirmation; keep
 existing paths/methods and response envelopes/status semantics:
 
 ```json
@@ -42,8 +44,8 @@ Backend must define expiry/reuse/rotation behavior, atomic refresh replacement,
 logout idempotence and handling of a body and query supplied simultaneously.
 Recommended: reject conflicting values rather than selecting one silently.
 
-No new response fields are proposed. Backend must publish the logout Swagger and
-examples before that annotation changes. Refresh does not fall back to query
+No new response fields are proposed. Keep published Swagger/examples consistent
+with the confirmed body contract. Neither endpoint falls back to query
 credentials after errors.
 
 ### Migration Order
@@ -58,7 +60,7 @@ credentials after errors.
    rejection, rotation, logout, expired access token and simultaneous requests.
 4. Mobile changes source annotations to a JSON body, regenerates Retrofit with
    the pinned SDK, adds URI/body contract tests and reruns auth/network suites.
-   Implemented for refresh in this remediation; logout remains pending.
+   Implemented and locally tested for both refresh and logout.
    Never fall back automatically to query after a body error: that would restore
    the exposure and could duplicate security operations.
 5. Release-owner validation of the mobile candidate, then backend observes
@@ -98,7 +100,7 @@ Obtain an approved development/staging/production origin matrix and verify:
 | UR-005 / PR-005 | Native dependency inventory/locks/checksums, advisory matching for installed packages, signed artifact hashes and durable symbol retention |
 | UR-006 / PR-006 | Approved Android artifact inspection and store test; macOS/device validation before any iOS release; Android push support is not proof of iOS support |
 | UR-007 | Approved privacy/retention/voice-processing disclosures, offline sign-out FCM revocation/TTL, debug use of synthetic users only |
-| PR-002 | Approved remote error sink, infrastructure, privacy/retention and redaction policy; no SDK was added and release logging remains disabled |
+| PR-002 | Crashlytics uses flavor policy: development OFF, staging automatic, production gated by reviewed release-source approval (currently absent). Official staging client is now configured; approve privacy/retention and verify sanitized dashboard/native events before production approval. Synthetic live events need approval. Release console logging remains disabled. See SECURITY_REMEDIATION_RESULT.md. |
 
 ## PR-004 Measurement Plan
 

@@ -1,0 +1,67 @@
+{
+  "project_info": {
+    "project_number": "644463890163",
+    "project_id": "englishapp-97a3e",
+    "storage_bucket": "englishapp-97a3e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:644463890163:android:955ad9d3f6b04a8d54f186",
+        "android_client_info": {
+          "package_name": "app.nexlingo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBmYD8hasjrOuKwaTytjgvNjzkFh_j7tl4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:644463890163:android:589025dcb5e8a52354f186",
+        "android_client_info": {
+          "package_name": "app.nexlingo.dev"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBmYD8hasjrOuKwaTytjgvNjzkFh_j7tl4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:644463890163:android:f080b437fde6699054f186",
+        "android_client_info": {
+          "package_name": "app.nexlingo.staging"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBmYD8hasjrOuKwaTytjgvNjzkFh_j7tl4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

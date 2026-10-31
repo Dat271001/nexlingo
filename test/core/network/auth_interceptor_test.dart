@@ -152,14 +152,16 @@ void main() {
           ),
         );
 
-        await fixture.authenticatedApi.logout(
-          'refresh-token',
-          AuthenticationRequestExtras.logout,
-        );
+        await fixture.authenticatedApi.logout({
+          'refreshToken': 'refresh-token',
+        }, AuthenticationRequestExtras.logout);
 
         final request = fixture.authenticatedAdapter.requests.single;
         expect(request.path, '/api/v1/auth/logout');
-        expect(request.queryParameters['refreshToken'], 'refresh-token');
+        expect(request.queryParameters, isEmpty);
+        expect(request.uri.query, isEmpty);
+        expect(request.contentType, Headers.jsonContentType);
+        expect(request.data, {'refreshToken': 'refresh-token'});
         expect(request.extra, {
           ...AuthenticationRequestExtras.logout,
           RequestExtraKeys.sessionRevision:
@@ -185,10 +187,9 @@ void main() {
       );
 
       await expectLater(
-        fixture.authenticatedApi.logout(
-          'refresh-token',
-          AuthenticationRequestExtras.logout,
-        ),
+        fixture.authenticatedApi.logout({
+          'refreshToken': 'refresh-token',
+        }, AuthenticationRequestExtras.logout),
         throwsA(isA<DioException>()),
       );
 

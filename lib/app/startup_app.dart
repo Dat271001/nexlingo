@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:nexlingo/core/logging/app_logger.dart';
+import 'package:nexlingo/core/logging/crash_reporting.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 
@@ -11,8 +12,9 @@ final class StartupConfigurationFailure implements Exception {
 
 /// Independent of DI, storage, localization preferences and the app router.
 final class StartupApp extends StatefulWidget {
-  const StartupApp({required this.initialize, super.key});
+  const StartupApp({required this.initialize, this.crashReporting, super.key});
   final Future<Widget> Function() initialize;
+  final CrashReporting? crashReporting;
 
   @override
   State<StartupApp> createState() => _StartupAppState();
@@ -36,8 +38,13 @@ final class _StartupAppState extends State<StartupApp> {
     try {
       final app = await widget.initialize();
       if (mounted) setState(() => _app = app);
-    } catch (error) {
+    } catch (error, stack) {
       const ConsoleAppLogger().error('Application startup failed.');
+      (widget.crashReporting ?? CrashReporting.instance).record(
+        error,
+        stack,
+        origin: CrashOrigin.startup,
+      );
       if (mounted) {
         setState(() {
           _failed = true;

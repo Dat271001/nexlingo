@@ -119,13 +119,21 @@ void main() {
           request.headers['authorization'],
           'Bearer captured-access-token',
         );
-        expect(
-          request.queryParameters['refreshToken'],
-          'refresh-token-for-test',
-        );
+        expect((request.data as Map)['refreshToken'], 'refresh-token-for-test');
         expect(fixture.publicAdapter.requests, isEmpty);
       },
     );
+
+    test('logout rejects an unsuccessful server envelope', () async {
+      final fixture = _RemoteFixture(loginSuccess: false);
+      await expectLater(
+        fixture.dataSource.logout('synthetic-refresh'),
+        throwsA(isA<ApiResponseContractException>()),
+      );
+      final request = fixture.authenticatedAdapter.requests.single;
+      expect(request.queryParameters, isEmpty);
+      expect(request.uri.query, isEmpty);
+    });
 
     test('rejects a backend envelope that declares failure', () async {
       final fixture = _RemoteFixture(loginSuccess: false);
@@ -230,7 +238,8 @@ Map<String, dynamic> _responseFor(
   required bool loginSuccess,
   required String loginAccessToken,
 }) {
-  if (options.path.contains('forgot-password')) {
+  if (options.path.contains('forgot-password') ||
+      options.path.contains('logout')) {
     return {'success': loginSuccess, 'data': null};
   }
   if (options.path.contains('change-password')) {

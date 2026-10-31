@@ -4,8 +4,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application
         android:label="${appName}"
-        android:name="${applicationName}"
+        android:name=".NexlingoApplication"
         android:icon="@mipmap/ic_launcher">
+        <meta-data android:name="firebase_crashlytics_collection_enabled" android:value="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

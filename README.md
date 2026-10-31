@@ -84,10 +84,46 @@ session revision; stale responses/retries are cancelled after account changes.
 Timeout/network/server failures retain credentials. Only rejected refresh
 credentials expire the session. Refresh sends JSON `{"refreshToken":"..."}`
 without query credentials, following the backend contract confirmed on 2026-10-30.
-Logout still needs a verified body-based backend contract; see
+Logout also sends the refresh token in JSON (backend confirmed 2026-10-31),
+using the captured session's bearer and no automatic refresh/query fallback. See
 `docs/audits/BACKEND_SECURITY_CHANGES_REQUIRED.md`.
 
 Sensitive values are never logged by the logging interceptor.
+
+## Crash Reporting
+
+Crashlytics attaches asynchronously to existing Android Firebase push startup;
+it never gates the startup shell, login or retry. Development is always OFF,
+including release builds. Staging enables automatically with the matching Firebase
+client. Production enables only after a reviewed commit records privacy approval
+in `lib/core/config/crashlytics_release_config.dart`; approval is currently absent.
+All subsequent builds of that approved source use the same gate without activation
+flags. The entry point must match Flutter's actual `--flavor`, otherwise collection
+stays OFF. The existing Closed Testing CD builds the **production** flavor, even
+though its GitHub environment is named staging.
+
+Emergency stop: set `collectionSuspended=true` in the reviewed release config, or
+add `--dart-define=CRASHLYTICS_DISABLED=true` to a build. Rebuild/distribute through
+the normal approved process; this is not a remote switch for installed binaries.
+Old `CRASHLYTICS_ENABLED` / `CRASHLYTICS_PRODUCTION_APPROVED` flags have no effect.
+These gates are not a consent UI or a compliance guarantee.
+
+Only fixed diagnostic categories/origins are sent by Dart; raw exceptions,
+HTTP payloads, identity and learning/voice content are excluded. Raw stack traces
+are intentionally replaced with a clearly bounded reporting-origin frame, which
+trades detailed source diagnosis for conservative privacy. Native SDK diagnostics
+still require device/privacy review. No Analytics or user identifiers are added.
+
+Android resets the persisted SDK collection override before Firebase providers
+start. Reports from a previously unapproved collection session are deleted
+before enabling. Native cold-start collection stays OFF until Dart evaluates the
+policy and backlog; it is not an independent environment activation setting.
+iOS and other unsupported platforms do not initialize reporting.
+The official staging client is in `android/app/src/staging/google-services.json`.
+Dashboard/device verification and iOS native setup remain manual gates; get
+approval before transmitting synthetic diagnostic events. Gradle symbol upload tasks are disabled;
+release owners must explicitly approve symbol publication. Details and local
+verification: [remediation report](docs/audits/SECURITY_REMEDIATION_RESULT.md).
 
 ## Debug Network Console
 

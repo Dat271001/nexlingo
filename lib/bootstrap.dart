@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -20,6 +19,8 @@ import 'package:nexlingo/core/localization/locale_storage.dart';
 import 'package:nexlingo/core/logging/app_bloc_observer.dart';
 import 'package:nexlingo/core/logging/app_logger.dart';
 import 'package:nexlingo/core/logging/boot_trace.dart';
+import 'package:nexlingo/core/logging/crash_error_handlers.dart';
+import 'package:nexlingo/core/logging/crash_reporting.dart';
 import 'package:nexlingo/core/network/backend_dio_qualifiers.dart';
 import 'package:nexlingo/core/preferences/app_preferences.dart';
 import 'package:nexlingo/core/theme/theme_cubit.dart';
@@ -57,53 +58,44 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> bootstrap(AppConfig Function() createConfig) async {
   BootTrace.mark(BootMarker.appStart);
-  await runZonedGuarded<Future<void>>(
-    () async {
-      WidgetsFlutterBinding.ensureInitialized();
-      final oauthBrowser = SystemOAuthBrowser(
-        baseUrl: 'https://api.englishapp.id.vn',
-      )..attach();
-      Bloc.observer = const AppBlocObserver(NoopAppLogger());
-      FlutterError.onError = FlutterError.presentError;
-      PlatformDispatcher.instance.onError = (error, stack) {
-        FlutterError.presentError(
-          FlutterErrorDetails(exception: error, stack: stack),
-        );
-        return true;
-      };
-      var graphReady = false;
-      runApp(
-        StartupApp(
-          initialize: () async {
-            final AppConfig config;
+  final errors = CrashErrorHandlers(CrashReporting.instance);
+  await runZonedGuarded<Future<void>>(() async {
+    WidgetsFlutterBinding.ensureInitialized();
+    final oauthBrowser = SystemOAuthBrowser(
+      baseUrl: 'https://api.englishapp.id.vn',
+    )..attach();
+    Bloc.observer = const AppBlocObserver(NoopAppLogger());
+    errors.install();
+    var graphReady = false;
+    runApp(
+      StartupApp(
+        initialize: () async {
+          final AppConfig config;
+          try {
+            config = createConfig();
+            config.buildConfig.validate();
+            CrashReporting.instance.configure(
+              CrashCollectionPolicy.fromBuild(config.buildConfig.environment),
+            );
+          } on Object {
+            throw const StartupConfigurationFailure();
+          }
+          return _prepareApp(config, oauthBrowser, () async {
+            if (graphReady) return;
+            getIt.pushNewScope(scopeName: 'startup');
             try {
-              config = createConfig();
-              config.buildConfig.validate();
+              getIt.registerSingleton<AppConfig>(config);
+              configureGeneratedDependencies();
+              graphReady = true;
             } on Object {
-              throw const StartupConfigurationFailure();
+              await getIt.popScope();
+              rethrow;
             }
-            return _prepareApp(config, oauthBrowser, () async {
-              if (graphReady) return;
-              getIt.pushNewScope(scopeName: 'startup');
-              try {
-                getIt.registerSingleton<AppConfig>(config);
-                configureGeneratedDependencies();
-                graphReady = true;
-              } on Object {
-                await getIt.popScope();
-                rethrow;
-              }
-            });
-          },
-        ),
-      );
-    },
-    (error, stack) {
-      FlutterError.presentError(
-        FlutterErrorDetails(exception: error, stack: stack),
-      );
-    },
-  );
+          });
+        },
+      ),
+    );
+  }, errors.zoneError);
 }
 
 Future<Widget> _prepareApp(
@@ -214,8 +206,13 @@ Future<Widget> _prepareApp(
     for (final dispose in cleanup.reversed) {
       try {
         await dispose();
-      } on Object {
+      } on Object catch (error, stack) {
         const ConsoleAppLogger().error('Startup resource cleanup failed.');
+        CrashReporting.instance.record(
+          error,
+          stack,
+          origin: CrashOrigin.cleanup,
+        );
       }
     }
     rethrow;

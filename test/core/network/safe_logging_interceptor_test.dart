@@ -80,6 +80,41 @@ void main() {
       dio.close();
     },
   );
+  for (final status in [200, 401, 500]) {
+    test(
+      'logout JSON and captured bearer stay redacted for status $status',
+      () async {
+        final logger = _RecordingLogger();
+        final dio = _dio(
+          logger,
+          statusCode: status,
+          responseData: {'message': 'synthetic-refresh-secret'},
+        );
+        try {
+          await dio.post<void>(
+            '/api/v1/auth/logout',
+            data: {'refreshToken': 'synthetic-refresh-secret'},
+            options: Options(
+              headers: {'authorization': 'Bearer synthetic-access-secret'},
+            ),
+          );
+        } on DioException {
+          // Include backend failure diagnostics in the redaction check.
+        }
+        expect(logger.messages, isNotEmpty);
+        expect(
+          logger.messages.join(),
+          isNot(contains('synthetic-refresh-secret')),
+        );
+        expect(
+          logger.messages.join(),
+          isNot(contains('synthetic-access-secret')),
+        );
+        dio.close();
+      },
+    );
+  }
+
   test('disabled logging never starts timing or inspects data', () {
     final logger = _RecordingLogger();
     final interceptor = SafeLoggingInterceptor(

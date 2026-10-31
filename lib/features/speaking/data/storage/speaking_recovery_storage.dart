@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:nexlingo/core/logging/app_logger.dart';
+import 'package:nexlingo/core/logging/crash_reporting.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -44,6 +45,11 @@ final class SpeakingRecoveryStorage {
         result.complete(await action());
       } catch (error, stack) {
         _logger.error('Speaking recovery storage operation failed.');
+        CrashReporting.instance.record(
+          error,
+          stack,
+          origin: CrashOrigin.storage,
+        );
         result.completeError(error, stack);
       }
     });
