@@ -2,6 +2,10 @@
 
 Audit date: 2026-06-30
 
+Historical snapshot, not the current runtime or release sign-off. See
+[the October audit](audits/AUDIT_SUMMARY.md) and
+[the remediation result](audits/SECURITY_REMEDIATION_RESULT.md) for current evidence.
+
 Baseline commands executed before audit changes:
 
 - `.\.fvm\flutter_sdk\bin\flutter.bat pub get` - passed.

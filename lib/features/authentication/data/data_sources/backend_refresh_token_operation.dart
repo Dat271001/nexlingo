@@ -9,10 +9,9 @@ final class BackendRefreshTokenOperation {
   final AuthenticationApi _publicAuthenticationApi;
 
   Future<TokenPair> call(String refreshToken) async {
-    final response = await _publicAuthenticationApi.refreshToken(
-      refreshToken,
-      AuthenticationRequestExtras.publicAuth,
-    );
+    final response = await _publicAuthenticationApi.refreshToken({
+      'refreshToken': refreshToken,
+    }, AuthenticationRequestExtras.publicAuth);
     final authResponse = response.requireData();
     if (authResponse.accessToken.isEmpty || authResponse.refreshToken.isEmpty) {
       throw const ApiResponseContractException(

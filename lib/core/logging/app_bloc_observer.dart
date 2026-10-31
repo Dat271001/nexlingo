@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/logging/app_logger.dart';
+import 'package:nexlingo/core/logging/crash_reporting.dart';
 
 final class AppBlocObserver extends BlocObserver {
   const AppBlocObserver(this._logger);
@@ -27,6 +28,7 @@ final class AppBlocObserver extends BlocObserver {
 
   @override
   void onError(BlocBase<dynamic> bloc, Object error, StackTrace stackTrace) {
+    CrashReporting.instance.record(error, stackTrace, origin: CrashOrigin.bloc);
     _logger.error(
       'Bloc error ${bloc.runtimeType}: ${error.runtimeType}',
       error: error.runtimeType,

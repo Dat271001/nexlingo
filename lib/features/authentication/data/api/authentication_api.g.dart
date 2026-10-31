@@ -244,14 +244,15 @@ class _AuthenticationApi implements AuthenticationApi {
 
   @override
   Future<ApiResponseAuthResponseDto> refreshToken(
-    String refreshToken,
+    Map<String, String> request,
     Map<String, dynamic> extras,
   ) async {
     final _extra = <String, dynamic>{};
     _extra.addAll(extras);
-    final queryParameters = <String, dynamic>{r'refreshToken': refreshToken};
+    final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
-    const Map<String, dynamic>? _data = null;
+    final _data = <String, dynamic>{};
+    _data.addAll(request);
     final _options = _setStreamType<ApiResponseAuthResponseDto>(
       Options(method: 'POST', headers: _headers, extra: _extra)
           .compose(
@@ -306,17 +307,18 @@ class _AuthenticationApi implements AuthenticationApi {
 
   @override
   Future<ApiResponseVoidDto> logout(
-    String refreshToken,
+    Map<String, String> request,
     Map<String, dynamic> extras, {
     String? authorization,
   }) async {
     final _extra = <String, dynamic>{};
     _extra.addAll(extras);
-    final queryParameters = <String, dynamic>{r'refreshToken': refreshToken};
+    final queryParameters = <String, dynamic>{};
     queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{r'authorization': authorization};
     _headers.removeWhere((k, v) => v == null);
-    const Map<String, dynamic>? _data = null;
+    final _data = <String, dynamic>{};
+    _data.addAll(request);
     final _options = _setStreamType<ApiResponseVoidDto>(
       Options(method: 'POST', headers: _headers, extra: _extra)
           .compose(

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
+import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/exception_mapper.dart';
@@ -28,11 +29,15 @@ final class PronunciationLearningRepositoryImpl
     implements PronunciationLearningRepository {
   PronunciationLearningRepositoryImpl({
     required PronunciationLearningRemoteDataSource remoteDataSource,
+    required TokenManager tokenManager,
     PronunciationTtsTempFileStore ttsTempFileStore =
         const PronunciationTtsTempFileStore(),
   }) : _remoteDataSource = remoteDataSource,
+       _tokens = tokenManager,
        _ttsTempFileStore = ttsTempFileStore;
 
+  final TokenManager _tokens;
+  int? _personalRevision;
   final PronunciationLearningRemoteDataSource _remoteDataSource;
   final PronunciationTtsTempFileStore _ttsTempFileStore;
   final Map<int, IpaPhonemeDetail> _detailCache = {};
@@ -86,74 +91,75 @@ final class PronunciationLearningRepositoryImpl
   }
 
   @override
-  Future<Result<IpaBookmarkState>> toggleBookmark(int phonemeId) => _mapCall(
-    () async {
-      final value = await _remoteDataSource.toggleBookmark(phonemeId);
-      if (value.success != true) throw _contract(value.message);
-      final data = value.data;
-      if (data == null) {
-        throw _contract('Bookmark response shape is not verified.');
-      }
-      final isBookmarked = data['isBookmarked'];
-      if (isBookmarked is! bool ||
-          (data['bookmarked'] != null && data['bookmarked'] != isBookmarked)) {
-        throw _contract('Bookmark response semantics are not verified.');
-      }
-      if (data['phonemeId'] != null && data['phonemeId'] != phonemeId) {
-        throw _contract('Bookmark response belongs to a different phoneme.');
-      }
-      return IpaBookmarkState(phonemeId: phonemeId, isBookmarked: isBookmarked);
-    },
-  );
+  Future<Result<IpaBookmarkState>> toggleBookmark(
+    int phonemeId,
+  ) => _personalCall((revision) async {
+    final value = await _remoteDataSource.toggleBookmark(phonemeId);
+    _requireSession(revision);
+    if (value.success != true) throw _contract(value.message);
+    final data = value.data;
+    if (data == null) {
+      throw _contract('Bookmark response shape is not verified.');
+    }
+    final isBookmarked = data['isBookmarked'];
+    if (isBookmarked is! bool ||
+        (data['bookmarked'] != null && data['bookmarked'] != isBookmarked)) {
+      throw _contract('Bookmark response semantics are not verified.');
+    }
+    if (data['phonemeId'] != null && data['phonemeId'] != phonemeId) {
+      throw _contract('Bookmark response belongs to a different phoneme.');
+    }
+    return IpaBookmarkState(phonemeId: phonemeId, isBookmarked: isBookmarked);
+  });
 
   @override
   Future<Result<List<IpaPracticeHistoryItem>>> getPhonemeHistory(
     int phonemeId,
-  ) {
+  ) => _personalCall((revision) async {
     final cached = _historyCache[phonemeId];
-    if (cached != null) return Future.value(Result.success(cached));
-    return _mapCall(() async {
-      final value = await _remoteDataSource.getPhonemeHistory(phonemeId);
-      final result = _list(value.success, value.data, value.message, _history);
-      _historyCache[phonemeId] = result;
-      return result;
-    });
-  }
+    if (cached != null) return cached;
+    final value = await _remoteDataSource.getPhonemeHistory(phonemeId);
+    _requireSession(revision);
+    final result = _list(value.success, value.data, value.message, _history);
+    _historyCache[phonemeId] = result;
+    return result;
+  });
 
   @override
-  Future<Result<List<IpaBookmark>>> getBookmarks() {
+  Future<Result<List<IpaBookmark>>> getBookmarks() => _personalCall((
+    revision,
+  ) async {
     final cached = _bookmarksCache;
-    if (cached != null) return Future.value(Result.success(cached));
-    return _mapCall(() async {
-      final value = await _remoteDataSource.getBookmarks();
-      final result = _list(value.success, value.data, value.message, _bookmark);
-      _bookmarksCache = result;
-      return result;
-    });
-  }
+    if (cached != null) return cached;
+    final value = await _remoteDataSource.getBookmarks();
+    _requireSession(revision);
+    final result = _list(value.success, value.data, value.message, _bookmark);
+    _bookmarksCache = result;
+    return result;
+  });
 
   @override
-  Future<Result<IpaMasterySummary>> getMastery() {
-    final cached = _masteryCache;
-    if (cached != null) return Future.value(Result.success(cached));
-    return _mapCall(() async {
-      final value = await _remoteDataSource.getMastery();
-      final dto = _data(value.success, value.data, value.message);
-      final result = IpaMasterySummary(
-        totalPhonemes: dto.totalPhonemes,
-        masteredCount: dto.masteredCount,
-        learningCount: dto.learningCount,
-        needsPracticeCount: dto.needsPracticeCount,
-        unlearnedCount: dto.unlearnedCount,
-        overallMasteryPercent: dto.overallMasteryPercent,
-        phonemes: (dto.phonemes ?? const <IpaPhonemeMasteryDto>[])
-            .map(_mastery)
-            .toList(growable: false),
-      );
-      _masteryCache = result;
-      return result;
-    });
-  }
+  Future<Result<IpaMasterySummary>> getMastery() =>
+      _personalCall((revision) async {
+        final cached = _masteryCache;
+        if (cached != null) return cached;
+        final value = await _remoteDataSource.getMastery();
+        _requireSession(revision);
+        final dto = _data(value.success, value.data, value.message);
+        final result = IpaMasterySummary(
+          totalPhonemes: dto.totalPhonemes,
+          masteredCount: dto.masteredCount,
+          learningCount: dto.learningCount,
+          needsPracticeCount: dto.needsPracticeCount,
+          unlearnedCount: dto.unlearnedCount,
+          overallMasteryPercent: dto.overallMasteryPercent,
+          phonemes: (dto.phonemes ?? const <IpaPhonemeMasteryDto>[])
+              .map(_mastery)
+              .toList(growable: false),
+        );
+        _masteryCache = result;
+        return result;
+      });
 
   @override
   Future<Result<List<IpaMinimalPair>>> getMinimalPairs() => _mapCall(() async {
@@ -171,7 +177,7 @@ final class PronunciationLearningRepositoryImpl
         Result.failure(_validation('A valid example word is required.')),
       );
     }
-    return _mapCall(() async {
+    return _personalCall((revision) async {
       final file = File(audio.filePath);
       if (audio.filePath.trim().isEmpty || !await file.exists()) {
         throw _validation('A valid recorded audio file is required.');
@@ -181,10 +187,12 @@ final class PronunciationLearningRepositoryImpl
         filename: file.uri.pathSegments.last,
         contentType: DioMediaType.parse(audio.format.mimeType),
       );
+      _requireSession(revision);
       final value = await _remoteDataSource.submitPractice(
         exampleWordId: exampleWordId,
         audio: multipart,
       );
+      _requireSession(revision);
       final dto = _data(value.success, value.data, value.message);
       return IpaPracticeResult(
         practiceId: dto.practiceId,
@@ -290,6 +298,32 @@ final class PronunciationLearningRepositoryImpl
   void invalidateAfterBookmarkSuccess({required int phonemeId}) {
     _bookmarksCache = null;
     _detailCache.remove(phonemeId);
+  }
+
+  Future<Result<T>> _personalCall<T>(Future<T> Function(int) action) {
+    final revision = _tokens.sessionRevision;
+    if (_personalRevision != revision) {
+      _historyCache.clear();
+      _bookmarksCache = null;
+      _masteryCache = null;
+      _personalRevision = revision;
+    }
+    return _mapCall(() async {
+      _requireSession(revision);
+      final value = await action(revision);
+      _requireSession(revision);
+      return value;
+    });
+  }
+
+  void _requireSession(int revision) {
+    if (_tokens.sessionRevision != revision ||
+        _tokens.currentTokenPair == null) {
+      throw const AppFailure(
+        code: AppErrorCode.unauthorized,
+        message: 'The originating session is no longer active.',
+      );
+    }
   }
 
   Future<Result<T>> _mapCall<T>(Future<T> Function() action) async {

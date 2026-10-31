@@ -74,7 +74,7 @@ final class ApiAuthenticationRemoteDataSource
   @override
   Future<void> logout(String refreshToken, {String? accessToken}) async {
     final response = await _authenticatedApi.logout(
-      refreshToken,
+      {'refreshToken': refreshToken},
       {
         ...AuthenticationRequestExtras.logout,
         // Use the captured session, never credentials from a subsequent login.

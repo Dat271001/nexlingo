@@ -51,46 +51,51 @@ void main() {
       },
     );
 
-    test(
-      'refresh uses the versioned public-auth endpoint and refresh query',
-      () async {
-        final fixture = _ApiFixture();
-
-        await fixture.api.refreshToken(
-          'refresh-token-for-test',
-          AuthenticationRequestExtras.publicAuth,
-        );
-
-        expect(fixture.singleRequest.path, '/api/v1/auth/refresh-token');
-        expect(
-          fixture.singleRequest.extra,
-          AuthenticationRequestExtras.publicAuth,
-        );
-        expect(
-          fixture.singleRequest.queryParameters.length == 1 &&
-              fixture.singleRequest.queryParameters['refreshToken'] ==
-                  'refresh-token-for-test',
-          isTrue,
-        );
-      },
-    );
-
-    test('logout uses its versioned endpoint, query, and metadata', () async {
+    test('refresh sends a JSON body without credentials in the URL', () async {
       final fixture = _ApiFixture();
 
-      await fixture.api.logout(
-        'refresh-token-for-test',
-        AuthenticationRequestExtras.logout,
+      await fixture.api.refreshToken({
+        'refreshToken': 'refresh-token-for-test',
+      }, AuthenticationRequestExtras.publicAuth);
+
+      expect(fixture.singleRequest.path, '/api/v1/auth/refresh-token');
+      expect(
+        fixture.singleRequest.extra,
+        AuthenticationRequestExtras.publicAuth,
       );
+      expect(fixture.singleRequest.method, 'POST');
+      expect(fixture.singleRequest.contentType, Headers.jsonContentType);
+      expect(fixture.singleRequest.queryParameters, isEmpty);
+      expect(fixture.singleRequest.uri.query, isEmpty);
+      expect(
+        fixture.singleRequest.uri.toString(),
+        isNot(contains('refresh-token-for-test')),
+      );
+      expect(fixture.singleRequest.data, {
+        'refreshToken': 'refresh-token-for-test',
+      });
+    });
+
+    test('logout uses POST JSON without credentials in its URI', () async {
+      final fixture = _ApiFixture();
+
+      await fixture.api.logout({
+        'refreshToken': 'refresh-token-for-test',
+      }, AuthenticationRequestExtras.logout);
 
       expect(fixture.singleRequest.path, '/api/v1/auth/logout');
       expect(fixture.singleRequest.extra, AuthenticationRequestExtras.logout);
+      expect(fixture.singleRequest.method, 'POST');
+      expect(fixture.singleRequest.contentType, Headers.jsonContentType);
+      expect(fixture.singleRequest.queryParameters, isEmpty);
+      expect(fixture.singleRequest.uri.query, isEmpty);
       expect(
-        fixture.singleRequest.queryParameters.length == 1 &&
-            fixture.singleRequest.queryParameters['refreshToken'] ==
-                'refresh-token-for-test',
-        isTrue,
+        fixture.singleRequest.uri.toString(),
+        isNot(contains('refresh-token-for-test')),
       );
+      expect(fixture.singleRequest.data, {
+        'refreshToken': 'refresh-token-for-test',
+      });
     });
 
     test(

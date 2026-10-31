@@ -30,4 +30,19 @@ final class BuildConfig {
 
   final Environment environment;
   final String baseUrl;
+
+  void validate() {
+    final uri = Uri.tryParse(baseUrl);
+    final allowedSchemes = environment == Environment.development
+        ? const {'http', 'https'}
+        : const {'https'};
+    if (uri == null ||
+        !allowedSchemes.contains(uri.scheme) ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty ||
+        uri.hasQuery ||
+        uri.hasFragment) {
+      throw StateError('Invalid backend base URL configuration.');
+    }
+  }
 }

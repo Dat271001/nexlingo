@@ -75,6 +75,8 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciatio
     as _i1067;
 import 'package:nexlingo/features/skill_practice/domain/skill_exercise_repository.dart'
     as _i969;
+import 'package:nexlingo/features/speaking/data/storage/speaking_recovery_storage.dart'
+    as _i500;
 import 'package:nexlingo/features/speaking/domain/repositories/custom_scenario_repository.dart'
     as _i525;
 import 'package:nexlingo/features/speaking/domain/repositories/speaking_repository.dart'
@@ -122,12 +124,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i646.ClientIdStore>(
       () => storageModule.clientIdStore(gh<_i558.FlutterSecureStorage>()),
     );
-    gh.lazySingleton<_i920.TokenManager>(
-      () => networkModule.tokenManager(
-        gh<_i558.FlutterSecureStorage>(),
-        gh<_i519.SwrCache>(),
-      ),
-    );
     gh.lazySingleton<_i301.NetworkConfig>(
       () => networkModule.networkConfig(gh<_i405.AppConfig>()),
     );
@@ -147,6 +143,16 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i414.SafeLoggingInterceptor>(
       () => networkModule.safeLoggingInterceptor(gh<_i989.AppLogger>()),
+    );
+    gh.lazySingleton<_i500.SpeakingRecoveryStorage>(
+      () => networkModule.speakingRecoveryStorage(gh<_i989.AppLogger>()),
+    );
+    gh.lazySingleton<_i920.TokenManager>(
+      () => networkModule.tokenManager(
+        gh<_i558.FlutterSecureStorage>(),
+        gh<_i519.SwrCache>(),
+        gh<_i500.SpeakingRecoveryStorage>(),
+      ),
     );
     gh.lazySingleton<_i361.Dio>(
       () => networkModule.publicBackendDio(
@@ -298,16 +304,17 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i958.OnboardingRemoteDataSource>(),
       ),
     );
+    gh.lazySingleton<_i1067.PronunciationLearningRepository>(
+      () => _i52.PronunciationLearningRepositoryImpl(
+        remoteDataSource: gh<_i949.PronunciationLearningRemoteDataSource>(),
+        tokenManager: gh<_i920.TokenManager>(),
+        ttsTempFileStore: gh<_i242.PronunciationTtsTempFileStore>(),
+      ),
+    );
     gh.lazySingleton<_i618.VocabularyRepository>(
       () => networkModule.vocabularyRepository(
         gh<_i621.VocabularyRemoteDataSource>(),
         gh<_i519.SwrCache>(),
-      ),
-    );
-    gh.lazySingleton<_i1067.PronunciationLearningRepository>(
-      () => _i52.PronunciationLearningRepositoryImpl(
-        remoteDataSource: gh<_i949.PronunciationLearningRemoteDataSource>(),
-        ttsTempFileStore: gh<_i242.PronunciationTtsTempFileStore>(),
       ),
     );
     return this;

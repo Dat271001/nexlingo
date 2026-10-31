@@ -1,19 +1,47 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/core/auth/session_snapshot.dart';
+import 'package:nexlingo/core/auth/token_manager.dart';
+import 'package:nexlingo/core/auth/token_pair.dart';
 import 'package:nexlingo/features/speaking/data/storage/speaking_journal_impl.dart';
+import 'package:nexlingo/features/speaking/data/storage/speaking_recovery_storage.dart';
 import 'package:nexlingo/features/speaking/domain/entities/speaking_models.dart';
 import 'package:nexlingo/features/speaking/domain/repositories/speaking_journal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../helpers/fakes/fake_token_storage.dart';
+
 void main() {
   late Directory root;
   late SpeakingJournalImpl journal;
+  late Map<String, TokenManager> tokens;
+  late SpeakingRecoveryStorage storage;
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     root = await Directory.systemTemp.createTemp('speaking-test-');
+    storage = SpeakingRecoveryStorage(supportDirectory: () async => root);
+    tokens = {};
+    for (final account in ['account-a', 'account-b', 'other']) {
+      final manager = TokenManager(FakeTokenStorage());
+      await manager.establishSession(
+        TokenPair(
+          accessToken: account,
+          refreshToken: 'refresh',
+          snapshot: SessionSnapshot(
+            userId: account,
+            fullName: 'Test',
+            email: 'test@example.test',
+            updatedAt: DateTime(2026),
+          ),
+        ),
+      );
+      tokens[account] = manager;
+    }
     journal = SpeakingJournalImpl(
       accountId: 'account-a',
+      tokenManager: tokens['account-a']!,
+      storage: storage,
       supportDirectory: () async => root,
     );
   });
@@ -28,10 +56,14 @@ void main() {
     expect((await journal.write(entry)).isSuccess, true);
     final next = SpeakingJournalImpl(
       accountId: 'account-a',
+      tokenManager: tokens['account-a']!,
+      storage: storage,
       supportDirectory: () async => root,
     );
     final other = SpeakingJournalImpl(
       accountId: 'account-b',
+      tokenManager: tokens['account-b']!,
+      storage: storage,
       supportDirectory: () async => root,
     );
     expect((await next.read()).dataOrNull!.startKey, entry.startKey);
@@ -67,6 +99,8 @@ void main() {
       expect(prefs.getKeys().map(prefs.get).join(), isNot(contains(text)));
       final other = SpeakingJournalImpl(
         accountId: 'other',
+        tokenManager: tokens['other']!,
+        storage: storage,
         supportDirectory: () async => root,
       );
       expect((await other.readText(path)).isFailure, true);
@@ -106,12 +140,16 @@ void main() {
       expect((await journal.claimAutoplay(42, 103)).dataOrNull, true);
       final next = SpeakingJournalImpl(
         accountId: 'account-a',
+        tokenManager: tokens['account-a']!,
+        storage: storage,
         supportDirectory: () async => root,
       );
       expect((await next.claimAutoplay(42, 103)).dataOrNull, false);
       expect((await next.claimAutoplay(43, 103)).dataOrNull, true);
       final other = SpeakingJournalImpl(
         accountId: 'account-b',
+        tokenManager: tokens['account-b']!,
+        storage: storage,
         supportDirectory: () async => root,
       );
       expect((await other.claimAutoplay(42, 103)).dataOrNull, true);
@@ -132,6 +170,8 @@ void main() {
     ]);
     final next = SpeakingJournalImpl(
       accountId: 'account-a',
+      tokenManager: tokens['account-a']!,
+      storage: storage,
       supportDirectory: () async => root,
     );
     expect((await next.read()).dataOrNull!.pendingEnd, true);

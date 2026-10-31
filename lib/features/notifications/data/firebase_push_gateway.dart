@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:nexlingo/core/logging/crash_reporting.dart';
+import 'package:nexlingo/core/logging/firebase_crash_sink.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/push_gateway.dart';
@@ -21,20 +25,33 @@ final class FirebasePushGateway implements PushGateway {
   Future<bool>? _permissionRequest;
   static const _permissionKey = 'notifications.permissionRequested';
   static bool _backgroundRegistered = false;
+  static Future<void>? _initializing;
   FirebaseMessaging get _messaging => FirebaseMessaging.instance;
 
   @override
   Future<bool> initialize() async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
-    if (Firebase.apps.isEmpty) {
-      // Android resources select the registered app for the current flavor.
-      await Firebase.initializeApp();
-    }
+    await (_initializing ??= _initializeFirebase());
+    unawaited(
+      CrashReporting.instance.attach(() => FirebaseCrashSink(_preferences)),
+    );
     if (!_backgroundRegistered) {
       FirebaseMessaging.onBackgroundMessage(nexlingoBackgroundMessage);
       _backgroundRegistered = true;
     }
     return true;
+  }
+
+  static Future<void> _initializeFirebase() async {
+    try {
+      if (Firebase.apps.isEmpty) {
+        // Android resources select the registered app for the current flavor.
+        await Firebase.initializeApp();
+      }
+    } on Object {
+      _initializing = null;
+      rethrow;
+    }
   }
 
   @override

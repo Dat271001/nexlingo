@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/core/auth/token_manager.dart';
+import 'package:nexlingo/core/auth/token_pair.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/features/pronunciation/data/data_sources/pronunciation_learning_remote_data_source.dart';
 import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_learning_dtos.dart';
@@ -9,6 +12,8 @@ import 'package:nexlingo/features/pronunciation/data/repositories/pronunciation_
 import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_audio_source.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
+
+import '../../../../helpers/fakes/fake_token_storage.dart';
 
 final class FakePronunciationLearningRemoteDataSource
     implements PronunciationLearningRemoteDataSource {
@@ -48,14 +53,15 @@ final class FakePronunciationLearningRemoteDataSource
   final IpaPracticeResultEnvelopeDto submitResult;
   final Object? submitFailure;
   final IpaPhonemeDetailEnvelopeDto detail;
-  final IpaPracticeHistoryEnvelopeDto history;
-  final IpaMasteryEnvelopeDto mastery;
-  final IpaBookmarksEnvelopeDto bookmarks;
+  IpaPracticeHistoryEnvelopeDto history;
+  IpaMasteryEnvelopeDto mastery;
+  IpaBookmarksEnvelopeDto bookmarks;
   final List<int> ttsBytes;
   int detailCalls = 0;
   int historyCalls = 0;
   int masteryCalls = 0;
   int bookmarksCalls = 0;
+  Future<void>? personalGate;
   final List<({int exampleWordId, MultipartFile audio})> practiceSubmissions =
       <({int exampleWordId, MultipartFile audio})>[];
   int ttsStreamCalls = 0;
@@ -65,12 +71,14 @@ final class FakePronunciationLearningRemoteDataSource
   @override
   Future<IpaBookmarksEnvelopeDto> getBookmarks() async {
     bookmarksCalls++;
+    await personalGate;
     return bookmarks;
   }
 
   @override
   Future<IpaMasteryEnvelopeDto> getMastery() async {
     masteryCalls++;
+    await personalGate;
     return mastery;
   }
 
@@ -93,6 +101,7 @@ final class FakePronunciationLearningRemoteDataSource
   @override
   Future<IpaPracticeHistoryEnvelopeDto> getPhonemeHistory(int id) async {
     historyCalls++;
+    await personalGate;
     return history;
   }
 
@@ -133,8 +142,148 @@ final class FakePronunciationLearningRemoteDataSource
 void main() {
   late File audioFile;
   late Directory audioDirectory;
+  late TokenManager tokens;
 
-  setUp(() {
+  FakePronunciationLearningRemoteDataSource personalRemote() =>
+      FakePronunciationLearningRemoteDataSource(
+        phonemes: const IpaPhonemeListEnvelopeDto(),
+        bookmark: const BooleanMapEnvelopeDto(),
+        history: const IpaPracticeHistoryEnvelopeDto(
+          success: true,
+          data: [IpaPracticeHistoryResponseDto(id: 1)],
+        ),
+        bookmarks: const IpaBookmarksEnvelopeDto(
+          success: true,
+          data: [IpaPhonemeBookmarkResponseDto(phonemeId: 1, symbol: 'a')],
+        ),
+        mastery: const IpaMasteryEnvelopeDto(
+          success: true,
+          data: IpaMasterySummaryResponseDto(totalPhonemes: 1),
+        ),
+      );
+
+  for (final transition in [
+    'logout',
+    'expiry',
+    'deletion',
+    'replacement',
+    'relogin',
+  ]) {
+    test(
+      'personal caches are inaccessible after $transition; catalog stays shared',
+      () async {
+        final remote = personalRemote();
+        final repository = PronunciationLearningRepositoryImpl(
+          remoteDataSource: remote,
+          tokenManager: tokens,
+        );
+        await repository.getPhonemeDetail(1);
+        await repository.getPhonemeHistory(1);
+        await repository.getBookmarks();
+        await repository.getMastery();
+        if (transition != 'replacement') {
+          // Logout, accepted deletion and expiry all use TokenManager.clear.
+          await tokens.clear();
+          expect((await repository.getBookmarks()).isSuccess, isFalse);
+          expect((await repository.getMastery()).isSuccess, isFalse);
+          expect((await repository.getPhonemeHistory(1)).isSuccess, isFalse);
+          expect(remote.bookmarksCalls, 1);
+        }
+        await tokens.establishSession(
+          TokenPair(
+            accessToken: transition == 'relogin' ? 'A' : 'B',
+            refreshToken: 'new-refresh',
+          ),
+        );
+        remote.history = const IpaPracticeHistoryEnvelopeDto(
+          success: true,
+          data: [IpaPracticeHistoryResponseDto(id: 2)],
+        );
+        remote.bookmarks = const IpaBookmarksEnvelopeDto(
+          success: true,
+          data: [IpaPhonemeBookmarkResponseDto(phonemeId: 2, symbol: 'b')],
+        );
+        remote.mastery = const IpaMasteryEnvelopeDto(
+          success: true,
+          data: IpaMasterySummaryResponseDto(totalPhonemes: 2),
+        );
+        expect(
+          (await repository.getPhonemeHistory(1)).dataOrNull!.single.id,
+          2,
+        );
+        expect(
+          (await repository.getBookmarks()).dataOrNull!.single.phonemeId,
+          2,
+        );
+        expect((await repository.getMastery()).dataOrNull!.totalPhonemes, 2);
+        await repository.getPhonemeDetail(1);
+        expect(remote.detailCalls, 1);
+      },
+    );
+  }
+
+  test(
+    'late personal responses cannot return or refill a replacement session',
+    () async {
+      final remote = personalRemote();
+      final gate = Completer<void>();
+      remote.personalGate = gate.future;
+      final repository = PronunciationLearningRepositoryImpl(
+        remoteDataSource: remote,
+        tokenManager: tokens,
+      );
+      final history = repository.getPhonemeHistory(1);
+      final bookmarks = repository.getBookmarks();
+      final mastery = repository.getMastery();
+      await tokens.clear();
+      await tokens.establishSession(
+        const TokenPair(accessToken: 'B', refreshToken: 'B-refresh'),
+      );
+      gate.complete();
+      expect((await history).isSuccess, isFalse);
+      expect((await bookmarks).isSuccess, isFalse);
+      expect((await mastery).isSuccess, isFalse);
+      await repository.getPhonemeHistory(1);
+      await repository.getBookmarks();
+      await repository.getMastery();
+      expect(remote.historyCalls, 2);
+      expect(remote.bookmarksCalls, 2);
+      expect(remote.masteryCalls, 2);
+    },
+  );
+
+  test(
+    'same-session cache remains fast across ordinary token rotation',
+    () async {
+      final remote = personalRemote();
+      final repository = PronunciationLearningRepositoryImpl(
+        remoteDataSource: remote,
+        tokenManager: tokens,
+      );
+      await repository.getMastery();
+      await repository.getBookmarks();
+      await repository.getPhonemeHistory(1);
+      await tokens.writeTokenPairFromRefresh(
+        const TokenPair(
+          accessToken: 'rotated',
+          refreshToken: 'rotated-refresh',
+        ),
+        expectedRevision: tokens.sessionRevision,
+      );
+      await repository.getMastery();
+      await repository.getBookmarks();
+      await repository.getPhonemeHistory(1);
+      expect(remote.masteryCalls, 1);
+      expect(remote.bookmarksCalls, 1);
+      expect(remote.historyCalls, 1);
+    },
+  );
+
+  setUp(() async {
+    tokens = TokenManager(FakeTokenStorage());
+    await tokens.establishSession(
+      const TokenPair(accessToken: 'A', refreshToken: 'A-refresh'),
+    );
     audioDirectory = Directory.systemTemp.createTempSync('nexlingo-ipa-');
     audioFile = File.fromUri(audioDirectory.uri.resolve('sample.wav'))
       ..writeAsBytesSync(<int>[1, 2, 3]);
@@ -167,6 +316,7 @@ void main() {
       );
       final repository = PronunciationLearningRepositoryImpl(
         remoteDataSource: remote,
+        tokenManager: tokens,
       );
 
       final result = await repository.getPhonemes();
@@ -190,6 +340,7 @@ void main() {
     );
     final repository = PronunciationLearningRepositoryImpl(
       remoteDataSource: remote,
+      tokenManager: tokens,
     );
 
     final result = await repository.getPhonemes();
@@ -208,6 +359,7 @@ void main() {
     );
     final repository = PronunciationLearningRepositoryImpl(
       remoteDataSource: remote,
+      tokenManager: tokens,
     );
 
     final result = await repository.toggleBookmark(1);
@@ -230,6 +382,7 @@ void main() {
       );
       final repository = PronunciationLearningRepositoryImpl(
         remoteDataSource: remote,
+        tokenManager: tokens,
       );
 
       final result = await repository.toggleBookmark(1);
@@ -251,6 +404,7 @@ void main() {
       );
       final repository = PronunciationLearningRepositoryImpl(
         remoteDataSource: remote,
+        tokenManager: tokens,
       );
 
       final result = await repository.toggleBookmark(1);
@@ -272,6 +426,7 @@ void main() {
       );
       final repository = PronunciationLearningRepositoryImpl(
         remoteDataSource: remote,
+        tokenManager: tokens,
       );
 
       final result = await repository.toggleBookmark(1);
@@ -299,6 +454,7 @@ void main() {
         );
         final repository = PronunciationLearningRepositoryImpl(
           remoteDataSource: remote,
+          tokenManager: tokens,
         );
 
         final result = await repository.toggleBookmark(6);
@@ -323,6 +479,7 @@ void main() {
       );
       final repository = PronunciationLearningRepositoryImpl(
         remoteDataSource: remote,
+        tokenManager: tokens,
       );
 
       final result = await repository.toggleBookmark(1);
@@ -345,6 +502,7 @@ void main() {
       );
       final repository = PronunciationLearningRepositoryImpl(
         remoteDataSource: remote,
+        tokenManager: tokens,
       );
 
       final result = await repository.submitPractice(
@@ -379,6 +537,7 @@ void main() {
     );
     final repository = PronunciationLearningRepositoryImpl(
       remoteDataSource: remote,
+      tokenManager: tokens,
     );
 
     final result = await repository.submitPractice(
@@ -411,6 +570,7 @@ void main() {
 
         final result = await PronunciationLearningRepositoryImpl(
           remoteDataSource: remote,
+          tokenManager: tokens,
         ).submitPractice(exampleWordId: 42, audio: _recordedAudio(audioFile));
 
         expect(result.failureOrNull?.code, AppErrorCode.validation);
@@ -430,6 +590,7 @@ void main() {
 
     final result = await PronunciationLearningRepositoryImpl(
       remoteDataSource: remote,
+      tokenManager: tokens,
     ).submitPractice(exampleWordId: 42, audio: _recordedAudio(audioFile));
 
     expect(result.failureOrNull?.code, AppErrorCode.networkUnavailable);
@@ -444,6 +605,7 @@ void main() {
       );
       final repository = PronunciationLearningRepositoryImpl(
         remoteDataSource: remote,
+        tokenManager: tokens,
       );
 
       final direct = await repository.prepareAudioSource(
@@ -479,6 +641,7 @@ void main() {
       );
       final repository = PronunciationLearningRepositoryImpl(
         remoteDataSource: remote,
+        tokenManager: tokens,
       );
 
       final unavailable = await repository.prepareAudioSource(
@@ -518,6 +681,7 @@ void main() {
 
     final result = await PronunciationLearningRepositoryImpl(
       remoteDataSource: remote,
+      tokenManager: tokens,
     ).submitPractice(exampleWordId: 42, audio: _recordedAudio(audioFile));
 
     expect(result.failureOrNull?.code, AppErrorCode.parsing);
@@ -548,6 +712,7 @@ void main() {
 
       final result = await PronunciationLearningRepositoryImpl(
         remoteDataSource: remote,
+        tokenManager: tokens,
       ).submitPractice(exampleWordId: 42, audio: _recordedAudio(audioFile));
 
       expect(result.isSuccess, isTrue);
@@ -578,6 +743,7 @@ void main() {
 
       final result = await PronunciationLearningRepositoryImpl(
         remoteDataSource: remote,
+        tokenManager: tokens,
       ).getPhonemeHistory(1);
 
       expect(result.dataOrNull?.single.scoreColor, 'FUTURE_BACKEND_COLOR');
@@ -591,6 +757,7 @@ void main() {
     );
     final repository = PronunciationLearningRepositoryImpl(
       remoteDataSource: remote,
+      tokenManager: tokens,
     );
 
     await repository.getPhonemeDetail(1);
@@ -618,6 +785,7 @@ void main() {
       );
       final repository = PronunciationLearningRepositoryImpl(
         remoteDataSource: remote,
+        tokenManager: tokens,
       );
 
       await repository.getPhonemeDetail(1);
