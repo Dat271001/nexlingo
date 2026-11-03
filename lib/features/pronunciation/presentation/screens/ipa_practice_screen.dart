@@ -16,6 +16,7 @@ import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_phoneme.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_practice_result.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/permission_repository.dart';
@@ -636,6 +637,17 @@ AppColorScheme _colors(BuildContext context) {
 }
 
 String _recoverableFailure(BuildContext context, AppFailure? failure) {
+  if (failure?.cause case IpaRateLimit(
+    :final message,
+    :final retryAfterSeconds,
+  )) {
+    final text = message?.trim().isNotEmpty == true
+        ? message!
+        : context.l10n.ipaRateLimited;
+    return retryAfterSeconds == null
+        ? text
+        : '$text ${context.l10n.ipaRetryAfter(retryAfterSeconds)}';
+  }
   if (failure?.code == AppErrorCode.validation) {
     return context.l10n.ipaPracticeInvalidRecording;
   }

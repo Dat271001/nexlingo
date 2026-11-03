@@ -208,6 +208,11 @@ PlacementQuestionResponseDto _$PlacementQuestionResponseDtoFromJson(
   previousExplanation: json['previousExplanation'] as String?,
   testCompleted: json['testCompleted'] as bool?,
   isTestCompleted: json['isTestCompleted'] as bool?,
+  pronunciationResult: json['pronunciationResult'] == null
+      ? null
+      : PronunciationScoreResultDto.fromJson(
+          json['pronunciationResult'] as Map<String, dynamic>,
+        ),
 );
 
 Map<String, dynamic> _$PlacementQuestionResponseDtoToJson(
@@ -230,6 +235,7 @@ Map<String, dynamic> _$PlacementQuestionResponseDtoToJson(
   'previousExplanation': instance.previousExplanation,
   'testCompleted': instance.testCompleted,
   'isTestCompleted': instance.isTestCompleted,
+  'pronunciationResult': instance.pronunciationResult?.toJson(),
 };
 
 PlacementAnswerRequestDto _$PlacementAnswerRequestDtoFromJson(
@@ -314,6 +320,13 @@ PronunciationScoreResultDto _$PronunciationScoreResultDtoFromJson(
   completenessScore: (json['completenessScore'] as num?)?.toInt(),
   scoreColor: json['scoreColor'] as String?,
   status: json['status'] as String?,
+  scoreLevel: json['scoreLevel'] as String?,
+  phonemes: (json['phonemes'] as List<dynamic>?)
+      ?.map((e) => PhonemeDetailResultDto.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  syllables: (json['syllables'] as List<dynamic>?)
+      ?.map((e) => SyllableDetailResultDto.fromJson(e as Map<String, dynamic>))
+      .toList(),
 );
 
 Map<String, dynamic> _$PronunciationScoreResultDtoToJson(
@@ -326,6 +339,39 @@ Map<String, dynamic> _$PronunciationScoreResultDtoToJson(
   'completenessScore': instance.completenessScore,
   'scoreColor': instance.scoreColor,
   'status': instance.status,
+  'scoreLevel': instance.scoreLevel,
+  'phonemes': instance.phonemes,
+  'syllables': instance.syllables,
+};
+
+PhonemeDetailResultDto _$PhonemeDetailResultDtoFromJson(
+  Map<String, dynamic> json,
+) => PhonemeDetailResultDto(
+  phoneme: json['phoneme'] as String?,
+  accuracyScore: (json['accuracyScore'] as num?)?.toInt(),
+  errorType: json['errorType'] as String?,
+);
+
+Map<String, dynamic> _$PhonemeDetailResultDtoToJson(
+  PhonemeDetailResultDto instance,
+) => <String, dynamic>{
+  'phoneme': instance.phoneme,
+  'errorType': instance.errorType,
+  'accuracyScore': instance.accuracyScore,
+};
+
+SyllableDetailResultDto _$SyllableDetailResultDtoFromJson(
+  Map<String, dynamic> json,
+) => SyllableDetailResultDto(
+  syllable: json['syllable'] as String?,
+  accuracyScore: (json['accuracyScore'] as num?)?.toInt(),
+);
+
+Map<String, dynamic> _$SyllableDetailResultDtoToJson(
+  SyllableDetailResultDto instance,
+) => <String, dynamic>{
+  'syllable': instance.syllable,
+  'accuracyScore': instance.accuracyScore,
 };
 
 GoalSurveyRequestDto _$GoalSurveyRequestDtoFromJson(

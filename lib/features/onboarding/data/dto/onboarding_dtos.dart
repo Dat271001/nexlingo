@@ -156,6 +156,7 @@ final class PlacementQuestionResponseDto {
     this.previousExplanation,
     this.testCompleted,
     this.isTestCompleted,
+    this.pronunciationResult,
   });
 
   final int? sessionId;
@@ -175,6 +176,7 @@ final class PlacementQuestionResponseDto {
   final String? previousExplanation;
   final bool? testCompleted;
   final bool? isTestCompleted;
+  final PronunciationScoreResultDto? pronunciationResult;
 
   factory PlacementQuestionResponseDto.fromJson(Map<String, dynamic> json) =>
       _$PlacementQuestionResponseDtoFromJson(json);
@@ -258,6 +260,9 @@ final class PronunciationScoreResultDto {
     this.completenessScore,
     this.scoreColor,
     this.status,
+    this.scoreLevel,
+    this.phonemes,
+    this.syllables,
   });
 
   final String? word;
@@ -267,11 +272,38 @@ final class PronunciationScoreResultDto {
   final int? completenessScore;
   final String? scoreColor;
   final String? status;
+  final String? scoreLevel;
+  final List<PhonemeDetailResultDto>? phonemes;
+  final List<SyllableDetailResultDto>? syllables;
 
   factory PronunciationScoreResultDto.fromJson(Map<String, dynamic> json) =>
       _$PronunciationScoreResultDtoFromJson(json);
 
   Map<String, dynamic> toJson() => _$PronunciationScoreResultDtoToJson(this);
+}
+
+@JsonSerializable()
+final class PhonemeDetailResultDto {
+  const PhonemeDetailResultDto({
+    this.phoneme,
+    this.accuracyScore,
+    this.errorType,
+  });
+  final String? phoneme, errorType;
+  final int? accuracyScore;
+  factory PhonemeDetailResultDto.fromJson(Map<String, dynamic> json) =>
+      _$PhonemeDetailResultDtoFromJson(json);
+  Map<String, dynamic> toJson() => _$PhonemeDetailResultDtoToJson(this);
+}
+
+@JsonSerializable()
+final class SyllableDetailResultDto {
+  const SyllableDetailResultDto({this.syllable, this.accuracyScore});
+  final String? syllable;
+  final int? accuracyScore;
+  factory SyllableDetailResultDto.fromJson(Map<String, dynamic> json) =>
+      _$SyllableDetailResultDtoFromJson(json);
+  Map<String, dynamic> toJson() => _$SyllableDetailResultDtoToJson(this);
 }
 
 @JsonSerializable(includeIfNull: false)

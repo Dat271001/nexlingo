@@ -74,6 +74,38 @@ final class IpaPracticeResultPanel extends StatelessWidget {
               const SizedBox(height: AppSpacing.space4),
               ...scoreRows,
             ],
+            if (_trimmedOrNull(result.scoreLevel) != null)
+              Text(result.scoreLevel!, style: theme.textTheme.bodyMedium),
+            if (result.syllableScores.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.space5),
+              Text(
+                l10n.ipaPracticeSyllableScores,
+                style: theme.textTheme.titleMedium,
+              ),
+              const SizedBox(height: AppSpacing.space2),
+              Wrap(
+                spacing: AppSpacing.space2,
+                runSpacing: AppSpacing.space2,
+                children: [
+                  for (final score in result.syllableScores)
+                    Chip(
+                      label: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(score.syllable, softWrap: true),
+                          if (score.accuracyScore != null)
+                            Text(_formatScore(score.accuracyScore!)),
+                          if (_trimmedOrNull(score.scoreLevel) != null)
+                            Text(score.scoreLevel!),
+                        ],
+                      ),
+                      avatar: score.color == null
+                          ? null
+                          : IpaScoreColorChip(color: score.color),
+                    ),
+                ],
+              ),
+            ],
             if (result.phonemeScores.isNotEmpty) ...<Widget>[
               const SizedBox(height: AppSpacing.space5),
               Text(
@@ -84,7 +116,29 @@ final class IpaPracticeResultPanel extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: AppSpacing.space2),
-              ...result.phonemeScores.map(_PhonemeScoreRow.new),
+              for (final score in result.phonemeScores) ...[
+                _PhonemeScoreRow(score),
+                if (_trimmedOrNull(score.expectedPhoneme) != null)
+                  _ScoreRow(
+                    label: l10n.ipaExpectedSound,
+                    value: score.expectedPhoneme,
+                  ),
+                if (_trimmedOrNull(score.recognizedPhoneme) != null)
+                  _ScoreRow(
+                    label: l10n.ipaRecognizedSound,
+                    value: score.recognizedPhoneme,
+                  ),
+                if (_trimmedOrNull(score.scoreLevel) != null)
+                  Text(score.scoreLevel!),
+                if (_trimmedOrNull(score.correctionHint) != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.space3),
+                    child: Text(
+                      score.correctionHint!,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ),
+              ],
             ],
             const SizedBox(height: AppSpacing.space5),
             SizedBox(

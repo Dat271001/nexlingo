@@ -251,6 +251,8 @@ final class PronunciationResultResponseDto {
     this.completenessScore,
     this.stressCorrect,
     this.phonemes,
+    this.syllables,
+    this.scoreLevel,
   });
 
   final int? practiceId;
@@ -259,6 +261,8 @@ final class PronunciationResultResponseDto {
   final int? completenessScore;
   final bool? stressCorrect;
   final List<PhonemeScoreDto>? phonemes;
+  final List<SyllableScoreDto>? syllables;
+  final String? scoreLevel;
 
   factory PronunciationResultResponseDto.fromJson(Map<String, dynamic> json) =>
       _$PronunciationResultResponseDtoFromJson(json);
@@ -268,9 +272,23 @@ final class PronunciationResultResponseDto {
 
 @JsonSerializable()
 final class PhonemeScoreDto {
-  const PhonemeScoreDto({this.phoneme, this.accuracyScore, this.color});
+  const PhonemeScoreDto({
+    this.phoneme,
+    this.accuracyScore,
+    this.color,
+    this.expectedPhoneme,
+    this.recognizedPhoneme,
+    this.errorType,
+    this.correctionHint,
+    this.scoreLevel,
+  });
 
   final String? phoneme;
+  final String? expectedPhoneme,
+      recognizedPhoneme,
+      errorType,
+      correctionHint,
+      scoreLevel;
   final int? accuracyScore;
   final String? color;
 
@@ -278,6 +296,21 @@ final class PhonemeScoreDto {
       _$PhonemeScoreDtoFromJson(json);
 
   Map<String, dynamic> toJson() => _$PhonemeScoreDtoToJson(this);
+}
+
+@JsonSerializable()
+final class SyllableScoreDto {
+  const SyllableScoreDto({
+    this.syllable,
+    this.accuracyScore,
+    this.scoreLevel,
+    this.color,
+  });
+  final String? syllable, scoreLevel, color;
+  final int? accuracyScore;
+  factory SyllableScoreDto.fromJson(Map<String, dynamic> json) =>
+      _$SyllableScoreDtoFromJson(json);
+  Map<String, dynamic> toJson() => _$SyllableScoreDtoToJson(this);
 }
 
 @JsonSerializable()

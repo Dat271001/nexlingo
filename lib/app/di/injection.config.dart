@@ -331,6 +331,7 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i52.PronunciationLearningRepositoryImpl(
         remoteDataSource: gh<_i949.PronunciationLearningRemoteDataSource>(),
         tokenManager: gh<_i920.TokenManager>(),
+        cache: gh<_i519.SwrCache>(),
         ttsTempFileStore: gh<_i242.PronunciationTtsTempFileStore>(),
       ),
     );
