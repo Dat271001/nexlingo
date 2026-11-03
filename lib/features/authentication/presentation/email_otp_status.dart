@@ -26,6 +26,14 @@ final class EmailOtpStatus {
       (blockedUntil == null || !now.isBefore(blockedUntil!));
 
   EmailOtpStatus withLimit(Object? cause, DateTime now) {
+    if (cause is EmailAuthError && (cause.code == 1013 || cause.code == 1014)) {
+      return EmailOtpStatus(
+        email: email,
+        expiresAt: now,
+        resendAt: resendAt,
+        blockedUntil: blockedUntil,
+      );
+    }
     if (cause is! EmailRequestLimit) return this;
     final until = cause.retryAt ?? now.add(const Duration(seconds: 60));
     return EmailOtpStatus(

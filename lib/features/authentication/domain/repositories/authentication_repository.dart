@@ -19,7 +19,7 @@ abstract interface class AuthenticationRepository {
   Future<Result<void>> forgotPassword(String email);
 
   Future<Result<OtpChallenge>> resendRegistrationOtp(String email);
-  Future<Result<void>> verifyRegistration(String email, String otp);
+  Future<Result<AuthSession>> verifyRegistration(String email, String otp);
   Future<Result<PasswordResetGrant>> verifyResetOtp(String email, String otp);
   Future<Result<void>> resetPassword(String token, String newPassword);
 

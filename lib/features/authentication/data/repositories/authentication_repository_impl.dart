@@ -197,13 +197,12 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
       );
 
   @override
-  Future<Result<void>> verifyRegistration(
-    String email,
-    String otp,
-  ) => _mapEmailCall(() async {
-    // Verification creates the account; only an explicit login starts a session.
-    await _remoteDataSource.verifyRegistration(email, otp);
-  });
+  Future<Result<AuthSession>> verifyRegistration(String email, String otp) =>
+      _authenticate(
+        () => _emailRequest(
+          () => _remoteDataSource.verifyRegistration(email, otp),
+        ),
+      );
 
   @override
   Future<Result<PasswordResetGrant>> verifyResetOtp(String email, String otp) =>
@@ -223,11 +222,21 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
     try {
       return await request();
     } on DioException catch (error) {
-      if (error.response?.statusCode != 429) {
+      final body = error.response?.data;
+      final code = body is Map
+          ? int.tryParse('${body['code'] ?? body['errorCode']}')
+          : null;
+      if (error.response?.statusCode != 429 && code != 1015 && code != 1016) {
+        if (const {1006, 1012, 1013, 1014, 1017, 2002, 2003}.contains(code)) {
+          throw EmailAuthError(code!);
+        }
         rethrow;
       }
       final header = error.response?.headers.value('retry-after');
-      final seconds = int.tryParse(header ?? '');
+      final data = body is Map ? body['data'] : null;
+      final seconds =
+          int.tryParse(header ?? '') ??
+          (data is Map ? int.tryParse('${data['retryAfterSeconds']}') : null);
       DateTime? retryAt;
       if (seconds != null && seconds >= 0) {
         // Reject unrepresentable server values instead of overflowing DateTime.
@@ -246,7 +255,7 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
           // HttpDate reports malformed dates using HttpException.
         }
       }
-      throw EmailRequestLimit(retryAt: retryAt);
+      throw EmailRequestLimit(retryAt: retryAt, code: code);
     }
   }
 
@@ -333,6 +342,14 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
   Future<Result<T>> _mapAuthCall<T>(Future<T> Function() action) async {
     try {
       return Result<T>.success(await action());
+    } on EmailAuthError catch (error) {
+      return Result.failure(
+        AppFailure(
+          code: AppErrorCode.validation,
+          message: 'Email authentication could not be completed',
+          cause: error,
+        ),
+      );
     } on EmailRequestLimit catch (error) {
       return Result<T>.failure(
         AppFailure(

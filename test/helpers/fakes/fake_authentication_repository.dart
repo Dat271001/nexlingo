@@ -1,6 +1,8 @@
+import 'package:nexlingo/core/auth/token_pair.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
+import 'package:nexlingo/features/authentication/data/data_sources/demo_authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/domain/entities/auth_session.dart';
 import 'package:nexlingo/features/authentication/domain/entities/otp_challenge.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
@@ -11,8 +13,15 @@ final class FakeAuthenticationRepository implements AuthenticationRepository {
     expiresInSeconds: 600,
     resendAfterSeconds: 30,
   );
-  Result<void>? verifyRegistrationResult;
-  Future<Result<void>> Function()? onVerifyRegistration;
+  static const registrationSession = AuthSession(
+    user: DemoAuthenticatedUsers.learner,
+    tokenPair: TokenPair(
+      accessToken: 'verified-access',
+      refreshToken: 'verified-refresh',
+    ),
+  );
+  Result<AuthSession>? verifyRegistrationResult;
+  Future<Result<AuthSession>> Function()? onVerifyRegistration;
   Result<OtpChallenge>? resendRegistrationResult;
   Result<PasswordResetGrant>? verifyResetResult;
   Result<void> resetPasswordResult = const Result.success(null);
@@ -29,12 +38,15 @@ final class FakeAuthenticationRepository implements AuthenticationRepository {
   }
 
   @override
-  Future<Result<void>> verifyRegistration(String email, String otp) async {
+  Future<Result<AuthSession>> verifyRegistration(
+    String email,
+    String otp,
+  ) async {
     verifyRegistrationCalls++;
     lastOtp = otp;
     return onVerifyRegistration?.call() ??
         verifyRegistrationResult ??
-        _unexpected<void>();
+        _unexpected<AuthSession>();
   }
 
   @override

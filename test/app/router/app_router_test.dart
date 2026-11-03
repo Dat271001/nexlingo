@@ -1566,7 +1566,7 @@ void main() {
   });
 
   testWidgets(
-    'Register verifies OTP then waits on success until explicit Login',
+    'Register verifies OTP and resolves the authenticated destination',
     (tester) async {
       final dependencies = await _createDependencies();
       addTearDown(() => _closeDependencies(dependencies));
@@ -1614,112 +1614,90 @@ void main() {
       await tester.ensureVisible(find.byKey(const Key('authOtpVerify')));
       await tester.tap(find.byKey(const Key('authOtpVerify')));
       await tester.pumpAndSettle();
-      expect(dependencies.sessionBloc.state, isA<SessionUnauthenticated>());
-      expect(router.state.uri.path, AppRoutes.register);
-      expect(find.byKey(const Key('registrationSuccessTitle')), findsOneWidget);
-      expect(find.byKey(const Key('authOtpField')), findsNothing);
-      await tester.ensureVisible(
-        find.byKey(const Key('registrationSuccessLogin')),
+      expect(
+        dependencies.sessionBloc.state,
+        isNot(isA<SessionUnauthenticated>()),
       );
-      await tester.tap(find.byKey(const Key('registrationSuccessLogin')));
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pumpAndSettle();
-      expect(router.state.uri.path, AppRoutes.login);
-      expect(find.byKey(const Key('registrationSuccessTitle')), findsNothing);
+      expect(router.state.uri.path, isNot(AppRoutes.register));
+      expect(router.state.uri.path, isNot(AppRoutes.login));
+      expect(find.byKey(const Key('authOtpField')), findsNothing);
       await tester.pumpWidget(const SizedBox());
     },
   );
 
-  testWidgets(
-    'verified registration enters backend setup only after credential login',
-    (tester) async {
-      final repository = FakeAuthenticationRepository(
-        restoreSessionResult: const Result.success(null),
-        registerResult: const Result.success(null),
-        loginResult: Result.success(
-          AuthSession(
-            user: DemoAuthenticatedUsers.learner,
-            tokenPair: TokenPair(
-              accessToken: 'new-access',
-              refreshToken: 'new-refresh',
-              snapshot: SessionSnapshot(
-                userId: DemoAuthenticatedUsers.learner.id,
-                email: DemoAuthenticatedUsers.learner.email,
-                fullName: DemoAuthenticatedUsers.learner.fullName,
-                onboardingCompleted: false,
-                updatedAt: DateTime.now().toUtc(),
+  testWidgets('verified registration automatically enters backend setup', (
+    tester,
+  ) async {
+    final repository =
+        FakeAuthenticationRepository(
+            restoreSessionResult: const Result.success(null),
+            registerResult: const Result.success(null),
+            loginResult: Result.success(
+              AuthSession(
+                user: DemoAuthenticatedUsers.learner,
+                tokenPair: TokenPair(
+                  accessToken: 'new-access',
+                  refreshToken: 'new-refresh',
+                  snapshot: SessionSnapshot(
+                    userId: DemoAuthenticatedUsers.learner.id,
+                    email: DemoAuthenticatedUsers.learner.email,
+                    fullName: DemoAuthenticatedUsers.learner.fullName,
+                    onboardingCompleted: false,
+                    updatedAt: DateTime.now().toUtc(),
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
-      )..verifyRegistrationResult = const Result.success(null);
-      final onboarding = FakeOnboardingRepository(
-        status: _status(
-          placementTestCompleted: false,
-          goalSurveyCompleted: false,
-          settingsCompleted: false,
-          onboardingCompleted: false,
-          nextStep: 'GOAL_SURVEY',
-        ),
-      );
-      final deps = await _createDependencies(
-        repository: repository,
-        onboardingRepository: onboarding,
-      );
-      addTearDown(() => _closeDependencies(deps));
-      final router = createAppRouter(deps);
-      addTearDown(router.dispose);
-      await tester.pumpWidget(
-        _RouterTestApp(dependencies: deps, router: router),
-      );
-      deps.sessionBloc.add(const SessionRestorationRequested());
-      await tester.pumpAndSettle();
-      router.go(AppRoutes.register);
-      await tester.pumpAndSettle();
-      for (final entry in {
-        'registerFullNameField': 'Demo Learner',
-        'registerEmailField': DemoAuthenticatedUsers.learner.email,
-        'registerPasswordField': 'Password1!',
-        'registerConfirmPasswordField': 'Password1!',
-      }.entries) {
-        await tester.enterText(find.byKey(Key(entry.key)), entry.value);
-      }
-      await tester.ensureVisible(find.byKey(const Key('registerSubmitButton')));
-      await tester.tap(find.byKey(const Key('registerSubmitButton')));
-      await tester.pumpAndSettle();
-      expect(router.state.uri.path, AppRoutes.register);
-      expect(onboarding.statusCallCount, 0);
-      await tester.enterText(find.byKey(const Key('authOtpField')), '012345');
-      await tester.ensureVisible(find.byKey(const Key('authOtpVerify')));
-      await tester.tap(find.byKey(const Key('authOtpVerify')));
-      await tester.pumpAndSettle();
-      expect(router.state.uri.path, AppRoutes.register);
-      expect(onboarding.statusCallCount, 0);
-      expect(repository.loginCallCount, 0);
-      expect(deps.sessionBloc.state, isA<SessionUnauthenticated>());
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(router.state.uri.path, AppRoutes.login);
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.enterText(
-        find.byKey(const Key('loginEmailField')),
-        DemoAuthenticatedUsers.learner.email,
-      );
-      await tester.enterText(
-        find.byKey(const Key('loginPasswordField')),
-        'Password1!',
-      );
-      await tester.ensureVisible(find.byKey(const Key('loginSubmitButton')));
-      await tester.tap(find.byKey(const Key('loginSubmitButton')));
-      await tester.pumpAndSettle();
-      expect(router.state.uri.path, AppRoutes.onboarding);
-      expect(onboarding.statusCallCount, 1);
-      expect(repository.verifyRegistrationCalls, 1);
-      expect(find.byType(HomePage), findsNothing);
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox());
-    },
-  );
+          )
+          ..verifyRegistrationResult = const Result.success(
+            FakeAuthenticationRepository.registrationSession,
+          );
+    final onboarding = FakeOnboardingRepository(
+      status: _status(
+        placementTestCompleted: false,
+        goalSurveyCompleted: false,
+        settingsCompleted: false,
+        onboardingCompleted: false,
+        nextStep: 'GOAL_SURVEY',
+      ),
+    );
+    final deps = await _createDependencies(
+      repository: repository,
+      onboardingRepository: onboarding,
+    );
+    addTearDown(() => _closeDependencies(deps));
+    final router = createAppRouter(deps);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(_RouterTestApp(dependencies: deps, router: router));
+    deps.sessionBloc.add(const SessionRestorationRequested());
+    await tester.pumpAndSettle();
+    router.go(AppRoutes.register);
+    await tester.pumpAndSettle();
+    for (final entry in {
+      'registerFullNameField': 'Demo Learner',
+      'registerEmailField': DemoAuthenticatedUsers.learner.email,
+      'registerPasswordField': 'Password1!',
+      'registerConfirmPasswordField': 'Password1!',
+    }.entries) {
+      await tester.enterText(find.byKey(Key(entry.key)), entry.value);
+    }
+    await tester.ensureVisible(find.byKey(const Key('registerSubmitButton')));
+    await tester.tap(find.byKey(const Key('registerSubmitButton')));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, AppRoutes.register);
+    expect(onboarding.statusCallCount, 0);
+    await tester.enterText(find.byKey(const Key('authOtpField')), '012345');
+    await tester.ensureVisible(find.byKey(const Key('authOtpVerify')));
+    await tester.tap(find.byKey(const Key('authOtpVerify')));
+    await tester.pumpAndSettle();
+    expect(repository.loginCallCount, 0);
+    expect(router.state.uri.path, AppRoutes.onboarding);
+    expect(onboarding.statusCallCount, 1);
+    expect(repository.verifyRegistrationCalls, 1);
+    expect(find.byType(HomePage), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets(
     'Forgot password verifies OTP, resets and returns to the original Login',

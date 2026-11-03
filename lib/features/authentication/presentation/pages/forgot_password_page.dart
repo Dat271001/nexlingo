@@ -17,10 +17,12 @@ final class ForgotPasswordPage extends StatefulWidget {
   const ForgotPasswordPage({
     required this.onLoginPressed,
     this.initialEmail = '',
+    this.onResetComplete,
     super.key,
   });
 
   final VoidCallback onLoginPressed;
+  final ValueChanged<String>? onResetComplete;
   final String initialEmail;
 
   @override
@@ -80,7 +82,11 @@ final class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
         }
         if (state.status == ForgotPasswordStatus.success) {
           FocusScope.of(context).unfocus();
-          widget.onLoginPressed();
+          if (widget.onResetComplete != null) {
+            widget.onResetComplete!(state.email);
+          } else {
+            widget.onLoginPressed();
+          }
           AppNotification.showSuccess(message: l10n.authResetSuccess);
         }
       },

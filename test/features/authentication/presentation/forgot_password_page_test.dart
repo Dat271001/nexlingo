@@ -53,7 +53,7 @@ void main() {
       final pin = tester.widget<Pinput>(field);
       expect(pin.length, 6);
       expect(pin.autofillHints, contains(AutofillHints.oneTimeCode));
-      expect(find.text('Resend'), findsOneWidget);
+      expect(find.textContaining('Resend ('), findsOneWidget);
       expect(find.textContaining('Resend in'), findsNothing);
       expect(
         tester.getRect(find.byKey(const Key('authOtpResend'))).right,
@@ -150,7 +150,7 @@ void main() {
       final pin = tester.widget<Pinput>(field);
       expect(pin.controller!.text, isEmpty);
       expect(pin.focusNode!.hasFocus, isTrue);
-      expect(find.text('Resend'), findsOneWidget);
+      expect(find.textContaining('Resend ('), findsOneWidget);
       expect(
         tester
             .widget<TextButton>(find.byKey(const Key('authOtpResend')))
@@ -485,7 +485,9 @@ void main() {
           tester.getRect(find.byKey(const Key('authOtpResend'))),
           recoveryResendRect,
         );
-        repository.verifyRegistrationResult = const Result.success(null);
+        repository.verifyRegistrationResult = const Result.success(
+          FakeAuthenticationRepository.registrationSession,
+        );
         await tester.enterText(find.byKey(const Key('authOtpField')), '012345');
         await tester.pumpAndSettle();
         await captureNavigation(
@@ -496,20 +498,12 @@ void main() {
         await tester.ensureVisible(find.byKey(const Key('authOtpVerify')));
         await tester.tap(find.byKey(const Key('authOtpVerify')));
         await tester.pumpAndSettle();
+        expect(register.state.status, RegisterStatus.success);
         expect(
-          find.byKey(const Key('registrationSuccessTitle')),
-          findsOneWidget,
+          register.state.session,
+          same(FakeAuthenticationRepository.registrationSession),
         );
         expect(find.byKey(const Key('appNotificationBanner')), findsNothing);
-        expect(find.byKey(const Key('authOtpField')), findsNothing);
-        await tester.ensureVisible(
-          find.byKey(const Key('registrationSuccessLogin')),
-        );
-        await captureNavigation(
-          tester,
-          boundary,
-          'registration-success-$locale-$scale',
-        );
         expect(repository.loginCallCount, 0);
         expect(tester.takeException(), isNull);
       });

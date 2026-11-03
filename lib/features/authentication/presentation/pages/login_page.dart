@@ -22,11 +22,13 @@ final class LoginPage extends StatefulWidget {
   const LoginPage({
     required this.loginBloc,
     this.onRegisterPressed,
+    this.initialEmail = '',
     this.onForgotPasswordPressed,
     super.key,
   });
 
   final LoginBloc loginBloc;
+  final String initialEmail;
   final VoidCallback? onRegisterPressed;
   final ValueChanged<String>? onForgotPasswordPressed;
 
@@ -35,7 +37,18 @@ final class LoginPage extends StatefulWidget {
 }
 
 final class _LoginPageState extends State<LoginPage> {
-  final TextEditingController _emailController = TextEditingController();
+  late final TextEditingController _emailController = TextEditingController(
+    text: widget.initialEmail,
+  );
+
+  @override
+  void didUpdateWidget(LoginPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialEmail != widget.initialEmail) {
+      _emailController.text = widget.initialEmail;
+    }
+  }
+
   final TextEditingController _passwordController = TextEditingController();
   final FocusNode _emailFocusNode = FocusNode();
   final FocusNode _passwordFocusNode = FocusNode();

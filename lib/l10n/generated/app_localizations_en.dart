@@ -9,6 +9,26 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get authOtpIncorrect =>
+      'That code is incorrect. Check your email and try again.';
+
+  @override
+  String get authOtpAttemptsExceeded =>
+      'Too many incorrect attempts. Request a new code when available.';
+
+  @override
+  String get authRegistrationExpired =>
+      'Your registration has expired. Submit the registration form again.';
+
+  @override
+  String get authEmailExists =>
+      'This email is already registered. Log in or reset your password.';
+
+  @override
+  String get authPhoneExists =>
+      'This phone number is already registered. Use another number.';
+
+  @override
   String get finalAssessmentTitle => 'End-of-roadmap assessment';
 
   @override

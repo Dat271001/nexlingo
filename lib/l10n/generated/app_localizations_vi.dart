@@ -9,6 +9,26 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get authOtpIncorrect =>
+      'Mã xác minh chưa đúng. Kiểm tra email và thử lại.';
+
+  @override
+  String get authOtpAttemptsExceeded =>
+      'Bạn đã nhập sai quá nhiều lần. Hãy yêu cầu mã mới khi có thể.';
+
+  @override
+  String get authRegistrationExpired =>
+      'Phiên đăng ký đã hết hạn. Vui lòng gửi lại thông tin đăng ký.';
+
+  @override
+  String get authEmailExists =>
+      'Email này đã được đăng ký. Hãy đăng nhập hoặc đặt lại mật khẩu.';
+
+  @override
+  String get authPhoneExists =>
+      'Số điện thoại này đã được đăng ký. Vui lòng dùng số khác.';
+
+  @override
   String get finalAssessmentTitle => 'Đánh giá cuối lộ trình';
 
   @override

@@ -98,6 +98,36 @@ abstract class AppLocalizations {
     Locale('vi'),
   ];
 
+  /// No description provided for @authOtpIncorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is incorrect. Check your email and try again.'**
+  String get authOtpIncorrect;
+
+  /// No description provided for @authOtpAttemptsExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many incorrect attempts. Request a new code when available.'**
+  String get authOtpAttemptsExceeded;
+
+  /// No description provided for @authRegistrationExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your registration has expired. Submit the registration form again.'**
+  String get authRegistrationExpired;
+
+  /// No description provided for @authEmailExists.
+  ///
+  /// In en, this message translates to:
+  /// **'This email is already registered. Log in or reset your password.'**
+  String get authEmailExists;
+
+  /// No description provided for @authPhoneExists.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone number is already registered. Use another number.'**
+  String get authPhoneExists;
+
   /// No description provided for @finalAssessmentTitle.
   ///
   /// In en, this message translates to:

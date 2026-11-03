@@ -271,6 +271,7 @@ GoRouter createAppRouter(AppDependencies dependencies) {
           motion: _AuthPageMotion.login,
           child: _LoginRoute(
             canRecoverPassword: dependencies.forgotPasswordUseCase != null,
+            initialEmail: state.extra is String ? state.extra! as String : '',
           ),
         ),
       ),
@@ -286,6 +287,12 @@ GoRouter createAppRouter(AppDependencies dependencies) {
               child: Builder(
                 builder: (context) => RegisterPage(
                   registerBloc: context.read<RegisterBloc>(),
+                  onAuthenticated: (session) => context.read<SessionBloc>().add(
+                    SessionAuthenticatedDetected(
+                      session.user,
+                      snapshot: session.tokenPair.snapshot,
+                    ),
+                  ),
                   onLoginPressed: () =>
                       _switchAuthRoute(context, AppRoutes.login),
                 ),
@@ -306,6 +313,13 @@ GoRouter createAppRouter(AppDependencies dependencies) {
                 ForgotPasswordCubit(dependencies.forgotPasswordUseCase!),
             child: ForgotPasswordPage(
               initialEmail: state.extra is String ? state.extra! as String : '',
+              onResetComplete: (email) {
+                if (context.canPop()) {
+                  context.pop(email);
+                } else {
+                  context.go(AppRoutes.login, extra: email);
+                }
+              },
               onLoginPressed: () {
                 if (context.canPop()) {
                   context.pop();
@@ -1063,15 +1077,31 @@ final class _ProgressRoute extends StatelessWidget {
   );
 }
 
-final class _LoginRoute extends StatelessWidget {
-  const _LoginRoute({required this.canRecoverPassword});
+final class _LoginRoute extends StatefulWidget {
+  const _LoginRoute({required this.canRecoverPassword, this.initialEmail = ''});
   final bool canRecoverPassword;
+  final String initialEmail;
+  @override
+  State<_LoginRoute> createState() => _LoginRouteState();
+}
+
+final class _LoginRouteState extends State<_LoginRoute> {
+  late String _email = widget.initialEmail;
   @override
   Widget build(BuildContext context) => LoginPage(
     loginBloc: context.read<LoginBloc>(),
+    initialEmail: _email,
     onRegisterPressed: () => _switchAuthRoute(context, AppRoutes.register),
-    onForgotPasswordPressed: canRecoverPassword
-        ? (email) => context.push(AppRoutes.forgotPassword, extra: email)
+    onForgotPasswordPressed: widget.canRecoverPassword
+        ? (email) async {
+            final recovered = await context.push<String>(
+              AppRoutes.forgotPassword,
+              extra: email,
+            );
+            if (mounted && recovered != null) {
+              setState(() => _email = recovered);
+            }
+          }
         : null,
   );
 }

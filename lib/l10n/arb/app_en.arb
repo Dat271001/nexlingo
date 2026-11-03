@@ -1,4 +1,9 @@
 {
+  "authOtpIncorrect": "That code is incorrect. Check your email and try again.",
+  "authOtpAttemptsExceeded": "Too many incorrect attempts. Request a new code when available.",
+  "authRegistrationExpired": "Your registration has expired. Submit the registration form again.",
+  "authEmailExists": "This email is already registered. Log in or reset your password.",
+  "authPhoneExists": "This phone number is already registered. Use another number.",
   "finalAssessmentTitle": "End-of-roadmap assessment",
   "finalAssessmentJourney": "Your progress journey",
   "finalAssessmentMilestone": "You completed your roadmap!",

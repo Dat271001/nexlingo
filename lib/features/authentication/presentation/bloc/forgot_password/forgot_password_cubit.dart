@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
+import 'package:nexlingo/features/authentication/domain/entities/email_request_limit.dart';
 import 'package:nexlingo/features/authentication/domain/entities/otp_challenge.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/forgot_password_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/validators/email_validator.dart';
@@ -241,16 +242,22 @@ final class ForgotPasswordCubit extends Cubit<ForgotPasswordState> {
           ),
         );
       },
-      onFailure: (failure) => emit(
-        ForgotPasswordState(
-          status: ForgotPasswordStatus.passwordRequired,
-          email: state.email,
-          otp: otp.withLimit(failure.cause, _now()),
-          grantExpiresAt: expires,
-          passwordSubmitted: true,
-          failure: failure,
-        ),
-      ),
+      onFailure: (failure) {
+        final expired =
+            failure.cause is EmailAuthError &&
+            (failure.cause! as EmailAuthError).code == 1006;
+        if (expired) _grant = null;
+        emit(
+          ForgotPasswordState(
+            status: ForgotPasswordStatus.passwordRequired,
+            email: state.email,
+            otp: otp.withLimit(failure.cause, _now()),
+            grantExpiresAt: expired ? _now() : expires,
+            passwordSubmitted: true,
+            failure: failure,
+          ),
+        );
+      },
     );
   }
 
