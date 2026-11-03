@@ -384,6 +384,9 @@ void main() {
         expect(primaryAction.hitTestable(), findsOneWidget);
         final primary = tester.getRect(primaryAction);
         expect(primary.top + position.pixels, greaterThan(summaryBottom));
+        // Measure while mounted: the lazy list can dispose earlier rows after
+        // scrolling to Explore, especially on small screens with large text.
+        final rowSizes = <String, Size>{};
         for (final key in [
           'learnProgressSummary',
           'vocabBrowseWords',
@@ -396,6 +399,7 @@ void main() {
           final finder = find.byKey(Key(key));
           expect(finder.hitTestable(), findsOneWidget);
           final bounds = tester.getRect(finder);
+          rowSizes[key] = bounds.size;
           expect(bounds.left, greaterThanOrEqualTo(0));
           expect(bounds.right, lessThanOrEqualTo(width));
           expect(bounds.height, greaterThanOrEqualTo(48));
@@ -413,15 +417,10 @@ void main() {
             await captureNavigation(tester, boundary, '$suffix-$key');
           }
         }
-        final topics = tester.getSize(find.byKey(const Key('learnTopics')));
-        final flashcards = tester.getSize(
-          find.byKey(const Key('learnFlashcards')),
-        );
+        final topics = rowSizes['learnTopics']!;
+        final flashcards = rowSizes['learnFlashcards']!;
         expect(topics.width, flashcards.width);
-        expect(
-          topics.width,
-          tester.getSize(find.byKey(const Key('vocabBrowseWords'))).width,
-        );
+        expect(topics.width, rowSizes['vocabBrowseWords']!.width);
         expect(find.byKey(const Key('learnHistory')), findsNothing);
         expect(find.byKey(const Key('learnProgressLink')), findsNothing);
         expect(find.text('Kiến thức hôm nay'), findsNothing);
