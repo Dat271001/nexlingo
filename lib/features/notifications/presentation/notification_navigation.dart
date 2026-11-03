@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/features/classroom/presentation/pages/classroom_pages.dart';
+import 'package:nexlingo/features/final_assessment/presentation/final_assessment_entry.dart';
 import 'package:nexlingo/features/learning/domain/learning_module_type.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/word_assignment.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/minigame_repository.dart';
@@ -94,6 +95,9 @@ String? notificationLocation(String? value, {NotificationTarget? target}) {
       NotificationRoute.roadmap => AppRoutes.roadmap,
       NotificationRoute.todayPlan => AppRoutes.todayPlan,
       NotificationRoute.subscription => AppRoutes.premium,
+      NotificationRoute.finalTest => finalAssessmentPath,
+      NotificationRoute.finalReport when (target.assessmentId ?? 0) > 0 =>
+        finalReportPath(target.assessmentId!),
       _ => null,
     };
   }

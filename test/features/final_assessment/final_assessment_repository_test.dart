@@ -36,6 +36,49 @@ void main() {
     repo = FinalAssessmentRepositoryImpl(dio);
   });
   tearDown(() => dio.close(force: true));
+  test('next roadmap sends only explicit optional overrides', () async {
+    data = {'status': 'PENDING', 'retryAfterMs': 2500};
+    await repo.generateRoadmap(
+      8,
+      options: const NextRoadmapOptions(
+        targetCefr: 'B1',
+        dailyStudyMinutes: 25,
+        focusSkills: ['LISTENING'],
+      ),
+    );
+    expect(adapter.requests.single.data, {
+      'targetCefr': 'B1',
+      'dailyStudyMinutes': 25,
+      'focusSkills': ['LISTENING'],
+    });
+    expect(adapter.requests.single.queryParameters, isEmpty);
+  });
+  test(
+    'skipped flags survive report mapping without fabricated levels',
+    () async {
+      data = {
+        'id': 8,
+        'status': 'READY',
+        'skipped': true,
+        'placementSkipped': true,
+      };
+      final report = (await repo.report(8)).dataOrNull!;
+      expect(report.skipped, isTrue);
+      expect(report.placementSkipped, isTrue);
+      expect(report.cefrAfter, isNull);
+    },
+  );
+  for (final code in [4000, 4001, 5104]) {
+    test('definite next-roadmap rejection $code is not ambiguous', () async {
+      dio.httpClientAdapter = FakeDioAdapter(
+        responseData: (_) => {'success': false, 'code': code},
+      );
+      expect(
+        (await repo.generateRoadmap(8)).failureOrNull!.cause,
+        FinalAssessmentFailure.requestRejected,
+      );
+    });
+  }
   test('late response from replaced account is discarded', () async {
     final tokens = TokenManager(FakeTokenStorage());
     repo = FinalAssessmentRepositoryImpl(dio, tokens);

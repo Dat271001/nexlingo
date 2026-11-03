@@ -9,6 +9,56 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get goalOtherText =>
+      'Chia sẻ thêm về mục tiêu của bạn (không bắt buộc)';
+
+  @override
+  String get ipaPracticeSyllableScores => 'Âm tiết';
+
+  @override
+  String get ipaExpectedSound => 'Âm cần phát';
+
+  @override
+  String get ipaRecognizedSound => 'Âm nhận diện';
+
+  @override
+  String get ipaRateLimited =>
+      'Hệ thống đánh giá phát âm đang bận. Vui lòng thử lại sau.';
+
+  @override
+  String ipaRetryAfter(int seconds) {
+    return 'Thử lại sau $seconds giây.';
+  }
+
+  @override
+  String get finalAssessmentAdjust => 'Điều chỉnh lộ trình mới';
+
+  @override
+  String get finalAssessmentDefaults =>
+      'Không bắt buộc: để trống để dùng lộ trình được đề xuất.';
+
+  @override
+  String get finalAssessmentTarget => 'Mục tiêu CEFR (không bắt buộc)';
+
+  @override
+  String get finalAssessmentMinutesRange => 'Nhập từ 5–120 phút mỗi ngày.';
+
+  @override
+  String get finalAssessmentSkipped =>
+      'Bạn đã bỏ qua bài đánh giá này. Chưa có kết quả mới để so sánh.';
+
+  @override
+  String get finalAssessmentPlacementSkipped =>
+      'Bạn đã bỏ qua bài đầu vào. Chưa có CEFR ban đầu để so sánh.';
+
+  @override
+  String get finalAssessmentNotTested => 'Không được đánh giá trong bài này';
+
+  @override
+  String get finalAssessmentLowEvidence =>
+      'Ít dữ liệu — cần thêm kết quả luyện tập để đánh giá rõ hơn.';
+
+  @override
   String get authOtpIncorrect =>
       'Mã xác minh chưa đúng. Kiểm tra email và thử lại.';
 

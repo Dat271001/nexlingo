@@ -69,6 +69,7 @@ class FakeFinalRepository implements FinalAssessmentRepository {
   Result<int> completion = const Result.success(8);
   Completer<Result<FinalEligibility>>? delayedAccess;
   Future<Result<RoadmapGenerationStatus>> Function()? generate;
+  NextRoadmapOptions? lastOptions;
   int eligibilityCalls = 0,
       startCalls = 0,
       nextCalls = 0,
@@ -126,7 +127,11 @@ class FakeFinalRepository implements FinalAssessmentRepository {
   @override
   Future<Result<List<FinalReport>>> reports() async => Result.success(history);
   @override
-  Future<Result<RoadmapGenerationStatus>> generateRoadmap(int id) async {
+  Future<Result<RoadmapGenerationStatus>> generateRoadmap(
+    int id, {
+    NextRoadmapOptions? options,
+  }) async {
+    lastOptions = options;
     generationCalls++;
     return generate == null
         ? const Result.success(

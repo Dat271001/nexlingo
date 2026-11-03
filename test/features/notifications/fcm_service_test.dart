@@ -21,6 +21,25 @@ void main() {
     await service.dispose();
     await gateway.close();
   });
+  test('cold final report waits for login and navigates once', () async {
+    final notice = parsePushNotice({
+      'eventId': 'final-8',
+      'route': 'FINAL_REPORT',
+      'assessmentId': '8',
+    }, fallbackId: 'fcm');
+    gateway.initial = notice;
+    final opened = <PushNotice>[];
+    service.onTap = opened.add;
+    await service.start();
+    service.setNavigationReady(true);
+    expect(opened, isEmpty);
+    service.bindAccount('learner');
+    service.setNavigationReady(true);
+    expect(opened.single.target!.assessmentId, 8);
+    gateway.taps.add(notice);
+    await pumpEventQueue();
+    expect(opened, hasLength(1));
+  });
   for (final allowed in [true, false]) {
     test(
       'Login requests permission=$allowed without registering signed-out tokens',

@@ -42,6 +42,16 @@ final class FinalAssessmentRepositoryImpl implements FinalAssessmentRepository {
     } on Object catch (error) {
       if (error is DioException && error.response?.data is Map) {
         final data = error.response!.data as Map;
+        final code = '${data['code'] ?? data['errorCode']}';
+        if (const {'4000', '4001', '5104'}.contains(code)) {
+          return const Result.failure(
+            AppFailure(
+              code: AppErrorCode.validation,
+              message: 'Roadmap request was rejected',
+              cause: FinalAssessmentFailure.requestRejected,
+            ),
+          );
+        }
         if ('${data['code'] ?? data['errorCode']}' == '5103') {
           return const Result.failure(
             AppFailure(
@@ -203,6 +213,8 @@ final class FinalAssessmentRepositoryImpl implements FinalAssessmentRepository {
       recommendation: json['recommendation'],
       strengths: _strings(json['strengths']),
       weaknesses: _strings(json['weaknesses']),
+      skipped: json['skipped'] == true,
+      placementSkipped: json['placementSkipped'] == true,
     );
   }
 
@@ -224,10 +236,25 @@ final class FinalAssessmentRepositoryImpl implements FinalAssessmentRepository {
   });
   @override
   Future<Result<RoadmapGenerationStatus>> generateRoadmap(
-    int reportId,
-  ) => _call(() async {
+    int reportId, {
+    NextRoadmapOptions? options,
+  }) => _call(() async {
     final json = _map(
-      _data(await _dio.post<dynamic>('$_base/reports/$reportId/next-roadmap')),
+      _data(
+        await _dio.post<dynamic>(
+          '$_base/reports/$reportId/next-roadmap',
+          data: options == null
+              ? null
+              : {
+                  if (options.targetCefr != null)
+                    'targetCefr': options.targetCefr,
+                  if (options.dailyStudyMinutes != null)
+                    'dailyStudyMinutes': options.dailyStudyMinutes,
+                  if (options.focusSkills.isNotEmpty)
+                    'focusSkills': options.focusSkills,
+                },
+        ),
+      ),
     );
     return RoadmapGenerationStatus(
       kind: json['ready'] == true

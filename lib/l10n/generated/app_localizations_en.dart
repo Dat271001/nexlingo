@@ -9,6 +9,55 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get goalOtherText => 'Tell us more about your goal (optional)';
+
+  @override
+  String get ipaPracticeSyllableScores => 'Syllables';
+
+  @override
+  String get ipaExpectedSound => 'Expected sound';
+
+  @override
+  String get ipaRecognizedSound => 'Recognized sound';
+
+  @override
+  String get ipaRateLimited =>
+      'Pronunciation assessment is busy. Please try again later.';
+
+  @override
+  String ipaRetryAfter(int seconds) {
+    return 'Try again in $seconds seconds.';
+  }
+
+  @override
+  String get finalAssessmentAdjust => 'Adjust next roadmap';
+
+  @override
+  String get finalAssessmentDefaults =>
+      'Optional: leave fields empty to use the recommended roadmap.';
+
+  @override
+  String get finalAssessmentTarget => 'Target CEFR (optional)';
+
+  @override
+  String get finalAssessmentMinutesRange => 'Enter 5–120 minutes per day.';
+
+  @override
+  String get finalAssessmentSkipped =>
+      'This assessment was skipped. No new test comparison is available.';
+
+  @override
+  String get finalAssessmentPlacementSkipped =>
+      'The placement test was skipped. There is no starting CEFR to compare.';
+
+  @override
+  String get finalAssessmentNotTested => 'Not assessed in this test';
+
+  @override
+  String get finalAssessmentLowEvidence =>
+      'Limited evidence — this result needs more practice data.';
+
+  @override
   String get authOtpIncorrect =>
       'That code is incorrect. Check your email and try again.';
 

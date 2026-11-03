@@ -35,6 +35,8 @@ final class FinalReport {
     this.recommendation,
     this.strengths = const [],
     this.weaknesses = const [],
+    this.skipped = false,
+    this.placementSkipped = false,
   });
   final int id;
   final int? roadmapVersion, nextRoadmapVersion;
@@ -42,6 +44,7 @@ final class FinalReport {
   final String? cefrBefore, cefrAfter;
   final Object? skills, overview, feedback, recommendation;
   final List<String> strengths, weaknesses;
+  final bool skipped, placementSkipped;
   bool get ready => status == 'READY';
   bool get pending => status == 'PENDING';
 }
@@ -52,6 +55,37 @@ enum FinalAssessmentFailure {
   alreadyGenerated,
   completionUncertain,
   sessionChanged,
+  requestRejected,
+}
+
+final class NextRoadmapOptions {
+  const NextRoadmapOptions({
+    this.targetCefr,
+    this.dailyStudyMinutes,
+    this.focusSkills = const [],
+  });
+  static const levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+  static const skills = [
+    'VOCABULARY',
+    'SPEAKING',
+    'PRONUNCIATION',
+    'READING',
+    'LISTENING',
+    'GRAMMAR',
+  ];
+  final String? targetCefr;
+  final int? dailyStudyMinutes;
+  final List<String> focusSkills;
+
+  bool isValid({String? achievedCefr}) =>
+      (dailyStudyMinutes == null ||
+          (dailyStudyMinutes! >= 5 && dailyStudyMinutes! <= 120)) &&
+      focusSkills.every(skills.contains) &&
+      focusSkills.toSet().length == focusSkills.length &&
+      (targetCefr == null ||
+          (levels.contains(achievedCefr) &&
+              levels.contains(targetCefr) &&
+              levels.indexOf(targetCefr!) >= levels.indexOf(achievedCefr!)));
 }
 
 abstract interface class FinalAssessmentRepository {
@@ -65,5 +99,8 @@ abstract interface class FinalAssessmentRepository {
   Future<Result<int>> complete(int sessionId);
   Future<Result<FinalReport>> report(int id);
   Future<Result<List<FinalReport>>> reports();
-  Future<Result<RoadmapGenerationStatus>> generateRoadmap(int reportId);
+  Future<Result<RoadmapGenerationStatus>> generateRoadmap(
+    int reportId, {
+    NextRoadmapOptions? options,
+  });
 }

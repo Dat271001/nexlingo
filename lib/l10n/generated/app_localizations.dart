@@ -98,6 +98,90 @@ abstract class AppLocalizations {
     Locale('vi'),
   ];
 
+  /// No description provided for @goalOtherText.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us more about your goal (optional)'**
+  String get goalOtherText;
+
+  /// No description provided for @ipaPracticeSyllableScores.
+  ///
+  /// In en, this message translates to:
+  /// **'Syllables'**
+  String get ipaPracticeSyllableScores;
+
+  /// No description provided for @ipaExpectedSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected sound'**
+  String get ipaExpectedSound;
+
+  /// No description provided for @ipaRecognizedSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognized sound'**
+  String get ipaRecognizedSound;
+
+  /// No description provided for @ipaRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation assessment is busy. Please try again later.'**
+  String get ipaRateLimited;
+
+  /// No description provided for @ipaRetryAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in {seconds} seconds.'**
+  String ipaRetryAfter(int seconds);
+
+  /// No description provided for @finalAssessmentAdjust.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust next roadmap'**
+  String get finalAssessmentAdjust;
+
+  /// No description provided for @finalAssessmentDefaults.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional: leave fields empty to use the recommended roadmap.'**
+  String get finalAssessmentDefaults;
+
+  /// No description provided for @finalAssessmentTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target CEFR (optional)'**
+  String get finalAssessmentTarget;
+
+  /// No description provided for @finalAssessmentMinutesRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 5–120 minutes per day.'**
+  String get finalAssessmentMinutesRange;
+
+  /// No description provided for @finalAssessmentSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'This assessment was skipped. No new test comparison is available.'**
+  String get finalAssessmentSkipped;
+
+  /// No description provided for @finalAssessmentPlacementSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'The placement test was skipped. There is no starting CEFR to compare.'**
+  String get finalAssessmentPlacementSkipped;
+
+  /// No description provided for @finalAssessmentNotTested.
+  ///
+  /// In en, this message translates to:
+  /// **'Not assessed in this test'**
+  String get finalAssessmentNotTested;
+
+  /// No description provided for @finalAssessmentLowEvidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Limited evidence — this result needs more practice data.'**
+  String get finalAssessmentLowEvidence;
+
   /// No description provided for @authOtpIncorrect.
   ///
   /// In en, this message translates to:

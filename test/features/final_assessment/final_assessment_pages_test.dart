@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
+import 'package:nexlingo/features/final_assessment/domain/final_assessment.dart';
 import 'package:nexlingo/features/final_assessment/presentation/final_assessment_cubit.dart';
 import 'package:nexlingo/features/final_assessment/presentation/final_assessment_entry.dart';
 import 'package:nexlingo/features/final_assessment/presentation/final_assessment_pages.dart';
@@ -21,6 +22,48 @@ import 'final_assessment_fixtures.dart';
 void main() {
   setUpAll(() => loadNavigationCaptureFonts(force: true));
   tearDown(AppNotification.removeCurrent);
+  for (final skipped in [true, false]) {
+    testWidgets('skipped report never fabricates CEFR comparison: $skipped', (
+      tester,
+    ) async {
+      final repo = FakeFinalRepository()
+        ..currentReport = FinalReport(
+          id: 8,
+          status: 'READY',
+          cefrBefore: 'A1',
+          cefrAfter: 'B1',
+          skipped: skipped,
+          placementSkipped: true,
+        );
+      final cubit = FinalAssessmentCubit(repo, FakeOnboardingRepository());
+      addTearDown(cubit.close);
+      await tester.pumpWidget(
+        BlocProvider.value(
+          value: cubit,
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (_, child) => AppNotificationHost(child: child!),
+            home: const FinalAssessmentReportPage(id: 8),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final l = AppLocalizations.of(
+        tester.element(find.byType(FinalAssessmentReportPage)),
+      );
+      expect(find.text(l.finalAssessmentPlacementSkipped), findsOneWidget);
+      expect(find.text('A1'), findsNothing);
+      expect(find.text('B1'), skipped ? findsNothing : findsOneWidget);
+      expect(
+        find.text(l.finalAssessmentSkipped),
+        skipped ? findsOneWidget : findsNothing,
+      );
+      expect(repo.generationCalls, 0);
+      expect(tester.takeException(), isNull);
+    });
+  }
   for (final width in [320.0, 390.0]) {
     for (final locale in ['vi', 'en']) {
       for (final pending in [true, false]) {
