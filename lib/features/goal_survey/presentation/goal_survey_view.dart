@@ -38,6 +38,7 @@ final class GoalSurveyView extends StatefulWidget {
 final class GoalSurveyViewState extends State<GoalSurveyView> {
   int _questionIndex = -1;
   LearningGoal? _learningPurpose;
+  final _otherGoal = TextEditingController();
   final Set<FocusSkill> _focusSkills = <FocusSkill>{};
   String? _preferredEnvironment;
   String? _previousExperience;
@@ -236,6 +237,19 @@ final class GoalSurveyViewState extends State<GoalSurveyView> {
               const SizedBox(height: AppSpacing.space2),
             ],
             groups[_questionIndex],
+            if (_questionIndex == 0 &&
+                _learningPurpose == LearningGoal.general) ...[
+              const SizedBox(height: AppSpacing.space3),
+              TextField(
+                key: const Key('goalOtherText'),
+                controller: _otherGoal,
+                enabled: _editable,
+                maxLength: 200,
+                maxLines: 3,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(labelText: l10n.goalOtherText),
+              ),
+            ],
             if (_failure != null)
               AppErrorFeedback(
                 message: l10n.onboardingRecoveryNetworkBody,
@@ -300,6 +314,7 @@ final class GoalSurveyViewState extends State<GoalSurveyView> {
 
   @override
   void dispose() {
+    _otherGoal.dispose();
     _clearValidation(deferred: true);
     super.dispose();
   }
@@ -351,6 +366,11 @@ final class GoalSurveyViewState extends State<GoalSurveyView> {
     final result = await widget.repository.submitGoalSurvey(
       GoalSurveySubmission(
         learningGoal: _learningPurpose!,
+        otherGoalText:
+            _learningPurpose == LearningGoal.general &&
+                _otherGoal.text.trim().isNotEmpty
+            ? _otherGoal.text.trim()
+            : null,
         focusSkills: List<FocusSkill>.unmodifiable(_focusSkills),
         dailyStudyMinutes: _dailyStudyMinutes,
         preferredEnvironment: _preferredEnvironment!,
