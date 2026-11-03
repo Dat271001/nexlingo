@@ -115,7 +115,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(router.state.uri.path, switch (module) {
-          'PRONUNCIATION' => '/practice/pronunciation/ipa/81',
+          'PRONUNCIATION' => '/practice/pronunciation/assignment/81',
           'SPEAKING' => '/practice/speaking',
           'READING' ||
           'LISTENING' ||

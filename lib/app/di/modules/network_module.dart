@@ -27,6 +27,12 @@ import 'package:nexlingo/features/authentication/data/data_sources/authenticatio
 import 'package:nexlingo/features/authentication/data/data_sources/backend_refresh_token_operation.dart';
 import 'package:nexlingo/features/authentication/data/repositories/authentication_repository_impl.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
+import 'package:nexlingo/features/classroom/data/data_sources/classroom_material_files.dart';
+import 'package:nexlingo/features/classroom/data/data_sources/classroom_remote_data_source.dart';
+import 'package:nexlingo/features/classroom/data/repositories/classroom_repository_impl.dart';
+import 'package:nexlingo/features/classroom/domain/repositories/classroom_repository.dart';
+import 'package:nexlingo/features/final_assessment/data/final_assessment_repository_impl.dart';
+import 'package:nexlingo/features/final_assessment/domain/final_assessment.dart';
 import 'package:nexlingo/features/onboarding/data/api/onboarding_api.dart';
 import 'package:nexlingo/features/onboarding/data/data_sources/onboarding_remote_data_source.dart';
 import 'package:nexlingo/features/onboarding/data/onboarding_repository_impl.dart';
@@ -58,6 +64,18 @@ import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repo
 
 @module
 abstract class NetworkModule {
+  @lazySingleton
+  FinalAssessmentRepository finalAssessmentRepository(
+    @Named(BackendDioQualifiers.authenticatedBackendDio) Dio dio,
+    TokenManager tokens,
+  ) => FinalAssessmentRepositoryImpl(dio, tokens);
+
+  @lazySingleton
+  ClassroomRepository classroomRepository(
+    @Named(BackendDioQualifiers.authenticatedBackendDio) Dio dio,
+    TokenManager tokens,
+  ) => ClassroomRepositoryImpl(ClassroomRemoteDataSource(dio), tokens);
+
   @lazySingleton
   SkillExerciseRepository skillExerciseRepository(
     @Named(BackendDioQualifiers.authenticatedBackendDio) Dio dio,
@@ -161,8 +179,14 @@ abstract class NetworkModule {
   ) {
     return TokenManager(
       SecureTokenStorage(storage),
-      onSessionEnding: speakingStorage.purgeAccount,
-      onSessionRestoring: speakingStorage.reconcile,
+      onSessionEnding: (accountId) async {
+        await speakingStorage.purgeAccount(accountId);
+        await ClassroomMaterialFiles.purge();
+      },
+      onSessionRestoring: (accountId) async {
+        await speakingStorage.reconcile(accountId);
+        await ClassroomMaterialFiles.purge();
+      },
       onSessionCleared: () async {
         await cache.clearAccount();
         try {

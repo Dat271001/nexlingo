@@ -122,6 +122,7 @@ final class TodayPlanActivity {
     required this.navigation,
     required this.target,
     required this.isCompleted,
+    this.rawType,
     this.title,
     this.estimatedMinutes,
     this.reasonParams = const PlanReasonParams(),
@@ -132,6 +133,7 @@ final class TodayPlanActivity {
     this.completedAt,
   });
   final String recommendationId;
+  final String? rawType;
   final String? title;
   final PlanActivityType type;
   final PlanActivityStatus status;

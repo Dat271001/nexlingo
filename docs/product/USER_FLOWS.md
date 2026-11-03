@@ -18,6 +18,21 @@ Business decisions future agents must not invent. Unknown behavior must be recor
 
 ## Known / Verified
 
+### Student Classrooms
+
+Practice -> Learning tools -> My classes -> Class detail -> Assignments / Syllabus / Materials.
+The standalone Assignments shortcut is removed from Practice. Existing direct
+assignment routes remain available. Class assignments share the compact status
+dropdown and assignment cards; filtering preserves backend pagination and access.
+Home provides a compact enrolled-class preview with the coordinated snapshot.
+Class detail calls `GET /api/v1/student/courses/{courseId}`; membership,
+inactive-class and plan errors remain distinct and hide protected content.
+COURSE and MATERIAL notifications open class detail directly and preserve Back
+to the inbox. Materials require an explicit authenticated open; temporary files
+are passed to the native viewer without credentials and purged on session
+teardown/restoration. No self-enrollment, teacher tooling or inferred syllabus
+completion is added. See [Student Classrooms](../superpowers/specs/2026-10-31-classroom.md).
+
 ### Learning Progress
 
 Home answers what to study today; Roadmap what comes next; Practice what to
@@ -176,7 +191,7 @@ Due review -> bounded server queue -> optional tap/Check reveal -> AGAIN/HARD/FA
 
 Mini-games -> topic -> playable words in server order -> start/resume one word -> Match the meaning, Listen & Choose, Word Scramble, Fill in Context -> server feedback after each answer -> Continue -> server completion/result. Each answer sends only answer + UUID; an ambiguous failure retains the exact payload for explicit retry. Cross-device conflicts reload the round snapshot. No locally generated questions, scoring, best-effort dropping, or calls to removed game endpoints occur in live routes. Returning refreshes the word list. Matching chooses one meaning; Fill uses text input; multi-word Scramble preserves server grouping.
 
-Practice -> separate Assignments entry (All/To do/Submitted/Graded) -> vocabulary assignment word list -> complete all required words -> Submit/Resubmit with an empty body -> immutable submitted snapshot and teacher feedback when graded. Assignments use `/learning/assignments`; old nested game links redirect there. Server available/canSubmit/status control actions without requiring a local round ID; 9014 refreshes and highlights missing words. Speaking and Pronunciation details open the existing practice routes and submit their server result reference. Unknown modules remain unavailable. Pro Max access classification is deferred. No class-management or teacher authoring surface is introduced.
+Practice -> Learning tools -> My classes -> Class detail -> Assignments (All/To do/Submitted/Graded) -> vocabulary assignment word list -> complete all required words -> Submit/Resubmit with an empty body -> immutable submitted snapshot and teacher feedback when graded. The existing `/learning/assignments` direct route remains supported; old nested game links redirect there. Server available/canSubmit/status control actions without requiring a local round ID; 9014 refreshes and highlights missing words. Speaking and Pronunciation details open the existing practice routes and submit their server result reference. Unknown modules remain unavailable. Pro Max access classification is deferred. No class-management or teacher authoring surface is introduced.
 
 Completed round -> Done -> retained word list, or Play again -> a new server round.
 Word list/catalog Back -> actual caller (Home, Learn or topic). Completed flashcard/review
@@ -219,7 +234,15 @@ Applicable alternatives: loading, empty, blocking error, optional media unavaila
 Evidence: `SettingsPage`, `ThemeCubit`, `LocaleCubit`, storage tests, `lib/l10n/arb/`.
 
 Flow:
-Profile -> Settings -> choose theme mode or language -> preference persists -> app rebuilds with selected mode/locale.
+Profile -> Settings -> Appearance or Language -> select an option -> preference
+persists and app rebuilds -> Back returns to Settings with the current selection.
+The Settings index uses Account, System settings, Support and Account management
+sections with navigation rows, not inline preference controls.
+
+Profile itself is a compact learner capability overview. Gear -> Settings also
+owns personal information, learning plan, password, legal/support and confirmed
+logout/deletion. Pushed account details return to Settings, then Back to Profile.
+Skills open existing Progress details and return to Profile without changing tabs.
 
 Applicable alternatives: system theme, system locale, logout action.
 
@@ -228,7 +251,7 @@ Applicable alternatives: system theme, system locale, logout action.
 Evidence: `features/premium/`, `app/billing_scope.dart`, and the
 [approved billing contract](../superpowers/specs/2026-10-16-google-play-billing.md).
 
-Home/Profile/AI quota prompt -> existing Premium route -> backend products and
+Home/Profile Settings/AI quota prompt -> existing Premium route -> backend products and
 current plan -> Google price -> explicit purchase -> backend verify -> complete
 eligible purchase -> refresh ai-usage. Back keeps the account-owned listener alive.
 Login starts one listener and restores; logout discards account-specific state.
@@ -241,9 +264,19 @@ empty restore have localized feedback and recovery without duplicate purchases.
 
 ## Inferred From Current Implementation
 
+### End-of-Roadmap Assessment
+
+Backend eligibility exposes a shared Home/Roadmap entry. Explicit Start opens the
+final assessment using the shared Placement controls; an active server session
+resumes with its current unanswered question. Completion opens the server report,
+including pending feedback. Creating the next roadmap requires another explicit
+action and confirmed generation/version before navigation. Logout disposes the
+account-owned state. See [assessment spec](../superpowers/specs/2026-11-02-final-assessment.md)
+for recovery boundaries and nullable/dynamic response handling.
+
 - Home quick actions suggest pronunciation practice is currently one of the strongest product entry points.
 - Home and Progress display available backend-provided XP/streak/vocabulary metrics; they do not establish app-wide course progression rules.
-- Profile exposes authenticated identity, Settings, password change and logout; profile editing and entitlement are not invented.
+- Profile exposes authenticated identity and a compact capability summary; its Settings gear owns account actions. Profile editing and entitlement are not invented.
 - Roadmap displays backend progression; Mobile does not infer curriculum or unlock rules.
 - Demo authentication remains available as test/development fixture behavior only; it is not production runtime behavior.
 

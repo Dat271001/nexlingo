@@ -335,6 +335,7 @@ void main() {
       });
     final a = fixturePlan(activities: [json]).activities.single;
     expect(a.type, PlanActivityType.unknown);
+    expect(a.rawType, 'NEW');
     expect(a.status, PlanActivityStatus.unknown);
     expect(a.skill, LearnerSkillType.unknown);
     expect(a.priority, PlanPriority.unknown);

@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/router/app_router.dart';
+import 'package:nexlingo/features/classroom/presentation/pages/classroom_pages.dart';
+import 'package:nexlingo/features/learning/domain/learning_module_type.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/word_assignment.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/minigame_repository.dart';
 import 'package:nexlingo/features/vocabulary/presentation/navigation/assignment_navigation.dart';
@@ -53,7 +55,7 @@ Future<void> openNotificationLocation(
       location = RoundLocations.submission(courseId, assignmentId);
     } else {
       final submittedExercise =
-          {'READING', 'LISTENING', 'GRAMMAR'}.contains(assignment.moduleType) &&
+          assignment.learningType.engine == LearningEngine.exercise &&
           assignment.submissionStatus != null;
       if (!submittedExercise) {
         location = assignmentPracticeLocation(assignment) ?? location;
@@ -82,7 +84,13 @@ String? notificationLocation(String? value, {NotificationTarget? target}) {
           when (target.courseId ?? 0) > 0 && (target.assignmentId ?? 0) > 0 =>
         '/learning/assignments/${target.courseId}/${target.assignmentId}',
       NotificationRoute.course when (target.courseId ?? 0) > 0 =>
-        '/learning/assignments?courseId=${target.courseId}',
+        ClassroomLocations.course(target.courseId!),
+      NotificationRoute.material
+          when (target.courseId ?? 0) > 0 && (target.materialId ?? 0) > 0 =>
+        ClassroomLocations.course(
+          target.courseId!,
+          materialId: target.materialId,
+        ),
       NotificationRoute.roadmap => AppRoutes.roadmap,
       NotificationRoute.todayPlan => AppRoutes.todayPlan,
       NotificationRoute.subscription => AppRoutes.premium,

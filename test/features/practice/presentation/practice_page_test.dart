@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
+import 'package:nexlingo/features/classroom/presentation/pages/classroom_pages.dart';
 import 'package:nexlingo/features/practice/presentation/practice_page.dart';
 import 'package:nexlingo/features/skill_practice/domain/skill_exercise.dart';
 import 'package:nexlingo/features/skill_practice/presentation/exercise_presentation.dart';
@@ -199,6 +200,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text(l.practiceOtherActivities), findsOneWidget);
+      expect(find.byKey(const Key('practiceAssignments')), findsNothing);
+      expect(
+        tester.getTopLeft(find.byKey(const Key('practiceClassrooms'))).dy,
+        greaterThan(
+          tester.getBottomLeft(find.text(l.practiceOtherActivities)).dy,
+        ),
+      );
       await tester.scrollUntilVisible(
         find.byKey(const Key('practiceFlashcards')),
         300,
@@ -212,7 +220,7 @@ void main() {
       expect(find.byKey(const Key('practiceTopics')), findsNothing);
       expect(find.byKey(const Key('practiceReview')), findsNothing);
       for (final id in [
-        'practiceAssignments',
+        'practiceClassrooms',
         'practiceWords',
         'practiceFlashcards',
       ]) {
@@ -251,7 +259,7 @@ void main() {
     ('practicePronunciation', AppRoutes.pronunciationList),
     ('practiceSpeaking', AppRoutes.speaking),
     ('practiceSpeakingCta', AppRoutes.speaking),
-    ('practiceAssignments', '/learning/assignments'),
+    ('practiceClassrooms', ClassroomLocations.classes),
     for (final skill in ExerciseSkill.values)
       ('practice-${skill.name}', ExerciseLocations.catalog(skill)),
   ]) {

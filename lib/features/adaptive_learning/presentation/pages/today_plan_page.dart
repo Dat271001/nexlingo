@@ -8,6 +8,7 @@ import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/logging/app_logger.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/features/learning/domain/learning_module_type.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/word_assignment.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/minigame_repository.dart';
 import 'package:nexlingo/features/vocabulary/presentation/navigation/assignment_navigation.dart';
@@ -98,11 +99,8 @@ final class _TodayPlanPageState extends State<TodayPlanPage> {
             );
             return;
           }
-          final skillExercise = {
-            'READING',
-            'LISTENING',
-            'GRAMMAR',
-          }.contains(assignment.moduleType);
+          final skillExercise =
+              assignment.learningType.engine == LearningEngine.exercise;
           if (!skillExercise || assignment.submissionStatus == null) {
             location = assignmentPracticeLocation(assignment) ?? location;
           }

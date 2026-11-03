@@ -4,14 +4,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/adaptive_learning/domain/entities/today_plan.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/bloc/today_plan_cubit.dart';
+import 'package:nexlingo/features/classroom/domain/entities/classroom.dart';
+import 'package:nexlingo/features/classroom/domain/use_cases/classroom_use_cases.dart';
 import 'package:nexlingo/features/home/presentation/home_overview_cubit.dart';
 import 'package:nexlingo/features/progress/domain/learning_progress.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_reads.dart';
 
 import '../../adaptive_learning/adaptive_fixtures.dart';
+import '../../classroom/classroom_fixtures.dart';
 import '../../progress/progress_fixtures.dart';
 import '../../vocabulary/helpers/vocabulary_fakes.dart';
+
+class _Classrooms extends ClassroomFake {
+  final pending = Completer<Result<ClassroomPage<StudentCourse>>>();
+  @override
+  Future<Result<ClassroomPage<StudentCourse>>> courses({int page = 0}) =>
+      pending.future;
+}
 
 class _Vocabulary extends VocabularyFakeRepository {
   Completer<Result<VocabularySummary>>? pending;
@@ -52,6 +62,27 @@ class _CachedProgress extends Fake
 Future<void> _flush() => Future<void>.delayed(Duration.zero);
 
 void main() {
+  test(
+    'classrooms join the atomic Home snapshot without loading materials',
+    () async {
+      final classrooms = _Classrooms();
+      final home = HomeOverviewCubit(
+        vocabulary: _Vocabulary(),
+        progress: ProgressFake(),
+        classrooms: ClassroomUseCases(classrooms),
+      );
+      addTearDown(home.close);
+      final request = home.refresh();
+      await _flush();
+      expect(home.state.ready, isFalse);
+      classrooms.pending.complete(
+        Result.success(classroomPage([courseFixture])),
+      );
+      await request;
+      expect(home.state.ready, isTrue);
+      expect(home.state.classrooms!.dataOrNull!.items.single.id, 10);
+    },
+  );
   test(
     'starts all reads together and reveals no partial cold values',
     () async {

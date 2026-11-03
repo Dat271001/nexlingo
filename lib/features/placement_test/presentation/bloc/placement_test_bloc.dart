@@ -160,6 +160,7 @@ final class PlacementTestBloc
   PlacementTestBloc({
     required PlacementTestRepository repository,
     required AudioRecordingRepository recordingRepository,
+    this.requiresPlacementResult = true,
   }) : _repository = repository,
        _recordingRepository = recordingRepository,
        super(const PlacementTestState.initial()) {
@@ -176,12 +177,19 @@ final class PlacementTestBloc
   }
 
   final PlacementTestRepository _repository;
+  final bool requiresPlacementResult;
   final AudioRecordingRepository _recordingRepository;
   StreamSubscription<Duration>? _recordingDurationSubscription;
   DateTime? _questionShownAt;
   PlacementAnswerSubmission? _answerAttempt;
   PlacementPronunciationSubmission? _pronunciationAttempt;
   String? _questionSubmissionId;
+
+  bool get _frozenFinalSubmission =>
+      !requiresPlacementResult &&
+      state.failedAction == PlacementTestAction.submit &&
+      state.failure?.cause != OnboardingFailure.invalidAudio &&
+      state.failure?.cause != OnboardingFailure.invalidPayload;
 
   Future<void> _onStarted(
     PlacementTestStarted event,
@@ -266,7 +274,8 @@ final class PlacementTestBloc
     PlacementAnswerChanged event,
     Emitter<PlacementTestState> emit,
   ) {
-    if (state.status != PlacementTestStatus.question ||
+    if (_frozenFinalSubmission ||
+        state.status != PlacementTestStatus.question ||
         state.isBusy ||
         state.failedAction == PlacementTestAction.start) {
       return;
@@ -310,6 +319,7 @@ final class PlacementTestBloc
     if (question == null ||
         question.isCompleted ||
         question.type != PlacementQuestionType.pronunciation ||
+        _frozenFinalSubmission ||
         state.isBusy ||
         state.isRecording ||
         state.failedAction == PlacementTestAction.start) {
@@ -388,7 +398,7 @@ final class PlacementTestBloc
     PlacementRecordingCancelled event,
     Emitter<PlacementTestState> emit,
   ) async {
-    if (state.isBusy) return;
+    if (state.isBusy || _frozenFinalSubmission) return;
     _pronunciationAttempt = null;
     emit(state.copyWith(isRecordingTransition: true));
     if (state.isRecording) {
@@ -613,7 +623,8 @@ final class PlacementTestBloc
             explanation: question.previousExplanation,
           )
         : const PlacementCoachReaction();
-    if (question.isCompleted && question.result != null) {
+    if (question.isCompleted &&
+        (question.result != null || !requiresPlacementResult)) {
       emit(
         state.copyWith(
           status: PlacementTestStatus.result,

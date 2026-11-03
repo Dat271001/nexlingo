@@ -1,3 +1,5 @@
+import 'package:nexlingo/features/learning/domain/learning_module_type.dart';
+
 final class OnboardingRoadmap {
   const OnboardingRoadmap({
     this.cefrLevel,
@@ -27,7 +29,7 @@ final class OnboardingMilestone {
   final List<OnboardingRoadmapModule> modules;
 }
 
-enum RoadmapModuleKind { vocabulary, pronunciation, speaking, unknown }
+typedef RoadmapModuleKind = LearningModuleType;
 
 enum RoadmapModuleStatus { completed, inProgress, available, locked, unknown }
 
@@ -46,6 +48,7 @@ final class OnboardingRoadmapModule {
     this.doneCount,
     this.totalCount,
     this.progressPercent,
+    this.isAccessible,
   });
   final String? type, title, cefrLevel, moduleKey, contentVersion;
   final int? topicId, itemCount, doneCount, totalCount;
@@ -53,4 +56,13 @@ final class OnboardingRoadmapModule {
   final RoadmapModuleKind kind;
   final RoadmapModuleStatus status;
   final double? progressPercent;
+  final bool? isAccessible;
+
+  LearningModuleType get learningType =>
+      type?.trim().isNotEmpty == true ? LearningModuleType.fromApi(type) : kind;
+
+  bool get canAccess =>
+      isAccessible != false &&
+      status != RoadmapModuleStatus.locked &&
+      (isAccessible == true || status != RoadmapModuleStatus.unknown);
 }

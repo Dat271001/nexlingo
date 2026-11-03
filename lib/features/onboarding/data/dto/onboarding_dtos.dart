@@ -84,11 +84,13 @@ final class OnboardingRoadmapModuleDto {
     this.doneCount,
     this.totalCount,
     this.progressPercent,
+    this.isAccessible,
   });
   final String? type, title, cefrLevel, moduleKey, contentVersion, status;
   final int? topicId, itemCount, doneCount, totalCount;
   final List<int> contentItemIds;
   final double? progressPercent;
+  final bool? isAccessible;
   factory OnboardingRoadmapModuleDto.fromJson(Map<String, dynamic> json) =>
       _$OnboardingRoadmapModuleDtoFromJson(json);
   Map<String, dynamic> toJson() => _$OnboardingRoadmapModuleDtoToJson(this);

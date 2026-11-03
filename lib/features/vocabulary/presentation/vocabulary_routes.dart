@@ -8,6 +8,7 @@ import 'package:nexlingo/features/authentication/presentation/bloc/session/sessi
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/word_assignment.dart';
+import 'package:nexlingo/features/vocabulary/domain/repositories/game_feedback_repository.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/minigame_repository.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_revision.dart';
@@ -196,6 +197,7 @@ List<RouteBase> vocabularyRoutes(AppDependencies dependencies) => [
                       repository: getIt<MinigameRepository>(),
                       playbackRepository: dependencies.audioPlaybackRepository,
                       vocabularyId: id,
+                      feedbackRepository: getIt<GameFeedbackRepository>(),
                     ),
                   ),
                 );
@@ -213,6 +215,7 @@ List<RouteBase> vocabularyRoutes(AppDependencies dependencies) => [
                       repository: getIt<MinigameRepository>(),
                       playbackRepository: dependencies.audioPlaybackRepository,
                       roundId: id,
+                      feedbackRepository: getIt<GameFeedbackRepository>(),
                       resultEntry:
                           state.uri.queryParameters['view'] == 'result',
                       showGreeting:

@@ -189,6 +189,7 @@ final class NexLingoNavigationRow extends StatelessWidget {
     this.subtitle,
     this.tonalIcon = false,
     this.compact = false,
+    this.iconColor,
     this.trailing,
     super.key,
   });
@@ -197,6 +198,7 @@ final class NexLingoNavigationRow extends StatelessWidget {
   final String? subtitle;
   final bool tonalIcon;
   final bool compact;
+  final Color? iconColor;
   final VoidCallback? onTap;
   final Widget? trailing;
 
@@ -231,13 +233,16 @@ final class NexLingoNavigationRow extends StatelessWidget {
                 child: Icon(
                   icon,
                   size: compact ? AppMetrics.iconSmall : null,
-                  color: Theme.of(context).colorScheme.onPrimaryContainer,
+                  color:
+                      iconColor ??
+                      Theme.of(context).colorScheme.onPrimaryContainer,
                 ),
               )
             : Icon(
                 icon,
                 size: compact ? AppMetrics.iconSmall : null,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                color:
+                    iconColor ?? Theme.of(context).colorScheme.onSurfaceVariant,
               ),
       ),
       title: Text(title),

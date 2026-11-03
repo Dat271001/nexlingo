@@ -33,6 +33,14 @@ NotificationTarget? parseNotificationTarget(Object? value) {
   if (value['route'] == 'COURSE') {
     return NotificationTarget(NotificationRoute.course, course);
   }
+  final material = id(value['materialId']);
+  if (value['route'] == 'MATERIAL' && material != null) {
+    return NotificationTarget(
+      NotificationRoute.material,
+      course,
+      materialId: material,
+    );
+  }
   final assignment = id(value['assignmentId']);
   if (value['route'] == 'ASSIGNMENT' && assignment != null) {
     return NotificationTarget(

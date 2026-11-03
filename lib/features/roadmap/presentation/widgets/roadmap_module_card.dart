@@ -38,13 +38,13 @@ final class RoadmapModuleCard extends StatelessWidget {
     final count = module.itemCount;
     final countText = count == null || count < 0
         ? null
-        : switch (module.kind) {
+        : switch (module.learningType) {
             RoadmapModuleKind.vocabulary => l.roadmapVocabularyCount(count),
             RoadmapModuleKind.pronunciation => l.roadmapPronunciationCount(
               count,
             ),
             RoadmapModuleKind.speaking => l.roadmapSpeakingCount(count),
-            RoadmapModuleKind.unknown => null,
+            _ => null,
           };
     final level = module.cefrLevel?.trim();
     final details = [
@@ -108,13 +108,15 @@ final class RoadmapModuleCard extends StatelessWidget {
             child: Text(completed ? l.roadmapCompleted : l.roadmapContinue),
           )
         : Tooltip(
-            message: previewOnly || module.status == RoadmapModuleStatus.locked
+            message: previewOnly || !module.canAccess
                 ? l.roadmapLocked
                 : l.roadmapUnavailable,
             child: SizedBox.square(
               dimension: AppMetrics.touchTarget,
               child: Icon(
-                Icons.lock_outline_rounded,
+                previewOnly || !module.canAccess
+                    ? Icons.lock_outline_rounded
+                    : Icons.info_outline_rounded,
                 color: colors.onSurfaceVariant,
               ),
             ),

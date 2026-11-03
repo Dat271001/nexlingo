@@ -7,6 +7,9 @@ import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/features/final_assessment/domain/final_assessment.dart';
+import 'package:nexlingo/features/final_assessment/presentation/final_assessment_cubit.dart';
+import 'package:nexlingo/features/final_assessment/presentation/final_assessment_entry.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_roadmap.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
 import 'package:nexlingo/features/roadmap/presentation/bloc/roadmap_cubit.dart';
@@ -34,6 +37,7 @@ final class _RoadmapPageState extends State<RoadmapPage> {
     super.initState();
     _cubit = RoadmapCubit(repository: widget.repository);
     unawaited(_cubit.load());
+    unawaited(context.read<FinalAssessmentCubit?>()?.refresh());
   }
 
   @override
@@ -44,7 +48,12 @@ final class _RoadmapPageState extends State<RoadmapPage> {
 
   Future<void> _open(String location) async {
     await context.push<void>(location);
-    if (mounted) await _cubit.load();
+    if (mounted) await _refresh();
+  }
+
+  Future<void> _refresh() async {
+    unawaited(context.read<FinalAssessmentCubit?>()?.refresh(force: true));
+    await _cubit.load();
   }
 
   @override
@@ -89,7 +98,7 @@ final class _RoadmapPageState extends State<RoadmapPage> {
                     child: BlocBuilder<RoadmapCubit, RoadmapState>(
                       bloc: _cubit,
                       builder: (context, state) => RefreshIndicator(
-                        onRefresh: _cubit.load,
+                        onRefresh: _refresh,
                         child: CustomScrollView(
                           key: const PageStorageKey('roadmapScroll'),
                           physics: const AlwaysScrollableScrollPhysics(),
@@ -190,6 +199,9 @@ final class _RoadmapPageState extends State<RoadmapPage> {
           ),
           onOpen: _open,
         ),
+      SliverToBoxAdapter(
+        child: FinalAssessmentEntry(onReturn: () => unawaited(_cubit.load())),
+      ),
     ];
   }
 }
@@ -261,12 +273,23 @@ final class _RoadmapWeekSectionState extends State<_RoadmapWeekSection> {
 
   bool get _initiallyExpanded =>
       widget.position == _WeekPosition.current ||
-      widget.position == _WeekPosition.unknown;
+      widget.position == _WeekPosition.unknown ||
+      (widget.position == _WeekPosition.upcoming && !_previewOnly);
+
+  bool get _previewOnly =>
+      widget.position == _WeekPosition.upcoming &&
+      !widget.week.modules.any((m) => m.isAccessible == true && m.canAccess);
 
   @override
   void didUpdateWidget(covariant _RoadmapWeekSection oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.position != widget.position) {
+    if (oldWidget.position != widget.position ||
+        oldWidget.week.modules.any(
+              (m) => m.isAccessible == true && m.canAccess,
+            ) !=
+            widget.week.modules.any(
+              (m) => m.isAccessible == true && m.canAccess,
+            )) {
       _expanded = _initiallyExpanded;
     }
   }
@@ -279,19 +302,25 @@ final class _RoadmapWeekSectionState extends State<_RoadmapWeekSection> {
           week: widget.week,
           position: widget.position,
           expanded: _expanded,
-          onToggle: widget.position == _WeekPosition.upcoming
+          onToggle: _previewOnly
               ? null
               : () => setState(() => _expanded = !_expanded),
         ),
       ),
       SliverList.builder(
-        itemCount: _expanded && widget.position != _WeekPosition.upcoming
+        itemCount: _expanded && !_previewOnly
             ? widget.week.modules.length
             : widget.week.modules.isEmpty
             ? 0
             : 1,
         itemBuilder: (context, index) {
           final module = widget.week.modules[index];
+          // The account-owned final milestone below replaces explicit server
+          // final-test rows; eligibility, never module percentage, controls it.
+          if (isFinalAssessmentModule(module.type) &&
+              context.read<FinalAssessmentCubit?>() != null) {
+            return const SizedBox.shrink();
+          }
           final destination = roadmapModuleDestination(module);
           return Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.space3),
@@ -300,7 +329,9 @@ final class _RoadmapWeekSectionState extends State<_RoadmapWeekSection> {
               module: module,
               lessonNumber: widget.lessonOffset + index + 1,
               muted: widget.position == _WeekPosition.past,
-              previewOnly: widget.position == _WeekPosition.upcoming,
+              previewOnly:
+                  widget.position == _WeekPosition.upcoming &&
+                  module.isAccessible != true,
               onTap: destination == null
                   ? null
                   : () => widget.onOpen(destination),
@@ -330,7 +361,7 @@ final class _WeekHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final number = week.weekNumber;
     final isCurrent = position == _WeekPosition.current;
-    final isUpcoming = position == _WeekPosition.upcoming;
+    final isUpcoming = position == _WeekPosition.upcoming && onToggle == null;
     return Padding(
       padding: const EdgeInsets.only(
         top: AppSpacing.space6,

@@ -39,7 +39,7 @@ final class HomeLearningRhythm extends StatelessWidget {
         label: l.homeStreak,
         value: section.data?.streak,
         artwork: LearningArtwork.streak,
-        color: context.appColors.success,
+        color: context.appColors.warning,
       ),
       (
         id: 'minutes',
@@ -65,6 +65,8 @@ final class HomeLearningRhythm extends StatelessWidget {
                 if (i > 0) const SizedBox(width: AppSpacing.space3),
                 Expanded(
                   child: NexLingoCard(
+                    level: NexLingoCardLevel.featured,
+                    shadowColor: metrics[i].color.withValues(alpha: .22),
                     color: Color.alphaBlend(
                       metrics[i].color.withValues(alpha: .06),
                       theme.colorScheme.surface,
@@ -75,55 +77,17 @@ final class HomeLearningRhythm extends StatelessWidget {
                     child: Padding(
                       key: Key('homeMetric-${metrics[i].id}'),
                       padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.space3,
-                        vertical: AppSpacing.space2,
+                        horizontal: AppSpacing.space2,
+                        vertical: AppSpacing.space1,
                       ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              LearningArt(
-                                metrics[i].artwork,
-                                key: Key('homeMetricArt-${metrics[i].id}'),
-                                size: 36,
-                              ),
-                              const SizedBox(width: AppSpacing.space2),
-                              Flexible(
-                                child: cold
-                                    ? const NexLingoSkeleton(
-                                        child: SkeletonBox(
-                                          width: 44,
-                                          height: 26,
-                                        ),
-                                      )
-                                    : Text(
-                                        metrics[i].value == null
-                                            ? '\u2014'
-                                            : formatter.format(
-                                                metrics[i].value,
-                                              ),
-                                        key: Key(
-                                          'homeMetricValue-${metrics[i].id}',
-                                        ),
-                                        textAlign: TextAlign.center,
-                                        style: theme.textTheme.headlineSmall
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                      ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: AppSpacing.space1),
-                          Text(
-                            metrics[i].label,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.bodySmall,
-                          ),
-                        ],
+                      child: _RhythmMetric(
+                        id: metrics[i].id,
+                        label: metrics[i].label,
+                        artwork: metrics[i].artwork,
+                        loading: cold,
+                        value: metrics[i].value == null
+                            ? '\u2014'
+                            : formatter.format(metrics[i].value),
                       ),
                     ),
                   ),
@@ -137,14 +101,86 @@ final class HomeLearningRhythm extends StatelessWidget {
   }
 }
 
+final class _RhythmMetric extends StatelessWidget {
+  const _RhythmMetric({
+    required this.id,
+    required this.label,
+    required this.artwork,
+    required this.loading,
+    required this.value,
+  });
+  final String id, label, value;
+  final LearningArtwork artwork;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final inline =
+        MediaQuery.sizeOf(context).width >= 360 &&
+        MediaQuery.textScalerOf(context).scale(14) <= 18;
+    final art = LearningArt(artwork, key: Key('homeMetricArt-$id'), size: 36);
+    final number = loading
+        ? const NexLingoSkeleton(child: SkeletonBox(width: 44, height: 26))
+        : Text(
+            value,
+            key: Key('homeMetricValue-$id'),
+            textAlign: inline ? TextAlign.start : TextAlign.center,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          );
+    final caption = Text(
+      label,
+      key: Key('homeMetricLabel-$id'),
+      textAlign: inline ? TextAlign.start : TextAlign.center,
+      style: theme.textTheme.bodySmall?.copyWith(fontSize: 11, height: 1.3),
+    );
+    if (inline) {
+      return Row(
+        children: [
+          art,
+          const SizedBox(width: AppSpacing.space1),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [number, caption],
+            ),
+          ),
+        ],
+      );
+    }
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            art,
+            const SizedBox(width: AppSpacing.space2),
+            Flexible(child: number),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.space1),
+        caption,
+      ],
+    );
+  }
+}
+
 final class HomeLearningFocus extends StatelessWidget {
   const HomeLearningFocus({
     required this.section,
     this.planSnapshot,
+    this.afterContinue,
     super.key,
   });
   final VocabularyHomeSection<VocabularySummary> section;
   final TodayPlanState? planSnapshot;
+  final Widget? afterContinue;
 
   @override
   Widget build(BuildContext context) {
@@ -280,6 +316,7 @@ final class HomeLearningFocus extends StatelessWidget {
             showArrow: !caughtUp,
             route: caughtUp ? AppRoutes.vocabularyWords : AppRoutes.todayPlan,
           ),
+        ?afterContinue,
         const SizedBox(height: AppSpacing.space5),
         Text(
           l.homeSuggestions,
@@ -363,9 +400,7 @@ final class _FocusCardState extends State<_FocusCard> {
         textStyle: theme.textTheme.labelLarge?.copyWith(
           fontWeight: FontWeight.w700,
         ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.large),
-        ),
+        shape: const StadiumBorder(),
       ),
       iconAlignment: IconAlignment.end,
       icon: widget.showArrow
@@ -375,6 +410,8 @@ final class _FocusCardState extends State<_FocusCard> {
     );
     return NexLingoCard(
       key: const Key('homeContinueCard'),
+      level: NexLingoCardLevel.featured,
+      shadowColor: theme.colorScheme.primary.withValues(alpha: .22),
       borderRadius: BorderRadius.circular(AppRadius.xLarge),
       border: BorderSide(
         color: theme.colorScheme.primary.withValues(alpha: .12),

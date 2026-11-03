@@ -121,9 +121,7 @@ final class _NotificationPageState extends State<NotificationPage> {
                 icon: NexLingoButtonContent(
                   loading: state.markingAll,
                   loadingLabel: l.loadingLabel,
-                  color:
-                      Theme.of(context).appBarTheme.foregroundColor ??
-                      colors.onPrimary,
+                  color: Colors.white,
                   child: const Icon(Icons.more_vert_rounded),
                 ),
                 onSelected: (_) => widget.cubit.markAllRead(),

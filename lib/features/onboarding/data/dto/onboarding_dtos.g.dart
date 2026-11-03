@@ -121,6 +121,7 @@ OnboardingRoadmapModuleDto _$OnboardingRoadmapModuleDtoFromJson(
   doneCount: (json['doneCount'] as num?)?.toInt(),
   totalCount: (json['totalCount'] as num?)?.toInt(),
   progressPercent: (json['progressPercent'] as num?)?.toDouble(),
+  isAccessible: json['isAccessible'] as bool?,
 );
 
 Map<String, dynamic> _$OnboardingRoadmapModuleDtoToJson(
@@ -138,6 +139,7 @@ Map<String, dynamic> _$OnboardingRoadmapModuleDtoToJson(
   'totalCount': instance.totalCount,
   'contentItemIds': instance.contentItemIds,
   'progressPercent': instance.progressPercent,
+  'isAccessible': instance.isAccessible,
 };
 
 OnboardingStatusResponseDto _$OnboardingStatusResponseDtoFromJson(

@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
+import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/bloc/today_plan_cubit.dart';
+import 'package:nexlingo/features/classroom/domain/entities/classroom.dart';
+import 'package:nexlingo/features/classroom/domain/use_cases/classroom_use_cases.dart';
 import 'package:nexlingo/features/progress/domain/learning_progress.dart';
 import 'package:nexlingo/features/progress/presentation/learning_progress_cubit.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
@@ -16,12 +19,14 @@ final class HomeOverviewState {
     this.plan = const TodayPlanState(status: TodayPlanStatus.loading),
     this.rhythm = const ProgressSection(loading: true),
     this.review = const VocabularyHomeSection(loading: true),
+    this.classrooms,
   });
 
   final bool ready;
   final TodayPlanState plan;
   final ProgressSection<LearningProgressSummary> rhythm;
   final VocabularyHomeSection<VocabularySummary> review;
+  final Result<ClassroomPage<StudentCourse>>? classrooms;
 }
 
 /// Home commits one presentation snapshot, not each endpoint's intermediate state.
@@ -30,9 +35,11 @@ final class HomeOverviewCubit extends Cubit<HomeOverviewState> {
     required VocabularyRepository vocabulary,
     required LearningProgressRepository progress,
     TodayPlanCubit? plan,
+    ClassroomUseCases? classrooms,
   }) : _vocabulary = VocabularyHomeCubit(repository: vocabulary),
        _progress = LearningProgressCubit(progress),
        _plan = plan,
+       _classrooms = classrooms,
        super(const HomeOverviewState()) {
     _subscriptions.addAll([
       _vocabulary.stream.listen((_) => _revealInitialSnapshot()),
@@ -44,6 +51,7 @@ final class HomeOverviewCubit extends Cubit<HomeOverviewState> {
   final VocabularyHomeCubit _vocabulary;
   final LearningProgressCubit _progress;
   final TodayPlanCubit? _plan;
+  final ClassroomUseCases? _classrooms;
   final _subscriptions = <StreamSubscription<Object?>>[];
   Future<void>? _request;
   bool _closing = false;
@@ -53,6 +61,7 @@ final class HomeOverviewCubit extends Cubit<HomeOverviewState> {
 
   void _revealInitialSnapshot() {
     if (_closing || isClosed || state.ready || _request == null) return;
+    if (_classrooms != null) return;
     if ((_plan == null || _currentPlan.plan != null) &&
         _progress.state.summary.data != null &&
         _vocabulary.state.summary.data != null) {
@@ -94,6 +103,7 @@ final class HomeOverviewCubit extends Cubit<HomeOverviewState> {
   }
 
   Future<void> _load({required bool force, required bool initial}) async {
+    final classrooms = _classrooms?.getCourses();
     final plan = _settle(
       () =>
           (initial ? _plan?.ensureLoaded() : _plan?.refresh()) ??
@@ -127,6 +137,7 @@ final class HomeOverviewCubit extends Cubit<HomeOverviewState> {
       plan: await plan,
       rhythm: await rhythm,
       review: await review,
+      classrooms: await classrooms,
     );
     if (!_closing && !isClosed) emit(next);
   }

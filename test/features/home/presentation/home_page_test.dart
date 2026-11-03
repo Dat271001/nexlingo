@@ -32,6 +32,7 @@ import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_cas
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
+import 'package:nexlingo/features/classroom/domain/use_cases/classroom_use_cases.dart';
 import 'package:nexlingo/features/home/domain/home_season.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
 import 'package:nexlingo/features/home/presentation/seasonal/home_personalization_page.dart';
@@ -59,6 +60,7 @@ import '../../../helpers/fakes/fake_onboarding_repository.dart';
 import '../../../helpers/flutter_sdk_fonts.dart';
 import '../../../helpers/notification_test_support.dart';
 import '../../adaptive_learning/adaptive_fixtures.dart';
+import '../../classroom/classroom_fixtures.dart';
 import '../../progress/progress_fixtures.dart';
 import '../../vocabulary/helpers/vocabulary_fakes.dart';
 import '../helpers/pump_home_transitions.dart';
@@ -108,8 +110,61 @@ AdaptiveFakeRepository _reviewOnlyPlan() =>
     AdaptiveFakeRepository()
       ..result = Result.success(fixturePlan(activities: []));
 
+void _raisedHomeTestWidgets(String description, WidgetTesterCallback test) {
+  testWidgets(description, (tester) async {
+    final previous = debugDisableShadows;
+    try {
+      if (const bool.fromEnvironment('HOME_CAPTURE')) {
+        debugDisableShadows = false;
+      }
+      await test(tester);
+    } finally {
+      debugDisableShadows = previous;
+    }
+  });
+}
+
 void main() {
   setUpNotificationTests();
+  _raisedHomeTestWidgets(
+    'classes follow Continue with matching headings and View all',
+    (tester) async {
+      final boundary = GlobalKey();
+      final router = await _pump(
+        tester,
+        boundary: boundary,
+        classrooms: ClassroomUseCases(ClassroomFake()),
+        locale: const Locale('vi'),
+      );
+      final continuation = find.byKey(const Key('homeContinueSection'));
+      final classes = find.byKey(const Key('homeClassroomsTitle'));
+      final suggestions = find.byKey(const Key('homeSuggestionsTitle'));
+      expect(
+        tester.getTopLeft(classes).dy,
+        greaterThan(tester.getBottomLeft(continuation).dy),
+      );
+      expect(
+        tester.getTopLeft(suggestions).dy,
+        greaterThan(tester.getBottomLeft(classes).dy),
+      );
+      expect(
+        tester.widget<Text>(classes).style,
+        tester.widget<Text>(continuation).style,
+      );
+      final all = find.byKey(const Key('homeClassroomsSeeAll'));
+      await tester.ensureVisible(all);
+      await tester.pumpAndSettle();
+      await _capture(tester, boundary, 'home-classes-below-continue');
+      expect(find.text('Xem tất cả'), findsOneWidget);
+      await tester.tap(all);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/classrooms');
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('homeClassroomsTitle')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
   for (final (type, route, payload, artwork) in [
     (
       'VOCABULARY_REVIEW',
@@ -604,9 +659,24 @@ void main() {
               find.byKey(Key('homeMetricValue-$id')),
             );
             expect(art.right, lessThan(value.left));
-            expect(art.center.dy, closeTo(value.center.dy, .01));
             final card = tester.getRect(find.byKey(Key('homeMetric-$id')));
-            expect((art.left + value.right) / 2, closeTo(card.center.dx, .01));
+            if (scale == 1) {
+              final label = tester.getRect(
+                find.byKey(Key('homeMetricLabel-$id')),
+              );
+              expect(value.left, closeTo(label.left, .01));
+              expect(value.bottom, lessThanOrEqualTo(label.top));
+              expect(
+                art.center.dy,
+                closeTo((value.top + label.bottom) / 2, .01),
+              );
+            } else {
+              expect(art.center.dy, closeTo(value.center.dy, .01));
+              expect(
+                (art.left + value.right) / 2,
+                closeTo(card.center.dx, .01),
+              );
+            }
           }
           expect(first.width, closeTo(last.width, .01));
           expect(first.top, last.top);
@@ -1946,6 +2016,7 @@ Future<GoRouter> _pump(
   _Repository? repo,
   ProgressFake? progress,
   AdaptiveFakeRepository? adaptive,
+  ClassroomUseCases? classrooms,
   Size size = const Size(390, 844),
   double dpr = 1,
   double scale = 1,
@@ -2036,6 +2107,7 @@ Future<GoRouter> _pump(
                           builder: (repo) => HomePage(
                             repository: repo,
                             progressRepository: rhythm,
+                            classrooms: classrooms,
                           ),
                         )
                       : Scaffold(body: Text(path)),
@@ -2045,6 +2117,7 @@ Future<GoRouter> _pump(
         ],
       ),
       for (final path in {
+        '/classrooms',
         AppRoutes.todayPlan,
         AppRoutes.learning,
         AppRoutes.vocabularyWords,

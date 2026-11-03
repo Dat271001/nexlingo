@@ -191,9 +191,7 @@ final class SkillExerciseRepositoryImpl implements SkillExerciseRepository {
         ),
       );
     }
-    final skill = ExerciseSkill.values
-        .where((s) => s.apiValue == a.moduleType)
-        .firstOrNull;
+    final skill = exerciseSkillFor(a.learningType);
     if (skill == null || a.createdAt == null) return const Result.success(null);
     ExerciseSummary? first;
     var page = 0;

@@ -85,10 +85,16 @@ void main() {
       'route': 'COURSE',
       'courseId': '10',
     });
-    expect(
-      notificationLocation('/home', target: target),
-      '/learning/assignments?courseId=10',
-    );
+    expect(notificationLocation('/home', target: target), '/classrooms/10');
+  });
+  test('material targets preserve class and file identity', () {
+    final json = {'route': 'MATERIAL', 'courseId': 1, 'materialId': 2};
+    for (final value in [json, jsonEncode(json)]) {
+      expect(
+        notificationLocation(null, target: parseNotificationTarget(value)),
+        '/classrooms/1?materialId=2',
+      );
+    }
   });
   test('invalid, incomplete and unknown targets do not navigate', () {
     for (final value in <Object?>[
@@ -96,7 +102,8 @@ void main() {
       'not JSON',
       '[]',
       {'route': 'ADMIN', 'courseId': 1},
-      {'route': 'MATERIAL', 'courseId': 1, 'materialId': 2},
+      {'route': 'MATERIAL', 'courseId': 1},
+      {'route': 'MATERIAL', 'courseId': 1, 'materialId': 0},
       {'route': 'SKILL_EXERCISE_MANAGEMENT'},
       {'route': 'ASSIGNMENT', 'courseId': 1},
       {'route': 'ASSIGNMENT', 'courseId': 1, 'assignmentId': 0},

@@ -9,6 +9,196 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get finalAssessmentTitle => 'End-of-roadmap assessment';
+
+  @override
+  String get finalAssessmentJourney => 'Your progress journey';
+
+  @override
+  String get finalAssessmentMilestone => 'You completed your roadmap!';
+
+  @override
+  String get finalAssessmentIntro =>
+      'Look back on what you have learned and discover your next step.';
+
+  @override
+  String get finalAssessmentResumeHint =>
+      'You can leave and continue later. Submitted answers are saved to your assessment session.';
+
+  @override
+  String get finalAssessmentStart => 'Start assessment';
+
+  @override
+  String get finalAssessmentContinue => 'Continue assessment';
+
+  @override
+  String get finalAssessmentLater => 'Later';
+
+  @override
+  String get finalAssessmentResults => 'View progress results';
+
+  @override
+  String get finalAssessmentPending => 'Analyzing your results';
+
+  @override
+  String get finalAssessmentPendingBody =>
+      'Your report is being prepared. You can return later or refresh its status.';
+
+  @override
+  String get finalAssessmentGenerate => 'Create next roadmap';
+
+  @override
+  String get finalAssessmentGenerating => 'Preparing your next roadmap';
+
+  @override
+  String get finalAssessmentOpenRoadmap => 'Explore new roadmap';
+
+  @override
+  String get finalAssessmentNotEligible =>
+      'An assessment is not available yet. Continue learning on your roadmap.';
+
+  @override
+  String get finalAssessmentError =>
+      'Could not confirm the assessment status. Please refresh and try again.';
+
+  @override
+  String get finalAssessmentCompletionUncertain =>
+      'Your submission may still be processing. Refresh to check your report without submitting it again.';
+
+  @override
+  String get finalAssessmentRefresh => 'Refresh status';
+
+  @override
+  String get finalAssessmentBefore => 'Before';
+
+  @override
+  String get finalAssessmentAfter => 'Now';
+
+  @override
+  String get finalAssessmentSkills => 'Skills';
+
+  @override
+  String get finalAssessmentOverview => 'Overview';
+
+  @override
+  String get finalAssessmentStrengths => 'Strengths';
+
+  @override
+  String get finalAssessmentWeaknesses => 'Areas to improve';
+
+  @override
+  String get finalAssessmentFeedback => 'Feedback';
+
+  @override
+  String get finalAssessmentFocus => 'Recommended focus';
+
+  @override
+  String get finalAssessmentComplete => 'Finish assessment';
+
+  @override
+  String get gameSoundMute => 'Mute game sounds';
+
+  @override
+  String gameCorrectStreak(int count) {
+    return '$count correct in a row!';
+  }
+
+  @override
+  String get gameSoundUnmute => 'Turn on game sounds';
+
+  @override
+  String get gameSoundSaveError =>
+      'Could not save the sound setting. Please try again.';
+
+  @override
+  String get classroomTitle => 'My classes';
+
+  @override
+  String get classroomDetailTitle => 'Class details';
+
+  @override
+  String get classroomSubtitle => 'Classes, assignments and learning materials';
+
+  @override
+  String get classroomEmpty => 'No classes yet';
+
+  @override
+  String get classroomEmptyBody =>
+      'Your classes will appear here when a teacher adds you.';
+
+  @override
+  String get classroomSyllabus => 'Syllabus';
+
+  @override
+  String get classroomMaterials => 'Materials';
+
+  @override
+  String get classroomNoSyllabus => 'No lessons published yet';
+
+  @override
+  String get classroomNoMaterials => 'No materials published yet';
+
+  @override
+  String get classroomOpen => 'Open material';
+
+  @override
+  String get classroomTeacher => 'Teacher';
+
+  @override
+  String get classroomWeek => 'Week';
+
+  @override
+  String get classroomLoadError =>
+      'Unable to load your class. Please try again.';
+
+  @override
+  String get classroomAccessLost =>
+      'You no longer have access to this class. Please contact your teacher.';
+
+  @override
+  String get classroomInactive => 'This class is no longer active.';
+
+  @override
+  String get classroomPlanRequired =>
+      'Your plan does not meet this class\'s requirements.';
+
+  @override
+  String get classroomMaterialMissing =>
+      'This material is no longer available.';
+
+  @override
+  String get classroomMaterialUnavailable =>
+      'The material could not be downloaded. Please try again later.';
+
+  @override
+  String get classroomViewerUnavailable =>
+      'This file type is not supported or no compatible viewer is installed.';
+
+  @override
+  String get classroomSeeAll => 'View all';
+
+  @override
+  String get classroomSelectedMaterial => 'Selected material';
+
+  @override
+  String get classroomDates => 'Course dates';
+
+  @override
+  String get classroomRelatedTopics => 'Vocabulary topics';
+
+  @override
+  String get classroomAttachment => 'Attached material';
+
+  @override
+  String get classroomMembership => 'Enrolled classes';
+
+  @override
+  String get classroomOtherFile => 'File';
+
+  @override
+  String get classroomNotAvailable => 'Class unavailable';
+
+  @override
   String get authCheckEmailTitle => 'Check your email';
 
   @override
@@ -731,6 +921,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get roundDeadline => 'Due';
+
+  @override
+  String get assignmentDateRangeTitle => 'Select due date range';
+
+  @override
+  String get assignmentClearDateRange => 'Clear date range';
+
+  @override
+  String get assignmentNoDateMatches => 'No assignments match these filters.';
 
   @override
   String get roundSubmitted => 'Submitted';
@@ -1681,6 +1880,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get learnProgressTitle => 'Vocabulary progress';
+
+  @override
+  String get learnProgressJourney => 'On your journey to a richer vocabulary';
 
   @override
   String get learnProgressEmpty => 'Start with your first words.';
@@ -2714,6 +2916,73 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileAccountSection => 'Account';
 
   @override
+  String get profileGaugeLevel => 'CEFR level';
+
+  @override
+  String get profileAbilityScore => 'Ability score';
+
+  @override
+  String get profileAssessedOn => 'Assessed on';
+
+  @override
+  String get profileRoadmapTitle => 'Your roadmap';
+
+  @override
+  String get profileRoadmapBody =>
+      'Follow your personalized path to improve your English.';
+
+  @override
+  String get profilePremiumHeadline => 'More ways to learn with NexLingo';
+
+  @override
+  String get profilePremiumSpeaking => 'AI speaking practice';
+
+  @override
+  String get profilePremiumPronunciation => 'Pronunciation feedback';
+
+  @override
+  String get profilePremiumPlans => 'Plans for your learning';
+
+  @override
+  String get profilePremiumAction => 'Explore plans';
+
+  @override
+  String get profileLearningTitle => 'Your learning profile';
+
+  @override
+  String get profileCurrentLevel => 'Current CEFR level';
+
+  @override
+  String get profileSkillsTitle => 'Skill snapshot';
+
+  @override
+  String get profileLearningFootprint => 'Your learning journey';
+
+  @override
+  String get profileActivityCount => 'Learning activities';
+
+  @override
+  String get profileStreakCount => 'Consecutive days';
+
+  @override
+  String profileAssessmentDate(String date) {
+    return 'Assessed on $date';
+  }
+
+  @override
+  String get profileUnassessedBody =>
+      'Your assessment results will appear as you learn.';
+
+  @override
+  String get profilePlacementAction => 'Check placement status';
+
+  @override
+  String get profileLearningPlan => 'Learning plan';
+
+  @override
+  String get profileSupportSection => 'Support & account access';
+
+  @override
   String get profileApplicationSection => 'Application';
 
   @override
@@ -2821,6 +3090,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsTitle => 'Settings';
+
+  @override
+  String get settingsSystemSection => 'System settings';
+
+  @override
+  String get settingsSupportSection => 'Support';
+
+  @override
+  String get settingsManagementSection => 'Account management';
 
   @override
   String get changePasswordAction => 'Change password';

@@ -1,3 +1,5 @@
+import 'package:nexlingo/features/learning/domain/learning_module_type.dart';
+
 final class WordAssignment {
   const WordAssignment({
     required this.id,
@@ -20,6 +22,7 @@ final class WordAssignment {
   final String? description;
   final DateTime? deadlineAt;
   final DateTime? createdAt;
+  LearningModuleType get learningType => LearningModuleType.fromApi(moduleType);
 }
 
 final class SubmittedWord {

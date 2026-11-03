@@ -19,6 +19,8 @@ import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/adaptive_learning_scope.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/login/login_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
+import 'package:nexlingo/features/final_assessment/domain/final_assessment.dart';
+import 'package:nexlingo/features/final_assessment/presentation/final_assessment_scope.dart';
 import 'package:nexlingo/features/premium/presentation/billing_copy.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/minigame_repository.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
@@ -77,38 +79,44 @@ final class _NexlingoAppState extends State<NexlingoApp> {
             value: widget.dependencies.localeCubit,
           ),
         ],
-        child: SeasonalHomeScope(
-          child: AdaptiveLearningScope(
-            repository: widget.dependencies.adaptiveLearningRepository,
-            child: BlocBuilder<ThemeCubit, ThemeState>(
-              builder: (context, themeState) {
-                return BlocBuilder<LocaleCubit, LocaleState>(
-                  builder: (context, localeState) {
-                    return MaterialApp.router(
-                      title: 'Nexlingo',
-                      debugShowCheckedModeBanner: false,
-                      scaffoldMessengerKey:
-                          AppNotification.scaffoldMessengerKey,
-                      routerConfig: _router,
-                      builder: (context, child) => AppNotificationHost(
-                        child: widget.dependencies.billingCubit == null
-                            ? child ?? const SizedBox()
-                            : BillingFeedback(
-                                cubit: widget.dependencies.billingCubit!,
-                                child: child ?? const SizedBox(),
-                              ),
-                      ),
-                      theme: AppTheme.light(),
-                      darkTheme: AppTheme.dark(),
-                      themeMode: themeState.themeMode,
-                      locale: localeState.locale,
-                      localizationsDelegates:
-                          AppLocalizations.localizationsDelegates,
-                      supportedLocales: AppLocalizations.supportedLocales,
-                    );
-                  },
-                );
-              },
+        child: FinalAssessmentScope(
+          repository: getIt.isRegistered<FinalAssessmentRepository>()
+              ? getIt<FinalAssessmentRepository>()
+              : null,
+          onboarding: widget.dependencies.onboardingRepository,
+          child: SeasonalHomeScope(
+            child: AdaptiveLearningScope(
+              repository: widget.dependencies.adaptiveLearningRepository,
+              child: BlocBuilder<ThemeCubit, ThemeState>(
+                builder: (context, themeState) {
+                  return BlocBuilder<LocaleCubit, LocaleState>(
+                    builder: (context, localeState) {
+                      return MaterialApp.router(
+                        title: 'Nexlingo',
+                        debugShowCheckedModeBanner: false,
+                        scaffoldMessengerKey:
+                            AppNotification.scaffoldMessengerKey,
+                        routerConfig: _router,
+                        builder: (context, child) => AppNotificationHost(
+                          child: widget.dependencies.billingCubit == null
+                              ? child ?? const SizedBox()
+                              : BillingFeedback(
+                                  cubit: widget.dependencies.billingCubit!,
+                                  child: child ?? const SizedBox(),
+                                ),
+                        ),
+                        theme: AppTheme.light(),
+                        darkTheme: AppTheme.dark(),
+                        themeMode: themeState.themeMode,
+                        locale: localeState.locale,
+                        localizationsDelegates:
+                            AppLocalizations.localizationsDelegates,
+                        supportedLocales: AppLocalizations.supportedLocales,
+                      );
+                    },
+                  );
+                },
+              ),
             ),
           ),
         ),

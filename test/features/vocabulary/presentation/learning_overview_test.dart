@@ -31,7 +31,7 @@ const _destinations = {
 void main() {
   setUpAll(loadNavigationCaptureFonts);
   testWidgets(
-    'progress card uses four aligned API counters and one mastery bar',
+    'progress overview uses four aligned API counters and one mastery ring',
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
@@ -77,14 +77,20 @@ void main() {
       }
       expect(
         tester
-            .widget<LinearProgressIndicator>(
-              find.byKey(const Key('learnProgressBar')),
+            .widget<CircularProgressIndicator>(
+              find.byKey(const Key('learnProgressRing')),
             )
             .value,
         1 / 6,
       );
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
       expect(find.byKey(const Key('vocabPrimaryStudy')), findsNothing);
+      final review = find.byKey(const Key('vocabReviewShape'));
+      final size = tester.getSize(review);
+      final path = tester.widget<ClipPath>(review).clipper!.getClip(size);
+      expect(path.contains(Offset(size.width / 2, 2)), isFalse);
+      expect(path.contains(Offset(size.width / 2, size.height / 2)), isTrue);
+      expect(path.contains(Offset(2, size.height - 2)), isFalse);
       expect(tester.takeException(), isNull);
     },
   );
@@ -108,6 +114,40 @@ void main() {
     },
   );
 
+  testWidgets(
+    'large API counters fit the compact overview without truncation',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await _pump(
+        tester,
+        _Repository()
+          ..summary = const VocabularySummary(
+            total: 999999999,
+            masteredCount: 123456789,
+            newCount: 123456789,
+            learningCount: 123456789,
+            dueTodayCount: 123456789,
+          ),
+      );
+      expect(find.text('123456789/999999999'), findsOneWidget);
+      final summary = tester.getRect(
+        find.byKey(const Key('learnProgressSummary')),
+      );
+      for (var i = 0; i < 4; i++) {
+        final counter = find.byKey(ValueKey('learnStatusCount-$i'));
+        expect(tester.widget<Text>(counter).data, '123456789');
+        final fitted = find
+            .ancestor(of: counter, matching: find.byType(FittedBox))
+            .first;
+        expect(tester.getRect(fitted).right, lessThanOrEqualTo(summary.right));
+      }
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('summary uses overall mastery, never a daily word goal', (
     tester,
   ) async {
@@ -115,13 +155,21 @@ void main() {
     await _pump(tester, repo);
     expect(
       tester
-          .widget<LinearProgressIndicator>(
-            find.byKey(const Key('learnProgressBar')),
+          .widget<CircularProgressIndicator>(
+            find.byKey(const Key('learnProgressRing')),
           )
           .value,
       12 / 40,
     );
-    expect(find.text('12 of 40 words mastered'), findsOneWidget);
+    expect(find.text('12/40'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Semantics &&
+            widget.properties.label == '12 of 40 words mastered',
+      ),
+      findsOneWidget,
+    );
     expect(find.text("Today's progress"), findsNothing);
     expect(repo.summaries, 1);
     expect(repo.searches, isEmpty);
@@ -129,18 +177,13 @@ void main() {
     expect(find.byKey(const Key('learnHeader')), findsNothing);
     expect(find.byType(AppBottomNavigationBar), findsNothing);
     final material = tester.widget<Material>(
-      find
-          .descendant(
-            of: find.byKey(const Key('learnProgressSummary')),
-            matching: find.byType(Material),
-          )
-          .first,
+      find.byKey(const Key('learnProgressSummary')),
     );
     expect(
       material.color,
       Theme.of(
         tester.element(find.byType(VocabularyHomePage)),
-      ).colorScheme.surface,
+      ).scaffoldBackgroundColor,
     );
     expect(material.elevation, 0);
   });
@@ -155,7 +198,7 @@ void main() {
           .widget<RefreshIndicator>(find.byType(RefreshIndicator))
           .onRefresh();
       await tester.pumpAndSettle();
-      expect(find.text('13 of 40 words mastered'), findsOneWidget);
+      expect(find.text('13/40'), findsOneWidget);
       expect(find.byKey(const Key('learnHeader')), findsNothing);
       expect(find.byType(AppBottomNavigationBar), findsNothing);
       expect(tester.takeException(), isNull);
@@ -242,7 +285,7 @@ void main() {
       await refresh();
       await tester.pumpAndSettle();
       await _reveal(tester, 'learnProgressSummary');
-      expect(find.text('12 of 40 words mastered'), findsOneWidget);
+      expect(find.text('12/40'), findsOneWidget);
       await _reveal(tester, 'learnSummaryError');
       expect(find.byKey(const Key('learnSummaryError')), findsOneWidget);
       repo.fail = false;
@@ -286,10 +329,39 @@ void main() {
         final count = tester.getRect(
           find.byKey(const Key('learnProgressCount')),
         );
-        expect(find.byKey(const Key('learnProgressRing')), findsNothing);
+        expect(find.byKey(const Key('learnProgressRing')), findsOneWidget);
         final counts = tester.getRect(
           find.byKey(const Key('learnStatusCounts')),
         );
+        final upperDivider = find.byKey(
+          const Key('learnProgressVerticalDivider'),
+        );
+        if (upperDivider.evaluate().isNotEmpty) {
+          final middleCell = scale * 14 <= 18 ? 2 : 1;
+          expect(
+            tester.getRect(upperDivider).center.dx,
+            closeTo(
+              tester
+                  .getRect(find.byKey(Key('learnStatusCell-$middleCell')))
+                  .left,
+              1,
+            ),
+          );
+          expect(
+            tester
+                .getSize(find.byKey(const Key('learnProgressRingFrame')))
+                .width,
+            lessThanOrEqualTo(124),
+          );
+        }
+        for (var i = 0; i < 4; i++) {
+          final label = find.byKey(Key('learnStatusLabel-$i'));
+          expect(tester.widget<Text>(label).maxLines, 1);
+          expect(
+            tester.renderObject<RenderParagraph>(label).didExceedMaxLines,
+            isFalse,
+          );
+        }
         expect(find.byKey(const Key('vocabLearnNewWords')), findsNothing);
         final summary = tester.getRect(
           find.byKey(const Key('learnProgressSummary')),
@@ -346,6 +418,10 @@ void main() {
           find.byKey(const Key('learnFlashcards')),
         );
         expect(topics.width, flashcards.width);
+        expect(
+          topics.width,
+          tester.getSize(find.byKey(const Key('vocabBrowseWords'))).width,
+        );
         expect(find.byKey(const Key('learnHistory')), findsNothing);
         expect(find.byKey(const Key('learnProgressLink')), findsNothing);
         expect(find.text('Kiến thức hôm nay'), findsNothing);

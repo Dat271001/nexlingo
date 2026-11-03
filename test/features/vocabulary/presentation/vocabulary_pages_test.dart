@@ -384,7 +384,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('learnProgressBar')), findsOneWidget);
+      expect(find.byKey(const Key('learnProgressRing')), findsOneWidget);
       expect(find.text('cat'), findsNothing);
       expect(find.text('Everyday'), findsNothing);
       expect(repo.searches, isEmpty);

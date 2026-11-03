@@ -16,10 +16,8 @@ import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_home_c
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_widgets.dart';
 import 'package:nexlingo/shared/system_ui/system_ui.dart';
-import 'package:nexlingo/shared/widgets/app_section_header.dart';
 import 'package:nexlingo/shared/widgets/learning_artwork.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
-import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 final class VocabularyHomePage extends StatefulWidget {
   const VocabularyHomePage({required this.repository, super.key});
@@ -105,7 +103,7 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
                         ),
                       ],
                       const SizedBox(height: AppSpacing.space5),
-                      AppSectionHeader(title: l.learnModes),
+                      _OverviewSectionTitle(l.learnModes),
                       const SizedBox(height: AppSpacing.space3),
                       _LearningModeCard(
                         key: const Key('vocabBrowseWords'),
@@ -114,7 +112,7 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
                         subtitle: l.vocabDictionarySubtitle,
                         onTap: () => _open(AppRoutes.vocabularyWords),
                       ),
-                      const Divider(height: 1),
+                      const Divider(height: 1, indent: 72),
                       _LearningModeCard(
                         key: const Key('learnGames'),
                         icon: Icons.sports_esports_rounded,
@@ -123,7 +121,7 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
                         onTap: () => _open(AppRoutes.vocabularyGames),
                       ),
                       const SizedBox(height: AppSpacing.space5),
-                      AppSectionHeader(title: l.learnExplore),
+                      _OverviewSectionTitle(l.learnExplore),
                       const SizedBox(height: AppSpacing.space3),
                       _LearningExplore(
                         onTopics: () => _open(AppRoutes.vocabularyTopics),
@@ -173,63 +171,176 @@ final class _LearningProgress extends StatelessWidget {
       (l.vocabMastered, summary?.masteredCount),
       (l.vocabDue, summary?.dueTodayCount),
     ];
-    return NexLingoCard(
+    return Material(
       key: const Key('learnProgressSummary'),
+      color: theme.scaffoldBackgroundColor,
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.large),
         onTap: onTap,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.space4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          l.learnProgressTitle,
-                          style: theme.textTheme.titleSmall,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.space2),
-                      const _Chevron(),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.space3),
-                  Text(
-                    description,
-                    key: valid ? const Key('learnProgressCount') : null,
-                    style: valid
-                        ? theme.textTheme.titleLarge?.copyWith(
-                            color: colors.primary,
-                          )
-                        : theme.textTheme.bodySmall?.copyWith(
-                            color: colors.onSurfaceVariant,
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final stacked =
+                    constraints.maxWidth < 260 ||
+                    MediaQuery.textScalerOf(context).scale(14) > 19;
+                final ring = Semantics(
+                  label: description,
+                  child: ExcludeSemantics(
+                    child: SizedBox.square(
+                      key: const Key('learnProgressRingFrame'),
+                      dimension: stacked
+                          ? 148
+                          : constraints.maxWidth < 340
+                          ? 120
+                          : 124,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Positioned.fill(
+                            child: Padding(
+                              padding: const EdgeInsets.all(6),
+                              child: ratio == null
+                                  ? DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: colors.primary.withValues(
+                                            alpha: .09,
+                                          ),
+                                          width: 9,
+                                        ),
+                                      ),
+                                    )
+                                  : CircularProgressIndicator(
+                                      key: const Key('learnProgressRing'),
+                                      value: ratio,
+                                      strokeWidth: 9,
+                                      strokeCap: StrokeCap.round,
+                                      backgroundColor: colors.primary
+                                          .withValues(alpha: .10),
+                                    ),
+                            ),
                           ),
+                          Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      valid
+                                          ? '$mastered/$total'
+                                          : total == 0
+                                          ? '0/0'
+                                          : '\u2014',
+                                      key: valid
+                                          ? const Key('learnProgressCount')
+                                          : null,
+                                      style: theme.textTheme.headlineLarge
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                  ),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      l.vocabMastered,
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: colors.onSurfaceVariant,
+                                          ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: AppSpacing.space2),
+                                  Icon(
+                                    Icons.menu_book_rounded,
+                                    color: colors.primary,
+                                    size: 24,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  if (ratio != null) ...[
-                    const SizedBox(height: AppSpacing.space3),
-                    LinearProgressIndicator(
-                      key: const Key('learnProgressBar'),
-                      value: ratio,
-                      minHeight: AppSpacing.space2,
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                      semanticsLabel: description,
-                      backgroundColor: colors.primary.withValues(alpha: .09),
+                );
+                final copy = Column(
+                  crossAxisAlignment: stacked
+                      ? CrossAxisAlignment.center
+                      : CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l.learnProgressTitle,
+                      textAlign: stacked ? TextAlign.center : TextAlign.start,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.space2),
+                    Text(
+                      valid ? l.learnProgressJourney : description,
+                      textAlign: stacked ? TextAlign.center : TextAlign.start,
+                      style: theme.textTheme.bodyMedium,
                     ),
                   ],
-                ],
+                );
+                return Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: AppSpacing.space3,
+                  ),
+                  child: stacked
+                      ? Column(
+                          children: [
+                            ring,
+                            const SizedBox(height: AppSpacing.space3),
+                            copy,
+                          ],
+                        )
+                      : Row(
+                          children: [
+                            Expanded(child: Center(child: ring)),
+                            SizedBox(
+                              key: const Key('learnProgressVerticalDivider'),
+                              height: 72,
+                              child: VerticalDivider(
+                                width: 1,
+                                color: colors.outlineVariant,
+                              ),
+                            ),
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsetsDirectional.only(
+                                  start: AppSpacing.space4,
+                                ),
+                                child: copy,
+                              ),
+                            ),
+                          ],
+                        ),
+                );
+              },
+            ),
+            SizedBox(
+              key: const Key('learnStatusDivider'),
+              height: 20,
+              child: CustomPaint(
+                painter: _OverviewWave(colors.primary.withValues(alpha: .06)),
+                child: const SizedBox.expand(),
               ),
             ),
-            const Divider(key: Key('learnStatusDivider'), height: 1),
             LayoutBuilder(
               key: const Key('learnStatusCounts'),
               builder: (context, constraints) {
                 final columns =
-                    constraints.maxWidth >= 340 &&
+                    constraints.maxWidth >= 260 &&
                         MediaQuery.textScalerOf(context).scale(14) <= 18
                     ? 4
                     : 2;
@@ -240,31 +351,56 @@ final class _LearningProgress extends StatelessWidget {
                         width: constraints.maxWidth / columns,
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.space1,
-                            vertical: AppSpacing.space3,
+                            vertical: AppSpacing.space2,
                           ),
-                          child: Column(
-                            children: [
-                              Text(
-                                counts[i].$2 == null || counts[i].$2! < 0
-                                    ? '\u2014'
-                                    : '${counts[i].$2}',
-                                key: ValueKey('learnStatusCount-$i'),
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  color: i == 3 && (counts[i].$2 ?? 0) > 0
-                                      ? colors.primary
-                                      : colors.onSurface,
-                                ),
+                          child: DecoratedBox(
+                            key: ValueKey('learnStatusCell-$i'),
+                            decoration: BoxDecoration(
+                              border: BorderDirectional(
+                                start: i % columns == 0
+                                    ? BorderSide.none
+                                    : BorderSide(color: colors.outlineVariant),
                               ),
-                              const SizedBox(height: AppSpacing.space1),
-                              Text(
-                                counts[i].$1,
-                                textAlign: TextAlign.center,
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: colors.onSurfaceVariant,
+                            ),
+                            child: Column(
+                              children: [
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    counts[i].$2 == null || counts[i].$2! < 0
+                                        ? '\u2014'
+                                        : '${counts[i].$2}',
+                                    key: ValueKey('learnStatusCount-$i'),
+                                    style: theme.textTheme.titleLarge?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: i == 3 && (counts[i].$2 ?? 0) > 0
+                                          ? colors.primary
+                                          : colors.onSurface,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: AppSpacing.space1),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 2,
+                                  ),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      counts[i].$1,
+                                      key: ValueKey('learnStatusLabel-$i'),
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      textAlign: TextAlign.center,
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(
+                                            color: colors.onSurfaceVariant,
+                                          ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -293,86 +429,141 @@ final class _VocabularyReview extends StatelessWidget {
         : due == 0
         ? l.vocabReviewClear
         : l.vocabReviewTitle;
-    return NexLingoCard(
-      color: ready ? context.appColors.primarySubtle : null,
-      border: ready
-          ? BorderSide(
-              color: context.appColors.selectedBorder.withValues(alpha: .5),
-            )
-          : null,
-      child: InkWell(
-        key: const Key('vocabReviewNow'),
-        borderRadius: BorderRadius.circular(AppRadius.large),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.space4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    final colors = theme.colorScheme;
+    final radius = BorderRadius.circular(AppRadius.x2Large);
+    return ClipPath(
+      key: const Key('vocabReviewShape'),
+      clipper: const _ReviewWaveClipper(),
+      child: Material(
+        color: context.appColors.primarySubtle,
+        child: InkWell(
+          key: const Key('vocabReviewNow'),
+          borderRadius: radius,
+          onTap: onTap,
+          child: Stack(
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Opacity(
+                    opacity: theme.brightness == Brightness.dark ? .08 : .7,
+                    child: Image.asset(
+                      'assets/images/progress_card_background.png',
+                      fit: BoxFit.cover,
+                      excludeFromSemantics: true,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 32, 18, 24),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final compact =
+                        constraints.maxWidth < 300 ||
+                        MediaQuery.textScalerOf(context).scale(14) > 18;
+                    final copy = Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.event_available_outlined,
+                              color: colors.primary,
+                              size: 20,
+                            ),
+                            const SizedBox(width: AppSpacing.space2),
+                            Expanded(
+                              child: Text(
+                                l.vocabReviewToday,
+                                style: theme.textTheme.bodyMedium,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.space2),
                         Text(
-                          l.vocabReviewToday,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                          title,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(height: AppSpacing.space1),
                         Text(
-                          title,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: ready ? theme.colorScheme.primary : null,
-                          ),
+                          l.learnReviewSubtitle,
+                          style: theme.textTheme.bodySmall,
                         ),
                       ],
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.space3),
-                  const LearningArt(LearningArtwork.flashcards, size: 48),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.space2),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final copy = Text(
-                    l.learnReviewSubtitle,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  );
-                  final action = ready
-                      ? FilledButton(
-                          key: const Key('vocabPrimaryStudy'),
-                          onPressed: onTap,
-                          child: Text(l.vocabReviewNow),
-                        )
-                      : TextButton(
-                          onPressed: onTap,
-                          child: Text(l.vocabReviewNow),
-                        );
-                  if (constraints.maxWidth < 280 ||
-                      MediaQuery.textScalerOf(context).scale(14) > 18) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    );
+                    final action = ready
+                        ? FilledButton.icon(
+                            key: const Key('vocabPrimaryStudy'),
+                            onPressed: onTap,
+                            style: FilledButton.styleFrom(
+                              shape: const StadiumBorder(),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 10,
+                              ),
+                              minimumSize: const Size(0, 44),
+                            ),
+                            iconAlignment: IconAlignment.end,
+                            icon: const Icon(
+                              Icons.chevron_right_rounded,
+                              size: 20,
+                            ),
+                            label: Text(
+                              l.vocabReviewNow,
+                              textAlign: TextAlign.center,
+                            ),
+                          )
+                        : TextButton(
+                            onPressed: onTap,
+                            child: Text(l.vocabReviewNow),
+                          );
+                    if (compact) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          copy,
+                          const SizedBox(height: AppSpacing.space3),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: action,
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.space2),
+                              const LearningArt(
+                                LearningArtwork.vocabulary,
+                                size: 64,
+                              ),
+                            ],
+                          ),
+                        ],
+                      );
+                    }
+                    return Row(
                       children: [
-                        copy,
-                        const SizedBox(height: AppSpacing.space2),
-                        action,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              copy,
+                              const SizedBox(height: AppSpacing.space3),
+                              action,
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.space2),
+                        const LearningArt(LearningArtwork.vocabulary, size: 96),
                       ],
                     );
-                  }
-                  return Row(
-                    children: [
-                      Expanded(child: copy),
-                      const SizedBox(width: AppSpacing.space3),
-                      action,
-                    ],
-                  );
-                },
+                  },
+                ),
               ),
             ],
           ),
@@ -380,6 +571,30 @@ final class _VocabularyReview extends StatelessWidget {
       ),
     );
   }
+}
+
+final class _ReviewWaveClipper extends CustomClipper<Path> {
+  const _ReviewWaveClipper();
+
+  @override
+  Path getClip(Size size) {
+    final w = size.width, h = size.height;
+    // Keep the wave depth fixed while the content grows with accessibility text.
+    return Path()
+      ..moveTo(0, 42)
+      ..cubicTo(0, 16, 18, 4, 42, 4)
+      ..cubicTo(w * .32, 0, w * .43, 28, w * .65, 16)
+      ..cubicTo(w * .79, 10, w * .85, 0, w - 34, 2)
+      ..cubicTo(w - 12, 4, w, 20, w, 44)
+      ..lineTo(w, h - 46)
+      ..cubicTo(w, h - 16, w - 22, h, w - 50, h)
+      ..cubicTo(w * .55, h - 6, w * .3, h - 8, 42, h - 6)
+      ..cubicTo(16, h - 6, 0, h - 22, 0, h - 46)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(_ReviewWaveClipper oldClipper) => false;
 }
 
 final class _LearningModeCard extends StatelessWidget {
@@ -407,10 +622,14 @@ final class _LearningModeCard extends StatelessWidget {
           child: Row(
             children: [
               ExcludeSemantics(
-                child: Icon(
-                  icon,
-                  size: AppMetrics.icon,
-                  color: theme.colorScheme.primary,
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: context.appColors.primarySubtle,
+                    borderRadius: BorderRadius.circular(AppRadius.large),
+                  ),
+                  child: Icon(icon, size: 28, color: theme.colorScheme.primary),
                 ),
               ),
               const SizedBox(width: AppSpacing.space3),
@@ -418,7 +637,12 @@ final class _LearningModeCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: theme.textTheme.titleSmall),
+                    Text(
+                      title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                     const SizedBox(height: AppSpacing.space1),
                     Text(
                       subtitle,
@@ -450,12 +674,12 @@ final class _LearningExplore extends StatelessWidget {
       children: [
         _LearningModeCard(
           key: const Key('learnTopics'),
-          icon: Icons.category_outlined,
+          icon: Icons.layers_rounded,
           title: l.vocabAllTopics,
           subtitle: l.learnTopicsSubtitle,
           onTap: onTopics,
         ),
-        const Divider(height: 1),
+        const Divider(height: 1, indent: 72),
         _LearningModeCard(
           key: const Key('learnFlashcards'),
           icon: Icons.style_outlined,
@@ -477,52 +701,128 @@ final class _VocabularyOverviewSkeleton extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        NexLingoCard(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.space4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SkeletonLine(fraction: .5),
-                const SizedBox(height: AppSpacing.space4),
-                const SkeletonBox(height: 28),
-                const SizedBox(height: AppSpacing.space3),
-                const SkeletonBox(height: 8),
-                const SizedBox(height: AppSpacing.space4),
-                Row(
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: AppSpacing.space3),
+          child: Row(
+            children: [
+              ClipOval(child: SkeletonBox(width: 132, height: 132)),
+              SizedBox(width: AppSpacing.space4),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (var i = 0; i < 4; i++)
-                      const Expanded(
-                        child: Padding(
-                          padding: EdgeInsets.all(AppSpacing.space1),
-                          child: SkeletonBox(height: 40),
-                        ),
-                      ),
+                    SkeletonLine(fraction: .9),
+                    SizedBox(height: AppSpacing.space3),
+                    SkeletonLine(fraction: 1),
+                    SizedBox(height: AppSpacing.space2),
+                    SkeletonLine(fraction: .7),
                   ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: AppSpacing.space4),
-        const NexLingoCard(
-          child: Padding(
-            padding: EdgeInsets.all(AppSpacing.space4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SkeletonLine(fraction: .4),
-                SizedBox(height: AppSpacing.space3),
-                SkeletonLine(fraction: .7),
-                SizedBox(height: AppSpacing.space3),
-                SkeletonBox(height: 48),
-              ],
+        const SizedBox(height: AppSpacing.space3),
+        Row(
+          children: [
+            for (var i = 0; i < 4; i++)
+              const Expanded(
+                child: Padding(
+                  padding: EdgeInsets.all(AppSpacing.space1),
+                  child: SkeletonBox(height: 44),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.space5),
+        ClipPath(
+          clipper: const _ReviewWaveClipper(),
+          child: ColoredBox(
+            color: context.appColors.primarySubtle,
+            child: const Padding(
+              padding: EdgeInsets.fromLTRB(18, 32, 18, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SkeletonLine(fraction: .7),
+                            SizedBox(height: 16),
+                            SkeletonBox(height: 28),
+                            SizedBox(height: 16),
+                            SkeletonBox(width: 120, height: 44),
+                          ],
+                        ),
+                      ),
+                      SizedBox(width: AppSpacing.space3),
+                      SkeletonBox(width: 64, height: 64),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ],
     ),
   );
+}
+
+final class _OverviewSectionTitle extends StatelessWidget {
+  const _OverviewSectionTitle(this.title);
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Container(
+        width: 4,
+        height: 18,
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.primary,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
+      ),
+      const SizedBox(width: AppSpacing.space2),
+      Expanded(
+        child: Text(
+          title,
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+        ),
+      ),
+    ],
+  );
+}
+
+final class _OverviewWave extends CustomPainter {
+  const _OverviewWave(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, 0)
+      ..quadraticBezierTo(size.width * .42, size.height * 1.5, size.width, 0)
+      ..lineTo(size.width, size.height * .45)
+      ..quadraticBezierTo(
+        size.width * .42,
+        size.height * 1.5,
+        0,
+        size.height * .15,
+      )
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(covariant _OverviewWave oldDelegate) =>
+      color != oldDelegate.color;
 }
 
 final class _Chevron extends StatelessWidget {

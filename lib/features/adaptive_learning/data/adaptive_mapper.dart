@@ -23,6 +23,7 @@ TodayPlan mapTodayPlan(TodayPlanDto dto) {
     return TodayPlanActivity(
       recommendationId: id,
       type: type,
+      rawType: item.type,
       status: _status(item.status),
       skill: _skill(item.skill),
       reasonCode: _reason(item.reasonCode),
@@ -79,7 +80,13 @@ TodayPlanDestination mapPlanDestination(
   // Target owns identity; navigation supplies the route and optional metadata.
   int? id(String key) => _id(t[key]) ?? _id(nav[key]);
   String? text(String key) => _text(t[key]) ?? _text(nav[key]);
-  return switch ((type, nav['route'])) {
+  final route = _text(nav['route'])?.toUpperCase();
+  // A new recommendation type may reuse an existing, validated destination.
+  // Known type/route mismatches still fail closed.
+  final effectiveType = type == PlanActivityType.unknown
+      ? _navigationTypes[route] ?? PlanActivityType.unknown
+      : type;
+  return switch ((effectiveType, route)) {
     (PlanActivityType.skillExercise, 'SKILL_EXERCISE')
         when id('exerciseId') != null =>
       SkillExerciseDestination(id('exerciseId')!),
@@ -91,8 +98,8 @@ TodayPlanDestination mapPlanDestination(
       RoadmapModuleDestination(
         moduleKey: text('moduleKey')!,
         roadmapVersion: id('roadmapVersion'),
-        topicId: _id(nav['topicId']),
-        moduleType: _text(nav['moduleType']),
+        topicId: id('topicId'),
+        moduleType: text('moduleType'),
       ),
     (PlanActivityType.pronunciation, 'IPA_PHONEME')
         when id('phonemeId') != null =>
@@ -160,16 +167,22 @@ TodayPlanTarget _target(Object? value) {
   );
 }
 
-PlanActivityType _type(String? s) => switch (s) {
-  'SKILL_EXERCISE' => PlanActivityType.skillExercise,
-  'VOCABULARY_REVIEW' => PlanActivityType.vocabularyReview,
-  'ROADMAP_MODULE' => PlanActivityType.roadmapModule,
-  'PRONUNCIATION' => PlanActivityType.pronunciation,
-  'SPEAKING' => PlanActivityType.speaking,
-  'ASSIGNMENT' => PlanActivityType.assignment,
-  'VOCABULARY_TOPIC' => PlanActivityType.vocabularyTopic,
-  _ => PlanActivityType.unknown,
+const _activityTypes = <String, PlanActivityType>{
+  'SKILL_EXERCISE': PlanActivityType.skillExercise,
+  'VOCABULARY_REVIEW': PlanActivityType.vocabularyReview,
+  'ROADMAP_MODULE': PlanActivityType.roadmapModule,
+  'PRONUNCIATION': PlanActivityType.pronunciation,
+  'SPEAKING': PlanActivityType.speaking,
+  'ASSIGNMENT': PlanActivityType.assignment,
+  'VOCABULARY_TOPIC': PlanActivityType.vocabularyTopic,
 };
+const _navigationTypes = <String, PlanActivityType>{
+  ..._activityTypes,
+  'IPA_PHONEME': PlanActivityType.pronunciation,
+  'SPEAKING_SESSION': PlanActivityType.speaking,
+};
+PlanActivityType _type(String? s) =>
+    _activityTypes[s?.trim().toUpperCase()] ?? PlanActivityType.unknown;
 PlanActivityStatus _status(String? s) => switch (s) {
   'TODO' => PlanActivityStatus.todo,
   'IN_PROGRESS' => PlanActivityStatus.inProgress,

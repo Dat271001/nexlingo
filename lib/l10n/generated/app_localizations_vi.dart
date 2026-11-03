@@ -9,6 +9,194 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get finalAssessmentTitle => 'Đánh giá cuối lộ trình';
+
+  @override
+  String get finalAssessmentJourney => 'Hành trình tiến bộ';
+
+  @override
+  String get finalAssessmentMilestone => 'Bạn đã hoàn thành lộ trình!';
+
+  @override
+  String get finalAssessmentIntro =>
+      'Nhìn lại những kiến thức bạn tích lũy và khám phá bước tiến tiếp theo.';
+
+  @override
+  String get finalAssessmentResumeHint =>
+      'Bạn có thể rời đi và tiếp tục sau. Các câu trả lời đã nộp được lưu trong phiên đánh giá.';
+
+  @override
+  String get finalAssessmentStart => 'Bắt đầu đánh giá';
+
+  @override
+  String get finalAssessmentContinue => 'Tiếp tục đánh giá';
+
+  @override
+  String get finalAssessmentLater => 'Để sau';
+
+  @override
+  String get finalAssessmentResults => 'Xem kết quả tiến bộ';
+
+  @override
+  String get finalAssessmentPending => 'Đang phân tích kết quả của bạn';
+
+  @override
+  String get finalAssessmentPendingBody =>
+      'Báo cáo đang được chuẩn bị. Bạn có thể quay lại sau hoặc làm mới trạng thái.';
+
+  @override
+  String get finalAssessmentGenerate => 'Tạo lộ trình tiếp theo';
+
+  @override
+  String get finalAssessmentGenerating => 'Đang chuẩn bị lộ trình tiếp theo';
+
+  @override
+  String get finalAssessmentOpenRoadmap => 'Khám phá lộ trình mới';
+
+  @override
+  String get finalAssessmentNotEligible =>
+      'Chưa có bài đánh giá phù hợp lúc này. Hãy tiếp tục học theo lộ trình của bạn.';
+
+  @override
+  String get finalAssessmentError =>
+      'Chưa thể xác nhận trạng thái đánh giá. Vui lòng làm mới và thử lại.';
+
+  @override
+  String get finalAssessmentCompletionUncertain =>
+      'Bài nộp có thể vẫn đang được xử lý. Hãy làm mới để kiểm tra báo cáo mà không nộp lại.';
+
+  @override
+  String get finalAssessmentRefresh => 'Làm mới trạng thái';
+
+  @override
+  String get finalAssessmentBefore => 'Trước đây';
+
+  @override
+  String get finalAssessmentAfter => 'Hiện tại';
+
+  @override
+  String get finalAssessmentSkills => 'Kỹ năng';
+
+  @override
+  String get finalAssessmentOverview => 'Tổng quan';
+
+  @override
+  String get finalAssessmentStrengths => 'Điểm mạnh';
+
+  @override
+  String get finalAssessmentWeaknesses => 'Cần củng cố';
+
+  @override
+  String get finalAssessmentFeedback => 'Nhận xét';
+
+  @override
+  String get finalAssessmentFocus => 'Trọng tâm tiếp theo';
+
+  @override
+  String get finalAssessmentComplete => 'Hoàn tất đánh giá';
+
+  @override
+  String get gameSoundMute => 'Tắt âm thanh trò chơi';
+
+  @override
+  String gameCorrectStreak(int count) {
+    return 'Đúng $count câu liên tiếp!';
+  }
+
+  @override
+  String get gameSoundUnmute => 'Bật âm thanh trò chơi';
+
+  @override
+  String get gameSoundSaveError =>
+      'Chưa lưu được cài đặt âm thanh. Vui lòng thử lại.';
+
+  @override
+  String get classroomTitle => 'Lớp của tôi';
+
+  @override
+  String get classroomDetailTitle => 'Chi tiết lớp';
+
+  @override
+  String get classroomSubtitle => 'Lớp học, bài tập và tài liệu';
+
+  @override
+  String get classroomEmpty => 'Bạn chưa có lớp học';
+
+  @override
+  String get classroomEmptyBody =>
+      'Lớp học sẽ xuất hiện khi giáo viên thêm bạn vào lớp.';
+
+  @override
+  String get classroomSyllabus => 'Giáo trình';
+
+  @override
+  String get classroomMaterials => 'Tài liệu';
+
+  @override
+  String get classroomNoSyllabus => 'Chưa có bài học được đăng';
+
+  @override
+  String get classroomNoMaterials => 'Chưa có tài liệu được đăng';
+
+  @override
+  String get classroomOpen => 'Mở tài liệu';
+
+  @override
+  String get classroomTeacher => 'Giáo viên';
+
+  @override
+  String get classroomWeek => 'Tuần';
+
+  @override
+  String get classroomLoadError => 'Chưa thể tải lớp học. Vui lòng thử lại.';
+
+  @override
+  String get classroomAccessLost =>
+      'Bạn không còn quyền truy cập lớp này. Vui lòng liên hệ giáo viên.';
+
+  @override
+  String get classroomInactive => 'Lớp học này đã ngừng hoạt động.';
+
+  @override
+  String get classroomPlanRequired =>
+      'Gói hiện tại chưa đáp ứng yêu cầu của lớp học.';
+
+  @override
+  String get classroomMaterialMissing => 'Tài liệu này không còn khả dụng.';
+
+  @override
+  String get classroomMaterialUnavailable =>
+      'Chưa thể tải tài liệu. Vui lòng thử lại sau.';
+
+  @override
+  String get classroomViewerUnavailable =>
+      'Định dạng chưa được hỗ trợ hoặc máy chưa có ứng dụng phù hợp để mở tệp.';
+
+  @override
+  String get classroomSeeAll => 'Xem tất cả';
+
+  @override
+  String get classroomSelectedMaterial => 'Tài liệu được chọn';
+
+  @override
+  String get classroomDates => 'Thời gian học';
+
+  @override
+  String get classroomRelatedTopics => 'Chủ đề từ vựng';
+
+  @override
+  String get classroomAttachment => 'Tài liệu đính kèm';
+
+  @override
+  String get classroomMembership => 'Lớp đang tham gia';
+
+  @override
+  String get classroomOtherFile => 'Tệp';
+
+  @override
+  String get classroomNotAvailable => 'Lớp học không khả dụng';
+
+  @override
   String get authCheckEmailTitle => 'Kiểm tra email của bạn';
 
   @override
@@ -726,6 +914,15 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get roundDeadline => 'Hạn nộp';
+
+  @override
+  String get assignmentDateRangeTitle => 'Chọn khoảng hạn nộp';
+
+  @override
+  String get assignmentClearDateRange => 'Xóa khoảng ngày';
+
+  @override
+  String get assignmentNoDateMatches => 'Không có bài tập phù hợp với bộ lọc.';
 
   @override
   String get roundSubmitted => 'Đã nộp';
@@ -1649,6 +1846,10 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get learnProgressTitle => 'Tiến độ từ vựng';
+
+  @override
+  String get learnProgressJourney =>
+      'Đang trên hành trình mở rộng vốn từ của bạn';
 
   @override
   String get learnProgressEmpty => 'Bắt đầu với những từ đầu tiên.';
@@ -2681,6 +2882,73 @@ class AppLocalizationsVi extends AppLocalizations {
   String get profileAccountSection => 'Tài khoản';
 
   @override
+  String get profileGaugeLevel => 'Trình độ CEFR';
+
+  @override
+  String get profileAbilityScore => 'Điểm năng lực';
+
+  @override
+  String get profileAssessedOn => 'Đánh giá ngày';
+
+  @override
+  String get profileRoadmapTitle => 'Lộ trình của bạn';
+
+  @override
+  String get profileRoadmapBody =>
+      'Học theo lộ trình cá nhân hóa để nâng cao trình độ.';
+
+  @override
+  String get profilePremiumHeadline => 'Nâng tầm trải nghiệm học cùng NexLingo';
+
+  @override
+  String get profilePremiumSpeaking => 'Luyện nói với AI';
+
+  @override
+  String get profilePremiumPronunciation => 'Đánh giá phát âm';
+
+  @override
+  String get profilePremiumPlans => 'Gói học phù hợp với bạn';
+
+  @override
+  String get profilePremiumAction => 'Khám phá gói học';
+
+  @override
+  String get profileLearningTitle => 'Hồ sơ năng lực';
+
+  @override
+  String get profileCurrentLevel => 'Trình độ CEFR hiện tại';
+
+  @override
+  String get profileSkillsTitle => 'Kỹ năng của bạn';
+
+  @override
+  String get profileLearningFootprint => 'Dấu ấn học tập';
+
+  @override
+  String get profileActivityCount => 'Hoạt động học tập';
+
+  @override
+  String get profileStreakCount => 'Ngày liên tiếp';
+
+  @override
+  String profileAssessmentDate(String date) {
+    return 'Đánh giá ngày $date';
+  }
+
+  @override
+  String get profileUnassessedBody =>
+      'Kết quả đánh giá sẽ xuất hiện khi bạn học và luyện tập.';
+
+  @override
+  String get profilePlacementAction => 'Kiểm tra đánh giá đầu vào';
+
+  @override
+  String get profileLearningPlan => 'Gói học tập';
+
+  @override
+  String get profileSupportSection => 'Hỗ trợ & quản lý tài khoản';
+
+  @override
   String get profileApplicationSection => 'Ứng dụng';
 
   @override
@@ -2786,6 +3054,15 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get settingsTitle => 'Cài đặt';
+
+  @override
+  String get settingsSystemSection => 'Cài đặt hệ thống';
+
+  @override
+  String get settingsSupportSection => 'Hỗ trợ';
+
+  @override
+  String get settingsManagementSection => 'Quản lý tài khoản';
 
   @override
   String get changePasswordAction => 'Đổi mật khẩu';

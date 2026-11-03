@@ -8,6 +8,7 @@ import 'package:nexlingo/app/app_dependencies.dart';
 import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/app/router/app_branch_transition.dart';
 import 'package:nexlingo/app/router/app_shell.dart';
+import 'package:nexlingo/app/router/classroom_routes.dart';
 import 'package:nexlingo/app/router/router_refresh_notifier.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
@@ -30,6 +31,11 @@ import 'package:nexlingo/features/authentication/presentation/pages/forgot_passw
 import 'package:nexlingo/features/authentication/presentation/pages/login_page.dart';
 import 'package:nexlingo/features/authentication/presentation/pages/register_page.dart';
 import 'package:nexlingo/features/authentication/presentation/show_logout_confirmation.dart';
+import 'package:nexlingo/features/classroom/domain/repositories/classroom_repository.dart';
+import 'package:nexlingo/features/classroom/domain/use_cases/classroom_use_cases.dart';
+import 'package:nexlingo/features/final_assessment/presentation/final_assessment_cubit.dart';
+import 'package:nexlingo/features/final_assessment/presentation/final_assessment_entry.dart';
+import 'package:nexlingo/features/final_assessment/presentation/final_assessment_pages.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
 import 'package:nexlingo/features/home/presentation/seasonal/home_personalization_page.dart';
 import 'package:nexlingo/features/notifications/presentation/notification_cubit.dart';
@@ -41,6 +47,9 @@ import 'package:nexlingo/features/profile/presentation/personal_information_page
 import 'package:nexlingo/features/profile/presentation/profile_page.dart';
 import 'package:nexlingo/features/progress/domain/learning_progress.dart';
 import 'package:nexlingo/features/progress/presentation/progress_page.dart';
+import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart';
+import 'package:nexlingo/features/pronunciation/domain/use_cases/resolve_assigned_example.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_assignment_entry.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_bookmarks_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_detail_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_history_screen.dart';
@@ -53,6 +62,7 @@ import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciati
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_rules_screen.dart';
 import 'package:nexlingo/features/roadmap/presentation/roadmap_page.dart';
 import 'package:nexlingo/features/settings/presentation/settings_page.dart';
+import 'package:nexlingo/features/settings/presentation/settings_preference_page.dart';
 import 'package:nexlingo/features/skill_practice/presentation/exercise_routes.dart';
 import 'package:nexlingo/features/speaking/presentation/pages/custom_scenario_pages.dart';
 import 'package:nexlingo/features/speaking/presentation/pages/scenario_editor_page.dart';
@@ -131,6 +141,8 @@ abstract final class AppRoutes {
   static const String progressHistory = '/progress/history';
   static const String progressPronunciation = '/progress/pronunciation';
   static const String settings = '/profile/settings';
+  static const String settingsAppearance = '$settings/appearance';
+  static const String settingsLanguage = '$settings/language';
   static const String changePassword = '/profile/settings/change-password';
   static const String premium = '/premium';
   static const tabRootPaths = {home, roadmap, practice, progress, profile};
@@ -310,6 +322,34 @@ GoRouter createAppRouter(AppDependencies dependencies) {
         builder: (context, state) =>
             PremiumPage(cubit: dependencies.billingCubit),
       ),
+      GoRoute(
+        path: finalAssessmentPath,
+        redirect: (context, state) =>
+            context.read<FinalAssessmentCubit?>() == null
+            ? AppRoutes.roadmap
+            : null,
+        builder: (context, state) => const FinalAssessmentPage(),
+        routes: [
+          GoRoute(
+            path: 'session',
+            builder: (context, state) => FinalAssessmentSessionPage(
+              allowStart: state.extra == true,
+              playback: dependencies.audioPlaybackRepository,
+              recording: dependencies.audioRecordingRepository,
+            ),
+          ),
+          GoRoute(
+            path: 'report/:id',
+            redirect: (context, state) =>
+                (int.tryParse(state.pathParameters['id'] ?? '') ?? 0) <= 0
+                ? finalAssessmentPath
+                : null,
+            builder: (context, state) => FinalAssessmentReportPage(
+              id: int.parse(state.pathParameters['id']!),
+            ),
+          ),
+        ],
+      ),
       StatefulShellRoute(
         navigatorContainerBuilder: (context, shell, children) =>
             AppBranchTransition(
@@ -342,6 +382,9 @@ GoRouter createAppRouter(AppDependencies dependencies) {
                     builder: (repo) => HomePage(
                       repository: repo,
                       progressRepository: getIt<LearningProgressRepository>(),
+                      classrooms: getIt.isRegistered<ClassroomRepository>()
+                          ? ClassroomUseCases(getIt<ClassroomRepository>())
+                          : null,
                     ),
                   ),
                 ),
@@ -382,7 +425,10 @@ GoRouter createAppRouter(AppDependencies dependencies) {
                       builder: (context, session) =>
                           session is SessionAuthenticated
                           ? RoadmapPage(
-                              key: ValueKey(session.user.id),
+                              key: ValueKey((
+                                session.user.id,
+                                state.uri.queryParameters['version'],
+                              )),
                               repository: dependencies.onboardingRepository,
                             )
                           : const SizedBox.shrink(),
@@ -391,8 +437,10 @@ GoRouter createAppRouter(AppDependencies dependencies) {
             ],
           ),
           StatefulShellBranch(
+            initialLocation: AppRoutes.practice,
             observers: [RouteObserver<ModalRoute<dynamic>>()],
             routes: <RouteBase>[
+              ...classroomRoutes(),
               GoRoute(
                 path: AppRoutes.practice,
                 builder: (context, state) => const PracticePage(),
@@ -590,6 +638,15 @@ GoRouter createAppRouter(AppDependencies dependencies) {
                               : null,
                         ),
                         repository: dependencies.profileRepository,
+                        learningRepository: getIt<LearningProgressRepository>(),
+                        onPlacementRequired: () {
+                          if (dependencies.sessionBloc.state
+                              case SessionAuthenticated(:final user)) {
+                            dependencies.sessionBloc.add(
+                              SessionAuthenticatedDetected(user),
+                            );
+                          }
+                        },
                       ),
                     ),
                 routes: [
@@ -600,6 +657,20 @@ GoRouter createAppRouter(AppDependencies dependencies) {
                           context.push<bool>(AppRoutes.changePassword),
                     ),
                     routes: [
+                      GoRoute(
+                        path: 'appearance',
+                        builder: (context, state) =>
+                            const SettingsPreferencePage(
+                              preference: SettingsPreference.appearance,
+                            ),
+                      ),
+                      GoRoute(
+                        path: 'language',
+                        builder: (context, state) =>
+                            const SettingsPreferencePage(
+                              preference: SettingsPreference.language,
+                            ),
+                      ),
                       GoRoute(
                         path: 'change-password',
                         builder: (context, state) => ChangePasswordPage(
@@ -816,6 +887,32 @@ GoRoute _pronunciationRoutes(AppDependencies dependencies) => GoRoute(
   path: 'pronunciation',
   builder: (context, state) => const PronunciationHomeScreen(),
   routes: <RouteBase>[
+    GoRoute(
+      path: 'assignment/:exampleWordId',
+      builder: (context, state) {
+        final exampleId = _parsePositiveInt(
+          state.pathParameters['exampleWordId'],
+        );
+        if (exampleId == null) return const NotFoundPage();
+        return VocabularyEntry(
+          builder: (_) => IpaAssignmentEntry(
+            resolve: ResolveAssignedExample(
+              getIt<PronunciationLearningRepository>(),
+            ),
+            exampleId: exampleId,
+            builder: (phonemeId) => FocusedLearningSurface(
+              child: IpaPracticeScreen(
+                phonemeId: phonemeId,
+                exampleWordId: exampleId,
+                onAssignmentResult: _assignmentResultCallback(state),
+                recordingRepository: dependencies.audioRecordingRepository,
+                playbackRepository: dependencies.audioPlaybackRepository,
+              ),
+            ),
+          ),
+        );
+      },
+    ),
     GoRoute(
       path: 'ipa',
       builder: (context, state) => const IpaLibraryScreen(),

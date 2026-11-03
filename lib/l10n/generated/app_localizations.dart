@@ -98,6 +98,354 @@ abstract class AppLocalizations {
     Locale('vi'),
   ];
 
+  /// No description provided for @finalAssessmentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'End-of-roadmap assessment'**
+  String get finalAssessmentTitle;
+
+  /// No description provided for @finalAssessmentJourney.
+  ///
+  /// In en, this message translates to:
+  /// **'Your progress journey'**
+  String get finalAssessmentJourney;
+
+  /// No description provided for @finalAssessmentMilestone.
+  ///
+  /// In en, this message translates to:
+  /// **'You completed your roadmap!'**
+  String get finalAssessmentMilestone;
+
+  /// No description provided for @finalAssessmentIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Look back on what you have learned and discover your next step.'**
+  String get finalAssessmentIntro;
+
+  /// No description provided for @finalAssessmentResumeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can leave and continue later. Submitted answers are saved to your assessment session.'**
+  String get finalAssessmentResumeHint;
+
+  /// No description provided for @finalAssessmentStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start assessment'**
+  String get finalAssessmentStart;
+
+  /// No description provided for @finalAssessmentContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue assessment'**
+  String get finalAssessmentContinue;
+
+  /// No description provided for @finalAssessmentLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get finalAssessmentLater;
+
+  /// No description provided for @finalAssessmentResults.
+  ///
+  /// In en, this message translates to:
+  /// **'View progress results'**
+  String get finalAssessmentResults;
+
+  /// No description provided for @finalAssessmentPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyzing your results'**
+  String get finalAssessmentPending;
+
+  /// No description provided for @finalAssessmentPendingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your report is being prepared. You can return later or refresh its status.'**
+  String get finalAssessmentPendingBody;
+
+  /// No description provided for @finalAssessmentGenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create next roadmap'**
+  String get finalAssessmentGenerate;
+
+  /// No description provided for @finalAssessmentGenerating.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing your next roadmap'**
+  String get finalAssessmentGenerating;
+
+  /// No description provided for @finalAssessmentOpenRoadmap.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore new roadmap'**
+  String get finalAssessmentOpenRoadmap;
+
+  /// No description provided for @finalAssessmentNotEligible.
+  ///
+  /// In en, this message translates to:
+  /// **'An assessment is not available yet. Continue learning on your roadmap.'**
+  String get finalAssessmentNotEligible;
+
+  /// No description provided for @finalAssessmentError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not confirm the assessment status. Please refresh and try again.'**
+  String get finalAssessmentError;
+
+  /// No description provided for @finalAssessmentCompletionUncertain.
+  ///
+  /// In en, this message translates to:
+  /// **'Your submission may still be processing. Refresh to check your report without submitting it again.'**
+  String get finalAssessmentCompletionUncertain;
+
+  /// No description provided for @finalAssessmentRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh status'**
+  String get finalAssessmentRefresh;
+
+  /// No description provided for @finalAssessmentBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Before'**
+  String get finalAssessmentBefore;
+
+  /// No description provided for @finalAssessmentAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get finalAssessmentAfter;
+
+  /// No description provided for @finalAssessmentSkills.
+  ///
+  /// In en, this message translates to:
+  /// **'Skills'**
+  String get finalAssessmentSkills;
+
+  /// No description provided for @finalAssessmentOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get finalAssessmentOverview;
+
+  /// No description provided for @finalAssessmentStrengths.
+  ///
+  /// In en, this message translates to:
+  /// **'Strengths'**
+  String get finalAssessmentStrengths;
+
+  /// No description provided for @finalAssessmentWeaknesses.
+  ///
+  /// In en, this message translates to:
+  /// **'Areas to improve'**
+  String get finalAssessmentWeaknesses;
+
+  /// No description provided for @finalAssessmentFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback'**
+  String get finalAssessmentFeedback;
+
+  /// No description provided for @finalAssessmentFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended focus'**
+  String get finalAssessmentFocus;
+
+  /// No description provided for @finalAssessmentComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish assessment'**
+  String get finalAssessmentComplete;
+
+  /// No description provided for @gameSoundMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute game sounds'**
+  String get gameSoundMute;
+
+  /// No description provided for @gameCorrectStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} correct in a row!'**
+  String gameCorrectStreak(int count);
+
+  /// No description provided for @gameSoundUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on game sounds'**
+  String get gameSoundUnmute;
+
+  /// No description provided for @gameSoundSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the sound setting. Please try again.'**
+  String get gameSoundSaveError;
+
+  /// No description provided for @classroomTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My classes'**
+  String get classroomTitle;
+
+  /// No description provided for @classroomDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Class details'**
+  String get classroomDetailTitle;
+
+  /// No description provided for @classroomSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Classes, assignments and learning materials'**
+  String get classroomSubtitle;
+
+  /// No description provided for @classroomEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No classes yet'**
+  String get classroomEmpty;
+
+  /// No description provided for @classroomEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your classes will appear here when a teacher adds you.'**
+  String get classroomEmptyBody;
+
+  /// No description provided for @classroomSyllabus.
+  ///
+  /// In en, this message translates to:
+  /// **'Syllabus'**
+  String get classroomSyllabus;
+
+  /// No description provided for @classroomMaterials.
+  ///
+  /// In en, this message translates to:
+  /// **'Materials'**
+  String get classroomMaterials;
+
+  /// No description provided for @classroomNoSyllabus.
+  ///
+  /// In en, this message translates to:
+  /// **'No lessons published yet'**
+  String get classroomNoSyllabus;
+
+  /// No description provided for @classroomNoMaterials.
+  ///
+  /// In en, this message translates to:
+  /// **'No materials published yet'**
+  String get classroomNoMaterials;
+
+  /// No description provided for @classroomOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open material'**
+  String get classroomOpen;
+
+  /// No description provided for @classroomTeacher.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher'**
+  String get classroomTeacher;
+
+  /// No description provided for @classroomWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get classroomWeek;
+
+  /// No description provided for @classroomLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load your class. Please try again.'**
+  String get classroomLoadError;
+
+  /// No description provided for @classroomAccessLost.
+  ///
+  /// In en, this message translates to:
+  /// **'You no longer have access to this class. Please contact your teacher.'**
+  String get classroomAccessLost;
+
+  /// No description provided for @classroomInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'This class is no longer active.'**
+  String get classroomInactive;
+
+  /// No description provided for @classroomPlanRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan does not meet this class\'s requirements.'**
+  String get classroomPlanRequired;
+
+  /// No description provided for @classroomMaterialMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This material is no longer available.'**
+  String get classroomMaterialMissing;
+
+  /// No description provided for @classroomMaterialUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The material could not be downloaded. Please try again later.'**
+  String get classroomMaterialUnavailable;
+
+  /// No description provided for @classroomViewerUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This file type is not supported or no compatible viewer is installed.'**
+  String get classroomViewerUnavailable;
+
+  /// No description provided for @classroomSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'View all'**
+  String get classroomSeeAll;
+
+  /// No description provided for @classroomSelectedMaterial.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected material'**
+  String get classroomSelectedMaterial;
+
+  /// No description provided for @classroomDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Course dates'**
+  String get classroomDates;
+
+  /// No description provided for @classroomRelatedTopics.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocabulary topics'**
+  String get classroomRelatedTopics;
+
+  /// No description provided for @classroomAttachment.
+  ///
+  /// In en, this message translates to:
+  /// **'Attached material'**
+  String get classroomAttachment;
+
+  /// No description provided for @classroomMembership.
+  ///
+  /// In en, this message translates to:
+  /// **'Enrolled classes'**
+  String get classroomMembership;
+
+  /// No description provided for @classroomOtherFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get classroomOtherFile;
+
+  /// No description provided for @classroomNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Class unavailable'**
+  String get classroomNotAvailable;
+
   /// No description provided for @authCheckEmailTitle.
   ///
   /// In en, this message translates to:
@@ -1351,6 +1699,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Due'**
   String get roundDeadline;
+
+  /// No description provided for @assignmentDateRangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select due date range'**
+  String get assignmentDateRangeTitle;
+
+  /// No description provided for @assignmentClearDateRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear date range'**
+  String get assignmentClearDateRange;
+
+  /// No description provided for @assignmentNoDateMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No assignments match these filters.'**
+  String get assignmentNoDateMatches;
 
   /// No description provided for @roundSubmitted.
   ///
@@ -2995,6 +3361,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Vocabulary progress'**
   String get learnProgressTitle;
+
+  /// No description provided for @learnProgressJourney.
+  ///
+  /// In en, this message translates to:
+  /// **'On your journey to a richer vocabulary'**
+  String get learnProgressJourney;
 
   /// No description provided for @learnProgressEmpty.
   ///
@@ -4904,6 +5276,132 @@ abstract class AppLocalizations {
   /// **'Account'**
   String get profileAccountSection;
 
+  /// No description provided for @profileGaugeLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'CEFR level'**
+  String get profileGaugeLevel;
+
+  /// No description provided for @profileAbilityScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Ability score'**
+  String get profileAbilityScore;
+
+  /// No description provided for @profileAssessedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Assessed on'**
+  String get profileAssessedOn;
+
+  /// No description provided for @profileRoadmapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your roadmap'**
+  String get profileRoadmapTitle;
+
+  /// No description provided for @profileRoadmapBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow your personalized path to improve your English.'**
+  String get profileRoadmapBody;
+
+  /// No description provided for @profilePremiumHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'More ways to learn with NexLingo'**
+  String get profilePremiumHeadline;
+
+  /// No description provided for @profilePremiumSpeaking.
+  ///
+  /// In en, this message translates to:
+  /// **'AI speaking practice'**
+  String get profilePremiumSpeaking;
+
+  /// No description provided for @profilePremiumPronunciation.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation feedback'**
+  String get profilePremiumPronunciation;
+
+  /// No description provided for @profilePremiumPlans.
+  ///
+  /// In en, this message translates to:
+  /// **'Plans for your learning'**
+  String get profilePremiumPlans;
+
+  /// No description provided for @profilePremiumAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore plans'**
+  String get profilePremiumAction;
+
+  /// No description provided for @profileLearningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your learning profile'**
+  String get profileLearningTitle;
+
+  /// No description provided for @profileCurrentLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Current CEFR level'**
+  String get profileCurrentLevel;
+
+  /// No description provided for @profileSkillsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Skill snapshot'**
+  String get profileSkillsTitle;
+
+  /// No description provided for @profileLearningFootprint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your learning journey'**
+  String get profileLearningFootprint;
+
+  /// No description provided for @profileActivityCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning activities'**
+  String get profileActivityCount;
+
+  /// No description provided for @profileStreakCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Consecutive days'**
+  String get profileStreakCount;
+
+  /// No description provided for @profileAssessmentDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Assessed on {date}'**
+  String profileAssessmentDate(String date);
+
+  /// No description provided for @profileUnassessedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your assessment results will appear as you learn.'**
+  String get profileUnassessedBody;
+
+  /// No description provided for @profilePlacementAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Check placement status'**
+  String get profilePlacementAction;
+
+  /// No description provided for @profileLearningPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning plan'**
+  String get profileLearningPlan;
+
+  /// No description provided for @profileSupportSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Support & account access'**
+  String get profileSupportSection;
+
   /// No description provided for @profileApplicationSection.
   ///
   /// In en, this message translates to:
@@ -5107,6 +5605,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settings'**
   String get settingsTitle;
+
+  /// No description provided for @settingsSystemSection.
+  ///
+  /// In en, this message translates to:
+  /// **'System settings'**
+  String get settingsSystemSection;
+
+  /// No description provided for @settingsSupportSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Support'**
+  String get settingsSupportSection;
+
+  /// No description provided for @settingsManagementSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Account management'**
+  String get settingsManagementSection;
 
   /// No description provided for @changePasswordAction.
   ///

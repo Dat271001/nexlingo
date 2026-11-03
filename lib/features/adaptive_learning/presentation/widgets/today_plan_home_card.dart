@@ -109,7 +109,9 @@ final class TodayPlanSummary extends StatelessWidget {
     final topics = plan?.isCompleted == true
         ? <String>[]
         : (remaining ?? const <TodayPlanActivity>[])
-              .where((activity) => activity.type != PlanActivityType.unknown)
+              .where(
+                (activity) => activity.navigation is! UnsupportedDestination,
+              )
               .map((activity) => planCategory(context, activity.type))
               .toSet()
               .take(3)

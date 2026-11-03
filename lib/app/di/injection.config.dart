@@ -41,6 +41,10 @@ import 'package:nexlingo/features/authentication/data/data_sources/backend_refre
     as _i559;
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart'
     as _i820;
+import 'package:nexlingo/features/classroom/domain/repositories/classroom_repository.dart'
+    as _i708;
+import 'package:nexlingo/features/final_assessment/domain/final_assessment.dart'
+    as _i610;
 import 'package:nexlingo/features/onboarding/data/api/onboarding_api.dart'
     as _i828;
 import 'package:nexlingo/features/onboarding/data/data_sources/onboarding_remote_data_source.dart'
@@ -85,6 +89,10 @@ import 'package:nexlingo/features/vocabulary/data/api/vocabulary_api.dart'
     as _i802;
 import 'package:nexlingo/features/vocabulary/data/data_sources/vocabulary_remote_data_source.dart'
     as _i621;
+import 'package:nexlingo/features/vocabulary/data/repositories/game_feedback_repository_impl.dart'
+    as _i362;
+import 'package:nexlingo/features/vocabulary/domain/repositories/game_feedback_repository.dart'
+    as _i877;
 import 'package:nexlingo/features/vocabulary/domain/repositories/minigame_repository.dart'
     as _i1044;
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart'
@@ -123,6 +131,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i646.ClientIdStore>(
       () => storageModule.clientIdStore(gh<_i558.FlutterSecureStorage>()),
+    );
+    gh.factory<_i877.GameFeedbackRepository>(
+      () => _i362.GameFeedbackRepositoryImpl(),
     );
     gh.lazySingleton<_i301.NetworkConfig>(
       () => networkModule.networkConfig(gh<_i405.AppConfig>()),
@@ -191,6 +202,18 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i590.TokenRefreshCoordinator>(),
       ),
       instanceName: 'AuthenticatedBackendDio',
+    );
+    gh.lazySingleton<_i610.FinalAssessmentRepository>(
+      () => networkModule.finalAssessmentRepository(
+        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
+        gh<_i920.TokenManager>(),
+      ),
+    );
+    gh.lazySingleton<_i708.ClassroomRepository>(
+      () => networkModule.classroomRepository(
+        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
+        gh<_i920.TokenManager>(),
+      ),
     );
     gh.lazySingleton<_i525.CustomScenarioRepository>(
       () => networkModule.customScenarioRepository(

@@ -7,16 +7,17 @@ import 'package:go_router/go_router.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
-import 'package:nexlingo/shared/mascot/mascot_reaction_overlay.dart';
-import 'package:nexlingo/shared/mascot/nexlingo_mascot.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
 import '../../domain/entities/word_round.dart';
+import '../../domain/repositories/game_feedback_repository.dart';
 import '../../domain/repositories/minigame_repository.dart';
+import '../bloc/game_feedback_cubit.dart';
 import '../bloc/vocabulary_audio_cubit.dart';
 import '../bloc/word_round_cubit.dart';
+import '../widgets/game_feedback_widgets.dart';
 import '../widgets/vocabulary_session_frame.dart';
 import '../widgets/vocabulary_widgets.dart';
 import '../widgets/word_round_report.dart';
@@ -26,6 +27,7 @@ final class WordRoundPage extends StatefulWidget {
   const WordRoundPage({
     required this.repository,
     required this.playbackRepository,
+    required this.feedbackRepository,
     this.vocabularyId,
     this.roundId,
     this.showGreeting = true,
@@ -34,6 +36,7 @@ final class WordRoundPage extends StatefulWidget {
   });
   final MinigameRepository repository;
   final AudioPlaybackRepository playbackRepository;
+  final GameFeedbackRepository feedbackRepository;
   final int? vocabularyId, roundId;
   final bool showGreeting;
   final bool resultEntry;
@@ -50,7 +53,8 @@ final class _WordRoundPageState extends State<WordRoundPage> {
   late final audio = VocabularyAudioCubit(
     playbackRepository: widget.playbackRepository,
   );
-  final reaction = MascotReactionController();
+  late final feedback = GameFeedbackCubit(widget.feedbackRepository)..load();
+  StreamSubscription<VocabularyAudioState>? _audioSubscription;
   final input = TextEditingController();
   final tiles = <int>[];
   final played = <int>{};
@@ -58,28 +62,26 @@ final class _WordRoundPageState extends State<WordRoundPage> {
   bool greeted = false;
   bool routeActive = false;
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!greeted && widget.showGreeting && !widget.resultEntry) {
-      greeted = true;
-      reaction.value = MascotReaction(
-        state: NexLingoMascotState.idle,
-        message: context.l10n.miniGameReady,
-      );
-    }
+  void initState() {
+    super.initState();
+    _audioSubscription = audio.stream.listen((state) {
+      if (state.status == VocabularyAudioStatus.loading) feedback.clear();
+    });
   }
 
   @override
   void dispose() {
     unawaited(cubit.close());
     unawaited(audio.close());
-    reaction.dispose();
+    unawaited(_audioSubscription?.cancel());
+    unawaited(feedback.close());
     input.dispose();
     super.dispose();
   }
 
   void _listen(BuildContext context, WordRoundState state) {
     if (state.phase == WordRoundPhase.invalid) {
+      feedback.clear();
       AppNotification.showError(
         message: roundErrorMessage(context, state.failure),
       );
@@ -92,28 +94,34 @@ final class _WordRoundPageState extends State<WordRoundPage> {
     }
     final q = state.question;
     if (q?.id != selectedQuestion) {
+      feedback.clear();
       selectedQuestion = q?.id;
       tiles.clear();
       input.clear();
       unawaited(audio.stop());
     }
     _autoPlay(state);
-    if (state.phase == WordRoundPhase.feedback && state.feedback != null) {
-      unawaited(audio.stop());
-      if (state.correctStreak == 3 || state.wrongStreak == 2) {
-        reaction.show(
-          MascotReaction(
-            state: state.correctStreak == 3
-                ? NexLingoMascotState.celebrating
-                : NexLingoMascotState.encouraging,
-            message: state.correctStreak == 3
-                ? context.l10n.miniGameGreat
-                : context.l10n.miniGameKeepGoing,
-          ),
-        );
-      }
+    if (!greeted &&
+        routeActive &&
+        state.phase == WordRoundPhase.ready &&
+        widget.showGreeting &&
+        !widget.resultEntry) {
+      greeted = true;
+      feedback.greet();
     }
-    if (state.failure != null) reaction.dismiss();
+    if (state.phase == WordRoundPhase.feedback && state.feedback != null) {
+      unawaited(
+        feedback.answer(
+          roundId: state.round!.id,
+          questionId: state.feedback!.answered.id,
+          correct: state.feedback!.answered.correct,
+          correctStreak: state.correctStreak,
+          wrongStreak: state.wrongStreak,
+          stopLessonAudio: audio.stop,
+        ),
+      );
+    }
+    if (state.failure != null) feedback.clear();
   }
 
   void _autoPlay(WordRoundState state) {
@@ -162,21 +170,18 @@ final class _WordRoundPageState extends State<WordRoundPage> {
         onPause: () {
           routeActive = false;
           cubit.pause();
-          reaction.dismiss();
+          feedback.setActive(false);
           unawaited(audio.stop());
         },
         onResume: () {
           routeActive = true;
+          feedback.setActive(true);
           cubit.resume();
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) _autoPlay(cubit.state);
           });
         },
         scrollResetKey: finished || awaitingResult ? 'result' : q?.id,
-        overlay: MascotReactionOverlay(
-          controller: reaction,
-          keyPrefix: 'wordRound',
-        ),
         header: q == null
             ? null
             : Padding(
@@ -192,6 +197,7 @@ final class _WordRoundPageState extends State<WordRoundPage> {
                           ),
                         ),
                         Text('${q.position}/4'),
+                        GameSoundButton(feedback: feedback),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.space2),
@@ -199,6 +205,7 @@ final class _WordRoundPageState extends State<WordRoundPage> {
                       value:
                           (q.position - (state.feedback == null ? 1 : 0)) / 4,
                     ),
+                    GameFeedbackNotice(feedback: feedback),
                   ],
                 ),
               ),

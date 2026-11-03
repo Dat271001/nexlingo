@@ -6,6 +6,7 @@ import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/features/classroom/presentation/pages/classroom_pages.dart';
 import 'package:nexlingo/features/skill_practice/domain/skill_exercise.dart';
 import 'package:nexlingo/features/skill_practice/presentation/exercise_presentation.dart';
 import 'package:nexlingo/shared/system_ui/status_bar_region.dart';
@@ -136,11 +137,11 @@ final class PracticePage extends StatelessWidget {
                           Icons.work_rounded,
                         ),
                         _Destination(
-                          key: const Key('practiceAssignments'),
-                          icon: Icons.assignment_outlined,
-                          title: l.roundAssignments,
-                          subtitle: l.practiceAssignmentsSubtitle,
-                          route: '/learning/assignments',
+                          key: const Key('practiceClassrooms'),
+                          icon: Icons.school_outlined,
+                          title: l.classroomTitle,
+                          subtitle: l.classroomSubtitle,
+                          route: ClassroomLocations.classes,
                         ),
                         const SizedBox(height: AppSpacing.space2),
                         _Destination(

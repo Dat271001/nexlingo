@@ -115,6 +115,64 @@ Widget _app(
 );
 
 void main() {
+  testWidgets(
+    'backend accessible future-week lessons are not locked by mobile',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final boundary = GlobalKey();
+      final repo = FakeOnboardingRepository(
+        progressLoader: () async => Result.success(
+          RoadmapProgress(
+            currentWeek: 1,
+            milestones: const [
+              OnboardingMilestone(
+                weekNumber: 2,
+                modules: [
+                  OnboardingRoadmapModule(
+                    title: 'Reading lesson',
+                    type: 'READING',
+                    isAccessible: true,
+                    status: RoadmapModuleStatus.available,
+                  ),
+                  OnboardingRoadmapModule(
+                    title: 'Listening lesson',
+                    type: 'LISTENING',
+                    isAccessible: true,
+                    status: RoadmapModuleStatus.unknown,
+                  ),
+                  OnboardingRoadmapModule(
+                    title: 'Grammar lesson',
+                    type: 'GRAMMAR',
+                    isAccessible: false,
+                    status: RoadmapModuleStatus.available,
+                  ),
+                  OnboardingRoadmapModule(
+                    title: 'Future lesson',
+                    type: 'FUTURE_TYPE',
+                    isAccessible: true,
+                    status: RoadmapModuleStatus.available,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpWidget(
+        _app(RoadmapPage(repository: repo), boundary: boundary),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('roadmapModuleContinue')), findsNWidgets(2));
+      expect(find.byIcon(Icons.info_outline_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
+      expect(find.text('Future lesson'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await captureNavigation(tester, boundary, 'roadmap-dynamic-types');
+    },
+  );
   tearDown(AppNotification.removeCurrent);
   setUpAll(loadNavigationCaptureFonts);
   setUp(() {

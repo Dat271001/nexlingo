@@ -1,4 +1,12 @@
+import 'package:nexlingo/features/learning/domain/learning_module_type.dart';
+
 enum ExerciseSkill { reading, listening, grammar }
+
+ExerciseSkill? exerciseSkillFor(LearningModuleType type) => const {
+  'READING': ExerciseSkill.reading,
+  'LISTENING': ExerciseSkill.listening,
+  'GRAMMAR': ExerciseSkill.grammar,
+}[type.code];
 
 extension ExerciseSkillValue on ExerciseSkill {
   String get apiValue => name.toUpperCase();

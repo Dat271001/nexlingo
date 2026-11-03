@@ -8,6 +8,7 @@ import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/features/learning/domain/learning_module_type.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
@@ -104,7 +105,8 @@ final class _AssignmentEntryPageState extends State<AssignmentEntryPage> {
                       initial?.courseId == widget.courseId
                   ? initial
                   : null);
-          if (assignment?.moduleType == 'VOCABULARY') {
+          final engine = assignment?.learningType.engine;
+          if (engine == LearningEngine.vocabulary) {
             return RoundWordsPage(
               repository: widget.repository,
               courseId: widget.courseId,
@@ -112,19 +114,8 @@ final class _AssignmentEntryPageState extends State<AssignmentEntryPage> {
             );
           }
           final l = context.l10n;
-          final isSupported =
-              assignment?.moduleType == 'SPEAKING' ||
-              assignment?.moduleType == 'PRONUNCIATION' ||
-              {
-                'READING',
-                'LISTENING',
-                'GRAMMAR',
-              }.contains(assignment?.moduleType);
-          final skillExercise = {
-            'READING',
-            'LISTENING',
-            'GRAMMAR',
-          }.contains(assignment?.moduleType);
+          final isSupported = assignment?.learningType.supported == true;
+          final skillExercise = engine == LearningEngine.exercise;
           return Scaffold(
             appBar: nexLingoAppBar(
               context,
@@ -135,7 +126,7 @@ final class _AssignmentEntryPageState extends State<AssignmentEntryPage> {
             bottomNavigationBar:
                 assignment != null &&
                     isSupported &&
-                    assignment.refId != null &&
+                    assignmentPracticeLocation(assignment) != null &&
                     (!skillExercise || assignment.submissionStatus == null)
                 ? RoundFooter(
                     child: FilledButton.icon(
@@ -144,14 +135,14 @@ final class _AssignmentEntryPageState extends State<AssignmentEntryPage> {
                       icon: Icon(
                         skillExercise
                             ? Icons.menu_book_rounded
-                            : assignment.moduleType == 'SPEAKING'
+                            : engine == LearningEngine.speaking
                             ? Icons.mic_none_rounded
                             : Icons.record_voice_over_outlined,
                       ),
                       label: Text(
                         skillExercise
                             ? l.appOnboardingStart
-                            : assignment.moduleType == 'SPEAKING'
+                            : engine == LearningEngine.speaking
                             ? l.roundStartSpeaking
                             : l.roundStartPronunciation,
                       ),

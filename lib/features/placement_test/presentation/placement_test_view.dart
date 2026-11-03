@@ -41,6 +41,9 @@ final class PlacementTestView extends StatefulWidget {
     this.isResume = false,
     this.allowSkip = true,
     this.isRefreshing = false,
+    this.assessmentTitle,
+    this.onAssessmentCompleted,
+    this.onAssessmentExit,
     super.key,
   });
 
@@ -51,6 +54,9 @@ final class PlacementTestView extends StatefulWidget {
   final bool isResume;
   final bool allowSkip;
   final bool isRefreshing;
+  final String? assessmentTitle;
+  final ValueChanged<int>? onAssessmentCompleted;
+  final VoidCallback? onAssessmentExit;
 
   @override
   State<PlacementTestView> createState() => _PlacementTestViewState();
@@ -81,6 +87,7 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
     _bloc = PlacementTestBloc(
       repository: widget.repository,
       recordingRepository: widget.audioRecordingRepository,
+      requiresPlacementResult: widget.onAssessmentCompleted == null,
     );
     _playbackSubscription = widget.audioPlaybackRepository.playbackState.listen(
       (value) {
@@ -125,6 +132,12 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
             previous.failure != current.failure ||
             previous.question?.id != current.question?.id,
         listener: (context, state) {
+          if (state.status == PlacementTestStatus.result) {
+            final sessionId = state.question?.sessionId;
+            if (sessionId != null) {
+              widget.onAssessmentCompleted?.call(sessionId);
+            }
+          }
           if (_activeAudioUrl != null &&
               (_audioQuestionId != state.question?.id ||
                   state.status == PlacementTestStatus.result)) {
@@ -140,6 +153,9 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
               message: context.l10n.placementIntroFailureMessage,
             );
             _failureNotification = AppNotification.listenable.value;
+            if (widget.onAssessmentCompleted != null) {
+              widget.onSetupStatusRefreshRequested();
+            }
           }
           if (state.status == PlacementTestStatus.skipSucceeded ||
               state.status == PlacementTestStatus.syncRequired) {
@@ -178,10 +194,14 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
                                   ? 'placementCloseButton'
                                   : 'placementLogoutButton',
                             ),
-                            tooltip: active
+                            tooltip: active || widget.onAssessmentExit != null
                                 ? context.l10n.placementExitAction
                                 : context.l10n.logoutButton,
-                            icon: Icon(active ? Icons.close : Icons.logout),
+                            icon: Icon(
+                              active || widget.onAssessmentExit != null
+                                  ? Icons.close
+                                  : Icons.logout,
+                            ),
                             onPressed:
                                 state.isBusy ||
                                     _exiting ||
@@ -191,6 +211,9 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
                                 : () {
                                     if (active) {
                                       unawaited(_confirmExit());
+                                    } else if (widget.onAssessmentExit !=
+                                        null) {
+                                      widget.onAssessmentExit!();
                                     } else {
                                       unawaited(
                                         showLogoutConfirmation(context),
@@ -214,7 +237,8 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
                     ],
                   ),
                 ),
-                Positioned.fill(child: PlacementMascotReaction(bloc: _bloc)),
+                if (widget.onAssessmentCompleted == null)
+                  Positioned.fill(child: PlacementMascotReaction(bloc: _bloc)),
               ],
             ),
           );
@@ -233,6 +257,7 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
         state.status != PlacementTestStatus.initial &&
         state.status != PlacementTestStatus.result) {
       return _PlacementQuestionCard(
+        title: widget.assessmentTitle,
         state: state,
         isRefreshing: widget.isRefreshing,
         syncRequired: syncRequired,
@@ -243,6 +268,17 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
             _playing && _activeAudioUrl == state.question?.content.audioUrl,
         onPlayAudio: _playListeningAudio,
       );
+    }
+    if (widget.onAssessmentCompleted != null) {
+      if (state.status == PlacementTestStatus.failure) {
+        return AppErrorState(
+          title: widget.assessmentTitle!,
+          message: l10n.placementSubmitFailureMessage,
+          retryLabel: l10n.tryAgain,
+          onRetry: () => _bloc.add(const PlacementTestStarted()),
+        );
+      }
+      return AppLoadingIndicator(label: widget.assessmentTitle);
     }
     return switch (state.status) {
       PlacementTestStatus.initial ||
@@ -306,7 +342,9 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
         context: context,
         dialogKey: const Key('placementExitDialog'),
         title: l10n.placementExitTitle,
-        message: l10n.placementExitMessage,
+        message: widget.onAssessmentExit != null
+            ? l10n.finalAssessmentResumeHint
+            : l10n.placementExitMessage,
         primaryLabel: l10n.placementExitAction,
         primaryKey: const Key('placementExitConfirmButton'),
         secondaryLabel: l10n.placementContinueTest,
@@ -345,6 +383,10 @@ final class _PlacementTestViewState extends State<PlacementTestView> {
     await _stopListeningAudio();
     if (!mounted) return;
     _bloc.add(const PlacementTestExited());
+    if (widget.onAssessmentExit != null) {
+      widget.onAssessmentExit!();
+      return;
+    }
     setState(() {
       _exiting = false;
       _listeningPlaybackFailure = null;
@@ -493,7 +535,9 @@ final class _PlacementQuestionCard extends StatefulWidget {
     required this.isRefreshing,
     required this.syncRequired,
     required this.onRefreshStatus,
+    this.title,
   });
+  final String? title;
   final PlacementTestState state;
   final AppFailure? playbackFailure;
   final bool isPlaybackLoading, isPlaying;
@@ -551,7 +595,7 @@ final class _PlacementQuestionCardState extends State<_PlacementQuestionCard> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              l10n.placementTitle,
+              widget.title ?? l10n.placementTitle,
               key: const Key('placementHeaderTitle'),
               style: theme.textTheme.titleMedium,
             ),

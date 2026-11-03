@@ -12,24 +12,91 @@ import 'package:nexlingo/features/vocabulary/data/word_round_mapper.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/word_assignment.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/word_round.dart';
+import 'package:nexlingo/features/vocabulary/domain/use_cases/read_assignment_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/assignment_entry_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/round_catalog_pages.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/round_words_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/word_round_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/word_submission_page.dart';
+import 'package:nexlingo/features/vocabulary/presentation/widgets/assignment_status_filter.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/word_round_report.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/word_round_widgets.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
-import 'package:nexlingo/shared/widgets/app_filter_bar.dart';
 
 import '../../../app/router/navigation_capture.dart';
 import '../../../helpers/notification_test_support.dart';
+import '../helpers/game_feedback_fake.dart';
 import '../helpers/vocabulary_fakes.dart';
 import '../round_fixtures.dart';
 
 void main() {
   setUpAll(loadNavigationCaptureFonts);
   setUpNotificationTests();
+
+  for (final view in [
+    (390.0, 1.0, 'vi'),
+    (320.0, 1.6, 'vi'),
+    (320.0, 1.6, 'en'),
+  ]) {
+    testWidgets('streak feedback stays compact and Next works $view', (
+      tester,
+    ) async {
+      final audio = VocabularyFakeAudio();
+      final effects = GameFeedbackFake();
+      addTearDown(audio.states.close);
+      final boundary = await pumpPage(
+        tester,
+        WordRoundPage(
+          repository: RoundFake(),
+          playbackRepository: audio,
+          feedbackRepository: effects,
+          vocabularyId: 3,
+          showGreeting: false,
+        ),
+        width: view.$1,
+        scale: view.$2,
+        locale: view.$3,
+      );
+      for (var i = 0; i < 2; i++) {
+        await tester.tap(find.byKey(const Key('roundOption-B')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('roundPrimary')));
+        await tester.pumpAndSettle();
+      }
+      for (final index in [3, 1, 0, 5, 4, 2, 6]) {
+        final tile = find.byKey(Key('roundTile-$index'));
+        await tester.ensureVisible(tile);
+        await tester.tap(tile);
+        await tester.pump();
+      }
+      final header = tester.getRect(find.byType(LinearProgressIndicator));
+      await tester.tap(find.byKey(const Key('roundPrimary')));
+      await tester.pumpAndSettle();
+      expect(effects.played, [true, true, true]);
+      expect(find.byKey(const Key('gameFeedbackNotice')), findsOneWidget);
+      expect(find.byKey(const Key('wordRoundReactionBackdrop')), findsNothing);
+      expect(tester.getRect(find.byType(LinearProgressIndicator)), header);
+      expect(tester.takeException(), isNull);
+      await captureNavigation(
+        tester,
+        boundary,
+        'game-streak-${view.$1}-${view.$3}',
+      );
+      await tester.tap(find.byKey(const Key('roundPrimary')));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsOneWidget);
+      await tester.tap(find.byKey(const Key('gameSoundToggle')));
+      await tester.pumpAndSettle();
+      expect(effects.enabled, isFalse);
+      await tester.enterText(find.byType(TextField), 'commute');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('roundPrimary')));
+      await tester.pumpAndSettle();
+      expect(effects.played, hasLength(3));
+      await tester.pumpWidget(const SizedBox());
+      expect(effects.disposed, isTrue);
+    });
+  }
 
   for (final fails in [false, true]) {
     testWidgets(
@@ -42,6 +109,7 @@ void main() {
         final boundary = await pumpPage(
           tester,
           WordRoundPage(
+            feedbackRepository: GameFeedbackFake(),
             repository: repo,
             playbackRepository: audio,
             roundId: 41,
@@ -97,7 +165,7 @@ void main() {
   }
 
   for (final showGreeting in [false, true]) {
-    testWidgets('round opening greeting is optional: $showGreeting', (
+    testWidgets('round opening never blocks play: $showGreeting', (
       tester,
     ) async {
       final audio = VocabularyFakeAudio();
@@ -105,16 +173,14 @@ void main() {
       await pumpPage(
         tester,
         WordRoundPage(
+          feedbackRepository: GameFeedbackFake(),
           repository: RoundFake(),
           playbackRepository: audio,
           roundId: 41,
           showGreeting: showGreeting,
         ),
       );
-      expect(
-        find.byKey(const Key('wordRoundReactionBackdrop')),
-        showGreeting ? findsOneWidget : findsNothing,
-      );
+      expect(find.byKey(const Key('wordRoundReactionBackdrop')), findsNothing);
       await tester.pumpWidget(const SizedBox());
     });
   }
@@ -241,6 +307,7 @@ void main() {
         final boundary = await pumpPage(
           tester,
           WordRoundPage(
+            feedbackRepository: GameFeedbackFake(),
             repository: repo,
             playbackRepository: audio,
             vocabularyId: 3,
@@ -370,6 +437,7 @@ void main() {
     await pumpPage(
       tester,
       WordRoundPage(
+        feedbackRepository: GameFeedbackFake(),
         repository: repo,
         playbackRepository: audio,
         vocabularyId: 3,
@@ -443,6 +511,7 @@ void main() {
         final boundary = await pumpPage(
           tester,
           WordRoundPage(
+            feedbackRepository: GameFeedbackFake(),
             repository: repo,
             playbackRepository: audio,
             vocabularyId: 3,
@@ -513,6 +582,7 @@ void main() {
         final boundary = await pumpPage(
           tester,
           WordRoundPage(
+            feedbackRepository: GameFeedbackFake(),
             repository: repo,
             playbackRepository: audio,
             vocabularyId: 3,
@@ -564,8 +634,8 @@ void main() {
       locale: 'vi',
     );
     final filters = find.byKey(const Key('assignmentStatusFilter'));
-    final bar = tester.widget<AppFilterBar<String>>(filters);
-    expect(bar.selected, 'ALL');
+    final bar = tester.widget<AssignmentStatusDropdown>(filters);
+    expect(bar.selected, AssignmentStatusFilter.all);
     expect(repo.filters, ['ALL']);
     final pronunciation = find.ancestor(
       of: find.text('Pronunciation assignment'),
@@ -574,11 +644,16 @@ void main() {
     expect(tester.widget<InkWell>(pronunciation).onTap, isNotNull);
     final l = AppLocalizations.of(tester.element(filters));
     expect(find.text(l.roundPronunciationModule), findsOneWidget);
-    await tester.ensureVisible(find.text(l.roundGraded));
+    await tester.tap(find.byKey(const Key('assignmentStatusMenu')));
+    await tester.pumpAndSettle();
+    await captureNavigation(tester, boundary, 'assignments-filter-menu');
     await tester.tap(find.text(l.roundGraded));
     await tester.pumpAndSettle();
     expect(repo.filters, ['ALL', 'GRADED']);
-    expect(tester.widget<AppFilterBar<String>>(filters).selected, 'GRADED');
+    expect(
+      tester.widget<AssignmentStatusDropdown>(filters).selected,
+      AssignmentStatusFilter.graded,
+    );
     expect(find.byKey(const Key('appNotificationBanner')), findsNothing);
     expect(tester.takeException(), isNull);
     await captureNavigation(tester, boundary, 'assignments-filter');
@@ -654,7 +729,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       final filters = find.byKey(const Key('assignmentStatusFilter'));
-      tester.widget<AppFilterBar<String>>(filters).onSelected('GRADED');
+      tester
+          .widget<AssignmentStatusDropdown>(filters)
+          .onSelected(AssignmentStatusFilter.graded);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Pronunciation assignment'));
       await tester.pumpAndSettle();
@@ -666,7 +743,10 @@ void main() {
       router.pop();
       await tester.pumpAndSettle();
       expect(router.state.uri.path, RoundLocations.assignments);
-      expect(tester.widget<AppFilterBar<String>>(filters).selected, 'GRADED');
+      expect(
+        tester.widget<AssignmentStatusDropdown>(filters).selected,
+        AssignmentStatusFilter.graded,
+      );
       expect(repo.filters, ['ALL', 'GRADED', 'GRADED']);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
@@ -715,7 +795,7 @@ void main() {
       final refId = module == 'SPEAKING' ? 3 : 2;
       final target = module == 'SPEAKING'
           ? '/practice/speaking'
-          : '/practice/pronunciation/ipa/:phonemeId';
+          : '/practice/pronunciation/assignment/:exampleWordId';
       final router = GoRouter(
         initialLocation: '/',
         routes: [
@@ -741,7 +821,7 @@ void main() {
               body: Text(
                 module == 'SPEAKING'
                     ? 'speaking:${state.uri.queryParameters['scenarioId']}:${state.uri.queryParameters['assignmentId']}'
-                    : 'ipa:${state.pathParameters['phonemeId']}:${state.uri.queryParameters['courseId']}:${state.uri.queryParameters['assignmentStatus']}',
+                    : 'ipa:${state.pathParameters['exampleWordId']}:${state.uri.queryParameters['courseId']}:${state.uri.queryParameters['assignmentStatus']}',
               ),
             ),
           ),

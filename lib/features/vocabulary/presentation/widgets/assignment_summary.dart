@@ -3,13 +3,14 @@ import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/features/learning/domain/learning_module_type.dart';
 import 'package:nexlingo/shared/widgets/learning_artwork.dart';
 
 import '../../domain/entities/word_assignment.dart';
 import 'word_round_widgets.dart';
 
 String assignmentModuleLabel(BuildContext context, String type) =>
-    switch (type) {
+    switch (LearningModuleType.fromApi(type).code) {
       'VOCABULARY' => context.l10n.roundVocabularyModule,
       'SPEAKING' => context.l10n.roundSpeakingModule,
       'PRONUNCIATION' => context.l10n.roundPronunciationModule,
@@ -19,13 +20,14 @@ String assignmentModuleLabel(BuildContext context, String type) =>
       _ => context.l10n.roundAssignments,
     };
 
-IconData assignmentModuleIcon(String type) => switch (type) {
-  'SPEAKING' => Icons.forum_outlined,
-  'PRONUNCIATION' => Icons.graphic_eq_rounded,
-  'LISTENING' => Icons.headphones_rounded,
-  'GRAMMAR' => Icons.spellcheck_rounded,
-  _ => Icons.auto_stories_outlined,
-};
+IconData assignmentModuleIcon(String type) =>
+    switch (LearningModuleType.fromApi(type).code) {
+      'SPEAKING' => Icons.forum_outlined,
+      'PRONUNCIATION' => Icons.graphic_eq_rounded,
+      'LISTENING' => Icons.headphones_rounded,
+      'GRAMMAR' => Icons.spellcheck_rounded,
+      _ => Icons.auto_stories_outlined,
+    };
 
 class AssignmentSummary extends StatelessWidget {
   const AssignmentSummary({
@@ -111,10 +113,12 @@ class AssignmentCard extends StatelessWidget {
   const AssignmentCard({
     required this.assignment,
     required this.onTap,
+    this.compact = false,
     super.key,
   });
   final WordAssignment assignment;
   final VoidCallback onTap;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -122,6 +126,93 @@ class AssignmentCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final radius = BorderRadius.circular(AppRadius.large);
+    if (compact) {
+      return Card(
+        margin: EdgeInsets.zero,
+        elevation: 2,
+        shadowColor: colors.shadow.withValues(alpha: .12),
+        color: colors.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xLarge),
+          side: BorderSide(color: colors.outlineVariant.withValues(alpha: .6)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.space3),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 46,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: colors.primary.withValues(alpha: .08),
+                        borderRadius: BorderRadius.circular(AppRadius.medium),
+                      ),
+                      child: Icon(
+                        assignmentModuleIcon(a.moduleType),
+                        size: 25,
+                        color: colors.primary,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.space3),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            assignmentModuleLabel(context, a.moduleType),
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: colors.primary,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.space1),
+                          Text(
+                            a.title,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.space1),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.space3),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpacing.space2,
+                  runSpacing: AppSpacing.space2,
+                  children: [
+                    _Metadata(
+                      icon: Icons.schedule_rounded,
+                      text: a.deadlineAt == null
+                          ? context.l10n.roundNoDeadline
+                          : roundDate(context, a.deadlineAt!),
+                    ),
+                    _AssignmentStatus(assignment: a),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,

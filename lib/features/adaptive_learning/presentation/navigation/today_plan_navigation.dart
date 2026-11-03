@@ -1,4 +1,6 @@
 import 'package:nexlingo/app/router/app_router.dart';
+import 'package:nexlingo/features/learning/domain/learning_module_type.dart';
+import 'package:nexlingo/features/learning/presentation/learning_module_navigation.dart';
 import 'package:nexlingo/features/skill_practice/presentation/exercise_presentation.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/round_words_page.dart';
 
@@ -20,13 +22,11 @@ String? todayPlanLocation(TodayPlanDestination destination) =>
         topicId,
       ),
       RoadmapModuleDestination(:final moduleType, :final topicId) =>
-        switch (moduleType) {
-          'VOCABULARY' when topicId != null && topicId > 0 =>
-            AppRoutes.vocabularyTopic(topicId),
-          'PRONUNCIATION' || 'IPA_PRONUNCIATION' => AppRoutes.pronunciationList,
-          'SPEAKING' => AppRoutes.speaking,
-          _ => null,
-        },
+        learningModuleLocation(
+          LearningModuleType.fromApi(moduleType),
+          topicId: topicId,
+          allowVocabularyCatalog: false,
+        ),
       AssignmentDestination(:final courseId, :final assignmentId) =>
         RoundLocations.assignment(courseId, assignmentId),
       UnsupportedDestination() => null,

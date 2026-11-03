@@ -77,7 +77,7 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
 - Timeout/network/server refresh errors retain credentials. Only rejected refresh credentials expire the session. Legacy tokens without securely bound identity require one refresh recovery before local routing is possible.
 - Placement-test results are backend-scored. The client renders server-returned questions, submits answers, and displays the server-returned CEFR/result data; it does not calculate placement locally.
 - Logout attempts the verified remote logout when applicable, and local token/session cleanup is mandatory regardless of the remote outcome.
-- Account deletion is explicitly confirmed from Profile and uses the supplied
+- Account deletion is explicitly confirmed from Profile -> Settings and uses the supplied
   POST `/api/v1/users/me/deletion-request` with authenticated JSON containing
   `confirmation: "DELETE"` and the current `refreshToken` (no query parameters).
   An accepted request, including `PENDING`, clears the local session and returns

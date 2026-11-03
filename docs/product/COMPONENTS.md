@@ -38,6 +38,16 @@ Use these before hardcoded visual values.
 
 ## Shared State Widgets
 
+### `NexLingoArtisticAppBarBackground`
+
+Static clipped blue waves and a faint book illustration for existing branded
+detail AppBars, wired through `nexLingoAppBar.flexibleSpace`. White foreground
+and light status icons apply only to these bars; neutral local themes and
+`nexLingoTabAppBar` are unchanged. Class details explicitly uses this variant.
+The painter also fits a SliverAppBar without owning height, insets or scrolling.
+No animation, blur, image decoding or global AppBarTheme override. See
+[scope and verification](../superpowers/specs/2026-11-01-artistic-app-bars.md).
+
 ### `AppBottomNavigationBar`
 
 Five shell destinations share one bounded floating surface with rounded corners
@@ -366,10 +376,16 @@ supplies localized copy and a verified event. The shared widget owns transient
 display, early dismissal, pointer/semantics isolation, SafeArea, lifecycle and
 reduced motion. One retained mascot receives bounded local motion accents.
 
-Mini-games and Placement Test use feature-local adapters. Correctness, streak
+Placement Test and unrouted legacy mini-games use feature-local adapters. Correctness, streak
 thresholds and event deduplication stay in those adapters, never in the shared
 component. Placement uses backend feedback only; unknown correctness is neutral.
 See the [shared mascot contract](../superpowers/specs/2026-10-12-shared-mascot-placement.md).
+
+Live server-owned mini-games use `GameFeedbackNotice` in a reserved header area,
+not the blocking mascot overlay. `GameSoundButton` controls device-local optional
+sound effects via `GameFeedbackCubit`; confirmed answer IDs are deduplicated and
+instructional audio takes precedence. The result retains its existing mascot.
+See [nonblocking game feedback](../superpowers/specs/2026-11-01-minigame-feedback.md).
 
 The overlay supplies `NexLingoMascot.reactionId` only for new reactions, replaying
 the authored expression without replacing the artboard. Normal rebuilds retain

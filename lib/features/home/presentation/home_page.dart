@@ -8,6 +8,10 @@ import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/bloc/today_plan_cubit.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/widgets/today_plan_home_card.dart';
+import 'package:nexlingo/features/classroom/domain/use_cases/classroom_use_cases.dart';
+import 'package:nexlingo/features/classroom/presentation/widgets/home_classrooms.dart';
+import 'package:nexlingo/features/final_assessment/presentation/final_assessment_cubit.dart';
+import 'package:nexlingo/features/final_assessment/presentation/final_assessment_entry.dart';
 import 'package:nexlingo/features/home/domain/home_season.dart';
 import 'package:nexlingo/features/progress/domain/learning_progress.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
@@ -24,10 +28,12 @@ final class HomePage extends StatefulWidget {
   const HomePage({
     required this.repository,
     required this.progressRepository,
+    this.classrooms,
     super.key,
   });
   final VocabularyRepository repository;
   final LearningProgressRepository progressRepository;
+  final ClassroomUseCases? classrooms;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -46,12 +52,15 @@ final class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       vocabulary: widget.repository,
       progress: widget.progressRepository,
       plan: context.read<TodayPlanCubit?>(),
+      classrooms: widget.classrooms,
     );
     unawaited(_overview.refresh(initial: true));
   }
 
-  Future<void> _refresh({bool force = false}) =>
-      _overview.refresh(force: force);
+  Future<void> _refresh({bool force = false}) async {
+    unawaited(context.read<FinalAssessmentCubit?>()?.refresh(force: force));
+    await _overview.refresh(force: force);
+  }
 
   Future<void> _personalize() async {
     if (_personalizing) return;
@@ -140,9 +149,17 @@ final class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                     HomeLearningRhythm(
                                       section: snapshot.rhythm,
                                     ),
+                                    FinalAssessmentEntry(
+                                      home: true,
+                                      onReturn: () =>
+                                          unawaited(_refresh(force: true)),
+                                    ),
                                     HomeLearningFocus(
                                       section: snapshot.review,
                                       planSnapshot: snapshot.plan,
+                                      afterContinue: HomeClassrooms(
+                                        result: snapshot.classrooms,
+                                      ),
                                     ),
                                     const SizedBox(height: AppSpacing.space4),
                                   ],
