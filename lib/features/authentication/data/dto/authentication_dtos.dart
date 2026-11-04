@@ -254,6 +254,7 @@ final class UserResponseDto {
       role: role,
       provider: provider,
       avatarUrl: avatarUrl,
+      phone: phone,
     );
   }
 }

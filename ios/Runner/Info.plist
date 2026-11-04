@@ -83,6 +83,8 @@
 		</array>
 		<key>NSMicrophoneUsageDescription</key>
 		<string>Nexlingo needs access to your microphone to record your pronunciation for assessment and feedback.</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>Nexlingo uses your selected photo to update your profile picture.</string>
 		<key>UIStatusBarHidden</key>
 		<false/>
 	</dict>

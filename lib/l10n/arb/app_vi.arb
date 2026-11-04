@@ -1,4 +1,53 @@
 {
+  "profilePhotoPermissionDenied": "Bạn chưa cho phép truy cập ảnh. Bấm nút đổi ảnh để thử lại.",
+  "profilePhotoPermissionBlocked": "Chưa có quyền truy cập ảnh. Hãy cho phép NexLingo truy cập ảnh trong Cài đặt của thiết bị, rồi thử lại.",
+  "profileAvatar": "Ảnh đại diện",
+  "profileChangeAvatar": "Đổi ảnh đại diện",
+  "profileImageHint": "Chọn ảnh tối đa 5 MB. Lưu thay đổi để áp dụng.",
+  "profileImageTooLarge": "Vui lòng chọn ảnh không quá 5 MB.",
+  "profileImageInvalid": "Tệp này không phải ảnh được hỗ trợ. Vui lòng chọn ảnh khác.",
+  "profileImageSelectionFailed": "Chưa mở được ảnh. Vui lòng thử lại.",
+  "profileImagePickerUnavailable": "Chức năng chọn ảnh chưa có trong bản đang cài. Vui lòng cập nhật ứng dụng rồi thử lại.",
+  "profileEdit": "Chỉnh sửa thông tin",
+  "profileSave": "Lưu thay đổi",
+  "profileCancel": "Hủy",
+  "profilePhone": "Số điện thoại (không bắt buộc)",
+  "profilePhoneShort": "Số điện thoại",
+  "profileAccountInformation": "Thông tin tài khoản",
+  "profileNameRequired": "Vui lòng nhập họ tên.",
+  "profileLoadFailed": "Chưa tải được thông tin cá nhân. Vui lòng thử lại.",
+  "profileSaveFailed": "Chưa lưu được thông tin. Các thay đổi của bạn vẫn được giữ lại.",
+  "profileSaved": "Đã cập nhật thông tin cá nhân.",
+  "profileDiscardTitle": "Bỏ thay đổi?",
+  "profileDiscardMessage": "Các thay đổi của bạn chưa được lưu.",
+  "profileDiscard": "Bỏ thay đổi",
+  "profileKeepEditing": "Tiếp tục chỉnh sửa",
+  "ipaScoreNotRated": "Chưa có phân loại",
+  "ipaScoreExcellent": "Xuất sắc",
+  "ipaScoreGood": "Tốt",
+  "ipaScoreFair": "Trung bình",
+  "ipaScorePoor": "Cần cải thiện",
+  "ipaScoreOther": "Đánh giá khác: {value}",
+  "@ipaScoreOther": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ipaErrorNone": "Không có lỗi phát âm",
+  "ipaErrorMispronunciation": "Phát âm chưa đúng",
+  "ipaErrorOmission": "Thiếu âm",
+  "ipaErrorInsertion": "Thừa âm",
+  "ipaErrorSubstitution": "Thay thế âm",
+  "ipaErrorOther": "Nhận xét khác: {value}",
+  "@ipaErrorOther": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "goalOtherText": "Chia sẻ thêm về mục tiêu của bạn (không bắt buộc)",
   "ipaPracticeSyllableScores": "Âm tiết",
   "ipaExpectedSound": "Âm cần phát",
@@ -743,10 +792,19 @@
   "homeBuildHabit": "Giữ nhịp học mỗi ngày",
   "homeTodayPlanQuestion": "Hôm nay học gì?",
   "homeTodayPlanDiscover": "Khám phá các bài học được gợi ý cho bạn.",
-  "homeTodayPlanPreview": "Gợi ý hôm nay: {activity}.",
+  "homeTodayPlanPreview": "Gợi ý: {activity}.",
   "@homeTodayPlanPreview": {"placeholders": {"activity": {"type": "String"}}},
   "homeReviewWords": "Ôn tập từ vựng",
   "homeSuggestions": "Gợi ý cho bạn",
+  "homeBannerSpeakingTitle": "Luyện giao tiếp AI",
+  "homeBannerSpeakingBody": "Luyện nói tự nhiên, nhận phản hồi từ AI.",
+  "homeBannerSpeakingLabel": "AI SPEAKING",
+  "homeBannerPronunciationLabel": "IPA",
+  "homeBannerGamesTitle": "Chơi cùng từ vựng",
+  "homeBannerGamesBody": "Luyện từ qua những trò chơi nhỏ.",
+  "homeBannerTry": "Thử ngay",
+  "homeBannerPlay": "Chơi ngay",
+  "homeBannerExplore": "Khám phá thêm",
   "homeVocabularyProgress": "Tiến độ từ vựng",
   "homeJourney": "Hành trình của bạn",
   "homeNotificationsUnavailable": "Thông báo chưa khả dụng",
@@ -1201,7 +1259,7 @@
   "retryUpload": "Thử tải lại",
   "errorRecordingFailed": "Ghi âm thất bại. Vui lòng thử lại.",
   "errorPlaybackFailed": "Phát lại thất bại. Vui lòng thử lại.",
-  "errorNetworkConnection": "Không có kết nối internet. Vui lòng kiểm tra mạng.",
+  "errorNetworkConnection": "Không có kết nối Internet. Vui lòng kiểm tra lại.",
   "errorTimeout": "Hết thời gian chờ. Vui lòng thử lại.",
   "authRequestTimeout": "Hệ thống phản hồi quá lâu. Vui lòng thử lại sau.",
   "errorValidation": "Dữ liệu không hợp lệ. Vui lòng kiểm tra bản ghi.",

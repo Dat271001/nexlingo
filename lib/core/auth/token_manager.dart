@@ -147,6 +147,43 @@ final class TokenManager {
     });
   }
 
+  /// Update display identity inside the token queue without restoring stale tokens.
+  Future<bool> updateProfileSnapshot({
+    required int expectedRevision,
+    required String userId,
+    required String fullName,
+    required String email,
+    required String? avatarUrl,
+  }) => _serializeMutation(() async {
+    final pair = _tokenPair;
+    final previous = pair?.snapshot;
+    if (expectedRevision != _sessionRevision ||
+        pair == null ||
+        previous == null ||
+        previous.userId != userId) {
+      return false;
+    }
+    final updated = TokenPair(
+      accessToken: pair.accessToken,
+      refreshToken: pair.refreshToken,
+      snapshot: SessionSnapshot(
+        userId: userId,
+        fullName: fullName,
+        email: email,
+        role: previous.role,
+        provider: previous.provider,
+        avatarUrl: avatarUrl,
+        onboardingCompleted: previous.onboardingCompleted,
+        hasOnboardingStatus: previous.hasOnboardingStatus,
+        updatedAt: previous.updatedAt,
+      ),
+    );
+    await _storage.writeTokenPair(updated);
+    if (expectedRevision != _sessionRevision) return false;
+    _tokenPair = updated;
+    return true;
+  });
+
   Future<void> clear() {
     final accountId = _tokenPair?.snapshot?.userId;
     _sessionRevision += 1;

@@ -73,6 +73,12 @@ abstract class AuthenticationApi {
   @GET('/api/v1/users/me')
   Future<ApiResponseUserResponseDto> me();
 
+  @PUT('/api/v1/users/me')
+  Future<ApiResponseUserResponseDto> updateProfile(
+    @Body() Map<String, dynamic> request,
+    @Extras() Map<String, dynamic> extras,
+  );
+
   @POST('/api/v1/users/me/deletion-request')
   Future<ApiResponseVoidDto> deleteAccount(
     @Body() Map<String, String> request,

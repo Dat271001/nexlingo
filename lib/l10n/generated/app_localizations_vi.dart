@@ -9,6 +9,123 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get profilePhotoPermissionDenied =>
+      'Bạn chưa cho phép truy cập ảnh. Bấm nút đổi ảnh để thử lại.';
+
+  @override
+  String get profilePhotoPermissionBlocked =>
+      'Chưa có quyền truy cập ảnh. Hãy cho phép NexLingo truy cập ảnh trong Cài đặt của thiết bị, rồi thử lại.';
+
+  @override
+  String get profileAvatar => 'Ảnh đại diện';
+
+  @override
+  String get profileChangeAvatar => 'Đổi ảnh đại diện';
+
+  @override
+  String get profileImageHint =>
+      'Chọn ảnh tối đa 5 MB. Lưu thay đổi để áp dụng.';
+
+  @override
+  String get profileImageTooLarge => 'Vui lòng chọn ảnh không quá 5 MB.';
+
+  @override
+  String get profileImageInvalid =>
+      'Tệp này không phải ảnh được hỗ trợ. Vui lòng chọn ảnh khác.';
+
+  @override
+  String get profileImageSelectionFailed =>
+      'Chưa mở được ảnh. Vui lòng thử lại.';
+
+  @override
+  String get profileImagePickerUnavailable =>
+      'Chức năng chọn ảnh chưa có trong bản đang cài. Vui lòng cập nhật ứng dụng rồi thử lại.';
+
+  @override
+  String get profileEdit => 'Chỉnh sửa thông tin';
+
+  @override
+  String get profileSave => 'Lưu thay đổi';
+
+  @override
+  String get profileCancel => 'Hủy';
+
+  @override
+  String get profilePhone => 'Số điện thoại (không bắt buộc)';
+
+  @override
+  String get profilePhoneShort => 'Số điện thoại';
+
+  @override
+  String get profileAccountInformation => 'Thông tin tài khoản';
+
+  @override
+  String get profileNameRequired => 'Vui lòng nhập họ tên.';
+
+  @override
+  String get profileLoadFailed =>
+      'Chưa tải được thông tin cá nhân. Vui lòng thử lại.';
+
+  @override
+  String get profileSaveFailed =>
+      'Chưa lưu được thông tin. Các thay đổi của bạn vẫn được giữ lại.';
+
+  @override
+  String get profileSaved => 'Đã cập nhật thông tin cá nhân.';
+
+  @override
+  String get profileDiscardTitle => 'Bỏ thay đổi?';
+
+  @override
+  String get profileDiscardMessage => 'Các thay đổi của bạn chưa được lưu.';
+
+  @override
+  String get profileDiscard => 'Bỏ thay đổi';
+
+  @override
+  String get profileKeepEditing => 'Tiếp tục chỉnh sửa';
+
+  @override
+  String get ipaScoreNotRated => 'Chưa có phân loại';
+
+  @override
+  String get ipaScoreExcellent => 'Xuất sắc';
+
+  @override
+  String get ipaScoreGood => 'Tốt';
+
+  @override
+  String get ipaScoreFair => 'Trung bình';
+
+  @override
+  String get ipaScorePoor => 'Cần cải thiện';
+
+  @override
+  String ipaScoreOther(String value) {
+    return 'Đánh giá khác: $value';
+  }
+
+  @override
+  String get ipaErrorNone => 'Không có lỗi phát âm';
+
+  @override
+  String get ipaErrorMispronunciation => 'Phát âm chưa đúng';
+
+  @override
+  String get ipaErrorOmission => 'Thiếu âm';
+
+  @override
+  String get ipaErrorInsertion => 'Thừa âm';
+
+  @override
+  String get ipaErrorSubstitution => 'Thay thế âm';
+
+  @override
+  String ipaErrorOther(String value) {
+    return 'Nhận xét khác: $value';
+  }
+
+  @override
   String get goalOtherText =>
       'Chia sẻ thêm về mục tiêu của bạn (không bắt buộc)';
 
@@ -2027,7 +2144,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String homeTodayPlanPreview(String activity) {
-    return 'Gợi ý hôm nay: $activity.';
+    return 'Gợi ý: $activity.';
   }
 
   @override
@@ -2035,6 +2152,34 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get homeSuggestions => 'Gợi ý cho bạn';
+
+  @override
+  String get homeBannerSpeakingTitle => 'Luyện giao tiếp AI';
+
+  @override
+  String get homeBannerSpeakingBody =>
+      'Luyện nói tự nhiên, nhận phản hồi từ AI.';
+
+  @override
+  String get homeBannerSpeakingLabel => 'AI SPEAKING';
+
+  @override
+  String get homeBannerPronunciationLabel => 'IPA';
+
+  @override
+  String get homeBannerGamesTitle => 'Chơi cùng từ vựng';
+
+  @override
+  String get homeBannerGamesBody => 'Luyện từ qua những trò chơi nhỏ.';
+
+  @override
+  String get homeBannerTry => 'Thử ngay';
+
+  @override
+  String get homeBannerPlay => 'Chơi ngay';
+
+  @override
+  String get homeBannerExplore => 'Khám phá thêm';
 
   @override
   String get homeVocabularyProgress => 'Tiến độ từ vựng';
@@ -3406,7 +3551,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get errorNetworkConnection =>
-      'Không có kết nối internet. Vui lòng kiểm tra mạng.';
+      'Không có kết nối Internet. Vui lòng kiểm tra lại.';
 
   @override
   String get errorTimeout => 'Hết thời gian chờ. Vui lòng thử lại.';

@@ -77,6 +77,27 @@ Final production build **passed, exit 0** (221.4 seconds; Flutter reports 162.7 
 - Bundletool manifest inspection: package `app.nexlingo`, versionName `1.0.0`, versionCode `1`, matching unchanged `pubspec.yaml` version `1.0.0+1`.
 - Existing plugin Built-in Kotlin migration / Java 8 deprecation and web-only asset skip warnings do not fail the build. Device installation/AAB-derived UI equivalence was not exercised.
 
+## Personal information follow-up (2026-11-04)
+
+- Confirmed supplied OpenAPI exposes `POST /api/v1/upload-image`: multipart
+  `file`, images up to 5 MB, URL in `data.url`. This follow-up checks upload
+  availability; it does not add an image picker.
+- Personal information now loads `GET /api/v1/users/me` and edits name/optional
+  phone via `PUT /api/v1/users/me`, retaining the current avatar URL. Email stays
+  read-only. Backend-returned identity updates profile cache/session and secure
+  display information without reverting refreshed credentials.
+- Existing shared form/buttons, banners, discard dialog and responsive app bar
+  are reused. Failed saves retain drafts; pending saves block duplicate submits
+  and Back. Account changes invalidate late results.
+- Validation: 155 profile/auth/data tests and 3 production router tests passed;
+  full `lib test` analyzer and final focused analyzer passed. Formatting and
+  diff checks passed. Light/dark rendered captures reviewed, including 320px
+  width at 1.6 text scale. Logs: `artifacts/profile-update-tests-final.log`,
+  `artifacts/profile-update-router-final.log`,
+  `artifacts/profile-update-analyzer-final.log`.
+- See [implementation contract and verification](../superpowers/specs/2026-11-04-personal-information-update.md).
+  No live backend write or device performance result is claimed for this follow-up.
+
 ## Local commits
 
 - `f585fb6` — auth/session and email recovery (includes initial audit/spec).

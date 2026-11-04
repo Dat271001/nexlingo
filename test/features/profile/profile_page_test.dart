@@ -29,6 +29,7 @@ import 'package:nexlingo/features/authentication/domain/use_cases/restore_sessio
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
+import 'package:nexlingo/features/profile/domain/profile_avatar.dart';
 import 'package:nexlingo/features/profile/domain/profile_repository.dart';
 import 'package:nexlingo/features/profile/presentation/personal_information_page.dart';
 import 'package:nexlingo/features/profile/presentation/profile_page.dart';
@@ -60,6 +61,207 @@ const _longUser = AuthenticatedUser(
 void main() {
   setUpAll(() => loadNavigationCaptureFonts(force: true));
   tearDown(AppNotification.removeCurrent);
+  testWidgets(
+    'personal information waits for the whole profile before revealing fields',
+    (tester) async {
+      final repo = _EditableProfile()..loadPending = Completer();
+      await _pump(tester, informationRepository: repo);
+      await _tap(tester, 'profileSettings');
+      await tester.tap(find.byKey(const Key('profilePersonalInformation')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(
+        find.byKey(const Key('profileInformationLoading')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('profileInformationFrame')), findsNothing);
+      expect(find.byKey(const Key('profileChooseAvatar')), findsNothing);
+      expect(
+        tester
+            .widget<IconButton>(find.byKey(const Key('profileEditButton')))
+            .onPressed,
+        isNull,
+      );
+      repo.loadPending!.complete(const Result.success(_user));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('profileInformationLoading')), findsNothing);
+      expect(find.byKey(const Key('profileInformationFrame')), findsOneWidget);
+      expect(find.byKey(const Key('profileChooseAvatar')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('profileInformationFrame')),
+          matching: find.byType(InputDecorator),
+        ),
+        findsNothing,
+      );
+      expect(find.text('Account information'), findsOneWidget);
+      expect(find.text(_user.email), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  for (final dark in [false, true]) {
+    testWidgets('personal edit save retry and responsive form dark=$dark', (
+      tester,
+    ) async {
+      final repo = _EditableProfile();
+      final boundary = GlobalKey();
+      final (session, _) = await _pump(
+        tester,
+        informationRepository: repo,
+        dark: dark,
+        width: dark ? 320 : 390,
+        scale: dark ? 1.6 : 1,
+        locale: const Locale('vi'),
+        boundary: boundary,
+      );
+      await _tap(tester, 'profilePersonalInformation');
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byKey(const Key('profileEditButton')),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('profileInformationFrame')), findsOneWidget);
+      expect(find.byKey(const Key('profileChooseAvatar')), findsOneWidget);
+      expect(find.text('Đổi ảnh đại diện'), findsNothing);
+      await captureNavigation(tester, boundary, 'personal-view-$dark');
+      await _tap(tester, 'profileEditButton');
+      final name = find.byKey(const Key('profileNameInput'));
+      final phone = find.byKey(const Key('profilePhoneInput'));
+      final save = find.byKey(const Key('profileSaveButton'));
+      final input = tester.widget<TextField>(
+        find.descendant(of: name, matching: find.byType(TextField)),
+      );
+      expect(
+        input.decoration!.fillColor,
+        Theme.of(tester.element(name)).colorScheme.surface,
+      );
+      expect(find.byIcon(Icons.lock_outline_rounded), findsNothing);
+      final phoneInput = tester.widget<TextField>(
+        find.descendant(of: phone, matching: find.byType(TextField)),
+      );
+      expect(
+        phoneInput.decoration!.contentPadding,
+        input.decoration!.contentPadding,
+      );
+      expect(
+        phoneInput.decoration!.enabledBorder,
+        input.decoration!.enabledBorder,
+      );
+      expect(phoneInput.decoration!.fillColor, input.decoration!.fillColor);
+      await tester.enterText(name, '');
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(repo.saves, 0);
+      await tester.enterText(name, 'New learner');
+      await tester.enterText(phone, '0901234567');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await captureNavigation(tester, boundary, 'personal-edit-$dark');
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pump();
+      expect(repo.saves, 1);
+      expect(tester.widget<FilledButton>(save).onPressed, isNull);
+      await tester.tap(find.byKey(const Key('profileInformationBack')));
+      await tester.pump();
+      expect(find.byKey(const Key('profileInformationPage')), findsOneWidget);
+      repo.pending.complete(
+        const Result.failure(
+          AppFailure(code: AppErrorCode.networkUnavailable, message: 'offline'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextFormField>(name).controller!.text,
+        'New learner',
+      );
+      expect(
+        tester.widget<TextFormField>(phone).controller!.text,
+        '0901234567',
+      );
+      repo.pending = Completer();
+      await tester.tap(save);
+      await tester.pump();
+      repo.pending.complete(
+        const Result.success(
+          AuthenticatedUser(
+            id: 'profile-fixture',
+            fullName: 'Server learner',
+            email: 'minhanh@example.test',
+            phone: '0901234567',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        (session.state as SessionAuthenticated).user.fullName,
+        'Server learner',
+      );
+      expect(find.byType(TextFormField), findsNothing);
+      expect(find.text('0901234567'), findsOneWidget);
+      AppNotification.removeCurrent();
+      await tester.pumpAndSettle();
+      await captureNavigation(tester, boundary, 'personal-saved-$dark');
+      expect(tester.takeException(), isNull);
+    });
+  }
+  testWidgets('avatar overlay enters editing and blocks duplicate selection', (
+    tester,
+  ) async {
+    final repo = _EditableProfile()..avatarPending = Completer();
+    await _pump(tester, informationRepository: repo);
+    await _tap(tester, 'profilePersonalInformation');
+    await tester.tap(find.byKey(const Key('profileChooseAvatar')));
+    await tester.pump();
+    expect(repo.avatarChoices, 1);
+    expect(find.byKey(const Key('profileNameInput')), findsOneWidget);
+    expect(
+      tester
+          .widget<IconButton>(find.byKey(const Key('profileChooseAvatar')))
+          .onPressed,
+      isNull,
+    );
+    expect(
+      tester
+          .widget<IconButton>(find.byKey(const Key('profileEditButton')))
+          .onPressed,
+      isNull,
+    );
+    repo.avatarPending!.complete(const Result.success(null));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextFormField>(find.byKey(const Key('profileNameInput')))
+          .controller!
+          .text,
+      'Minh Anh',
+    );
+    expect(repo.saves, 0);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('dirty personal information back asks before discarding', (
+    tester,
+  ) async {
+    await _pump(tester, informationRepository: _EditableProfile());
+    await _tap(tester, 'profilePersonalInformation');
+    await _tap(tester, 'profileEditButton');
+    await tester.enterText(find.byKey(const Key('profileNameInput')), 'Draft');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('profileInformationBack')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('profileDiscardDialog')), findsOneWidget);
+    await tester.tap(find.text('Keep editing'));
+    await tester.pumpAndSettle();
+    expect(find.text('Draft'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('profileInformationBack')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Discard'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('profileInformationPage')), findsNothing);
+  });
   testWidgets(
     'logout confirmation stays busy during bounded notification cleanup',
     (tester) async {
@@ -237,6 +439,23 @@ void main() {
             findsOneWidget,
           );
           expect(find.text(_user.fullName), findsOneWidget);
+          final avatar = find.byKey(const Key('profileIdentityAvatar'));
+          final name = find.byKey(const Key('profileDisplayName'));
+          final email = find.byKey(const Key('profileIdentityEmail'));
+          final l10n = AppLocalizations.of(tester.element(name));
+          expect(find.text(l10n.homeGreeting), findsNothing);
+          expect(
+            tester.getRect(avatar).right,
+            lessThan(tester.getRect(name).left),
+          );
+          expect(tester.getRect(name).left, tester.getRect(email).left);
+          if (scale == 1) {
+            expect(
+              tester.getSize(find.byKey(const Key('profileIdentity'))).height,
+              lessThanOrEqualTo(64),
+            );
+          }
+          _expectTextFits(tester);
           await _tap(tester, 'profileSettings');
           expect(find.byType(NexLingoNavigationRow), findsNWidgets(10));
           expect(
@@ -312,7 +531,7 @@ void main() {
         closeTo(195, 1),
       );
       expect(find.byType(SelectableText), findsNWidgets(2));
-      expect(find.text('Tài khoản'), findsOneWidget);
+      expect(find.text('Thông tin tài khoản'), findsOneWidget);
       _expectTextFits(tester);
       await captureNavigation(tester, boundary, 'personal-information-$dark');
     });
@@ -1008,6 +1227,7 @@ Future<(SessionBloc, FakeAuthenticationRepository)> _pump(
   bool dark = false,
   AuthenticatedUser user = _user,
   ProfileRepository? repository,
+  ProfileRepository? informationRepository,
   LearningProgressRepository? learningRepository,
   VoidCallback? onPlacementRequired,
   bool settle = true,
@@ -1077,7 +1297,8 @@ Future<(SessionBloc, FakeAuthenticationRepository)> _pump(
       ),
       GoRoute(
         path: AppRoutes.profileInformation,
-        builder: (_, _) => const PersonalInformationPage(),
+        builder: (_, _) =>
+            PersonalInformationPage(repository: informationRepository),
       ),
       GoRoute(
         path: AppRoutes.settings,
@@ -1131,6 +1352,17 @@ Future<(SessionBloc, FakeAuthenticationRepository)> _pump(
 }
 
 class _Repository implements ProfileRepository {
+  @override
+  Future<Result<ProfileAvatar?>> chooseAvatar() async =>
+      const Result.success(null);
+  @override
+  Future<Result<AuthenticatedUser>> update({
+    required AuthenticatedUser current,
+    required String fullName,
+    required String phone,
+    ProfileAvatar? avatar,
+  }) => throw UnimplementedError();
+
   bool fail = false;
   final forces = <bool>[];
   @override
@@ -1146,5 +1378,43 @@ class _Repository implements ProfileRepository {
             )
           : const Result.success(_longUser),
     );
+  }
+}
+
+class _EditableProfile implements ProfileRepository {
+  Completer<Result<AuthenticatedUser>>? loadPending;
+  int avatarChoices = 0;
+  Completer<Result<ProfileAvatar?>>? avatarPending;
+  @override
+  Future<Result<ProfileAvatar?>> chooseAvatar() async {
+    avatarChoices++;
+    return avatarPending?.future ?? const Result.success(null);
+  }
+
+  int saves = 0;
+  Completer<Result<AuthenticatedUser>> pending = Completer();
+  @override
+  Stream<Result<AuthenticatedUser>> read({bool force = false}) =>
+      loadPending != null
+      ? Stream.fromFuture(loadPending!.future)
+      : Stream.value(
+          const Result.success(
+            AuthenticatedUser(
+              id: 'profile-fixture',
+              fullName: 'Minh Anh',
+              email: 'minhanh@example.test',
+              phone: '0123',
+            ),
+          ),
+        );
+  @override
+  Future<Result<AuthenticatedUser>> update({
+    required AuthenticatedUser current,
+    required String fullName,
+    required String phone,
+    ProfileAvatar? avatar,
+  }) {
+    saves++;
+    return pending.future;
   }
 }

@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:nexlingo/features/profile/data/profile_image_api.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:injectable/injectable.dart' hide Environment;
@@ -9,9 +10,9 @@ import 'package:nexlingo/core/auth/token_refresh_coordinator.dart';
 import 'package:nexlingo/core/cache/cache_storage.dart';
 import 'package:nexlingo/core/cache/swr_cache.dart';
 import 'package:nexlingo/core/logging/app_logger.dart';
+import 'package:nexlingo/core/network/backend_connectivity.dart';
 import 'package:nexlingo/core/network/backend_dio_qualifiers.dart';
 import 'package:nexlingo/core/network/dio_factory.dart';
-import 'package:nexlingo/core/network/interceptors/auth_interceptor.dart';
 import 'package:nexlingo/core/network/interceptors/request_id_interceptor.dart';
 import 'package:nexlingo/core/network/interceptors/safe_logging_interceptor.dart';
 import 'package:nexlingo/core/network/interceptors/token_refresh_interceptor.dart';
@@ -37,6 +38,7 @@ import 'package:nexlingo/features/onboarding/data/api/onboarding_api.dart';
 import 'package:nexlingo/features/onboarding/data/data_sources/onboarding_remote_data_source.dart';
 import 'package:nexlingo/features/onboarding/data/onboarding_repository_impl.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
+import 'package:nexlingo/features/profile/data/profile_remote_data_source.dart';
 import 'package:nexlingo/features/profile/data/profile_repository_impl.dart';
 import 'package:nexlingo/features/profile/domain/profile_repository.dart';
 import 'package:nexlingo/features/progress/data/learning_progress_api.dart';
@@ -132,7 +134,16 @@ abstract class NetworkModule {
   ProfileRepository profileRepository(
     AuthenticationRemoteDataSource remote,
     SwrCache cache,
-  ) => ProfileRepositoryImpl(remote, cache);
+    @Named(BackendDioQualifiers.authenticatedAuthenticationApi)
+    AuthenticationApi api,
+    TokenManager tokens,
+    @Named(BackendDioQualifiers.authenticatedBackendDio) Dio dio,
+  ) => ProfileRepositoryImpl(
+    remote,
+    cache,
+    ProfileRemoteDataSource(api, ProfileImageApi(dio)),
+    tokens,
+  );
 
   @lazySingleton
   SpeakingRepository speakingRepository(
@@ -147,7 +158,11 @@ abstract class NetworkModule {
     logger: logger,
   );
 
-  DioFactory get dioFactory => const DioFactory();
+  @lazySingleton
+  BackendConnectivity get backendConnectivity => BackendConnectivity();
+
+  DioFactory dioFactory(BackendConnectivity connectivity) =>
+      DioFactory(connectivity: connectivity);
 
   @lazySingleton
   NetworkConfig networkConfig(AppConfig config) {
@@ -224,11 +239,10 @@ abstract class NetworkModule {
     TokenManager tokenManager,
     TokenRefreshCoordinator refreshCoordinator,
   ) {
-    final dio = factory.create(config)
+    final dio = factory.create(config, tokenManager: tokenManager)
       ..interceptors.addAll(<Interceptor>[
         requestIdInterceptor,
         if (!kReleaseMode) safeLoggingInterceptor,
-        AuthInterceptor(tokenManager),
       ]);
     dio.interceptors.add(
       TokenRefreshInterceptor(

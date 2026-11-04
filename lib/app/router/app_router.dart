@@ -162,7 +162,8 @@ GoRouter createAppRouter(AppDependencies dependencies) {
       ...exerciseRoutes(),
       GoRoute(
         path: AppRoutes.profileInformation,
-        builder: (context, state) => const PersonalInformationPage(),
+        builder: (context, state) =>
+            PersonalInformationPage(repository: dependencies.profileRepository),
       ),
       GoRoute(
         path: AppRoutes.homePersonalization,

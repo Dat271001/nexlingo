@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/shared/widgets/app_avatar.dart';
 
 /// Fixed root toolbar, outside the identity/content scroll viewport.
 final class ProfileToolbar extends StatelessWidget {
@@ -35,10 +37,16 @@ final class ProfileToolbar extends StatelessWidget {
   }
 }
 
-/// Content-sized identity over static scenery. No animation or remote media.
+/// Content-sized identity over static scenery, with the verified user avatar.
 final class ProfileHeader extends StatelessWidget {
-  const ProfileHeader({required this.name, required this.email, super.key});
+  const ProfileHeader({
+    required this.name,
+    required this.email,
+    this.avatarUrl,
+    super.key,
+  });
   final String name, email;
+  final String? avatarUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +54,11 @@ final class ProfileHeader extends StatelessWidget {
     final colors = theme.colorScheme;
     return Stack(
       children: [
-        Positioned.fill(
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: AppMetrics.setupMascot,
           child: ExcludeSemantics(
             child: CustomPaint(painter: _MountainBackdrop(colors)),
           ),
@@ -68,38 +80,68 @@ final class ProfileHeader extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 52),
-          child: Container(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.space5,
+            AppSpacing.space3,
+            AppSpacing.space5,
+            AppSpacing.space6,
+          ),
+          child: Row(
             key: const Key('profileIdentity'),
-            padding: const EdgeInsets.only(left: AppSpacing.space4),
-            decoration: BoxDecoration(
-              border: Border(left: BorderSide(color: colors.primary, width: 2)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  context.l10n.homeGreeting,
-                  style: theme.textTheme.bodyMedium,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  shape: BoxShape.circle,
                 ),
-                Text(
-                  name.isNotEmpty
-                      ? name
-                      : (email.isNotEmpty ? email : context.l10n.profileTab),
-                  key: const Key('profileDisplayName'),
-                  style: theme.textTheme.headlineLarge,
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.space1),
+                  child: AppAvatar(
+                    key: const Key('profileIdentityAvatar'),
+                    url: avatarUrl,
+                    size: AppMetrics.homeAvatarSize,
+                    semanticLabel: context.l10n.profileAvatar,
+                  ),
                 ),
-                if (name.isNotEmpty && email.isNotEmpty)
-                  Text(email, style: theme.textTheme.bodyMedium),
-              ],
-            ),
+              ),
+              const SizedBox(width: AppSpacing.space3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      name.isNotEmpty
+                          ? name
+                          : (email.isNotEmpty
+                                ? email
+                                : context.l10n.profileTab),
+                      key: const Key('profileDisplayName'),
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (name.isNotEmpty && email.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.space1),
+                      Text(
+                        email,
+                        key: const Key('profileIdentityEmail'),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
         Positioned(
           left: 0,
           right: 0,
           bottom: 0,
-          height: 32,
+          height: AppSpacing.space4,
           child: CustomPaint(painter: _HeaderWave(colors.surface)),
         ),
       ],

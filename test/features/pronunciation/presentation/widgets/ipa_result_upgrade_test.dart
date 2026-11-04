@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/design_system/foundations/app_color_scheme.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_practice_result.dart';
+import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_assessment_presentation.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_practice_result_panel.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import '../../../../app/router/navigation_capture.dart';
@@ -38,22 +40,30 @@ void main() {
                   child: IpaPracticeResultPanel(
                     result: const IpaPracticeResult(
                       overallScore: 82,
+                      scoreLevel: 'Needs_practice',
+                      fluencyScore: 85,
+                      completenessScore: 90,
                       syllableScores: [
                         IpaSyllableScore(
                           syllable: 'hə',
                           accuracyScore: 82,
                           color: 'GREEN',
+                          scoreLevel: 'Excellent',
                         ),
                         IpaSyllableScore(
                           syllable: 'ləʊ',
                           accuracyScore: 70,
                           color: 'UNKNOWN',
+                          scoreLevel: 'NEW_BACKEND_LEVEL_WITH_LONG_DESCRIPTION',
                         ),
                       ],
                       phonemeScores: [
                         IpaPhonemeScore(
                           phoneme: 'ə',
                           accuracyScore: 70,
+                          scoreLevel: 'needs-practice',
+                          color: 'ORANGE',
+                          errorType: 'MISPRONUNCIATION',
                           expectedPhoneme: 'ə',
                           recognizedPhoneme: 'ʌ',
                           correctionHint:
@@ -74,6 +84,13 @@ void main() {
           tester.element(find.byType(IpaPracticeResultPanel)),
         );
         expect(find.text(l.ipaPracticeStressNeedsWork), findsNothing);
+        expect(find.text(l.ipaMasteryNeedsPractice), findsNWidgets(2));
+        expect(find.text('Needs_practice'), findsNothing);
+        expect(find.text(l.ipaErrorMispronunciation), findsOneWidget);
+        expect(
+          find.text(l.ipaScoreOther('new backend level with long description')),
+          findsOneWidget,
+        );
         expect(find.text('hə'), findsOneWidget);
         expect(find.text('ʌ'), findsOneWidget);
         expect(
@@ -95,4 +112,135 @@ void main() {
       });
     }
   }
+  testWidgets(
+    'codes tolerate null, mixed separators and future values without guessing scores',
+    (tester) async {
+      late BuildContext context;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          locale: const Locale('vi'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (value) {
+              context = value;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      final l = AppLocalizations.of(context);
+      final colors = Theme.of(context).extension<AppColorScheme>()!;
+      for (final code in [
+        'Needs_practice',
+        'needs-practice',
+        ' needs practice ',
+        'needsPractice',
+      ]) {
+        expect(ipaScoreLevelLabel(context, code), 'Cần luyện tập');
+      }
+      expect(ipaScoreLevelLabel(context, null), isNull);
+      expect(ipaScoreLevelLabel(context, 'none'), l.ipaScoreNotRated);
+      expect(ipaErrorTypeLabel(context, 'none'), l.ipaErrorNone);
+      expect(ipaScoreLevelLabel(context, '  '), isNull);
+      expect(ipaErrorTypeLabel(context, null), isNull);
+      expect(
+        ipaErrorTypeLabel(context, 'new_error'),
+        l.ipaErrorOther('new error'),
+      );
+      expect(ipaErrorTypeLabel(context, 'Omission'), l.ipaErrorOmission);
+      expect(
+        ipaAssessmentColor(context, color: 'RED', level: 'EXCELLENT'),
+        Theme.of(context).colorScheme.error,
+      );
+      expect(ipaAssessmentColor(context, level: 'EXCELLENT'), colors.success);
+      expect(
+        ipaAssessmentColor(context, level: 'NEEDS_PRACTICE'),
+        colors.warning,
+      );
+      expect(
+        ipaAssessmentColor(context, color: 'new_color', level: 'new_level'),
+        colors.muted,
+      );
+      expect(ipaAssessmentColor(context), colors.muted);
+    },
+  );
+
+  testWidgets('missing result data stays unassessed and both exits work', (
+    tester,
+  ) async {
+    var again = 0;
+    var done = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: IpaPracticeResultPanel(
+            result: const IpaPracticeResult(phonemeScores: []),
+            onPracticeAgain: () => again++,
+            onDone: () => done++,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('--'), findsOneWidget);
+    expect(find.text('0'), findsNothing);
+    expect(find.text('Stress needs work'), findsNothing);
+    expect(
+      tester
+          .widget<CircularProgressIndicator>(
+            find.byKey(const Key('ipaOverallScoreRing')),
+          )
+          .value,
+      0,
+    );
+    await tester.tap(find.byKey(const Key('ipaPracticeAgainButton')));
+    await tester.tap(find.byKey(const Key('ipaPracticeDoneButton')));
+    expect(again, 1);
+    expect(done, 1);
+  });
+  testWidgets(
+    'reference meters preserve zero and clamp drawing without changing returned scores',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: IpaPracticeResultPanel(
+                result: const IpaPracticeResult(
+                  overallScore: 0,
+                  fluencyScore: -2,
+                  completenessScore: 105,
+                  scoreLevel: 'NONE',
+                  phonemeScores: [],
+                ),
+                onPracticeAgain: () {},
+                onDone: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('0'), findsNWidgets(2));
+      expect(find.text('-2'), findsOneWidget);
+      expect(find.text('105'), findsOneWidget);
+      expect(find.text('Not classified'), findsOneWidget);
+      expect(
+        tester
+            .widgetList<LinearProgressIndicator>(
+              find.byType(LinearProgressIndicator),
+            )
+            .map((widget) => widget.value),
+        [0, 0, 1],
+      );
+      expect(find.byType(Switch), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

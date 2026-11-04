@@ -1,4 +1,53 @@
 {
+  "profilePhotoPermissionDenied": "Photo access was not granted. Tap the picture button to try again.",
+  "profilePhotoPermissionBlocked": "Photo access is unavailable. Allow photo access for NexLingo in your device Settings, then try again.",
+  "profileAvatar": "Profile picture",
+  "profileChangeAvatar": "Change picture",
+  "profileImageHint": "Choose an image up to 5 MB. Save to apply.",
+  "profileImageTooLarge": "Choose an image no larger than 5 MB.",
+  "profileImageInvalid": "This file is not a supported image. Please choose another picture.",
+  "profileImageSelectionFailed": "Could not open the picture. Please try again.",
+  "profileImagePickerUnavailable": "The photo picker is not available in this installation. Update the app and try again.",
+  "profileEdit": "Edit information",
+  "profileSave": "Save changes",
+  "profileCancel": "Cancel",
+  "profilePhone": "Phone number (optional)",
+  "profilePhoneShort": "Phone number",
+  "profileAccountInformation": "Account information",
+  "profileNameRequired": "Enter your full name.",
+  "profileLoadFailed": "Could not load your information. Please try again.",
+  "profileSaveFailed": "Could not save your information. Your changes are still here.",
+  "profileSaved": "Personal information updated.",
+  "profileDiscardTitle": "Discard changes?",
+  "profileDiscardMessage": "Your changes have not been saved.",
+  "profileDiscard": "Discard",
+  "profileKeepEditing": "Keep editing",
+  "ipaScoreNotRated": "Not classified",
+  "ipaScoreExcellent": "Excellent",
+  "ipaScoreGood": "Good",
+  "ipaScoreFair": "Fair",
+  "ipaScorePoor": "Needs improvement",
+  "ipaScoreOther": "Other assessment: {value}",
+  "@ipaScoreOther": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ipaErrorNone": "No pronunciation error",
+  "ipaErrorMispronunciation": "Mispronunciation",
+  "ipaErrorOmission": "Missing sound",
+  "ipaErrorInsertion": "Extra sound",
+  "ipaErrorSubstitution": "Substituted sound",
+  "ipaErrorOther": "Other feedback: {value}",
+  "@ipaErrorOther": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "goalOtherText": "Tell us more about your goal (optional)",
   "ipaPracticeSyllableScores": "Syllables",
   "ipaExpectedSound": "Expected sound",
@@ -747,6 +796,15 @@
   "@homeTodayPlanPreview": {"placeholders": {"activity": {"type": "String"}}},
   "homeReviewWords": "Vocabulary review",
   "homeSuggestions": "Recommended for you",
+  "homeBannerSpeakingTitle": "Speak with AI",
+  "homeBannerSpeakingBody": "Speak naturally with feedback from AI.",
+  "homeBannerSpeakingLabel": "AI SPEAKING",
+  "homeBannerPronunciationLabel": "IPA",
+  "homeBannerGamesTitle": "Play with words",
+  "homeBannerGamesBody": "Build your vocabulary through mini-games.",
+  "homeBannerTry": "Try now",
+  "homeBannerPlay": "Play now",
+  "homeBannerExplore": "Explore more",
   "homeVocabularyProgress": "Vocabulary progress",
   "homeJourney": "Your journey",
   "homeNotificationsUnavailable": "Notifications are not available yet",

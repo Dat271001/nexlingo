@@ -98,6 +98,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text(course.name), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('homeClassroomCard')),
+          matching: find.byIcon(Icons.arrow_forward_rounded),
+        ),
+        findsNothing,
+      );
       expect(find.byType(LinearProgressIndicator), findsNothing);
       if (width == 360) {
         expect(find.byIcon(Icons.person_outline_rounded), findsNothing);

@@ -6,12 +6,13 @@ final class AuthenticatedUser {
     this.role,
     this.provider,
     this.avatarUrl,
+    this.phone,
   });
 
   final String id;
   final String fullName;
   final String email;
-  final String? role, provider, avatarUrl;
+  final String? role, provider, avatarUrl, phone;
 
   @override
   bool operator ==(Object other) {
@@ -23,10 +24,11 @@ final class AuthenticatedUser {
             email == other.email &&
             role == other.role &&
             provider == other.provider &&
-            avatarUrl == other.avatarUrl;
+            avatarUrl == other.avatarUrl &&
+            phone == other.phone;
   }
 
   @override
   int get hashCode =>
-      Object.hash(id, fullName, email, role, provider, avatarUrl);
+      Object.hash(id, fullName, email, role, provider, avatarUrl, phone);
 }

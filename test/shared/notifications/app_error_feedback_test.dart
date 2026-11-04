@@ -1,11 +1,60 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
+import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/notifications/notifications.dart';
 
 void main() {
   tearDown(AppNotification.removeCurrent);
+
+  testWidgets(
+    'parallel offline sections show one network message, not API errors',
+    (tester) async {
+      var notifications = 0;
+      void changed() => notifications++;
+      AppNotification.listenable.addListener(changed);
+      addTearDown(() => AppNotification.listenable.removeListener(changed));
+      await _pump(
+        tester,
+        Column(
+          children: [
+            for (final section in ['plan', 'statistics', 'classrooms'])
+              AppErrorFeedback(
+                message: 'API failure: $section',
+                title: 'API error',
+                errorIdentity: AppFailure(
+                  code: AppErrorCode.networkUnavailable,
+                  message: section,
+                ),
+              ),
+          ],
+        ),
+      );
+      expect(notifications, 1);
+      expect(
+        AppNotification.listenable.value!.message,
+        'No internet connection. Please check your network.',
+      );
+      expect(AppNotification.listenable.value!.title, isNull);
+      expect(find.textContaining('API failure'), findsNothing);
+      expect(find.byType(AppNotificationBanner), findsOneWidget);
+    },
+  );
+
+  testWidgets('server failures keep their feature-specific message', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      const AppErrorFeedback(
+        message: 'Could not load plan',
+        errorIdentity: AppFailure(code: AppErrorCode.server, message: '503'),
+      ),
+    );
+    expect(AppNotification.listenable.value!.message, 'Could not load plan');
+  });
 
   testWidgets('overlays once, expires, and never moves page content', (
     tester,

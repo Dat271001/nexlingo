@@ -274,8 +274,12 @@ banner to avoid repeating Google Play's own UI; preflight/restore/backend errors
 remain visible. Google Play's payment sheet is not app-themeable.
 `AppErrorFeedback` bridges render-state failures to this
 presenter without taking layout space, reports each visible failure once, and
-guards dismissal on route or tab changes. Error banners have no action; banners
-of any variant must never offer Retry. Keep retry/refresh/restore on the page.
+guards dismissal on route or tab changes. An `AppFailure` identity with code
+`networkUnavailable` uses the localized Internet
+connection message. Simultaneous offline sections share the current banner
+without restarting its animation or expiry. Other errors retain feature copy.
+See [Home offline handling](../superpowers/specs/2026-11-04-home-offline.md).
+Error banners have no action and must never offer Retry. Keep retry/refresh/restore on the page.
 Non-error navigation actions such as Open remain supported. Prefer Bloc listeners
 where they already own the notification. Preserve domain/learning status content
 and field validation; those are not transient operation errors.
@@ -336,6 +340,19 @@ Inspect before pronunciation-related UI changes:
 
 These are feature-local references unless a future approved plan extracts shared patterns.
 
+IPA practice uses a prominent IPA target, a compact tonal recorder and a result ring
+beside metric bars. `IpaPracticeWave` paints static section separators;
+`IpaPracticeResultPanel` groups syllable and phoneme feedback into soft rounded
+rows with read-only assessment icons and returned scores/correction details.
+Error-type labels align with the trailing assessment edge. `RecordingControls`
+groups ready instructions/start and active duration/waveform/stop/discard in the
+same rounded surface, retaining accessible targets and reduced-motion support.
+`ipa_assessment_presentation.dart` localizes open-ended backend
+codes and resolves semantic colors without numeric scoring thresholds; unknown
+values retain readable identity with a neutral fallback. The existing score
+chip shares that color resolver. See the
+[compact practice contract](../superpowers/specs/2026-11-04-ipa-compact-practice.md).
+
 ### Vocabulary UI Family
 
 `lib/features/vocabulary/presentation/widgets/` owns catalog tiles, media
@@ -366,6 +383,42 @@ server feedback and recovery, never local grading. `RoundPagedView` retains
 items during refresh and uses localized empty/banner/skeleton presentation.
 `WordSubmissionPage` renders immutable submission snapshots and graded teacher
 feedback. The previous local-game widgets remain unrouted compatibility code.
+
+### Home Suggestion Carousel
+
+`HomeQuickActions` owns a full-viewport `PageView`, outside Home's padded content
+column. Three illustrated banners reuse existing vocabulary, speaking and IPA
+routes. Copy stays localized, image assets are bundled, and shared measured text
+slots align content across cards. A shared measured
+height prevents layout shifts. Circular paging rebases only after settling;
+side previews scale vertically with scroll position and compact indicators select
+the nearest equivalent page. It preserves selection across data refresh and
+navigation, supports reduced motion and large text, and prevents duplicate pushes.
+See the [carousel contract](../superpowers/specs/2026-11-04-home-banner-carousel.md).
+
+Home keeps its artwork, headings, metric labels and suggestions visible during
+initial loads. Only plan progress, metric values and missing class text use small
+shared skeleton shapes. Warm refresh retains previous values and classes; no new
+persistent cache is introduced. The class card has no arrow badge, and its initial
+placeholder cannot open an unknown class. Carousel indicators are equal round
+dots with color-only selection and compact 24x48dp targets.
+
+### Personal information
+
+`PersonalInformationPage` retains the shared app bar and read-only summary,
+then enables Edit after loading the authenticated profile. The optional
+repository supports legacy read-only fixtures; production injects the profile
+repository. `PersonalInformationCubit` owns loading/saving and prevents duplicate
+updates. Name and phone use existing form/button components; email stays
+read-only. Shared notifications report API failures/success, and the shared
+dialog protects unsaved drafts. Server responses update account-scoped cache
+and session identity. See the [API update contract](../superpowers/specs/2026-11-04-personal-information-update.md).
+
+The AppBar now owns the edit icon, and the avatar owns the photo action. A single
+information frame distinguishes editable white fields from gray locked email.
+iOS requests native Photos access when needed; Android uses selected-file access
+through the system picker, without broad storage permissions. See the
+[control and permission follow-up](../superpowers/specs/2026-11-04-personal-information-polish.md).
 
 ### Contextual Mascot Reactions
 

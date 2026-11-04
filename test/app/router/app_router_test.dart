@@ -3423,7 +3423,7 @@ void _navigationTests() {
     });
   }
 
-  for (final action in ['homePlanAction', 'homeContinueAction']) {
+  for (final action in ['homePlanAction', 'homeRecommendationAction']) {
     testWidgets('Home $action vocabulary Back returns to Home', (tester) async {
       await getIt.unregister<VocabularyRepository>();
       getIt.registerSingleton<VocabularyRepository>(
@@ -3436,6 +3436,13 @@ void _navigationTests() {
       );
       final home = tester.element(find.byType(HomePage));
       final button = find.byKey(Key(action));
+      if (action == 'homeRecommendationAction') {
+        final dot = find.byKey(Key('homeBannerDot-$action'));
+        await tester.ensureVisible(dot);
+        await tester.pumpAndSettle();
+        await tester.tap(dot);
+        await tester.pumpAndSettle();
+      }
       await tester.ensureVisible(button);
       await tester.tap(button);
       await tester.pumpAndSettle();
@@ -3456,7 +3463,7 @@ void _navigationTests() {
 
   for (final (action, description) in [
     ('homePlanAction', 'Home Today Plan'),
-    ('homeContinueAction', 'Home contextual review'),
+    ('homeRecommendationAction', 'Home contextual review'),
   ]) {
     testWidgets(
       '$description guarded exit returns Home without a learning mutation',
@@ -3468,6 +3475,13 @@ void _navigationTests() {
         );
         final home = tester.element(find.byType(HomePage));
         final entry = find.byKey(Key(action));
+        if (action == 'homeRecommendationAction') {
+          final dot = find.byKey(Key('homeBannerDot-$action'));
+          await tester.ensureVisible(dot);
+          await tester.pumpAndSettle();
+          await tester.tap(dot);
+          await tester.pumpAndSettle();
+        }
         await tester.ensureVisible(entry);
         await tester.tap(entry);
         await tester.pumpAndSettle();

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:nexlingo/design_system/foundations/app_color_scheme.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_assessment_presentation.dart';
 
 final class IpaScoreColorChip extends StatelessWidget {
   const IpaScoreColorChip({required this.color, super.key});
@@ -14,7 +14,7 @@ final class IpaScoreColorChip extends StatelessWidget {
     if (normalized == null || normalized.isEmpty) {
       return const SizedBox.shrink();
     }
-    final swatch = _backendColor(context, normalized);
+    final swatch = ipaAssessmentColor(context, color: normalized);
     return Tooltip(
       message: normalized,
       child: DecoratedBox(
@@ -34,16 +34,4 @@ final class IpaScoreColorChip extends StatelessWidget {
       ),
     );
   }
-}
-
-Color _backendColor(BuildContext context, String color) {
-  final colors =
-      Theme.of(context).extension<AppColorScheme>() ?? AppColorScheme.light();
-  return switch (color.toUpperCase()) {
-    'GREEN' => colors.success,
-    'YELLOW' || 'ORANGE' => colors.warning,
-    'BLUE' => colors.info,
-    'RED' => Theme.of(context).colorScheme.error,
-    _ => colors.muted,
-  };
 }

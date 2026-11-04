@@ -25,6 +25,7 @@ import 'package:nexlingo/features/pronunciation/presentation/bloc/ipa_practice_b
 import 'package:nexlingo/features/pronunciation/presentation/bloc/ipa_practice_event.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/ipa_practice_state.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_practice_result_panel.dart';
+import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_practice_wave.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/recording_controls.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
@@ -117,6 +118,12 @@ final class _IpaPracticeViewState extends State<_IpaPracticeView> {
         );
       },
       child: BlocBuilder<IpaPracticeBloc, IpaPracticeState>(
+        // High-frequency microphone updates belong to the controls only.
+        buildWhen: (previous, current) =>
+            previous.status != current.status ||
+            previous.target != current.target ||
+            previous.failure != current.failure ||
+            previous.result != current.result,
         builder: (context, state) {
           final confirmLeave = _shouldConfirmLeave(state);
           final blockLeave = _shouldBlockLeave(state);
@@ -226,15 +233,18 @@ final class _LoadedPracticeBody extends StatelessWidget {
         return Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(
-              maxWidth: ContentConstraints.pageMaxWidth,
+              maxWidth: ContentConstraints.readableMaxWidth,
             ),
             child: ListView(
               key: const Key('ipaPracticeLoaded'),
               padding: ContentConstraints.pagePadding(info.width),
               children: <Widget>[
                 _TargetPanel(phoneme: phoneme, target: target),
-                const SizedBox(height: AppSpacing.space5),
-                _StatePanel(state: state),
+                const IpaPracticeWave(),
+                const SizedBox(height: AppSpacing.space4),
+                BlocBuilder<IpaPracticeBloc, IpaPracticeState>(
+                  builder: (context, current) => _StatePanel(state: current),
+                ),
               ],
             ),
           ),
@@ -260,70 +270,82 @@ final class _TargetPanel extends StatelessWidget {
     final languageCode = Localizations.localeOf(context).languageCode;
     final phonemeName = _trimmedOrNull(phoneme.name.resolve(languageCode));
 
-    return Material(
-      color: colors.surfaceRaised,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: colors.outline),
-        borderRadius: BorderRadius.circular(AppRadius.large),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.space5),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              context.l10n.ipaPracticePhonemeLabel,
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: theme.colorScheme.primary,
-                fontWeight: FontWeight.w700,
-              ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.space3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width:
+                AppSpacing.space20 *
+                (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(
+                  1.0,
+                  1.5,
+                ),
+            constraints: const BoxConstraints(minHeight: AppSpacing.space20),
+            padding: const EdgeInsets.all(AppSpacing.space2),
+            decoration: BoxDecoration(
+              color: colors.primarySubtle,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
-            const SizedBox(height: AppSpacing.space2),
-            Text(
+            child: Text(
               phoneme.symbol,
-              style: theme.textTheme.headlineMedium?.copyWith(
-                color: colors.title,
-                fontWeight: FontWeight.w700,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.displayLarge?.copyWith(
+                color: theme.colorScheme.primary,
               ),
             ),
-            if (phonemeName != null && phonemeName != phoneme.symbol) ...[
-              const SizedBox(height: AppSpacing.space1),
-              Text(
-                phonemeName,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: colors.muted,
-                  fontWeight: FontWeight.w700,
-                ),
+          ),
+          const SizedBox(width: AppSpacing.space4),
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.only(left: AppSpacing.space4),
+              decoration: BoxDecoration(
+                border: Border(left: BorderSide(color: colors.selectedBorder)),
               ),
-            ],
-            const SizedBox(height: AppSpacing.space5),
-            Text(
-              context.l10n.ipaPracticeExampleLabel,
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: colors.muted,
-                fontWeight: FontWeight.w700,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: AppSpacing.space1,
+                    children: [
+                      Text(
+                        '${context.l10n.ipaPracticePhonemeLabel}:',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      if (phonemeName != null && phonemeName != phoneme.symbol)
+                        Text(phonemeName, style: theme.textTheme.titleMedium),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.space2),
+                  Text(
+                    context.l10n.ipaPracticeExampleLabel,
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                  Wrap(
+                    spacing: AppSpacing.space3,
+                    runSpacing: AppSpacing.space1,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        word ??
+                            context.l10n.ipaPracticeExampleFallback(example.id),
+                        style: theme.textTheme.headlineLarge,
+                      ),
+                      if (transcription != null)
+                        Text(
+                          transcription,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            color: colors.muted,
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: AppSpacing.space2),
-            Text(
-              word ?? context.l10n.ipaPracticeExampleFallback(example.id),
-              style: theme.textTheme.headlineSmall?.copyWith(
-                color: colors.title,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            if (transcription != null) ...<Widget>[
-              const SizedBox(height: AppSpacing.space1),
-              Text(
-                transcription,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: colors.muted,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -424,13 +446,9 @@ final class _PermissionPanel extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = _colors(context);
     return Material(
-      color: colors.surfaceRaised,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: colors.outline),
-        borderRadius: BorderRadius.circular(AppRadius.large),
-      ),
+      color: Colors.transparent,
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.space5),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.space2),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -481,13 +499,9 @@ final class _RecordedActions extends StatelessWidget {
 
     return Material(
       key: const Key('ipaPracticeRecorded'),
-      color: colors.surfaceRaised,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: colors.outline),
-        borderRadius: BorderRadius.circular(AppRadius.large),
-      ),
+      color: Colors.transparent,
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.space5),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.space2),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[

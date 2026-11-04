@@ -121,7 +121,10 @@ final class _RhythmMetric extends StatelessWidget {
         MediaQuery.textScalerOf(context).scale(14) <= 18;
     final art = LearningArt(artwork, key: Key('homeMetricArt-$id'), size: 36);
     final number = loading
-        ? const NexLingoSkeleton(child: SkeletonBox(width: 44, height: 26))
+        ? NexLingoSkeleton(
+            key: Key('homeMetricLoading-$id'),
+            child: const SkeletonBox(width: 36, height: 20),
+          )
         : Text(
             value,
             key: Key('homeMetricValue-$id'),
@@ -176,11 +179,15 @@ final class HomeLearningFocus extends StatelessWidget {
     required this.section,
     this.planSnapshot,
     this.afterContinue,
+    this.showContinueLearning = true,
+    this.showSuggestions = true,
     super.key,
   });
   final VocabularyHomeSection<VocabularySummary> section;
   final TodayPlanState? planSnapshot;
   final Widget? afterContinue;
+  final bool showContinueLearning;
+  final bool showSuggestions;
 
   @override
   Widget build(BuildContext context) {
@@ -242,89 +249,84 @@ final class HomeLearningFocus extends StatelessWidget {
           message: section.failure == null ? null : l.homeReviewError,
           errorIdentity: section.failure,
         ),
-        const SizedBox(height: AppSpacing.space5),
-        Text(
-          l.vocabContinueLearning,
-          key: const Key('homeContinueSection'),
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const SizedBox(height: AppSpacing.space3),
-        if (waiting)
-          const NexLingoSkeleton(
-            child: NexLingoCard(
-              key: Key('homeFocusLoading'),
-              child: Padding(
-                padding: EdgeInsets.all(AppSpacing.space4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SkeletonLine(fraction: .65),
-                    SizedBox(height: 12),
-                    SkeletonLine(fraction: .85),
-                    SizedBox(height: 16),
-                    SkeletonBox(width: 100, height: 40),
-                  ],
+        if (showContinueLearning) ...[
+          const SizedBox(height: AppSpacing.space5),
+          Text(
+            l.vocabContinueLearning,
+            key: const Key('homeContinueSection'),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: AppSpacing.space3),
+          if (waiting)
+            const NexLingoSkeleton(
+              child: NexLingoCard(
+                key: Key('homeFocusLoading'),
+                child: Padding(
+                  padding: EdgeInsets.all(AppSpacing.space4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SkeletonLine(fraction: .65),
+                      SizedBox(height: 12),
+                      SkeletonLine(fraction: .85),
+                      SizedBox(height: 16),
+                      SkeletonBox(width: 100, height: 40),
+                    ],
+                  ),
                 ),
               ),
+            )
+          else if (showCard)
+            _FocusCard(
+              title: activity == null
+                  ? l.homeReviewDueTitle(due!)
+                  : planTitle(context, activity),
+              subtitle: activity == null
+                  ? l.homeReviewDueSubtitle
+                  : planCategory(context, activity.type),
+              artwork: switch (activity?.type) {
+                PlanActivityType.assignment => LearningArtwork.assignment,
+                PlanActivityType.speaking => LearningArtwork.conversation,
+                PlanActivityType.pronunciation => LearningArtwork.pronunciation,
+                PlanActivityType.vocabularyTopic => LearningArtwork.vocabulary,
+                PlanActivityType.roadmapModule => LearningArtwork.roadmap,
+                PlanActivityType.unknown => LearningArtwork.roadmap,
+                PlanActivityType.skillExercise => LearningArtwork.assignment,
+                PlanActivityType.vocabularyReview ||
+                null => LearningArtwork.flashcards,
+              },
+              showArrow: activity?.status != PlanActivityStatus.inProgress,
+              action: activity == null
+                  ? l.homeReviewNow
+                  : activity.status == PlanActivityStatus.todo
+                  ? l.homeBegin
+                  : l.continueToNext,
+              route: activity == null
+                  ? AppRoutes.vocabularyReview
+                  : todayPlanLocation(activity.navigation)!,
+            )
+          else
+            _FocusCard(
+              title: completed
+                  ? l.todayPlanCompleted
+                  : caughtUp
+                  ? l.homeNoDueWords
+                  : l.homeTodayPlanQuestion,
+              subtitle: completed
+                  ? l.todayPlanCompletedBody
+                  : caughtUp
+                  ? l.homeNoDueWordsBody
+                  : l.homeTodayPlanDiscover,
+              artwork: completed
+                  ? LearningArtwork.mastery
+                  : LearningArtwork.flashcards,
+              action: caughtUp ? l.homeDiscover : l.todayPlanView,
+              showArrow: !caughtUp,
+              route: caughtUp ? AppRoutes.vocabularyWords : AppRoutes.todayPlan,
             ),
-          )
-        else if (showCard)
-          _FocusCard(
-            title: activity == null
-                ? l.homeReviewDueTitle(due!)
-                : planTitle(context, activity),
-            subtitle: activity == null
-                ? l.homeReviewDueSubtitle
-                : planCategory(context, activity.type),
-            artwork: switch (activity?.type) {
-              PlanActivityType.assignment => LearningArtwork.assignment,
-              PlanActivityType.speaking => LearningArtwork.conversation,
-              PlanActivityType.pronunciation => LearningArtwork.pronunciation,
-              PlanActivityType.vocabularyTopic => LearningArtwork.vocabulary,
-              PlanActivityType.roadmapModule => LearningArtwork.roadmap,
-              PlanActivityType.unknown => LearningArtwork.roadmap,
-              PlanActivityType.skillExercise => LearningArtwork.assignment,
-              PlanActivityType.vocabularyReview ||
-              null => LearningArtwork.flashcards,
-            },
-            showArrow: activity?.status != PlanActivityStatus.inProgress,
-            action: activity == null
-                ? l.homeReviewNow
-                : activity.status == PlanActivityStatus.todo
-                ? l.homeBegin
-                : l.continueToNext,
-            route: activity == null
-                ? AppRoutes.vocabularyReview
-                : todayPlanLocation(activity.navigation)!,
-          )
-        else
-          _FocusCard(
-            title: completed
-                ? l.todayPlanCompleted
-                : caughtUp
-                ? l.homeNoDueWords
-                : l.homeTodayPlanQuestion,
-            subtitle: completed
-                ? l.todayPlanCompletedBody
-                : caughtUp
-                ? l.homeNoDueWordsBody
-                : l.homeTodayPlanDiscover,
-            artwork: completed
-                ? LearningArtwork.mastery
-                : LearningArtwork.flashcards,
-            action: caughtUp ? l.homeDiscover : l.todayPlanView,
-            showArrow: !caughtUp,
-            route: caughtUp ? AppRoutes.vocabularyWords : AppRoutes.todayPlan,
-          ),
+        ],
         ?afterContinue,
-        const SizedBox(height: AppSpacing.space5),
-        Text(
-          l.homeSuggestions,
-          key: const Key('homeSuggestionsTitle'),
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const SizedBox(height: AppSpacing.space1),
-        HomeQuickActions(due: due),
+        if (showSuggestions) HomeQuickActions(due: due),
       ],
     );
   }
