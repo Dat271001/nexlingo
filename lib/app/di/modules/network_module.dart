@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import 'package:nexlingo/features/profile/data/profile_image_api.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:injectable/injectable.dart' hide Environment;
@@ -38,6 +37,7 @@ import 'package:nexlingo/features/onboarding/data/api/onboarding_api.dart';
 import 'package:nexlingo/features/onboarding/data/data_sources/onboarding_remote_data_source.dart';
 import 'package:nexlingo/features/onboarding/data/onboarding_repository_impl.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
+import 'package:nexlingo/features/profile/data/profile_image_api.dart';
 import 'package:nexlingo/features/profile/data/profile_remote_data_source.dart';
 import 'package:nexlingo/features/profile/data/profile_repository_impl.dart';
 import 'package:nexlingo/features/profile/domain/profile_repository.dart';
