@@ -24,6 +24,7 @@ import 'package:nexlingo/core/auth/token_manager.dart' as _i920;
 import 'package:nexlingo/core/auth/token_refresh_coordinator.dart' as _i590;
 import 'package:nexlingo/core/cache/swr_cache.dart' as _i519;
 import 'package:nexlingo/core/logging/app_logger.dart' as _i989;
+import 'package:nexlingo/core/network/backend_connectivity.dart' as _i814;
 import 'package:nexlingo/core/network/dio_factory.dart' as _i987;
 import 'package:nexlingo/core/network/interceptors/request_id_interceptor.dart'
     as _i275;
@@ -106,13 +107,15 @@ extension GetItInjectableX on _i174.GetIt {
     _i526.EnvironmentFilter? environmentFilter,
   }) {
     final gh = _i526.GetItHelper(this, environment, environmentFilter);
-    final networkModule = _$NetworkModule();
     final storageModule = _$StorageModule();
+    final networkModule = _$NetworkModule();
     final pronunciationModule = _$PronunciationModule();
     final serviceModule = _$ServiceModule();
-    gh.factory<_i987.DioFactory>(() => networkModule.dioFactory);
     gh.factory<_i558.FlutterSecureStorage>(() => storageModule.secureStorage);
     gh.lazySingleton<_i519.SwrCache>(() => networkModule.swrCache);
+    gh.lazySingleton<_i814.BackendConnectivity>(
+      () => networkModule.backendConnectivity,
+    );
     gh.lazySingleton<_i275.RequestIdInterceptor>(
       () => networkModule.requestIdInterceptor,
     );
@@ -140,6 +143,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i989.AppLogger>(
       () => networkModule.appLogger(gh<_i405.AppConfig>()),
+    );
+    gh.factory<_i987.DioFactory>(
+      () => networkModule.dioFactory(gh<_i814.BackendConnectivity>()),
     );
     gh.lazySingleton<_i593.AudioRecordingRepository>(
       () => _i809.AudioRecordingRepositoryImpl(gh<_i1039.AudioRecorder>()),
@@ -276,12 +282,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i519.SwrCache>(),
       ),
     );
-    gh.lazySingleton<_i719.ProfileRepository>(
-      () => networkModule.profileRepository(
-        gh<_i276.AuthenticationRemoteDataSource>(),
-        gh<_i519.SwrCache>(),
-      ),
-    );
     gh.lazySingleton<_i621.VocabularyRemoteDataSource>(
       () => networkModule.vocabularyRemoteDataSource(
         gh<_i802.VocabularyApi>(),
@@ -327,10 +327,22 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i958.OnboardingRemoteDataSource>(),
       ),
     );
+    gh.lazySingleton<_i719.ProfileRepository>(
+      () => networkModule.profileRepository(
+        gh<_i276.AuthenticationRemoteDataSource>(),
+        gh<_i519.SwrCache>(),
+        gh<_i753.AuthenticationApi>(
+          instanceName: 'AuthenticatedAuthenticationApi',
+        ),
+        gh<_i920.TokenManager>(),
+        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
+      ),
+    );
     gh.lazySingleton<_i1067.PronunciationLearningRepository>(
       () => _i52.PronunciationLearningRepositoryImpl(
         remoteDataSource: gh<_i949.PronunciationLearningRemoteDataSource>(),
         tokenManager: gh<_i920.TokenManager>(),
+        cache: gh<_i519.SwrCache>(),
         ttsTempFileStore: gh<_i242.PronunciationTtsTempFileStore>(),
       ),
     );
@@ -344,9 +356,9 @@ extension GetItInjectableX on _i174.GetIt {
   }
 }
 
-class _$NetworkModule extends _i997.NetworkModule {}
-
 class _$StorageModule extends _i862.StorageModule {}
+
+class _$NetworkModule extends _i997.NetworkModule {}
 
 class _$PronunciationModule extends _i0.PronunciationModule {}
 

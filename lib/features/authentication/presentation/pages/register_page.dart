@@ -5,6 +5,7 @@ import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/navigation/app_external_links.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/features/authentication/domain/entities/auth_session.dart';
 import 'package:nexlingo/features/authentication/domain/validators/email_validator.dart';
 import 'package:nexlingo/features/authentication/domain/validators/password_validator.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/register/register_bloc.dart';
@@ -15,7 +16,6 @@ import 'package:nexlingo/features/authentication/presentation/widgets/auth_scaff
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_secondary_button.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_text_field.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/registration_legal_notice.dart';
-import 'package:nexlingo/features/authentication/presentation/widgets/registration_success_card.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/notifications/app_notification_data.dart';
 
@@ -23,11 +23,13 @@ final class RegisterPage extends StatefulWidget {
   const RegisterPage({
     required this.registerBloc,
     this.onLoginPressed,
+    this.onAuthenticated,
     this.openExternalLink = openAppExternalLink,
     super.key,
   });
 
   final RegisterBloc registerBloc;
+  final ValueChanged<AuthSession>? onAuthenticated;
   final VoidCallback? onLoginPressed;
   final Future<bool> Function(Uri) openExternalLink;
 
@@ -113,23 +115,12 @@ final class _RegisterPageState extends State<RegisterPage> {
           } else if (state.status == RegisterStatus.success) {
             FocusScope.of(context).unfocus();
             TextInput.finishAutofillContext(shouldSave: false);
+            final session = state.session!;
+            widget.onAuthenticated?.call(session);
           }
         },
         child: BlocBuilder<RegisterBloc, RegisterState>(
-          builder: (context, state) => state.status == RegisterStatus.success
-              ? PopScope(
-                  canPop: false,
-                  onPopInvokedWithResult: (didPop, result) {
-                    if (!didPop) widget.onLoginPressed?.call();
-                  },
-                  child: AuthScaffold(
-                    backgroundKey: const Key('registrationSuccessBackground'),
-                    child: RegistrationSuccessCard(
-                      onLogin: widget.onLoginPressed,
-                    ),
-                  ),
-                )
-              : state.otp != null
+          builder: (context, state) => state.otp != null
               ? PopScope(
                   canPop: false,
                   onPopInvokedWithResult: (didPop, result) {

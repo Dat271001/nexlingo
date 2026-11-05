@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
+import 'package:nexlingo/features/authentication/domain/entities/auth_session.dart';
 import 'package:nexlingo/features/authentication/domain/entities/email_request_limit.dart';
 import 'package:nexlingo/features/authentication/domain/entities/otp_challenge.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/forgot_password_use_case.dart';
@@ -32,9 +33,63 @@ Future<void> _event(RegisterBloc bloc, RegisterEvent event) async {
 
 void main() {
   test(
-    'registration verifies six digits without starting a login session',
+    'expired registration returns to the form without authenticating',
     () async {
-      final pending = Completer<Result<void>>();
+      final repo =
+          FakeAuthenticationRepository(
+              registerResult: const Result.success(null),
+            )
+            ..verifyRegistrationResult = const Result.failure(
+              AppFailure(
+                code: AppErrorCode.validation,
+                message: 'expired',
+                cause: EmailAuthError(1017),
+              ),
+            );
+      final bloc = RegisterBloc(register: RegisterUseCase(repo));
+      addTearDown(bloc.close);
+      await _event(bloc, _submit);
+      await _event(bloc, const RegisterOtpSubmitted('123456'));
+      expect(bloc.state.otp, isNull);
+      expect(bloc.state.session, isNull);
+      expect(bloc.state.isBusy, isFalse);
+      await _event(bloc, _submit);
+      expect(repo.registerCallCount, 2);
+    },
+  );
+
+  test('server-revoked reset grant cannot be submitted again', () async {
+    final now = DateTime.utc(2026, 11, 3);
+    final repo = FakeAuthenticationRepository()
+      ..verifyResetResult = const Result.success(
+        PasswordResetGrant(token: 'grant', expiresInSeconds: 600),
+      )
+      ..resetPasswordResult = const Result.failure(
+        AppFailure(
+          code: AppErrorCode.validation,
+          message: 'expired',
+          cause: EmailAuthError(1006),
+        ),
+      );
+    final cubit = ForgotPasswordCubit(
+      ForgotPasswordUseCase(repo),
+      now: () => now,
+    );
+    addTearDown(cubit.close);
+    await cubit.submit(_email);
+    await cubit.verify('123456');
+    await cubit.reset('Password2!', 'Password2!');
+    expect(cubit.state.grantExpiresAt, now);
+    await cubit.reset('Password2!', 'Password2!');
+    expect(repo.resetPasswordCalls, 1);
+    cubit.restart();
+    expect(cubit.state.otp, isNull);
+  });
+
+  test(
+    'registration verifies once and exposes the authenticated session',
+    () async {
+      final pending = Completer<Result<AuthSession>>();
       final repo = FakeAuthenticationRepository(
         registerResult: const Result.success(null),
       )..onVerifyRegistration = () => pending.future;
@@ -54,10 +109,16 @@ void main() {
       expect(repo.verifyRegistrationCalls, 1);
       expect(repo.resendRegistrationCalls, 0);
       expect(repo.lastOtp, '012345');
-      pending.complete(const Result.success(null));
+      pending.complete(
+        const Result.success(FakeAuthenticationRepository.registrationSession),
+      );
       await Future<void>.delayed(Duration.zero);
       expect(bloc.state.status, RegisterStatus.success);
       expect(repo.loginCallCount, 0);
+      expect(
+        bloc.state.session,
+        same(FakeAuthenticationRepository.registrationSession),
+      );
     },
   );
 
@@ -129,7 +190,9 @@ void main() {
       expect(repo.verifyRegistrationCalls, 1);
       expect(repo.resendRegistrationCalls, 0);
       now = now.add(const Duration(seconds: 61));
-      repo.verifyRegistrationResult = const Result.success(null);
+      repo.verifyRegistrationResult = const Result.success(
+        FakeAuthenticationRepository.registrationSession,
+      );
       await _event(bloc, const RegisterOtpSubmitted('123456'));
       expect(bloc.state.status, RegisterStatus.success);
     },

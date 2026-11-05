@@ -69,6 +69,11 @@ dependencies:
   package_info_plus: ^10.2.2
   pinput: 6.0.2
   open_file: ^4.0.0
+  connectivity_plus: ^7.3.2
+  image_picker: ^1.2.1
+  image_picker_android: ^0.8.13+25
+  image_picker_platform_interface: ^2.11.2
+  mime: ^2.0.0
 
 dev_dependencies:
   flutter_test:

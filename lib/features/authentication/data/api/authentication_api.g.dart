@@ -368,6 +368,38 @@ class _AuthenticationApi implements AuthenticationApi {
   }
 
   @override
+  Future<ApiResponseUserResponseDto> updateProfile(
+    Map<String, dynamic> request,
+    Map<String, dynamic> extras,
+  ) async {
+    final _extra = <String, dynamic>{};
+    _extra.addAll(extras);
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    final _data = <String, dynamic>{};
+    _data.addAll(request);
+    final _options = _setStreamType<ApiResponseUserResponseDto>(
+      Options(method: 'PUT', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/api/v1/users/me',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, dynamic>>(_options);
+    late ApiResponseUserResponseDto _value;
+    try {
+      _value = ApiResponseUserResponseDto.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
   Future<ApiResponseVoidDto> deleteAccount(
     Map<String, String> request,
     Map<String, dynamic> extras,

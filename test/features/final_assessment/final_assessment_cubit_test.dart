@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
+import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/final_assessment/domain/final_assessment.dart';
 import 'package:nexlingo/features/final_assessment/presentation/final_assessment_cubit.dart';
@@ -18,6 +20,45 @@ void main() {
     cubit = FinalAssessmentCubit(repo, onboarding);
   });
   tearDown(() => cubit.close());
+  test(
+    'definite roadmap rejection permits corrected explicit submission',
+    () async {
+      await cubit.loadReport(8);
+      repo.generate = () async => const Result.failure(
+        AppFailure(
+          code: AppErrorCode.validation,
+          message: 'Invalid settings',
+          cause: FinalAssessmentFailure.requestRejected,
+        ),
+      );
+      await cubit.generateRoadmap();
+      expect(cubit.state.phase, FinalAssessmentPhase.error);
+      repo.generate = null;
+      await cubit.generateRoadmap(
+        options: const NextRoadmapOptions(dailyStudyMinutes: 30),
+      );
+      expect(repo.generationCalls, 2);
+    },
+  );
+  test('options enforce minutes and achieved CEFR before mutation', () async {
+    await cubit.loadReport(8);
+    await cubit.generateRoadmap(
+      options: const NextRoadmapOptions(targetCefr: 'A1'),
+    );
+    expect(repo.generationCalls, 0);
+    await cubit.generateRoadmap(
+      options: const NextRoadmapOptions(dailyStudyMinutes: 121),
+    );
+    expect(repo.generationCalls, 0);
+    await cubit.generateRoadmap(
+      options: const NextRoadmapOptions(
+        targetCefr: 'B1',
+        dailyStudyMinutes: 20,
+      ),
+    );
+    expect(repo.generationCalls, 1);
+    expect(repo.lastOptions!.targetCefr, 'B1');
+  });
   test('eligibility never starts assessment and deduplicates reads', () async {
     await Future.wait([cubit.refresh(), cubit.refresh()]);
     await cubit.refresh();

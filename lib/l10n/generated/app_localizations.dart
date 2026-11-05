@@ -98,6 +98,330 @@ abstract class AppLocalizations {
     Locale('vi'),
   ];
 
+  /// No description provided for @profilePhotoPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo access was not granted. Tap the picture button to try again.'**
+  String get profilePhotoPermissionDenied;
+
+  /// No description provided for @profilePhotoPermissionBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo access is unavailable. Allow photo access for NexLingo in your device Settings, then try again.'**
+  String get profilePhotoPermissionBlocked;
+
+  /// No description provided for @profileAvatar.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile picture'**
+  String get profileAvatar;
+
+  /// No description provided for @profileChangeAvatar.
+  ///
+  /// In en, this message translates to:
+  /// **'Change picture'**
+  String get profileChangeAvatar;
+
+  /// No description provided for @profileImageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an image up to 5 MB. Save to apply.'**
+  String get profileImageHint;
+
+  /// No description provided for @profileImageTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an image no larger than 5 MB.'**
+  String get profileImageTooLarge;
+
+  /// No description provided for @profileImageInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a supported image. Please choose another picture.'**
+  String get profileImageInvalid;
+
+  /// No description provided for @profileImageSelectionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the picture. Please try again.'**
+  String get profileImageSelectionFailed;
+
+  /// No description provided for @profileImagePickerUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo picker is not available in this installation. Update the app and try again.'**
+  String get profileImagePickerUnavailable;
+
+  /// No description provided for @profileEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit information'**
+  String get profileEdit;
+
+  /// No description provided for @profileSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get profileSave;
+
+  /// No description provided for @profileCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get profileCancel;
+
+  /// No description provided for @profilePhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number (optional)'**
+  String get profilePhone;
+
+  /// No description provided for @profilePhoneShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number'**
+  String get profilePhoneShort;
+
+  /// No description provided for @profileAccountInformation.
+  ///
+  /// In en, this message translates to:
+  /// **'Account information'**
+  String get profileAccountInformation;
+
+  /// No description provided for @profileNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your full name.'**
+  String get profileNameRequired;
+
+  /// No description provided for @profileLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your information. Please try again.'**
+  String get profileLoadFailed;
+
+  /// No description provided for @profileSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save your information. Your changes are still here.'**
+  String get profileSaveFailed;
+
+  /// No description provided for @profileSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal information updated.'**
+  String get profileSaved;
+
+  /// No description provided for @profileDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes?'**
+  String get profileDiscardTitle;
+
+  /// No description provided for @profileDiscardMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes have not been saved.'**
+  String get profileDiscardMessage;
+
+  /// No description provided for @profileDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get profileDiscard;
+
+  /// No description provided for @profileKeepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get profileKeepEditing;
+
+  /// No description provided for @ipaScoreNotRated.
+  ///
+  /// In en, this message translates to:
+  /// **'Not classified'**
+  String get ipaScoreNotRated;
+
+  /// No description provided for @ipaScoreExcellent.
+  ///
+  /// In en, this message translates to:
+  /// **'Excellent'**
+  String get ipaScoreExcellent;
+
+  /// No description provided for @ipaScoreGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get ipaScoreGood;
+
+  /// No description provided for @ipaScoreFair.
+  ///
+  /// In en, this message translates to:
+  /// **'Fair'**
+  String get ipaScoreFair;
+
+  /// No description provided for @ipaScorePoor.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs improvement'**
+  String get ipaScorePoor;
+
+  /// No description provided for @ipaScoreOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other assessment: {value}'**
+  String ipaScoreOther(String value);
+
+  /// No description provided for @ipaErrorNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No pronunciation error'**
+  String get ipaErrorNone;
+
+  /// No description provided for @ipaErrorMispronunciation.
+  ///
+  /// In en, this message translates to:
+  /// **'Mispronunciation'**
+  String get ipaErrorMispronunciation;
+
+  /// No description provided for @ipaErrorOmission.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing sound'**
+  String get ipaErrorOmission;
+
+  /// No description provided for @ipaErrorInsertion.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra sound'**
+  String get ipaErrorInsertion;
+
+  /// No description provided for @ipaErrorSubstitution.
+  ///
+  /// In en, this message translates to:
+  /// **'Substituted sound'**
+  String get ipaErrorSubstitution;
+
+  /// No description provided for @ipaErrorOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other feedback: {value}'**
+  String ipaErrorOther(String value);
+
+  /// No description provided for @goalOtherText.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us more about your goal (optional)'**
+  String get goalOtherText;
+
+  /// No description provided for @ipaPracticeSyllableScores.
+  ///
+  /// In en, this message translates to:
+  /// **'Syllables'**
+  String get ipaPracticeSyllableScores;
+
+  /// No description provided for @ipaExpectedSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected sound'**
+  String get ipaExpectedSound;
+
+  /// No description provided for @ipaRecognizedSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognized sound'**
+  String get ipaRecognizedSound;
+
+  /// No description provided for @ipaRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation assessment is busy. Please try again later.'**
+  String get ipaRateLimited;
+
+  /// No description provided for @ipaRetryAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in {seconds} seconds.'**
+  String ipaRetryAfter(int seconds);
+
+  /// No description provided for @finalAssessmentAdjust.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust next roadmap'**
+  String get finalAssessmentAdjust;
+
+  /// No description provided for @finalAssessmentDefaults.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional: leave fields empty to use the recommended roadmap.'**
+  String get finalAssessmentDefaults;
+
+  /// No description provided for @finalAssessmentTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target CEFR (optional)'**
+  String get finalAssessmentTarget;
+
+  /// No description provided for @finalAssessmentMinutesRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 5–120 minutes per day.'**
+  String get finalAssessmentMinutesRange;
+
+  /// No description provided for @finalAssessmentSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'This assessment was skipped. No new test comparison is available.'**
+  String get finalAssessmentSkipped;
+
+  /// No description provided for @finalAssessmentPlacementSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'The placement test was skipped. There is no starting CEFR to compare.'**
+  String get finalAssessmentPlacementSkipped;
+
+  /// No description provided for @finalAssessmentNotTested.
+  ///
+  /// In en, this message translates to:
+  /// **'Not assessed in this test'**
+  String get finalAssessmentNotTested;
+
+  /// No description provided for @finalAssessmentLowEvidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Limited evidence — this result needs more practice data.'**
+  String get finalAssessmentLowEvidence;
+
+  /// No description provided for @authOtpIncorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is incorrect. Check your email and try again.'**
+  String get authOtpIncorrect;
+
+  /// No description provided for @authOtpAttemptsExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many incorrect attempts. Request a new code when available.'**
+  String get authOtpAttemptsExceeded;
+
+  /// No description provided for @authRegistrationExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your registration has expired. Submit the registration form again.'**
+  String get authRegistrationExpired;
+
+  /// No description provided for @authEmailExists.
+  ///
+  /// In en, this message translates to:
+  /// **'This email is already registered. Log in or reset your password.'**
+  String get authEmailExists;
+
+  /// No description provided for @authPhoneExists.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone number is already registered. Use another number.'**
+  String get authPhoneExists;
+
   /// No description provided for @finalAssessmentTitle.
   ///
   /// In en, this message translates to:
@@ -3583,6 +3907,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recommended for you'**
   String get homeSuggestions;
+
+  /// No description provided for @homeBannerSpeakingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak with AI'**
+  String get homeBannerSpeakingTitle;
+
+  /// No description provided for @homeBannerSpeakingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak naturally with feedback from AI.'**
+  String get homeBannerSpeakingBody;
+
+  /// No description provided for @homeBannerSpeakingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'AI SPEAKING'**
+  String get homeBannerSpeakingLabel;
+
+  /// No description provided for @homeBannerPronunciationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'IPA'**
+  String get homeBannerPronunciationLabel;
+
+  /// No description provided for @homeBannerGamesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Play with words'**
+  String get homeBannerGamesTitle;
+
+  /// No description provided for @homeBannerGamesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Build your vocabulary through mini-games.'**
+  String get homeBannerGamesBody;
+
+  /// No description provided for @homeBannerTry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try now'**
+  String get homeBannerTry;
+
+  /// No description provided for @homeBannerPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play now'**
+  String get homeBannerPlay;
+
+  /// No description provided for @homeBannerExplore.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore more'**
+  String get homeBannerExplore;
 
   /// No description provided for @homeVocabularyProgress.
   ///

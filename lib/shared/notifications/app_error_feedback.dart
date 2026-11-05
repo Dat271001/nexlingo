@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
+import 'package:nexlingo/core/error/app_failure.dart';
+import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/notifications/app_notification_data.dart';
 
@@ -15,6 +18,9 @@ final class AppErrorFeedback extends StatefulWidget {
 
   final String? message;
   final String? title;
+
+  /// Typed network failures use the shared connectivity message; other identities
+  /// only control repeat suppression and preserve the supplied feature message.
   final Object? errorIdentity;
   final Widget child;
 
@@ -66,10 +72,24 @@ final class _AppErrorFeedbackState extends State<AppErrorFeedback> {
         return;
       }
       _reported = true;
+      final offline =
+          widget.errorIdentity is AppFailure &&
+          (widget.errorIdentity! as AppFailure).code ==
+              AppErrorCode.networkUnavailable;
+      final message = offline
+          ? context.l10n.errorNetworkConnection
+          : widget.message!;
+      // Parallel sections may fail together. Keep one offline banner without
+      // restarting its animation/timer for each failed endpoint.
+      if (offline &&
+          AppNotification.listenable.value?.type == AppNotificationType.error &&
+          AppNotification.listenable.value?.message == message) {
+        return;
+      }
       final notification = AppNotificationData(
         type: AppNotificationType.error,
-        title: widget.title,
-        message: widget.message!,
+        title: offline ? null : widget.title,
+        message: message,
       );
       _notification = notification;
       AppNotification.show(notification);

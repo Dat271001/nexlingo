@@ -345,11 +345,11 @@ void main() {
     });
   }
   testWidgets(
-    'Home first-load failure keeps the card and retry recovers once',
+    'Home first-load failure shows placeholders and disables Start until refreshed',
     (tester) async {
       final pending = Completer<Result<TodayPlan>>();
       final repo = AdaptiveFakeRepository()..onLoad = () => pending.future;
-      await pumpPlan(tester, repo, home: true);
+      final (_, cubit) = await pumpPlan(tester, repo, home: true);
       final card = find.byKey(const Key('homeHeroSurface'));
       final action = find.byKey(const Key('homePlanAction'));
       expect(card, findsOneWidget);
@@ -366,13 +366,30 @@ void main() {
       expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
       expect(
         find.descendant(of: action, matching: find.text('Thử lại')),
+        findsNothing,
+      );
+      final l = AppLocalizations.of(tester.element(card));
+      expect(
+        find.descendant(of: action, matching: find.text(l.homeBegin)),
         findsOneWidget,
       );
-      expect(tester.widget<FilledButton>(action).onPressed, isNotNull);
+      expect(tester.widget<FilledButton>(action).onPressed, isNull);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('homePlanDescription'))).data,
+        '--',
+      );
+      expect(
+        tester.widget<Text>(find.byKey(const Key('homePlanMinutes'))).data,
+        '--',
+      );
+      expect(find.text(l.errorNetworkConnection), findsOneWidget);
+      expect(find.text(l.todayPlanError), findsNothing);
+      await tester.tap(action);
+      expect(repo.calls, 1);
       repo.onLoad = null;
       await tester.tap(find.byKey(const Key('appNotificationCloseButton')));
       await tester.pumpAndSettle();
-      await tester.tap(action);
+      await cubit.refresh();
       await tester.pumpAndSettle();
       expect(repo.calls, 2);
       expect(find.byKey(const Key('homePlanProgress')), findsOneWidget);

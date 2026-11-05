@@ -246,12 +246,13 @@ class _OnboardingApi implements OnboardingApi {
     required MultipartFile audioFile,
   }) async {
     final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{
+      r'submissionId': submissionId,
+      r'sessionId': sessionId,
+      r'questionId': questionId,
+    };
     final _headers = <String, dynamic>{};
     final _data = FormData();
-    _data.fields.add(MapEntry('submissionId', submissionId));
-    _data.fields.add(MapEntry('sessionId', sessionId.toString()));
-    _data.fields.add(MapEntry('questionId', questionId.toString()));
     _data.files.add(MapEntry('audioFile', audioFile));
     final _options = _setStreamType<ApiResponsePlacementQuestionResponseDto>(
       Options(

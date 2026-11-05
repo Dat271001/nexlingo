@@ -763,9 +763,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('35%'), findsOneWidget);
       expect(
-        find.text('Đã xảy ra sự cố khi tải lộ trình học của bạn.'),
+        find.text(
+          AppLocalizations.of(
+            tester.element(find.byType(RoadmapPage)),
+          ).errorNetworkConnection,
+        ),
         findsOneWidget,
       );
+      expect(
+        find.text('Đã xảy ra sự cố khi tải lộ trình học của bạn.'),
+        findsNothing,
+      );
+      expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
     },
   );
 

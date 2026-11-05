@@ -143,7 +143,11 @@ final class _ProfilePageState extends State<ProfilePage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                ProfileHeader(name: name, email: email),
+                                ProfileHeader(
+                                  name: name,
+                                  email: email,
+                                  avatarUrl: user?.avatarUrl,
+                                ),
                                 if (_learningCubit case final cubit?) ...[
                                   const SizedBox(height: AppSpacing.space3),
                                   BlocBuilder<

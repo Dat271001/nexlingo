@@ -8,6 +8,44 @@ import 'package:nexlingo/features/notifications/domain/notification_item.dart';
 import 'package:nexlingo/features/notifications/presentation/notification_navigation.dart';
 
 void main() {
+  test(
+    'final report push and inbox targets resolve the same owned API route',
+    () {
+      for (final id in [8, '8']) {
+        final target = parseNotificationTarget({
+          'route': 'FINAL_REPORT',
+          'assessmentId': id,
+        });
+        expect(
+          notificationLocation(null, target: target),
+          '/final-assessment/report/8',
+        );
+        final push = parsePushNotice({
+          'target': jsonEncode({'route': 'FINAL_REPORT', 'assessmentId': id}),
+        }, fallbackId: 'final');
+        expect(
+          notificationLocation(null, target: push.target),
+          '/final-assessment/report/8',
+        );
+      }
+      for (final id in [null, 0, -1, 1.5, 'bad']) {
+        expect(
+          parseNotificationTarget({
+            'route': 'FINAL_REPORT',
+            'assessmentId': id,
+          }),
+          isNull,
+        );
+      }
+      expect(
+        notificationLocation(
+          null,
+          target: parseNotificationTarget({'route': 'FINAL_TEST'}),
+        ),
+        '/final-assessment',
+      );
+    },
+  );
   test('standalone destinations require no invented course ID', () {
     for (final entry in {
       'ROADMAP': AppRoutes.roadmap,

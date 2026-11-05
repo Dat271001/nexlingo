@@ -269,7 +269,7 @@ final class FinalAssessmentCubit extends Cubit<FinalAssessmentState> {
     }
   }
 
-  Future<void> generateRoadmap() async {
+  Future<void> generateRoadmap({NextRoadmapOptions? options}) async {
     await _loading;
     final report = state.report;
     if (isClosed || _mutation || report == null || !report.ready) return;
@@ -304,10 +304,29 @@ final class FinalAssessmentCubit extends Cubit<FinalAssessmentState> {
         _fail(_inconsistent);
         return;
       }
+      if (options != null &&
+          !options.isValid(achievedCefr: current.cefrAfter)) {
+        _fail(
+          const AppFailure(
+            code: AppErrorCode.validation,
+            message: 'Invalid roadmap options',
+            cause: FinalAssessmentFailure.requestRejected,
+          ),
+        );
+        return;
+      }
       _generationAttempted.add(current.id);
-      final result = await repository.generateRoadmap(current.id);
+      final result = await repository.generateRoadmap(
+        current.id,
+        options: options,
+      );
       if (isClosed) return;
       if (result.failureOrNull case final error?) {
+        if (error.cause == FinalAssessmentFailure.requestRejected) {
+          _generationAttempted.remove(current.id);
+          _fail(error);
+          return;
+        }
         // 5103 and network ambiguity both require server reconciliation.
         emit(
           state.copyWith(

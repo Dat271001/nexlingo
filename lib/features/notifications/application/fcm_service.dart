@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../domain/notification_repository.dart';
+import '../domain/notification_target.dart';
 import '../domain/push_gateway.dart';
 
 final class FcmService {
@@ -187,8 +188,16 @@ final class FcmService {
 
   void _opened(PushNotice notice) {
     if (_disposed || !_remember(_seenTaps, notice.id)) return;
-    // A cold/signed-out push has no verified recipient identity: inbox only.
-    _pendingTap = _account == null ? PushNotice(id: notice.id) : notice;
+    // Final destinations re-fetch the owned report/eligibility after login.
+    // Preserve only those explicit intents; other unbound targets keep the
+    // established inbox fallback. Account replacement still clears the intent.
+    final route = notice.target?.route;
+    final finalIntent =
+        route == NotificationRoute.finalReport ||
+        route == NotificationRoute.finalTest;
+    _pendingTap = _account == null && !finalIntent
+        ? PushNotice(id: notice.id)
+        : notice;
     _flushTap();
   }
 

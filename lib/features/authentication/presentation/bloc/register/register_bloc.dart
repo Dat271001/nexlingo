@@ -1,6 +1,8 @@
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
+import 'package:nexlingo/features/authentication/domain/entities/auth_session.dart';
+import 'package:nexlingo/features/authentication/domain/entities/email_request_limit.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/register_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/validators/email_validator.dart';
 import 'package:nexlingo/features/authentication/domain/validators/password_validator.dart';
@@ -62,6 +64,7 @@ final class RegisterState {
     this.otp,
     this.invalidOtp = false,
     this.resendFailed = false,
+    this.session,
   });
 
   const RegisterState.initial()
@@ -69,11 +72,13 @@ final class RegisterState {
       wasSubmitted = false,
       failure = null,
       email = '',
+      session = null,
       otp = null,
       invalidOtp = false,
       resendFailed = false,
       retryBlocked = false;
 
+  final AuthSession? session;
   final RegisterStatus status;
   final bool wasSubmitted;
   final AppFailure? failure;
@@ -98,8 +103,10 @@ final class RegisterState {
     EmailOtpStatus? otp,
     bool invalidOtp = false,
     bool resendFailed = false,
+    AuthSession? session,
   }) {
     return RegisterState(
+      session: session ?? this.session,
       status: status ?? this.status,
       wasSubmitted: wasSubmitted ?? this.wasSubmitted,
       failure: clearFailure ? null : failure ?? this.failure,
@@ -213,13 +220,23 @@ final class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
     final result = await _register.verify(otp.email, event.otp);
     if (emit.isDone) return;
     result.fold(
-      onSuccess: (_) => emit(state.copyWith(status: RegisterStatus.success)),
+      onSuccess: (session) => emit(
+        state.copyWith(status: RegisterStatus.success, session: session),
+      ),
       onFailure: (failure) => emit(
-        state.copyWith(
-          status: RegisterStatus.failure,
-          failure: failure,
-          otp: otp.withLimit(failure.cause, _now()),
-        ),
+        failure.cause is EmailAuthError &&
+                (failure.cause! as EmailAuthError).code == 1017
+            ? RegisterState(
+                status: RegisterStatus.failure,
+                wasSubmitted: true,
+                email: state.email,
+                failure: failure,
+              )
+            : state.copyWith(
+                status: RegisterStatus.failure,
+                failure: failure,
+                otp: otp.withLimit(failure.cause, _now()),
+              ),
       ),
     );
   }
@@ -241,12 +258,20 @@ final class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
         ),
       ),
       onFailure: (failure) => emit(
-        state.copyWith(
-          status: RegisterStatus.failure,
-          failure: failure,
-          otp: otp.withLimit(failure.cause, _now()),
-          resendFailed: true,
-        ),
+        failure.cause is EmailAuthError &&
+                (failure.cause! as EmailAuthError).code == 1017
+            ? RegisterState(
+                status: RegisterStatus.failure,
+                wasSubmitted: true,
+                email: state.email,
+                failure: failure,
+              )
+            : state.copyWith(
+                status: RegisterStatus.failure,
+                failure: failure,
+                otp: otp.withLimit(failure.cause, _now()),
+                resendFailed: true,
+              ),
       ),
     );
   }

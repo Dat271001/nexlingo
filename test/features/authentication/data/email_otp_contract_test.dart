@@ -11,8 +11,34 @@ import '../../../helpers/fakes/fake_token_storage.dart';
 import '../../../helpers/network/fake_dio_adapter.dart';
 
 void main() {
+  for (final code in [1006, 1012, 1013, 1014, 1017, 2002, 2003]) {
+    test(
+      'email error $code retains a typed, non-sensitive recovery reason',
+      () async {
+        final f = _Fixture()..errorCode = code;
+        final result = await f.repo.verifyRegistration(_email, '123456');
+        expect((result.failureOrNull!.cause! as EmailAuthError).code, code);
+        expect(f.storage.writeCount, 0);
+      },
+    );
+  }
+  for (final code in [1015, 1016]) {
+    test('email rate limit $code honors JSON retryAfterSeconds', () async {
+      final f = _Fixture()..errorCode = code;
+      final before = DateTime.now();
+      final result = await f.repo.resendRegistrationOtp(_email);
+      final limit = result.failureOrNull!.cause! as EmailRequestLimit;
+      expect(limit.code, code);
+      expect(
+        limit.retryAt!.difference(before).inSeconds,
+        inInclusiveRange(90, 91),
+      );
+      expect(f.adapter.requests, hasLength(1));
+    });
+  }
+
   test(
-    'registration and verification never persist an authenticated session',
+    'registration stays anonymous until verification establishes the session',
     () async {
       final f = _Fixture();
       final challenge = await f.repo.register(
@@ -32,9 +58,13 @@ void main() {
       final session = await f.repo.verifyRegistration(_email, '012345');
       expect(session.isSuccess, isTrue);
       expect(f.adapter.requests.last.data, {'email': _email, 'otp': '012345'});
-      expect(f.storage.writeCount, 0);
-      expect(f.storage.tokenPair, isNull);
-      expect((await f.repo.restoreSession()).dataOrNull, isNull);
+      expect(f.storage.writeCount, 1);
+      expect(f.storage.tokenPair, isNotNull);
+      expect(session.dataOrNull!.user.email, _email);
+      expect(
+        session.dataOrNull!.tokenPair.snapshot!.onboardingCompleted,
+        isFalse,
+      );
       expect(
         f.adapter.requests.map((r) => r.extra),
         everyElement(AuthenticationRequestExtras.publicAuth),
@@ -125,6 +155,20 @@ final class _Fixture {
   _Fixture() {
     adapter = FakeDioAdapter(
       responseData: (request) {
+        if (errorCode != null) {
+          throw DioException(
+            requestOptions: request,
+            type: DioExceptionType.badResponse,
+            response: Response<dynamic>(
+              requestOptions: request,
+              statusCode: 400,
+              data: {
+                'code': errorCode,
+                'data': {'retryAfterSeconds': 90},
+              },
+            ),
+          );
+        }
         if (limited) {
           throw DioException(
             requestOptions: request,
@@ -187,4 +231,5 @@ final class _Fixture {
   late final AuthenticationRepositoryImpl repo;
   String? removeField;
   bool limited = false;
+  int? errorCode;
 }

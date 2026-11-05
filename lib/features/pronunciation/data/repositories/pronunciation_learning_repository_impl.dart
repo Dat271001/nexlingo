@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
+import 'package:nexlingo/core/cache/cache_key.dart';
+import 'package:nexlingo/core/cache/swr_cache.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/exception_mapper.dart';
@@ -30,13 +32,16 @@ final class PronunciationLearningRepositoryImpl
   PronunciationLearningRepositoryImpl({
     required PronunciationLearningRemoteDataSource remoteDataSource,
     required TokenManager tokenManager,
+    SwrCache? cache,
     PronunciationTtsTempFileStore ttsTempFileStore =
         const PronunciationTtsTempFileStore(),
   }) : _remoteDataSource = remoteDataSource,
        _tokens = tokenManager,
+       _cache = cache,
        _ttsTempFileStore = ttsTempFileStore;
 
   final TokenManager _tokens;
+  final SwrCache? _cache;
   int? _personalRevision;
   final PronunciationLearningRemoteDataSource _remoteDataSource;
   final PronunciationTtsTempFileStore _ttsTempFileStore;
@@ -182,6 +187,16 @@ final class PronunciationLearningRepositoryImpl
       if (audio.filePath.trim().isEmpty || !await file.exists()) {
         throw _validation('A valid recorded audio file is required.');
       }
+      final size = await file.length();
+      if (size == 0 ||
+          size > 5 * 1024 * 1024 ||
+          !const {
+            'audio/wav',
+            'audio/webm',
+            'audio/ogg',
+          }.contains(audio.format.mimeType)) {
+        throw _validation('Recording must be WAV, WEBM or OGG, at most 5 MB.');
+      }
       final multipart = await MultipartFile.fromFile(
         audio.filePath,
         filename: file.uri.pathSegments.last,
@@ -194,17 +209,40 @@ final class PronunciationLearningRepositoryImpl
       );
       _requireSession(revision);
       final dto = _data(value.success, value.data, value.message);
-      return IpaPracticeResult(
+      final result = IpaPracticeResult(
         practiceId: dto.practiceId,
         overallScore: dto.overallScore,
         fluencyScore: dto.fluencyScore,
         completenessScore: dto.completenessScore,
         stressCorrect: dto.stressCorrect,
+        scoreLevel: dto.scoreLevel,
+        syllableScores: [
+          for (final syllable in dto.syllables ?? const <SyllableScoreDto>[])
+            if (syllable.syllable?.trim().isNotEmpty ?? false)
+              IpaSyllableScore(
+                syllable: syllable.syllable!,
+                accuracyScore: syllable.accuracyScore,
+                scoreLevel: syllable.scoreLevel,
+                color: syllable.color,
+              ),
+        ],
         phonemeScores: (dto.phonemes ?? const <PhonemeScoreDto>[])
             .map(_score)
             .whereType<IpaPhonemeScore>()
             .toList(growable: false),
       );
+      try {
+        await _cache?.invalidateWhere(
+          (resource, _) => const {
+            CacheResource.stats,
+            CacheResource.summary,
+            CacheResource.learningProgress,
+          }.contains(resource),
+        );
+      } on Object {
+        // Accepted practice is never turned into a failed submission by caching.
+      }
+      return result;
     });
   }
 
@@ -250,30 +288,44 @@ final class PronunciationLearningRepositoryImpl
     PronunciationAudioRequest request,
   ) async {
     final directUrl = _usableUrl(request.directUrl);
-    if (directUrl != null) {
+    bool protectedTts(String? value) =>
+        Uri.tryParse(value ?? '')?.path == '/api/v1/ipa/phonemes/tts/stream';
+    if (directUrl != null && !protectedTts(directUrl)) {
       return Result.success(PlayableAudioSource.url(directUrl));
     }
 
     final ttsUrl = _usableUrl(request.ttsUrl);
-    if (ttsUrl != null) return Result.success(PlayableAudioSource.url(ttsUrl));
+    if (ttsUrl != null && !protectedTts(ttsUrl)) {
+      return Result.success(PlayableAudioSource.url(ttsUrl));
+    }
 
-    final text = request.text?.trim();
+    final ttsUri = Uri.tryParse(
+      protectedTts(directUrl) ? directUrl! : ttsUrl ?? '',
+    );
+    final text =
+        ttsUri?.queryParameters['text']?.trim() ?? request.text?.trim();
     if (text == null || text.isEmpty) {
       return const Result.success(PlayableAudioSource.unavailable());
     }
 
-    return _mapCall(() async {
+    return _personalCall((revision) async {
       final bytes = await _remoteDataSource.getTtsStream(
         text: text,
-        type: 'WORD',
+        type: ttsUri?.queryParameters['type'] ?? 'WORD',
         voice: request.voice == PronunciationAudioVoice.male
             ? 'MALE'
             : 'FEMALE',
       );
+      _requireSession(revision);
       final result = await _ttsTempFileStore.writeMpegBytes(
-        cacheKey: '${request.targetType.name}-${request.voice.name}-$text',
+        cacheKey:
+            '$revision-${request.targetType.name}-${request.voice.name}-$text',
         bytes: bytes,
       );
+      if (_tokens.sessionRevision != revision && result.dataOrNull != null) {
+        await releaseTemporaryAudio(result.dataOrNull!);
+        _requireSession(revision);
+      }
       return result.fold(
         onSuccess: (source) => source,
         onFailure: (failure) => throw failure,
@@ -333,6 +385,28 @@ final class PronunciationLearningRepositoryImpl
       return Result.failure(failure);
     } on DioException catch (error) {
       final statusCode = error.response?.statusCode;
+      if (statusCode == 429) {
+        final body = error.response?.data;
+        final data = body is Map ? body['data'] : null;
+        final message = body is Map && body['message'] is String
+            ? body['message'] as String
+            : null;
+        final seconds =
+            int.tryParse(error.response?.headers.value('retry-after') ?? '') ??
+            (data is Map ? int.tryParse('${data['retryAfterSeconds']}') : null);
+        return Result.failure(
+          AppFailure(
+            code: AppErrorCode.server,
+            message: 'Pronunciation temporarily rate limited',
+            cause: IpaRateLimit(
+              message: message,
+              retryAfterSeconds: seconds != null && seconds >= 0
+                  ? seconds
+                  : null,
+            ),
+          ),
+        );
+      }
       if (statusCode == 400 ||
           statusCode == 413 ||
           statusCode == 415 ||
@@ -458,6 +532,11 @@ final class PronunciationLearningRepositoryImpl
       phoneme: phoneme,
       accuracyScore: dto.accuracyScore,
       color: dto.color,
+      expectedPhoneme: dto.expectedPhoneme,
+      recognizedPhoneme: dto.recognizedPhoneme,
+      errorType: dto.errorType,
+      correctionHint: dto.correctionHint,
+      scoreLevel: dto.scoreLevel,
     );
   }
 

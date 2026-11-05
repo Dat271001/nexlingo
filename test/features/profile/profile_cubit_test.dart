@@ -4,6 +4,7 @@ import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
+import 'package:nexlingo/features/profile/domain/profile_avatar.dart';
 import 'package:nexlingo/features/profile/domain/profile_repository.dart';
 import 'package:nexlingo/features/profile/presentation/profile_cubit.dart';
 
@@ -71,6 +72,17 @@ void main() {
 }
 
 class _Profile implements ProfileRepository {
+  @override
+  Future<Result<ProfileAvatar?>> chooseAvatar() async =>
+      const Result.success(null);
+  @override
+  Future<Result<AuthenticatedUser>> update({
+    required AuthenticatedUser current,
+    required String fullName,
+    required String phone,
+    ProfileAvatar? avatar,
+  }) => throw UnimplementedError();
+
   final events = StreamController<Result<AuthenticatedUser>>();
   bool forced = false;
   int calls = 0;

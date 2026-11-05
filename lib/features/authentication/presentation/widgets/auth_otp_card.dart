@@ -184,7 +184,11 @@ final class _AuthOtpCardState extends State<AuthOtpCard> {
                 onPressed: widget.busy || !widget.status.canResend(now)
                     ? null
                     : widget.onResend,
-                child: Text(l.authOtpResend),
+                child: Text(
+                  widget.status.canResend(now)
+                      ? l.authOtpResend
+                      : '${l.authOtpResend} (${authRemaining(widget.status.blockedUntil != null && widget.status.blockedUntil!.isAfter(widget.status.resendAt) ? widget.status.blockedUntil! : widget.status.resendAt, now)})',
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.space3),
@@ -237,6 +241,18 @@ String authOtpFailure(
 ) {
   final l = context.l10n;
   if (failure.cause is EmailRequestLimit) return l.authEmailRateLimited;
+  if (failure.cause case EmailAuthError(:final code)) {
+    return switch (code) {
+      1006 => l.authResetExpired,
+      1012 => l.authOtpIncorrect,
+      1013 => l.authOtpExpired,
+      1014 => l.authOtpAttemptsExceeded,
+      1017 => l.authRegistrationExpired,
+      2002 => l.authEmailExists,
+      2003 => l.authPhoneExists,
+      _ => fallback,
+    };
+  }
   return switch (failure.code) {
     AppErrorCode.networkUnavailable => l.errorNetworkConnection,
     AppErrorCode.timeout => l.authRequestTimeout,

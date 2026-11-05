@@ -9,6 +9,191 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get profilePhotoPermissionDenied =>
+      'Photo access was not granted. Tap the picture button to try again.';
+
+  @override
+  String get profilePhotoPermissionBlocked =>
+      'Photo access is unavailable. Allow photo access for NexLingo in your device Settings, then try again.';
+
+  @override
+  String get profileAvatar => 'Profile picture';
+
+  @override
+  String get profileChangeAvatar => 'Change picture';
+
+  @override
+  String get profileImageHint => 'Choose an image up to 5 MB. Save to apply.';
+
+  @override
+  String get profileImageTooLarge => 'Choose an image no larger than 5 MB.';
+
+  @override
+  String get profileImageInvalid =>
+      'This file is not a supported image. Please choose another picture.';
+
+  @override
+  String get profileImageSelectionFailed =>
+      'Could not open the picture. Please try again.';
+
+  @override
+  String get profileImagePickerUnavailable =>
+      'The photo picker is not available in this installation. Update the app and try again.';
+
+  @override
+  String get profileEdit => 'Edit information';
+
+  @override
+  String get profileSave => 'Save changes';
+
+  @override
+  String get profileCancel => 'Cancel';
+
+  @override
+  String get profilePhone => 'Phone number (optional)';
+
+  @override
+  String get profilePhoneShort => 'Phone number';
+
+  @override
+  String get profileAccountInformation => 'Account information';
+
+  @override
+  String get profileNameRequired => 'Enter your full name.';
+
+  @override
+  String get profileLoadFailed =>
+      'Could not load your information. Please try again.';
+
+  @override
+  String get profileSaveFailed =>
+      'Could not save your information. Your changes are still here.';
+
+  @override
+  String get profileSaved => 'Personal information updated.';
+
+  @override
+  String get profileDiscardTitle => 'Discard changes?';
+
+  @override
+  String get profileDiscardMessage => 'Your changes have not been saved.';
+
+  @override
+  String get profileDiscard => 'Discard';
+
+  @override
+  String get profileKeepEditing => 'Keep editing';
+
+  @override
+  String get ipaScoreNotRated => 'Not classified';
+
+  @override
+  String get ipaScoreExcellent => 'Excellent';
+
+  @override
+  String get ipaScoreGood => 'Good';
+
+  @override
+  String get ipaScoreFair => 'Fair';
+
+  @override
+  String get ipaScorePoor => 'Needs improvement';
+
+  @override
+  String ipaScoreOther(String value) {
+    return 'Other assessment: $value';
+  }
+
+  @override
+  String get ipaErrorNone => 'No pronunciation error';
+
+  @override
+  String get ipaErrorMispronunciation => 'Mispronunciation';
+
+  @override
+  String get ipaErrorOmission => 'Missing sound';
+
+  @override
+  String get ipaErrorInsertion => 'Extra sound';
+
+  @override
+  String get ipaErrorSubstitution => 'Substituted sound';
+
+  @override
+  String ipaErrorOther(String value) {
+    return 'Other feedback: $value';
+  }
+
+  @override
+  String get goalOtherText => 'Tell us more about your goal (optional)';
+
+  @override
+  String get ipaPracticeSyllableScores => 'Syllables';
+
+  @override
+  String get ipaExpectedSound => 'Expected sound';
+
+  @override
+  String get ipaRecognizedSound => 'Recognized sound';
+
+  @override
+  String get ipaRateLimited =>
+      'Pronunciation assessment is busy. Please try again later.';
+
+  @override
+  String ipaRetryAfter(int seconds) {
+    return 'Try again in $seconds seconds.';
+  }
+
+  @override
+  String get finalAssessmentAdjust => 'Adjust next roadmap';
+
+  @override
+  String get finalAssessmentDefaults =>
+      'Optional: leave fields empty to use the recommended roadmap.';
+
+  @override
+  String get finalAssessmentTarget => 'Target CEFR (optional)';
+
+  @override
+  String get finalAssessmentMinutesRange => 'Enter 5–120 minutes per day.';
+
+  @override
+  String get finalAssessmentSkipped =>
+      'This assessment was skipped. No new test comparison is available.';
+
+  @override
+  String get finalAssessmentPlacementSkipped =>
+      'The placement test was skipped. There is no starting CEFR to compare.';
+
+  @override
+  String get finalAssessmentNotTested => 'Not assessed in this test';
+
+  @override
+  String get finalAssessmentLowEvidence =>
+      'Limited evidence — this result needs more practice data.';
+
+  @override
+  String get authOtpIncorrect =>
+      'That code is incorrect. Check your email and try again.';
+
+  @override
+  String get authOtpAttemptsExceeded =>
+      'Too many incorrect attempts. Request a new code when available.';
+
+  @override
+  String get authRegistrationExpired =>
+      'Your registration has expired. Submit the registration form again.';
+
+  @override
+  String get authEmailExists =>
+      'This email is already registered. Log in or reset your password.';
+
+  @override
+  String get authPhoneExists =>
+      'This phone number is already registered. Use another number.';
+
+  @override
   String get finalAssessmentTitle => 'End-of-roadmap assessment';
 
   @override
@@ -1997,6 +2182,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeSuggestions => 'Recommended for you';
+
+  @override
+  String get homeBannerSpeakingTitle => 'Speak with AI';
+
+  @override
+  String get homeBannerSpeakingBody => 'Speak naturally with feedback from AI.';
+
+  @override
+  String get homeBannerSpeakingLabel => 'AI SPEAKING';
+
+  @override
+  String get homeBannerPronunciationLabel => 'IPA';
+
+  @override
+  String get homeBannerGamesTitle => 'Play with words';
+
+  @override
+  String get homeBannerGamesBody => 'Build your vocabulary through mini-games.';
+
+  @override
+  String get homeBannerTry => 'Try now';
+
+  @override
+  String get homeBannerPlay => 'Play now';
+
+  @override
+  String get homeBannerExplore => 'Explore more';
 
   @override
   String get homeVocabularyProgress => 'Vocabulary progress';

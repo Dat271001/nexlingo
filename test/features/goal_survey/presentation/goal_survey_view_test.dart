@@ -19,6 +19,27 @@ import '../../../app/router/navigation_capture.dart';
 import '../../../helpers/notification_test_support.dart';
 
 void main() {
+  for (final general in [true, false]) {
+    testWidgets('additional goal text is submitted only for GENERAL=$general', (
+      tester,
+    ) async {
+      final repository = _GoalSurveyRepositorySpy();
+      await tester.pumpGoalSurvey(repository: repository);
+      await tester.tapGoalSurveyOption('learningPurpose', 'general');
+      final field = find.byKey(const Key('goalOtherText'));
+      await tester.ensureVisible(field);
+      await tester.enterText(field, '  Read novels  ');
+      expect(tester.widget<TextField>(field).maxLength, 200);
+      await tester.selectRequiredGoalSurveyFields(
+        learningPurpose: general ? 'general' : 'work',
+      );
+      await tester.tapGoalSurveySubmit();
+      expect(
+        repository.lastSubmission!.otherGoalText,
+        general ? 'Read novels' : isNull,
+      );
+    });
+  }
   setUpNotificationTests();
   setUpAll(loadNavigationCaptureFonts);
   for (final (width, scale) in [(390.0, 1.0), (320.0, 1.6)]) {

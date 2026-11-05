@@ -15,6 +15,7 @@ NotificationTarget? parseNotificationTarget(Object? value) {
     'ROADMAP' => NotificationRoute.roadmap,
     'TODAY_PLAN' => NotificationRoute.todayPlan,
     'SUBSCRIPTION' => NotificationRoute.subscription,
+    'FINAL_TEST' => NotificationRoute.finalTest,
     _ => null,
   };
   if (standalone != null) return NotificationTarget(standalone, null);
@@ -28,6 +29,16 @@ NotificationTarget? parseNotificationTarget(Object? value) {
     return n != null && n > 0 ? n : null;
   }
 
+  if (value['route'] == 'FINAL_REPORT') {
+    final assessment = id(value['assessmentId']);
+    return assessment == null
+        ? null
+        : NotificationTarget(
+            NotificationRoute.finalReport,
+            null,
+            assessmentId: assessment,
+          );
+  }
   final course = id(value['courseId']);
   if (course == null) return null;
   if (value['route'] == 'COURSE') {

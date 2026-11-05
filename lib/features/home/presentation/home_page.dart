@@ -23,17 +23,22 @@ import 'seasonal/home_season_cubit.dart';
 import 'seasonal/home_season_presentation.dart';
 import 'seasonal/seasonal_home_header.dart';
 import 'widgets/home_learning_focus.dart';
+import 'widgets/home_quick_actions.dart';
 
 final class HomePage extends StatefulWidget {
   const HomePage({
     required this.repository,
     required this.progressRepository,
     this.classrooms,
+    this.showContinueLearning = false,
     super.key,
   });
   final VocabularyRepository repository;
   final LearningProgressRepository progressRepository;
   final ClassroomUseCases? classrooms;
+
+  /// Temporarily hidden on Home; retained for a future presentation opt-in.
+  final bool showContinueLearning;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -125,26 +130,26 @@ final class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _SeasonalHeader(onPersonalize: _personalize),
-                  SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            maxWidth: AppMetrics.homeContentMaxWidth,
-                          ),
-                          child:
-                              BlocBuilder<HomeOverviewCubit, HomeOverviewState>(
-                                bloc: _overview,
-                                builder: (context, snapshot) => Column(
+                  BlocBuilder<HomeOverviewCubit, HomeOverviewState>(
+                    bloc: _overview,
+                    builder: (context, snapshot) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SafeArea(
+                          top: false,
+                          bottom: false,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            child: Center(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: AppMetrics.homeContentMaxWidth,
+                                ),
+                                child: Column(
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
                                   children: [
-                                    TodayPlanHomeCard(
-                                      snapshot: snapshot.plan,
-                                      onRetry: () => _refresh(force: true),
-                                    ),
+                                    TodayPlanHomeCard(snapshot: snapshot.plan),
                                     const SizedBox(height: AppSpacing.space4),
                                     HomeLearningRhythm(
                                       section: snapshot.rhythm,
@@ -155,18 +160,31 @@ final class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                           unawaited(_refresh(force: true)),
                                     ),
                                     HomeLearningFocus(
+                                      showSuggestions: false,
+                                      showContinueLearning:
+                                          widget.showContinueLearning,
                                       section: snapshot.review,
                                       planSnapshot: snapshot.plan,
                                       afterContinue: HomeClassrooms(
                                         result: snapshot.classrooms,
+                                        loading:
+                                            !snapshot.ready &&
+                                            widget.classrooms != null,
                                       ),
                                     ),
-                                    const SizedBox(height: AppSpacing.space4),
                                   ],
                                 ),
                               ),
+                            ),
+                          ),
                         ),
-                      ),
+                        HomeQuickActions(
+                          due: snapshot.review.data?.dueTodayCount,
+                        ),
+                        SizedBox(
+                          height: 32 + MediaQuery.paddingOf(context).bottom,
+                        ),
+                      ],
                     ),
                   ),
                 ],

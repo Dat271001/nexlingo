@@ -1,6 +1,7 @@
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
+import 'package:nexlingo/features/authentication/domain/entities/auth_session.dart';
 import 'package:nexlingo/features/authentication/domain/entities/otp_challenge.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
 import 'package:nexlingo/features/authentication/domain/validators/email_validator.dart';
@@ -47,7 +48,7 @@ final class RegisterUseCase {
     );
   }
 
-  Future<Result<void>> verify(String email, String otp) {
+  Future<Result<AuthSession>> verify(String email, String otp) {
     if (!RegExp(r'^[0-9]{6}$').hasMatch(otp) ||
         EmailValidator.validate(email) != null) {
       return Future.value(

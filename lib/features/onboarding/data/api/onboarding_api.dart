@@ -38,9 +38,9 @@ abstract class OnboardingApi {
   @POST('/api/v1/onboarding/placement-test/pronunciation/submit-answer')
   @MultiPart()
   Future<ApiResponsePlacementQuestionResponseDto> submitPronunciationAnswer({
-    @Part(name: 'submissionId') required String submissionId,
-    @Part(name: 'sessionId') required int sessionId,
-    @Part(name: 'questionId') required int questionId,
+    @Query('submissionId') required String submissionId,
+    @Query('sessionId') required int sessionId,
+    @Query('questionId') required int questionId,
     @Part(name: 'audioFile') required MultipartFile audioFile,
   });
 

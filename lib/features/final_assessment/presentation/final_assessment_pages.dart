@@ -13,6 +13,7 @@ import 'package:nexlingo/features/final_assessment/domain/final_assessment.dart'
 import 'package:nexlingo/features/final_assessment/domain/final_assessment_session.dart';
 import 'package:nexlingo/features/final_assessment/presentation/final_assessment_cubit.dart';
 import 'package:nexlingo/features/final_assessment/presentation/final_assessment_entry.dart';
+import 'package:nexlingo/features/final_assessment/presentation/next_roadmap_options_dialog.dart';
 import 'package:nexlingo/features/placement_test/presentation/placement_test_view.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
@@ -343,12 +344,16 @@ final class _FinalAssessmentReportPageState
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
                 const SizedBox(height: AppSpacing.space5),
-                if (report.cefrBefore != null || report.cefrAfter != null)
+                if (report.skipped) Text(l.finalAssessmentSkipped),
+                if (report.placementSkipped)
+                  Text(l.finalAssessmentPlacementSkipped),
+                if (!report.skipped &&
+                    (report.cefrBefore != null || report.cefrAfter != null))
                   Wrap(
                     spacing: AppSpacing.space6,
                     runSpacing: AppSpacing.space3,
                     children: [
-                      if (report.cefrBefore != null)
+                      if (!report.placementSkipped && report.cefrBefore != null)
                         _Cefr(
                           label: l.finalAssessmentBefore,
                           value: report.cefrBefore!,
@@ -408,12 +413,35 @@ final class _FinalAssessmentReportPageState
                   )
                 else if (report.ready &&
                     report.nextRoadmapVersion == null &&
-                    state.phase == FinalAssessmentPhase.reportReady)
+                    state.phase == FinalAssessmentPhase.reportReady) ...[
                   NexLingoPrimaryButton(
                     label: l.finalAssessmentGenerate,
                     loading: state.busy,
-                    onPressed: state.busy ? null : _cubit.generateRoadmap,
+                    onPressed: state.busy
+                        ? null
+                        : () => _cubit.generateRoadmap(),
                   ),
+                  TextButton(
+                    key: const Key('nextRoadmapAdjust'),
+                    onPressed: state.busy
+                        ? null
+                        : () async {
+                            final options =
+                                await showDialog<NextRoadmapOptions>(
+                                  context: context,
+                                  builder: (_) => NextRoadmapOptionsDialog(
+                                    achievedCefr: report.cefrAfter,
+                                  ),
+                                );
+                            if (mounted &&
+                                options != null &&
+                                !_cubit.isClosed) {
+                              await _cubit.generateRoadmap(options: options);
+                            }
+                          },
+                    child: Text(l.finalAssessmentAdjust),
+                  ),
+                ],
               ],
               TextButton(
                 onPressed: state.busy
@@ -451,20 +479,44 @@ final class _Cefr extends StatelessWidget {
 }
 
 /// JsonNode fields are display-only. Never infer scores, readiness or CEFR.
-List<String> finalReportLines(Object? content, [int depth = 0]) {
+List<String> finalReportLines(
+  Object? content, [
+  int depth = 0,
+  String? notTested,
+  String? lowEvidence,
+]) {
   if (depth > 5 || content == null) return const [];
   if (content is String) {
     return content.trim().isEmpty ? const [] : [content.trim()];
   }
   if (content is num) return ['$content'];
   if (content is List) {
-    return content.expand((item) => finalReportLines(item, depth + 1)).toList();
+    return content
+        .expand(
+          (item) => finalReportLines(item, depth + 1, notTested, lowEvidence),
+        )
+        .toList();
   }
   if (content is Map) {
-    return content.entries.expand((entry) {
-      final lines = finalReportLines(entry.value, depth + 1);
-      return lines.map((line) => '${entry.key}: $line');
-    }).toList();
+    if (content['inTest'] == false) {
+      return [notTested ?? 'Not assessed in this test'];
+    }
+    final lines = content.entries
+        .where((entry) => entry.key != 'lowEvidence' && entry.key != 'inTest')
+        .expand((entry) {
+          final lines = finalReportLines(
+            entry.value,
+            depth + 1,
+            notTested,
+            lowEvidence,
+          );
+          return lines.map((line) => '${entry.key}: $line');
+        })
+        .toList();
+    if (content['lowEvidence'] == true) {
+      lines.add(lowEvidence ?? 'Limited evidence');
+    }
+    return lines;
   }
   return const [];
 }
@@ -475,7 +527,12 @@ final class _ReportSection extends StatelessWidget {
   final Object? content;
   @override
   Widget build(BuildContext context) {
-    final lines = finalReportLines(content);
+    final lines = finalReportLines(
+      content,
+      0,
+      context.l10n.finalAssessmentNotTested,
+      context.l10n.finalAssessmentLowEvidence,
+    );
     if (lines.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.space5),

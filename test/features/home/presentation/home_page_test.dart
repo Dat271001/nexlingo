@@ -32,6 +32,7 @@ import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_cas
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
+import 'package:nexlingo/features/classroom/domain/entities/classroom.dart';
 import 'package:nexlingo/features/classroom/domain/use_cases/classroom_use_cases.dart';
 import 'package:nexlingo/features/home/domain/home_season.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
@@ -110,6 +111,13 @@ AdaptiveFakeRepository _reviewOnlyPlan() =>
     AdaptiveFakeRepository()
       ..result = Result.success(fixturePlan(activities: []));
 
+class _DelayedClassrooms extends ClassroomFake {
+  final pending = Completer<Result<ClassroomPage<StudentCourse>>>();
+  @override
+  Future<Result<ClassroomPage<StudentCourse>>> courses({int page = 0}) =>
+      pending.future;
+}
+
 void _raisedHomeTestWidgets(String description, WidgetTesterCallback test) {
   testWidgets(description, (tester) async {
     final previous = debugDisableShadows;
@@ -126,6 +134,299 @@ void _raisedHomeTestWidgets(String description, WidgetTesterCallback test) {
 
 void main() {
   setUpNotificationTests();
+  testWidgets(
+    'Home keeps artwork and actions visible with field-only loading',
+    (tester) async {
+      final classes = _DelayedClassrooms();
+      final boundary = GlobalKey();
+      await _pump(
+        tester,
+        classrooms: ClassroomUseCases(classes),
+        showContinueLearning: false,
+        settle: false,
+        boundary: boundary,
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byKey(const Key('homeOverviewLoading')), findsNothing);
+      expect(
+        find.byKey(const Key('homeClassroomFieldsLoading')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('homeMetricLoading-streak')), findsOneWidget);
+      expect(
+        find.byKey(const Key('homeMetricLoading-minutes')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('homeClassroomCard')), findsOneWidget);
+      expect(find.byKey(const Key('homeSuggestions')), findsOneWidget);
+      expect(find.byKey(const Key('homeHeroSurface')), findsOneWidget);
+      expect(find.byKey(const Key('homeMetricArt-streak')), findsOneWidget);
+      await _capture(tester, boundary, 'home-field-only-loading');
+      classes.pending.complete(Result.success(classroomPage([courseFixture])));
+      await pumpHomeTransitions(tester);
+      expect(find.byKey(const Key('homeOverviewLoading')), findsNothing);
+      expect(find.byKey(const Key('homeClassroomCard')), findsOneWidget);
+      expect(find.byKey(const Key('homeSuggestions')), findsOneWidget);
+      expect(find.byKey(const Key('homeQuick-games')), findsNothing);
+      final refresh = tester
+          .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+          .onRefresh();
+      await tester.pump();
+      expect(find.byKey(const Key('homeOverviewLoading')), findsNothing);
+      await refresh;
+      await pumpHomeTransitions(tester);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  for (final (width, scale, dark) in [
+    (390.0, 1.0, false),
+    (320.0, 2.0, false),
+    (390.0, 1.6, true),
+    (768.0, 1.0, false),
+  ]) {
+    testWidgets(
+      'banner carousel spans viewport and preserves selection $width/$scale/$dark',
+      (tester) async {
+        final boundary = GlobalKey();
+        final router = await _pump(
+          tester,
+          size: Size(width, 900),
+          scale: scale,
+          dark: dark,
+          showContinueLearning: false,
+          boundary: boundary,
+          locale: const Locale('vi'),
+        );
+        final carousel = find.byKey(const Key('homeSuggestions'));
+        final rect = tester.getRect(carousel);
+        expect(rect.left, 0);
+        expect(rect.width, width);
+        if (width == 390 && scale == 1) {
+          expect(rect.height, lessThan(235));
+          expect(
+            tester.widget<PageView>(carousel).controller!.viewportFraction,
+            .84,
+          );
+          final centre = tester.widget<Transform>(
+            find.byKey(const Key('homeBannerScale-homeQuick-speaking')),
+          );
+          final side = tester.widget<Transform>(
+            find.byKey(const Key('homeBannerScale-homeQuick-pronunciation')),
+          );
+          expect(centre.transform.storage[5], closeTo(1, .001));
+          expect(side.transform.storage[5], closeTo(.86, .001));
+        }
+        expect(
+          tester.widget<PageView>(carousel).controller!.page! % 3,
+          closeTo(1, .001),
+        );
+        if (width == 390 && scale == 1) {
+          await tester.ensureVisible(carousel);
+          await pumpHomeTransitions(tester);
+          for (final direction in [-1, 1]) {
+            for (var step = 1; step <= 6; step++) {
+              await tester.drag(carousel, Offset(direction * width * .6, 0));
+              await pumpHomeTransitions(tester);
+              expect(
+                tester.widget<PageView>(carousel).controller!.page! % 3,
+                closeTo((1 - direction * step) % 3, .001),
+              );
+              expect(tester.takeException(), isNull);
+            }
+          }
+          final first = tester.getCenter(
+            find.byKey(const Key('homeBannerDot-homeRecommendationAction')),
+          );
+          final second = tester.getCenter(
+            find.byKey(const Key('homeBannerDot-homeQuick-speaking')),
+          );
+          expect(second.dx - first.dx, lessThanOrEqualTo(24));
+          for (final key in _suggestionKeys) {
+            final dot = tester.widget<AnimatedContainer>(
+              find
+                  .descendant(
+                    of: find.byKey(Key('homeBannerDot-$key')),
+                    matching: find.byType(AnimatedContainer),
+                  )
+                  .first,
+            );
+            expect(dot.constraints!.maxWidth, 7);
+            expect(dot.constraints!.maxHeight, 7);
+            expect((dot.decoration! as BoxDecoration).shape, BoxShape.circle);
+          }
+        }
+        await tester.ensureVisible(carousel);
+        await pumpHomeTransitions(tester);
+        await tester.drag(carousel, Offset(-width * .6, 0));
+        await pumpHomeTransitions(tester);
+        expect(
+          tester.widget<PageView>(carousel).controller!.page! % 3,
+          closeTo(2, .001),
+        );
+        for (final key in _suggestionKeys) {
+          await _selectSuggestion(tester, key);
+          await tester.ensureVisible(find.byKey(Key(key)));
+          await pumpHomeTransitions(tester);
+          expect(tester.getSize(carousel).height, closeTo(rect.height, .01));
+          _expectReadableText(tester, find.byKey(Key(key)));
+          await _capture(tester, boundary, 'banner-$key-$width-$scale-$dark');
+        }
+        await _tap(tester, 'homeQuick-speaking');
+        expect(router.state.uri.path, AppRoutes.speaking);
+        router.pop();
+        await pumpHomeTransitions(tester);
+        expect(
+          tester.widget<PageView>(carousel).controller!.page! % 3,
+          closeTo(1, .001),
+        );
+        await _tap(tester, 'homeExploreMore');
+        expect(router.state.uri.path, AppRoutes.practice);
+        expect(
+          tester
+              .widget<AppBottomNavigationBar>(
+                find.byType(AppBottomNavigationBar),
+              )
+              .selectedIndex,
+          2,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+  for (final withClasses in [false, true]) {
+    testWidgets(
+      'Home hides Continue but keeps classes and suggestions classes=$withClasses',
+      (tester) async {
+        final boundary = GlobalKey();
+        expect(
+          HomePage(
+            repository: _Repository(),
+            progressRepository: ProgressFake(),
+          ).showContinueLearning,
+          isFalse,
+        );
+        final router = await _pump(
+          tester,
+          showContinueLearning: false,
+          classrooms: withClasses ? ClassroomUseCases(ClassroomFake()) : null,
+          locale: const Locale('vi'),
+          boundary: boundary,
+        );
+        for (final key in [
+          'homeContinueSection',
+          'homeContinueCard',
+          'homeContinueAction',
+          'homeFocusLoading',
+        ]) {
+          expect(find.byKey(Key(key)), findsNothing);
+        }
+        expect(find.byKey(const Key('homePlanAction')), findsOneWidget);
+        expect(find.byKey(const Key('homeSuggestionsTitle')), findsOneWidget);
+        final rhythm = tester.getRect(
+          find.byKey(const Key('homeJourneyMetrics')),
+        );
+        final next = tester.getRect(
+          find.byKey(
+            Key(withClasses ? 'homeClassroomsSection' : 'homeSuggestionsTitle'),
+          ),
+        );
+        expect(
+          next.top - rhythm.bottom,
+          lessThanOrEqualTo(withClasses ? 24 : 36),
+        );
+        await tester.ensureVisible(
+          find.byKey(const Key('homeSuggestionsTitle')),
+        );
+        await pumpHomeTransitions(tester);
+        await _capture(tester, boundary, 'home-without-continue-$withClasses');
+        await _tap(tester, 'homeRecommendationAction');
+        expect(router.state.uri.path, AppRoutes.vocabularyReview);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+  testWidgets('Home keeps Continue hidden while loading and after completion', (
+    tester,
+  ) async {
+    final repo = _Repository()..pendingSummary = Completer();
+    await _pump(tester, repo: repo, showContinueLearning: false, settle: false);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(const Key('homeContinueSection')), findsNothing);
+    expect(find.byKey(const Key('homeFocusLoading')), findsNothing);
+    repo.pendingSummary!.complete(Result.success(repo.summary));
+    await pumpHomeTransitions(tester);
+    expect(find.byKey(const Key('homeContinueCard')), findsNothing);
+    expect(find.byKey(const Key('homeSuggestionsTitle')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+  for (final language in ['en', 'vi']) {
+    for (final dark in [false, true]) {
+      testWidgets('offline Home placeholders 320/1.6/$language dark=$dark', (
+        tester,
+      ) async {
+        final adaptive = AdaptiveFakeRepository()
+          ..result = const Result.failure(
+            AppFailure(
+              code: AppErrorCode.networkUnavailable,
+              message: 'offline',
+            ),
+          );
+        final repo = _Repository()..failSummary = true;
+        final progress = ProgressFake()
+          ..summaryFailure = const AppFailure(
+            code: AppErrorCode.networkUnavailable,
+            message: 'offline',
+          );
+        final boundary = GlobalKey();
+        final router = await _pump(
+          tester,
+          repo: repo,
+          progress: progress,
+          adaptive: adaptive,
+          boundary: boundary,
+          size: const Size(320, 720),
+          scale: 1.6,
+          locale: Locale(language),
+          dark: dark,
+          realFont: true,
+        );
+        final card = find.byKey(const Key('homeHeroSurface'));
+        final l = AppLocalizations.of(tester.element(card));
+        expect(find.text(l.errorNetworkConnection), findsOneWidget);
+        expect(find.text(l.todayPlanError), findsNothing);
+        expect(find.text(l.homeReviewError), findsNothing);
+        expect(
+          find.descendant(of: card, matching: find.text('--')),
+          findsNWidgets(2),
+        );
+        expect(
+          find.descendant(of: card, matching: find.text(l.tryAgain)),
+          findsNothing,
+        );
+        final action = find.byKey(const Key('homePlanAction'));
+        expect(tester.widget<FilledButton>(action).onPressed, isNull);
+        await tester.ensureVisible(card);
+        await pumpHomeTransitions(tester);
+        _expectReadableText(tester, card);
+        await _capture(tester, boundary, 'offline-$language-$dark');
+        await tester.pump(const Duration(seconds: 5));
+        await pumpHomeTransitions(tester);
+        await _capture(tester, boundary, 'offline-card-$language-$dark');
+        expect(router.state.uri.path, AppRoutes.home);
+
+        adaptive.result = Result.success(fixturePlan());
+        repo.failSummary = false;
+        progress.summaryFailure = null;
+        await tester
+            .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+            .onRefresh();
+        await pumpHomeTransitions(tester);
+        expect(tester.widget<FilledButton>(action).onPressed, isNotNull);
+        expect(adaptive.calls, 2);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
   _raisedHomeTestWidgets(
     'classes follow Continue with matching headings and View all',
     (tester) async {
@@ -577,10 +878,13 @@ void main() {
         final heroWidth = tester.getSize(hero).width;
         final metrics = find.byKey(const Key('homeJourneyMetrics'));
         final metricWidth = tester.getSize(metrics).width;
-        expect(find.byKey(const Key('homeFocusLoading')), findsOneWidget);
+        expect(
+          find.byKey(const Key('homeMetricLoading-streak')),
+          findsOneWidget,
+        );
         expect(find.byKey(const Key('homeContinueAction')), findsNothing);
-        expect(_homeMetrics(), findsNWidgets(2));
-        _expectFloatingPlan(tester);
+        expect(find.byKey(const Key('homeSuggestionsLoading')), findsNothing);
+        expect(find.byKey(const Key('homeSuggestions')), findsOneWidget);
         progress.pendingSummary!.complete(
           const Result.success(
             LearningProgressSummary(streak: 7, todayMinutes: 24),
@@ -590,14 +894,17 @@ void main() {
         await tester.pump();
         await tester.pump();
         expect(find.byKey(const Key('homeMetricValue-minutes')), findsNothing);
-        expect(find.byKey(const Key('homeFocusLoading')), findsOneWidget);
+        expect(
+          find.byKey(const Key('homeMetricLoading-minutes')),
+          findsOneWidget,
+        );
         expect(
           find.byKey(const Key('homePlanProgressLoading')),
           findsOneWidget,
         );
         pendingPlan.complete(adaptive.result);
         await pumpHomeTransitions(tester);
-        expect(find.byKey(const Key('homeFocusLoading')), findsNothing);
+        expect(find.byKey(const Key('homeOverviewLoading')), findsNothing);
         expect(find.byKey(const Key('homeContinueCard')), findsOneWidget);
         expect(tester.getSize(hero).width, heroWidth);
         expect(tester.getSize(metrics).width, metricWidth);
@@ -1098,21 +1405,21 @@ void main() {
     }
   });
 
-  testWidgets(
-    'cold snapshot waits for review while quick links remain available',
-    (tester) async {
-      final repo = _Repository()..pendingSummary = Completer();
-      await _pump(tester, repo: repo, settle: false);
-      expect(find.byKey(const Key('homeFocusLoading')), findsOneWidget);
-      expect(find.byKey(const Key('homeContinueAction')), findsNothing);
-      expect(find.byKey(const Key('homeSuggestions')), findsOneWidget);
-      expect(find.byKey(const Key('homePracticeAction')), findsNothing);
-      await tester.pumpWidget(const SizedBox());
-      repo.pendingSummary!.complete(Result.success(repo.summary));
-      await tester.pump();
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('cold snapshot reserves all sections until review settles', (
+    tester,
+  ) async {
+    final repo = _Repository()..pendingSummary = Completer();
+    await _pump(tester, repo: repo, settle: false);
+    expect(find.byKey(const Key('homeMetricLoading-streak')), findsOneWidget);
+    expect(find.byKey(const Key('homeContinueAction')), findsNothing);
+    expect(find.byKey(const Key('homeSuggestions')), findsOneWidget);
+    expect(find.byKey(const Key('homeSuggestionsLoading')), findsNothing);
+    expect(find.byKey(const Key('homePracticeAction')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    repo.pendingSummary!.complete(Result.success(repo.summary));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('rhythm retry commits a complete Home refresh', (tester) async {
     final progress = ProgressFake()..summaryFailure = progressNetworkFailure;
@@ -1167,7 +1474,6 @@ void main() {
     ('homeRecommendationAction', AppRoutes.vocabularyReview),
     ('homeQuick-pronunciation', AppRoutes.pronunciationList),
     ('homeQuick-speaking', AppRoutes.speaking),
-    ('homeQuick-games', AppRoutes.vocabularyGames),
     ('homeUpgradeAction', AppRoutes.premium),
     ('appShellNavItem-3', AppRoutes.progress),
     ('appShellNavItem-1', AppRoutes.roadmap),
@@ -1220,7 +1526,7 @@ void main() {
   });
 
   testWidgets(
-    'four quick cards stay equal and open catalog without due words',
+    'three quick cards stay equal and open catalog without due words',
     (tester) async {
       final repo = _Repository()
         ..summary = const VocabularySummary(dueTodayCount: 0);
@@ -1231,8 +1537,10 @@ void main() {
         tester.getRect(find.byKey(const Key('homeSuggestionsTitle'))).bottom,
         lessThan(tester.getRect(find.byKey(const Key('homeSuggestions'))).top),
       );
+      await _selectSuggestion(tester, _suggestionKeys.first);
       final first = tester.getSize(find.byKey(Key(_suggestionKeys.first)));
       for (final key in _suggestionKeys) {
+        await _selectSuggestion(tester, key);
         final card = find.byKey(Key(key));
         expect(tester.getSize(card), first);
         await tester.ensureVisible(card);
@@ -1779,6 +2087,7 @@ void main() {
               ..._suggestionKeys,
               'homeUpgradeAction',
             ]) {
+              await _selectSuggestion(tester, action);
               final target = find.byKey(ValueKey(action));
               await tester.ensureVisible(target);
               await pumpHomeTransitions(tester);
@@ -1797,6 +2106,7 @@ void main() {
               'homeContinueCard',
               ..._suggestionKeys,
             ]) {
+              await _selectSuggestion(tester, surface);
               _expectReadableText(tester, find.byKey(ValueKey(surface)));
             }
             expect(_homeMetrics(), findsNWidgets(2));
@@ -1894,7 +2204,6 @@ const _suggestionKeys = [
   'homeRecommendationAction',
   'homeQuick-pronunciation',
   'homeQuick-speaking',
-  'homeQuick-games',
 ];
 
 void _expectFloatingPlan(WidgetTester tester) {
@@ -2004,10 +2313,20 @@ void _expectStatsTextFits(WidgetTester tester) {
 }
 
 Future<void> _tap(WidgetTester tester, String key) async {
+  await _selectSuggestion(tester, key);
   final finder = find.byKey(ValueKey(key));
   await tester.ensureVisible(finder);
   await pumpHomeTransitions(tester);
   await tester.tap(finder);
+  await pumpHomeTransitions(tester);
+}
+
+Future<void> _selectSuggestion(WidgetTester tester, String key) async {
+  if (!_suggestionKeys.contains(key)) return;
+  final dot = find.byKey(Key('homeBannerDot-$key'));
+  await tester.ensureVisible(dot);
+  await pumpHomeTransitions(tester);
+  await tester.tap(dot);
   await pumpHomeTransitions(tester);
 }
 
@@ -2023,6 +2342,9 @@ Future<GoRouter> _pump(
   Locale locale = const Locale('en'),
   bool dark = false,
   bool settle = true,
+  // Retain coverage of the reversible Continue flow; shipping visibility is
+  // separately exercised with showContinueLearning: false below.
+  bool showContinueLearning = true,
   bool reducedMotion = true,
   bool realFont = false,
   GlobalKey? boundary,
@@ -2105,6 +2427,7 @@ Future<GoRouter> _pump(
                   builder: (_, _) => path == AppRoutes.home
                       ? VocabularyEntry(
                           builder: (repo) => HomePage(
+                            showContinueLearning: showContinueLearning,
                             repository: repo,
                             progressRepository: rhythm,
                             classrooms: classrooms,

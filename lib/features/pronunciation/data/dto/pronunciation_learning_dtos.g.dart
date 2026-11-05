@@ -247,6 +247,10 @@ PronunciationResultResponseDto _$PronunciationResultResponseDtoFromJson(
   phonemes: (json['phonemes'] as List<dynamic>?)
       ?.map((e) => PhonemeScoreDto.fromJson(e as Map<String, dynamic>))
       .toList(),
+  syllables: (json['syllables'] as List<dynamic>?)
+      ?.map((e) => SyllableScoreDto.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  scoreLevel: json['scoreLevel'] as String?,
 );
 
 Map<String, dynamic> _$PronunciationResultResponseDtoToJson(
@@ -258,6 +262,8 @@ Map<String, dynamic> _$PronunciationResultResponseDtoToJson(
   'completenessScore': instance.completenessScore,
   'stressCorrect': instance.stressCorrect,
   'phonemes': instance.phonemes,
+  'syllables': instance.syllables,
+  'scoreLevel': instance.scoreLevel,
 };
 
 PhonemeScoreDto _$PhonemeScoreDtoFromJson(Map<String, dynamic> json) =>
@@ -265,13 +271,39 @@ PhonemeScoreDto _$PhonemeScoreDtoFromJson(Map<String, dynamic> json) =>
       phoneme: json['phoneme'] as String?,
       accuracyScore: (json['accuracyScore'] as num?)?.toInt(),
       color: json['color'] as String?,
+      expectedPhoneme: json['expectedPhoneme'] as String?,
+      recognizedPhoneme: json['recognizedPhoneme'] as String?,
+      errorType: json['errorType'] as String?,
+      correctionHint: json['correctionHint'] as String?,
+      scoreLevel: json['scoreLevel'] as String?,
     );
 
 Map<String, dynamic> _$PhonemeScoreDtoToJson(PhonemeScoreDto instance) =>
     <String, dynamic>{
       'phoneme': instance.phoneme,
+      'expectedPhoneme': instance.expectedPhoneme,
+      'recognizedPhoneme': instance.recognizedPhoneme,
+      'errorType': instance.errorType,
+      'correctionHint': instance.correctionHint,
+      'scoreLevel': instance.scoreLevel,
       'accuracyScore': instance.accuracyScore,
       'color': instance.color,
+    };
+
+SyllableScoreDto _$SyllableScoreDtoFromJson(Map<String, dynamic> json) =>
+    SyllableScoreDto(
+      syllable: json['syllable'] as String?,
+      accuracyScore: (json['accuracyScore'] as num?)?.toInt(),
+      scoreLevel: json['scoreLevel'] as String?,
+      color: json['color'] as String?,
+    );
+
+Map<String, dynamic> _$SyllableScoreDtoToJson(SyllableScoreDto instance) =>
+    <String, dynamic>{
+      'syllable': instance.syllable,
+      'scoreLevel': instance.scoreLevel,
+      'color': instance.color,
+      'accuracyScore': instance.accuracyScore,
     };
 
 PronunciationRuleResponseDto _$PronunciationRuleResponseDtoFromJson(

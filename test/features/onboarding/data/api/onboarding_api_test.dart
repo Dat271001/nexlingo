@@ -448,13 +448,13 @@ void main() {
         fixture.singleRequest.path,
         '/api/v1/onboarding/placement-test/pronunciation/submit-answer',
       );
-      expect(fixture.singleRequest.queryParameters, isEmpty);
-      final formData = fixture.singleRequest.data as FormData;
-      expect(Map<String, String>.fromEntries(formData.fields), {
+      expect(fixture.singleRequest.queryParameters, {
         'submissionId': '550e8400-e29b-41d4-a716-446655440002',
-        'sessionId': '91',
-        'questionId': '13',
+        'sessionId': 91,
+        'questionId': 13,
       });
+      final formData = fixture.singleRequest.data as FormData;
+      expect(formData.fields, isEmpty);
       expect(formData.files.single.key, 'audioFile');
       expect(formData.files.single.value.filename, 'placement.wav');
       expect(response.requireData().nextQuestion?.questionId, 14);

@@ -186,7 +186,7 @@ void main() {
       expect(find.byKey(const Key('ipaPracticeResultPanel')), findsOneWidget);
       expect(find.text('Practice result'), findsOneWidget);
       expect(find.text('Overall score'), findsOneWidget);
-      expect(find.text('92'), findsOneWidget);
+      expect(find.text('92'), findsNWidgets(2));
       expect(find.text('Fluency score'), findsOneWidget);
       expect(find.text('90'), findsOneWidget);
       expect(find.text('Completeness score'), findsOneWidget);
@@ -195,10 +195,16 @@ void main() {
       expect(find.text('Phoneme scores'), findsOneWidget);
       expect(find.text('/i:/'), findsOneWidget);
       expect(find.text('94'), findsOneWidget);
-      expect(find.byKey(const Key('ipaScoreColorChip-GREEN')), findsOneWidget);
+      expect(
+        find.byKey(const Key('ipaAssessmentIndicator-GREEN')),
+        findsOneWidget,
+      );
       expect(find.text('/s/'), findsOneWidget);
       expect(find.text('61'), findsOneWidget);
-      expect(find.byKey(const Key('ipaScoreColorChip-ORANGE')), findsOneWidget);
+      expect(
+        find.byKey(const Key('ipaAssessmentIndicator-ORANGE')),
+        findsOneWidget,
+      );
       expect(
         find.textContaining(
           RegExp('pass|fail|CEFR|mastery|correction', caseSensitive: false),
@@ -315,7 +321,7 @@ void main() {
     expect(repository.invalidatedPracticePhonemeIds, <int>[1]);
     expect(find.text('Practice result'), findsOneWidget);
     expect(find.text('Overall score'), findsOneWidget);
-    expect(find.text('92'), findsOneWidget);
+    expect(find.text('92'), findsNWidgets(2));
     expect(find.text('/i:/'), findsOneWidget);
   });
 
@@ -551,7 +557,7 @@ void main() {
             findsOneWidget,
           );
           expect(
-            find.byKey(const Key('ipaScoreColorChip-GREEN')),
+            find.byKey(const Key('ipaAssessmentIndicator-GREEN')),
             findsOneWidget,
           );
         }

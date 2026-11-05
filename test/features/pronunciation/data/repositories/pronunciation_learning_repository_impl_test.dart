@@ -5,12 +5,16 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/auth/token_pair.dart';
+import 'package:nexlingo/core/cache/cache_key.dart';
+import 'package:nexlingo/core/cache/cache_policy.dart';
+import 'package:nexlingo/core/cache/swr_cache.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/features/pronunciation/data/data_sources/pronunciation_learning_remote_data_source.dart';
 import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_learning_dtos.dart';
 import 'package:nexlingo/features/pronunciation/data/repositories/pronunciation_learning_repository_impl.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_audio_source.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_practice_result.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
 
 import '../../../../helpers/fakes/fake_token_storage.dart';
@@ -488,6 +492,49 @@ void main() {
     },
   );
 
+  for (final accepted in [true, false]) {
+    test(
+      'learning summaries refresh only after accepted IPA: $accepted',
+      () async {
+        final cache = SwrCache();
+        await cache.activateAccount('learner');
+        final metrics = [
+          CacheKeys.stats,
+          CacheKeys.summary,
+          CacheKey(CacheResource.learningProgress),
+        ];
+        for (final key in [...metrics, CacheKeys.profile]) {
+          await cache.put(key, 1);
+        }
+        final remote = FakePronunciationLearningRemoteDataSource(
+          phonemes: const IpaPhonemeListEnvelopeDto(),
+          bookmark: const BooleanMapEnvelopeDto(),
+          submitResult: IpaPracticeResultEnvelopeDto(
+            success: accepted,
+            data: const PronunciationResultResponseDto(overallScore: 88),
+          ),
+        );
+        final result = await PronunciationLearningRepositoryImpl(
+          remoteDataSource: remote,
+          tokenManager: tokens,
+          cache: cache,
+        ).submitPractice(exampleWordId: 42, audio: _recordedAudio(audioFile));
+        expect(result.isSuccess, accepted);
+        expect(remote.practiceSubmissions, hasLength(1));
+        for (final key in metrics) {
+          expect(
+            cache.get<int>(key, CachePolicies.metrics)!.invalidated,
+            accepted,
+          );
+        }
+        expect(
+          cache.get<int>(CacheKeys.profile, CachePolicies.profile)!.invalidated,
+          isFalse,
+        );
+      },
+    );
+  }
+
   test(
     'practice upload builds audio part from RecordedAudio file and MIME type',
     () async {
@@ -548,6 +595,102 @@ void main() {
     expect(result.failureOrNull?.code, AppErrorCode.validation);
     expect(remote.practiceSubmissions, isEmpty);
   });
+
+  test(
+    'oversized or unsupported practice audio never reaches the backend',
+    () async {
+      final remote = FakePronunciationLearningRemoteDataSource(
+        phonemes: const IpaPhonemeListEnvelopeDto(),
+        bookmark: const BooleanMapEnvelopeDto(),
+      );
+      final repo = PronunciationLearningRepositoryImpl(
+        remoteDataSource: remote,
+        tokenManager: tokens,
+      );
+      final file = audioFile.openSync(mode: FileMode.write);
+      file.truncateSync(5 * 1024 * 1024 + 1);
+      file.closeSync();
+      expect(
+        (await repo.submitPractice(
+          exampleWordId: 42,
+          audio: _recordedAudio(audioFile),
+        )).isFailure,
+        isTrue,
+      );
+      audioFile.writeAsBytesSync([1, 2]);
+      final audio = RecordedAudio(
+        filePath: audioFile.path,
+        duration: const Duration(seconds: 1),
+        format: const AudioFormat(
+          mimeType: 'audio/mp3',
+          sampleRate: 16000,
+          channels: 1,
+          bitDepth: 16,
+        ),
+      );
+      expect(
+        (await repo.submitPractice(exampleWordId: 42, audio: audio)).isFailure,
+        isTrue,
+      );
+      expect(remote.practiceSubmissions, isEmpty);
+    },
+  );
+
+  test(
+    'protected TTS URL uses authenticated API bytes instead of player URL',
+    () async {
+      final remote = FakePronunciationLearningRemoteDataSource(
+        phonemes: const IpaPhonemeListEnvelopeDto(),
+        bookmark: const BooleanMapEnvelopeDto(),
+      );
+      final repo = PronunciationLearningRepositoryImpl(
+        remoteDataSource: remote,
+        tokenManager: tokens,
+      );
+      final source = (await repo.prepareAudioSource(
+        const PronunciationAudioRequest(
+          targetType: PronunciationAudioTargetType.ttsWord,
+          text: null,
+          ttsUrl:
+              'https://backend.example/api/v1/ipa/phonemes/tts/stream?text=hello',
+        ),
+      )).dataOrNull!;
+      expect(source.isTemporaryFile, isTrue);
+      expect(remote.ttsStreamCalls, 1);
+      expect(remote.lastTtsText, 'hello');
+      await repo.releaseTemporaryAudio(source);
+    },
+  );
+
+  test(
+    'AI 429 preserves message and retry seconds without OTP interpretation',
+    () async {
+      final request = RequestOptions(path: '/api/v1/ipa/phonemes/practice');
+      final remote = FakePronunciationLearningRemoteDataSource(
+        phonemes: const IpaPhonemeListEnvelopeDto(),
+        bookmark: const BooleanMapEnvelopeDto(),
+        submitFailure: DioException(
+          requestOptions: request,
+          response: Response<dynamic>(
+            requestOptions: request,
+            statusCode: 429,
+            data: {
+              'code': 1015,
+              'message': 'AI busy',
+              'data': {'retryAfterSeconds': 45},
+            },
+          ),
+        ),
+      );
+      final result = await PronunciationLearningRepositoryImpl(
+        remoteDataSource: remote,
+        tokenManager: tokens,
+      ).submitPractice(exampleWordId: 42, audio: _recordedAudio(audioFile));
+      final limit = result.failureOrNull!.cause! as IpaRateLimit;
+      expect(limit.message, 'AI busy');
+      expect(limit.retryAfterSeconds, 45);
+    },
+  );
 
   test(
     'practice upload status failures map to validation AppFailures',
