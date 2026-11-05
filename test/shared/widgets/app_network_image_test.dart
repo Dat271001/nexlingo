@@ -18,6 +18,25 @@ const _url = 'https://images.example.test/word.png?v=1&signature=a%2Bb';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test(
+    'precache provider shares URL validation and preserves signed queries',
+    () {
+      for (final url in <String?>[
+        null,
+        '',
+        'file:///avatar.png',
+        'https://user:secret@host/avatar.png',
+        'https://bad host/avatar.png',
+      ]) {
+        expect(AppNetworkImage.precacheProvider(url, cacheWidth: 224), isNull);
+      }
+      final provider =
+          AppNetworkImage.precacheProvider('  $_url  ', cacheWidth: 224)!
+              as ResizeImage;
+      expect(provider.width, 224);
+      expect((provider.imageProvider as CachedNetworkImageProvider).url, _url);
+    },
+  );
   late Uint8List bytes;
   setUpAll(() async {
     bytes = (await rootBundle.load(

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -20,6 +19,7 @@ import 'package:nexlingo/features/profile/presentation/personal_information_cubi
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
+import 'package:nexlingo/shared/widgets/app_network_image.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_button_content.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_dialog.dart';
@@ -476,17 +476,13 @@ final class _PersonalInformationEditorState
     final url = user.avatarUrl?.trim();
     _preparedAvatarUrl = url;
     setState(() => _contentReady = false);
-    ImageProvider? image;
-    final uri = Uri.tryParse(url ?? '');
-    if (uri != null &&
-        (uri.scheme == 'https' || uri.scheme == 'http') &&
-        uri.host.isNotEmpty &&
-        uri.userInfo.isEmpty) {
-      image = ResizeImage(
-        CachedNetworkImageProvider(url!),
-        width: (AppMetrics.setupMascot * MediaQuery.devicePixelRatioOf(context))
-            .ceil(),
-      );
+    var image = AppNetworkImage.precacheProvider(
+      url,
+      cacheWidth:
+          (AppMetrics.setupMascot * MediaQuery.devicePixelRatioOf(context))
+              .ceil(),
+    );
+    if (image != null) {
       var failed = false;
       try {
         await precacheImage(
