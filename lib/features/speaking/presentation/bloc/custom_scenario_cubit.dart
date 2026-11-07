@@ -4,6 +4,7 @@ import 'package:nexlingo/features/adaptive_learning/domain/repositories/adaptive
 import '../../domain/entities/custom_scenario.dart';
 import '../../domain/repositories/custom_scenario_repository.dart';
 import '../../domain/repositories/speaking_repository.dart';
+import 'speaking_performance.dart';
 
 final class CustomScenarioState {
   const CustomScenarioState({
@@ -85,11 +86,16 @@ final class ScenarioEditorCubit extends Cubit<ScenarioEditorState> {
   ScenarioEditorCubit(
     CustomScenarioRepository repository, {
     this.profileRepository,
+    CustomScenario? initialScenario,
   }) : _repository = repository.scoped(),
-       super(const ScenarioEditorState());
+       super(ScenarioEditorState(scenario: initialScenario));
   final CustomScenarioRepository _repository;
   final AdaptiveLearningRepository? profileRepository;
   String? _profileLevel;
+  void acceptSaved(CustomScenario scenario) {
+    if (!isClosed && !state.busy) _emit(scenario: scenario);
+  }
+
   void _emit({
     CustomScenario? scenario,
     bool loading = false,
@@ -140,7 +146,9 @@ final class ScenarioEditorCubit extends Cubit<ScenarioEditorState> {
   Future<CustomScenario?> save(ScenarioDraft draft, {int? id}) async {
     if (state.busy || draft.invalidFields.isNotEmpty) return null;
     _emit(saving: true);
+    final performance = SpeakingPerformance('scenario_save');
     final result = await _repository.save(draft, id: id);
+    performance.mark(result.isSuccess ? 'usable' : 'failed');
     if (isClosed) return null;
     _emit(scenario: result.dataOrNull, failure: result.failureOrNull);
     return result.dataOrNull;
@@ -149,7 +157,9 @@ final class ScenarioEditorCubit extends Cubit<ScenarioEditorState> {
   Future<void> suggest(String description, ScenarioDraft draft) async {
     if (state.busy) return;
     _emit(suggesting: true);
+    final performance = SpeakingPerformance('scenario_generate');
     final result = await _repository.suggest(description, draft);
+    performance.mark(result.isSuccess ? 'returned' : 'failed');
     if (isClosed) return;
     _emit(suggestion: result.dataOrNull, failure: result.failureOrNull);
   }

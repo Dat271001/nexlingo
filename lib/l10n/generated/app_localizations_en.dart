@@ -1323,7 +1323,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get billingAlreadyOwned =>
-      'Your Google Play account already owns this plan. Restore purchases to check and sync your benefits.';
+      'Your Google Play account already owns this plan. Please contact support if your benefits have not been updated.';
 
   @override
   String get billingReload => 'Reload plans';
@@ -1402,11 +1402,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get billingCompletionFailed =>
-      'Could not complete the purchase. Please restore purchases.';
+      'Could not complete the purchase. Please contact support if your benefits have not been updated.';
 
   @override
   String get billingError =>
-      'Could not process the purchase. Please restore purchases or contact support.';
+      'Could not process the purchase. Please contact support if the problem persists.';
 
   @override
   String billingDays(int count) {
@@ -1520,7 +1520,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get speakingConnectionInterrupted =>
-      'Connection interrupted. NexLingo is reconnecting…';
+      'Connection interrupted. Please try again.';
 
   @override
   String get notificationsTitle => 'Notifications';
@@ -2292,7 +2292,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get speakingEvaluationDelayed =>
-      'Evaluation is taking longer than expected. Check again or leave and view the result later.';
+      'Waiting for your evaluation. Please come back later to view the report.';
+
+  @override
+  String get speakingReportDelayedTitle => 'Your report is not ready yet';
+
+  @override
+  String get speakingReportCheckAgain => 'Check again';
+
+  @override
+  String get speakingMicrophoneUnavailable =>
+      'The microphone is unavailable. Please try again.';
 
   @override
   String get speakingEndUnconfirmed =>
@@ -2470,12 +2480,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get speakingShort => 'Record at least one second before sending.';
 
   @override
-  String get speakingSilence =>
-      'No speech detected. Please speak before sending.';
+  String get speakingSilence => 'No speech was detected. Please try again.';
 
   @override
   String get speakingEndQueued =>
       'Finishing the current reply before ending this conversation.';
+
+  @override
+  String get speakingImprove => 'Improve';
+
+  @override
+  String get speakingImproveSentence => 'Improve your sentence';
+
+  @override
+  String get speakingYouSaid => 'You said';
+
+  @override
+  String get speakingSuggestedPhrase => 'Suggested phrasing';
 
   @override
   String get speakingFormat =>

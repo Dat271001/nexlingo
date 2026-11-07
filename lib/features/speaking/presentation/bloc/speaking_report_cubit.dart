@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
+import 'package:nexlingo/core/error/exception_mapper.dart';
+import 'package:nexlingo/core/error/result.dart';
 import '../../domain/entities/speaking_models.dart';
 import '../../domain/repositories/speaking_repository.dart';
 
@@ -26,16 +28,14 @@ final class SpeakingReportCubit extends Cubit<SpeakingReportState> {
   SpeakingReportCubit(
     SpeakingRepository repository,
     this.sessionId, {
-    this.pollDelays = const [
-      Duration(seconds: 2),
-      Duration(seconds: 3),
-      Duration(seconds: 5),
-    ],
+    this.pollDelays = const [Duration(seconds: 2)],
+    this.requestTimeout = const Duration(seconds: 3),
   }) : _repository = repository.scoped(),
        super(const SpeakingReportState());
   final SpeakingRepository _repository;
   final int sessionId;
   final List<Duration> pollDelays;
+  final Duration requestTimeout;
   Timer? _timer;
   int _generation = 0, _polls = 0;
   bool _visible = true, _busy = false, _closing = false;
@@ -58,7 +58,7 @@ final class SpeakingReportCubit extends Cubit<SpeakingReportState> {
         refreshing: true,
       ),
     );
-    final result = await _repository.report(sessionId);
+    final result = await _bounded(() => _repository.report(sessionId));
     if (_closing || isClosed || generation != _generation) return;
     _busy = false;
     final session = result.dataOrNull;
@@ -67,6 +67,7 @@ final class SpeakingReportCubit extends Cubit<SpeakingReportState> {
         SpeakingReportState(
           phase: state.phase,
           session: state.session,
+          pollingPaused: true,
           failure:
               result.failureOrNull ??
               const AppFailure(
@@ -119,7 +120,7 @@ final class SpeakingReportCubit extends Cubit<SpeakingReportState> {
         refreshing: true,
       ),
     );
-    final result = await _repository.retrySession(sessionId);
+    final result = await _bounded(() => _repository.retrySession(sessionId));
     if (_closing || isClosed || generation != _generation) return;
     _busy = false;
     if (result.isFailure) {
@@ -133,6 +134,25 @@ final class SpeakingReportCubit extends Cubit<SpeakingReportState> {
       return;
     }
     await refresh();
+  }
+
+  Future<Result<T>> _bounded<T>(Future<Result<T>> Function() request) async {
+    final generation = _generation;
+    try {
+      return await request().timeout(requestTimeout);
+    } on TimeoutException {
+      if (!_closing && generation == _generation) {
+        _repository.cancelPendingRequests();
+      }
+      return const Result.failure(
+        AppFailure(
+          code: AppErrorCode.timeout,
+          message: 'Speaking report request timed out.',
+        ),
+      );
+    } on Object catch (error) {
+      return Result.failure(ExceptionMapper.toFailure(error));
+    }
   }
 
   void pause() {

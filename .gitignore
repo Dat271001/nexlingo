@@ -53,6 +53,7 @@ app.*.map.json
 .superpowers/
 untranslated_messages.txt
 artifacts/ui-review/
+artifacts/app-size-optimization/
 artifacts/vocabulary-ui/*.png
 
 # Local environment files

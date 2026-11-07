@@ -7,7 +7,6 @@ import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
-import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/widgets/app_empty_state.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
@@ -17,6 +16,7 @@ import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 import '../../domain/repositories/speaking_repository.dart';
 import '../bloc/speaking_history_cubit.dart';
+import '../widgets/speaking_error_feedback.dart';
 import '../widgets/speaking_history_card.dart';
 
 final class SpeakingHistoryPage extends StatefulWidget {
@@ -172,7 +172,7 @@ final class _SpeakingHistoryPageState extends State<SpeakingHistoryPage> {
                       SliverToBoxAdapter(
                         child: Padding(
                           padding: const EdgeInsets.all(AppSpacing.space4),
-                          child: AppErrorFeedback(
+                          child: SpeakingErrorFeedback(
                             message: l.speakingHistoryErrorBody,
                             errorIdentity: state.failure,
                             child: TextButton.icon(

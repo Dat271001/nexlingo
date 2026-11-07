@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
+import 'package:nexlingo/core/error/exception_mapper.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
@@ -20,6 +21,7 @@ import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_bottom_sheet.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
+import '../../domain/entities/custom_scenario.dart';
 import '../../domain/entities/speaking_feedback.dart';
 import '../../domain/entities/speaking_models.dart';
 import '../../domain/repositories/custom_scenario_repository.dart';
@@ -30,15 +32,18 @@ import '../bloc/custom_scenario_cubit.dart';
 import '../bloc/speaking_audio_cubit.dart';
 import '../bloc/speaking_cleanup.dart';
 import '../bloc/speaking_home_cubit.dart';
+import '../bloc/speaking_performance.dart';
 import '../bloc/speaking_recorder_cubit.dart';
 import '../bloc/speaking_session_cubit.dart';
 import '../bloc/speaking_translation_cubit.dart';
 import '../widgets/custom_scenario_widgets.dart';
 import '../widgets/speaking_discovery.dart';
+import '../widgets/speaking_error_feedback.dart';
 import '../widgets/speaking_message.dart';
 import '../widgets/speaking_session_cards.dart';
 import '../widgets/speaking_task_sheet.dart';
 import '../widgets/speaking_voice_composer.dart';
+import 'custom_scenario_pages.dart';
 import 'speaking_report_view.dart';
 import 'speaking_scenario_detail_page.dart';
 
@@ -128,6 +133,7 @@ final class _SpeakingPageState extends State<SpeakingPage>
   );
   bool _scenarioOpening = false, _conflictOpen = false;
   SpeakingSessionState? _previousSession;
+  SpeakingPerformance? _openingPerformance;
   bool _leaving = false, _newResponse = false, _foreground = true;
   bool _scrollingLatest = false;
   bool _followingLatest = true, _userScrolling = false;
@@ -136,8 +142,8 @@ final class _SpeakingPageState extends State<SpeakingPage>
   bool _endFromBackPending = false;
   bool _reportsOpening = false;
   int _scrollGesture = 0;
-  Object? _banner;
-  String? _bannerIssue;
+  final _banner = SpeakingBannerController();
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
   @override
   void initState() {
     super.initState();
@@ -172,7 +178,7 @@ final class _SpeakingPageState extends State<SpeakingPage>
     }
     final scenario = _scenario(id);
     if (scenario == null) {
-      AppNotification.showError(message: context.l10n.todayPlanUnavailable);
+      _showBanner('scenario', context.l10n.todayPlanUnavailable);
       return;
     }
     await _openScenario(scenario);
@@ -366,6 +372,7 @@ final class _SpeakingPageState extends State<SpeakingPage>
     _home.select(null);
     setState(() {
       _session = _createSession();
+      _openingPerformance = null;
       _previousSession = null;
       _newResponse = false;
       _scrollingLatest = false;
@@ -423,6 +430,18 @@ final class _SpeakingPageState extends State<SpeakingPage>
       unawaited(_submitAssignmentResult(completed.id));
     }
     final scenarioId = state.session?.scenarioId;
+    if (state.session?.turns.any((turn) => turn.transcriptText.isNotEmpty) ==
+            true &&
+        _openingPerformance != null) {
+      final performance = _openingPerformance!;
+      _openingPerformance = null;
+      performance.mark('confirmed_text_available');
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && identical(_session.state.session, state.session)) {
+          performance.mark('confirmed_text_rendered');
+        }
+      });
+    }
     if (scenarioId != null &&
         state.session?.studentTurnLimit != null &&
         _scenario(scenarioId) == null &&
@@ -456,12 +475,18 @@ final class _SpeakingPageState extends State<SpeakingPage>
     if (state.session != null &&
         !state.showsReport &&
         state.failure != null &&
-        (state.phase == SpeakingPhase.failure ||
-            (previous?.restoring == true && !state.restoring)) &&
+        state.phase != SpeakingPhase.recovering &&
         (state.failure != previous?.failure ||
             state.phase != previous?.phase ||
             previous?.restoring == true)) {
-      _showBanner('session', _error(context, state.failure));
+      _showBanner(
+        'session',
+        _error(context, state.failure),
+        actionLabel: context.l10n.speakingRetry,
+        onAction: state.canRecord
+            ? () => unawaited(_recorder.start())
+            : _retryConversation,
+      );
     }
     if (state.turnLimitReached &&
         previous?.turnLimitReached != true &&
@@ -549,9 +574,7 @@ final class _SpeakingPageState extends State<SpeakingPage>
     }
     final result = await widget.onAssignmentCompleted!(resultRefId);
     if (!mounted || result.isSuccess) return;
-    AppNotification.showError(
-      message: result.failureOrNull?.message ?? context.l10n.roundSubmitFailure,
-    );
+    _showBanner('assignment', context.l10n.roundSubmitFailure);
   }
 
   bool _predatesAssignment(String? startedAt) {
@@ -621,8 +644,24 @@ final class _SpeakingPageState extends State<SpeakingPage>
         'recording',
         state.permanentlyDenied
             ? context.l10n.speakingPermission
-            : _error(context, state.failure),
+            : state.failure?.cause is SpeakingError
+            ? _error(context, state.failure)
+            : context.l10n.speakingMicrophoneUnavailable,
+        actionLabel: state.permanentlyDenied
+            ? context.l10n.speakingSettings
+            : context.l10n.speakingRetry,
+        onAction: () {
+          if (!_session.state.canRecord || _leaving) return;
+          unawaited(
+            state.permanentlyDenied
+                ? _recorder.openSettings()
+                : _recorder.start(),
+          );
+        },
       );
+    } else if (state.phase == SpeakingRecordPhase.preparing ||
+        state.phase == SpeakingRecordPhase.recording) {
+      _dismissBanner();
     }
     if (state.phase == SpeakingRecordPhase.ready && state.recording != null) {
       // Detach the finalized recording before async work: page disposal must
@@ -640,26 +679,38 @@ final class _SpeakingPageState extends State<SpeakingPage>
     }
   }
 
-  void _showBanner(String issue, String message) {
-    if (!mounted ||
-        _leaving ||
-        (_bannerIssue == issue &&
-            identical(_banner, AppNotification.listenable.value))) {
-      return;
-    }
-    _dismissBanner();
-    _bannerIssue = issue;
-    AppNotification.showError(message: message);
-    _banner = AppNotification.listenable.value;
+  void _showBanner(
+    String issue,
+    String message, {
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) {
+    if (!mounted || _leaving) return;
+    _banner.show(
+      context,
+      issue: issue,
+      message: message,
+      actionLabel: actionLabel,
+      onAction: onAction,
+      messenger:
+          ModalRoute.of(context)?.isCurrent == false &&
+              (issue == 'selection' || issue == 'scenario' || issue == 'active')
+          ? null
+          : _messengerKey.currentState,
+    );
   }
 
-  void _dismissBanner() {
-    if (_banner != null &&
-        identical(_banner, AppNotification.listenable.value)) {
-      AppNotification.dismissCurrent();
-    }
-    _banner = null;
-    _bannerIssue = null;
+  void _dismissBanner() => _banner.dismiss();
+
+  void _retryConversation() {
+    if (_leaving || _session.isClosed) return;
+    _dismissBanner();
+    final target = _session.targetAi;
+    unawaited(
+      target != null && _session.canRetryTurn(target.id)
+          ? _session.retryProcessing(turnId: target.id)
+          : _session.retryMutation(),
+    );
   }
 
   @override
@@ -715,180 +766,172 @@ final class _SpeakingPageState extends State<SpeakingPage>
           listener: (_, state) => unawaited(_onRecording(state)),
         ),
       ],
-      child: _SpeakingNavigationFocus(
-        child: PopScope(
-          canPop: _leaving,
-          onPopInvokedWithResult: (didPop, _) {
-            if (!didPop) unawaited(_leave());
-          },
-          child: Scaffold(
-            appBar: nexLingoAppBar(
-              context,
-              leading: BackButton(onPressed: _leave),
-              actions: [
-                BlocBuilder<SpeakingSessionCubit, SpeakingSessionState>(
-                  buildWhen: (a, b) =>
-                      a.session != b.session || a.phase != b.phase,
-                  builder: (context, state) =>
-                      state.session == null &&
-                          state.phase != SpeakingPhase.starting &&
-                          state.phase != SpeakingPhase.recovering
-                      ? IconButton(
-                          key: const Key('speakingHistoryAction'),
-                          tooltip: context.l10n.speakingHistoryTitle,
-                          icon: const Icon(Icons.history_rounded),
-                          onPressed: () =>
-                              _openReports(AppRoutes.speakingHistory),
-                        )
-                      : const SizedBox.shrink(),
-                ),
-              ],
-              title: BlocBuilder<SpeakingHomeCubit, SpeakingHomeState>(
-                builder: (context, home) =>
-                    BlocBuilder<SpeakingSessionCubit, SpeakingSessionState>(
-                      buildWhen: (a, b) =>
-                          a.session?.scenarioId != b.session?.scenarioId ||
-                          a.showsReport != b.showsReport,
-                      builder: (context, state) => Text(
-                        state.showsReport
-                            ? context.l10n.speakingReport
-                            : state.session == null
-                            ? context.l10n.scenarioDiscovery
-                            : speakingScenarioTitle(
-                                context,
-                                _scenario(state.session?.scenarioId),
-                              ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-              ),
-            ),
-            body: SafeArea(
-              top: false,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 760),
-                  child:
+      child: ScaffoldMessenger(
+        key: _messengerKey,
+        child: _SpeakingNavigationFocus(
+          child: PopScope(
+            canPop: _leaving,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) unawaited(_leave());
+            },
+            child: Scaffold(
+              appBar: nexLingoAppBar(
+                context,
+                leading: BackButton(onPressed: _leave),
+                actions: [
+                  BlocBuilder<SpeakingSessionCubit, SpeakingSessionState>(
+                    buildWhen: (a, b) =>
+                        a.session != b.session || a.phase != b.phase,
+                    builder: (context, state) =>
+                        state.session == null &&
+                            state.phase != SpeakingPhase.starting &&
+                            state.phase != SpeakingPhase.recovering
+                        ? IconButton(
+                            key: const Key('speakingHistoryAction'),
+                            tooltip: context.l10n.speakingHistoryTitle,
+                            icon: const Icon(Icons.history_rounded),
+                            onPressed: () =>
+                                _openReports(AppRoutes.speakingHistory),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+                title: BlocBuilder<SpeakingHomeCubit, SpeakingHomeState>(
+                  builder: (context, home) =>
                       BlocBuilder<SpeakingSessionCubit, SpeakingSessionState>(
                         buildWhen: (a, b) =>
-                            a.phase != b.phase ||
-                            a.hasRecovery != b.hasRecovery ||
-                            a.activeLoaded != b.activeLoaded ||
-                            a.restoring != b.restoring ||
-                            a.turnLimitReached != b.turnLimitReached ||
-                            a.session?.studentTurnLimit !=
-                                b.session?.studentTurnLimit ||
-                            a.requiresRecovery != b.requiresRecovery ||
-                            a.switching != b.switching ||
-                            a.failure != b.failure ||
-                            a.reportRefreshing != b.reportRefreshing ||
-                            a.reportPollingPaused != b.reportPollingPaused ||
-                            a.pendingEnd != b.pendingEnd ||
-                            a.pendingInput != b.pendingInput ||
-                            a.localMessage != b.localMessage ||
-                            a.hintsLoading != b.hintsLoading ||
-                            a.activeLoading != b.activeLoading ||
-                            a.activeFailure != b.activeFailure ||
-                            a.activeSessions != b.activeSessions ||
-                            (b.showsReport && a.session != b.session) ||
-                            a.session?.status != b.session?.status ||
-                            !listEquals(
-                              a.session?.turns.map((e) => e.id).toList(),
-                              b.session?.turns.map((e) => e.id).toList(),
-                            ),
-                        builder: (context, state) => _recovery(
-                          context,
-                          state,
-                          state.session == null
-                              ? _selection(context, state)
-                              : state.showsReport
-                              ? SpeakingReportView(
-                                  session: state.session!,
-                                  refreshing:
-                                      state.reportRefreshing ||
-                                      state.phase == SpeakingPhase.ending ||
-                                      state.phase == SpeakingPhase.retrying,
-                                  ending: state.phase == SpeakingPhase.ending,
-                                  failureMessage: state.failure == null
-                                      ? null
-                                      : state.failure?.code ==
-                                                AppErrorCode.timeout &&
+                            a.session?.scenarioId != b.session?.scenarioId ||
+                            a.showsReport != b.showsReport,
+                        builder: (context, state) => Text(
+                          state.showsReport
+                              ? context.l10n.speakingReport
+                              : state.session == null
+                              ? context.l10n.scenarioDiscovery
+                              : speakingScenarioTitle(
+                                  context,
+                                  _scenario(state.session?.scenarioId),
+                                ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                ),
+              ),
+              body: SafeArea(
+                top: false,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 760),
+                    child:
+                        BlocBuilder<SpeakingSessionCubit, SpeakingSessionState>(
+                          buildWhen: (a, b) =>
+                              a.phase != b.phase ||
+                              a.hasRecovery != b.hasRecovery ||
+                              a.activeLoaded != b.activeLoaded ||
+                              a.restoring != b.restoring ||
+                              a.turnLimitReached != b.turnLimitReached ||
+                              a.session?.studentTurnLimit !=
+                                  b.session?.studentTurnLimit ||
+                              a.requiresRecovery != b.requiresRecovery ||
+                              a.switching != b.switching ||
+                              a.failure != b.failure ||
+                              a.reportRefreshing != b.reportRefreshing ||
+                              a.reportPollingPaused != b.reportPollingPaused ||
+                              a.pendingEnd != b.pendingEnd ||
+                              a.pendingInput != b.pendingInput ||
+                              a.localMessage != b.localMessage ||
+                              a.hintsLoading != b.hintsLoading ||
+                              a.activeLoading != b.activeLoading ||
+                              a.activeFailure != b.activeFailure ||
+                              a.activeSessions != b.activeSessions ||
+                              (b.showsReport && a.session != b.session) ||
+                              a.session?.status != b.session?.status ||
+                              !listEquals(
+                                a.session?.turns.map((e) => e.id).toList(),
+                                b.session?.turns.map((e) => e.id).toList(),
+                              ),
+                          builder: (context, state) => _recovery(
+                            context,
+                            state,
+                            state.session == null
+                                ? _selection(context, state)
+                                : state.showsReport
+                                ? SpeakingReportView(
+                                    session: state.session!,
+                                    pollingPaused: state.reportPollingPaused,
+                                    refreshing:
+                                        state.reportRefreshing ||
+                                        state.phase == SpeakingPhase.ending ||
+                                        state.phase == SpeakingPhase.retrying,
+                                    ending:
+                                        state.phase == SpeakingPhase.ending ||
+                                        (state.pendingEnd &&
+                                            state.failure == null),
+                                    failureMessage: state.failure == null
+                                        ? null
+                                        : state.failure?.code ==
+                                                  AppErrorCode.timeout &&
+                                              state.session?.status ==
+                                                  SpeakingSessionStatus
+                                                      .evaluating
+                                        ? context.l10n.speakingEvaluationDelayed
+                                        : _error(context, state.failure),
+                                    onRefresh: _session.refreshReport,
+                                    onRetry: _session.canRetrySession
+                                        ? () => _session.retryProcessing()
+                                        : null,
+                                    onRetryEnd:
+                                        state.endRequested &&
+                                            state.failure != null &&
                                             state.session?.status ==
-                                                SpeakingSessionStatus.evaluating
-                                      ? context.l10n.speakingEvaluationDelayed
-                                      : _error(context, state.failure),
-                                  onRefresh: _session.refreshReport,
-                                  onRetry: _session.canRetrySession
-                                      ? () => _session.retryProcessing()
-                                      : null,
-                                  onRetryEnd:
-                                      state.endRequested &&
-                                          state.failure != null &&
-                                          state.session?.status ==
-                                              SpeakingSessionStatus.ongoing
-                                      ? _session.retryMutation
-                                      : null,
-                                )
-                              : LayoutBuilder(
-                                  builder: (context, constraints) => Column(
-                                    children: [
-                                      _taskHeader(context, state),
-                                      if (state.pendingEnd)
-                                        Padding(
-                                          padding: const EdgeInsets.all(
-                                            AppSpacing.space3,
-                                          ),
-                                          child: Text(
-                                            context.l10n.speakingEndQueued,
-                                            style: Theme.of(
-                                              context,
-                                            ).textTheme.bodyMedium,
-                                          ),
-                                        ),
-                                      Expanded(
-                                        child: Stack(
-                                          children: [
-                                            Positioned.fill(
-                                              child: _conversation(
-                                                context,
-                                                state,
-                                              ),
-                                            ),
-                                            if (_newResponse)
-                                              Positioned(
-                                                right: AppSpacing.space3,
-                                                bottom: AppSpacing.space2,
-                                                child: IconButton.filledTonal(
-                                                  key: const Key(
-                                                    'speakingLatest',
-                                                  ),
-                                                  onPressed: _scrollLatest,
-                                                  tooltip: context
-                                                      .l10n
-                                                      .speakingNewResponse,
-                                                  icon: const Icon(
-                                                    Icons.arrow_downward,
-                                                  ),
+                                                SpeakingSessionStatus.ongoing
+                                        ? _session.retryMutation
+                                        : null,
+                                  )
+                                : LayoutBuilder(
+                                    builder: (context, constraints) => Column(
+                                      children: [
+                                        _taskHeader(context, state),
+                                        Expanded(
+                                          child: Stack(
+                                            children: [
+                                              Positioned.fill(
+                                                child: _conversation(
+                                                  context,
+                                                  state,
                                                 ),
                                               ),
-                                          ],
+                                              if (_newResponse)
+                                                Positioned(
+                                                  right: AppSpacing.space3,
+                                                  bottom: AppSpacing.space2,
+                                                  child: IconButton.filledTonal(
+                                                    key: const Key(
+                                                      'speakingLatest',
+                                                    ),
+                                                    onPressed: _scrollLatest,
+                                                    tooltip: context
+                                                        .l10n
+                                                        .speakingNewResponse,
+                                                    icon: const Icon(
+                                                      Icons.arrow_downward,
+                                                    ),
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
                                         ),
-                                      ),
-                                      if (state.phase !=
-                                              SpeakingPhase.failure &&
-                                          (state.failure == null ||
-                                              state.turnLimitReached))
                                         _composer(
                                           context,
                                           state,
                                           constraints.maxHeight,
                                         ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
-                                ),
+                          ),
                         ),
-                      ),
+                  ),
                 ),
               ),
             ),
@@ -908,6 +951,7 @@ final class _SpeakingPageState extends State<SpeakingPage>
     if (_scenarioOpening || _conflictOpen) return;
     setState(() => _scenarioOpening = true);
     final owner = _session;
+    final performance = SpeakingPerformance('scenario_selection');
     _home.select(scenario);
     try {
       await owner.loadActive();
@@ -915,7 +959,7 @@ final class _SpeakingPageState extends State<SpeakingPage>
       if (!owner.state.activeLoaded || owner.state.activeFailure != null) {
         return;
       }
-      var active = owner.state.resumeCandidate;
+      final active = owner.state.resumeCandidate;
       if (active != null) {
         await _showConflict(scenario, active);
         return;
@@ -924,27 +968,72 @@ final class _SpeakingPageState extends State<SpeakingPage>
         await owner.recoverPrevious();
         return;
       }
-      final confirmed = await Navigator.of(context).push<bool>(
+      await Navigator.of(context).push<bool>(
         MaterialPageRoute(
-          builder: (_) => SpeakingScenarioDetailPage(scenario: scenario),
+          builder: (_) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) performance.mark('detail_rendered');
+            });
+            return SpeakingScenarioDetailPage(
+              scenario: scenario,
+              onPrepare: () => _prepareScenario(owner, scenario),
+            );
+          },
         ),
       );
-      if (!mounted ||
-          !identical(owner, _session) ||
-          _leaving ||
-          confirmed != true) {
-        return;
-      }
-      await owner.start(scenario.id);
-      if (!mounted || !identical(owner, _session)) return;
-      active = owner.state.resumeCandidate;
-      if (owner.state.session == null && active != null) {
-        await _showConflict(scenario, active);
-      }
     } finally {
       if (mounted) setState(() => _scenarioOpening = false);
     }
   }
+
+  Future<bool> _prepareScenario(
+    SpeakingSessionCubit owner,
+    SpeakingScenario scenario,
+  ) async {
+    if (!mounted || !identical(owner, _session) || _leaving) return false;
+    _openingPerformance = SpeakingPerformance('conversation_opening');
+    try {
+      if (owner.state.session != null) {
+        await owner.retryMutation();
+      } else if (owner.state.requiresRecovery &&
+          !owner.hasUnconfirmedStartFor(scenario.id)) {
+        // A journal from another journey is recovered read-only first. Do not
+        // replay its Start as though it belonged to the selected scenario.
+        await owner.recoverPrevious();
+      } else if (owner.hasUnconfirmedStartFor(scenario.id)) {
+        // An uncertain Start must reuse its journal key, never create a new one.
+        await owner.retryMutation();
+      } else {
+        await owner.start(scenario.id);
+      }
+      if (!mounted || !identical(owner, _session) || _leaving) return false;
+      final active = owner.state.resumeCandidate;
+      if (owner.state.session == null && active != null) {
+        await _showConflict(scenario, active);
+      }
+      return mounted &&
+          identical(owner, _session) &&
+          !_leaving &&
+          owner.state.session != null &&
+          _preparedSessionVisible(owner.state);
+    } on Object catch (error) {
+      if (mounted && identical(owner, _session)) {
+        _showBanner(
+          'scenario',
+          _error(context, ExceptionMapper.toFailure(error)),
+        );
+      }
+      return false;
+    }
+  }
+
+  bool _preparedSessionVisible(SpeakingSessionState state) =>
+      state.failure == null ||
+      (state.failure?.cause is SpeakingError &&
+          state.session?.turns.any(
+                (turn) => turn.status == SpeakingTurnStatus.failed,
+              ) ==
+              true);
 
   Future<void> _showConflict(
     SpeakingScenario scenario,
@@ -1004,9 +1093,22 @@ final class _SpeakingPageState extends State<SpeakingPage>
         onTabChanged: (mine) => _discoveryMine = mine,
         onScenario: _openScenario,
         onResume: _resumeSession,
+        onPrepareResume: (id) async {
+          final owner = _session;
+          if (owner.state.session?.id == id) {
+            await owner.reconcile();
+          } else {
+            await _resumeSession(id);
+          }
+          return mounted &&
+              identical(owner, _session) &&
+              !_leaving &&
+              owner.state.session?.id == id &&
+              _preparedSessionVisible(owner.state);
+        },
         onReport: (id) => _openReports(AppRoutes.speakingReport(id)),
         onCreate: () => _openScenarioPage(AppRoutes.speakingScenarioCreate),
-        onDetail: (id) => _openScenarioPage(AppRoutes.speakingScenario(id)),
+        onDetail: _openOwnedScenario,
       );
 
   Widget _taskHeader(BuildContext context, SpeakingSessionState state) {
@@ -1100,15 +1202,59 @@ final class _SpeakingPageState extends State<SpeakingPage>
       hintsVisible: _hintsVisible,
       onToggleHints: _toggleHints,
       onEnd: _canEndFromBack ? _end : null,
+      onRetry: session.failure != null ? _retryConversation : null,
       hintsAvailable:
           _scenario(session.session?.scenarioId)?.hintsAvailable != false,
     ),
   );
 
   Future<void> _openScenarioPage(String path) async {
-    await _openReports(path);
+    if (_reportsOpening || _leaving) return;
+    _reportsOpening = true;
+    final owner = _session;
+    unawaited(owner.suspend());
+    CustomScenario? saved;
+    try {
+      saved = await context.push<CustomScenario>(path);
+    } finally {
+      _reportsOpening = false;
+      if (mounted && identical(owner, _session) && !_leaving) {
+        await owner.foreground();
+      }
+    }
+    if (!mounted || _leaving) return;
+    if (saved != null) await _openOwnedScenario(saved.id, initial: saved);
     if (mounted && _owned != null && _owned.state.page >= 0) {
       unawaited(_owned.load());
+    }
+  }
+
+  Future<void> _openOwnedScenario(int id, {CustomScenario? initial}) async {
+    final repository = widget.customRepository;
+    if (repository == null || _scenarioOpening || _leaving) return;
+    final owner = _session;
+    setState(() => _scenarioOpening = true);
+    try {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => CustomScenarioDetailPage(
+            repository: repository,
+            id: id,
+            initialScenario: initial,
+            onPrepare: (confirmed) {
+              final scenario = confirmed.speakingScenario;
+              _customScenarios[id] = scenario;
+              _home.select(scenario);
+              return _prepareScenario(owner, scenario);
+            },
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _scenarioOpening = false);
+        if (_owned != null && _owned.state.page >= 0) unawaited(_owned.load());
+      }
     }
   }
 
@@ -1120,7 +1266,7 @@ final class _SpeakingPageState extends State<SpeakingPage>
     fit: StackFit.expand,
     children: [
       child,
-      if (state.restoring && !state.showsReport) ...[
+      if (state.restoring && state.session == null && !state.showsReport) ...[
         ModalBarrier(
           dismissible: false,
           color: Theme.of(context).colorScheme.surface.withValues(alpha: .8),
@@ -1165,6 +1311,9 @@ final class _SpeakingPageState extends State<SpeakingPage>
 }
 
 String _error(BuildContext context, AppFailure? failure) {
+  if (failure?.code == AppErrorCode.networkUnavailable) {
+    return context.l10n.speakingConnectionInterrupted;
+  }
   if (failure?.code == AppErrorCode.timeout) {
     return context.l10n.speakingResponseDelayed;
   }
@@ -1179,7 +1328,9 @@ String _error(BuildContext context, AppFailure? failure) {
       8119 => context.l10n.speakingRetryExhausted,
       6001 => context.l10n.speakingQuota,
       _ =>
-        cause.symbolicCode == 'SPEAKING_AUDIO_NO_SPEECH'
+        cause.symbolicCode == 'SPEAKING_MIC_PERMISSION'
+            ? context.l10n.speakingPermission
+            : cause.symbolicCode == 'SPEAKING_AUDIO_NO_SPEECH'
             ? context.l10n.speakingSilence
             : context.l10n.speakingError,
     };

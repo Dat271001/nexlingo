@@ -156,32 +156,6 @@ final class _PremiumPageState extends State<PremiumPage>
                         widget.onClose ??
                         () => Navigator.of(context).maybePop(),
                   ),
-                  const Spacer(),
-                  IconButton(
-                    key: const Key('billingReload'),
-                    tooltip: l.billingReload,
-                    icon: const Icon(Icons.refresh_rounded),
-                    onPressed:
-                        widget.cubit == null ||
-                            busy ||
-                            state.loading ||
-                            state.managing
-                        ? null
-                        : () => widget.cubit?.load(),
-                  ),
-                  IconButton(
-                    key: const Key('billingRestore'),
-                    tooltip: l.billingRestore,
-                    icon: const Icon(Icons.restore_rounded),
-                    onPressed:
-                        widget.cubit == null ||
-                            busy ||
-                            state.loading ||
-                            state.managing ||
-                            !state.canRestore
-                        ? null
-                        : () => widget.cubit?.restore(),
-                  ),
                 ],
               ),
               Expanded(

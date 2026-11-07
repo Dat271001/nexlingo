@@ -115,12 +115,8 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(
-        tester
-            .widget<IconButton>(find.byKey(const Key('billingReload')))
-            .onPressed,
-        isNull,
-      );
+      expect(find.byKey(const Key('billingReload')), findsNothing);
+      expect(find.byKey(const Key('billingRestore')), findsNothing);
       await tester.tap(checkout);
       await tester.pump();
       expect(store.buyCount, 0);
@@ -146,7 +142,7 @@ void main() {
     (390.0, 1.0, true, 'en'),
   ]) {
     testWidgets(
-      'preflight failure has one banner and page reload never purchases $width/$scale/$language',
+      'preflight failure has one banner and pull refresh never purchases $width/$scale/$language',
       (tester) async {
         final boundary = GlobalKey();
         await pump(
@@ -169,7 +165,10 @@ void main() {
         );
         await closeBanner(tester);
         store.offers = billingOffers;
-        await tester.tap(find.byKey(const Key('billingReload')));
+        await tester.drag(
+          find.byKey(const Key('premiumScroll')),
+          const Offset(0, 350),
+        );
         await tester.pumpAndSettle();
         expect(store.buyCount, 0);
         expect(tester.widget<FilledButton>(checkout).onPressed, isNotNull);
@@ -209,7 +208,10 @@ void main() {
           boundary,
           'billing-store-error-$width-$scale-$language',
         );
-        await tester.tap(find.byKey(const Key('billingReload')));
+        await tester.drag(
+          find.byKey(const Key('premiumScroll')),
+          const Offset(0, 350),
+        );
         await tester.pumpAndSettle();
         expect(store.buyCount, 1);
         expect(tester.takeException(), isNull);
@@ -250,7 +252,7 @@ void main() {
     expect(AppNotification.listenable.value?.message, 'Unrelated update');
   });
 
-  testWidgets('owned subscription can restore from page without buying again', (
+  testWidgets('account-owned restore remains available without page buttons', (
     tester,
   ) async {
     await pump(tester);
@@ -267,7 +269,8 @@ void main() {
     await tester.pumpAndSettle();
     expectNoAppError();
     final previous = store.restoreCount;
-    await tester.tap(find.byKey(const Key('billingRestore')));
+    expect(find.byKey(const Key('billingRestore')), findsNothing);
+    await cubit.restore();
     await tester.pumpAndSettle();
     expect(store.restoreCount, previous + 1);
     expect(store.buyCount, 1);
@@ -326,7 +329,8 @@ void main() {
     expect(repository.verified, hasLength(1));
     await closeBanner(tester);
     final previous = store.restoreCount;
-    await tester.tap(find.byKey(const Key('billingRestore')));
+    expect(find.byKey(const Key('billingRestore')), findsNothing);
+    await cubit.restore();
     await tester.pumpAndSettle();
     expect(store.restoreCount, previous + 1);
     expect(store.buyCount, 1);
@@ -430,8 +434,9 @@ void main() {
           findsOneWidget,
         );
       }
-      expect(find.byKey(const Key('billingReload')), findsOneWidget);
-      expect(find.byKey(const Key('billingRestore')), findsOneWidget);
+      expect(find.byKey(const Key('billingReload')), findsNothing);
+      expect(find.byKey(const Key('billingRestore')), findsNothing);
+      expect(store.restoreCount, 1);
       expect(find.byKey(const Key('billingActions')), findsNothing);
       expect(tester.getBottomRight(checkout).dy, lessThanOrEqualTo(780));
       expect(checkout.hitTestable(), findsOneWidget);
@@ -585,7 +590,7 @@ void main() {
       expect(store.buyCount, 0);
       expect(AppNotification.listenable.value, isNull);
       expect(cubit.state.preparing, false);
-      expect(find.byKey(const Key('billingRestore')), findsOneWidget);
+      expect(find.byKey(const Key('billingRestore')), findsNothing);
       store.offers = billingOffers;
       await tester
           .widget<RefreshIndicator>(find.byType(RefreshIndicator))
@@ -763,7 +768,7 @@ void main() {
     repository.catalogResult = billingFailure(BillingProblem.network);
     await pump(tester);
     expect(find.text('Gói hiện chưa khả dụng'), findsOneWidget);
-    expect(find.byKey(const Key('billingReload')), findsOneWidget);
+    expect(find.byKey(const Key('billingReload')), findsNothing);
     expect(AppNotification.listenable.value!.type, AppNotificationType.error);
     await tester.tap(find.byKey(const Key('appNotificationCloseButton')));
     await tester.pumpAndSettle();

@@ -49,7 +49,7 @@ void main() {
     await cubit.endSession();
     expect(repo.ends, isEmpty);
     expect(journal.entry!.pendingEnd, true);
-    expect(cubit.state.showsReport, false);
+    expect(cubit.state.showsReport, true);
     expect(cubit.state.canRecord, false);
     repo.snapshot = testSession([
       testTurn(),

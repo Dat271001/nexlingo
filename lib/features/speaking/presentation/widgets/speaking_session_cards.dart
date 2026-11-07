@@ -3,12 +3,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
-import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 
 import '../../domain/entities/speaking_feedback.dart';
 import '../../domain/entities/speaking_models.dart';
 import '../bloc/speaking_session_cubit.dart';
 import 'speaking_chat_primitives.dart';
+import 'speaking_error_feedback.dart';
 
 String speakingScenarioTitle(BuildContext context, SpeakingScenario? value) =>
     (Localizations.localeOf(context).languageCode == 'vi'
@@ -221,7 +221,7 @@ final class _SpeakingConflictSheetState extends State<SpeakingConflictSheet> {
                 if (scenario?.cefrLevel case final level?) Text(level),
                 Text(context.l10n.speakingTurnCount(active.studentTurnCount)),
                 if (state.failure != null)
-                  AppErrorFeedback(
+                  SpeakingErrorFeedback(
                     message: context.l10n.speakingSwitchFailed,
                     errorIdentity: state.failure,
                   ),

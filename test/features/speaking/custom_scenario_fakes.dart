@@ -25,6 +25,7 @@ const scenarioUsage = SpeakingAiUsage(
 class CustomScenarioFakeRepository implements CustomScenarioRepository {
   final pages = <int, Result<CustomScenarioPage>>{};
   final requests = <int>[];
+  final detailRequests = <int>[];
   final saves = <(int?, ScenarioDraft)>[];
   final suggestions = <(String, ScenarioDraft)>[];
   final deletions = <int>[];
@@ -61,7 +62,11 @@ class CustomScenarioFakeRepository implements CustomScenarioRepository {
   }
 
   @override
-  Future<Result<CustomScenario>> detail(int id) async => detailResult;
+  Future<Result<CustomScenario>> detail(int id) async {
+    detailRequests.add(id);
+    return detailResult;
+  }
+
   @override
   Future<Result<CustomScenario>> save(ScenarioDraft draft, {int? id}) async {
     saves.add((id, draft));

@@ -1,12 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
-import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
+import 'speaking_error_feedback.dart';
 
-final class SpeakingEvaluationPending extends StatelessWidget {
+final class SpeakingEvaluationPending extends StatefulWidget {
   const SpeakingEvaluationPending({
     this.onRefresh,
     this.onRetry,
@@ -14,19 +16,67 @@ final class SpeakingEvaluationPending extends StatelessWidget {
     this.checking = false,
     this.ending = false,
     this.refreshing = false,
+    this.pollingPaused = false,
     this.failureMessage,
     super.key,
   });
   final Future<void> Function()? onRefresh;
   final VoidCallback? onRetry;
-  final bool failed, checking, ending, refreshing;
+  final bool failed, checking, ending, refreshing, pollingPaused;
   final String? failureMessage;
 
   @override
+  State<SpeakingEvaluationPending> createState() =>
+      _SpeakingEvaluationPendingState();
+}
+
+final class _SpeakingEvaluationPendingState
+    extends State<SpeakingEvaluationPending> {
+  Timer? _loadingTimer;
+  bool _loadingExpired = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _limitLoading();
+  }
+
+  @override
+  void didUpdateWidget(SpeakingEvaluationPending oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _limitLoading();
+  }
+
+  void _limitLoading() {
+    if (_loadingExpired || !(widget.checking || widget.ending)) return;
+    // A slow End request must not keep the report skeleton on screen.
+    _loadingTimer ??= Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _loadingExpired = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _loadingTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final failed = widget.failed;
+    final refreshing = widget.refreshing;
+    final failureMessage = widget.failureMessage;
+    final onRefresh = widget.onRefresh;
+    final onRetry = widget.onRetry;
     final l = context.l10n;
     final theme = Theme.of(context);
-    if ((checking || ending) && failureMessage == null) {
+    final delayed =
+        _loadingExpired ||
+        widget.pollingPaused ||
+        (failureMessage != null && !failed);
+    if ((widget.checking || widget.ending) &&
+        !delayed &&
+        failureMessage == null) {
       return const SpeakingReportSkeleton();
     }
     final content = ListView(
@@ -42,17 +92,25 @@ final class SpeakingEvaluationPending extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.space5),
         Text(
-          failed ? l.speakingEvaluationFailed : l.speakingEvaluationTitle,
+          failed
+              ? l.speakingEvaluationFailed
+              : delayed
+              ? l.speakingReportDelayedTitle
+              : l.speakingEvaluationTitle,
           textAlign: TextAlign.center,
           style: theme.textTheme.titleLarge,
         ),
         const SizedBox(height: AppSpacing.space3),
         Text(
-          failed ? l.speakingEvaluationFailedBody : l.speakingReportNotReady,
+          failed
+              ? l.speakingEvaluationFailedBody
+              : delayed
+              ? l.speakingEvaluationDelayed
+              : l.speakingReportNotReady,
           textAlign: failed ? TextAlign.start : TextAlign.center,
           style: theme.textTheme.bodyMedium,
         ),
-        if (!failed) ...[
+        if (!failed && !delayed) ...[
           const SizedBox(height: AppSpacing.space1),
           Text(
             l.speakingReportComeBackLater,
@@ -60,7 +118,6 @@ final class SpeakingEvaluationPending extends StatelessWidget {
             style: theme.textTheme.bodyMedium,
           ),
         ],
-        if (failureMessage != null) AppErrorFeedback(message: failureMessage),
         if (onRetry != null) ...[
           const SizedBox(height: AppSpacing.space5),
           NexLingoPrimaryButton(
@@ -70,21 +127,36 @@ final class SpeakingEvaluationPending extends StatelessWidget {
             loading: refreshing,
             onPressed: onRetry,
           ),
+        ] else if (delayed &&
+            onRefresh != null &&
+            !(widget.ending && refreshing)) ...[
+          const SizedBox(height: AppSpacing.space5),
+          NexLingoPrimaryButton(
+            buttonKey: const Key('speakingReportCheckAgain'),
+            label: l.speakingReportCheckAgain,
+            icon: Icons.refresh,
+            loading: refreshing,
+            onPressed: refreshing ? null : onRefresh,
+          ),
         ],
       ],
     );
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          maxWidth: ContentConstraints.formMaxWidth,
+    // Keep banner ownership outside lazy content so resizing cannot re-show it.
+    return SpeakingErrorFeedback(
+      message: failureMessage,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: ContentConstraints.formMaxWidth,
+          ),
+          child: onRefresh == null
+              ? content
+              : RefreshIndicator(
+                  key: const Key('speakingReportRefresh'),
+                  onRefresh: onRefresh,
+                  child: content,
+                ),
         ),
-        child: onRefresh == null
-            ? content
-            : RefreshIndicator(
-                key: const Key('speakingReportRefresh'),
-                onRefresh: onRefresh!,
-                child: content,
-              ),
       ),
     );
   }

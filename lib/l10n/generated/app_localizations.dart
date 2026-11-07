@@ -2441,7 +2441,7 @@ abstract class AppLocalizations {
   /// No description provided for @billingAlreadyOwned.
   ///
   /// In en, this message translates to:
-  /// **'Your Google Play account already owns this plan. Restore purchases to check and sync your benefits.'**
+  /// **'Your Google Play account already owns this plan. Please contact support if your benefits have not been updated.'**
   String get billingAlreadyOwned;
 
   /// No description provided for @billingReload.
@@ -2579,13 +2579,13 @@ abstract class AppLocalizations {
   /// No description provided for @billingCompletionFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not complete the purchase. Please restore purchases.'**
+  /// **'Could not complete the purchase. Please contact support if your benefits have not been updated.'**
   String get billingCompletionFailed;
 
   /// No description provided for @billingError.
   ///
   /// In en, this message translates to:
-  /// **'Could not process the purchase. Please restore purchases or contact support.'**
+  /// **'Could not process the purchase. Please contact support if the problem persists.'**
   String get billingError;
 
   /// No description provided for @billingDays.
@@ -2735,7 +2735,7 @@ abstract class AppLocalizations {
   /// No description provided for @speakingConnectionInterrupted.
   ///
   /// In en, this message translates to:
-  /// **'Connection interrupted. NexLingo is reconnecting…'**
+  /// **'Connection interrupted. Please try again.'**
   String get speakingConnectionInterrupted;
 
   /// No description provided for @notificationsTitle.
@@ -4115,8 +4115,26 @@ abstract class AppLocalizations {
   /// No description provided for @speakingEvaluationDelayed.
   ///
   /// In en, this message translates to:
-  /// **'Evaluation is taking longer than expected. Check again or leave and view the result later.'**
+  /// **'Waiting for your evaluation. Please come back later to view the report.'**
   String get speakingEvaluationDelayed;
+
+  /// No description provided for @speakingReportDelayedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your report is not ready yet'**
+  String get speakingReportDelayedTitle;
+
+  /// No description provided for @speakingReportCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get speakingReportCheckAgain;
+
+  /// No description provided for @speakingMicrophoneUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The microphone is unavailable. Please try again.'**
+  String get speakingMicrophoneUnavailable;
 
   /// No description provided for @speakingEndUnconfirmed.
   ///
@@ -4457,7 +4475,7 @@ abstract class AppLocalizations {
   /// No description provided for @speakingSilence.
   ///
   /// In en, this message translates to:
-  /// **'No speech detected. Please speak before sending.'**
+  /// **'No speech was detected. Please try again.'**
   String get speakingSilence;
 
   /// No description provided for @speakingEndQueued.
@@ -4465,6 +4483,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Finishing the current reply before ending this conversation.'**
   String get speakingEndQueued;
+
+  /// No description provided for @speakingImprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Improve'**
+  String get speakingImprove;
+
+  /// No description provided for @speakingImproveSentence.
+  ///
+  /// In en, this message translates to:
+  /// **'Improve your sentence'**
+  String get speakingImproveSentence;
+
+  /// No description provided for @speakingYouSaid.
+  ///
+  /// In en, this message translates to:
+  /// **'You said'**
+  String get speakingYouSaid;
+
+  /// No description provided for @speakingSuggestedPhrase.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested phrasing'**
+  String get speakingSuggestedPhrase;
 
   /// No description provided for @speakingFormat.
   ///

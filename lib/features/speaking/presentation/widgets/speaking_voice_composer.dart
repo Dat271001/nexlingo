@@ -14,13 +14,14 @@ final class SpeakingVoiceComposer extends StatelessWidget {
     required this.onToggleHints,
     this.hintsAvailable = true,
     this.onEnd,
+    this.onRetry,
     super.key,
   });
   final SpeakingSessionState session;
   final bool hintsVisible;
   final VoidCallback onToggleHints;
   final bool hintsAvailable;
-  final VoidCallback? onEnd;
+  final VoidCallback? onEnd, onRetry;
   @override
   Widget build(
     BuildContext context,
@@ -78,11 +79,6 @@ final class SpeakingVoiceComposer extends StatelessWidget {
                     speakingDuration(record.duration),
                     style: Theme.of(context).textTheme.labelSmall,
                   ),
-                if (record.permanentlyDenied)
-                  TextButton(
-                    onPressed: recorder.openSettings,
-                    child: Text(l.speakingSettings),
-                  ),
                 const SizedBox(height: AppSpacing.space2),
                 Row(
                   key: const Key('speakingVoiceControls'),
@@ -94,6 +90,19 @@ final class SpeakingVoiceComposer extends StatelessWidget {
                               tooltip: l.speakingCancel,
                               onPressed: recorder.cancel,
                               icon: const Icon(Icons.close),
+                            )
+                          : onRetry != null
+                          ? IconButton(
+                              key: const Key('speakingRecover'),
+                              tooltip: l.speakingRetry,
+                              onPressed: onRetry,
+                              icon: const Icon(Icons.refresh_rounded),
+                            )
+                          : record.permanentlyDenied
+                          ? IconButton(
+                              tooltip: l.speakingSettings,
+                              onPressed: recorder.openSettings,
+                              icon: const Icon(Icons.settings_outlined),
                             )
                           : null,
                     ),

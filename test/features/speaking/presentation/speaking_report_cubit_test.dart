@@ -14,9 +14,17 @@ void main() {
         ]).replace(status: SpeakingSessionStatus.evaluating);
       final cubit = SpeakingReportCubit(repo, 42);
       await cubit.refresh();
-      for (final seconds in [2, 3, 5, 20]) {
+      for (final seconds in [2, 1, 20]) {
         await tester.pump(Duration(seconds: seconds));
       }
+      expect(repo.reportIds, [42, 42]);
+      expect(cubit.state.pollingPaused, true);
+      cubit.pause();
+      cubit.resume();
+      await tester.pump();
+      expect(repo.reportIds, [42, 42, 42]);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(const Duration(minutes: 1));
       expect(repo.reportIds, [42, 42, 42, 42]);
       expect(cubit.state.pollingPaused, true);
       repo.snapshot = SpeakingSession(

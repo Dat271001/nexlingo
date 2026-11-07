@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
+import 'package:nexlingo/core/error/exception_mapper.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/microphone_permission_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
@@ -10,6 +11,7 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/permission_r
 import '../../domain/entities/speaking_models.dart';
 import 'speaking_audio_cubit.dart';
 import 'speaking_cleanup.dart';
+import 'speaking_performance.dart';
 
 enum SpeakingRecordPhase {
   idle,
@@ -42,6 +44,8 @@ final class SpeakingRecorderCubit extends Cubit<SpeakingRecorderState> {
     required AudioRecordingRepository recorder,
     required PermissionRepository permissions,
     required SpeakingAudioCubit audio,
+    this.operationTimeout = const Duration(seconds: 8),
+    this.permissionTimeout = const Duration(minutes: 1),
   }) : _recorder = recorder,
        _permissions = permissions,
        _audio = audio,
@@ -67,13 +71,8 @@ final class SpeakingRecorderCubit extends Cubit<SpeakingRecorderState> {
           state.phase != SpeakingRecordPhase.recording) {
         return;
       }
+      if (!value.isFinite) return;
       final values = [...state.amplitudes, value.clamp(0.0, 1.0)];
-      if (value.isFinite) {
-        _amplitudeSamples++;
-        // Recorder normalizes dBFS as (dB + 160) / 160. -60dB is a
-        // conservative silence floor, not a claim of recognized speech.
-        if (value >= .625) _audibleSamples++;
-      }
       emit(
         SpeakingRecorderState(
           phase: state.phase,
@@ -88,14 +87,16 @@ final class SpeakingRecorderCubit extends Cubit<SpeakingRecorderState> {
   final AudioRecordingRepository _recorder;
   final PermissionRepository _permissions;
   final SpeakingAudioCubit _audio;
+  final Duration operationTimeout;
+  final Duration permissionTimeout;
   late final StreamSubscription<Duration> _duration;
   late final StreamSubscription<double> _amplitude;
   int _generation = 0;
   bool _closing = false;
   Future<void>? _closeFuture;
   Future<Result<void>>? _startingRecorder;
+  Future<Result<RecordedAudio>>? _stoppingRecorder;
   Future<void>? _cancellation;
-  int _amplitudeSamples = 0, _audibleSamples = 0;
   bool _current(int gen) => !_closing && !isClosed && gen == _generation;
   Future<void> start() async {
     if (_closing ||
@@ -108,40 +109,60 @@ final class SpeakingRecorderCubit extends Cubit<SpeakingRecorderState> {
         }.contains(state.phase)) {
       return;
     }
-    final gen = ++_generation;
-    _amplitudeSamples = 0;
-    _audibleSamples = 0;
-    emit(const SpeakingRecorderState(phase: SpeakingRecordPhase.preparing));
-    await _audio.quiet();
-    if (!_current(gen)) return;
-    final permission = await _permissions.requestMicrophonePermission();
-    if (!_current(gen)) return;
-    if (permission.isFailure ||
-        permission.dataOrNull != MicrophonePermissionStatus.granted) {
+    // A timed-out platform call still owns the microphone until it settles.
+    if (_startingRecorder != null || _stoppingRecorder != null) {
       emit(
-        SpeakingRecorderState(
+        const SpeakingRecorderState(
           phase: SpeakingRecordPhase.failure,
-          permanentlyDenied:
-              permission.dataOrNull ==
-              MicrophonePermissionStatus.permanentlyDenied,
-          failure: permission.failureOrNull ?? _denied,
+          failure: _recorderTimeout,
         ),
       );
       return;
     }
-    final start = _recorder.startRecording();
-    _startingRecorder = start;
-    final result = await start;
-    _startingRecorder = null;
-    if (!_current(gen)) return;
-    emit(
-      SpeakingRecorderState(
-        phase: result.isSuccess
-            ? SpeakingRecordPhase.recording
-            : SpeakingRecordPhase.failure,
-        failure: result.failureOrNull,
-      ),
-    );
+    final gen = ++_generation;
+    final performance = SpeakingPerformance('microphone');
+    emit(const SpeakingRecorderState(phase: SpeakingRecordPhase.preparing));
+    try {
+      await _audio.quiet().timeout(operationTimeout);
+      if (!_current(gen)) return;
+      final permission = await _permissions
+          .requestMicrophonePermission()
+          .timeout(permissionTimeout);
+      if (!_current(gen)) return;
+      if (permission.isFailure ||
+          permission.dataOrNull != MicrophonePermissionStatus.granted) {
+        emit(
+          SpeakingRecorderState(
+            phase: SpeakingRecordPhase.failure,
+            permanentlyDenied:
+                permission.dataOrNull ==
+                MicrophonePermissionStatus.permanentlyDenied,
+            failure: permission.failureOrNull ?? _denied,
+          ),
+        );
+        return;
+      }
+      final start = _recorder.startRecording();
+      _startingRecorder = start;
+      unawaited(
+        start
+            .then<void>((_) {}, onError: (Object _, StackTrace _) {})
+            .whenComplete(() => _startingRecorder = null),
+      );
+      final result = await start.timeout(operationTimeout);
+      if (!_current(gen)) return;
+      performance.mark(result.isSuccess ? 'listening_ready' : 'start_failed');
+      emit(
+        SpeakingRecorderState(
+          phase: result.isSuccess
+              ? SpeakingRecordPhase.recording
+              : SpeakingRecordPhase.failure,
+          failure: result.failureOrNull,
+        ),
+      );
+    } on Object catch (error) {
+      _failOperation(gen, error);
+    }
   }
 
   Future<void> stop() async {
@@ -149,53 +170,88 @@ final class SpeakingRecorderCubit extends Cubit<SpeakingRecorderState> {
       return;
     }
     final gen = _generation;
+    final performance = SpeakingPerformance('recording_stop');
     emit(
       SpeakingRecorderState(
         phase: SpeakingRecordPhase.stopping,
         duration: state.duration,
       ),
     );
-    final result = await _recorder.stopRecording();
-    if (!_current(gen)) {
-      if (result.isSuccess) {
-        await _recorder.deleteRecording(result.dataOrNull!.filePath);
+    try {
+      final stopping = _recorder.stopRecording();
+      _stoppingRecorder = stopping;
+      unawaited(
+        stopping
+            .then<void>((result) {
+              if (!_current(gen)) {
+                final recording = result.dataOrNull;
+                if (recording != null) _delete(recording.filePath);
+              }
+            }, onError: (Object _, StackTrace _) {})
+            .whenComplete(() => _stoppingRecorder = null),
+      );
+      final result = await stopping.timeout(operationTimeout);
+      performance.mark('native_finalized');
+      if (!_current(gen)) {
+        return;
       }
-      return;
-    }
-    final recording = result.dataOrNull;
-    if (recording != null &&
-        (recording.duration < const Duration(milliseconds: 500) ||
-            (_amplitudeSamples >= 2 && _audibleSamples < 2))) {
-      await _recorder.deleteRecording(recording.filePath);
-      if (_current(gen)) {
-        emit(
-          const SpeakingRecorderState(
-            phase: SpeakingRecordPhase.failure,
-            failure: AppFailure(
-              code: AppErrorCode.validation,
-              message: 'No speech detected.',
-              cause: SpeakingError(symbolicCode: 'SPEAKING_AUDIO_NO_SPEECH'),
+      final recording = result.dataOrNull;
+      // Platform level meters are not reliable speech detectors. Validate the
+      // finalized duration here; retained-file checks and backend STT follow.
+      if (recording != null &&
+          recording.duration < const Duration(milliseconds: 500)) {
+        _delete(recording.filePath);
+        if (_current(gen)) {
+          emit(
+            const SpeakingRecorderState(
+              phase: SpeakingRecordPhase.failure,
+              failure: AppFailure(
+                code: AppErrorCode.validation,
+                message: 'No speech detected.',
+                cause: SpeakingError(symbolicCode: 'SPEAKING_AUDIO_NO_SPEECH'),
+              ),
             ),
-          ),
-        );
+          );
+        }
+        return;
       }
-      return;
+      emit(
+        SpeakingRecorderState(
+          phase: result.isSuccess
+              ? SpeakingRecordPhase.ready
+              : SpeakingRecordPhase.failure,
+          recording: recording,
+          duration: recording?.duration ?? Duration.zero,
+          failure: result.failureOrNull,
+        ),
+      );
+    } on Object catch (error) {
+      _failOperation(gen, error);
     }
+  }
+
+  void _delete(String path) => unawaited(
+    speakingCleanup(
+      () => _recorder.deleteRecording(path).timeout(operationTimeout),
+    ),
+  );
+
+  void _failOperation(int gen, Object error) {
+    if (!_current(gen)) return;
+    unawaited(cancel());
     emit(
       SpeakingRecorderState(
-        phase: result.isSuccess
-            ? SpeakingRecordPhase.ready
-            : SpeakingRecordPhase.failure,
-        recording: recording,
-        duration: recording?.duration ?? Duration.zero,
-        failure: result.failureOrNull,
+        phase: SpeakingRecordPhase.failure,
+        failure: error is TimeoutException
+            ? _recorderTimeout
+            : ExceptionMapper.toFailure(error),
       ),
     );
   }
 
   Future<void> discardReady() async {
     final recording = state.recording;
-    if (recording != null) await _recorder.deleteRecording(recording.filePath);
+    if (recording != null) _delete(recording.filePath);
     if (!_closing && !isClosed) emit(const SpeakingRecorderState());
   }
 
@@ -206,9 +262,10 @@ final class SpeakingRecorderCubit extends Cubit<SpeakingRecorderState> {
     return recording;
   }
 
-  Future<void> cancel() => _cancellation ??= _cancel().whenComplete(() {
-    _cancellation = null;
-  });
+  Future<void> cancel() =>
+      (_cancellation ??= speakingCleanup(_cancel).whenComplete(() {
+        _cancellation = null;
+      })).timeout(operationTimeout, onTimeout: () {});
 
   Future<void> _cancel() async {
     ++_generation;
@@ -218,11 +275,14 @@ final class SpeakingRecorderCubit extends Cubit<SpeakingRecorderState> {
         old.phase == SpeakingRecordPhase.recording ||
         old.phase == SpeakingRecordPhase.stopping) {
       // Cancel after a platform start completes, so a late start cannot reopen mic.
-      await _startingRecorder;
-      await _recorder.cancelRecording();
+      try {
+        await _startingRecorder;
+      } finally {
+        await _recorder.cancelRecording();
+      }
     }
     if (old.recording != null) {
-      await _recorder.deleteRecording(old.recording!.filePath);
+      _delete(old.recording!.filePath);
     }
   }
 
@@ -240,5 +300,10 @@ final class SpeakingRecorderCubit extends Cubit<SpeakingRecorderState> {
   static const _denied = AppFailure(
     code: AppErrorCode.validation,
     message: 'Microphone permission required.',
+    cause: SpeakingError(symbolicCode: 'SPEAKING_MIC_PERMISSION'),
+  );
+  static const _recorderTimeout = AppFailure(
+    code: AppErrorCode.timeout,
+    message: 'Microphone operation timed out.',
   );
 }

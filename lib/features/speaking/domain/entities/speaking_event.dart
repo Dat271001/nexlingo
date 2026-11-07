@@ -59,9 +59,27 @@ List<SpeakingTurn> upsertSpeakingTurns(
         (previous.status == SpeakingTurnStatus.completed ||
             previous.skipped ||
             finalizedIds.contains(t.id))) {
+      if (t.speaker == SpeakingRole.student &&
+          previous.speaker == t.speaker &&
+          previous.transcriptText.trim().isEmpty &&
+          t.transcriptText.trim().isNotEmpty &&
+          !previous.hasNoSpeech &&
+          !previous.skipped) {
+        byId[t.id] = previous.withTranscript(t.transcriptText);
+      }
       continue;
     }
-    byId[t.id] = t;
+    byId[t.id] =
+        previous != null &&
+            t.speaker == SpeakingRole.student &&
+            previous.speaker == t.speaker &&
+            t.transcriptText.trim().isEmpty &&
+            previous.transcriptText.trim().isNotEmpty &&
+            !t.hasNoSpeech &&
+            !t.skipped &&
+            t.status != SpeakingTurnStatus.failed
+        ? t.withTranscript(previous.transcriptText)
+        : t;
   }
   final sorted = byId.values.toList()
     ..sort((a, b) {

@@ -130,6 +130,26 @@ final class SpeakingTurn {
       status == SpeakingTurnStatus.failed ||
       skipped;
 
+  SpeakingTurn withTranscript(String text) => SpeakingTurn(
+    id: id,
+    turnIndex: turnIndex,
+    speaker: speaker,
+    status: status,
+    audioStatus: audioStatus,
+    evaluationStatus: evaluationStatus,
+    audioAnalysisStatus: audioAnalysisStatus,
+    transcriptText: text,
+    audioUrl: audioUrl,
+    errorCode: errorCode,
+    audioErrorCode: audioErrorCode,
+    audioMetrics: audioMetrics,
+    durationSeconds: durationSeconds,
+    createdAt: createdAt,
+    grammarErrors: grammarErrors,
+    vocabularySuggestions: vocabularySuggestions,
+    unsupportedContent: unsupportedContent,
+  );
+
   SpeakingTurn withAudio(String url) => SpeakingTurn(
     id: id,
     turnIndex: turnIndex,
@@ -220,8 +240,24 @@ final class SpeakingSession {
       turns.length < 201 &&
       turns.every(
         (t) =>
-            (t.status == SpeakingTurnStatus.completed || t.skipped) &&
+            (t.status == SpeakingTurnStatus.completed ||
+                t.skipped ||
+                hasCompletedStudentReply(t)) &&
             t.speaker != SpeakingRole.unknown,
+      );
+
+  // Evaluation and the following reply can finish before the student status
+  // snapshot catches up. Do not turn that independent lag into a mic lock.
+  bool hasCompletedStudentReply(SpeakingTurn turn) =>
+      turn.speaker == SpeakingRole.student &&
+      turn.status == SpeakingTurnStatus.pending &&
+      turn.evaluationStatus == SpeakingEvaluationStatus.completed &&
+      !turn.hasNoSpeech &&
+      turns.any(
+        (reply) =>
+            reply.speaker == SpeakingRole.ai &&
+            reply.turnIndex == turn.turnIndex + 1 &&
+            reply.status == SpeakingTurnStatus.completed,
       );
   SpeakingSession replace({
     SpeakingSessionStatus? status,

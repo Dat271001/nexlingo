@@ -23,6 +23,31 @@ class _SlowCleanupJournal extends SpeakingFakeJournal {
 
 void main() {
   test(
+    'complete Start snapshot is usable without an opening SSE or report fetch',
+    () async {
+      final repo = SpeakingFakeRepository()..startPending = Completer();
+      final cubit = SpeakingSessionCubit(
+        repository: repo,
+        journal: SpeakingFakeJournal(),
+      );
+      await cubit.initialize();
+      final starting = cubit.start(1);
+      repo.startPending!.complete(Result.success(repo.snapshot));
+      await starting;
+      expect(cubit.state.phase, SpeakingPhase.ready);
+      expect(cubit.state.session!.id, 42);
+      expect(cubit.state.session!.turns.single.transcriptText, 'Hello');
+      expect(cubit.state.canRecord, isTrue);
+      expect(cubit.state.finalTextIds, {10});
+      expect(cubit.state.audioReadyIds, {10});
+      expect(repo.starts, hasLength(1));
+      expect(repo.streams, isEmpty);
+      expect(repo.reportIds, isEmpty);
+      await cubit.close();
+      await repo.dispose();
+    },
+  );
+  test(
     'transcript gate distinguishes greeting, local audio and resumed STT',
     () {
       expect(const SpeakingSessionState().awaitingStudentTranscript, isFalse);
@@ -551,10 +576,11 @@ void main() {
       final complete = testTurn(text: 'Retained final greeting');
       repo.reportPending = null;
       repo.snapshot = testSession([complete]);
+      final ready = cubit.stream.firstWhere((state) => state.canRecord);
       repo.send(SpeakingTurnEvent(complete, textFinal: true));
       repo.send(const SpeakingAudioEvent(10, '/audio'));
       repo.send(const SpeakingDoneEvent(42, 10));
-      await tick();
+      await ready.timeout(const Duration(seconds: 2));
       expect(cubit.state.canRecord, true);
       expect(cubit.state.session!.turns, hasLength(1));
       expect(cubit.state.session!.status, SpeakingSessionStatus.ongoing);

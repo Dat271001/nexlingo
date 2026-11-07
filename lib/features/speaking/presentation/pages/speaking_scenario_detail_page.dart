@@ -7,40 +7,91 @@ import 'package:nexlingo/shared/widgets/app_avatar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
 import '../../domain/entities/speaking_feedback.dart';
+import '../bloc/speaking_performance.dart';
 import '../widgets/speaking_session_cards.dart';
 
 /// Metadata preview only. The existing session owner handles Start/Continue.
-final class SpeakingScenarioDetailPage extends StatelessWidget {
+final class SpeakingScenarioDetailPage extends StatefulWidget {
   const SpeakingScenarioDetailPage({
     required this.scenario,
     this.ongoing = false,
+    this.onPrepare,
     super.key,
   });
   final SpeakingScenario? scenario;
   final bool ongoing;
+  final Future<bool> Function()? onPrepare;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: nexLingoAppBar(context, title: Text(context.l10n.scenarioDetail)),
-    bottomNavigationBar: SpeakingScenarioFooter(
-      child: NexLingoPrimaryButton(
-        buttonKey: const Key('speakingDetailStart'),
-        label: ongoing
-            ? context.l10n.speakingResume
-            : context.l10n.speakingStart,
-        icon: Icons.mic_none,
-        onPressed: () => Navigator.of(context).pop(true),
+  State<SpeakingScenarioDetailPage> createState() =>
+      _SpeakingScenarioDetailPageState();
+}
+
+final class _SpeakingScenarioDetailPageState
+    extends State<SpeakingScenarioDetailPage> {
+  bool _preparing = false;
+  bool _completed = false;
+
+  Future<void> _continue() async {
+    if (_preparing || _completed) return;
+    final performance = SpeakingPerformance('continue');
+    setState(() => _preparing = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) performance.mark('loading_rendered');
+    });
+    var ready = false;
+    try {
+      ready = await widget.onPrepare?.call() ?? true;
+    } finally {
+      if (mounted) {
+        setState(() {
+          _preparing = false;
+          _completed = ready;
+        });
+      }
+    }
+    // The owner must render the accepted session before this preview disappears.
+    await WidgetsBinding.instance.endOfFrame;
+    if (mounted && ready) Navigator.of(context).pop(true);
+    performance.mark(ready ? 'conversation_visible' : 'preparation_failed');
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_preparing,
+    child: Scaffold(
+      appBar: nexLingoAppBar(context, title: Text(context.l10n.scenarioDetail)),
+      bottomNavigationBar: SpeakingScenarioFooter(
+        child: TickerMode(
+          enabled:
+              (ModalRoute.of(context)?.isCurrent ?? true) &&
+              !MediaQuery.disableAnimationsOf(context),
+          child: NexLingoPrimaryButton(
+            buttonKey: const Key('speakingDetailStart'),
+            label: widget.ongoing
+                ? context.l10n.speakingResume
+                : context.l10n.speakingStart,
+            icon: Icons.mic_none,
+            loading: _preparing,
+            loadingLabel: widget.ongoing
+                ? context.l10n.speakingRestoring
+                : context.l10n.speakingStarting,
+            onPressed: _preparing || _completed ? null : _continue,
+          ),
+        ),
       ),
-    ),
-    body: SafeArea(
-      top: false,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: ListView(
-            key: const Key('speakingScenarioDetail'),
-            padding: const EdgeInsets.all(AppSpacing.space5),
-            children: [SpeakingScenarioDescription(scenario: scenario)],
+      body: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: ListView(
+              key: const Key('speakingScenarioDetail'),
+              padding: const EdgeInsets.all(AppSpacing.space5),
+              children: [
+                SpeakingScenarioDescription(scenario: widget.scenario),
+              ],
+            ),
           ),
         ),
       ),
