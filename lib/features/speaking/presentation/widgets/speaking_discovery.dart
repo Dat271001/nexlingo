@@ -31,6 +31,7 @@ final class SpeakingDiscovery extends StatefulWidget {
     this.initialMine = false,
     this.onTabChanged,
     this.opening = false,
+    this.onPrepareResume,
     super.key,
   });
   final SpeakingHomeCubit home;
@@ -38,6 +39,7 @@ final class SpeakingDiscovery extends StatefulWidget {
   final SpeakingSessionState session;
   final ValueChanged<SpeakingScenario> onScenario;
   final ValueChanged<int> onResume, onReport, onDetail;
+  final Future<bool> Function(int)? onPrepareResume;
   final VoidCallback onCreate;
   final bool initialMine;
   final bool opening;
@@ -56,18 +58,22 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
   Future<void> _preview(SpeakingScenario? scenario, {int? sessionId}) async {
     if (_previewOpen) return;
     _previewOpen = true;
+    final prepareResume = widget.onPrepareResume;
     try {
       final start = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
           builder: (_) => SpeakingScenarioDetailPage(
             scenario: scenario,
             ongoing: sessionId != null,
+            onPrepare: sessionId != null && prepareResume != null
+                ? () => prepareResume(sessionId)
+                : null,
           ),
         ),
       );
       if (!mounted || start != true) return;
       if (sessionId != null) {
-        widget.onResume(sessionId);
+        if (prepareResume == null) widget.onResume(sessionId);
       } else if (scenario != null) {
         widget.onScenario(scenario);
       }

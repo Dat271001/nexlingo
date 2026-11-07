@@ -53,6 +53,7 @@ app.*.map.json
 .superpowers/
 untranslated_messages.txt
 artifacts/ui-review/
+artifacts/app-size-optimization/
 artifacts/vocabulary-ui/*.png
 
 # Local environment files
@@ -66,3 +67,6 @@ linux/flutter/generated_plugins.cmake
 macos/Flutter/GeneratedPluginRegistrant.swift
 windows/flutter/generated_plugin_registrant.cc
 windows/flutter/generated_plugins.cmake
+
+# Antigravity AI Skills
+.agents/skills/

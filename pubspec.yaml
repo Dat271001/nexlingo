@@ -111,16 +111,47 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/audio/
-    - assets/images/
+    # Explicit runtime list: keep retired artwork in the repo, not in the app.
+    - assets/images/background_login.png
+    - assets/images/home_banner_pronunciation.png
+    - assets/images/home_banner_speaking.png
+    - assets/images/home_banner_vocabulary.png
+    - assets/images/home_classroom_london.png
+    - assets/images/home_study_nook.png
+    - assets/images/learning_assignment.png
+    - assets/images/learning_books.png
+    - assets/images/learning_conversation.png
+    - assets/images/learning_roadmap.png
+    - assets/images/learning_vocabulary.png
+    - assets/images/onboarding_feedback.png
+    - assets/images/onboarding_personalized.png
+    - assets/images/onboarding_practice.png
+    - assets/images/practice_grammar_wide.png
+    - assets/images/practice_listening_wide.png
+    - assets/images/practice_pronunciation_wide.png
+    - assets/images/practice_reading_wide.png
+    - assets/images/practice_speaking.png
+    - assets/images/practice_vocabulary_wide.png
+    - assets/images/profile_information_landscape.png
+    - assets/images/progress_card_background.png
+    - assets/images/pronunciation_headphones.png
+    - assets/images/roadmap_mountains.png
+    - assets/images/streak_flame.png
+    - assets/images/study_stopwatch.png
+    - assets/images/vocabulary_flashcards.png
+    - assets/images/vocabulary_mastery.png
+    - assets/images/vocabulary_xp.png
     - assets/images/courses/
-    - assets/images/seasons/
+    - assets/images/seasons/spring.jpg
+    - assets/images/seasons/summer.jpg
+    - assets/images/seasons/autumn.jpg
+    - assets/images/seasons/winter.jpg
     - assets/svg/ic_google.svg
     - assets/svg/ic_crown.svg
     - assets/svg/LICENSE.lucide.txt
     - assets/rive/
-    - assets/logo/
-    - android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-    - assets/logo/generated/
+    # Also used by Flutter onboarding/chat, unlike the other branding inputs.
+    - assets/logo/generated/nexlingo_splash_logo.png
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

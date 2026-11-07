@@ -1317,7 +1317,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get billingAlreadyOwned =>
-      'Tài khoản Google Play đã có gói này. Hãy khôi phục giao dịch để kiểm tra và đồng bộ quyền lợi.';
+      'Tài khoản Google Play đã có gói này. Vui lòng liên hệ hỗ trợ nếu quyền lợi chưa được cập nhật.';
 
   @override
   String get billingReload => 'Tải lại gói';
@@ -1396,11 +1396,11 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get billingCompletionFailed =>
-      'Chưa thể hoàn tất giao dịch. Vui lòng khôi phục giao dịch.';
+      'Chưa thể hoàn tất giao dịch. Vui lòng liên hệ hỗ trợ nếu quyền lợi chưa được cập nhật.';
 
   @override
   String get billingError =>
-      'Chưa thể xử lý giao dịch. Vui lòng khôi phục giao dịch hoặc liên hệ hỗ trợ.';
+      'Chưa thể xử lý giao dịch. Vui lòng liên hệ hỗ trợ nếu vấn đề vẫn tiếp diễn.';
 
   @override
   String billingDays(int count) {
@@ -1491,7 +1491,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get speakingConnectionInterrupted =>
-      'Kết nối đang gián đoạn. NexLingo đang khôi phục…';
+      'Kết nối bị gián đoạn. Vui lòng thử lại.';
 
   @override
   String get notificationsTitle => 'Thông báo';
@@ -2261,7 +2261,17 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get speakingEvaluationDelayed =>
-      'Đánh giá đang mất nhiều thời gian hơn dự kiến. Bạn có thể kiểm tra lại hoặc rời màn hình và xem kết quả sau.';
+      'Đang chờ kết quả đánh giá. Vui lòng quay lại sau để xem báo cáo.';
+
+  @override
+  String get speakingReportDelayedTitle => 'Báo cáo chưa sẵn sàng';
+
+  @override
+  String get speakingReportCheckAgain => 'Kiểm tra lại';
+
+  @override
+  String get speakingMicrophoneUnavailable =>
+      'Không thể sử dụng micro. Vui lòng thử lại.';
 
   @override
   String get speakingEndUnconfirmed =>
@@ -2438,12 +2448,23 @@ class AppLocalizationsVi extends AppLocalizations {
   String get speakingShort => 'Hãy ghi âm ít nhất một giây trước khi gửi.';
 
   @override
-  String get speakingSilence =>
-      'Không phát hiện giọng nói. Vui lòng nói trước khi gửi.';
+  String get speakingSilence => 'Chưa ghi nhận được giọng nói. Hãy thử lại.';
 
   @override
   String get speakingEndQueued =>
       'Đang chờ phản hồi hiện tại hoàn tất để kết thúc hội thoại.';
+
+  @override
+  String get speakingImprove => 'Cải thiện';
+
+  @override
+  String get speakingImproveSentence => 'Cải thiện câu';
+
+  @override
+  String get speakingYouSaid => 'Bạn nói';
+
+  @override
+  String get speakingSuggestedPhrase => 'Đề xuất khác';
 
   @override
   String get speakingFormat => 'Bản ghi chưa hợp lệ. Vui lòng ghi âm lại.';

@@ -91,6 +91,7 @@ final class _SpeakingReportPageState extends State<SpeakingReportPage>
                     : context.l10n.speakingReportLoadError,
               )
             : SpeakingEvaluationPending(
+                pollingPaused: state.pollingPaused,
                 checking: state.session == null && state.failure == null,
                 failed:
                     state.phase == SpeakingReportPhase.failed ||

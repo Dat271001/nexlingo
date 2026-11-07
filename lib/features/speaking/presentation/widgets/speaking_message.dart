@@ -12,6 +12,7 @@ import '../bloc/speaking_recorder_cubit.dart';
 import '../bloc/speaking_session_cubit.dart';
 import '../bloc/speaking_translation_cubit.dart';
 import 'speaking_chat_primitives.dart';
+import 'speaking_improvement_sheet.dart';
 
 final class SpeakingTurnView extends StatelessWidget {
   const SpeakingTurnView({
@@ -40,7 +41,7 @@ final class SpeakingTurnView extends StatelessWidget {
             state.phase == SpeakingPhase.failure ||
                 state.failure != null ||
                 state.showsReport,
-            state.awaitingStudentTranscript,
+            context.read<SpeakingSessionCubit>().targetAi?.id == turnId,
           );
         },
         builder: (context, value) {
@@ -62,10 +63,6 @@ final class SpeakingTurnView extends StatelessWidget {
               ),
             );
           }
-          // STT owns the pending student bubble until real transcript arrives.
-          if (!student && text.isEmpty && !failed && value.$5) {
-            return const SizedBox.shrink();
-          }
           final hasAudio =
               turn.speaker == SpeakingRole.ai &&
               !failed &&
@@ -73,6 +70,7 @@ final class SpeakingTurnView extends StatelessWidget {
           final typing =
               text.isEmpty &&
               !student &&
+              value.$5 &&
               !failed &&
               !value.$4 &&
               !value.$2 &&
@@ -123,54 +121,7 @@ final class SpeakingTurnView extends StatelessWidget {
                       label: context.l10n.speakingRecognizing,
                       child: const Icon(Icons.graphic_eq_rounded),
                     ),
-                  if (student &&
-                      turn.evaluationStatus ==
-                          SpeakingEvaluationStatus.completed &&
-                      (turn.grammarErrors.isNotEmpty ||
-                          turn.vocabularySuggestions.isNotEmpty))
-                    Theme(
-                      data: Theme.of(
-                        context,
-                      ).copyWith(dividerColor: Colors.transparent),
-                      child: ExpansionTile(
-                        textColor: foreground,
-                        collapsedTextColor: foreground,
-                        iconColor: foreground,
-                        collapsedIconColor: foreground,
-                        tilePadding: EdgeInsets.zero,
-                        childrenPadding: EdgeInsets.zero,
-                        title: Text(
-                          context.l10n.speakingCorrections,
-                          style: Theme.of(
-                            context,
-                          ).textTheme.labelMedium?.copyWith(color: foreground),
-                        ),
-                        children: [
-                          for (final correction in turn.grammarErrors)
-                            ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              textColor: foreground,
-                              title: Text(
-                                '${correction.original ?? ''} \u2192 ${correction.correction ?? ''}',
-                              ),
-                              subtitle: correction.explanation == null
-                                  ? null
-                                  : Text(correction.explanation!),
-                            ),
-                          for (final suggestion in turn.vocabularySuggestions)
-                            ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              textColor: foreground,
-                              title: Text(
-                                '${suggestion.original ?? ''} \u2192 ${suggestion.suggestion ?? ''}',
-                              ),
-                              subtitle: suggestion.reason == null
-                                  ? null
-                                  : Text(suggestion.reason!),
-                            ),
-                        ],
-                      ),
-                    ),
+                  if (student && !failed) SpeakingImprovementAction(turn: turn),
                 ],
               ),
             ),
@@ -205,12 +156,10 @@ final class SpeakingPendingTurnView extends StatelessWidget {
                 context,
               ).textTheme.bodyLarge?.copyWith(color: foreground),
             )
-          : busy
-          ? SpeakingTypingDots(
+          : Semantics(
               label: context.l10n.speakingRecognizing,
-              color: foreground,
-            )
-          : Icon(Icons.graphic_eq_rounded, color: foreground),
+              child: Icon(Icons.graphic_eq_rounded, color: foreground),
+            ),
     );
   }
 }
@@ -243,7 +192,6 @@ final class SpeakingConversationTail extends StatelessWidget {
               if (waiting &&
                   state.failure == null &&
                   !state.showsReport &&
-                  !state.awaitingStudentTranscript &&
                   owner.targetAi == null)
                 SpeakingMessageShell(
                   student: false,

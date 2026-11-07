@@ -3,10 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
-import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_dialog.dart';
 import '../../domain/entities/speaking_models.dart';
 import '../../domain/repositories/speaking_repository.dart';
+import 'speaking_error_feedback.dart';
 
 void showScenarioFailure(BuildContext context, AppFailure? failure) {
   if (failure == null || isSpeakingCancellation(failure)) return;
@@ -25,7 +25,13 @@ void showScenarioFailure(BuildContext context, AppFailure? failure) {
 }
 
 void showScenarioMessage(BuildContext context, String message) {
-  if (context.mounted) AppNotification.showError(message: message);
+  if (context.mounted) {
+    SpeakingBannerController().show(
+      context,
+      issue: 'scenario',
+      message: message,
+    );
+  }
 }
 
 bool isScenarioQuotaFailure(AppFailure? failure) => switch (failure?.cause) {

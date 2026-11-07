@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
-import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_notice.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 import '../../domain/entities/speaking_feedback.dart';
 import '../../domain/entities/speaking_models.dart';
+import '../widgets/speaking_error_feedback.dart';
 import '../widgets/speaking_evaluation_pending.dart';
 
 final class SpeakingReportView extends StatelessWidget {
@@ -18,13 +18,14 @@ final class SpeakingReportView extends StatelessWidget {
     this.onRetryEnd,
     this.refreshing = false,
     this.ending = false,
+    this.pollingPaused = false,
     this.failureMessage,
     super.key,
   });
   final SpeakingSession session;
   final Future<void> Function() onRefresh;
   final VoidCallback? onRetry, onRetryEnd;
-  final bool refreshing, ending;
+  final bool refreshing, ending, pollingPaused;
   final String? failureMessage;
 
   @override
@@ -39,6 +40,7 @@ final class SpeakingReportView extends StatelessWidget {
             session.status == SpeakingSessionStatus.evaluationFailed ||
             (session.status != SpeakingSessionStatus.evaluating && !ending),
         ending: ending,
+        pollingPaused: pollingPaused,
         refreshing: refreshing,
         failureMessage: failureMessage,
       );
@@ -140,7 +142,7 @@ final class SpeakingReportView extends StatelessWidget {
           NexLingoNotice(message: l.speakingNotAssessed),
       ],
     ];
-    return AppErrorFeedback(
+    return SpeakingErrorFeedback(
       message: failureMessage,
       child: RefreshIndicator(
         key: const Key('speakingReportRefresh'),

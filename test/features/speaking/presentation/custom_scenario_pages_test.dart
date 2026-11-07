@@ -251,6 +251,44 @@ Future<void> _enter(WidgetTester tester, String field, String value) async {
 
 void main() {
   tearDown(AppNotification.removeCurrent);
+  testWidgets(
+    'fresh saved metadata renders without GET and refresh updates it',
+    (tester) async {
+      final repo = CustomScenarioFakeRepository();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CustomScenarioDetailPage(
+            repository: repo,
+            id: customScenario.id,
+            initialScenario: customScenario,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(scenarioDraft.title), findsOneWidget);
+      expect(repo.detailRequests, isEmpty);
+      repo.detailResult = const Result.success(
+        CustomScenario(
+          id: 131,
+          draft: ScenarioDraft(
+            title: 'Updated by the server',
+            goals: ['New goal'],
+          ),
+        ),
+      );
+      await tester
+          .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+          .onRefresh();
+      await tester.pumpAndSettle();
+      expect(repo.detailRequests, [131]);
+      expect(find.text('Updated by the server'), findsOneWidget);
+      expect(find.text(scenarioDraft.title), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
   setUpAll(() async {
     if (!_captureEnabled) return;
     final configFile = File('.dart_tool/package_config.json');
@@ -472,10 +510,7 @@ void main() {
       await _enter(tester, 'description', 'A learning idea');
       await _tap(tester, 'scenarioSuggest');
       await tester.pumpAndSettle();
-      expect(
-        AppNotification.listenable.value?.message,
-        'Please choose a learning situation.',
-      );
+      expect(find.text('Please choose a learning situation.'), findsOneWidget);
       expect(repo.saves, isEmpty);
       expect(find.byKey(const Key('scenarioApply')), findsNothing);
       AppNotification.removeCurrent();
