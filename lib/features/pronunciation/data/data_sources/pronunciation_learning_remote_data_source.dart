@@ -10,7 +10,15 @@ abstract interface class PronunciationLearningRemoteDataSource {
 
   Future<IpaPhonemeDetailEnvelopeDto> getPhonemeDetail(int id);
   Future<BooleanMapEnvelopeDto> toggleBookmark(int id);
-  Future<IpaPracticeHistoryEnvelopeDto> getPhonemeHistory(int id);
+  Future<IpaPracticeHistoryEnvelopeDto> getPhonemeHistory(
+    int id, {
+    int page = 0,
+    int size = 20,
+    int? exampleWordId,
+  });
+  Future<IpaPracticeHistoryDetailEnvelopeDto> getPracticeHistoryDetail(
+    int practiceId,
+  );
   Future<IpaBookmarksEnvelopeDto> getBookmarks();
   Future<IpaMasteryEnvelopeDto> getMastery();
   Future<IpaMinimalPairsEnvelopeDto> getMinimalPairs();
@@ -55,8 +63,22 @@ final class ApiPronunciationLearningRemoteDataSource
   }) => _api.getPhonemes(type: type, isCommonError: isCommonError);
 
   @override
-  Future<IpaPracticeHistoryEnvelopeDto> getPhonemeHistory(int id) =>
-      _api.getPhonemeHistory(id);
+  Future<IpaPracticeHistoryEnvelopeDto> getPhonemeHistory(
+    int id, {
+    int page = 0,
+    int size = 20,
+    int? exampleWordId,
+  }) => _api.getPhonemeHistory(
+    id,
+    page: page,
+    size: size,
+    exampleWordId: exampleWordId,
+  );
+
+  @override
+  Future<IpaPracticeHistoryDetailEnvelopeDto> getPracticeHistoryDetail(
+    int practiceId,
+  ) => _api.getPracticeHistoryDetail(practiceId);
 
   @override
   Future<PronunciationRuleDetailEnvelopeDto> getRuleDetail(int id) =>

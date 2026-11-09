@@ -338,18 +338,19 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
       ),
     );
+    gh.lazySingleton<_i618.VocabularyRepository>(
+      () => networkModule.vocabularyRepository(
+        gh<_i621.VocabularyRemoteDataSource>(),
+        gh<_i519.SwrCache>(),
+      ),
+    );
     gh.lazySingleton<_i1067.PronunciationLearningRepository>(
       () => _i52.PronunciationLearningRepositoryImpl(
         remoteDataSource: gh<_i949.PronunciationLearningRemoteDataSource>(),
         tokenManager: gh<_i920.TokenManager>(),
         cache: gh<_i519.SwrCache>(),
+        networkConfig: gh<_i301.NetworkConfig>(),
         ttsTempFileStore: gh<_i242.PronunciationTtsTempFileStore>(),
-      ),
-    );
-    gh.lazySingleton<_i618.VocabularyRepository>(
-      () => networkModule.vocabularyRepository(
-        gh<_i621.VocabularyRemoteDataSource>(),
-        gh<_i519.SwrCache>(),
       ),
     );
     return this;

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/router/app_router.dart';
@@ -11,8 +12,17 @@ import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/design_system/theme/app_theme_extensions.dart';
+import 'package:nexlingo/features/final_assessment/domain/final_assessment.dart';
+import 'package:nexlingo/features/final_assessment/presentation/final_assessment_cubit.dart';
+import 'package:nexlingo/features/final_assessment/presentation/final_assessment_entry.dart';
+import 'package:nexlingo/features/final_assessment/presentation/final_assessment_pages.dart';
+import 'package:nexlingo/features/learning/domain/learning_module_type.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_roadmap.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/roadmap_progress.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/playback_state.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
+import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
+import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/features/roadmap/presentation/roadmap_module_destination.dart';
 import 'package:nexlingo/features/roadmap/presentation/roadmap_page.dart';
 import 'package:nexlingo/features/roadmap/presentation/widgets/roadmap_module_card.dart';
@@ -20,10 +30,12 @@ import 'package:nexlingo/features/roadmap/presentation/widgets/roadmap_skeleton.
 import 'package:nexlingo/features/roadmap/presentation/widgets/roadmap_summary.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/notifications/notifications.dart';
+import 'package:nexlingo/shared/widgets/app_bottom_navigation_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 import '../../../app/router/navigation_capture.dart';
 import '../../../helpers/fakes/fake_onboarding_repository.dart';
+import '../../final_assessment/final_assessment_fixtures.dart';
 
 const _active = OnboardingRoadmapModule(
   moduleKey: 'vocab',
@@ -236,8 +248,14 @@ void main() {
             hasLength(1),
           );
         }
-        expect(find.text('Repeated week title'), findsNothing);
-        expect(find.text('Repeated week description'), findsNothing);
+        expect(
+          find.text('Repeated week title', skipOffstage: false),
+          findsOneWidget,
+        );
+        expect(
+          find.text('Repeated week description', skipOffstage: false),
+          findsNothing,
+        );
         expect(find.byType(TabBar), findsNothing);
         expect(find.text('Sắp tới'), findsNothing);
         expect(find.text('Xong'), findsNothing);
@@ -410,7 +428,7 @@ void main() {
       expect(header.style!.color, AppTheme.light().colorScheme.primary);
       expect(find.textContaining('MODULE'), findsNothing);
       expect(find.textContaining('Mở sau'), findsNothing);
-      expect(find.text('Repeated week title'), findsNothing);
+      expect(find.text('Repeated week title'), findsOneWidget);
       expect(find.text('Repeated week description'), findsNothing);
       expect(find.text('Second locked conversation'), findsNothing);
       expect(find.byType(RoadmapModuleCard), findsNWidgets(4));
@@ -973,6 +991,583 @@ void main() {
       expect(roadmapDisplayPercent(double.nan), isNull);
       expect(roadmapDisplayPercent(double.infinity), isNull);
       expect(roadmapDisplayPercent(null), isNull);
+      for (final type in [
+        LearningModuleType.vocabulary,
+        LearningModuleType.listening,
+        LearningModuleType.reading,
+        LearningModuleType.grammar,
+        LearningModuleType.speaking,
+        LearningModuleType.pronunciation,
+        LearningModuleType.unknown,
+      ]) {
+        expect(roadmapModuleIcon(type), isNot(Icons.menu_book_rounded));
+      }
     },
   );
+
+  testWidgets(
+    'mountain journey alternates checkpoint horizontal positions and maps header objective',
+    (tester) async {
+      tester.view.physicalSize = const Size(430, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final repo = FakeOnboardingRepository(
+        progressLoader: () async => Result.success(
+          RoadmapProgress(
+            roadmapVersion: 3,
+            cefrLevel: 'B1',
+            percentCompleted: 50,
+            completedModules: 2,
+            totalModules: 4,
+            currentWeek: 1,
+            nextSuggestedModule: 'Workplace Listening',
+            milestones: const [
+              OnboardingMilestone(
+                weekNumber: 1,
+                title: 'Chặng khởi động thực chiến',
+                modules: [
+                  OnboardingRoadmapModule(
+                    moduleKey: 'cp-1',
+                    title: 'Core Vocabulary',
+                    type: 'VOCABULARY',
+                    status: RoadmapModuleStatus.completed,
+                  ),
+                  OnboardingRoadmapModule(
+                    moduleKey: 'cp-2',
+                    title: 'Workplace Listening',
+                    type: 'LISTENING',
+                    status: RoadmapModuleStatus.inProgress,
+                    isAccessible: true,
+                    progressPercent: 45,
+                  ),
+                  OnboardingRoadmapModule(
+                    moduleKey: 'cp-3',
+                    title: 'Grammar Essentials',
+                    type: 'GRAMMAR',
+                    status: RoadmapModuleStatus.available,
+                    isAccessible: true,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(_app(RoadmapPage(repository: repo)));
+      await tester.pumpAndSettle();
+
+      expect(find.text('HÀNH TRÌNH CHINH PHỤC'), findsOneWidget);
+      expect(find.text('2/4 bài học'), findsOneWidget);
+      expect(
+        find.text('Điểm đến tiếp theo: Workplace Listening'),
+        findsOneWidget,
+      );
+      expect(find.text('Chặng khởi động thực chiến'), findsOneWidget);
+      expect(find.text('Đang học'), findsOneWidget);
+
+      final firstRect = tester.getRect(find.byKey(const ValueKey('cp-1')));
+      final secondRect = tester.getRect(find.byKey(const ValueKey('cp-2')));
+      final thirdRect = tester.getRect(find.byKey(const ValueKey('cp-3')));
+      expect(firstRect.left, lessThan(secondRect.left));
+      expect(thirdRect.left, closeTo(firstRect.left, .1));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'final summit renders after last week in locked state with backend reason',
+    (tester) async {
+      tester.view.physicalSize = const Size(430, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final onboarding = FakeOnboardingRepository(
+        progressLoader: () async => Result.success(
+          RoadmapProgress(
+            roadmapVersion: 3,
+            milestones: _progress().milestones,
+            currentWeek: 2,
+          ),
+        ),
+      );
+      final finalRepo = FakeFinalRepository()
+        ..access = const Result.success(
+          FinalEligibility(
+            eligible: false,
+            roadmapVersion: 3,
+            reason: 'Cần hoàn thành thêm 2 bài học bắt buộc trong tuần 3.',
+          ),
+        );
+      final cubit = FinalAssessmentCubit(finalRepo, onboarding);
+      addTearDown(cubit.close);
+
+      await tester.pumpWidget(
+        BlocProvider.value(
+          value: cubit,
+          child: _app(RoadmapPage(repository: onboarding)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final lastWeekTop = tester
+          .getTopLeft(find.byKey(const ValueKey('roadmapWeek-3')))
+          .dy;
+      final summitTop = tester
+          .getTopLeft(find.byKey(const Key('roadmapFinalAssessment')))
+          .dy;
+      expect(summitTop, greaterThan(lastWeekTop));
+      expect(find.text('ĐỈNH CHINH PHỤC'), findsOneWidget);
+      expect(find.text('Đánh giá cuối khóa'), findsOneWidget);
+      expect(
+        find.text('Đánh giá năng lực để xây dựng lộ trình tiếp theo.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Cần hoàn thành thêm 2 bài học bắt buộc trong tuần 3.'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('roadmapSummitLockedBadge')), findsOneWidget);
+      expect(find.byKey(const Key('roadmapSummitStartButton')), findsNothing);
+      expect(finalRepo.startCalls, 0);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'final summit eligible opens FinalAssessmentPage without auto-starting session',
+    (tester) async {
+      tester.view.physicalSize = const Size(430, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final onboarding = FakeOnboardingRepository(
+        progressLoader: () async => Result.success(
+          RoadmapProgress(
+            roadmapVersion: 3,
+            currentWeek: 1,
+            milestones: const [
+              OnboardingMilestone(weekNumber: 1, modules: [_active]),
+            ],
+          ),
+        ),
+      );
+      final finalRepo = FakeFinalRepository()
+        ..access = const Result.success(finalReady);
+      final cubit = FinalAssessmentCubit(finalRepo, onboarding);
+      addTearDown(cubit.close);
+      final router = GoRouter(
+        initialLocation: AppRoutes.roadmap,
+        routes: [
+          GoRoute(
+            path: AppRoutes.roadmap,
+            builder: (_, _) => RoadmapPage(repository: onboarding),
+          ),
+          GoRoute(
+            path: finalAssessmentPath,
+            builder: (_, _) => const FinalAssessmentPage(),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        BlocProvider.value(
+          value: cubit,
+          child: MaterialApp.router(
+            routerConfig: router,
+            theme: AppTheme.light(),
+            locale: const Locale('vi'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (_, child) => AppNotificationHost(child: child!),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(finalRepo.startCalls, 0);
+      final startButton = find.byKey(const Key('roadmapSummitStartButton'));
+      expect(startButton, findsOneWidget);
+      expect(find.text('Bắt đầu đánh giá'), findsOneWidget);
+
+      await tester.ensureVisible(startButton);
+      await tester.pumpAndSettle();
+      await tester.tap(startButton);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FinalAssessmentPage), findsOneWidget);
+      expect(finalRepo.startCalls, 0);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(RoadmapPage), findsOneWidget);
+      expect(onboarding.progressCallCount, 2);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'final summit active session resumes existing session without restarting',
+    (tester) async {
+      tester.view.physicalSize = const Size(430, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final onboarding = FakeOnboardingRepository(
+        progressLoader: () async => Result.success(
+          RoadmapProgress(
+            roadmapVersion: 3,
+            currentWeek: 1,
+            milestones: const [
+              OnboardingMilestone(weekNumber: 1, modules: [_active]),
+            ],
+          ),
+        ),
+      );
+      final finalRepo = FakeFinalRepository()
+        ..access = const Result.success(finalActive);
+      final cubit = FinalAssessmentCubit(finalRepo, onboarding);
+      addTearDown(cubit.close);
+      final router = GoRouter(
+        initialLocation: AppRoutes.roadmap,
+        routes: [
+          GoRoute(
+            path: AppRoutes.roadmap,
+            builder: (_, _) => RoadmapPage(repository: onboarding),
+          ),
+          GoRoute(
+            path: '$finalAssessmentPath/session',
+            builder: (_, state) => FinalAssessmentSessionPage(
+              playback: _FakePlayback(),
+              recording: _FakeRecording(),
+              allowStart: state.extra == true,
+            ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        BlocProvider.value(
+          value: cubit,
+          child: MaterialApp.router(
+            routerConfig: router,
+            theme: AppTheme.light(),
+            locale: const Locale('vi'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (_, child) => AppNotificationHost(child: child!),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final continueButton = find.byKey(
+        const Key('roadmapSummitContinueButton'),
+      );
+      expect(continueButton, findsOneWidget);
+      expect(find.text('Tiếp tục bài đánh giá'), findsOneWidget);
+
+      await tester.ensureVisible(continueButton);
+      await tester.pumpAndSettle();
+      await tester.tap(continueButton);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FinalAssessmentSessionPage), findsOneWidget);
+      expect(find.text('Choose the correct answer.'), findsOneWidget);
+      expect(finalRepo.startCalls, 0);
+      expect(finalRepo.nextCalls, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'completed final summit navigates to report, rejects historical version reports, and reloads when roadmap version advances',
+    (tester) async {
+      tester.view.physicalSize = const Size(430, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      var currentVersion = 3;
+      var weekTitle = 'Tuần hiện tại v3';
+      final onboarding = FakeOnboardingRepository(
+        progressLoader: () async => Result.success(
+          RoadmapProgress(
+            roadmapVersion: currentVersion,
+            currentWeek: 1,
+            milestones: [
+              OnboardingMilestone(
+                weekNumber: 1,
+                title: weekTitle,
+                modules: const [_active],
+              ),
+            ],
+          ),
+        ),
+      );
+      // Historical report from version 2 must NOT mark roadmap version 3 completed.
+      final finalRepo = FakeFinalRepository()
+        ..access = const Result.success(
+          FinalEligibility(
+            eligible: false,
+            roadmapVersion: 3,
+            latestReportId: 8,
+          ),
+        )
+        ..currentReport = finalReport(version: 2);
+      final cubit = FinalAssessmentCubit(finalRepo, onboarding);
+      addTearDown(cubit.close);
+      final router = GoRouter(
+        initialLocation: AppRoutes.roadmap,
+        routes: [
+          GoRoute(
+            path: AppRoutes.roadmap,
+            builder: (_, _) => RoadmapPage(repository: onboarding),
+          ),
+          GoRoute(
+            path: '$finalAssessmentPath/report/:id',
+            builder: (_, state) => FinalAssessmentReportPage(
+              id: int.parse(state.pathParameters['id']!),
+            ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        BlocProvider.value(
+          value: cubit,
+          child: MaterialApp.router(
+            routerConfig: router,
+            theme: AppTheme.light(),
+            locale: const Locale('vi'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (_, child) => AppNotificationHost(child: child!),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('roadmapSummitCompletedBadge')),
+        findsNothing,
+      );
+      expect(find.byKey(const Key('roadmapSummitLockedBadge')), findsOneWidget);
+
+      // Now report matches current roadmapVersion 3 -> Completed state!
+      finalRepo.currentReport = finalReport(version: 3);
+      await cubit.refresh(force: true);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('roadmapSummitCompletedBadge')),
+        findsOneWidget,
+      );
+      expect(find.text('Đã hoàn thành'), findsOneWidget);
+      expect(find.text('A1 → A2'), findsOneWidget);
+
+      final resultButton = find.byKey(const Key('roadmapSummitResultButton'));
+      await tester.ensureVisible(resultButton);
+      await tester.pumpAndSettle();
+      await tester.tap(resultButton);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FinalAssessmentReportPage), findsOneWidget);
+
+      // Simulate backend activating next personalized roadmap version 4.
+      currentVersion = 4;
+      weekTitle = 'Lộ trình mới cá nhân hóa v4';
+      finalRepo.access = const Result.success(
+        FinalEligibility(eligible: false, roadmapVersion: 4),
+      );
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Lộ trình mới cá nhân hóa v4'), findsOneWidget);
+      expect(
+        find.byKey(const Key('roadmapSummitCompletedBadge')),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'final summit handles independent eligibility loading and error retry without hiding roadmap',
+    (tester) async {
+      tester.view.physicalSize = const Size(430, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final onboarding = FakeOnboardingRepository(
+        progressLoader: () async => Result.success(
+          RoadmapProgress(
+            roadmapVersion: 3,
+            currentWeek: 1,
+            milestones: const [
+              OnboardingMilestone(weekNumber: 1, modules: [_active]),
+            ],
+          ),
+        ),
+      );
+      final pendingEligibility = Completer<Result<FinalEligibility>>();
+      final finalRepo = FakeFinalRepository()
+        ..delayedAccess = pendingEligibility;
+      final cubit = FinalAssessmentCubit(finalRepo, onboarding);
+      addTearDown(cubit.close);
+
+      await tester.pumpWidget(
+        BlocProvider.value(
+          value: cubit,
+          child: _app(RoadmapPage(repository: onboarding)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Roadmap lessons are visible while eligibility is still loading.
+      expect(find.text('Daily routines and habits'), findsOneWidget);
+      expect(find.byKey(const Key('roadmapSummitLoading')), findsOneWidget);
+      expect(find.byKey(const Key('roadmapSummitLockedBadge')), findsNothing);
+
+      // Eligibility fails -> retry button shown, never locked permanently.
+      finalRepo
+        ..delayedAccess = null
+        ..access = const Result.failure(finalTimeout);
+      pendingEligibility.complete(const Result.failure(finalTimeout));
+      await tester.pumpAndSettle();
+
+      final retryButton = find.byKey(const Key('roadmapSummitRetry'));
+      expect(retryButton, findsOneWidget);
+      expect(find.byKey(const Key('roadmapSummitLockedBadge')), findsNothing);
+
+      // Retry succeeds -> transitions cleanly to eligible state.
+      finalRepo.access = const Result.success(finalReady);
+      await tester.ensureVisible(retryButton);
+      await tester.pumpAndSettle();
+      await tester.tap(retryButton);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('roadmapSummitStartButton')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'floating bottom navigation bar does not obstruct final summit at bottom scroll',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 720);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final onboarding = FakeOnboardingRepository(
+        progressLoader: () async => Result.success(
+          RoadmapProgress(
+            roadmapVersion: 3,
+            currentWeek: 2,
+            milestones: _progress().milestones,
+          ),
+        ),
+      );
+      final finalRepo = FakeFinalRepository()
+        ..access = const Result.success(finalReady);
+      final cubit = FinalAssessmentCubit(finalRepo, onboarding);
+      addTearDown(cubit.close);
+
+      await tester.pumpWidget(
+        BlocProvider.value(
+          value: cubit,
+          child: _app(
+            Scaffold(
+              extendBody: true,
+              body: RoadmapPage(repository: onboarding),
+              bottomNavigationBar: AppBottomNavigationBar(
+                selectedIndex: 1,
+                onSelected: (_) {},
+                items: const [
+                  AppBottomNavigationItem(
+                    label: 'Trang chủ',
+                    icon: Icons.home_outlined,
+                  ),
+                  AppBottomNavigationItem(
+                    label: 'Lộ trình',
+                    icon: Icons.explore_rounded,
+                  ),
+                  AppBottomNavigationItem(
+                    label: 'Luyện tập',
+                    icon: Icons.school_outlined,
+                  ),
+                  AppBottomNavigationItem(
+                    label: 'Tiến độ',
+                    icon: Icons.insert_chart_outlined_rounded,
+                  ),
+                  AppBottomNavigationItem(
+                    label: 'Hồ sơ',
+                    icon: Icons.person_outline,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final scrollable = tester.state<ScrollableState>(
+        find.byType(Scrollable).first,
+      );
+      scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+
+      final summitRect = tester.getRect(
+        find.byKey(const Key('roadmapFinalAssessment')),
+      );
+      final startButtonRect = tester.getRect(
+        find.byKey(const Key('roadmapSummitStartButton')),
+      );
+      final navSurfaceRect = tester.getRect(
+        find.byKey(const Key('appShellNavSurface')),
+      );
+
+      expect(startButtonRect.bottom, lessThan(navSurfaceRect.top));
+      expect(summitRect.bottom, lessThan(navSurfaceRect.top));
+      expect(tester.takeException(), isNull);
+    },
+  );
+}
+
+class _FakePlayback implements AudioPlaybackRepository {
+  @override
+  Stream<PlaybackState> get playbackState => const Stream.empty();
+  @override
+  Stream<Duration> get position => const Stream.empty();
+  @override
+  Future<Result<void>> pause() async => const Result.success(null);
+  @override
+  Future<Result<void>> playFromFile(String path) async =>
+      const Result.success(null);
+  @override
+  Future<Result<void>> playFromUrl(String url) async =>
+      const Result.success(null);
+  @override
+  Future<Result<void>> stop() async => const Result.success(null);
+}
+
+class _FakeRecording implements AudioRecordingRepository {
+  @override
+  Stream<Duration> get recordingDuration => const Stream.empty();
+  @override
+  Stream<double> get amplitude => const Stream.empty();
+  @override
+  Future<Result<void>> cancelRecording() async => const Result.success(null);
+  @override
+  Future<Result<void>> deleteRecording(String path) async =>
+      const Result.success(null);
+  @override
+  Future<Result<void>> startRecording() async => const Result.success(null);
+  @override
+  Future<Result<RecordedAudio>> stopRecording() async =>
+      const Result.failure(finalTimeout);
 }

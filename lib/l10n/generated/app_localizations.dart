@@ -9098,6 +9098,126 @@ abstract class AppLocalizations {
   /// **'{done} / {total} completed'**
   String roadmapDoneCount(int done, int total);
 
+  /// No description provided for @roadmapExpeditionBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'LEARNING EXPEDITION'**
+  String get roadmapExpeditionBadge;
+
+  /// No description provided for @roadmapNextObjective.
+  ///
+  /// In en, this message translates to:
+  /// **'Next checkpoint: {title}'**
+  String roadmapNextObjective(String title);
+
+  /// No description provided for @roadmapModulesProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{completed}/{total} lessons'**
+  String roadmapModulesProgress(int completed, int total);
+
+  /// No description provided for @roadmapStageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Stage {stage}'**
+  String roadmapStageLabel(int stage);
+
+  /// No description provided for @roadmapStageRestStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stage {stage} camp'**
+  String roadmapStageRestStop(int stage);
+
+  /// No description provided for @roadmapInProgressBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get roadmapInProgressBadge;
+
+  /// No description provided for @roadmapSkillVocabulary.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocabulary'**
+  String get roadmapSkillVocabulary;
+
+  /// No description provided for @roadmapSkillListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening'**
+  String get roadmapSkillListening;
+
+  /// No description provided for @roadmapSkillReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading'**
+  String get roadmapSkillReading;
+
+  /// No description provided for @roadmapSkillGrammar.
+  ///
+  /// In en, this message translates to:
+  /// **'Grammar'**
+  String get roadmapSkillGrammar;
+
+  /// No description provided for @roadmapSkillSpeaking.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaking'**
+  String get roadmapSkillSpeaking;
+
+  /// No description provided for @roadmapSkillPronunciation.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation'**
+  String get roadmapSkillPronunciation;
+
+  /// No description provided for @roadmapSummitBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'FINAL SUMMIT'**
+  String get roadmapSummitBadge;
+
+  /// No description provided for @roadmapSummitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Final course assessment'**
+  String get roadmapSummitTitle;
+
+  /// No description provided for @roadmapSummitSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Assess your current ability to build your next personalized roadmap.'**
+  String get roadmapSummitSubtitle;
+
+  /// No description provided for @roadmapSummitContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue assessment'**
+  String get roadmapSummitContinue;
+
+  /// No description provided for @roadmapSummitCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get roadmapSummitCompleted;
+
+  /// No description provided for @roadmapSummitInProgressBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Session active'**
+  String get roadmapSummitInProgressBadge;
+
+  /// No description provided for @roadmapSummitLockedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete the remaining lessons in your roadmap to unlock the final assessment.'**
+  String get roadmapSummitLockedHint;
+
+  /// No description provided for @roadmapSummitLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking assessment status...'**
+  String get roadmapSummitLoading;
+
   /// No description provided for @practiceLearningSection.
   ///
   /// In en, this message translates to:
@@ -9817,6 +9937,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reconnecting and syncing your messages.'**
   String get speakingRestoringSubtitle;
+
+  /// No description provided for @ipaErrorNoSpeech.
+  ///
+  /// In en, this message translates to:
+  /// **'No speech detected. Please speak louder and more clearly.'**
+  String get ipaErrorNoSpeech;
+
+  /// No description provided for @ipaErrorUnsupportedAudioFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported audio format. Please record again.'**
+  String get ipaErrorUnsupportedAudioFormat;
+
+  /// No description provided for @ipaErrorEmptyOrCorruptedAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording is too short or corrupted. Please record clearly for at least 0.5 seconds.'**
+  String get ipaErrorEmptyOrCorruptedAudio;
+
+  /// No description provided for @ipaErrorQuotaExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'You have reached your AI pronunciation assessment limit. Upgrade your plan to continue practicing.'**
+  String get ipaErrorQuotaExceeded;
+
+  /// No description provided for @ipaErrorServiceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The pronunciation assessment service is temporarily unavailable. Please try again shortly.'**
+  String get ipaErrorServiceUnavailable;
+
+  /// No description provided for @ipaErrorPhonemeNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This IPA phoneme could not be found.'**
+  String get ipaErrorPhonemeNotFound;
+
+  /// No description provided for @ipaErrorPracticeLogNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This practice history record could not be found.'**
+  String get ipaErrorPracticeLogNotFound;
+
+  /// No description provided for @ipaResultPlayUserAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Play your recording'**
+  String get ipaResultPlayUserAudio;
+
+  /// No description provided for @ipaResultPlayReferenceAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Play reference audio'**
+  String get ipaResultPlayReferenceAudio;
+
+  /// No description provided for @ipaHistoryPracticeThisWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice this word'**
+  String get ipaHistoryPracticeThisWord;
+
+  /// No description provided for @ipaHistoryDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice detail'**
+  String get ipaHistoryDetailTitle;
+
+  /// No description provided for @ipaHistoryDetailBackAndRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Back and refresh history'**
+  String get ipaHistoryDetailBackAndRefresh;
+
+  /// No description provided for @ipaHistoryLoadMoreError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load more practice history.'**
+  String get ipaHistoryLoadMoreError;
+
+  /// No description provided for @ipaHistoryFilterAllWords.
+  ///
+  /// In en, this message translates to:
+  /// **'All words'**
+  String get ipaHistoryFilterAllWords;
 }
 
 class _AppLocalizationsDelegate

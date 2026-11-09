@@ -5,16 +5,16 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
-import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/final_assessment/domain/final_assessment.dart';
 import 'package:nexlingo/features/final_assessment/presentation/final_assessment_cubit.dart';
-import 'package:nexlingo/features/final_assessment/presentation/final_assessment_entry.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_roadmap.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
 import 'package:nexlingo/features/roadmap/presentation/bloc/roadmap_cubit.dart';
 import 'package:nexlingo/features/roadmap/presentation/roadmap_module_destination.dart';
+import 'package:nexlingo/features/roadmap/presentation/widgets/roadmap_final_summit.dart';
 import 'package:nexlingo/features/roadmap/presentation/widgets/roadmap_module_card.dart';
+import 'package:nexlingo/features/roadmap/presentation/widgets/roadmap_mountain_path.dart';
 import 'package:nexlingo/features/roadmap/presentation/widgets/roadmap_skeleton.dart';
 import 'package:nexlingo/features/roadmap/presentation/widgets/roadmap_summary.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
@@ -29,19 +29,88 @@ final class RoadmapPage extends StatefulWidget {
   State<RoadmapPage> createState() => _RoadmapPageState();
 }
 
-final class _RoadmapPageState extends State<RoadmapPage> {
+final class _RoadmapPageState extends State<RoadmapPage>
+    with WidgetsBindingObserver {
   late final RoadmapCubit _cubit;
+  StreamSubscription<FinalAssessmentState>? _finalSubscription;
+  StreamSubscription<RoadmapState>? _roadmapSubscription;
+  bool _wasTickerEnabled = true;
+  int? _lastSyncedEligibilityVersion;
+  int? _lastSyncedProgressVersion;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _cubit = RoadmapCubit(repository: widget.repository);
+    final finalCubit = context.read<FinalAssessmentCubit?>();
+    if (finalCubit != null) {
+      _finalSubscription = finalCubit.stream.listen(
+        _onFinalAssessmentStateChanged,
+      );
+      _roadmapSubscription = _cubit.stream.listen(
+        (roadmapState) => _onRoadmapStateChanged(roadmapState, finalCubit),
+      );
+    }
     unawaited(_cubit.load());
-    unawaited(context.read<FinalAssessmentCubit?>()?.refresh());
+    unawaited(finalCubit?.refresh());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final tickerEnabled = TickerMode.valuesOf(context).enabled;
+    if (!_wasTickerEnabled && tickerEnabled) {
+      final finalCubit = context.read<FinalAssessmentCubit?>();
+      if (finalCubit != null) {
+        unawaited(finalCubit.refresh());
+        _onFinalAssessmentStateChanged(finalCubit.state);
+      }
+    }
+    _wasTickerEnabled = tickerEnabled;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        TickerMode.valuesOf(context).enabled &&
+        (ModalRoute.of(context)?.isCurrent ?? true)) {
+      unawaited(context.read<FinalAssessmentCubit?>()?.refresh(force: true));
+    }
+  }
+
+  void _onFinalAssessmentStateChanged(FinalAssessmentState finalState) {
+    final eligibilityVersion = finalState.eligibility?.roadmapVersion;
+    final progressVersion = _cubit.state.progress?.roadmapVersion;
+    if (eligibilityVersion != null &&
+        progressVersion != null &&
+        eligibilityVersion > progressVersion &&
+        _lastSyncedEligibilityVersion != eligibilityVersion) {
+      _lastSyncedEligibilityVersion = eligibilityVersion;
+      unawaited(_cubit.load());
+    }
+  }
+
+  void _onRoadmapStateChanged(
+    RoadmapState roadmapState,
+    FinalAssessmentCubit finalCubit,
+  ) {
+    final progressVersion = roadmapState.progress?.roadmapVersion;
+    final eligibilityVersion = finalCubit.state.eligibility?.roadmapVersion;
+    if (progressVersion != null &&
+        eligibilityVersion != null &&
+        progressVersion > eligibilityVersion &&
+        _lastSyncedProgressVersion != progressVersion) {
+      _lastSyncedProgressVersion = progressVersion;
+      unawaited(finalCubit.refresh(force: true));
+    }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    unawaited(_finalSubscription?.cancel());
+    unawaited(_roadmapSubscription?.cancel());
     unawaited(_cubit.close());
     super.dispose();
   }
@@ -59,6 +128,8 @@ final class _RoadmapPageState extends State<RoadmapPage> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final bottomClearance =
+        MediaQuery.paddingOf(context).bottom + AppSpacing.space8;
     return StatusBarRegion(
       backgroundColor: colors.surface,
       child: Scaffold(
@@ -108,11 +179,7 @@ final class _RoadmapPageState extends State<RoadmapPage> {
                                   ContentConstraints.pagePadding(
                                     MediaQuery.sizeOf(context).width,
                                   ) +
-                                  EdgeInsets.only(
-                                    bottom: MediaQuery.paddingOf(
-                                      context,
-                                    ).bottom,
-                                  ),
+                                  EdgeInsets.only(bottom: bottomClearance),
                               sliver: SliverMainAxisGroup(
                                 slivers: _slivers(context, state),
                               ),
@@ -185,22 +252,28 @@ final class _RoadmapPageState extends State<RoadmapPage> {
             icon: Icons.route_outlined,
           ),
         ),
-      for (final (sourceIndex, week) in weeks)
+      for (var displayIndex = 0; displayIndex < weeks.length; displayIndex++)
         _RoadmapWeekSection(
           key: ValueKey((
             progress.roadmapVersion,
-            week.weekNumber ?? 'milestone-$sourceIndex',
+            weeks[displayIndex].$2.weekNumber ??
+                'milestone-${weeks[displayIndex].$1}',
           )),
-          week: week,
-          lessonOffset: lessonOffsets[sourceIndex]!,
-          position: _WeekPosition.fromNumbers(
-            week.weekNumber,
+          week: weeks[displayIndex].$2,
+          stageOrder: weeks[displayIndex].$2.weekNumber ?? (displayIndex + 1),
+          lessonOffset: lessonOffsets[weeks[displayIndex].$1]!,
+          position: RoadmapStagePosition.fromNumbers(
+            weeks[displayIndex].$2.weekNumber,
             progress.currentWeek,
           ),
           onOpen: _open,
         ),
       SliverToBoxAdapter(
-        child: FinalAssessmentEntry(onReturn: () => unawaited(_cubit.load())),
+        child: RoadmapFinalSummit(
+          currentRoadmapVersion: progress.roadmapVersion,
+          hasRoadmapWeeks: weeks.isNotEmpty,
+          onReturn: () => unawaited(_cubit.load()),
+        ),
       ),
     ];
   }
@@ -235,24 +308,10 @@ final class _RoadmapTitle extends StatelessWidget {
   );
 }
 
-enum _WeekPosition {
-  past,
-  current,
-  upcoming,
-  unknown;
-
-  static _WeekPosition fromNumbers(int? week, int? current) {
-    if (week == null || current == null || week < 1 || current < 1) {
-      return unknown;
-    }
-    if (week == current) return _WeekPosition.current;
-    return week < current ? past : upcoming;
-  }
-}
-
 final class _RoadmapWeekSection extends StatefulWidget {
   const _RoadmapWeekSection({
     required this.week,
+    required this.stageOrder,
     required this.lessonOffset,
     required this.position,
     required this.onOpen,
@@ -260,8 +319,9 @@ final class _RoadmapWeekSection extends StatefulWidget {
   });
 
   final OnboardingMilestone week;
+  final int stageOrder;
   final int lessonOffset;
-  final _WeekPosition position;
+  final RoadmapStagePosition position;
   final Future<void> Function(String) onOpen;
 
   @override
@@ -272,12 +332,12 @@ final class _RoadmapWeekSectionState extends State<_RoadmapWeekSection> {
   late bool _expanded = _initiallyExpanded;
 
   bool get _initiallyExpanded =>
-      widget.position == _WeekPosition.current ||
-      widget.position == _WeekPosition.unknown ||
-      (widget.position == _WeekPosition.upcoming && !_previewOnly);
+      widget.position == RoadmapStagePosition.current ||
+      widget.position == RoadmapStagePosition.unknown ||
+      (widget.position == RoadmapStagePosition.upcoming && !_previewOnly);
 
   bool get _previewOnly =>
-      widget.position == _WeekPosition.upcoming &&
+      widget.position == RoadmapStagePosition.upcoming &&
       !widget.week.modules.any((m) => m.isAccessible == true && m.canAccess);
 
   @override
@@ -295,138 +355,72 @@ final class _RoadmapWeekSectionState extends State<_RoadmapWeekSection> {
   }
 
   @override
-  Widget build(BuildContext context) => SliverMainAxisGroup(
-    slivers: [
-      SliverToBoxAdapter(
-        child: _WeekHeader(
-          week: widget.week,
-          position: widget.position,
-          expanded: _expanded,
-          onToggle: _previewOnly
-              ? null
-              : () => setState(() => _expanded = !_expanded),
-        ),
-      ),
-      SliverList.builder(
-        itemCount: _expanded && !_previewOnly
-            ? widget.week.modules.length
-            : widget.week.modules.isEmpty
-            ? 0
-            : 1,
-        itemBuilder: (context, index) {
-          final module = widget.week.modules[index];
-          // The account-owned final milestone below replaces explicit server
-          // final-test rows; eligibility, never module percentage, controls it.
-          if (isFinalAssessmentModule(module.type) &&
-              context.read<FinalAssessmentCubit?>() != null) {
-            return const SizedBox.shrink();
-          }
-          final destination = roadmapModuleDestination(module);
-          return Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.space3),
-            child: RoadmapModuleCard(
-              key: ValueKey(module.moduleKey ?? 'module-$index'),
-              module: module,
-              lessonNumber: widget.lessonOffset + index + 1,
-              muted: widget.position == _WeekPosition.past,
-              previewOnly:
-                  widget.position == _WeekPosition.upcoming &&
-                  module.isAccessible != true,
-              onTap: destination == null
-                  ? null
-                  : () => widget.onOpen(destination),
-            ),
-          );
-        },
-      ),
-    ],
-  );
-}
-
-final class _WeekHeader extends StatelessWidget {
-  const _WeekHeader({
-    required this.week,
-    required this.position,
-    required this.expanded,
-    required this.onToggle,
-  });
-  final OnboardingMilestone week;
-  final _WeekPosition position;
-  final bool expanded;
-  final VoidCallback? onToggle;
-
-  @override
   Widget build(BuildContext context) {
-    final l = context.l10n;
-    final theme = Theme.of(context);
-    final number = week.weekNumber;
-    final isCurrent = position == _WeekPosition.current;
-    final isUpcoming = position == _WeekPosition.upcoming && onToggle == null;
-    return Padding(
-      padding: const EdgeInsets.only(
-        top: AppSpacing.space6,
-        bottom: AppSpacing.space3,
-      ),
-      child: Semantics(
-        button: true,
-        enabled: onToggle != null,
-        expanded: onToggle == null ? null : expanded,
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            key: ValueKey('roadmapWeekToggle-${week.weekNumber}'),
-            onTap: onToggle,
-            splashFactory: NoSplash.splashFactory,
-            splashColor: Colors.transparent,
-            highlightColor: Colors.transparent,
-            hoverColor: Colors.transparent,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minHeight: AppMetrics.touchTarget,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Semantics(
-                          header: true,
-                          child: Text(
-                            number == null
-                                ? l.roadmapMilestone
-                                : isCurrent
-                                ? l.roadmapCurrentWeek(number)
-                                : l.roadmapWeek(number),
-                            key: ValueKey('roadmapWeek-${week.weekNumber}'),
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              color: isCurrent
-                                  ? theme.colorScheme.primary
-                                  : theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.space2),
-                      ExcludeSemantics(
-                        child: Icon(
-                          isUpcoming
-                              ? Icons.lock_outline_rounded
-                              : expanded
-                              ? Icons.expand_less_rounded
-                              : Icons.expand_more_rounded,
-                          size: AppMetrics.icon,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+    final hasFinalCubit = context.read<FinalAssessmentCubit?>() != null;
+    final indexedModules = [
+      for (var i = 0; i < widget.week.modules.length; i++)
+        if (!(hasFinalCubit &&
+            isFinalAssessmentModule(widget.week.modules[i].type)))
+          (i, widget.week.modules[i]),
+    ];
+    final visibleCount = _expanded && !_previewOnly
+        ? indexedModules.length
+        : indexedModules.isEmpty
+        ? 0
+        : 1;
+    final stageCompleted =
+        indexedModules.isNotEmpty &&
+        indexedModules.every(
+          (entry) => entry.$2.status == RoadmapModuleStatus.completed,
+        );
+
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: RoadmapExpeditionStageHeader(
+            week: widget.week,
+            stageOrder: widget.stageOrder,
+            position: widget.position,
+            expanded: _expanded,
+            onToggle: _previewOnly
+                ? null
+                : () => setState(() => _expanded = !_expanded),
           ),
         ),
-      ),
+        SliverList.builder(
+          itemCount: visibleCount,
+          itemBuilder: (context, index) {
+            final (sourceModuleIndex, module) = indexedModules[index];
+            final destination = roadmapModuleDestination(module);
+            final previewOnly =
+                widget.position == RoadmapStagePosition.upcoming &&
+                module.isAccessible != true;
+            return RoadmapTrailCheckpointItem(
+              trailIndex: widget.lessonOffset + sourceModuleIndex,
+              showTopConnector: index > 0,
+              status: module.status,
+              previewOnly: previewOnly,
+              child: RoadmapModuleCard(
+                key: ValueKey(module.moduleKey ?? 'module-$sourceModuleIndex'),
+                module: module,
+                lessonNumber: widget.lessonOffset + sourceModuleIndex + 1,
+                muted: widget.position == RoadmapStagePosition.past,
+                previewOnly: previewOnly,
+                onTap: destination == null
+                    ? null
+                    : () => widget.onOpen(destination),
+              ),
+            );
+          },
+        ),
+        if (visibleCount > 1)
+          SliverToBoxAdapter(
+            child: RoadmapStageRestStop(
+              stageOrder: widget.stageOrder,
+              completed: stageCompleted,
+            ),
+          ),
+      ],
     );
   }
 }

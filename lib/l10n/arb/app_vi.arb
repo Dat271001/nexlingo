@@ -1834,6 +1834,57 @@
       }
     }
   },
+  "roadmapExpeditionBadge": "HÀNH TRÌNH CHINH PHỤC",
+  "roadmapNextObjective": "Điểm đến tiếp theo: {title}",
+  "@roadmapNextObjective": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "roadmapModulesProgress": "{completed}/{total} bài học",
+  "@roadmapModulesProgress": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "roadmapStageLabel": "Chặng {stage}",
+  "@roadmapStageLabel": {
+    "placeholders": {
+      "stage": {
+        "type": "int"
+      }
+    }
+  },
+  "roadmapStageRestStop": "Trạm dừng chặng {stage}",
+  "@roadmapStageRestStop": {
+    "placeholders": {
+      "stage": {
+        "type": "int"
+      }
+    }
+  },
+  "roadmapInProgressBadge": "Đang học",
+  "roadmapSkillVocabulary": "Từ vựng",
+  "roadmapSkillListening": "Nghe hiểu",
+  "roadmapSkillReading": "Đọc hiểu",
+  "roadmapSkillGrammar": "Ngữ pháp",
+  "roadmapSkillSpeaking": "Luyện nói",
+  "roadmapSkillPronunciation": "Phát âm IPA",
+  "roadmapSummitBadge": "ĐỈNH CHINH PHỤC",
+  "roadmapSummitTitle": "Đánh giá cuối khóa",
+  "roadmapSummitSubtitle": "Đánh giá năng lực để xây dựng lộ trình tiếp theo.",
+  "roadmapSummitContinue": "Tiếp tục bài đánh giá",
+  "roadmapSummitCompleted": "Đã hoàn thành",
+  "roadmapSummitInProgressBadge": "Phiên đang mở",
+  "roadmapSummitLockedHint": "Hoàn thành các bài học còn lại trong lộ trình để mở khóa bài đánh giá cuối khóa.",
+  "roadmapSummitLoading": "Đang kiểm tra điều kiện đánh giá...",
   "practiceLearningSection": "Học tập",
   "practiceTrainingSection": "Rèn luyện",
   "practiceVocabularyDescription": "Khám phá từ vựng theo từ và chủ đề.",
@@ -2010,5 +2061,19 @@
   "@speakingTurnsLeft": {"placeholders":{"count":{"type":"int"}}},
   "speakingTurnLimit": "Bạn đã hết lượt nói. Kết thúc hội thoại để xem báo cáo.",
   "speakingRestoring": "Đang khôi phục cuộc hội thoại...",
-  "speakingRestoringSubtitle": "Đang kết nối lại và đồng bộ nội dung."
+  "speakingRestoringSubtitle": "Đang kết nối lại và đồng bộ nội dung.",
+  "ipaErrorNoSpeech": "Không phát hiện tiếng nói, bạn hãy nói to và rõ hơn nhé.",
+  "ipaErrorUnsupportedAudioFormat": "Định dạng âm thanh không được hỗ trợ. Vui lòng ghi âm lại.",
+  "ipaErrorEmptyOrCorruptedAudio": "Bản ghi quá ngắn hoặc bị lỗi. Hãy ghi âm rõ ràng tối thiểu 0,5 giây nhé.",
+  "ipaErrorQuotaExceeded": "Bạn đã hết lượt chấm phát âm AI hôm nay. Nâng cấp gói để tiếp tục luyện tập.",
+  "ipaErrorServiceUnavailable": "Dịch vụ chấm phát âm tạm thời gián đoạn. Vui lòng thử lại sau ít phút.",
+  "ipaErrorPhonemeNotFound": "Không tìm thấy âm IPA này.",
+  "ipaErrorPracticeLogNotFound": "Không tìm thấy bản ghi lịch sử luyện tập này.",
+  "ipaResultPlayUserAudio": "Nghe lại giọng bạn",
+  "ipaResultPlayReferenceAudio": "Nghe mẫu chuẩn",
+  "ipaHistoryPracticeThisWord": "Luyện lại từ này",
+  "ipaHistoryDetailTitle": "Chi tiết lần luyện",
+  "ipaHistoryDetailBackAndRefresh": "Quay lại và làm mới lịch sử",
+  "ipaHistoryLoadMoreError": "Không thể tải thêm lịch sử luyện tập.",
+  "ipaHistoryFilterAllWords": "Tất cả từ"
 }

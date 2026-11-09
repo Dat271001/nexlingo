@@ -12,39 +12,49 @@ final class RoadmapSkeleton extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SkeletonBox(height: 160),
-        for (var week = 0; week < 3; week++) ...[
+        const SkeletonBox(height: 164),
+        for (var stage = 0; stage < 3; stage++) ...[
           const SizedBox(height: AppSpacing.space6),
-          const SkeletonLine(fraction: .4),
+          const SkeletonBox(height: 48),
           const SizedBox(height: AppSpacing.space3),
-          NexLingoCard(
-            borderRadius: BorderRadius.circular(AppRadius.x2Large),
-            child: const Padding(
-              padding: EdgeInsets.all(AppSpacing.space4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SkeletonLine(fraction: .25),
-                        SizedBox(height: AppSpacing.space2),
-                        SkeletonBox(height: AppSpacing.space5),
-                        SizedBox(height: AppSpacing.space2),
-                        SkeletonLine(fraction: .7),
-                      ],
+          Padding(
+            padding: EdgeInsetsDirectional.only(
+              start: stage.isOdd ? AppSpacing.space6 : 0,
+              end: stage.isEven ? AppSpacing.space6 : 0,
+            ),
+            child: NexLingoCard(
+              borderRadius: BorderRadius.circular(AppRadius.x2Large),
+              child: const Padding(
+                padding: EdgeInsets.all(AppSpacing.space4),
+                child: Row(
+                  children: [
+                    SkeletonBox(width: 42, height: 42),
+                    SizedBox(width: AppSpacing.space3),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SkeletonLine(fraction: .3),
+                          SizedBox(height: AppSpacing.space2),
+                          SkeletonBox(height: AppSpacing.space5),
+                          SizedBox(height: AppSpacing.space2),
+                          SkeletonLine(fraction: .68),
+                        ],
+                      ),
                     ),
-                  ),
-                  SizedBox(width: AppSpacing.space3),
-                  SkeletonBox(
-                    width: AppSpacing.space20,
-                    height: AppSpacing.space8,
-                  ),
-                ],
+                    SizedBox(width: AppSpacing.space3),
+                    SkeletonBox(
+                      width: AppSpacing.space16,
+                      height: AppSpacing.space8,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ],
+        const SizedBox(height: AppSpacing.space6),
+        const SkeletonBox(height: 140),
       ],
     ),
   );

@@ -1867,6 +1867,57 @@
       }
     }
   },
+  "roadmapExpeditionBadge": "LEARNING EXPEDITION",
+  "roadmapNextObjective": "Next checkpoint: {title}",
+  "@roadmapNextObjective": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "roadmapModulesProgress": "{completed}/{total} lessons",
+  "@roadmapModulesProgress": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "roadmapStageLabel": "Stage {stage}",
+  "@roadmapStageLabel": {
+    "placeholders": {
+      "stage": {
+        "type": "int"
+      }
+    }
+  },
+  "roadmapStageRestStop": "Stage {stage} camp",
+  "@roadmapStageRestStop": {
+    "placeholders": {
+      "stage": {
+        "type": "int"
+      }
+    }
+  },
+  "roadmapInProgressBadge": "In progress",
+  "roadmapSkillVocabulary": "Vocabulary",
+  "roadmapSkillListening": "Listening",
+  "roadmapSkillReading": "Reading",
+  "roadmapSkillGrammar": "Grammar",
+  "roadmapSkillSpeaking": "Speaking",
+  "roadmapSkillPronunciation": "Pronunciation",
+  "roadmapSummitBadge": "FINAL SUMMIT",
+  "roadmapSummitTitle": "Final course assessment",
+  "roadmapSummitSubtitle": "Assess your current ability to build your next personalized roadmap.",
+  "roadmapSummitContinue": "Continue assessment",
+  "roadmapSummitCompleted": "Completed",
+  "roadmapSummitInProgressBadge": "Session active",
+  "roadmapSummitLockedHint": "Complete the remaining lessons in your roadmap to unlock the final assessment.",
+  "roadmapSummitLoading": "Checking assessment status...",
   "practiceLearningSection": "Learn",
   "practiceTrainingSection": "Build your skills",
   "practiceVocabularyDescription": "Build your vocabulary with words and topics.",
@@ -2043,5 +2094,19 @@
   "@speakingTurnsLeft": {"placeholders":{"count":{"type":"int"}}},
   "speakingTurnLimit": "You have used all speaking turns. End the conversation to view your report.",
   "speakingRestoring": "Restoring conversation...",
-  "speakingRestoringSubtitle": "Reconnecting and syncing your messages."
+  "speakingRestoringSubtitle": "Reconnecting and syncing your messages.",
+  "ipaErrorNoSpeech": "No speech detected. Please speak louder and more clearly.",
+  "ipaErrorUnsupportedAudioFormat": "Unsupported audio format. Please record again.",
+  "ipaErrorEmptyOrCorruptedAudio": "The recording is too short or corrupted. Please record clearly for at least 0.5 seconds.",
+  "ipaErrorQuotaExceeded": "You have reached your AI pronunciation assessment limit. Upgrade your plan to continue practicing.",
+  "ipaErrorServiceUnavailable": "The pronunciation assessment service is temporarily unavailable. Please try again shortly.",
+  "ipaErrorPhonemeNotFound": "This IPA phoneme could not be found.",
+  "ipaErrorPracticeLogNotFound": "This practice history record could not be found.",
+  "ipaResultPlayUserAudio": "Play your recording",
+  "ipaResultPlayReferenceAudio": "Play reference audio",
+  "ipaHistoryPracticeThisWord": "Practice this word",
+  "ipaHistoryDetailTitle": "Practice detail",
+  "ipaHistoryDetailBackAndRefresh": "Back and refresh history",
+  "ipaHistoryLoadMoreError": "Could not load more practice history.",
+  "ipaHistoryFilterAllWords": "All words"
 }

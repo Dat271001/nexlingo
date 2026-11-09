@@ -21,7 +21,17 @@ abstract class PronunciationLearningApi {
   Future<BooleanMapEnvelopeDto> toggleBookmark(@Path('id') int id);
 
   @GET('/api/v1/ipa/phonemes/{id}/history')
-  Future<IpaPracticeHistoryEnvelopeDto> getPhonemeHistory(@Path('id') int id);
+  Future<IpaPracticeHistoryEnvelopeDto> getPhonemeHistory(
+    @Path('id') int id, {
+    @Query('page') int page = 0,
+    @Query('size') int size = 20,
+    @Query('exampleWordId') int? exampleWordId,
+  });
+
+  @GET('/api/v1/ipa/phonemes/history/{practiceId}')
+  Future<IpaPracticeHistoryDetailEnvelopeDto> getPracticeHistoryDetail(
+    @Path('practiceId') int practiceId,
+  );
 
   @GET('/api/v1/ipa/phonemes/bookmarks')
   Future<IpaBookmarksEnvelopeDto> getBookmarks();

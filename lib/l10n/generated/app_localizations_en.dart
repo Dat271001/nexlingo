@@ -5015,6 +5015,76 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get roadmapExpeditionBadge => 'LEARNING EXPEDITION';
+
+  @override
+  String roadmapNextObjective(String title) {
+    return 'Next checkpoint: $title';
+  }
+
+  @override
+  String roadmapModulesProgress(int completed, int total) {
+    return '$completed/$total lessons';
+  }
+
+  @override
+  String roadmapStageLabel(int stage) {
+    return 'Stage $stage';
+  }
+
+  @override
+  String roadmapStageRestStop(int stage) {
+    return 'Stage $stage camp';
+  }
+
+  @override
+  String get roadmapInProgressBadge => 'In progress';
+
+  @override
+  String get roadmapSkillVocabulary => 'Vocabulary';
+
+  @override
+  String get roadmapSkillListening => 'Listening';
+
+  @override
+  String get roadmapSkillReading => 'Reading';
+
+  @override
+  String get roadmapSkillGrammar => 'Grammar';
+
+  @override
+  String get roadmapSkillSpeaking => 'Speaking';
+
+  @override
+  String get roadmapSkillPronunciation => 'Pronunciation';
+
+  @override
+  String get roadmapSummitBadge => 'FINAL SUMMIT';
+
+  @override
+  String get roadmapSummitTitle => 'Final course assessment';
+
+  @override
+  String get roadmapSummitSubtitle =>
+      'Assess your current ability to build your next personalized roadmap.';
+
+  @override
+  String get roadmapSummitContinue => 'Continue assessment';
+
+  @override
+  String get roadmapSummitCompleted => 'Completed';
+
+  @override
+  String get roadmapSummitInProgressBadge => 'Session active';
+
+  @override
+  String get roadmapSummitLockedHint =>
+      'Complete the remaining lessons in your roadmap to unlock the final assessment.';
+
+  @override
+  String get roadmapSummitLoading => 'Checking assessment status...';
+
+  @override
   String get practiceLearningSection => 'Learn';
 
   @override
@@ -5418,4 +5488,52 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get speakingRestoringSubtitle =>
       'Reconnecting and syncing your messages.';
+
+  @override
+  String get ipaErrorNoSpeech =>
+      'No speech detected. Please speak louder and more clearly.';
+
+  @override
+  String get ipaErrorUnsupportedAudioFormat =>
+      'Unsupported audio format. Please record again.';
+
+  @override
+  String get ipaErrorEmptyOrCorruptedAudio =>
+      'The recording is too short or corrupted. Please record clearly for at least 0.5 seconds.';
+
+  @override
+  String get ipaErrorQuotaExceeded =>
+      'You have reached your AI pronunciation assessment limit. Upgrade your plan to continue practicing.';
+
+  @override
+  String get ipaErrorServiceUnavailable =>
+      'The pronunciation assessment service is temporarily unavailable. Please try again shortly.';
+
+  @override
+  String get ipaErrorPhonemeNotFound => 'This IPA phoneme could not be found.';
+
+  @override
+  String get ipaErrorPracticeLogNotFound =>
+      'This practice history record could not be found.';
+
+  @override
+  String get ipaResultPlayUserAudio => 'Play your recording';
+
+  @override
+  String get ipaResultPlayReferenceAudio => 'Play reference audio';
+
+  @override
+  String get ipaHistoryPracticeThisWord => 'Practice this word';
+
+  @override
+  String get ipaHistoryDetailTitle => 'Practice detail';
+
+  @override
+  String get ipaHistoryDetailBackAndRefresh => 'Back and refresh history';
+
+  @override
+  String get ipaHistoryLoadMoreError => 'Could not load more practice history.';
+
+  @override
+  String get ipaHistoryFilterAllWords => 'All words';
 }

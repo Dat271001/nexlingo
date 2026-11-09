@@ -1,6 +1,8 @@
 final class IpaPracticeResult {
   const IpaPracticeResult({
     this.practiceId,
+    this.exampleWordId,
+    this.phonemeId,
     this.overallScore,
     this.fluencyScore,
     this.completenessScore,
@@ -11,6 +13,8 @@ final class IpaPracticeResult {
   });
 
   final int? practiceId;
+  final int? exampleWordId;
+  final int? phonemeId;
   final num? overallScore;
   final num? fluencyScore;
   final num? completenessScore;
@@ -55,7 +59,22 @@ final class IpaSyllableScore {
 }
 
 final class IpaRateLimit {
-  const IpaRateLimit({this.message, this.retryAfterSeconds});
+  const IpaRateLimit({this.code, this.message, this.retryAfterSeconds});
+  final int? code;
   final String? message;
   final int? retryAfterSeconds;
+}
+
+final class IpaApiError {
+  const IpaApiError({
+    this.httpStatus,
+    this.code,
+    this.symbolicCode,
+    this.message,
+  });
+
+  final int? httpStatus;
+  final int? code;
+  final String? symbolicCode;
+  final String? message;
 }

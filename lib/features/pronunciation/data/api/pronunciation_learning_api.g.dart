@@ -108,9 +108,19 @@ class _PronunciationLearningApi implements PronunciationLearningApi {
   }
 
   @override
-  Future<IpaPracticeHistoryEnvelopeDto> getPhonemeHistory(int id) async {
+  Future<IpaPracticeHistoryEnvelopeDto> getPhonemeHistory(
+    int id, {
+    int page = 0,
+    int size = 20,
+    int? exampleWordId,
+  }) async {
     final _extra = <String, dynamic>{};
-    final queryParameters = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{
+      r'page': page,
+      r'size': size,
+      r'exampleWordId': exampleWordId,
+    };
+    queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
     const Map<String, dynamic>? _data = null;
     final _options = _setStreamType<IpaPracticeHistoryEnvelopeDto>(
@@ -127,6 +137,35 @@ class _PronunciationLearningApi implements PronunciationLearningApi {
     late IpaPracticeHistoryEnvelopeDto _value;
     try {
       _value = IpaPracticeHistoryEnvelopeDto.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<IpaPracticeHistoryDetailEnvelopeDto> getPracticeHistoryDetail(
+    int practiceId,
+  ) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    const Map<String, dynamic>? _data = null;
+    final _options = _setStreamType<IpaPracticeHistoryDetailEnvelopeDto>(
+      Options(method: 'GET', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/api/v1/ipa/phonemes/history/${practiceId}',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, dynamic>>(_options);
+    late IpaPracticeHistoryDetailEnvelopeDto _value;
+    try {
+      _value = IpaPracticeHistoryDetailEnvelopeDto.fromJson(_result.data!);
     } on Object catch (e, s) {
       errorLogger?.logError(e, s, _options, response: _result);
       rethrow;

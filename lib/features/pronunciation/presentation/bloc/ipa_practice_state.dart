@@ -37,6 +37,7 @@ final class IpaPracticeState {
     this.result,
     this.failure,
     this.failureReason,
+    this.isPlayingResultRecording = false,
   });
 
   const IpaPracticeState.initial()
@@ -50,7 +51,8 @@ final class IpaPracticeState {
       amplitude = null,
       result = null,
       failure = null,
-      failureReason = null;
+      failureReason = null,
+      isPlayingResultRecording = false;
 
   final IpaPracticeStatus status;
   final int phonemeId;
@@ -63,6 +65,7 @@ final class IpaPracticeState {
   final IpaPracticeResult? result;
   final AppFailure? failure;
   final IpaPracticeFailureReason? failureReason;
+  final bool isPlayingResultRecording;
 
   bool get isRecording => status == IpaPracticeStatus.recording;
 
@@ -73,6 +76,9 @@ final class IpaPracticeState {
       recordedAudio != null &&
       (status == IpaPracticeStatus.recorded ||
           status == IpaPracticeStatus.playingRecording);
+
+  bool get canPlayResultRecording =>
+      recordedAudio != null && status == IpaPracticeStatus.result;
 
   bool get canSubmit =>
       recordedAudio != null && status == IpaPracticeStatus.recorded;
@@ -89,6 +95,7 @@ final class IpaPracticeState {
     IpaPracticeResult? result,
     AppFailure? failure,
     IpaPracticeFailureReason? failureReason,
+    bool? isPlayingResultRecording,
     bool clearPhoneme = false,
     bool clearTarget = false,
     bool clearRecordedAudio = false,
@@ -116,6 +123,8 @@ final class IpaPracticeState {
       failureReason: clearFailureReason
           ? null
           : failureReason ?? this.failureReason,
+      isPlayingResultRecording:
+          isPlayingResultRecording ?? this.isPlayingResultRecording,
     );
   }
 }

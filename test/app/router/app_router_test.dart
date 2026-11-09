@@ -88,6 +88,7 @@ import 'package:nexlingo/features/pronunciation/domain/entities/ipa_mastery.dart
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_minimal_pair.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_phoneme.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_practice_history_item.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_practice_result.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/microphone_permission_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/playback_state.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_rule.dart';
@@ -2651,6 +2652,44 @@ void main() {
     },
   );
 
+  testWidgets(
+    '/practice/pronunciation/ipa/:phonemeId/history/:practiceId renders IPA History Detail',
+    (tester) async {
+      final repository = await _registerIpaLibraryRouteFake();
+      addTearDown(_unregisterIpaLibraryRouteFake);
+      final dependencies = await _createDependencies();
+      addTearDown(() => _closeDependencies(dependencies));
+      dependencies.sessionBloc.add(
+        const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+      );
+      final router = createAppRouter(dependencies);
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        BlocProvider<SessionBloc>.value(
+          value: dependencies.sessionBloc,
+          child: MaterialApp.router(
+            routerConfig: router,
+            theme: AppTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        ),
+      );
+      router.go(AppRoutes.pronunciationIpaHistoryDetail(101, 52));
+      await tester.pumpAndSettle();
+
+      expect(repository.historyDetailCalls, <int>[52]);
+      expect(find.byKey(const Key('ipaHistoryDetailLoaded')), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(
+        router.state.uri.path,
+        AppRoutes.pronunciationIpaHistory(101),
+      );
+    },
+  );
+
   testWidgets('invalid IPA History route id does not call repository', (
     tester,
   ) async {
@@ -4674,6 +4713,7 @@ final class _FakeIpaLibraryPronunciationLearningRepository extends Fake
   final PronunciationRuleDetail ruleDetail;
   final List<int> detailCalls = <int>[];
   final List<int> historyCalls = <int>[];
+  final List<int> historyDetailCalls = <int>[];
   final List<PronunciationRuleCategoryValue?> rulesCalls =
       <PronunciationRuleCategoryValue?>[];
   final List<int> ruleDetailCalls = <int>[];
@@ -4711,6 +4751,53 @@ final class _FakeIpaLibraryPronunciationLearningRepository extends Fake
     historyCalls.add(phonemeId);
     return const Result<List<IpaPracticeHistoryItem>>.success(
       <IpaPracticeHistoryItem>[],
+    );
+  }
+
+  @override
+  Future<Result<IpaPracticeHistoryPage>> getPhonemeHistoryPage(
+    int phonemeId, {
+    int page = 0,
+    int size = 20,
+    int? exampleWordId,
+    bool forceRefresh = false,
+  }) async {
+    historyCalls.add(phonemeId);
+    return const Result<IpaPracticeHistoryPage>.success(
+      IpaPracticeHistoryPage(
+        currentPage: 0,
+        pageSize: 20,
+        totalPages: 0,
+        totalElements: 0,
+        items: <IpaPracticeHistoryItem>[],
+      ),
+    );
+  }
+
+  @override
+  Future<Result<IpaPracticeHistoryDetail>> getPracticeHistoryDetail(
+    int practiceId,
+  ) async {
+    historyDetailCalls.add(practiceId);
+    return Result<IpaPracticeHistoryDetail>.success(
+      IpaPracticeHistoryDetail(
+        practiceId: practiceId,
+        exampleWordId: 20,
+        phonemeId: 101,
+        phonemeSymbol: '/i:/',
+        word: 'sheep',
+        ipaTranscription: '/shi:p/',
+        scoreColor: 'GREEN',
+        result: const IpaPracticeResult(
+          practiceId: 52,
+          exampleWordId: 20,
+          phonemeId: 101,
+          overallScore: 88,
+          scoreLevel: 'GOOD',
+          phonemeScores: <IpaPhonemeScore>[],
+          syllableScores: <IpaSyllableScore>[],
+        ),
+      ),
     );
   }
 

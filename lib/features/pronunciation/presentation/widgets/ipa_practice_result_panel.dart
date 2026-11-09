@@ -14,17 +14,24 @@ final class IpaPracticeResultPanel extends StatelessWidget {
   const IpaPracticeResultPanel({
     required this.result,
     required this.onPracticeAgain,
-    required this.onDone,
+    this.onDone,
+    this.practiceAgainLabel,
+    this.audioActions,
+    this.scoreColor,
     super.key,
   });
   final IpaPracticeResult result;
-  final VoidCallback onPracticeAgain;
-  final VoidCallback onDone;
+  final VoidCallback? onPracticeAgain;
+  final VoidCallback? onDone;
+  final String? practiceAgainLabel;
+  final Widget? audioActions;
+  final String? scoreColor;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final againLabel = practiceAgainLabel ?? l10n.ipaPracticeAgain;
     return Column(
       key: const Key('ipaPracticeResultPanel'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -33,7 +40,11 @@ final class IpaPracticeResultPanel extends StatelessWidget {
           l10n.ipaPracticeResultTitle,
           icon: Icons.bar_chart_rounded,
         ),
-        _ResultSummary(result),
+        _ResultSummary(result, scoreColor: scoreColor),
+        if (audioActions != null) ...[
+          const SizedBox(height: AppSpacing.space3),
+          audioActions!,
+        ],
         const SizedBox(height: AppSpacing.space3),
         const IpaPracticeWave(),
         if (result.syllableScores.isNotEmpty) ...[
@@ -72,46 +83,56 @@ final class IpaPracticeResultPanel extends StatelessWidget {
             AppMetrics.buttonHeight,
             MediaQuery.textScalerOf(context).scale(AppMetrics.buttonHeight),
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Expanded(
-                child: OutlinedButton(
+          child: onDone == null
+              ? FilledButton(
                   key: const Key('ipaPracticeAgainButton'),
-                  style: OutlinedButton.styleFrom(
+                  style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.space2,
+                      horizontal: AppSpacing.space3,
                     ),
                     textStyle: theme.textTheme.labelLarge,
                     shape: const StadiumBorder(),
                   ),
                   onPressed: onPracticeAgain,
-                  child: Text(
-                    l10n.ipaPracticeAgain,
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.space2),
-              Expanded(
-                child: FilledButton(
-                  key: const Key('ipaPracticeDoneButton'),
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.space2,
+                  child: Text(againLabel, textAlign: TextAlign.center),
+                )
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Expanded(
+                      child: OutlinedButton(
+                        key: const Key('ipaPracticeAgainButton'),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.space2,
+                          ),
+                          textStyle: theme.textTheme.labelLarge,
+                          shape: const StadiumBorder(),
+                        ),
+                        onPressed: onPracticeAgain,
+                        child: Text(againLabel, textAlign: TextAlign.center),
+                      ),
                     ),
-                    textStyle: theme.textTheme.labelLarge,
-                    shape: const StadiumBorder(),
-                  ),
-                  onPressed: onDone,
-                  child: Text(
-                    l10n.ipaPracticeDone,
-                    textAlign: TextAlign.center,
-                  ),
+                    const SizedBox(width: AppSpacing.space2),
+                    Expanded(
+                      child: FilledButton(
+                        key: const Key('ipaPracticeDoneButton'),
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.space2,
+                          ),
+                          textStyle: theme.textTheme.labelLarge,
+                          shape: const StadiumBorder(),
+                        ),
+                        onPressed: onDone,
+                        child: Text(
+                          l10n.ipaPracticeDone,
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
         ),
       ],
     );
@@ -146,13 +167,18 @@ final class _SectionTitle extends StatelessWidget {
 }
 
 final class _ResultSummary extends StatelessWidget {
-  const _ResultSummary(this.result);
+  const _ResultSummary(this.result, {this.scoreColor});
   final IpaPracticeResult result;
+  final String? scoreColor;
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final level = ipaScoreLevelLabel(context, result.scoreLevel);
-    final tone = ipaAssessmentColor(context, level: result.scoreLevel);
+    final tone = ipaAssessmentColor(
+      context,
+      color: scoreColor,
+      level: result.scoreLevel,
+    );
     final metrics = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

@@ -15,8 +15,9 @@ import 'package:nexlingo/design_system/foundations/app_color_scheme.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_audio_source.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_example_word.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_phoneme.dart';
-import 'package:nexlingo/features/pronunciation/domain/entities/ipa_practice_result.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/permission_repository.dart';
@@ -24,6 +25,8 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciatio
 import 'package:nexlingo/features/pronunciation/presentation/bloc/ipa_practice_bloc.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/ipa_practice_event.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/ipa_practice_state.dart';
+import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_playback_cubit.dart';
+import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_assessment_presentation.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_practice_result_panel.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_practice_wave.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/recording_controls.dart';
@@ -57,22 +60,36 @@ final class IpaPracticeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider<IpaPracticeBloc>(
-      create: (_) =>
-          IpaPracticeBloc(
-            repository: repository ?? getIt<PronunciationLearningRepository>(),
-            recordingRepository:
-                recordingRepository ?? getIt<AudioRecordingRepository>(),
-            playbackRepository:
-                playbackRepository ?? getIt<AudioPlaybackRepository>(),
-            permissionRepository:
-                permissionRepository ?? getIt<PermissionRepository>(),
-          )..add(
-            IpaPracticeStarted(
-              phonemeId: phonemeId ?? -1,
-              exampleWordId: exampleWordId ?? -1,
-            ),
+    final pronunciationRepository =
+        repository ?? getIt<PronunciationLearningRepository>();
+    final audioPlayback =
+        playbackRepository ?? getIt<AudioPlaybackRepository>();
+
+    return MultiBlocProvider(
+      providers: <BlocProvider<dynamic>>[
+        BlocProvider<IpaPracticeBloc>(
+          create: (_) =>
+              IpaPracticeBloc(
+                repository: pronunciationRepository,
+                recordingRepository:
+                    recordingRepository ?? getIt<AudioRecordingRepository>(),
+                playbackRepository: audioPlayback,
+                permissionRepository:
+                    permissionRepository ?? getIt<PermissionRepository>(),
+              )..add(
+                IpaPracticeStarted(
+                  phonemeId: phonemeId ?? -1,
+                  exampleWordId: exampleWordId ?? -1,
+                ),
+              ),
+        ),
+        BlocProvider<PronunciationPlaybackCubit>(
+          create: (_) => PronunciationPlaybackCubit(
+            pronunciationRepository: pronunciationRepository,
+            playbackRepository: audioPlayback,
           ),
+        ),
+      ],
       child: _IpaPracticeView(onAssignmentResult: onAssignmentResult),
     );
   }
@@ -92,31 +109,57 @@ final class _IpaPracticeViewState extends State<_IpaPracticeView> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocListener<IpaPracticeBloc, IpaPracticeState>(
-      listenWhen: (previous, current) =>
-          current.status == IpaPracticeStatus.result &&
-          previous.result?.practiceId != current.result?.practiceId,
-      listener: (context, state) {
-        final submit = widget.onAssignmentResult;
-        final resultId = state.result?.practiceId;
-        if (submit == null || _assignmentSubmitStarted) return;
-        _assignmentSubmitStarted = true;
-        if (resultId == null || resultId <= 0) {
-          AppNotification.showError(message: context.l10n.roundSubmitFailure);
-          return;
-        }
-        unawaited(
-          submit(resultId).then((result) {
-            if (context.mounted && result.isFailure) {
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<IpaPracticeBloc, IpaPracticeState>(
+          listenWhen: (previous, current) =>
+              current.status == IpaPracticeStatus.result &&
+              previous.result?.practiceId != current.result?.practiceId,
+          listener: (context, state) {
+            final submit = widget.onAssignmentResult;
+            final resultId = state.result?.practiceId;
+            if (submit == null || _assignmentSubmitStarted) return;
+            _assignmentSubmitStarted = true;
+            if (resultId == null || resultId <= 0) {
               AppNotification.showError(
-                message:
-                    result.failureOrNull?.message ??
-                    context.l10n.roundSubmitFailure,
+                message: context.l10n.roundSubmitFailure,
               );
+              return;
             }
-          }),
-        );
-      },
+            unawaited(
+              submit(resultId).then((result) {
+                if (context.mounted && result.isFailure) {
+                  AppNotification.showError(
+                    message:
+                        result.failureOrNull?.message ??
+                        context.l10n.roundSubmitFailure,
+                  );
+                }
+              }),
+            );
+          },
+        ),
+        BlocListener<IpaPracticeBloc, IpaPracticeState>(
+          listenWhen: (previous, current) =>
+              previous.failure != current.failure &&
+              isIpaQuotaExceeded(current.failure),
+          listener: (context, state) {
+            unawaited(showIpaQuotaUpgradeDialog(context));
+          },
+        ),
+        BlocListener<PronunciationPlaybackCubit, PronunciationPlaybackState>(
+          listenWhen: (previous, current) =>
+              previous.status != current.status &&
+              current.status == PronunciationPlaybackStatus.failure,
+          listener: (context, state) {
+            AppNotification.showError(
+              message:
+                  ipaLocalizedApiFailureMessage(context, state.failure) ??
+                  context.l10n.ipaAudioUnavailable,
+            );
+          },
+        ),
+      ],
       child: BlocBuilder<IpaPracticeBloc, IpaPracticeState>(
         // High-frequency microphone updates belong to the controls only.
         buildWhen: (previous, current) =>
@@ -359,20 +402,27 @@ final class _StatePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bloc = context.read<IpaPracticeBloc>();
+    final playbackCubit = context.read<PronunciationPlaybackCubit>();
     return switch (state.status) {
       IpaPracticeStatus.permissionNeeded => _PermissionPanel(
         title: context.l10n.microphonePermissionRequired,
         message: context.l10n.microphonePermissionExplanation,
         actionLabel: context.l10n.requestPermission,
         icon: Icons.mic_none_rounded,
-        onPressed: () => bloc.add(const IpaPracticeRecordPressed()),
+        onPressed: () {
+          unawaited(playbackCubit.stop());
+          bloc.add(const IpaPracticeRecordPressed());
+        },
       ),
       IpaPracticeStatus.permissionDenied => _PermissionPanel(
         title: context.l10n.microphonePermissionDenied,
         message: context.l10n.microphonePermissionDeniedExplanation,
         actionLabel: context.l10n.requestPermission,
         icon: Icons.mic_off_outlined,
-        onPressed: () => bloc.add(const IpaPracticeRecordPressed()),
+        onPressed: () {
+          unawaited(playbackCubit.stop());
+          bloc.add(const IpaPracticeRecordPressed());
+        },
       ),
       IpaPracticeStatus.permissionPermanentlyDenied => _PermissionPanel(
         title: context.l10n.microphonePermissionPermanentlyDenied,
@@ -390,7 +440,10 @@ final class _StatePanel extends StatelessWidget {
           amplitude: state.amplitude,
           readyTitle: context.l10n.ipaPracticeReadyTitle,
           readyMessage: context.l10n.ipaPracticeReadyMessage,
-          onStartRecording: () => bloc.add(const IpaPracticeRecordPressed()),
+          onStartRecording: () {
+            unawaited(playbackCubit.stop());
+            bloc.add(const IpaPracticeRecordPressed());
+          },
           onStopRecording: () =>
               bloc.add(const IpaPracticeStopRecordingPressed()),
           onCancelRecording: () =>
@@ -404,7 +457,10 @@ final class _StatePanel extends StatelessWidget {
           canRecord: false,
           recordingDuration: state.recordingDuration,
           amplitude: state.amplitude,
-          onStartRecording: () => bloc.add(const IpaPracticeRecordPressed()),
+          onStartRecording: () {
+            unawaited(playbackCubit.stop());
+            bloc.add(const IpaPracticeRecordPressed());
+          },
           onStopRecording: () =>
               bloc.add(const IpaPracticeStopRecordingPressed()),
           onCancelRecording: () =>
@@ -491,11 +547,13 @@ final class _RecordedActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bloc = context.read<IpaPracticeBloc>();
+    final playbackCubit = context.read<PronunciationPlaybackCubit>();
     final theme = Theme.of(context);
     final colors = _colors(context);
     final recordedAudio = state.recordedAudio;
     final isPlaying = state.status == IpaPracticeStatus.playingRecording;
     final isSubmitting = state.status == IpaPracticeStatus.submitting;
+    final quotaExceeded = isIpaQuotaExceeded(state.failure);
 
     return Material(
       key: const Key('ipaPracticeRecorded'),
@@ -523,11 +581,23 @@ final class _RecordedActions extends StatelessWidget {
                 ),
               ),
             ],
-            if (state.failure != null)
+            if (state.failure != null) ...<Widget>[
               AppErrorFeedback(
                 message: _recoverableFailure(context, state.failure),
                 errorIdentity: state.failure,
               ),
+              if (quotaExceeded)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    key: const Key('ipaPracticeUpgradeInlineButton'),
+                    onPressed: () =>
+                        unawaited(showIpaQuotaUpgradeDialog(context)),
+                    icon: const Icon(Icons.workspace_premium_outlined),
+                    label: Text(context.l10n.scenarioUpgrade),
+                  ),
+                ),
+            ],
             const SizedBox(height: AppSpacing.space4),
             SizedBox(
               height: math.max(
@@ -547,9 +617,10 @@ final class _RecordedActions extends StatelessWidget {
                         textStyle: theme.textTheme.labelMedium,
                       ),
                       onPressed: state.canPlayRecording
-                          ? () => bloc.add(
-                              const IpaPracticePlayRecordingPressed(),
-                            )
+                          ? () {
+                              unawaited(playbackCubit.stop());
+                              bloc.add(const IpaPracticePlayRecordingPressed());
+                            }
                           : null,
                       child: Text(
                         isPlaying
@@ -571,8 +642,10 @@ final class _RecordedActions extends StatelessWidget {
                       ),
                       onPressed: isSubmitting
                           ? null
-                          : () =>
-                                bloc.add(const IpaPracticeRecordAgainPressed()),
+                          : () {
+                              unawaited(playbackCubit.stop());
+                              bloc.add(const IpaPracticeRecordAgainPressed());
+                            },
                       child: Text(
                         context.l10n.ipaPracticeRedoShort,
                         textAlign: TextAlign.center,
@@ -590,7 +663,10 @@ final class _RecordedActions extends StatelessWidget {
                         textStyle: theme.textTheme.labelMedium,
                       ),
                       onPressed: state.canSubmit
-                          ? () => bloc.add(const IpaPracticeSubmitPressed())
+                          ? () {
+                              unawaited(playbackCubit.stop());
+                              bloc.add(const IpaPracticeSubmitPressed());
+                            }
                           : null,
                       child: NexLingoButtonContent(
                         key: isSubmitting
@@ -632,14 +708,154 @@ final class _ResultActions extends StatelessWidget {
       );
     }
     final bloc = context.read<IpaPracticeBloc>();
+    final playbackCubit = context.read<PronunciationPlaybackCubit>();
+    final example = state.target?.exampleWord;
+    final hasLocalRecording = state.recordedAudio != null;
+
     return IpaPracticeResultPanel(
       result: result,
-      onPracticeAgain: () => bloc.add(const IpaPracticeTryAgainPressed()),
+      audioActions: hasLocalRecording || example != null
+          ? _PostRecordingAudioControls(state: state, example: example)
+          : null,
+      onPracticeAgain: () {
+        unawaited(playbackCubit.stop());
+        bloc.add(const IpaPracticeTryAgainPressed());
+      },
       onDone: () {
+        unawaited(playbackCubit.stop());
         bloc.add(const IpaPracticeDonePressed());
         if (context.canPop()) {
           context.pop();
         }
+      },
+    );
+  }
+}
+
+final class _PostRecordingAudioControls extends StatelessWidget {
+  const _PostRecordingAudioControls({
+    required this.state,
+    required this.example,
+  });
+
+  final IpaPracticeState state;
+  final IpaExampleWord? example;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final bloc = context.read<IpaPracticeBloc>();
+    final playbackCubit = context.read<PronunciationPlaybackCubit>();
+    final hasLocalRecording = state.recordedAudio != null;
+    final currentExample = example;
+    final hasReferenceAudio =
+        currentExample != null &&
+        (_trimmedOrNull(currentExample.audioUrl) != null ||
+            _trimmedOrNull(currentExample.ttsUrl) != null ||
+            _trimmedOrNull(currentExample.word) != null);
+    final refKey = currentExample == null
+        ? ''
+        : 'practice-result-ref-${currentExample.id}';
+
+    return BlocBuilder<PronunciationPlaybackCubit, PronunciationPlaybackState>(
+      builder: (context, playbackState) {
+        final isPlayingReference =
+            playbackState.activeKey == refKey &&
+            playbackState.status == PronunciationPlaybackStatus.playing;
+        final isLoadingReference =
+            playbackState.activeKey == refKey &&
+            playbackState.status == PronunciationPlaybackStatus.loading;
+
+        final userAudioButton = hasLocalRecording
+            ? OutlinedButton.icon(
+                key: const Key('ipaResultPlayUserRecordingButton'),
+                onPressed: () {
+                  unawaited(playbackCubit.stop());
+                  bloc.add(const IpaPracticePlayRecordingPressed());
+                },
+                icon: Icon(
+                  state.isPlayingResultRecording
+                      ? Icons.stop_circle_outlined
+                      : Icons.graphic_eq_rounded,
+                ),
+                label: Text(
+                  state.isPlayingResultRecording
+                      ? l10n.ipaPracticeStopShort
+                      : l10n.ipaResultPlayUserAudio,
+                  textAlign: TextAlign.center,
+                ),
+              )
+            : null;
+
+        final referenceAudioButton = currentExample != null
+            ? OutlinedButton.icon(
+                key: const Key('ipaResultPlayReferenceAudioButton'),
+                onPressed: hasReferenceAudio && !isLoadingReference
+                    ? () {
+                        if (state.isPlayingResultRecording) {
+                          bloc.add(const IpaPracticePlayRecordingPressed());
+                        }
+                        if (isPlayingReference) {
+                          unawaited(playbackCubit.stop());
+                        } else {
+                          unawaited(
+                            playbackCubit.play(
+                              refKey,
+                              PronunciationAudioRequest(
+                                targetType:
+                                    PronunciationAudioTargetType.exampleWord,
+                                text: currentExample.word,
+                                directUrl: currentExample.audioUrl,
+                                ttsUrl: currentExample.ttsUrl,
+                              ),
+                            ),
+                          );
+                        }
+                      }
+                    : null,
+                icon: Icon(
+                  !hasReferenceAudio
+                      ? Icons.volume_off_outlined
+                      : isPlayingReference
+                      ? Icons.stop_circle_outlined
+                      : Icons.volume_up_outlined,
+                ),
+                label: Text(
+                  isPlayingReference
+                      ? l10n.ipaPracticeStopShort
+                      : l10n.ipaResultPlayReferenceAudio,
+                  textAlign: TextAlign.center,
+                ),
+              )
+            : null;
+
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final stacked =
+                constraints.maxWidth < 360 ||
+                MediaQuery.textScalerOf(context).scale(14) > 17 ||
+                userAudioButton == null ||
+                referenceAudioButton == null;
+            if (stacked) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  ?userAudioButton,
+                  if (userAudioButton != null && referenceAudioButton != null)
+                    const SizedBox(height: AppSpacing.space2),
+                  ?referenceAudioButton,
+                ],
+              );
+            }
+            return Row(
+              children: <Widget>[
+                Expanded(child: userAudioButton),
+                const SizedBox(width: AppSpacing.space2),
+                Expanded(child: referenceAudioButton),
+              ],
+            );
+          },
+        );
       },
     );
   }
@@ -651,16 +867,9 @@ AppColorScheme _colors(BuildContext context) {
 }
 
 String _recoverableFailure(BuildContext context, AppFailure? failure) {
-  if (failure?.cause case IpaRateLimit(
-    :final message,
-    :final retryAfterSeconds,
-  )) {
-    final text = message?.trim().isNotEmpty == true
-        ? message!
-        : context.l10n.ipaRateLimited;
-    return retryAfterSeconds == null
-        ? text
-        : '$text ${context.l10n.ipaRetryAfter(retryAfterSeconds)}';
+  final ipaMessage = ipaLocalizedApiFailureMessage(context, failure);
+  if (ipaMessage != null) {
+    return ipaMessage;
   }
   if (failure?.code == AppErrorCode.validation) {
     return context.l10n.ipaPracticeInvalidRecording;
@@ -672,6 +881,10 @@ String _ipaPracticeFailureMessage(
   BuildContext context,
   IpaPracticeState state,
 ) {
+  final ipaMessage = ipaLocalizedApiFailureMessage(context, state.failure);
+  if (ipaMessage != null) {
+    return ipaMessage;
+  }
   return switch (state.failureReason) {
     IpaPracticeFailureReason.invalidRoute =>
       context.l10n.ipaPracticeInvalidRouteMessage,

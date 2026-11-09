@@ -52,6 +52,7 @@ import 'package:nexlingo/features/pronunciation/domain/use_cases/resolve_assigne
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_assignment_entry.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_bookmarks_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_detail_screen.dart';
+import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_history_detail_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_history_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_library_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/ipa_mastery_screen.dart';
@@ -120,6 +121,8 @@ abstract final class AppRoutes {
       '/practice/pronunciation/ipa/$phonemeId';
   static String pronunciationIpaHistory(int phonemeId) =>
       '/practice/pronunciation/ipa/$phonemeId/history';
+  static String pronunciationIpaHistoryDetail(int phonemeId, int practiceId) =>
+      '/practice/pronunciation/ipa/$phonemeId/history/$practiceId';
   static String pronunciationIpaPractice(int phonemeId, int exampleWordId) =>
       '/practice/pronunciation/ipa/$phonemeId/examples/$exampleWordId/practice';
   static const String pronunciationRules = '/practice/pronunciation/rules';
@@ -950,7 +953,26 @@ GoRoute _pronunciationRoutes(AppDependencies dependencies) => GoRoute(
               path: 'history',
               builder: (context, state) => IpaHistoryScreen(
                 phonemeId: _parsePositiveInt(state.pathParameters['phonemeId']),
+                initialExampleWordId: _parsePositiveInt(
+                  state.uri.queryParameters['exampleWordId'],
+                ),
+                audioPlaybackRepository: dependencies.audioPlaybackRepository,
               ),
+              routes: <RouteBase>[
+                GoRoute(
+                  path: ':practiceId',
+                  builder: (context, state) => IpaHistoryDetailScreen(
+                    phonemeId: _parsePositiveInt(
+                      state.pathParameters['phonemeId'],
+                    ),
+                    practiceId: _parsePositiveInt(
+                      state.pathParameters['practiceId'],
+                    ),
+                    audioPlaybackRepository:
+                        dependencies.audioPlaybackRepository,
+                  ),
+                ),
+              ],
             ),
             GoRoute(
               path: 'examples/:exampleWordId/practice',

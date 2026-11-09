@@ -4970,6 +4970,76 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get roadmapExpeditionBadge => 'HÀNH TRÌNH CHINH PHỤC';
+
+  @override
+  String roadmapNextObjective(String title) {
+    return 'Điểm đến tiếp theo: $title';
+  }
+
+  @override
+  String roadmapModulesProgress(int completed, int total) {
+    return '$completed/$total bài học';
+  }
+
+  @override
+  String roadmapStageLabel(int stage) {
+    return 'Chặng $stage';
+  }
+
+  @override
+  String roadmapStageRestStop(int stage) {
+    return 'Trạm dừng chặng $stage';
+  }
+
+  @override
+  String get roadmapInProgressBadge => 'Đang học';
+
+  @override
+  String get roadmapSkillVocabulary => 'Từ vựng';
+
+  @override
+  String get roadmapSkillListening => 'Nghe hiểu';
+
+  @override
+  String get roadmapSkillReading => 'Đọc hiểu';
+
+  @override
+  String get roadmapSkillGrammar => 'Ngữ pháp';
+
+  @override
+  String get roadmapSkillSpeaking => 'Luyện nói';
+
+  @override
+  String get roadmapSkillPronunciation => 'Phát âm IPA';
+
+  @override
+  String get roadmapSummitBadge => 'ĐỈNH CHINH PHỤC';
+
+  @override
+  String get roadmapSummitTitle => 'Đánh giá cuối khóa';
+
+  @override
+  String get roadmapSummitSubtitle =>
+      'Đánh giá năng lực để xây dựng lộ trình tiếp theo.';
+
+  @override
+  String get roadmapSummitContinue => 'Tiếp tục bài đánh giá';
+
+  @override
+  String get roadmapSummitCompleted => 'Đã hoàn thành';
+
+  @override
+  String get roadmapSummitInProgressBadge => 'Phiên đang mở';
+
+  @override
+  String get roadmapSummitLockedHint =>
+      'Hoàn thành các bài học còn lại trong lộ trình để mở khóa bài đánh giá cuối khóa.';
+
+  @override
+  String get roadmapSummitLoading => 'Đang kiểm tra điều kiện đánh giá...';
+
+  @override
   String get practiceLearningSection => 'Học tập';
 
   @override
@@ -5373,4 +5443,52 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get speakingRestoringSubtitle =>
       'Đang kết nối lại và đồng bộ nội dung.';
+
+  @override
+  String get ipaErrorNoSpeech =>
+      'Không phát hiện tiếng nói, bạn hãy nói to và rõ hơn nhé.';
+
+  @override
+  String get ipaErrorUnsupportedAudioFormat =>
+      'Định dạng âm thanh không được hỗ trợ. Vui lòng ghi âm lại.';
+
+  @override
+  String get ipaErrorEmptyOrCorruptedAudio =>
+      'Bản ghi quá ngắn hoặc bị lỗi. Hãy ghi âm rõ ràng tối thiểu 0,5 giây nhé.';
+
+  @override
+  String get ipaErrorQuotaExceeded =>
+      'Bạn đã hết lượt chấm phát âm AI hôm nay. Nâng cấp gói để tiếp tục luyện tập.';
+
+  @override
+  String get ipaErrorServiceUnavailable =>
+      'Dịch vụ chấm phát âm tạm thời gián đoạn. Vui lòng thử lại sau ít phút.';
+
+  @override
+  String get ipaErrorPhonemeNotFound => 'Không tìm thấy âm IPA này.';
+
+  @override
+  String get ipaErrorPracticeLogNotFound =>
+      'Không tìm thấy bản ghi lịch sử luyện tập này.';
+
+  @override
+  String get ipaResultPlayUserAudio => 'Nghe lại giọng bạn';
+
+  @override
+  String get ipaResultPlayReferenceAudio => 'Nghe mẫu chuẩn';
+
+  @override
+  String get ipaHistoryPracticeThisWord => 'Luyện lại từ này';
+
+  @override
+  String get ipaHistoryDetailTitle => 'Chi tiết lần luyện';
+
+  @override
+  String get ipaHistoryDetailBackAndRefresh => 'Quay lại và làm mới lịch sử';
+
+  @override
+  String get ipaHistoryLoadMoreError => 'Không thể tải thêm lịch sử luyện tập.';
+
+  @override
+  String get ipaHistoryFilterAllWords => 'Tất cả từ';
 }

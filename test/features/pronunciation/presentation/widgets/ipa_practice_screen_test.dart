@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/backend_localized_text.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_audio_source.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_enums.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_example_word.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_phoneme.dart';
@@ -587,6 +589,10 @@ void main() {
       find.byKey(const Key('ipaPracticeResultPanel')),
     );
 
+    await tester.ensureVisible(
+      find.byKey(const Key('ipaPracticeDoneButton')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('ipaPracticeDoneButton')));
     await tester.pumpAndSettle();
 
@@ -650,6 +656,162 @@ void main() {
     );
     expect(recordingRepository.deletedPaths, <String>['retained.wav']);
   });
+
+  testWidgets(
+    'post-recording result shows both student recording playback and reference audio playback',
+    (tester) async {
+      final playback = FakeAudioPlaybackRepository();
+      final recording = FakeAudioRecordingRepository(
+        stoppedAudio: RecordedAudio(
+          filePath: 'student-sheep.wav',
+          duration: const Duration(seconds: 2),
+          format: AudioFormat.standard(),
+        ),
+      );
+      final repository = FakePronunciationLearningRepository(
+        submitResult: const IpaPracticeResult(
+          practiceId: 77,
+          exampleWordId: 10,
+          phonemeId: 1,
+          overallScore: 89,
+          scoreLevel: 'GOOD',
+          phonemeScores: <IpaPhonemeScore>[],
+        ),
+      );
+
+      await pumpIpaPractice(
+        tester,
+        repository: repository,
+        recordingRepository: recording,
+        playbackRepository: playback,
+        locale: const Locale('vi'),
+      );
+      await tester.pumpAndSettle();
+      await recordAndStopPractice(tester);
+
+      await tester.ensureVisible(
+        find.byKey(const Key('ipaPracticeSubmitButton')),
+      );
+      await tester.tap(find.byKey(const Key('ipaPracticeSubmitButton')));
+      await pumpUntilFound(
+        tester,
+        find.byKey(const Key('ipaPracticeResultPanel')),
+      );
+
+      expect(
+        find.byKey(const Key('ipaResultPlayUserRecordingButton')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('ipaResultPlayReferenceAudioButton')),
+        findsOneWidget,
+      );
+      expect(find.text('Nghe lại giọng bạn'), findsOneWidget);
+      expect(find.text('Nghe mẫu chuẩn'), findsOneWidget);
+
+      await tester.ensureVisible(
+        find.byKey(const Key('ipaResultPlayUserRecordingButton')),
+      );
+      await tester.tap(
+        find.byKey(const Key('ipaResultPlayUserRecordingButton')),
+      );
+      await tester.pump();
+      expect(playback.playedFiles, contains('student-sheep.wav'));
+
+      await tester.ensureVisible(
+        find.byKey(const Key('ipaResultPlayReferenceAudioButton')),
+      );
+      await tester.tap(
+        find.byKey(const Key('ipaResultPlayReferenceAudioButton')),
+      );
+      await tester.pump();
+      expect(
+        playback.playedUrls,
+        contains('https://audio.example.test/sheep.mp3'),
+      );
+    },
+  );
+
+  testWidgets(
+    'error 8112 shows Vietnamese no-speech message, keeps practice context, and allows immediate retry',
+    (tester) async {
+      final recording = FakeAudioRecordingRepository();
+      final repository = FakePronunciationLearningRepository(
+        submitFailure: const AppFailure(
+          code: AppErrorCode.validation,
+          message: 'No speech detected',
+          cause: IpaApiError(code: 8112, message: 'SPEAKING_AUDIO_NO_SPEECH'),
+        ),
+      );
+
+      await pumpIpaPractice(
+        tester,
+        repository: repository,
+        recordingRepository: recording,
+        locale: const Locale('vi'),
+      );
+      await tester.pumpAndSettle();
+      await recordAndStopPractice(tester);
+
+      await tester.ensureVisible(
+        find.byKey(const Key('ipaPracticeSubmitButton')),
+      );
+      await tester.tap(find.byKey(const Key('ipaPracticeSubmitButton')));
+      await tester.pumpAndSettle();
+
+      // Context stays intact; user sees exact Vietnamese guidance and can immediately re-record.
+      expect(find.text('sheep'), findsOneWidget);
+      expect(find.text('/i:/'), findsOneWidget);
+      expect(
+        find.text('Không phát hiện tiếng nói, bạn hãy nói to và rõ hơn nhé.'),
+        findsWidgets,
+      );
+
+      await tester.ensureVisible(
+        find.byKey(const Key('ipaPracticeRecordAgainButton')),
+      );
+      await tester.tap(find.byKey(const Key('ipaPracticeRecordAgainButton')));
+      await pumpUntilFound(
+        tester,
+        find.byKey(const Key('ipaPracticeRecording')),
+      );
+      expect(recording.startCalls, 2);
+    },
+  );
+
+  testWidgets(
+    'error 6001 quota exceeded opens upgrade prompt and navigates to premium route',
+    (tester) async {
+      final repository = FakePronunciationLearningRepository(
+        submitFailure: const AppFailure(
+          code: AppErrorCode.unauthorized,
+          message: 'Quota exceeded',
+          cause: IpaApiError(code: 6001, message: 'AI_QUOTA_EXCEEDED'),
+        ),
+      );
+
+      final router = await pumpIpaPracticeRoute(
+        tester,
+        repository: repository,
+        locale: const Locale('vi'),
+      );
+      await tester.pumpAndSettle();
+      await recordAndStopPractice(tester);
+
+      await tester.ensureVisible(
+        find.byKey(const Key('ipaPracticeSubmitButton')),
+      );
+      await tester.tap(find.byKey(const Key('ipaPracticeSubmitButton')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('ipaQuotaDialog')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('ipaQuotaUpgradeButton')));
+      await tester.pumpAndSettle();
+
+      expect(router.state.uri.path, AppRoutes.premium);
+      expect(find.byKey(const Key('premiumRoute')), findsOneWidget);
+    },
+  );
 }
 
 Future<void> pumpIpaPractice(
@@ -661,6 +823,7 @@ Future<void> pumpIpaPractice(
   int? phonemeId = 1,
   int? exampleWordId = 10,
   Future<Result<void>> Function(int resultRefId)? onAssignmentResult,
+  Locale? locale,
   Size size = const Size(390, 844),
   TextScaler textScaler = TextScaler.noScaling,
 }) async {
@@ -672,6 +835,7 @@ Future<void> pumpIpaPractice(
   final screenKey = UniqueKey();
   await tester.pumpWidget(
     MaterialApp(
+      locale: locale,
       theme: AppTheme.light(),
       builder: (_, child) => AppNotificationHost(child: child!),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -703,6 +867,7 @@ Future<GoRouter> pumpIpaPracticeRoute(
   FakeAudioPlaybackRepository? playbackRepository,
   FakePermissionRepository? permissionRepository,
   Future<Result<void>> Function(int resultRefId)? onAssignmentResult,
+  Locale? locale,
 }) async {
   final router = GoRouter(
     initialLocation: '/practice',
@@ -727,6 +892,11 @@ Future<GoRouter> pumpIpaPracticeRoute(
         builder: (context, state) =>
             const Scaffold(body: SizedBox(key: Key('doneRoute'))),
       ),
+      GoRoute(
+        path: AppRoutes.premium,
+        builder: (context, state) =>
+            const Scaffold(body: SizedBox(key: Key('premiumRoute'))),
+      ),
     ],
   );
   addTearDown(router.dispose);
@@ -734,7 +904,9 @@ Future<GoRouter> pumpIpaPracticeRoute(
   await tester.pumpWidget(
     MaterialApp.router(
       routerConfig: router,
+      locale: locale,
       theme: AppTheme.light(),
+      builder: (_, child) => AppNotificationHost(child: child!),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
     ),
@@ -901,6 +1073,22 @@ final class FakePronunciationLearningRepository extends Fake
   void invalidateAfterPracticeSuccess({required int phonemeId}) {
     invalidatedPracticePhonemeIds.add(phonemeId);
   }
+
+  @override
+  Future<Result<PlayableAudioSource>> prepareAudioSource(
+    PronunciationAudioRequest request,
+  ) async {
+    final location = request.directUrl ?? request.ttsUrl;
+    if (location != null) {
+      return Result.success(PlayableAudioSource.url(location));
+    }
+    return const Result.success(PlayableAudioSource.unavailable());
+  }
+
+  @override
+  Future<Result<void>> releaseTemporaryAudio(PlayableAudioSource source) async {
+    return const Result<void>.success(null);
+  }
 }
 
 final class FakeAudioRecordingRepository implements AudioRecordingRepository {
@@ -962,6 +1150,7 @@ final class FakeAudioPlaybackRepository implements AudioPlaybackRepository {
   final StreamController<PlaybackState> _playbackController =
       StreamController<PlaybackState>.broadcast();
   final List<String> playedFiles = <String>[];
+  final List<String> playedUrls = <String>[];
   int stopCalls = 0;
 
   @override
@@ -978,6 +1167,7 @@ final class FakeAudioPlaybackRepository implements AudioPlaybackRepository {
 
   @override
   Future<Result<void>> playFromUrl(String url) async {
+    playedUrls.add(url);
     return const Result<void>.success(null);
   }
 
