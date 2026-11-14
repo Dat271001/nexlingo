@@ -7,6 +7,8 @@ import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/design_system/theme/app_theme_extensions.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_roadmap.dart';
 
+import '../roadmap_stage_title.dart';
+
 enum RoadmapStagePosition {
   past,
   current,
@@ -59,8 +61,6 @@ final class RoadmapExpeditionStageHeader extends StatelessWidget {
     final isPast = position == RoadmapStagePosition.past;
     final isUpcomingLocked =
         position == RoadmapStagePosition.upcoming && onToggle == null;
-    final weekTitle = week.title?.trim();
-    final hasWeekTitle = weekTitle != null && weekTitle.isNotEmpty;
 
     final badgeColor = isCurrent
         ? colors.primary
@@ -146,11 +146,7 @@ final class RoadmapExpeditionStageHeader extends StatelessWidget {
                         Semantics(
                           header: true,
                           child: Text(
-                            number == null
-                                ? l.roadmapMilestone
-                                : isCurrent
-                                ? l.roadmapCurrentWeek(number)
-                                : l.roadmapWeek(number),
+                            roadmapStageTitle(l, number, week.title),
                             key: ValueKey('roadmapWeek-${week.weekNumber}'),
                             style: theme.textTheme.titleSmall?.copyWith(
                               color: isCurrent
@@ -162,9 +158,9 @@ final class RoadmapExpeditionStageHeader extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (hasWeekTitle) ...[
+                        if (isCurrent) ...[
                           Text(
-                            weekTitle,
+                            l.roadmapCurrentWeek(number ?? stageOrder),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodySmall?.copyWith(

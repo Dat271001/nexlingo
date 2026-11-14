@@ -27,9 +27,9 @@ final class ClassroomRepositoryImpl implements ClassroomRepository {
     code: AppErrorCode.unauthorized,
     message: 'Session changed',
   );
-  static AppFailure _business(int code) => AppFailure(
+  static AppFailure _business(int code, [String? message]) => AppFailure(
     code: AppErrorCode.unknown,
-    message: 'Classroom request rejected',
+    message: message ?? 'Classroom request rejected',
     cause: ClassroomFailure(code),
   );
 
@@ -45,7 +45,7 @@ final class ClassroomRepositoryImpl implements ClassroomRepository {
       }
       if (json['success'] != true) {
         if (json['code'] case final int code) {
-          return Result.failure(_business(code));
+          return Result.failure(_business(code, json['message'] as String?));
         }
         throw const FormatException('Unsuccessful classroom response');
       }
@@ -71,7 +71,7 @@ final class ClassroomRepositoryImpl implements ClassroomRepository {
       }
       if (body is Map<String, dynamic>) {
         if (body['code'] case final int code) {
-          return _business(code);
+          return _business(code, body['message'] as String?);
         }
       }
     }
@@ -100,7 +100,9 @@ final class ClassroomRepositoryImpl implements ClassroomRepository {
       }
       return course;
     });
-    if (result.dataOrNull?.active == false) {
+    // Allow ENDED courses (Alumni Mode) while still rejecting soft-deleted/inactive courses.
+    if (result.dataOrNull?.active == false &&
+        result.dataOrNull?.isEnded != true) {
       return Result.failure(_business(9008));
     }
     return result;
@@ -156,4 +158,111 @@ final class ClassroomRepositoryImpl implements ClassroomRepository {
       return Result.failure(_failure(error));
     }
   }
+
+  @override
+  Future<Result<ClassroomPage<CourseCatalogItem>>> catalog({int page = 0}) =>
+      _read(() => _remote.catalog(page), (j) {
+        final result = ClassroomMapper.page(j, ClassroomMapper.catalogItem);
+        if (result.page != page) {
+          throw const FormatException('Catalog page mismatch');
+        }
+        return result;
+      });
+
+  @override
+  Future<Result<List<AvailableCourse>>> availableCourses() =>
+      _read(_remote.availableCourses, (j) {
+        final items = ClassroomMapper.list(
+          j ?? const [],
+        ).map(ClassroomMapper.availableCourse).toList(growable: false);
+        return List.unmodifiable(items);
+      });
+
+  @override
+  Future<Result<ClassroomPage<EnrollmentRequestItem>>> enrollmentRequests({
+    String? status,
+    int page = 0,
+  }) => _read(() => _remote.enrollmentRequests(page, status: status), (j) {
+    final result = ClassroomMapper.page(j, ClassroomMapper.enrollmentRequest);
+    if (result.page != page) {
+      throw const FormatException('Enrollment request page mismatch');
+    }
+    return result;
+  });
+
+  @override
+  Future<Result<EnrollmentRequestItem>> requestEnrollment(
+    int courseId, {
+    String? message,
+  }) => _read(
+    () => _remote.requestEnrollment(courseId, message: message),
+    ClassroomMapper.enrollmentRequest,
+  );
+
+  @override
+  Future<Result<void>> cancelEnrollmentRequest(int requestId) => _read(
+    () => _remote.cancelEnrollmentRequest(requestId),
+    // BLOCKED_BY_BACKEND (BE-03): MD shows `data: null`; OpenAPI shows `EnrollmentRequestResponse`.
+    // Accept both `null` and an object payload.
+    (_) {},
+  );
+
+  @override
+  Future<Result<List<CourseWeekDetail>>> weekDetails(int courseId) =>
+      _read(() => _remote.weekDetails(courseId), (j) {
+        final weeks = ClassroomMapper.list(j ?? const [])
+            .map(ClassroomMapper.weekDetail)
+            .where((w) => w.status.toUpperCase() == 'PUBLISHED')
+            .toList(growable: false);
+        if (weeks.any((w) => w.classId != courseId)) {
+          throw const FormatException('Course week identity mismatch');
+        }
+        return List.unmodifiable(weeks);
+      });
+
+  @override
+  Future<Result<LiveSessionJoinResult>> joinLiveSession(
+    int courseId,
+    int activityId,
+  ) => _read(() => _remote.joinLiveSession(courseId, activityId), (j) {
+    final result = ClassroomMapper.liveSessionJoin(j);
+    if (result.activityId != activityId) {
+      throw const FormatException('Live activity identity mismatch');
+    }
+    return result;
+  });
+
+  @override
+  Future<Result<CourseLeaderboard>> leaderboard(
+    int courseId, {
+    String period = 'COURSE',
+    int? weekId,
+  }) => _read(
+    () => _remote.leaderboard(courseId, period: period, weekId: weekId),
+    ClassroomMapper.leaderboard,
+  );
+
+  @override
+  Future<Result<List<CourseReview>>> reviews(int courseId) => _read(
+    () => _remote.reviews(courseId),
+    (j) => List.unmodifiable(
+      ClassroomMapper.list(j ?? const []).map(ClassroomMapper.review),
+    ),
+  );
+
+  @override
+  Future<Result<AssignmentExtensionInfo>> requestAssignmentExtension(
+    int courseId,
+    int assignmentId, {
+    required DateTime requestedDeadline,
+    String? reason,
+  }) => _read(
+    () => _remote.requestAssignmentExtension(
+      courseId,
+      assignmentId,
+      requestedDeadline: requestedDeadline.toUtc().toIso8601String(),
+      reason: reason,
+    ),
+    ClassroomMapper.extensionInfo,
+  );
 }

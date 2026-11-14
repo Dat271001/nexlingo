@@ -448,15 +448,12 @@ void main() {
         tester.getTopLeft(suggestions).dy,
         greaterThan(tester.getBottomLeft(classes).dy),
       );
-      expect(
-        tester.widget<Text>(classes).style,
-        tester.widget<Text>(continuation).style,
-      );
       final all = find.byKey(const Key('homeClassroomsSeeAll'));
       await tester.ensureVisible(all);
       await tester.pumpAndSettle();
       await _capture(tester, boundary, 'home-classes-below-continue');
-      expect(find.text('Xem tất cả'), findsOneWidget);
+      expect(find.text('Khám phá các khóa học'), findsOneWidget);
+      expect(find.text('Khám phá ngay'), findsOneWidget);
       await tester.tap(all);
       await tester.pumpAndSettle();
       expect(router.state.uri.path, '/classrooms');

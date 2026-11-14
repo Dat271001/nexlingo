@@ -19,9 +19,10 @@ import 'progress_skills.dart';
 
 /// Pinned editorial header for the root Progress overview tab.
 final class ProgressEditorialHeader extends StatelessWidget {
-  const ProgressEditorialHeader({this.summary, super.key});
+  const ProgressEditorialHeader({this.summary, this.onLeague, super.key});
 
   final LearningProgressSummary? summary;
+  final VoidCallback? onLeague;
 
   @override
   Widget build(BuildContext context) {
@@ -118,6 +119,13 @@ final class ProgressEditorialHeader extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (onLeague != null)
+                      IconButton(
+                        key: const Key('progressLeague'),
+                        tooltip: l.leagueTitle,
+                        onPressed: onLeague,
+                        icon: const Icon(Icons.emoji_events_outlined),
+                      ),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.space1),

@@ -159,6 +159,11 @@ Future<Widget> _prepareApp(
       beforeLogout: fcmService.beforeLogout,
     );
     cleanup.add(sessionBloc.close);
+    final billingRepository = BillingRepositoryImpl(
+      getIt<Dio>(instanceName: BackendDioQualifiers.authenticatedBackendDio),
+      getIt<TokenManager>(),
+      refreshCoordinator: getIt<TokenRefreshCoordinator>(),
+    );
     final dependencies = AppDependencies(
       sessionBloc: sessionBloc,
       themeCubit: themeCubit,
@@ -180,14 +185,9 @@ Future<Widget> _prepareApp(
       adaptiveLearningRepository: getIt<AdaptiveLearningRepository>(),
       notificationRepository: notificationRepository,
       fcmService: fcmService,
+      billingRepository: billingRepository,
       billingCubit: BillingCubit(
-        repository: BillingRepositoryImpl(
-          getIt<Dio>(
-            instanceName: BackendDioQualifiers.authenticatedBackendDio,
-          ),
-          getIt<TokenManager>(),
-          refreshCoordinator: getIt<TokenRefreshCoordinator>(),
-        ),
+        repository: billingRepository,
         store: GoogleBillingStore(),
       ),
     );

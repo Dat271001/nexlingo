@@ -113,11 +113,13 @@ class AssignmentCard extends StatelessWidget {
   const AssignmentCard({
     required this.assignment,
     required this.onTap,
+    this.onRequestExtension,
     this.compact = false,
     super.key,
   });
   final WordAssignment assignment;
   final VoidCallback onTap;
+  final VoidCallback? onRequestExtension;
   final bool compact;
 
   @override
@@ -200,13 +202,18 @@ class AssignmentCard extends StatelessWidget {
                   children: [
                     _Metadata(
                       icon: Icons.schedule_rounded,
-                      text: a.deadlineAt == null
+                      text: a.effectiveDeadline == null
                           ? context.l10n.roundNoDeadline
-                          : roundDate(context, a.deadlineAt!),
+                          : roundDate(context, a.effectiveDeadline!),
                     ),
                     _AssignmentStatus(assignment: a),
                   ],
                 ),
+                if (a.extensionStatus != null || onRequestExtension != null)
+                  _AssignmentExtensionFooter(
+                    assignment: a,
+                    onRequestExtension: onRequestExtension,
+                  ),
               ],
             ),
           ),
@@ -281,16 +288,104 @@ class AssignmentCard extends StatelessWidget {
                 children: [
                   _Metadata(
                     icon: Icons.schedule_rounded,
-                    text: a.deadlineAt == null
+                    text: a.effectiveDeadline == null
                         ? context.l10n.roundNoDeadline
-                        : roundDate(context, a.deadlineAt!),
+                        : roundDate(context, a.effectiveDeadline!),
                   ),
                   _AssignmentStatus(assignment: a),
                 ],
               ),
+              if (a.extensionStatus != null || onRequestExtension != null)
+                _AssignmentExtensionFooter(
+                  assignment: a,
+                  onRequestExtension: onRequestExtension,
+                ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+final class _AssignmentExtensionFooter extends StatelessWidget {
+  const _AssignmentExtensionFooter({
+    required this.assignment,
+    this.onRequestExtension,
+  });
+  final WordAssignment assignment;
+  final VoidCallback? onRequestExtension;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final colors = Theme.of(context).colorScheme;
+    final status = assignment.extensionStatus;
+    final submitted =
+        assignment.submissionStatus == 'GRADED' ||
+        assignment.submissionStatus == 'SUBMITTED';
+    final canRequest =
+        onRequestExtension != null &&
+        !submitted &&
+        !assignment.hasPendingExtension &&
+        !assignment.hasApprovedExtension;
+
+    if (status == null && !canRequest) return const SizedBox.shrink();
+
+    final badgeLabel = switch (status) {
+      'PENDING' || 'REQUESTED' => l.classroomExtensionPending,
+      'APPROVED' => l.classroomExtensionApproved,
+      'REJECTED' => l.classroomExtensionRejected,
+      _ => null,
+    };
+    final badgeColor = switch (status) {
+      'APPROVED' => const Color(0xFF16A34A),
+      'REJECTED' => colors.error,
+      _ => colors.primary,
+    };
+
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.space2),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: AppSpacing.space2,
+        runSpacing: AppSpacing.space1,
+        children: [
+          if (badgeLabel != null)
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.space2,
+                vertical: 2,
+              ),
+              decoration: BoxDecoration(
+                color: badgeColor.withValues(alpha: .10),
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+              child: Text(
+                badgeLabel,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: badgeColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          if (canRequest)
+            TextButton.icon(
+              key: ValueKey('requestExtension-${assignment.id}'),
+              onPressed: onRequestExtension,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, 32),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.space2,
+                  vertical: 2,
+                ),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              icon: const Icon(Icons.more_time_rounded, size: 15),
+              label: Text(l.classroomExtensionRequest),
+            ),
+        ],
       ),
     );
   }

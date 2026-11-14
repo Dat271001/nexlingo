@@ -53,28 +53,31 @@ void main() {
       }
     },
   );
-  test('settings rejects arbitrary XP without sending a request', () async {
-    final remote = _FakeOnboardingRemoteDataSource();
-    final repository = OnboardingRepositoryImpl(remoteDataSource: remote);
-    for (final xp in [-1, 0, 15, 100]) {
-      expect(
-        (await repository.saveSettings(
-          OnboardingSettingsSubmission(dailyGoalXp: xp),
-        )).isFailure,
-        true,
-      );
-    }
-    expect(remote.settingsCalls, 0);
-    for (final xp in [10, 20, 30, 50]) {
-      expect(
-        (await repository.saveSettings(
-          OnboardingSettingsSubmission(dailyGoalXp: xp),
-        )).isSuccess,
-        true,
-      );
-    }
-    expect(remote.settingsCalls, 4);
-  });
+  test(
+    'settings accepts dynamic positive XP and rejects non-positive input',
+    () async {
+      final remote = _FakeOnboardingRemoteDataSource();
+      final repository = OnboardingRepositoryImpl(remoteDataSource: remote);
+      for (final xp in [-1, 0]) {
+        expect(
+          (await repository.saveSettings(
+            OnboardingSettingsSubmission(dailyGoalXp: xp),
+          )).isFailure,
+          true,
+        );
+      }
+      expect(remote.settingsCalls, 0);
+      for (final xp in [15, 100, 12, 42]) {
+        expect(
+          (await repository.saveSettings(
+            OnboardingSettingsSubmission(dailyGoalXp: xp),
+          )).isSuccess,
+          true,
+        );
+      }
+      expect(remote.settingsCalls, 4);
+    },
+  );
   test(
     'roadmap status maps typed lifecycle and preserves retry delay',
     () async {

@@ -159,6 +159,11 @@ OnboardingStatusResponseDto _$OnboardingStatusResponseDtoFromJson(
   roadmapStatus: json['roadmapStatus'] as String?,
   roadmapRetryAfterMs: (json['roadmapRetryAfterMs'] as num?)?.toInt(),
   activePlacementSessionId: (json['activePlacementSessionId'] as num?)?.toInt(),
+  dailyGoalOptions:
+      (json['dailyGoalOptions'] as List<dynamic>?)
+          ?.map((e) => (e as num).toInt())
+          .toList() ??
+      const [],
 );
 
 Map<String, dynamic> _$OnboardingStatusResponseDtoToJson(
@@ -178,6 +183,7 @@ Map<String, dynamic> _$OnboardingStatusResponseDtoToJson(
   'roadmapStatus': instance.roadmapStatus,
   'roadmapRetryAfterMs': instance.roadmapRetryAfterMs,
   'activePlacementSessionId': instance.activePlacementSessionId,
+  'dailyGoalOptions': instance.dailyGoalOptions,
 };
 
 PlacementQuestionResponseDto _$PlacementQuestionResponseDtoFromJson(

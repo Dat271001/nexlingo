@@ -9,6 +9,7 @@ import 'package:nexlingo/features/authentication/presentation/bloc/session/sessi
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
 import 'package:nexlingo/features/notifications/application/fcm_service.dart';
 import 'package:nexlingo/features/notifications/domain/notification_repository.dart';
+import 'package:nexlingo/features/notifications/domain/notification_target.dart';
 import 'package:nexlingo/features/notifications/domain/push_gateway.dart';
 import 'package:nexlingo/features/notifications/presentation/notification_cubit.dart';
 import 'package:nexlingo/features/notifications/presentation/notification_navigation.dart';
@@ -42,6 +43,7 @@ final class _NotificationScopeState extends State<NotificationScope>
   String? _account;
   bool _loginPermissionScheduled = false;
   bool _openingNotification = false;
+  String? _openingChatLocation;
   @override
   void initState() {
     super.initState();
@@ -114,15 +116,33 @@ final class _NotificationScopeState extends State<NotificationScope>
 
   Future<void> _tap(PushNotice notice) async {
     if (!mounted ||
-        _openingNotification ||
+        (_openingNotification &&
+            notice.target?.route != NotificationRoute.chat) ||
         widget.session.state is! SessionAuthenticated) {
       return;
     }
-    unawaited(_cubit.refreshCount());
-    unawaited(_cubit.refresh());
+    if (notice.target?.route != NotificationRoute.chat) {
+      unawaited(_cubit.refreshCount());
+      unawaited(_cubit.refresh());
+    }
     final location =
         notificationLocation(notice.refUrl, target: notice.target) ??
         AppRoutes.notifications;
+    if (notice.target?.route == NotificationRoute.chat) {
+      if (_openingChatLocation == location ||
+          widget.router.routerDelegate.currentConfiguration.uri.toString() ==
+              location) {
+        return;
+      }
+      _openingChatLocation = location;
+      unawaited(widget.router.push<void>(location));
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _openingChatLocation == location) {
+          _openingChatLocation = null;
+        }
+      });
+      return;
+    }
     if (widget.router.state.uri.toString() == location) {
       return;
     }

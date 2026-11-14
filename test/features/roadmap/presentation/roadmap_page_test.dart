@@ -249,7 +249,7 @@ void main() {
           );
         }
         expect(
-          find.text('Repeated week title', skipOffstage: false),
+          find.textContaining('Repeated week title', skipOffstage: false),
           findsOneWidget,
         );
         expect(
@@ -420,15 +420,15 @@ void main() {
           tester.getTopLeft(find.byKey(const ValueKey('roadmapWeek-2'))).dy,
         ),
       );
-      expect(find.text('Tuần 2 · Đang học'), findsOneWidget);
-      expect(find.text('Tuần 1'), findsOneWidget);
+      expect(find.text('Chặng 2 · Đang học'), findsOneWidget);
+      expect(find.textContaining('Chặng 1'), findsOneWidget);
       final header = tester.widget<Text>(
         find.byKey(const ValueKey('roadmapWeek-2')),
       );
       expect(header.style!.color, AppTheme.light().colorScheme.primary);
       expect(find.textContaining('MODULE'), findsNothing);
       expect(find.textContaining('Mở sau'), findsNothing);
-      expect(find.text('Repeated week title'), findsOneWidget);
+      expect(find.textContaining('Repeated week title'), findsOneWidget);
       expect(find.text('Repeated week description'), findsNothing);
       expect(find.text('Second locked conversation'), findsNothing);
       expect(find.byType(RoadmapModuleCard), findsNWidgets(4));
@@ -677,7 +677,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Past module'), findsOneWidget);
       expect(find.text('Daily routines and habits'), findsOneWidget);
-      expect(find.text('Tuần 3'), findsOneWidget);
+      expect(find.text('Chặng 3'), findsOneWidget);
       expect(find.text('Future module'), findsOneWidget);
       expect(find.text('Future second module'), findsNothing);
       final futureCard = find.byKey(const ValueKey('future'));
@@ -725,7 +725,7 @@ void main() {
           .widget<RefreshIndicator>(find.byType(RefreshIndicator))
           .onRefresh();
       await tester.pumpAndSettle();
-      expect(find.text('Tuần 3 · Đang học'), findsOneWidget);
+      expect(find.text('Chặng 3 · Đang học'), findsOneWidget);
       final unlockedPreview = tester.widget<RoadmapModuleCard>(futureCard);
       expect(unlockedPreview.previewOnly, isFalse);
       expect(unlockedPreview.onTap, isNotNull);
@@ -1064,7 +1064,7 @@ void main() {
         find.text('Điểm đến tiếp theo: Workplace Listening'),
         findsOneWidget,
       );
-      expect(find.text('Chặng khởi động thực chiến'), findsOneWidget);
+      expect(find.textContaining('Chặng khởi động thực chiến'), findsOneWidget);
       expect(find.text('Đang học'), findsOneWidget);
 
       final firstRect = tester.getRect(find.byKey(const ValueKey('cp-1')));
@@ -1386,7 +1386,10 @@ void main() {
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
 
-      expect(find.text('Lộ trình mới cá nhân hóa v4'), findsOneWidget);
+      expect(
+        find.textContaining('Lộ trình mới cá nhân hóa v4'),
+        findsOneWidget,
+      );
       expect(
         find.byKey(const Key('roadmapSummitCompletedBadge')),
         findsNothing,

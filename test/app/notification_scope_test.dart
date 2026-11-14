@@ -109,6 +109,49 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets(
+    'CHAT taps preserve inbox and can open another conversation while chat is visible',
+    (tester) async {
+      final gateway = FakePushGateway(), repo = FakeNotificationRepository();
+      final (router, session) = await _pump(tester, gateway, repo);
+      session.add(
+        const SessionAuthenticatedDetected(
+          AuthenticatedUser(
+            id: 'a',
+            fullName: 'Learner',
+            email: 'learner@example.test',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      repo.calls.clear();
+      gateway.taps.add(
+        parsePushNotice({
+          'eventId': 'chat-41',
+          'route': 'CHAT',
+          'conversationId': '41',
+          'senderId': '15',
+        }, fallbackId: 'chat'),
+      );
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/messages/41');
+      expect(repo.calls, isEmpty);
+      final next = parsePushNotice({
+        'eventId': 'chat-42',
+        'route': 'CHAT',
+        'conversationId': '42',
+        'senderId': '16',
+      }, fallbackId: 'chat');
+      gateway.taps.add(next);
+      gateway.taps.add(next);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/messages/42');
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/messages/41');
+      expect(repo.calls, isEmpty);
+    },
+  );
   for (final allowed in [true, false]) {
     testWidgets(
       'Login prompts once without blocking the form (allowed: $allowed)',
@@ -240,6 +283,8 @@ Future<(GoRouter, SessionBloc)> _pump(
         AppRoutes.login,
         AppRoutes.register,
         '/learning/assignments/10/3',
+        '/messages/41',
+        '/messages/42',
       ])
         GoRoute(
           path: path,

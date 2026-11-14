@@ -211,6 +211,7 @@ final class _ProgressPageState extends State<ProgressPage> {
                         builder: (context, summary) => ProgressEditorialHeader(
                           key: const Key('progressPinnedHeader'),
                           summary: summary,
+                          onLeague: () => context.push(AppRoutes.league),
                         ),
                       ),
                     Expanded(

@@ -33,6 +33,22 @@ are passed to the native viewer without credentials and purged on session
 teardown/restoration. No self-enrollment, teacher tooling or inferred syllabus
 completion is added. See [Student Classrooms](../superpowers/specs/2026-10-31-classroom.md).
 
+Courses and Course Detail expose the same Messages entry for every plan. Basic
+and Premium learners go to the existing upgrade page on tap, without a red error
+banner. Pro Max learners open a full-page teacher inbox, merging contacts and
+existing conversations into one thread per teacher across all classes. Selecting
+a row opens/reuses that pair; there is no contact-selection bottom sheet.
+Backend contact/send eligibility, CHAT push routes and permitted read-only history
+remain authoritative. Unknown/network errors are not treated as upgrade needs. See
+[Pro Max Chat](../superpowers/specs/2026-11-12-pro-max-chat.md).
+
+The shared socket activates only while a course/messages route is visible, not
+at app startup. Leaving the area/backgrounding disconnects without ending the
+authenticated chat session; returning reconnects and backfills. Known inbox rows
+open with their account-bound header immediately, while authorized REST loads
+history. Inbox order comes from backend; recovery remains automatic or pull-to-
+refresh, without a top-right refresh action.
+
 ### Learning Progress
 
 Home answers what to study today; Roadmap what comes next; Practice what to

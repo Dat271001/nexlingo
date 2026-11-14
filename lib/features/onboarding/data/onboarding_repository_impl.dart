@@ -84,7 +84,7 @@ final class OnboardingRepositoryImpl implements OnboardingRepository {
 
   @override
   Future<Result<void>> saveSettings(OnboardingSettingsSubmission submission) {
-    if (!const {10, 20, 30, 50}.contains(submission.dailyGoalXp)) {
+    if (submission.dailyGoalXp <= 0) {
       return Future.value(
         const Result.failure(
           AppFailure(
@@ -133,6 +133,9 @@ OnboardingStatus _mapOnboardingStatus(OnboardingStatusResponseDto dto) {
     userName: dto.userName,
     placementCefrLevel: dto.placementCefrLevel,
     dailyGoalXp: dto.dailyGoalXp,
+    dailyGoalOptions: List.unmodifiable(
+      dto.dailyGoalOptions.where((value) => value > 0).toSet(),
+    ),
     roadmapGenerated: dto.roadmapGenerated ?? false,
     roadmapStatus: dto.roadmapStatus,
     roadmapRetryAfterMs: dto.roadmapRetryAfterMs,

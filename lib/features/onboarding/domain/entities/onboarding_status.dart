@@ -36,6 +36,7 @@ final class OnboardingStatus {
     this.roadmapStatus,
     this.roadmapRetryAfterMs,
     this.activePlacementSessionId,
+    this.dailyGoalOptions = const [],
   });
 
   final bool goalSurveyCompleted;
@@ -48,6 +49,7 @@ final class OnboardingStatus {
   final String? userName;
   final String? placementCefrLevel;
   final int? dailyGoalXp;
+  final List<int> dailyGoalOptions;
   final bool roadmapGenerated;
   final String? roadmapStatus;
   final int? roadmapRetryAfterMs;

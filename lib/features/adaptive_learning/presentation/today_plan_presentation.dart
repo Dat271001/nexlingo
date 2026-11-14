@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/theme/app_theme_extensions.dart';
+import 'package:nexlingo/features/roadmap/presentation/roadmap_stage_title.dart';
 
 import '../../adaptive_learning/domain/entities/today_plan.dart';
 
@@ -39,7 +40,9 @@ String planCategory(BuildContext context, PlanActivityType type) =>
       PlanActivityType.unknown => context.l10n.todayPlanActivity,
     };
 String planTitle(BuildContext context, TodayPlanActivity activity) =>
-    activity.title ??
+    (activity.type == PlanActivityType.roadmapModule && activity.title != null
+        ? roadmapStageReference(context.l10n, activity.title)
+        : activity.title) ??
     switch (activity.type) {
       PlanActivityType.vocabularyReview => context.l10n.homeReviewWords,
       PlanActivityType.vocabularyTopic => context.l10n.homeExploreWords,

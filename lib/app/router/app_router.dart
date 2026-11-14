@@ -8,6 +8,7 @@ import 'package:nexlingo/app/app_dependencies.dart';
 import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/app/router/app_branch_transition.dart';
 import 'package:nexlingo/app/router/app_shell.dart';
+import 'package:nexlingo/app/router/chat_routes.dart';
 import 'package:nexlingo/app/router/classroom_routes.dart';
 import 'package:nexlingo/app/router/router_refresh_notifier.dart';
 import 'package:nexlingo/core/error/result.dart';
@@ -32,7 +33,6 @@ import 'package:nexlingo/features/authentication/presentation/pages/login_page.d
 import 'package:nexlingo/features/authentication/presentation/pages/register_page.dart';
 import 'package:nexlingo/features/authentication/presentation/show_logout_confirmation.dart';
 import 'package:nexlingo/features/classroom/domain/repositories/classroom_repository.dart';
-import 'package:nexlingo/features/classroom/domain/use_cases/classroom_use_cases.dart';
 import 'package:nexlingo/features/final_assessment/presentation/final_assessment_cubit.dart';
 import 'package:nexlingo/features/final_assessment/presentation/final_assessment_entry.dart';
 import 'package:nexlingo/features/final_assessment/presentation/final_assessment_pages.dart';
@@ -45,7 +45,9 @@ import 'package:nexlingo/features/practice/presentation/practice_page.dart';
 import 'package:nexlingo/features/premium/presentation/premium_page.dart';
 import 'package:nexlingo/features/profile/presentation/personal_information_page.dart';
 import 'package:nexlingo/features/profile/presentation/profile_page.dart';
+import 'package:nexlingo/features/progress/domain/league.dart';
 import 'package:nexlingo/features/progress/domain/learning_progress.dart';
+import 'package:nexlingo/features/progress/presentation/league_page.dart';
 import 'package:nexlingo/features/progress/presentation/progress_page.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/use_cases/resolve_assigned_example.dart';
@@ -61,6 +63,8 @@ import 'package:nexlingo/features/pronunciation/presentation/screens/minimal_pai
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_home_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_rule_detail_screen.dart';
 import 'package:nexlingo/features/pronunciation/presentation/screens/pronunciation_rules_screen.dart';
+import 'package:nexlingo/features/roadmap/domain/roadmap_history.dart';
+import 'package:nexlingo/features/roadmap/presentation/roadmap_history_page.dart';
 import 'package:nexlingo/features/roadmap/presentation/roadmap_page.dart';
 import 'package:nexlingo/features/settings/presentation/settings_page.dart';
 import 'package:nexlingo/features/settings/presentation/settings_preference_page.dart';
@@ -137,6 +141,7 @@ abstract final class AppRoutes {
   static const String profileInformation = '/profile/information';
   static const String homePersonalization = '/home/personalization';
   static const String progress = '/progress';
+  static const String league = '/progress/league';
   static const String progressActivity = '/progress/activity';
   static const String progressSkills = '/progress/skills';
   static const String progressMilestones = '/progress/milestones';
@@ -400,9 +405,8 @@ GoRouter createAppRouter(AppDependencies dependencies) {
                     builder: (repo) => HomePage(
                       repository: repo,
                       progressRepository: getIt<LearningProgressRepository>(),
-                      classrooms: getIt.isRegistered<ClassroomRepository>()
-                          ? ClassroomUseCases(getIt<ClassroomRepository>())
-                          : null,
+                      showCoursesPromo: getIt
+                          .isRegistered<ClassroomRepository>(),
                     ),
                   ),
                 ),
@@ -451,6 +455,30 @@ GoRouter createAppRouter(AppDependencies dependencies) {
                             )
                           : const SizedBox.shrink(),
                     ),
+                routes: [
+                  GoRoute(
+                    path: 'history',
+                    builder: (context, state) => RoadmapHistoryPage(
+                      repository: getIt<RoadmapHistoryRepository>(),
+                    ),
+                    routes: [
+                      GoRoute(
+                        path: ':version',
+                        builder: (context, state) {
+                          final version = int.tryParse(
+                            state.pathParameters['version'] ?? '',
+                          );
+                          return version == null || version <= 0
+                              ? const NotFoundPage()
+                              : RoadmapHistoryPage(
+                                  repository: getIt<RoadmapHistoryRepository>(),
+                                  version: version,
+                                );
+                        },
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
@@ -459,6 +487,7 @@ GoRouter createAppRouter(AppDependencies dependencies) {
             observers: [RouteObserver<ModalRoute<dynamic>>()],
             routes: <RouteBase>[
               ...classroomRoutes(),
+              ...chatRoutes(),
               GoRoute(
                 path: AppRoutes.practice,
                 builder: (context, state) => const PracticePage(),
@@ -604,6 +633,11 @@ GoRouter createAppRouter(AppDependencies dependencies) {
                 path: AppRoutes.progress,
                 builder: (context, state) => const _ProgressRoute(),
                 routes: [
+                  GoRoute(
+                    path: 'league',
+                    builder: (context, state) =>
+                        LeaguePage(repository: getIt<LeagueRepository>()),
+                  ),
                   for (final view in [
                     ProgressView.activity,
                     ProgressView.skills,

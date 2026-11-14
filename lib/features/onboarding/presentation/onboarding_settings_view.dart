@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
@@ -7,10 +9,13 @@ import 'package:nexlingo/features/onboarding/domain/entities/onboarding_roadmap.
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_submissions.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
 import 'package:nexlingo/features/onboarding/presentation/onboarding_roadmap_layout.dart';
+import 'package:nexlingo/features/roadmap/presentation/roadmap_stage_title.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
+import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_notice.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_selection_option.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import 'package:nexlingo/shared/widgets/setup_metric_card.dart';
 import 'package:nexlingo/shared/widgets/setup_stage.dart';
 
@@ -46,19 +51,8 @@ final class _MilestoneTile extends StatelessWidget {
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (milestone.weekNumber case final week?) ...[
-            Text(
-              l10n.setupWeekLabel(week),
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.colorScheme.primary,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.space1),
-          ],
           Text(
-            milestone.title?.trim().isNotEmpty == true
-                ? milestone.title!
-                : l10n.setupLearningContent,
+            roadmapStageTitle(l10n, milestone.weekNumber, milestone.title),
             style: theme.textTheme.titleMedium,
           ),
         ],
@@ -133,6 +127,7 @@ final class OnboardingSettingsView extends StatefulWidget {
     required this.repository,
     required this.onSaved,
     this.initialDailyGoalXp,
+    this.initialDailyGoalOptions,
     this.initialRoadmap,
     this.isRefreshing = false,
     super.key,
@@ -140,6 +135,7 @@ final class OnboardingSettingsView extends StatefulWidget {
   final OnboardingRepository repository;
   final VoidCallback onSaved;
   final int? initialDailyGoalXp;
+  final List<int>? initialDailyGoalOptions;
   final OnboardingRoadmap? initialRoadmap;
   final bool isRefreshing;
 
@@ -148,8 +144,10 @@ final class OnboardingSettingsView extends StatefulWidget {
 }
 
 final class OnboardingSettingsViewState extends State<OnboardingSettingsView> {
-  static const _goals = [10, 20, 30, 50];
-  late int _goal;
+  List<int> _goals = const [];
+  int? _goal, _savedGoal;
+  bool _loadingGoals = false;
+  bool _goalsFailed = false;
   TimeOfDay? _reminder;
   OnboardingRoadmap? _roadmap;
   bool _reviewed = false;
@@ -165,11 +163,39 @@ final class OnboardingSettingsViewState extends State<OnboardingSettingsView> {
   @override
   void initState() {
     super.initState();
-    _goal = _goals.contains(widget.initialDailyGoalXp)
-        ? widget.initialDailyGoalXp!
-        : 20;
+    _goal = _savedGoal = widget.initialDailyGoalXp;
+    _goals = widget.initialDailyGoalOptions ?? const [];
+    if (widget.initialDailyGoalOptions == null || _goals.isEmpty) {
+      unawaited(_loadGoalOptions());
+    }
     _roadmap = widget.initialRoadmap;
     if (_roadmap == null) _loadRoadmap();
+  }
+
+  Future<void> _loadGoalOptions({bool reselect = false}) async {
+    if (_loadingGoals) return;
+    setState(() {
+      _loadingGoals = true;
+      _goalsFailed = false;
+    });
+    final result = await widget.repository.getStatus();
+    if (!mounted) return;
+    setState(() {
+      _loadingGoals = false;
+      _goalsFailed = result.isFailure;
+      if (result.dataOrNull case final status?) {
+        _goals = status.dailyGoalOptions;
+        _savedGoal = status.dailyGoalXp ?? _savedGoal;
+        _goal = reselect ? null : _goal ?? _savedGoal;
+      } else if (reselect) {
+        _goal = null;
+      }
+    });
+    if (result.isFailure) {
+      AppNotification.showError(
+        message: context.l10n.onboardingRecoveryNetworkBody,
+      );
+    }
   }
 
   Future<void> _loadRoadmap() async {
@@ -193,7 +219,9 @@ final class OnboardingSettingsViewState extends State<OnboardingSettingsView> {
         widget.isRefreshing ||
         _roadmap == null ||
         _loading ||
-        !_goals.contains(_goal)) {
+        _loadingGoals ||
+        _goal == null ||
+        (!_goals.contains(_goal) && _goal != _savedGoal)) {
       return;
     }
     if (_saved) {
@@ -207,13 +235,25 @@ final class OnboardingSettingsViewState extends State<OnboardingSettingsView> {
     final reminder = _reminder;
     final result = await widget.repository.saveSettings(
       OnboardingSettingsSubmission(
-        dailyGoalXp: _goal,
+        dailyGoalXp: _goal!,
         reminderTime: reminder == null
             ? null
             : '${reminder.hour.toString().padLeft(2, '0')}:${reminder.minute.toString().padLeft(2, '0')}:00',
       ),
     );
     if (!mounted) return;
+    if (result.failureOrNull?.cause == OnboardingFailure.invalidPayload) {
+      setState(() {
+        _saving = false;
+        _saveFailed = false;
+      });
+      await _loadGoalOptions(reselect: true);
+      if (!mounted) return;
+      AppNotification.showWarning(
+        message: context.l10n.dailyGoalOptionsChanged,
+      );
+      return;
+    }
     setState(() {
       _saving = false;
       _saveFailed = !result.isSuccess;
@@ -306,17 +346,9 @@ final class OnboardingSettingsViewState extends State<OnboardingSettingsView> {
         ),
       );
     }
-    final labels = [
-      l10n.setupGoalLight,
-      l10n.setupGoalRegular,
-      l10n.setupGoalFocused,
-      l10n.setupGoalIntensive,
-    ];
-    final descriptions = [
-      l10n.setupGoalLightBody,
-      l10n.setupGoalRegularBody,
-      l10n.setupGoalFocusedBody,
-      l10n.setupGoalIntensiveBody,
+    final options = [
+      if (_savedGoal != null && !_goals.contains(_savedGoal)) _savedGoal!,
+      ..._goals,
     ];
     return SetupStage(
       key: const Key('onboardingSettingsView'),
@@ -327,7 +359,7 @@ final class OnboardingSettingsViewState extends State<OnboardingSettingsView> {
         label: l10n.continueToNext,
         icon: Icons.arrow_forward,
         loading: _saving || widget.isRefreshing,
-        onPressed: _save,
+        onPressed: _loadingGoals || _goal == null ? null : _save,
       ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.space4),
@@ -338,15 +370,22 @@ final class OnboardingSettingsViewState extends State<OnboardingSettingsView> {
             const SizedBox(height: AppSpacing.space2),
             Text(l10n.setupDailyBody, style: theme.textTheme.bodyLarge),
             const SizedBox(height: AppSpacing.space5),
-            for (var i = 0; i < _goals.length; i++) ...[
+            if (_loadingGoals && _goals.isEmpty)
+              const NexLingoSkeleton(rows: 3),
+            if (_goalsFailed || (!_loadingGoals && options.isEmpty))
+              TextButton.icon(
+                onPressed: _loadGoalOptions,
+                icon: const Icon(Icons.refresh),
+                label: Text(l10n.onboardingRetry),
+              ),
+            for (final goal in options) ...[
               NexLingoSelectionOption(
-                key: Key('dailyGoalChip-${_goals[i]}'),
-                label: '${labels[i]} · ${l10n.dailyGoalXpOption(_goals[i])}',
-                subtitle: descriptions[i],
-                selected: _goal == _goals[i],
+                key: Key('dailyGoalChip-$goal'),
+                label: l10n.dailyGoalXpOption(goal),
+                selected: _goal == goal,
                 onTap: _saving || _saved || widget.isRefreshing
                     ? null
-                    : () => setState(() => _goal = _goals[i]),
+                    : () => setState(() => _goal = goal),
               ),
               const SizedBox(height: AppSpacing.space3),
             ],

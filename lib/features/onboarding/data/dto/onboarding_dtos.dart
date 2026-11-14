@@ -113,6 +113,7 @@ final class OnboardingStatusResponseDto {
     this.roadmapStatus,
     this.roadmapRetryAfterMs,
     this.activePlacementSessionId,
+    this.dailyGoalOptions = const [],
   });
 
   final bool goalSurveyCompleted;
@@ -129,6 +130,7 @@ final class OnboardingStatusResponseDto {
   final String? roadmapStatus;
   final int? roadmapRetryAfterMs;
   final int? activePlacementSessionId;
+  final List<int> dailyGoalOptions;
 
   factory OnboardingStatusResponseDto.fromJson(Map<String, dynamic> json) =>
       _$OnboardingStatusResponseDtoFromJson(json);

@@ -51,6 +51,7 @@ final class NetworkLogFormatter {
     'cvc',
     'cardnumber',
     'privatekey',
+    'ticket',
   };
   static final _separators = RegExp(r'[^a-z0-9]');
   static final _controls = RegExp(r'[\x00-\x1f\x7f-\x9f]');

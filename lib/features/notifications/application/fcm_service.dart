@@ -9,6 +9,7 @@ final class FcmService {
   final PushGateway _gateway;
   final NotificationRepository _repository;
   void Function()? onForeground;
+  void Function(PushNotice)? onChatForeground;
   void Function(PushNotice)? onTap;
   final List<StreamSubscription<Object?>> _subscriptions = [];
   final Set<String> _seenForeground = {}, _seenTaps = {};
@@ -57,7 +58,11 @@ final class FcmService {
       _subscriptions.add(
         _gateway.foreground.listen((notice) {
           if (_account != null && _remember(_seenForeground, notice.id)) {
-            onForeground?.call();
+            if (notice.target?.route == NotificationRoute.chat) {
+              onChatForeground?.call(notice);
+            } else {
+              onForeground?.call();
+            }
           }
         }, onError: (Object _) {}),
       );
@@ -194,7 +199,8 @@ final class FcmService {
     final route = notice.target?.route;
     final finalIntent =
         route == NotificationRoute.finalReport ||
-        route == NotificationRoute.finalTest;
+        route == NotificationRoute.finalTest ||
+        route == NotificationRoute.chat;
     _pendingTap = _account == null && !finalIntent
         ? PushNotice(id: notice.id)
         : notice;
@@ -220,6 +226,7 @@ final class FcmService {
     _disposed = true;
     _generation++;
     onForeground = null;
+    onChatForeground = null;
     onTap = null;
     for (final subscription in _subscriptions) {
       await subscription.cancel();

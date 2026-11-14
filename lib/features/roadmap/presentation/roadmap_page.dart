@@ -150,10 +150,25 @@ final class _RoadmapPageState extends State<RoadmapPage>
                       children: [
                         Semantics(
                           header: true,
-                          child: _RoadmapTitle(
-                            text: context.l10n.roadmapTitle,
-                            key: const Key('roadmapSummaryIdentity'),
-                            style: Theme.of(context).textTheme.headlineMedium,
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: _RoadmapTitle(
+                                  text: context.l10n.roadmapTitle,
+                                  key: const Key('roadmapSummaryIdentity'),
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.headlineMedium,
+                                ),
+                              ),
+                              IconButton(
+                                key: const Key('roadmapHistory'),
+                                tooltip: context.l10n.roadmapHistoryTitle,
+                                onPressed: () =>
+                                    context.push('/roadmap/history'),
+                                icon: const Icon(Icons.history_rounded),
+                              ),
+                            ],
                           ),
                         ),
                         const SizedBox(height: AppSpacing.space1),

@@ -9,19 +9,35 @@ final class WordAssignment {
     this.wordCount,
     this.courseName,
     this.deadlineAt,
+    this.effectiveDeadlineAt,
     this.submissionStatus,
+    this.submissionLate = false,
     this.refId,
     this.description,
     this.createdAt,
+    this.extensionStatus,
+    this.extensionRequestedDeadline,
+    this.extensionReason,
   });
   final int id, courseId;
   final int? wordCount;
   final String title, moduleType;
   final String? courseName, submissionStatus;
+  final bool submissionLate;
   final int? refId;
   final String? description;
   final DateTime? deadlineAt;
+  final DateTime? effectiveDeadlineAt;
   final DateTime? createdAt;
+  final String? extensionStatus;
+  final DateTime? extensionRequestedDeadline;
+  final String? extensionReason;
+
+  DateTime? get effectiveDeadline => effectiveDeadlineAt ?? deadlineAt;
+  bool get hasPendingExtension =>
+      extensionStatus == 'PENDING' || extensionStatus == 'REQUESTED';
+  bool get hasApprovedExtension => extensionStatus == 'APPROVED';
+
   LearningModuleType get learningType => LearningModuleType.fromApi(moduleType);
 }
 
@@ -46,6 +62,7 @@ final class WordSubmission {
     required this.id,
     required this.assignmentId,
     required this.status,
+    this.late = false,
     this.teacherScore,
     this.teacherComment,
     this.teacherAudioUrl,
@@ -59,6 +76,7 @@ final class WordSubmission {
   }) : words = words == null ? null : List.unmodifiable(words);
   final int id, assignmentId;
   final String status;
+  final bool late;
   final double? teacherScore, averageScore;
   final int? overallScore, wordCount, durationSeconds;
   final String? teacherComment, teacherAudioUrl;
