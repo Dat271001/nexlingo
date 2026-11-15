@@ -146,6 +146,28 @@ class AppLocalizationsVi extends AppLocalizations {
   String get roadmapHistoryTitle => 'Lịch sử lộ trình';
 
   @override
+  String get roadmapHistoryDetailTitle => 'Chi tiết lộ trình';
+
+  @override
+  String get roadmapHistoryCurrent => 'Hiện tại';
+
+  @override
+  String roadmapHistoryCreatedAt(String date) {
+    return 'Ngày tạo: $date';
+  }
+
+  @override
+  String get roadmapHistoryContents => 'Nội dung lộ trình';
+
+  @override
+  String roadmapHistoryLevel(String level) {
+    return 'Trình độ $level';
+  }
+
+  @override
+  String get roadmapStageModulesTitle => 'Học phần trong chặng';
+
+  @override
   String roadmapVersionLabel(int version) {
     return 'Lộ trình phiên bản $version';
   }
@@ -5215,6 +5237,43 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get roadmapTitle => 'Lộ trình cá nhân hóa';
+
+  @override
+  String get roadmapPathTitle => 'Lộ trình';
+
+  @override
+  String get roadmapYourGoal => 'Mục tiêu của bạn';
+
+  @override
+  String roadmapSummaryCompletion(String percent) {
+    return '$percent% hoàn thành';
+  }
+
+  @override
+  String roadmapSummaryModules(int completed, int total) {
+    return '$completed / $total học phần';
+  }
+
+  @override
+  String roadmapJourneyLevels(String current, String target) {
+    return 'Hành trình cá nhân hóa từ $current lên $target';
+  }
+
+  @override
+  String roadmapModulesCompleted(int completed, int total) {
+    return '$completed / $total học phần hoàn thành';
+  }
+
+  @override
+  String roadmapPreviousStageRequired(int stage) {
+    return 'Hoàn thành chặng $stage để mở khóa.';
+  }
+
+  @override
+  String get roadmapReturnCurrent => 'Về chặng hiện tại';
+
+  @override
+  String get roadmapPathFinalTitle => 'Đánh giá cuối lộ trình';
 
   @override
   String get roadmapSubtitle => 'Học đúng trình độ, tiến bộ mỗi ngày';

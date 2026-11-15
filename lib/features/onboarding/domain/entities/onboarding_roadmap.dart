@@ -17,15 +17,29 @@ final class OnboardingRoadmap {
       milestones.isNotEmpty;
 }
 
+final class RoadmapUnlockCondition {
+  const RoadmapUnlockCondition({this.reasonCode, this.prerequisiteWeek});
+  final String? reasonCode;
+  final int? prerequisiteWeek;
+}
+
 final class OnboardingMilestone {
   const OnboardingMilestone({
     this.weekNumber,
     this.title,
     this.description,
+    this.status,
+    this.progressPercent,
+    this.isAccessible,
+    this.isCompleted,
+    this.unlockCondition,
     this.modules = const [],
   });
   final int? weekNumber;
-  final String? title, description;
+  final String? title, description, status;
+  final RoadmapUnlockCondition? unlockCondition;
+  final double? progressPercent;
+  final bool? isAccessible, isCompleted;
   final List<OnboardingRoadmapModule> modules;
 }
 
@@ -49,6 +63,8 @@ final class OnboardingRoadmapModule {
     this.totalCount,
     this.progressPercent,
     this.isAccessible,
+    this.isCompleted,
+    this.unlockCondition,
   });
   final String? type, title, cefrLevel, moduleKey, contentVersion;
   final int? topicId, itemCount, doneCount, totalCount;
@@ -56,7 +72,8 @@ final class OnboardingRoadmapModule {
   final RoadmapModuleKind kind;
   final RoadmapModuleStatus status;
   final double? progressPercent;
-  final bool? isAccessible;
+  final bool? isAccessible, isCompleted;
+  final RoadmapUnlockCondition? unlockCondition;
 
   LearningModuleType get learningType =>
       type?.trim().isNotEmpty == true ? LearningModuleType.fromApi(type) : kind;

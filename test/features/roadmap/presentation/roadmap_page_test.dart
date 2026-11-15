@@ -1,7 +1,5 @@
 import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -9,14 +7,11 @@ import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
-import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
-import 'package:nexlingo/design_system/theme/app_theme_extensions.dart';
 import 'package:nexlingo/features/final_assessment/domain/final_assessment.dart';
 import 'package:nexlingo/features/final_assessment/presentation/final_assessment_cubit.dart';
 import 'package:nexlingo/features/final_assessment/presentation/final_assessment_entry.dart';
 import 'package:nexlingo/features/final_assessment/presentation/final_assessment_pages.dart';
-import 'package:nexlingo/features/learning/domain/learning_module_type.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_roadmap.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/roadmap_progress.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/playback_state.dart';
@@ -25,14 +20,14 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playba
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/features/roadmap/presentation/roadmap_module_destination.dart';
 import 'package:nexlingo/features/roadmap/presentation/roadmap_page.dart';
-import 'package:nexlingo/features/roadmap/presentation/widgets/roadmap_module_card.dart';
+import 'package:nexlingo/features/roadmap/presentation/widgets/roadmap_final_summit.dart';
+import 'package:nexlingo/features/roadmap/presentation/widgets/roadmap_journey.dart';
+import 'package:nexlingo/features/roadmap/presentation/widgets/roadmap_path_nodes.dart';
 import 'package:nexlingo/features/roadmap/presentation/widgets/roadmap_skeleton.dart';
 import 'package:nexlingo/features/roadmap/presentation/widgets/roadmap_summary.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/notifications/notifications.dart';
 import 'package:nexlingo/shared/widgets/app_bottom_navigation_bar.dart';
-import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
-
 import '../../../app/router/navigation_capture.dart';
 import '../../../helpers/fakes/fake_onboarding_repository.dart';
 import '../../final_assessment/final_assessment_fixtures.dart';
@@ -42,62 +37,110 @@ const _active = OnboardingRoadmapModule(
   title: 'Daily routines and habits',
   topicId: 9,
   kind: RoadmapModuleKind.vocabulary,
-  itemCount: 15,
-  cefrLevel: 'A2',
   status: RoadmapModuleStatus.inProgress,
   doneCount: 2,
   totalCount: 15,
   progressPercent: 64,
 );
 
-RoadmapProgress _progress() => RoadmapProgress(
-  cefrLevel: 'A2',
-  percentCompleted: 35,
-  currentWeek: 2,
-  nextSuggestedModule: 'Daily routines and habits',
-  milestones: const [
-    OnboardingMilestone(
-      weekNumber: 3,
-      modules: [
-        OnboardingRoadmapModule(
-          title: 'Locked conversation',
-          kind: RoadmapModuleKind.speaking,
-          status: RoadmapModuleStatus.locked,
-        ),
-        OnboardingRoadmapModule(
-          title: 'Second locked conversation',
-          kind: RoadmapModuleKind.speaking,
-          status: RoadmapModuleStatus.locked,
-        ),
+RoadmapProgress _progress({int count = 3, int current = 2, int version = 3}) =>
+    RoadmapProgress(
+      roadmapVersion: version,
+      currentCefrLevel: 'A2',
+      targetCefrLevel: 'B1',
+      percentCompleted: 10.6,
+      currentWeek: current,
+      milestones: [
+        for (var i = count; i >= 1; i--)
+          OnboardingMilestone(
+            weekNumber: i,
+            title: 'Stage $i: Travel and discovery',
+            description: 'Real stage description $i',
+            progressPercent: i == current ? 20 : null,
+            modules: [
+              for (var j = 0; j < i % 3 + 1; j++)
+                OnboardingRoadmapModule(
+                  moduleKey: 'module-$i-$j',
+                  title: 'Lesson $i/$j',
+                  type: j.isEven ? 'VOCABULARY' : 'PRONUNCIATION',
+                  isAccessible: i <= current,
+                  status: i < current
+                      ? RoadmapModuleStatus.completed
+                      : i == current
+                      ? j == 0
+                            ? RoadmapModuleStatus.inProgress
+                            : RoadmapModuleStatus.available
+                      : RoadmapModuleStatus.locked,
+                ),
+            ],
+          ),
       ],
-    ),
-    OnboardingMilestone(
+    );
+
+RoadmapProgress _referenceProgress() => RoadmapProgress(
+  roadmapVersion: 3,
+  currentWeek: 1,
+  currentCefrLevel: 'A2',
+  targetCefrLevel: 'B1',
+  completedModules: 1,
+  totalModules: 6,
+  percentCompleted: 10.6,
+  milestones: [
+    const OnboardingMilestone(
       weekNumber: 1,
+      title: 'Du lịch & Khám phá',
+      status: 'IN_PROGRESS',
+      isAccessible: true,
+      isCompleted: false,
+      progressPercent: 35.7,
       modules: [
         OnboardingRoadmapModule(
-          title: 'Completed words',
-          kind: RoadmapModuleKind.vocabulary,
+          moduleKey: 'vocabulary-4',
+          type: 'VOCABULARY',
+          topicId: 4,
+          title: 'Từ vựng: Du lịch & Khám phá',
           status: RoadmapModuleStatus.completed,
-          itemCount: 40,
+          isAccessible: true,
+          isCompleted: true,
+          doneCount: 2,
+          totalCount: 2,
+          progressPercent: 100,
         ),
         OnboardingRoadmapModule(
-          title: 'More completed words',
-          kind: RoadmapModuleKind.vocabulary,
-          status: RoadmapModuleStatus.completed,
+          moduleKey: 'ipa-basic',
+          type: 'IPA_PRONUNCIATION',
+          title: 'Nguyên âm đơn IPA',
+          isAccessible: true,
+          status: RoadmapModuleStatus.inProgress,
+          doneCount: 3,
+          totalCount: 12,
+          progressPercent: 25,
         ),
       ],
     ),
     OnboardingMilestone(
       weekNumber: 2,
-      title: 'Repeated week title',
-      description: 'Repeated week description',
+      title: 'Khách sạn & Nơi lưu trú',
+      status: 'LOCKED',
+      isAccessible: false,
+      progressPercent: 0,
       modules: [
-        _active,
-        OnboardingRoadmapModule(
-          title: 'Current pronunciation',
-          kind: RoadmapModuleKind.pronunciation,
-          status: RoadmapModuleStatus.available,
-        ),
+        for (final (key, title, type, count) in [
+          ('vocabulary-5', 'Từ vựng: Khách sạn & Nơi lưu trú', 'VOCABULARY', 1),
+          ('ipa-diphthongs', 'Nguyên âm đôi IPA', 'IPA_PRONUNCIATION', 8),
+          ('ipa-consonants-1', 'Phụ âm IPA - nhóm 1', 'IPA_PRONUNCIATION', 12),
+          ('ipa-consonants-2', 'Phụ âm IPA - nhóm 2', 'IPA_PRONUNCIATION', 12),
+        ])
+          OnboardingRoadmapModule(
+            moduleKey: key,
+            title: title,
+            type: type,
+            isAccessible: false,
+            status: RoadmapModuleStatus.locked,
+            doneCount: 0,
+            totalCount: count,
+            progressPercent: 0,
+          ),
       ],
     ),
   ],
@@ -107,8 +150,8 @@ Widget _app(
   Widget child, {
   String locale = 'vi',
   double scale = 1,
-  GlobalKey? boundary,
   bool dark = false,
+  GlobalKey? boundary,
 }) => MaterialApp(
   theme: navigationCaptureTheme(dark ? AppTheme.dark() : AppTheme.light()),
   locale: Locale(locale),
@@ -126,65 +169,39 @@ Widget _app(
   home: child,
 );
 
+Future<void> _revealFinal(WidgetTester tester) async {
+  if (find.byType(RoadmapJourney).evaluate().isEmpty) return;
+  final target = _byKey(const Key('roadmapSummitDetailsButton'));
+  if (target.hitTestable().evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      target,
+      450,
+      scrollable: find
+          .descendant(
+            of: find.byType(RoadmapJourney),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+      maxScrolls: 50,
+    );
+    await tester.pumpAndSettle();
+  }
+}
+
+Future<void> _openFinalDetails(WidgetTester tester) async {
+  await _revealFinal(tester);
+  await tester.tap(_byKey(const Key('roadmapSummitDetailsButton')));
+  await tester.pumpAndSettle();
+  expect(_byKey(const Key('roadmapFinalSheet')), findsOneWidget);
+}
+
+// The indexed sliver's debug onstage visitor is empty. Traverse its mounted
+// elements, then use hitTestable/geometry assertions to verify actual visibility.
+Finder _byKey(Key key) => find.byKey(key, skipOffstage: false);
+Finder _byIcon(IconData icon) => find.byIcon(icon, skipOffstage: false);
+Finder _text(String value) => find.text(value, skipOffstage: false);
+
 void main() {
-  testWidgets(
-    'backend accessible future-week lessons are not locked by mobile',
-    (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      final boundary = GlobalKey();
-      final repo = FakeOnboardingRepository(
-        progressLoader: () async => Result.success(
-          RoadmapProgress(
-            currentWeek: 1,
-            milestones: const [
-              OnboardingMilestone(
-                weekNumber: 2,
-                modules: [
-                  OnboardingRoadmapModule(
-                    title: 'Reading lesson',
-                    type: 'READING',
-                    isAccessible: true,
-                    status: RoadmapModuleStatus.available,
-                  ),
-                  OnboardingRoadmapModule(
-                    title: 'Listening lesson',
-                    type: 'LISTENING',
-                    isAccessible: true,
-                    status: RoadmapModuleStatus.unknown,
-                  ),
-                  OnboardingRoadmapModule(
-                    title: 'Grammar lesson',
-                    type: 'GRAMMAR',
-                    isAccessible: false,
-                    status: RoadmapModuleStatus.available,
-                  ),
-                  OnboardingRoadmapModule(
-                    title: 'Future lesson',
-                    type: 'FUTURE_TYPE',
-                    isAccessible: true,
-                    status: RoadmapModuleStatus.available,
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      );
-      await tester.pumpWidget(
-        _app(RoadmapPage(repository: repo), boundary: boundary),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('roadmapModuleContinue')), findsNWidgets(2));
-      expect(find.byIcon(Icons.info_outline_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
-      expect(find.text('Future lesson'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-      await captureNavigation(tester, boundary, 'roadmap-dynamic-types');
-    },
-  );
   tearDown(AppNotification.removeCurrent);
   setUpAll(loadNavigationCaptureFonts);
   setUp(() {
@@ -195,15 +212,256 @@ void main() {
     );
     addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
   });
+  for (final size in [const Size(720, 360), const Size(320, 568)]) {
+    testWidgets('fixed summary and stage sheet at 2x text $size', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final boundary = GlobalKey();
+      final repo = FakeOnboardingRepository(
+        progressLoader: () async => Result.success(_referenceProgress()),
+      );
+      await tester.pumpWidget(
+        _app(RoadmapPage(repository: repo), scale: 2, boundary: boundary),
+      );
+      await tester.pumpAndSettle();
+      final card = _byKey(const Key('roadmapSummaryCard'));
+      final before = tester.getRect(card);
+      expect(
+        tester.getRect(find.byType(CustomScrollView)).height,
+        greaterThan(80),
+      );
+      expect(
+        _byKey(const ValueKey('roadmapStageMarker-1')).hitTestable(),
+        findsOneWidget,
+      );
+      await tester.tap(_byKey(const ValueKey('roadmapStageMarker-1')));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(_byKey(const Key('roadmapStageSheetBody'))).height,
+        greaterThan(40),
+      );
+      final header = _byKey(const Key('roadmapDetailsHeader'));
+      final headerRect = tester.getRect(header);
+      await tester.drag(
+        _byKey(const Key('roadmapStageSheetBody')),
+        const Offset(0, -300),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getRect(header), headerRect);
+      expect(tester.getRect(card), before);
+      expect(tester.takeException(), isNull);
+      await captureNavigation(
+        tester,
+        boundary,
+        'roadmap-fixed-small-${size.width}-${size.height}',
+      );
+    });
+  }
+
+  testWidgets(
+    'locked final action and header stay pinned over a long scrolling reason',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final onboarding = FakeOnboardingRepository();
+      final repo = FakeFinalRepository()
+        ..access = Result.success(
+          FinalEligibility(
+            eligible: false,
+            roadmapVersion: 3,
+            reason: List.filled(
+              12,
+              'Hoàn thành các học phần bắt buộc trước khi đánh giá.',
+            ).join(' '),
+          ),
+        );
+      final cubit = FinalAssessmentCubit(repo, onboarding);
+      addTearDown(cubit.close);
+      await cubit.refresh();
+      await tester.pumpWidget(
+        BlocProvider.value(
+          value: cubit,
+          child: _app(
+            const Scaffold(body: RoadmapFinalSummit(currentRoadmapVersion: 3)),
+            scale: 2,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _openFinalDetails(tester);
+      final header = _byKey(const Key('roadmapDetailsHeader'));
+      final footer = _byKey(const Key('roadmapDetailsFooter'));
+      final headerRect = tester.getRect(header),
+          footerRect = tester.getRect(footer);
+      final body = _byKey(const Key('roadmapFinalSheetBody'));
+      final scrollable = find.descendant(
+        of: body,
+        matching: find.byType(Scrollable),
+      );
+      await tester.drag(body, const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect(
+        tester.state<ScrollableState>(scrollable).position.pixels,
+        greaterThan(0),
+      );
+      expect(tester.getRect(header), headerRect);
+      expect(tester.getRect(footer), footerRect);
+      expect(footerRect.bottom, lessThanOrEqualTo(568));
+      expect(
+        tester
+            .widget<FilledButton>(
+              _byKey(const Key('roadmapSummitLockedAction')),
+            )
+            .onPressed,
+        isNull,
+      );
+      expect(repo.startCalls, 0);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'stage medallions distinguish backend completion, current and locked access',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        _app(
+          Scaffold(
+            body: RoadmapJourney(
+              progress: RoadmapProgress(
+                currentWeek: 2,
+                milestones: const [
+                  OnboardingMilestone(
+                    weekNumber: 1,
+                    title: 'Completed',
+                    isCompleted: true,
+                    isAccessible: true,
+                  ),
+                  OnboardingMilestone(
+                    weekNumber: 2,
+                    title: 'Current',
+                    isAccessible: true,
+                  ),
+                  OnboardingMilestone(
+                    weekNumber: 3,
+                    title: 'Locked',
+                    isAccessible: false,
+                  ),
+                ],
+              ),
+              initialFocusAllowed: false,
+              onOpen: (_) async {},
+              onRefresh: () async {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final (number, icon) in [
+        (1, Icons.check_rounded),
+        (2, Icons.flag_rounded),
+        (3, Icons.lock_rounded),
+      ]) {
+        final marker = _byKey(ValueKey('roadmapStageMarker-$number'));
+        expect(
+          find.descendant(
+            of: marker,
+            matching: _byIcon(icon),
+            skipOffstage: false,
+          ),
+          findsOneWidget,
+        );
+        final material = tester.widget<Material>(
+          find.descendant(
+            of: marker,
+            matching: find.byType(Material, skipOffstage: false),
+            skipOffstage: false,
+          ),
+        );
+        final colors = Theme.of(tester.element(marker)).colorScheme;
+        expect(
+          material.color,
+          number == 3 ? colors.surfaceContainerHighest : colors.primary,
+        );
+      }
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  for (final count in [1, 2, 5, 10, 11, 60]) {
+    test('ascending dynamic stages and peer-module order $count', () {
+      final progress = _progress(count: count);
+      final rows = roadmapPathEntries(progress);
+      expect(
+        rows.map((r) => r.stage.weekNumber),
+        List.generate(count, (i) => i + 1),
+      );
+      for (var i = 1; i <= count; i++) {
+        expect(
+          rows
+              .singleWhere((r) => r.stage.weekNumber == i)
+              .stage
+              .modules
+              .map((m) => m.moduleKey),
+          List.generate(i % 3 + 1, (j) => 'module-$i-$j'),
+        );
+      }
+    });
+  }
+
+  for (final compact in [false, true]) {
+    test(
+      'winding segments meet exactly between variable rows compact=$compact',
+      () {
+        final entries = roadmapPathEntries(_referenceProgress());
+        final geometry = [
+          for (var i = 0; i < entries.length; i++)
+            roadmapPathGeometry(entries, i, compact: compact),
+        ];
+        for (var i = 0; i < geometry.length - 1; i++) {
+          expect(geometry[i].end, closeTo(geometry[i + 1].start, .000001));
+        }
+        expect(
+          geometry[1].center - geometry[0].center,
+          greaterThan(compact ? .05 : .10),
+        );
+        expect(geometry[0].center, .18);
+        expect(geometry[1].center, .82);
+        expect(geometry.last.end, .5);
+        const curve = RoadmapStageCurvePainter(
+          from: .18,
+          to: .82,
+          color: Colors.blue,
+        );
+        final metric = curve
+            .pathFor(const Size(300, 88))
+            .computeMetrics()
+            .single;
+        expect(metric.getTangentForOffset(0)!.position, const Offset(54, 0));
+        expect(
+          metric.getTangentForOffset(metric.length)!.position.dx,
+          closeTo(246, .01),
+        );
+      },
+    );
+  }
 
   for (final (width, scale, locale, dark) in [
     (390.0, 1.0, 'vi', false),
     (320.0, 1.6, 'vi', false),
-    (320.0, 2.0, 'en', false),
-    (430.0, 1.0, 'vi', true),
+    (320.0, 2.0, 'en', true),
   ]) {
     testWidgets(
-      'summary hierarchy and compact previews $width/$scale/$locale/$dark',
+      'illustrated summary preserves server values and stays pinned $width/$scale/$locale',
       (tester) async {
         tester.view.physicalSize = Size(width, 850);
         tester.view.devicePixelRatio = 1;
@@ -211,7 +469,7 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         final boundary = GlobalKey();
         final repo = FakeOnboardingRepository(
-          progressLoader: () async => Result.success(_progress()),
+          progressLoader: () async => Result.success(_referenceProgress()),
         );
         await tester.pumpWidget(
           _app(
@@ -223,526 +481,693 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        final identity = tester.getRect(
-          find.byKey(const Key('roadmapSummaryIdentity')),
-        );
-        final progress = tester.getRect(
-          find.byKey(const Key('roadmapSummaryProgress')),
-        );
-        final summary = tester.getRect(find.byType(RoadmapSummary));
-        expect(progress.right, closeTo(summary.right - 16, .1));
-        expect(identity.bottom, lessThan(progress.top));
-        expect(progress.left, closeTo(summary.left + 16, .1));
-        final title = locale == 'vi'
-            ? 'Lộ trình cá nhân hóa'
-            : 'Personalized roadmap';
-        expect(tester.widget<Text>(find.text(title)).style!.fontSize, 24);
-        if (locale == 'en') {
-          final paragraph = tester.renderObject<RenderParagraph>(
-            find.text(title),
-          );
-          expect(
-            paragraph.getBoxesForSelection(
-              const TextSelection(baseOffset: 0, extentOffset: 12),
-            ),
-            hasLength(1),
-          );
-        }
-        expect(
-          find.textContaining('Repeated week title', skipOffstage: false),
-          findsOneWidget,
-        );
-        expect(
-          find.text('Repeated week description', skipOffstage: false),
-          findsNothing,
-        );
-        expect(find.byType(TabBar), findsNothing);
-        expect(find.text('Sắp tới'), findsNothing);
-        expect(find.text('Xong'), findsNothing);
-        await captureNavigation(
-          tester,
-          boundary,
-          'roadmap-compact-$width-$scale-$locale-$dark',
-        );
-        if (width == 390) {
-          expect(find.text('Current pronunciation'), findsOneWidget);
-          await captureNavigation(tester, boundary, 'roadmap-expanded-390');
-          await tester.tap(find.byKey(const ValueKey('roadmapWeek-2')));
-          await tester.pumpAndSettle();
-          expect(find.text('Current pronunciation'), findsNothing);
-          await captureNavigation(tester, boundary, 'roadmap-collapsed-390');
-        }
-        await tester.scrollUntilVisible(
-          find.text('Locked conversation'),
-          200,
-          scrollable: find.byType(Scrollable).first,
+        final card = _byKey(const Key('roadmapSummaryCard'));
+        expect(card.hitTestable(), findsOneWidget);
+        expect(_byKey(const Key('roadmapSummaryArtwork')), findsOneWidget);
+        final art = _byKey(const Key('roadmapSummaryArtwork'));
+        await tester.runAsync(
+          () => precacheImage(
+            tester.widget<Image>(art).image,
+            tester.element(art),
+          ),
         );
         await tester.pumpAndSettle();
         expect(
-          tester.getRect(find.byKey(const Key('roadmapSummaryIdentity'))),
-          identity,
+          tester
+              .widget<RawImage>(
+                find.descendant(
+                  of: art,
+                  matching: find.byType(RawImage, skipOffstage: false),
+                  skipOffstage: false,
+                ),
+              )
+              .image,
+          isNotNull,
         );
+        expect(
+          _text(locale == 'vi' ? '1 / 6 học phần' : '1 / 6 modules'),
+          findsOneWidget,
+        );
+        final bar = find.descendant(
+          of: card,
+          matching: find.byType(LinearProgressIndicator, skipOffstage: false),
+          skipOffstage: false,
+        );
+        expect(tester.widget<LinearProgressIndicator>(bar).value, .106);
+        expect(
+          _text(locale == 'vi' ? 'Mục tiêu của bạn' : 'Your goal'),
+          findsOneWidget,
+        );
+        expect(
+          _text(locale == 'vi' ? '10,6% hoàn thành' : '10.6% complete'),
+          findsOneWidget,
+        );
+        expect(_byKey(const ValueKey('roadmapCurrentLevel')), findsOneWidget);
+        expect(_byKey(const ValueKey('roadmapTargetLevel')), findsOneWidget);
+        final barRect = tester.getRect(bar);
+        final footer = tester.getRect(
+          _byKey(const Key('roadmapSummaryFooter')),
+        );
+        expect(barRect.left, footer.left);
+        expect(barRect.right, footer.right);
+        expect(footer.top, greaterThanOrEqualTo(barRect.bottom));
+        expect(_text(locale == 'vi' ? '35,7%' : '35.7%'), findsOneWidget);
+        final valuesRect = tester.getRect(
+          _byKey(const Key('roadmapSummaryValues')),
+        );
+        expect(tester.getRect(art).overlaps(valuesRect), isFalse);
+        final counts = _text(
+          locale == 'vi' ? '1 / 6 học phần' : '1 / 6 modules',
+        );
+        expect(tester.getRect(art).overlaps(tester.getRect(counts)), isFalse);
+        final stageInk = tester.widget<InkWell>(
+          _byKey(const ValueKey('roadmapWeek-1')),
+        );
+        final primary = Theme.of(tester.element(card)).colorScheme.primary;
+        expect(
+          stageInk.overlayColor?.resolve({WidgetState.pressed}),
+          primary.withValues(alpha: .06),
+        );
+        final viewport = tester.getRect(find.byType(CustomScrollView));
+        for (final (number, fraction) in [(1, .18), (2, .82)]) {
+          final marker = tester.getRect(
+            _byKey(ValueKey('roadmapStageMarker-$number')),
+          );
+          expect(
+            marker.center.dx,
+            closeTo(viewport.left + 16 + (viewport.width - 32) * fraction, .1),
+          );
+          expect(marker.left, greaterThanOrEqualTo(viewport.left + 16));
+          expect(marker.right, lessThanOrEqualTo(viewport.right - 16));
+          final title = tester.getRect(
+            _byKey(ValueKey('roadmapStageTitle-$number')),
+          );
+          expect(
+            number == 1 ? title.left - marker.right : marker.left - title.right,
+            closeTo(8, .1),
+          );
+        }
+        expect(tester.takeException(), isNull);
         await captureNavigation(
           tester,
           boundary,
-          'roadmap-upcoming-$width-$scale-$locale-$dark',
+          'roadmap-reference-$width-$scale-$locale',
         );
-        expect(find.text('Second locked conversation'), findsNothing);
+        final cardRect = tester.getRect(card);
+        await tester.drag(find.byType(CustomScrollView), const Offset(0, -550));
+        await tester.pumpAndSettle();
+        expect(card.hitTestable(), findsOneWidget);
+        expect(tester.getRect(card), cardRect);
+        expect(
+          _byKey(const Key('roadmapSummaryIdentity')).hitTestable(),
+          findsOneWidget,
+        );
+        expect(repo.progressCallCount, 1);
         expect(tester.takeException(), isNull);
+        await captureNavigation(
+          tester,
+          boundary,
+          'roadmap-winding-$width-$scale-$locale',
+        );
       },
     );
   }
 
-  testWidgets('empty weeks remain empty without fabricated preview cards', (
-    tester,
-  ) async {
-    final repo = FakeOnboardingRepository(
-      progressLoader: () async => Result.success(
-        RoadmapProgress(
-          currentWeek: 2,
-          milestones: const [
-            OnboardingMilestone(weekNumber: 1),
-            OnboardingMilestone(weekNumber: 2),
-            OnboardingMilestone(weekNumber: 3),
-          ],
-        ),
-      ),
-    );
-    await tester.pumpWidget(_app(RoadmapPage(repository: repo)));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('roadmapWeek-2')));
-    await tester.pumpAndSettle();
-    expect(find.byType(RoadmapModuleCard), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('week card title ellipsizes on one line with a rounder surface', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(320, 700);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    const title = 'Từ vựng: Cuộc sống thường ngày và giao tiếp trong công việc';
-    final boundary = GlobalKey();
-    await tester.pumpWidget(
-      _app(
-        Scaffold(
-          body: Padding(
-            padding: const EdgeInsets.all(20),
-            child: RoadmapModuleCard(
-              module: const OnboardingRoadmapModule(
-                title: title,
-                kind: RoadmapModuleKind.vocabulary,
-                status: RoadmapModuleStatus.available,
-              ),
-              onTap: () {},
-            ),
-          ),
-        ),
-        boundary: boundary,
-      ),
-    );
-    await tester.pumpAndSettle();
-    final label = tester.widget<Text>(find.text(title));
-    expect(label.maxLines, 1);
-    expect(label.overflow, TextOverflow.ellipsis);
-    expect(label.softWrap, isFalse);
-    final paragraph = tester.renderObject<RenderParagraph>(
-      find.descendant(of: find.text(title), matching: find.byType(RichText)),
-    );
-    expect(paragraph.didExceedMaxLines, isTrue);
-    final card = find.byType(RoadmapModuleCard);
-    final shape =
-        tester
-                .widget<Material>(
-                  find
-                      .descendant(of: card, matching: find.byType(Material))
-                      .first,
-                )
-                .shape!
-            as RoundedRectangleBorder;
-    expect(shape.borderRadius, BorderRadius.circular(AppRadius.x2Large));
-    expect(
-      tester
-          .widget<InkWell>(
-            find.descendant(of: card, matching: find.byType(InkWell)).first,
-          )
-          .borderRadius,
-      shape.borderRadius,
-    );
-    await captureNavigation(tester, boundary, 'roadmap-single-line-title');
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets(
-    'loading, backend summary, ordered weeks and authoritative module progress',
+    'summary does not invent missing levels, percentage or completion',
     (tester) async {
-      tester.view.physicalSize = const Size(430, 1600);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      final pending = Completer<Result<RoadmapProgress>>();
-      final repo = FakeOnboardingRepository(
-        progressLoader: () => pending.future,
-      );
-      final boundary = GlobalKey();
       await tester.pumpWidget(
-        _app(
-          RepaintBoundary(
-            key: boundary,
-            child: RoadmapPage(repository: repo),
-          ),
-        ),
+        _app(Scaffold(body: RoadmapSummary(progress: RoadmapProgress()))),
       );
-      expect(find.byType(RoadmapSkeleton), findsOneWidget);
-      final skeletonCards = find.descendant(
-        of: find.byType(RoadmapSkeleton),
-        matching: find.byType(NexLingoCard),
-      );
-      expect(skeletonCards, findsNWidgets(3));
-      expect(tester.getSize(skeletonCards.first).height, greaterThan(80));
-      expect(tester.getSize(skeletonCards.last).height, greaterThan(80));
-      await captureNavigation(tester, boundary, 'roadmap-module-skeleton');
-      pending.complete(Result.success(_progress()));
       await tester.pumpAndSettle();
-      expect(find.text('Cấp độ A2'), findsWidgets);
-      expect(find.textContaining('B1'), findsNothing);
-      expect(find.text('35%'), findsOneWidget);
-      expect(find.text('15 từ vựng · Cấp độ A2'), findsOneWidget);
-      expect(find.text('2 / 15 đã hoàn thành'), findsNothing);
-      expect(find.text('Bài 1'), findsOneWidget);
-      expect(find.text('Bài 3'), findsOneWidget);
-      expect(find.text('Bài 5'), findsOneWidget);
-      expect(
-        tester.getTopLeft(find.byKey(const ValueKey('roadmapWeek-1'))).dy,
-        lessThan(
-          tester.getTopLeft(find.byKey(const ValueKey('roadmapWeek-2'))).dy,
-        ),
-      );
-      expect(find.text('Chặng 2 · Đang học'), findsOneWidget);
-      expect(find.textContaining('Chặng 1'), findsOneWidget);
-      final header = tester.widget<Text>(
-        find.byKey(const ValueKey('roadmapWeek-2')),
-      );
-      expect(header.style!.color, AppTheme.light().colorScheme.primary);
-      expect(find.textContaining('MODULE'), findsNothing);
-      expect(find.textContaining('Mở sau'), findsNothing);
-      expect(find.textContaining('Repeated week title'), findsOneWidget);
-      expect(find.text('Repeated week description'), findsNothing);
-      expect(find.text('Second locked conversation'), findsNothing);
-      expect(find.byType(RoadmapModuleCard), findsNWidgets(4));
-      expect(
-        tester
-            .widget<LinearProgressIndicator>(
-              find.byType(LinearProgressIndicator),
-            )
-            .value,
-        .35,
-      );
-      expect(repo.progressCallCount, 1);
+      expect(_byKey(const Key('roadmapSummaryCard')), findsNothing);
+      expect(_text('A2'), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
 
+  testWidgets('summary only displays supplied goal metadata', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        Scaffold(
+          body: RoadmapSummary(progress: RoadmapProgress(percentCompleted: 42)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(_text('42% hoàn thành'), findsOneWidget);
+    expect(_byKey(const ValueKey('roadmapCurrentLevel')), findsNothing);
+    expect(_byKey(const ValueKey('roadmapTargetLevel')), findsNothing);
+    expect(_text('0 / 0 học phần'), findsNothing);
+
+    await tester.pumpWidget(
+      _app(
+        Scaffold(
+          body: RoadmapSummary(
+            progress: RoadmapProgress(completedModules: 0, totalModules: 8),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(_text('0 / 8 học phần'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(_byKey(const Key('roadmapSummaryProgress')), findsNothing);
+
+    await tester.pumpWidget(
+      _app(
+        Scaffold(
+          body: RoadmapSummary(
+            progress: RoadmapProgress(targetCefrLevel: 'B2'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(_text('B2'), findsOneWidget);
+    expect(_byKey(const ValueKey('roadmapCurrentLevel')), findsNothing);
+    expect(_byKey(const ValueKey('roadmapTargetLevel')), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_forward_rounded), findsNothing);
+    expect(_byKey(const Key('roadmapSummaryFooter')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final current in [1, 5, 9]) {
+    testWidgets(
+      'initial focus current stage $current/11 without earlier layout',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final boundary = GlobalKey();
+        final repo = FakeOnboardingRepository(
+          progressLoader: () async =>
+              Result.success(_progress(count: 11, current: current)),
+        );
+        await tester.pumpWidget(
+          _app(RoadmapPage(repository: repo), boundary: boundary),
+        );
+        await tester.pumpAndSettle();
+        final header = _byKey(ValueKey('roadmapWeek-$current'));
+        expect(header.hitTestable(), findsOneWidget);
+        final viewport = tester.getRect(find.byType(CustomScrollView));
+        expect(
+          tester.getTopLeft(header).dy,
+          inInclusiveRange(viewport.top, viewport.top + viewport.height * .3),
+        );
+        expect(_text('Lesson $current/0'), findsNothing);
+        expect(
+          find.byType(RoadmapPathStage, skipOffstage: false).evaluate().length,
+          lessThan(15),
+        );
+        expect(_byKey(const Key('roadmapReturnCurrent')), findsNothing);
+        expect(repo.progressCallCount, 1);
+        expect(tester.takeException(), isNull);
+        if (current == 9) {
+          await captureNavigation(tester, boundary, 'roadmap-stage9-390');
+        }
+      },
+    );
+  }
+
   testWidgets(
-    'weeks toggle independently without requests or shadows and survive refresh',
+    'free scrolling, refresh, new current, version and rebuild do not recenter',
     (tester) async {
-      tester.view.physicalSize = const Size(430, 1600);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      var progress = _progress();
+      var progress = _progress(count: 11, current: 5);
       final repo = FakeOnboardingRepository(
         progressLoader: () async => Result.success(progress),
       );
       await tester.pumpWidget(_app(RoadmapPage(repository: repo)));
       await tester.pumpAndSettle();
-
-      final currentWeek = find.byKey(const ValueKey('roadmapWeek-2'));
-      final currentCard = find.byKey(const ValueKey('vocab'));
-      expect(currentCard, findsOneWidget);
-      expect(find.text('Current pronunciation'), findsOneWidget);
-      expect(find.text('Completed words'), findsOneWidget);
-      expect(find.text('More completed words'), findsNothing);
-      final material = tester.widget<Material>(
-        find.descendant(of: currentCard, matching: find.byType(Material)).first,
-      );
-      expect(material.elevation, 0);
-      final headerInk = tester.widget<InkWell>(
-        find.ancestor(of: currentWeek, matching: find.byType(InkWell)).first,
-      );
-      expect(headerInk.splashFactory, NoSplash.splashFactory);
-      expect(headerInk.highlightColor, Colors.transparent);
-
-      await tester.tap(currentWeek);
+      final view = find.byType(CustomScrollView);
+      await tester.drag(view, const Offset(0, -700));
       await tester.pumpAndSettle();
-      expect(currentCard, findsOneWidget);
-      expect(find.text('Current pronunciation'), findsNothing);
-      expect(find.text('Completed words'), findsOneWidget);
-      expect(find.text('Locked conversation'), findsOneWidget);
-      expect(repo.progressCallCount, 1);
-      final collapsed = tester.widget<Semantics>(
-        find
-            .ancestor(
-              of: currentWeek,
-              matching: find.byWidgetPredicate(
-                (widget) =>
-                    widget is Semantics && widget.properties.expanded != null,
-              ),
-            )
-            .first,
+      final scroll = tester.widget<CustomScrollView>(view).controller!;
+      final before = scroll.offset;
+      expect(_byKey(const Key('roadmapReturnCurrent')), findsOneWidget);
+      final returnButton = tester.widget<IconButton>(
+        _byKey(const Key('roadmapReturnCurrent')),
       );
-      expect(collapsed.properties.expanded, isFalse);
-
-      await tester.tap(find.byKey(const ValueKey('roadmapWeek-1')));
-      await tester.pumpAndSettle();
-      expect(find.text('Completed words'), findsOneWidget);
-      expect(find.text('More completed words'), findsOneWidget);
-      progress = RoadmapProgress(
-        milestones: progress.milestones.reversed.toList(),
-        currentWeek: 2,
+      expect(returnButton.tooltip, 'Về chặng hiện tại');
+      expect(
+        tester.getSize(_byKey(const Key('roadmapReturnCurrent'))),
+        const Size(48, 48),
       );
-      await tester
-          .widget<RefreshIndicator>(find.byType(RefreshIndicator))
-          .onRefresh();
+      expect(_text('Về chặng hiện tại'), findsNothing);
+      await tester.pumpWidget(_app(RoadmapPage(repository: repo), dark: true));
       await tester.pumpAndSettle();
-      expect(currentCard, findsOneWidget);
-      expect(find.text('Current pronunciation'), findsNothing);
-      expect(find.text('Completed words'), findsOneWidget);
-      expect(find.text('More completed words'), findsOneWidget);
-      expect(find.text('Locked conversation'), findsOneWidget);
-
-      await tester.tap(currentWeek);
-      await tester.pumpAndSettle();
-      expect(currentCard, findsOneWidget);
-      expect(find.text('Current pronunciation'), findsOneWidget);
-      expect(find.text('Completed words'), findsOneWidget);
-      expect(repo.progressCallCount, 2);
-
-      progress = RoadmapProgress(
-        roadmapVersion: 2,
-        currentWeek: 2,
-        milestones: progress.milestones,
+      expect(scroll.offset, closeTo(before, 1));
+      progress = _progress(count: 11, current: 3, version: 4);
+      final refresh = tester.widget<RefreshIndicator>(
+        find.byType(RefreshIndicator),
       );
-      await tester
-          .widget<RefreshIndicator>(find.byType(RefreshIndicator))
-          .onRefresh();
+      await refresh.onRefresh();
       await tester.pumpAndSettle();
-      expect(find.text('Completed words'), findsOneWidget);
-      expect(find.text('More completed words'), findsNothing);
-      expect(find.text('Current pronunciation'), findsOneWidget);
-      expect(currentCard, findsOneWidget);
+      expect(scroll.offset, closeTo(before, 1));
+      await tester.tap(_byKey(const Key('roadmapReturnCurrent')));
+      await tester.pumpAndSettle();
+      expect(
+        _byKey(const ValueKey('roadmapWeek-3')).hitTestable(),
+        findsOneWidget,
+      );
+      expect(_byKey(const Key('roadmapReturnCurrent')), findsNothing);
+      await tester.drag(view, const Offset(0, 900));
+      await tester.pumpAndSettle();
+      expect(scroll.offset, lessThan(before));
       expect(tester.takeException(), isNull);
     },
   );
 
-  testWidgets('whole header toggles current and past; upcoming stays closed', (
+  testWidgets('interaction during initial loading cancels automatic focus', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(430, 1600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final repo = FakeOnboardingRepository(
-      progressLoader: () async => Result.success(_progress()),
-    );
+    final pending = Completer<Result<RoadmapProgress>>();
+    final repo = FakeOnboardingRepository(progressLoader: () => pending.future);
     await tester.pumpWidget(_app(RoadmapPage(repository: repo)));
+    await tester.pump();
+    final gesture = await tester.startGesture(const Offset(180, 300));
+    await gesture.moveBy(const Offset(0, -60));
+    pending.complete(Result.success(_progress(count: 11, current: 9)));
+    await tester.pump();
+    await gesture.up();
     await tester.pumpAndSettle();
-
-    final current = find.byKey(const ValueKey('roadmapWeekToggle-2'));
-    final past = find.byKey(const ValueKey('roadmapWeekToggle-1'));
-    final upcoming = find.byKey(const ValueKey('roadmapWeekToggle-3'));
-    expect(find.text('Current pronunciation'), findsOneWidget);
-    expect(find.text('More completed words'), findsNothing);
-    expect(find.text('Second locked conversation'), findsNothing);
-    for (final header in [current, past]) {
-      final rect = tester.getRect(header);
-      expect(rect.height, greaterThanOrEqualTo(48));
-      // Tap blank header space, the arrow side, and the label side twice each.
-      for (final point in [
-        rect.center,
-        Offset(rect.right - 4, rect.center.dy),
-        Offset(rect.left + 4, rect.center.dy),
-      ]) {
-        for (var tap = 0; tap < 2; tap++) {
-          await tester.tapAt(point);
-          await tester.pumpAndSettle();
-          final expanded = header == current ? tap == 1 : tap == 0;
-          expect(
-            find.text(
-              header == current
-                  ? 'Current pronunciation'
-                  : 'More completed words',
-            ),
-            expanded ? findsOneWidget : findsNothing,
-          );
-          expect(find.byKey(const ValueKey('vocab')), findsOneWidget);
-          expect(find.text('Completed words'), findsOneWidget);
-        }
-      }
-    }
-    await tester.tap(upcoming);
-    await tester.pumpAndSettle();
-    expect(find.text('Locked conversation'), findsOneWidget);
-    expect(find.text('Second locked conversation'), findsNothing);
-    expect(tester.widget<InkWell>(upcoming).onTap, isNull);
-    expect(repo.progressCallCount, 1);
+    expect(
+      _byKey(const ValueKey('roadmapWeek-1')).hitTestable(),
+      findsOneWidget,
+    );
+    expect(_byKey(const ValueKey('roadmapWeek-9')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('single-module week retains the first card when toggled', (
+  testWidgets('many modules stay lazy and opening details preserves the path', (
     tester,
   ) async {
     final repo = FakeOnboardingRepository(
       progressLoader: () async => Result.success(
         RoadmapProgress(
           currentWeek: 1,
-          milestones: const [
-            OnboardingMilestone(weekNumber: 1, modules: [_active]),
+          milestones: [
+            OnboardingMilestone(
+              weekNumber: 1,
+              title: 'A real stage with many modules',
+              modules: [
+                for (var i = 0; i < 100; i++)
+                  OnboardingRoadmapModule(
+                    moduleKey: 'many-$i',
+                    title: 'Module $i',
+                    type: 'READING',
+                    isAccessible: true,
+                  ),
+              ],
+            ),
           ],
         ),
       ),
     );
     await tester.pumpWidget(_app(RoadmapPage(repository: repo)));
     await tester.pumpAndSettle();
-    final header = find.byKey(const ValueKey('roadmapWeekToggle-1'));
-    for (final expectedIcon in [
-      Icons.expand_less_rounded,
-      Icons.expand_more_rounded,
-      Icons.expand_less_rounded,
-    ]) {
-      expect(
-        find.descendant(of: header, matching: find.byIcon(expectedIcon)),
-        findsOneWidget,
-      );
-      expect(find.byKey(const ValueKey('vocab')), findsOneWidget);
-      await tester.tap(header);
-      await tester.pumpAndSettle();
-    }
+    expect(find.byType(ListTile), findsNothing);
+    final header = _byKey(const ValueKey('roadmapWeek-1'));
+    final before = tester.getTopLeft(header).dy;
+    await tester.tap(header);
+    await tester.pumpAndSettle();
+    expect(find.byType(ListTile).evaluate().length, inExclusiveRange(0, 15));
+    final chrome = _byKey(const Key('roadmapDetailsHeader'));
+    final chromeRect = tester.getRect(chrome);
+    final sheetRect = tester.getRect(_byKey(const Key('roadmapStageSheet')));
+    await tester.drag(
+      _byKey(const Key('roadmapStageSheetBody')),
+      const Offset(0, -600),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getRect(chrome), chromeRect);
+    await tester.drag(
+      find.descendant(of: chrome, matching: find.byType(Text)).first,
+      const Offset(0, 150),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getRect(_byKey(const Key('roadmapStageSheet'))), sheetRect);
+    expect(find.byType(DraggableScrollableSheet), findsNothing);
+    expect(repo.progressCallCount, 1);
+    await tester.tap(_byIcon(Icons.close_rounded));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(header).dy, closeTo(before, 1));
     expect(repo.progressCallCount, 1);
   });
 
-  testWidgets(
-    'upcoming weeks are muted previews and current or past weeks can open',
-    (tester) async {
-      tester.view.physicalSize = const Size(430, 1600);
+  for (final (width, scale, locale, dark) in [
+    (390.0, 1.0, 'vi', false),
+    (320.0, 1.6, 'vi', false),
+    (320.0, 2.0, 'en', true),
+    (720.0, 1.0, 'en', false),
+  ]) {
+    testWidgets('path and stage details responsive $width/$scale/$locale', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 850);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      var currentWeek = 2;
-      const weeks = [
-        OnboardingMilestone(
-          weekNumber: 1,
-          modules: [
-            OnboardingRoadmapModule(
-              moduleKey: 'past',
-              title: 'Past module',
-              kind: RoadmapModuleKind.vocabulary,
-              status: RoadmapModuleStatus.completed,
-            ),
-            OnboardingRoadmapModule(
-              moduleKey: 'past-locked',
-              title: 'Past locked module',
-              kind: RoadmapModuleKind.vocabulary,
-              status: RoadmapModuleStatus.locked,
-            ),
-          ],
-        ),
-        OnboardingMilestone(weekNumber: 2, modules: [_active]),
-        OnboardingMilestone(
-          weekNumber: 3,
-          modules: [
-            OnboardingRoadmapModule(
-              moduleKey: 'future',
-              title: 'Future module',
-              kind: RoadmapModuleKind.speaking,
-              status: RoadmapModuleStatus.available,
-            ),
-            OnboardingRoadmapModule(
-              moduleKey: 'future-second',
-              title: 'Future second module',
-              kind: RoadmapModuleKind.speaking,
-              status: RoadmapModuleStatus.available,
-            ),
-          ],
-        ),
-      ];
+      final boundary = GlobalKey();
       final repo = FakeOnboardingRepository(
         progressLoader: () async => Result.success(
-          RoadmapProgress(currentWeek: currentWeek, milestones: weeks),
+          RoadmapProgress(
+            currentWeek: 1,
+            currentCefrLevel: 'A2',
+            targetCefrLevel: 'B1',
+            percentCompleted: 10.6,
+            milestones: const [
+              OnboardingMilestone(
+                weekNumber: 1,
+                title:
+                    'A long stage title about travel and daily communication in English',
+                description: 'The actual stage description from the backend.',
+                progressPercent: 45,
+                modules: [
+                  _active,
+                  OnboardingRoadmapModule(
+                    moduleKey: 'second',
+                    title: 'An accessible peer module with a long title',
+                    type: 'READING',
+                    isAccessible: true,
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       );
-      await tester.pumpWidget(_app(RoadmapPage(repository: repo)));
-      await tester.pumpAndSettle();
-      expect(find.text('Past module'), findsOneWidget);
-      expect(find.text('Daily routines and habits'), findsOneWidget);
-      expect(find.text('Chặng 3'), findsOneWidget);
-      expect(find.text('Future module'), findsOneWidget);
-      expect(find.text('Future second module'), findsNothing);
-      final futureCard = find.byKey(const ValueKey('future'));
-      expect(tester.widget<RoadmapModuleCard>(futureCard).previewOnly, isTrue);
-      final futureInk = tester.widget<InkWell>(
-        find.descendant(of: futureCard, matching: find.byType(InkWell)).first,
+      await tester.pumpWidget(
+        _app(
+          RoadmapPage(repository: repo),
+          locale: locale,
+          scale: scale,
+          dark: dark,
+          boundary: boundary,
+        ),
       );
-      expect(futureInk.onTap, isNull);
-      final futureHeader = find.byKey(const ValueKey('roadmapWeek-3'));
+      await tester.pumpAndSettle();
+      expect(_text('A2'), findsOneWidget);
+      expect(_text('B1'), findsOneWidget);
+      final node = tester.getRect(
+        _byKey(const ValueKey('roadmapStageMarker-1')),
+      );
+      final viewport = tester.getRect(find.byType(CustomScrollView));
+      expect(node.left, greaterThanOrEqualTo(viewport.left + 15.5));
+      expect(node.right, lessThanOrEqualTo(viewport.right - 15.5));
       expect(
-        tester
-            .widget<InkWell>(
-              find
-                  .ancestor(of: futureHeader, matching: find.byType(InkWell))
-                  .first,
-            )
-            .onTap,
-        isNull,
+        _text(locale == 'vi' ? '10,6% hoàn thành' : '10.6% complete'),
+        findsOneWidget,
       );
-      await tester.tap(futureHeader);
-      await tester.tap(find.text('Future module'));
-      await tester.pumpAndSettle();
-      expect(find.text('Future module'), findsOneWidget);
-      expect(find.text('Future second module'), findsNothing);
-      expect(repo.progressCallCount, 1);
-
-      await tester.tap(find.byKey(const ValueKey('roadmapWeek-1')));
-      await tester.pumpAndSettle();
-      final past = tester.widget<RoadmapModuleCard>(
-        find.byKey(const ValueKey('past')),
-      );
-      expect(past.muted, isTrue);
-      expect(past.onTap, isNotNull);
-      expect(
-        tester
-            .widget<RoadmapModuleCard>(
-              find.byKey(const ValueKey('past-locked')),
-            )
-            .onTap,
-        isNull,
-      );
-
-      currentWeek = 3;
-      await tester
-          .widget<RefreshIndicator>(find.byType(RefreshIndicator))
-          .onRefresh();
-      await tester.pumpAndSettle();
-      expect(find.text('Chặng 3 · Đang học'), findsOneWidget);
-      final unlockedPreview = tester.widget<RoadmapModuleCard>(futureCard);
-      expect(unlockedPreview.previewOnly, isFalse);
-      expect(unlockedPreview.onTap, isNotNull);
-      expect(find.text('Future second module'), findsOneWidget);
-      await tester.tap(futureHeader);
-      await tester.pumpAndSettle();
-      expect(find.text('Future second module'), findsNothing);
-      await tester.tap(futureHeader);
-      await tester.pumpAndSettle();
-      expect(find.text('Future second module'), findsOneWidget);
-      expect(find.text('Daily routines and habits'), findsOneWidget);
       expect(tester.takeException(), isNull);
+      await captureNavigation(
+        tester,
+        boundary,
+        'roadmap-path-$width-$scale-$locale',
+      );
+      await tester.tap(_byKey(const ValueKey('roadmapWeek-1')));
+      await tester.pumpAndSettle();
+      expect(_byKey(const Key('roadmapStageSheet')), findsOneWidget);
+      expect(
+        _text('The actual stage description from the backend.'),
+        findsOneWidget,
+      );
+      expect(repo.progressCallCount, 1);
+      expect(tester.takeException(), isNull);
+      await captureNavigation(
+        tester,
+        boundary,
+        'roadmap-sheet-$width-$scale-$locale',
+      );
+    });
+  }
+
+  testWidgets(
+    'locked lessons omit prerequisites while accessible peers still navigate',
+    (tester) async {
+      final opened = <String>[];
+      const stage = OnboardingMilestone(
+        weekNumber: 8,
+        title: 'Hotel',
+        unlockCondition: RoadmapUnlockCondition(
+          reasonCode: 'PREVIOUS_WEEK_REQUIRED',
+          prerequisiteWeek: 7,
+        ),
+        modules: [
+          OnboardingRoadmapModule(
+            moduleKey: 'locked',
+            title: 'Locked words',
+            type: 'VOCABULARY',
+            isAccessible: false,
+            status: RoadmapModuleStatus.available,
+          ),
+          OnboardingRoadmapModule(
+            moduleKey: 'peer',
+            title: 'Available peer',
+            type: 'READING',
+            isAccessible: true,
+            status: RoadmapModuleStatus.available,
+          ),
+          OnboardingRoadmapModule(
+            moduleKey: 'future',
+            title: 'Future module',
+            type: 'FUTURE_TYPE',
+            isAccessible: true,
+            status: RoadmapModuleStatus.available,
+          ),
+          OnboardingRoadmapModule(
+            moduleKey: 'final-pseudo',
+            type: 'FINAL_TEST',
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        _app(
+          Scaffold(
+            body: RoadmapJourney(
+              progress: RoadmapProgress(
+                currentWeek: 1,
+                milestones: const [stage],
+              ),
+              onOpen: (path) async => opened.add(path),
+              onRefresh: () async {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(_byKey(const ValueKey('roadmapWeek-8')));
+      await tester.pumpAndSettle();
+      expect(_text('Hoàn thành chặng 7 để mở khóa.'), findsNothing);
+      expect(
+        _byKey(const ValueKey('roadmapSheetModule-final-pseudo')),
+        findsNothing,
+      );
+      expect(opened, isEmpty);
+      final peer = _byKey(const ValueKey('roadmapSheetModule-peer'));
+      final panel = tester.widget<Material>(
+        _byKey(const ValueKey('roadmapLessonPanel-peer')),
+      );
+      expect(
+        (panel.shape! as RoundedRectangleBorder).borderRadius,
+        BorderRadius.circular(8),
+      );
+      final lessonTheme = Theme.of(tester.element(peer));
+      expect(
+        lessonTheme.highlightColor,
+        lessonTheme.colorScheme.primary.withValues(alpha: .05),
+      );
+      await tester.ensureVisible(peer);
+      await tester.tap(peer);
+      await tester.pumpAndSettle();
+      expect(opened, ['/practice/exercises/reading']);
+      expect(_byKey(const Key('roadmapStageSheet')), findsNothing);
+      await tester.tap(_byKey(const ValueKey('roadmapWeek-8')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<ListTile>(
+              _byKey(const ValueKey('roadmapSheetModule-future')),
+            )
+            .onTap,
+        isNull,
+      );
+    },
+  );
+
+  test(
+    'stage permission and every module destination remain backend-owned',
+    () {
+      expect(
+        roadmapStageAllows(const OnboardingMilestone(isAccessible: false)),
+        false,
+      );
+      expect(
+        roadmapStageAllows(const OnboardingMilestone(status: 'LOCKED')),
+        false,
+      );
+      expect(roadmapModuleDestination(_active), AppRoutes.vocabularyTopic(9));
+      for (final type in [
+        'VOCABULARY',
+        'PRONUNCIATION',
+        'SPEAKING',
+        'READING',
+        'LISTENING',
+        'GRAMMAR',
+      ]) {
+        expect(
+          roadmapModuleDestination(
+            OnboardingRoadmapModule(type: type, isAccessible: true),
+          ),
+          isNotNull,
+        );
+        expect(
+          roadmapModuleDestination(
+            OnboardingRoadmapModule(type: type, isAccessible: false),
+          ),
+          isNull,
+        );
+      }
+      expect(
+        roadmapModuleDestination(
+          const OnboardingRoadmapModule(
+            type: 'FUTURE_TYPE',
+            isAccessible: true,
+          ),
+        ),
+        isNull,
+      );
     },
   );
 
   testWidgets(
-    'error retry, empty response and pull refresh without clearing content',
+    'locked stage and lesson omit metrics and prerequisites without enabling navigation',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 850);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final boundary = GlobalKey();
+      const stage = OnboardingMilestone(
+        weekNumber: 2,
+        isAccessible: false,
+        progressPercent: 0,
+        modules: [
+          OnboardingRoadmapModule(
+            moduleKey: 'blocked',
+            title: 'Locked lesson',
+            type: 'READING',
+            isAccessible: false,
+            status: RoadmapModuleStatus.locked,
+            doneCount: 0,
+            totalCount: 12,
+            progressPercent: 0,
+            unlockCondition: RoadmapUnlockCondition(
+              reasonCode: 'PREVIOUS_WEEK_REQUIRED',
+              prerequisiteWeek: 1,
+            ),
+          ),
+        ],
+      );
+      final opened = <String>[];
+      await tester.pumpWidget(
+        _app(
+          Scaffold(
+            body: RoadmapJourney(
+              progress: RoadmapProgress(
+                currentWeek: 1,
+                milestones: const [stage],
+              ),
+              onOpen: (path) async => opened.add(path),
+              onRefresh: () async {},
+            ),
+          ),
+          scale: 1.6,
+          boundary: boundary,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(_byKey(const ValueKey('roadmapWeek-2')));
+      await tester.pumpAndSettle();
+      final tile = tester.widget<ListTile>(
+        _byKey(const ValueKey('roadmapSheetModule-blocked')),
+      );
+      expect(_text('Hoàn thành chặng 1 để mở khóa.'), findsNothing);
+      expect(_text('0/12'), findsNothing);
+      expect(_text('0%'), findsNothing);
+      final sheet = _byKey(const Key('roadmapStageSheet'));
+      expect(
+        find.descendant(
+          of: sheet,
+          matching: find.byType(LinearProgressIndicator),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: sheet, matching: _text('Chưa mở')),
+        findsNWidgets(2),
+      );
+      expect(_text('PREVIOUS_WEEK_REQUIRED'), findsNothing);
+      expect(tile.onTap, isNull);
+      expect(opened, isEmpty);
+      expect(tester.takeException(), isNull);
+      await captureNavigation(
+        tester,
+        boundary,
+        'roadmap-module-unlock-320-1.6-vi',
+      );
+    },
+  );
+
+  testWidgets(
+    'completed, active, available and locked have distinct non-color indicators',
+    (tester) async {
+      await tester.pumpWidget(
+        _app(
+          Scaffold(
+            body: RoadmapJourney(
+              progress: RoadmapProgress(
+                currentWeek: 1,
+                milestones: [
+                  OnboardingMilestone(
+                    weekNumber: 1,
+                    modules: [
+                      for (final status in [
+                        RoadmapModuleStatus.completed,
+                        RoadmapModuleStatus.inProgress,
+                        RoadmapModuleStatus.available,
+                        RoadmapModuleStatus.locked,
+                      ])
+                        OnboardingRoadmapModule(
+                          moduleKey: status.name,
+                          title: status.name,
+                          type: 'VOCABULARY',
+                          status: status,
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+              onOpen: (_) async {},
+              onRefresh: () async {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(_byKey(const ValueKey('roadmapWeek-1')));
+      await tester.pumpAndSettle();
+      expect(_byIcon(Icons.check_rounded), findsOneWidget);
+      expect(_byIcon(Icons.play_arrow_rounded), findsOneWidget);
+      expect(_byIcon(Icons.arrow_forward_rounded), findsOneWidget);
+      expect(_text('Chưa mở'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'error retry, empty response and refresh retain content with shared banner',
     (tester) async {
       var result = const Result<RoadmapProgress>.failure(
         AppFailure(
@@ -752,180 +1177,43 @@ void main() {
       );
       Completer<Result<RoadmapProgress>>? pending;
       final repo = FakeOnboardingRepository(
-        progressLoader: () async => pending == null ? result : pending.future,
+        progressLoader: () => pending?.future ?? Future.value(result),
       );
       await tester.pumpWidget(_app(RoadmapPage(repository: repo)));
       await tester.pumpAndSettle();
-      expect(find.text('Không thể tải lộ trình'), findsOneWidget);
+      expect(find.byType(RoadmapSkeleton), findsNothing);
+      expect(_text('Không thể tải lộ trình'), findsOneWidget);
       expect(find.textContaining('raw secret'), findsNothing);
-      result = Result.success(
-        RoadmapProgress(cefrLevel: 'A2', percentCompleted: 35),
-      );
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('roadmapRetry')));
+      result = Result.success(RoadmapProgress(percentCompleted: 35));
+      await tester.tap(_byKey(const Key('roadmapRetry')));
       await tester.pumpAndSettle();
-      expect(find.text('Chưa có lộ trình'), findsOneWidget);
+      expect(_text('Chưa có lộ trình'), findsOneWidget);
       pending = Completer<Result<RoadmapProgress>>();
       await tester.drag(find.byType(CustomScrollView), const Offset(0, 350));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       expect(repo.progressCallCount, 3);
-      expect(find.text('35%'), findsOneWidget);
-      expect(find.byType(RoadmapSkeleton), findsNothing);
+      expect(_text('35% hoàn thành'), findsOneWidget);
       pending.complete(
         const Result.failure(
           AppFailure(code: AppErrorCode.networkUnavailable, message: 'offline'),
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('35%'), findsOneWidget);
-      expect(
-        find.text(
-          AppLocalizations.of(
-            tester.element(find.byType(RoadmapPage)),
-          ).errorNetworkConnection,
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Đã xảy ra sự cố khi tải lộ trình học của bạn.'),
-        findsNothing,
-      );
-      expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
+      expect(_text('35% hoàn thành'), findsOneWidget);
+      expect(_byKey(const Key('appNotificationBanner')), findsOneWidget);
     },
   );
 
-  for (final (status, label) in [
-    (RoadmapModuleStatus.completed, 'Hoàn thành'),
-    (RoadmapModuleStatus.inProgress, 'Tiếp tục'),
-    (RoadmapModuleStatus.available, 'Tiếp tục'),
-    (RoadmapModuleStatus.locked, null),
-    (RoadmapModuleStatus.unknown, null),
-  ]) {
-    testWidgets(
-      'module $status maps safely and navigation respects backend state',
-      (tester) async {
-        final module = OnboardingRoadmapModule(
-          title: 'Module',
-          kind: RoadmapModuleKind.vocabulary,
-          status: status,
-          progressPercent: 64,
-        );
-        var taps = 0;
-        final allowed = roadmapModuleDestination(module) != null;
-        await tester.pumpWidget(
-          _app(
-            Scaffold(
-              body: RoadmapModuleCard(
-                module: module,
-                onTap: allowed ? () => taps++ : null,
-              ),
-            ),
-          ),
-        );
-        if (label != null) {
-          expect(find.text(label), findsOneWidget);
-        } else {
-          expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
-          expect(find.byType(FilledButton), findsNothing);
-        }
-        expect(find.byIcon(Icons.menu_book_rounded), findsNothing);
-        final card = tester.widget<NexLingoCard>(find.byType(NexLingoCard));
-        final context = tester.element(find.byType(RoadmapModuleCard));
-        expect(
-          card.color,
-          status == RoadmapModuleStatus.completed
-              ? context.appColors.successSurface
-              : allowed
-              ? Theme.of(context).colorScheme.primaryContainer
-              : Theme.of(context).colorScheme.surfaceContainerLow,
-        );
-        if (status == RoadmapModuleStatus.inProgress) {
-          final button = tester.widget<FilledButton>(find.byType(FilledButton));
-          final padding = button.style!.padding!.resolve({})! as EdgeInsets;
-          expect(padding.horizontal, 24);
-          final colors = Theme.of(
-            tester.element(find.byType(FilledButton)),
-          ).colorScheme;
-          expect(button.style!.foregroundColor!.resolve({}), colors.onPrimary);
-          expect(button.style!.backgroundColor!.resolve({}), colors.primary);
-          final bounds = tester.getRect(find.byType(FilledButton));
-          final cardBounds = tester.getRect(find.byType(RoadmapModuleCard));
-          expect(bounds.right, closeTo(cardBounds.right - 16, 1));
-          await tester.tap(find.byType(FilledButton));
-        } else {
-          await tester.tap(find.text('Module'));
-        }
-        expect(taps, allowed ? 1 : 0);
-        final semantics = tester.widget<Semantics>(
-          find
-              .descendant(
-                of: find.byType(RoadmapModuleCard),
-                matching: find.byType(Semantics),
-              )
-              .first,
-        );
-        expect(semantics.properties.enabled, allowed);
-      },
-    );
-  }
-
-  for (final width in [320.0, 360.0, 430.0, 720.0]) {
-    for (final locale in ['vi', 'en']) {
-      testWidgets('roadmap long text fits $width $locale at large text', (
-        tester,
-      ) async {
-        tester.view.physicalSize = Size(width, 850);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-        final repo = FakeOnboardingRepository(
-          progressLoader: () async => Result.success(
-            RoadmapProgress(
-              cefrLevel: 'A2',
-              percentCompleted: 35,
-              currentWeek: 2,
-              milestones: const [
-                OnboardingMilestone(
-                  weekNumber: 2,
-                  title: 'Everyday conversations and vocabulary practice',
-                  description:
-                      'Build vocabulary for daily routines and conversations.',
-                  modules: [
-                    OnboardingRoadmapModule(
-                      title:
-                          'Từ vựng giao tiếp trong công việc và cuộc sống hằng ngày',
-                      kind: RoadmapModuleKind.vocabulary,
-                      status: RoadmapModuleStatus.inProgress,
-                      itemCount: 150,
-                      doneCount: 27,
-                      totalCount: 150,
-                      progressPercent: 64,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-        await tester.pumpWidget(
-          _app(RoadmapPage(repository: repo), locale: locale, scale: 2),
-        );
-        await tester.pumpAndSettle();
-        await tester.drag(find.byType(CustomScrollView), const Offset(0, -550));
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-      });
-    }
-  }
-
   testWidgets(
-    'module tap pushes existing route and refreshes after returning',
+    'module tap refreshes existing route on return without moving position',
     (tester) async {
       final repo = FakeOnboardingRepository(
         progressLoader: () async => Result.success(
           RoadmapProgress(
+            currentWeek: 1,
             milestones: const [
               OnboardingMilestone(weekNumber: 1, modules: [_active]),
             ],
@@ -948,131 +1236,47 @@ void main() {
       addTearDown(router.dispose);
       await tester.pumpWidget(
         MaterialApp.router(
-          theme: AppTheme.light(),
           routerConfig: router,
-          locale: const Locale('vi'),
+          theme: AppTheme.light(),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Tiếp tục'));
+      await tester.tap(_byKey(const ValueKey('roadmapWeek-1')));
       await tester.pumpAndSettle();
-      expect(find.text('Existing topic'), findsOneWidget);
+      await tester.tap(_byKey(const ValueKey('roadmapSheetModule-vocab')));
+      await tester.pumpAndSettle();
+      expect(_text('Existing topic'), findsOneWidget);
       router.pop();
       await tester.pumpAndSettle();
       expect(repo.progressCallCount, 2);
+      expect(
+        _byKey(const ValueKey('roadmapWeek-1')).hitTestable(),
+        findsOneWidget,
+      );
     },
   );
 
   test(
-    'module destinations use only verified identifiers and unsupported states stay disabled',
+    'stage-only rows preserve unnumbered stages without inventing numbers',
     () {
-      expect(roadmapModuleDestination(_active), AppRoutes.vocabularyTopic(9));
-      for (final (kind, target) in [
-        (RoadmapModuleKind.vocabulary, AppRoutes.vocabularyTopics),
-        (RoadmapModuleKind.pronunciation, AppRoutes.pronunciationList),
-        (RoadmapModuleKind.speaking, AppRoutes.speaking),
-        (RoadmapModuleKind.unknown, null),
-      ]) {
-        expect(
-          roadmapModuleDestination(
-            OnboardingRoadmapModule(
-              kind: kind,
-              status: RoadmapModuleStatus.available,
-              contentItemIds: const [99],
+      final rows = roadmapPathEntries(
+        RoadmapProgress(
+          milestones: const [
+            OnboardingMilestone(
+              weekNumber: 1,
+              modules: [
+                OnboardingRoadmapModule(type: 'FINAL_TEST'),
+                OnboardingRoadmapModule(type: 'READING', moduleKey: 'read'),
+              ],
             ),
-          ),
-          target,
-        );
-      }
-      expect(roadmapDisplayPercent(150), 100);
-      expect(roadmapDisplayPercent(-5), 0);
-      expect(roadmapDisplayPercent(double.nan), isNull);
-      expect(roadmapDisplayPercent(double.infinity), isNull);
-      expect(roadmapDisplayPercent(null), isNull);
-      for (final type in [
-        LearningModuleType.vocabulary,
-        LearningModuleType.listening,
-        LearningModuleType.reading,
-        LearningModuleType.grammar,
-        LearningModuleType.speaking,
-        LearningModuleType.pronunciation,
-        LearningModuleType.unknown,
-      ]) {
-        expect(roadmapModuleIcon(type), isNot(Icons.menu_book_rounded));
-      }
-    },
-  );
-
-  testWidgets(
-    'mountain journey alternates checkpoint horizontal positions and maps header objective',
-    (tester) async {
-      tester.view.physicalSize = const Size(430, 1200);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      final repo = FakeOnboardingRepository(
-        progressLoader: () async => Result.success(
-          RoadmapProgress(
-            roadmapVersion: 3,
-            cefrLevel: 'B1',
-            percentCompleted: 50,
-            completedModules: 2,
-            totalModules: 4,
-            currentWeek: 1,
-            nextSuggestedModule: 'Workplace Listening',
-            milestones: const [
-              OnboardingMilestone(
-                weekNumber: 1,
-                title: 'Chặng khởi động thực chiến',
-                modules: [
-                  OnboardingRoadmapModule(
-                    moduleKey: 'cp-1',
-                    title: 'Core Vocabulary',
-                    type: 'VOCABULARY',
-                    status: RoadmapModuleStatus.completed,
-                  ),
-                  OnboardingRoadmapModule(
-                    moduleKey: 'cp-2',
-                    title: 'Workplace Listening',
-                    type: 'LISTENING',
-                    status: RoadmapModuleStatus.inProgress,
-                    isAccessible: true,
-                    progressPercent: 45,
-                  ),
-                  OnboardingRoadmapModule(
-                    moduleKey: 'cp-3',
-                    title: 'Grammar Essentials',
-                    type: 'GRAMMAR',
-                    status: RoadmapModuleStatus.available,
-                    isAccessible: true,
-                  ),
-                ],
-              ),
-            ],
-          ),
+            OnboardingMilestone(title: 'Unnumbered', modules: []),
+          ],
         ),
       );
-
-      await tester.pumpWidget(_app(RoadmapPage(repository: repo)));
-      await tester.pumpAndSettle();
-
-      expect(find.text('HÀNH TRÌNH CHINH PHỤC'), findsOneWidget);
-      expect(find.text('2/4 bài học'), findsOneWidget);
-      expect(
-        find.text('Điểm đến tiếp theo: Workplace Listening'),
-        findsOneWidget,
-      );
-      expect(find.textContaining('Chặng khởi động thực chiến'), findsOneWidget);
-      expect(find.text('Đang học'), findsOneWidget);
-
-      final firstRect = tester.getRect(find.byKey(const ValueKey('cp-1')));
-      final secondRect = tester.getRect(find.byKey(const ValueKey('cp-2')));
-      final thirdRect = tester.getRect(find.byKey(const ValueKey('cp-3')));
-      expect(firstRect.left, lessThan(secondRect.left));
-      expect(thirdRect.left, closeTo(firstRect.left, .1));
-      expect(tester.takeException(), isNull);
+      expect(rows.length, 2);
+      expect(rows.last.stage.weekNumber, isNull);
     },
   );
 
@@ -1102,36 +1306,76 @@ void main() {
         );
       final cubit = FinalAssessmentCubit(finalRepo, onboarding);
       addTearDown(cubit.close);
+      final boundary = GlobalKey();
 
       await tester.pumpWidget(
         BlocProvider.value(
           value: cubit,
-          child: _app(RoadmapPage(repository: onboarding)),
+          child: _app(RoadmapPage(repository: onboarding), boundary: boundary),
         ),
       );
       await tester.pumpAndSettle();
+      await _revealFinal(tester);
 
       final lastWeekTop = tester
-          .getTopLeft(find.byKey(const ValueKey('roadmapWeek-3')))
+          .getTopLeft(_byKey(const ValueKey('roadmapWeek-3')))
           .dy;
       final summitTop = tester
-          .getTopLeft(find.byKey(const Key('roadmapFinalAssessment')))
+          .getTopLeft(_byKey(const Key('roadmapFinalAssessment')))
           .dy;
       expect(summitTop, greaterThan(lastWeekTop));
-      expect(find.text('ĐỈNH CHINH PHỤC'), findsOneWidget);
-      expect(find.text('Đánh giá cuối khóa'), findsOneWidget);
-      expect(
-        find.text('Đánh giá năng lực để xây dựng lộ trình tiếp theo.'),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Cần hoàn thành thêm 2 bài học bắt buộc trong tuần 3.'),
-        findsOneWidget,
-      );
-      expect(find.byKey(const Key('roadmapSummitLockedBadge')), findsOneWidget);
-      expect(find.byKey(const Key('roadmapSummitStartButton')), findsNothing);
+
+      expect(_text('Đánh giá cuối lộ trình'), findsNothing);
+      expect(_byKey(const Key('roadmapSummitLockedBadge')), findsOneWidget);
       expect(finalRepo.startCalls, 0);
+      await captureNavigation(tester, boundary, 'roadmap-final-medallion');
+      await _openFinalDetails(tester);
+      expect(_text('Đánh giá cuối lộ trình'), findsOneWidget);
+      expect(_byKey(const Key('roadmapFinalOverview')), findsOneWidget);
+      expect(_byKey(const Key('roadmapSummitArtwork')), findsOneWidget);
+      final medal = tester.widget<DecoratedBox>(
+        _byKey(const Key('roadmapSummitMedal')),
+      );
+      expect(
+        (medal.decoration as BoxDecoration).color,
+        Theme.of(
+          tester.element(_byKey(const Key('roadmapFinalSheet'))),
+        ).colorScheme.primary,
+      );
+      expect(
+        _text('Đánh giá năng lực để xây dựng lộ trình tiếp theo.'),
+        findsOneWidget,
+      );
+      expect(
+        _text('Cần hoàn thành thêm 2 bài học bắt buộc trong tuần 3.'),
+        findsOneWidget,
+      );
+      expect(_byKey(const Key('roadmapSummitLockedBadge')), findsOneWidget);
+      expect(_byKey(const Key('roadmapSummitStartButton')), findsNothing);
+      expect(finalRepo.startCalls, 0);
+      final locked = _byKey(const Key('roadmapSummitLockedAction'));
+      expect(tester.widget<FilledButton>(locked).onPressed, isNull);
+      final headerRect = tester.getRect(
+        _byKey(const Key('roadmapDetailsHeader')),
+      );
+      final footerRect = tester.getRect(
+        _byKey(const Key('roadmapDetailsFooter')),
+      );
+      await tester.drag(
+        _byKey(const Key('roadmapFinalSheetBody')),
+        const Offset(0, -300),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(_byKey(const Key('roadmapDetailsHeader'))),
+        headerRect,
+      );
+      expect(
+        tester.getRect(_byKey(const Key('roadmapDetailsFooter'))),
+        footerRect,
+      );
       expect(tester.takeException(), isNull);
+      await captureNavigation(tester, boundary, 'roadmap-final-locked');
     },
   );
 
@@ -1186,22 +1430,28 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await _revealFinal(tester);
 
       expect(finalRepo.startCalls, 0);
-      final startButton = find.byKey(const Key('roadmapSummitStartButton'));
+      final startButton = _byKey(const Key('roadmapSummitStartButton'));
+      expect(startButton, findsNothing);
+      await _openFinalDetails(tester);
       expect(startButton, findsOneWidget);
-      expect(find.text('Bắt đầu đánh giá'), findsOneWidget);
+      expect(_text('Bắt đầu đánh giá'), findsOneWidget);
 
       await tester.ensureVisible(startButton);
       await tester.pumpAndSettle();
+      await _revealFinal(tester);
       await tester.tap(startButton);
       await tester.pumpAndSettle();
+      await _revealFinal(tester);
 
       expect(find.byType(FinalAssessmentPage), findsOneWidget);
       expect(finalRepo.startCalls, 0);
 
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
+      await _revealFinal(tester);
       expect(find.byType(RoadmapPage), findsOneWidget);
       expect(onboarding.progressCallCount, 2);
       expect(tester.takeException(), isNull);
@@ -1263,20 +1513,22 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await _revealFinal(tester);
 
-      final continueButton = find.byKey(
-        const Key('roadmapSummitContinueButton'),
-      );
+      await _openFinalDetails(tester);
+      final continueButton = _byKey(const Key('roadmapSummitContinueButton'));
       expect(continueButton, findsOneWidget);
-      expect(find.text('Tiếp tục bài đánh giá'), findsOneWidget);
+      expect(_text('Tiếp tục bài đánh giá'), findsOneWidget);
 
       await tester.ensureVisible(continueButton);
       await tester.pumpAndSettle();
+      await _revealFinal(tester);
       await tester.tap(continueButton);
       await tester.pumpAndSettle();
+      await _revealFinal(tester);
 
       expect(find.byType(FinalAssessmentSessionPage), findsOneWidget);
-      expect(find.text('Choose the correct answer.'), findsOneWidget);
+      expect(_text('Choose the correct answer.'), findsOneWidget);
       expect(finalRepo.startCalls, 0);
       expect(finalRepo.nextCalls, 1);
       expect(tester.takeException(), isNull);
@@ -1350,30 +1602,29 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await _revealFinal(tester);
 
-      expect(
-        find.byKey(const Key('roadmapSummitCompletedBadge')),
-        findsNothing,
-      );
-      expect(find.byKey(const Key('roadmapSummitLockedBadge')), findsOneWidget);
+      expect(_byKey(const Key('roadmapSummitCompletedBadge')), findsNothing);
+      expect(_byKey(const Key('roadmapSummitLockedBadge')), findsOneWidget);
 
       // Now report matches current roadmapVersion 3 -> Completed state!
       finalRepo.currentReport = finalReport(version: 3);
       await cubit.refresh(force: true);
       await tester.pumpAndSettle();
+      await _revealFinal(tester);
 
-      expect(
-        find.byKey(const Key('roadmapSummitCompletedBadge')),
-        findsOneWidget,
-      );
-      expect(find.text('Đã hoàn thành'), findsOneWidget);
-      expect(find.text('A1 → A2'), findsOneWidget);
+      expect(_byKey(const Key('roadmapSummitCompletedBadge')), findsOneWidget);
+      await _openFinalDetails(tester);
+      expect(_text('Đã hoàn thành'), findsOneWidget);
+      expect(_text('A1 → A2'), findsOneWidget);
 
-      final resultButton = find.byKey(const Key('roadmapSummitResultButton'));
+      final resultButton = _byKey(const Key('roadmapSummitResultButton'));
       await tester.ensureVisible(resultButton);
       await tester.pumpAndSettle();
+      await _revealFinal(tester);
       await tester.tap(resultButton);
       await tester.pumpAndSettle();
+      await _revealFinal(tester);
 
       expect(find.byType(FinalAssessmentReportPage), findsOneWidget);
 
@@ -1385,15 +1636,13 @@ void main() {
       );
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
+      await _revealFinal(tester);
 
       expect(
-        find.textContaining('Lộ trình mới cá nhân hóa v4'),
+        find.textContaining('Lộ trình mới cá nhân hóa v4', skipOffstage: false),
         findsOneWidget,
       );
-      expect(
-        find.byKey(const Key('roadmapSummitCompletedBadge')),
-        findsNothing,
-      );
+      expect(_byKey(const Key('roadmapSummitCompletedBadge')), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
@@ -1429,11 +1678,16 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await _revealFinal(tester);
 
-      // Roadmap lessons are visible while eligibility is still loading.
-      expect(find.text('Daily routines and habits'), findsOneWidget);
-      expect(find.byKey(const Key('roadmapSummitLoading')), findsOneWidget);
-      expect(find.byKey(const Key('roadmapSummitLockedBadge')), findsNothing);
+      // Stage access is independent from final-assessment eligibility.
+      expect(_byKey(const ValueKey('roadmapWeek-1')), findsOneWidget);
+      expect(_text('Daily routines and habits'), findsNothing);
+      expect(_byKey(const Key('roadmapSummitLoading')), findsOneWidget);
+      expect(_byKey(const Key('roadmapSummitLockedBadge')), findsNothing);
+      await _openFinalDetails(tester);
+      expect(_byKey(const Key('roadmapSummitSheetLoading')), findsOneWidget);
+      expect(_byKey(const Key('roadmapSummitStartButton')), findsNothing);
 
       // Eligibility fails -> retry button shown, never locked permanently.
       finalRepo
@@ -1442,9 +1696,9 @@ void main() {
       pendingEligibility.complete(const Result.failure(finalTimeout));
       await tester.pumpAndSettle();
 
-      final retryButton = find.byKey(const Key('roadmapSummitRetry'));
+      final retryButton = _byKey(const Key('roadmapSummitRetry'));
       expect(retryButton, findsOneWidget);
-      expect(find.byKey(const Key('roadmapSummitLockedBadge')), findsNothing);
+      expect(_byKey(const Key('roadmapSummitLockedBadge')), findsNothing);
 
       // Retry succeeds -> transitions cleanly to eligible state.
       finalRepo.access = const Result.success(finalReady);
@@ -1453,14 +1707,15 @@ void main() {
       await tester.tap(retryButton);
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('roadmapSummitStartButton')), findsOneWidget);
+      expect(_byKey(const Key('roadmapSummitStartButton')), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
 
   testWidgets(
-    'floating bottom navigation bar does not obstruct final summit at bottom scroll',
+    'root stage and assessment sheets cover nested navigation and keep endpoint reachable',
     (tester) async {
+      final boundary = GlobalKey();
       tester.view.physicalSize = const Size(360, 720);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -1470,7 +1725,7 @@ void main() {
           RoadmapProgress(
             roadmapVersion: 3,
             currentWeek: 2,
-            milestones: _progress().milestones,
+            milestones: _progress(count: 11, current: 2).milestones,
           ),
         ),
       );
@@ -1485,7 +1740,11 @@ void main() {
           child: _app(
             Scaffold(
               extendBody: true,
-              body: RoadmapPage(repository: onboarding),
+              body: Navigator(
+                onGenerateRoute: (_) => MaterialPageRoute<void>(
+                  builder: (_) => RoadmapPage(repository: onboarding),
+                ),
+              ),
               bottomNavigationBar: AppBottomNavigationBar(
                 selectedIndex: 1,
                 onSelected: (_) {},
@@ -1513,32 +1772,193 @@ void main() {
                 ],
               ),
             ),
+            boundary: boundary,
           ),
         ),
       );
       await tester.pumpAndSettle();
+      final navSurfaceRect = tester.getRect(
+        _byKey(const Key('appShellNavSurface')),
+      );
+      await tester.tap(_byKey(const ValueKey('roadmapWeek-2')));
+      await tester.pumpAndSettle();
+      final stageSheet = _byKey(const Key('roadmapStageSheet'));
+      final rootNavigator = tester.state<NavigatorState>(
+        find.byType(Navigator).first,
+      );
+      expect(
+        ModalRoute.of(tester.element(stageSheet))!.navigator,
+        same(rootNavigator),
+      );
+      expect(
+        tester.getRect(stageSheet).bottom,
+        greaterThan(navSurfaceRect.bottom),
+      );
+      expect(find.text('Hồ sơ').hitTestable(), findsNothing);
+      await captureNavigation(
+        tester,
+        boundary,
+        'roadmap-stage-covers-navigation',
+      );
+      await tester.tap(_byIcon(Icons.close_rounded));
+      await tester.pumpAndSettle();
+      await _revealFinal(tester);
 
       final scrollable = tester.state<ScrollableState>(
         find.byType(Scrollable).first,
       );
       scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
       await tester.pumpAndSettle();
+      await _revealFinal(tester);
 
       final summitRect = tester.getRect(
-        find.byKey(const Key('roadmapFinalAssessment')),
+        _byKey(const Key('roadmapFinalAssessment')),
       );
-      final startButtonRect = tester.getRect(
-        find.byKey(const Key('roadmapSummitStartButton')),
+      final badgeRect = tester.getRect(
+        _byKey(const Key('roadmapSummitDetailsButton')),
       );
-      final navSurfaceRect = tester.getRect(
-        find.byKey(const Key('appShellNavSurface')),
-      );
-
-      expect(startButtonRect.bottom, lessThan(navSurfaceRect.top));
+      expect(badgeRect.bottom, lessThan(navSurfaceRect.top));
       expect(summitRect.bottom, lessThan(navSurfaceRect.top));
+      final returnButton = _byKey(const Key('roadmapReturnCurrent'));
+      expect(returnButton.hitTestable(), findsOneWidget);
+      expect(tester.getRect(returnButton).bottom, lessThan(navSurfaceRect.top));
+      expect(tester.getRect(returnButton).right, closeTo(344, 1));
+      expect(
+        tester.widget<IconButton>(returnButton).icon,
+        isA<Icon>().having(
+          (icon) => icon.icon,
+          'direction',
+          Icons.arrow_upward_rounded,
+        ),
+      );
+      await captureNavigation(
+        tester,
+        boundary,
+        'roadmap-floating-return-and-medal',
+      );
+      await _openFinalDetails(tester);
+      final finalSheet = _byKey(const Key('roadmapFinalSheet'));
+      expect(
+        ModalRoute.of(tester.element(finalSheet))!.navigator,
+        same(rootNavigator),
+      );
+      expect(
+        tester.getRect(finalSheet).bottom,
+        greaterThan(navSurfaceRect.bottom),
+      );
+      expect(find.text('Hồ sơ').hitTestable(), findsNothing);
+      expect(_byKey(const Key('roadmapSummitStartButton')), findsOneWidget);
+      expect(finalRepo.startCalls, 0);
       expect(tester.takeException(), isNull);
+      await captureNavigation(
+        tester,
+        boundary,
+        'roadmap-final-covers-navigation',
+      );
     },
   );
+
+  for (final (width, scale, locale, dark, ready) in [
+    (390.0, 1.0, 'vi', false, false),
+    (320.0, 1.6, 'vi', false, true),
+    (320.0, 2.0, 'en', true, false),
+  ]) {
+    testWidgets('assessment medallion and live details $width/$scale/$locale', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 850);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final boundary = GlobalKey();
+      final onboarding = FakeOnboardingRepository(
+        progressLoader: () async => Result.success(
+          RoadmapProgress(
+            roadmapVersion: 3,
+            currentWeek: 1,
+            currentCefrLevel: 'A2',
+            targetCefrLevel: 'B1',
+            percentCompleted: 10.6,
+            milestones: const [
+              OnboardingMilestone(
+                weekNumber: 1,
+                title: 'Du lịch & Khám phá',
+                status: 'IN_PROGRESS',
+                isCompleted: false,
+                isAccessible: true,
+                progressPercent: 35.7,
+                modules: [
+                  OnboardingRoadmapModule(
+                    moduleKey: 'complete',
+                    title: 'Từ vựng: Du lịch & Khám phá',
+                    type: 'VOCABULARY',
+                    isCompleted: true,
+                    status: RoadmapModuleStatus.completed,
+                    doneCount: 2,
+                    totalCount: 2,
+                    progressPercent: 100,
+                  ),
+                  OnboardingRoadmapModule(
+                    moduleKey: 'ipa',
+                    title: 'Nguyên âm đơn IPA',
+                    type: 'IPA_PRONUNCIATION',
+                    status: RoadmapModuleStatus.inProgress,
+                    doneCount: 3,
+                    totalCount: 12,
+                    progressPercent: 25,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+      final finalRepo = FakeFinalRepository()
+        ..access = ready
+            ? const Result.success(finalReady)
+            : const Result.success(
+                FinalEligibility(
+                  eligible: false,
+                  roadmapVersion: 3,
+                  reason:
+                      'Complete the remaining modules before starting the final assessment.',
+                ),
+              );
+      final cubit = FinalAssessmentCubit(finalRepo, onboarding);
+      addTearDown(cubit.close);
+      await tester.pumpWidget(
+        BlocProvider.value(
+          value: cubit,
+          child: _app(
+            RoadmapPage(repository: onboarding),
+            locale: locale,
+            scale: scale,
+            dark: dark,
+            boundary: boundary,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await captureNavigation(
+        tester,
+        boundary,
+        'roadmap-medallions-$width-$scale-$locale',
+      );
+      await _openFinalDetails(tester);
+      expect(finalRepo.startCalls, 0);
+      expect(
+        _byKey(const Key('roadmapSummitStartButton')),
+        ready ? findsOneWidget : findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+      await captureNavigation(
+        tester,
+        boundary,
+        'roadmap-final-sheet-$width-$scale-$locale',
+      );
+    });
+  }
 }
 
 class _FakePlayback implements AudioPlaybackRepository {

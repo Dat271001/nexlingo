@@ -8,6 +8,8 @@ final class RoadmapProgressDto {
   const RoadmapProgressDto({
     this.roadmapVersion,
     this.cefrLevel,
+    this.currentCefrLevel,
+    this.targetCefrLevel,
     this.totalWeeks,
     this.completedWeeks,
     this.currentWeek,
@@ -19,7 +21,10 @@ final class RoadmapProgressDto {
   });
   final int? roadmapVersion, totalWeeks, completedWeeks, currentWeek;
   final int? totalModules, completedModules;
-  final String? cefrLevel, nextSuggestedModule;
+  final String? cefrLevel,
+      currentCefrLevel,
+      targetCefrLevel,
+      nextSuggestedModule;
   final double? percentCompleted;
   final List<OnboardingMilestoneDto> milestones;
   factory RoadmapProgressDto.fromJson(Map<String, dynamic> json) =>
@@ -59,10 +64,18 @@ final class OnboardingMilestoneDto {
     this.weekNumber,
     this.title,
     this.description,
+    this.status,
+    this.progressPercent,
+    this.isAccessible,
+    this.isCompleted,
+    this.unlockCondition,
     this.modules = const [],
   });
   final int? weekNumber;
-  final String? title, description;
+  final String? title, description, status;
+  final RoadmapUnlockConditionDto? unlockCondition;
+  final double? progressPercent;
+  final bool? isAccessible, isCompleted;
   final List<OnboardingRoadmapModuleDto> modules;
   factory OnboardingMilestoneDto.fromJson(Map<String, dynamic> json) =>
       _$OnboardingMilestoneDtoFromJson(json);
@@ -70,6 +83,16 @@ final class OnboardingMilestoneDto {
 }
 
 @JsonSerializable()
+final class RoadmapUnlockConditionDto {
+  const RoadmapUnlockConditionDto({this.reasonCode, this.prerequisiteWeek});
+  final String? reasonCode;
+  final int? prerequisiteWeek;
+  factory RoadmapUnlockConditionDto.fromJson(Map<String, dynamic> json) =>
+      _$RoadmapUnlockConditionDtoFromJson(json);
+  Map<String, dynamic> toJson() => _$RoadmapUnlockConditionDtoToJson(this);
+}
+
+@JsonSerializable(explicitToJson: true)
 final class OnboardingRoadmapModuleDto {
   const OnboardingRoadmapModuleDto({
     this.type,
@@ -85,12 +108,15 @@ final class OnboardingRoadmapModuleDto {
     this.totalCount,
     this.progressPercent,
     this.isAccessible,
+    this.isCompleted,
+    this.unlockCondition,
   });
   final String? type, title, cefrLevel, moduleKey, contentVersion, status;
   final int? topicId, itemCount, doneCount, totalCount;
   final List<int> contentItemIds;
   final double? progressPercent;
-  final bool? isAccessible;
+  final bool? isAccessible, isCompleted;
+  final RoadmapUnlockConditionDto? unlockCondition;
   factory OnboardingRoadmapModuleDto.fromJson(Map<String, dynamic> json) =>
       _$OnboardingRoadmapModuleDtoFromJson(json);
   Map<String, dynamic> toJson() => _$OnboardingRoadmapModuleDtoToJson(this);

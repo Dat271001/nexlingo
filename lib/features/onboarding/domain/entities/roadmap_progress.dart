@@ -4,6 +4,8 @@ final class RoadmapProgress {
   RoadmapProgress({
     this.roadmapVersion,
     this.cefrLevel,
+    this.currentCefrLevel,
+    this.targetCefrLevel,
     this.totalWeeks,
     this.completedWeeks,
     this.currentWeek,
@@ -16,7 +18,10 @@ final class RoadmapProgress {
 
   final int? roadmapVersion, totalWeeks, completedWeeks, currentWeek;
   final int? totalModules, completedModules;
-  final String? cefrLevel, nextSuggestedModule;
+  final String? cefrLevel,
+      currentCefrLevel,
+      targetCefrLevel,
+      nextSuggestedModule;
   final double? percentCompleted;
   final List<OnboardingMilestone> milestones;
 }

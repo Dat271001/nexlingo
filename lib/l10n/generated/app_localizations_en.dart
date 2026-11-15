@@ -147,6 +147,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roadmapHistoryTitle => 'Roadmap history';
 
   @override
+  String get roadmapHistoryDetailTitle => 'Roadmap details';
+
+  @override
+  String get roadmapHistoryCurrent => 'Current';
+
+  @override
+  String roadmapHistoryCreatedAt(String date) {
+    return 'Created: $date';
+  }
+
+  @override
+  String get roadmapHistoryContents => 'Roadmap content';
+
+  @override
+  String roadmapHistoryLevel(String level) {
+    return 'Level $level';
+  }
+
+  @override
+  String get roadmapStageModulesTitle => 'Modules in this stage';
+
+  @override
   String roadmapVersionLabel(int version) {
     return 'Roadmap version $version';
   }
@@ -5262,6 +5284,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get roadmapTitle => 'Personalized roadmap';
+
+  @override
+  String get roadmapPathTitle => 'Roadmap';
+
+  @override
+  String get roadmapYourGoal => 'Your goal';
+
+  @override
+  String roadmapSummaryCompletion(String percent) {
+    return '$percent% complete';
+  }
+
+  @override
+  String roadmapSummaryModules(int completed, int total) {
+    return '$completed / $total modules';
+  }
+
+  @override
+  String roadmapJourneyLevels(String current, String target) {
+    return 'Your personalized journey from $current to $target';
+  }
+
+  @override
+  String roadmapModulesCompleted(int completed, int total) {
+    return '$completed / $total modules completed';
+  }
+
+  @override
+  String roadmapPreviousStageRequired(int stage) {
+    return 'Complete stage $stage to unlock.';
+  }
+
+  @override
+  String get roadmapReturnCurrent => 'Back to current stage';
+
+  @override
+  String get roadmapPathFinalTitle => 'End-of-roadmap assessment';
 
   @override
   String get roadmapSubtitle => 'Learn at your level. Make progress every day.';

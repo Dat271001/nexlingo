@@ -20,6 +20,231 @@ import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.d
 
 void main() {
   test(
+    'schema v2 object unlock conditions do not fail the entire roadmap',
+    () async {
+      final envelope = ApiResponseRoadmapProgressDto.fromJson({
+        'success': true,
+        'data': {
+          'roadmapVersion': 1,
+          'schemaVersion': 2,
+          'status': 'IN_PROGRESS',
+          'currentCefrLevel': 'A2',
+          'targetCefrLevel': 'B1',
+          'cefrLevel': 'A2',
+          'currentWeek': 1,
+          'totalWeeks': 2,
+          'completedWeeks': 0,
+          'totalModules': 6,
+          'completedModules': 1,
+          'percentCompleted': 10.6,
+          'currentModuleKey': 'IPA:IPA_VOWELS_BASIC',
+          'milestones': [
+            {
+              'weekNumber': 1,
+              'title': 'Travel',
+              'status': 'IN_PROGRESS',
+              'progressPercent': 35.7,
+              'isAccessible': true,
+              'isCompleted': false,
+              'modules': [
+                {
+                  'type': 'VOCABULARY',
+                  'moduleKey': 'VOCABULARY:4',
+                  'topicId': 4,
+                  'contentItemIds': [7, 8],
+                  'status': 'COMPLETED',
+                  'doneCount': 2,
+                  'totalCount': 2,
+                  'progressPercent': 100.0,
+                  'isCompleted': true,
+                  'isAccessible': true,
+                },
+                {
+                  'type': 'IPA_PRONUNCIATION',
+                  'moduleKey': 'IPA:IPA_VOWELS_BASIC',
+                  'status': 'IN_PROGRESS',
+                  'doneCount': 3,
+                  'totalCount': 12,
+                  'progressPercent': 25.0,
+                  'isCompleted': false,
+                  'isAccessible': true,
+                },
+              ],
+            },
+            {
+              'weekNumber': 2,
+              'title': 'Hotels',
+              'status': 'LOCKED',
+              'progressPercent': 0.0,
+              'isAccessible': false,
+              'isCompleted': false,
+              'unlockCondition': {
+                'reasonCode': 'PREVIOUS_WEEK_REQUIRED',
+                'prerequisiteWeek': 1,
+              },
+              'modules': [
+                for (final key in [
+                  'VOCABULARY:5',
+                  'IPA:IPA_DIPHTHONGS',
+                  'IPA:IPA_CONSONANTS_1',
+                  'IPA:IPA_CONSONANTS_2',
+                ])
+                  {
+                    'type': key.startsWith('IPA:')
+                        ? 'IPA_PRONUNCIATION'
+                        : 'VOCABULARY',
+                    'moduleKey': key,
+                    'status': 'LOCKED',
+                    'isAccessible': false,
+                    'isCompleted': false,
+                    'progressPercent': 0.0,
+                    'unlockCondition': {
+                      'reasonCode': 'PREVIOUS_WEEK_REQUIRED',
+                      'prerequisiteWeek': 1,
+                    },
+                  },
+              ],
+            },
+          ],
+        },
+      });
+      final remote = _FakeOnboardingRemoteDataSource(
+        progress: envelope.requireData(),
+      );
+      final result = await OnboardingRepositoryImpl(
+        remoteDataSource: remote,
+      ).getRoadmapProgress();
+      expect(result.isSuccess, true);
+      final roadmap = result.dataOrNull!;
+      expect(roadmap.percentCompleted, 10.6);
+      expect(roadmap.milestones.length, 2);
+      expect(
+        roadmap.milestones.first.modules[1].learningType.code,
+        'PRONUNCIATION',
+      );
+      expect(roadmap.milestones.first.modules[1].canAccess, true);
+      expect(roadmap.milestones.last.modules.every((m) => !m.canAccess), true);
+      expect(
+        roadmap.milestones.last.unlockCondition?.reasonCode,
+        'PREVIOUS_WEEK_REQUIRED',
+      );
+      expect(roadmap.milestones.last.unlockCondition?.prerequisiteWeek, 1);
+      for (final module in roadmap.milestones.last.modules) {
+        expect(module.unlockCondition?.reasonCode, 'PREVIOUS_WEEK_REQUIRED');
+        expect(module.unlockCondition?.prerequisiteWeek, 1);
+      }
+      final roundTrip = RoadmapProgressDto.fromJson(
+        envelope.requireData().toJson(),
+      );
+      expect(
+        roundTrip
+            .milestones
+            .last
+            .modules
+            .first
+            .unlockCondition
+            ?.prerequisiteWeek,
+        1,
+      );
+    },
+  );
+  test(
+    'missing and future unlock reasons preserve backend denial without failing parsing',
+    () async {
+      for (final condition in [
+        null,
+        {'reasonCode': 'FUTURE_REASON', 'prerequisiteWeek': 5},
+        {'reasonCode': 'PREVIOUS_WEEK_REQUIRED'},
+      ]) {
+        final dto = RoadmapProgressDto.fromJson({
+          'milestones': [
+            {
+              'weekNumber': 2,
+              'status': 'LOCKED',
+              'isAccessible': false,
+              'unlockCondition': condition,
+              'modules': [
+                {
+                  'type': 'READING',
+                  'status': 'LOCKED',
+                  'isAccessible': false,
+                  'unlockCondition': condition,
+                },
+              ],
+            },
+          ],
+        });
+        final result = await OnboardingRepositoryImpl(
+          remoteDataSource: _FakeOnboardingRemoteDataSource(progress: dto),
+        ).getRoadmapProgress();
+        expect(result.isSuccess, true);
+        expect(result.dataOrNull!.milestones.single.isAccessible, false);
+        expect(
+          result.dataOrNull!.milestones.single.modules.single.canAccess,
+          false,
+        );
+      }
+    },
+  );
+  test(
+    'roadmap preserves optional server stage metadata without deriving progress',
+    () async {
+      final dto = RoadmapProgressDto.fromJson({
+        'currentCefrLevel': 'A2',
+        'targetCefrLevel': 'B1',
+        'percentCompleted': 10.6,
+        'milestones': [
+          {
+            'weekNumber': 9,
+            'title': 'Travel',
+            'description': 'Real description',
+            'status': 'LOCKED',
+            'isAccessible': false,
+            'isCompleted': false,
+            'progressPercent': 17.5,
+            'unlockCondition': {
+              'reasonCode': 'PREVIOUS_WEEK_REQUIRED',
+              'prerequisiteWeek': 8,
+            },
+            'modules': [
+              {
+                'moduleKey': 'read',
+                'type': 'READING',
+                'status': 'COMPLETED',
+                'isCompleted': true,
+                'isAccessible': true,
+                'doneCount': 2,
+                'totalCount': 9,
+                'progressPercent': 22.2,
+              },
+            ],
+          },
+        ],
+      });
+      final remote = _FakeOnboardingRemoteDataSource(progress: dto);
+      final result = await OnboardingRepositoryImpl(
+        remoteDataSource: remote,
+      ).getRoadmapProgress();
+      final progress = result.dataOrNull!;
+      expect(progress.currentCefrLevel, 'A2');
+      expect(progress.targetCefrLevel, 'B1');
+      expect(progress.percentCompleted, 10.6);
+      final stage = progress.milestones.single;
+      expect(stage.isAccessible, false);
+      expect(stage.isCompleted, false);
+      expect(stage.status, 'LOCKED');
+      expect(stage.progressPercent, 17.5);
+      expect(stage.unlockCondition?.reasonCode, 'PREVIOUS_WEEK_REQUIRED');
+      expect(stage.unlockCondition?.prerequisiteWeek, 8);
+      expect(stage.modules.single.isCompleted, true);
+      expect(stage.modules.single.progressPercent, 22.2);
+      expect(RoadmapProgressDto.fromJson(dto.toJson()).targetCefrLevel, 'B1');
+      final legacy = RoadmapProgressDto.fromJson({'cefrLevel': 'A1'});
+      expect(legacy.currentCefrLevel, isNull);
+      expect(legacy.targetCefrLevel, isNull);
+    },
+  );
+  test(
     'maps all explicit onboarding backend failures without transport in domain',
     () {
       const codes = {
@@ -426,14 +651,14 @@ final class _FakeOnboardingRemoteDataSource
   Future<RoadmapGenerationStatusDto> getRoadmapStatus() async =>
       RoadmapGenerationStatusDto(status: generationStatus, retryAfterMs: 3200);
   @override
-  Future<RoadmapProgressDto> getRoadmapProgress() async =>
-      const RoadmapProgressDto();
+  Future<RoadmapProgressDto> getRoadmapProgress() async => progress;
 
   @override
   Future<OnboardingRoadmapDto> getRoadmap() async => roadmap;
   @override
   Future<void> retryRoadmap() async {}
   _FakeOnboardingRemoteDataSource({
+    this.progress = const RoadmapProgressDto(),
     this.roadmap = const OnboardingRoadmapDto(cefrLevel: 'B1', totalWeeks: 12),
     PlacementQuestionResponseDto? startQuestion,
     PlacementQuestionResponseDto? submitQuestion,
@@ -456,6 +681,7 @@ final class _FakeOnboardingRemoteDataSource
 
   final PlacementQuestionResponseDto startQuestion;
   final OnboardingRoadmapDto roadmap;
+  final RoadmapProgressDto progress;
   final PlacementQuestionResponseDto submitQuestion;
   final Map<String, Object?>? submitQuestionEnvelopeJson;
   final OnboardingStatusResponseDto status;

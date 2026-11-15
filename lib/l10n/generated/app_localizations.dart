@@ -344,6 +344,42 @@ abstract class AppLocalizations {
   /// **'Roadmap history'**
   String get roadmapHistoryTitle;
 
+  /// No description provided for @roadmapHistoryDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Roadmap details'**
+  String get roadmapHistoryDetailTitle;
+
+  /// No description provided for @roadmapHistoryCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get roadmapHistoryCurrent;
+
+  /// No description provided for @roadmapHistoryCreatedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Created: {date}'**
+  String roadmapHistoryCreatedAt(String date);
+
+  /// No description provided for @roadmapHistoryContents.
+  ///
+  /// In en, this message translates to:
+  /// **'Roadmap content'**
+  String get roadmapHistoryContents;
+
+  /// No description provided for @roadmapHistoryLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Level {level}'**
+  String roadmapHistoryLevel(String level);
+
+  /// No description provided for @roadmapStageModulesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Modules in this stage'**
+  String get roadmapStageModulesTitle;
+
   /// No description provided for @roadmapVersionLabel.
   ///
   /// In en, this message translates to:
@@ -9565,6 +9601,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Personalized roadmap'**
   String get roadmapTitle;
+
+  /// No description provided for @roadmapPathTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Roadmap'**
+  String get roadmapPathTitle;
+
+  /// No description provided for @roadmapYourGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Your goal'**
+  String get roadmapYourGoal;
+
+  /// No description provided for @roadmapSummaryCompletion.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% complete'**
+  String roadmapSummaryCompletion(String percent);
+
+  /// No description provided for @roadmapSummaryModules.
+  ///
+  /// In en, this message translates to:
+  /// **'{completed} / {total} modules'**
+  String roadmapSummaryModules(int completed, int total);
+
+  /// No description provided for @roadmapJourneyLevels.
+  ///
+  /// In en, this message translates to:
+  /// **'Your personalized journey from {current} to {target}'**
+  String roadmapJourneyLevels(String current, String target);
+
+  /// No description provided for @roadmapModulesCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{completed} / {total} modules completed'**
+  String roadmapModulesCompleted(int completed, int total);
+
+  /// No description provided for @roadmapPreviousStageRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete stage {stage} to unlock.'**
+  String roadmapPreviousStageRequired(int stage);
+
+  /// No description provided for @roadmapReturnCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to current stage'**
+  String get roadmapReturnCurrent;
+
+  /// No description provided for @roadmapPathFinalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'End-of-roadmap assessment'**
+  String get roadmapPathFinalTitle;
 
   /// No description provided for @roadmapSubtitle.
   ///
