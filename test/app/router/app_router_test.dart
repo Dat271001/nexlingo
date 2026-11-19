@@ -60,6 +60,7 @@ import 'package:nexlingo/features/authentication/presentation/bloc/login/login_b
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
+import 'package:nexlingo/features/chat/presentation/chat_scope.dart';
 import 'package:nexlingo/features/classroom/domain/repositories/classroom_repository.dart';
 import 'package:nexlingo/features/classroom/presentation/pages/classroom_pages.dart';
 import 'package:nexlingo/features/final_assessment/domain/final_assessment.dart';
@@ -74,8 +75,10 @@ import 'package:nexlingo/features/notifications/application/fcm_service.dart';
 import 'package:nexlingo/features/notifications/domain/notification_target.dart';
 import 'package:nexlingo/features/notifications/domain/push_gateway.dart';
 import 'package:nexlingo/features/notifications/presentation/notification_page.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/onboarding_roadmap.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_status.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/roadmap_generation_status.dart';
+import 'package:nexlingo/features/onboarding/domain/entities/roadmap_progress.dart';
 import 'package:nexlingo/features/practice/presentation/practice_page.dart';
 import 'package:nexlingo/features/profile/presentation/profile_page.dart';
 import 'package:nexlingo/features/progress/domain/learning_progress.dart';
@@ -88,6 +91,7 @@ import 'package:nexlingo/features/pronunciation/domain/entities/ipa_mastery.dart
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_minimal_pair.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_phoneme.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_practice_history_item.dart';
+import 'package:nexlingo/features/pronunciation/domain/entities/ipa_practice_result.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/microphone_permission_status.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/playback_state.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/pronunciation_rule.dart';
@@ -122,6 +126,7 @@ import 'package:nexlingo/shared/widgets/nexlingo_selection_option.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/adaptive_learning/adaptive_fixtures.dart';
+import '../../features/chat/chat_fakes.dart';
 import '../../features/classroom/classroom_fixtures.dart';
 import '../../features/final_assessment/final_assessment_fixtures.dart';
 import '../../features/notifications/notification_fakes.dart';
@@ -1062,6 +1067,7 @@ void main() {
             settingsCompleted: false,
             onboardingCompleted: false,
             nextStep: nextStep,
+            dailyGoalOptions: const [10, 20, 30, 50],
           ),
         ),
         roadmapRetryAction: () async {
@@ -2651,6 +2657,41 @@ void main() {
     },
   );
 
+  testWidgets(
+    '/practice/pronunciation/ipa/:phonemeId/history/:practiceId renders IPA History Detail',
+    (tester) async {
+      final repository = await _registerIpaLibraryRouteFake();
+      addTearDown(_unregisterIpaLibraryRouteFake);
+      final dependencies = await _createDependencies();
+      addTearDown(() => _closeDependencies(dependencies));
+      dependencies.sessionBloc.add(
+        const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
+      );
+      final router = createAppRouter(dependencies);
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        BlocProvider<SessionBloc>.value(
+          value: dependencies.sessionBloc,
+          child: MaterialApp.router(
+            routerConfig: router,
+            theme: AppTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        ),
+      );
+      router.go(AppRoutes.pronunciationIpaHistoryDetail(101, 52));
+      await tester.pumpAndSettle();
+
+      expect(repository.historyDetailCalls, <int>[52]);
+      expect(find.byKey(const Key('ipaHistoryDetailLoaded')), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.pronunciationIpaHistory(101));
+    },
+  );
+
   testWidgets('invalid IPA History route id does not call repository', (
     tester,
   ) async {
@@ -4016,7 +4057,12 @@ void _navigationTests() {
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
-          final deps = await _createDependencies(locale: Locale(language));
+          final deps = await _createDependencies(
+            locale: Locale(language),
+            onboardingRepository: FakeOnboardingRepository(
+              progressLoader: () async => Result.success(_completedRoadmap()),
+            ),
+          );
           addTearDown(() => _closeDependencies(deps));
           deps.sessionBloc.add(
             const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
@@ -4078,7 +4124,31 @@ void _navigationTests() {
             final scrollState = tester.state<ScrollableState>(rootScroll);
             scrollState.position.jumpTo(scrollState.position.maxScrollExtent);
             await tester.pumpAndSettle();
-            if (index > 0) {
+            if (index == 1) {
+              final summit = find.byKey(
+                const Key('roadmapSummitDetailsButton'),
+                skipOffstage: false,
+              );
+              expect(
+                summit.hitTestable(),
+                findsOneWidget,
+                reason:
+                    'Summit ${tester.getRect(summit)}, viewport '
+                    '${tester.getRect(rootScroll)}, navigation '
+                    '${tester.getRect(find.byKey(const Key('appShellNavSurface')))}, '
+                    'scroll ${scrollState.position.pixels}/'
+                    '${scrollState.position.maxScrollExtent}',
+              );
+              expect(
+                tester.getBottomLeft(summit).dy,
+                lessThanOrEqualTo(
+                  tester
+                      .getTopLeft(find.byKey(const Key('appShellNavSurface')))
+                      .dy,
+                ),
+                reason: 'The final milestone must clear floating navigation',
+              );
+            } else if (index > 0) {
               final list = find.ancestor(
                 of: rootScroll,
                 matching: find.byType(ListView),
@@ -4244,10 +4314,13 @@ final class _RouterTestAppState extends State<_RouterTestApp> {
     exchangeOAuthCode: dependencies.exchangeOAuthCode,
     oauthBrowser: dependencies.oauthBrowser,
   );
+  final _chat = ChatFake();
+  final _chatRealtime = ChatRealtimeFake();
 
   @override
   void dispose() {
     unawaited(_loginBloc.close());
+    unawaited(_chatRealtime.dispose());
     super.dispose();
   }
 
@@ -4263,30 +4336,39 @@ final class _RouterTestAppState extends State<_RouterTestApp> {
           BlocProvider<ThemeCubit>.value(value: dependencies.themeCubit),
           BlocProvider<LocaleCubit>.value(value: dependencies.localeCubit),
         ],
-        child: FinalAssessmentScope(
-          repository: widget.finalRepository,
-          onboarding: dependencies.onboardingRepository,
-          child: SeasonalHomeScope(
-            child: AdaptiveLearningScope(
-              repository: widget.adaptiveRepository ?? AdaptiveFakeRepository(),
-              child: MaterialApp.router(
-                debugShowCheckedModeBanner: false,
-                title: 'Nexlingo',
-                routerConfig: router ?? createAppRouter(dependencies),
-                locale: dependencies.localeCubit.state.locale,
-                theme: navigationCaptureTheme(
-                  dark ? AppTheme.dark() : AppTheme.light(),
-                ),
-                localizationsDelegates: AppLocalizations.localizationsDelegates,
-                supportedLocales: AppLocalizations.supportedLocales,
-                builder: (context, child) => MediaQuery(
-                  data: MediaQuery.of(context).copyWith(
-                    textScaler: TextScaler.linear(scale),
-                    disableAnimations: disableAnimations,
-                    padding: EdgeInsets.only(bottom: inset),
-                    viewPadding: EdgeInsets.only(bottom: inset),
+        child: ChatScope(
+          repository: _chat,
+          realtime: _chatRealtime,
+          session: dependencies.sessionBloc,
+          child: FinalAssessmentScope(
+            repository: widget.finalRepository,
+            onboarding: dependencies.onboardingRepository,
+            child: SeasonalHomeScope(
+              child: AdaptiveLearningScope(
+                repository:
+                    widget.adaptiveRepository ?? AdaptiveFakeRepository(),
+                child: MaterialApp.router(
+                  debugShowCheckedModeBanner: false,
+                  title: 'Nexlingo',
+                  routerConfig: router ?? createAppRouter(dependencies),
+                  locale: dependencies.localeCubit.state.locale,
+                  theme: navigationCaptureTheme(
+                    dark ? AppTheme.dark() : AppTheme.light(),
                   ),
-                  child: AppNotificationHost(child: child ?? const SizedBox()),
+                  localizationsDelegates:
+                      AppLocalizations.localizationsDelegates,
+                  supportedLocales: AppLocalizations.supportedLocales,
+                  builder: (context, child) => MediaQuery(
+                    data: MediaQuery.of(context).copyWith(
+                      textScaler: TextScaler.linear(scale),
+                      disableAnimations: disableAnimations,
+                      padding: EdgeInsets.only(bottom: inset),
+                      viewPadding: EdgeInsets.only(bottom: inset),
+                    ),
+                    child: AppNotificationHost(
+                      child: child ?? const SizedBox(),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -4523,6 +4605,7 @@ OnboardingStatus _status({
   required bool onboardingCompleted,
   required String nextStep,
   int? activePlacementSessionId,
+  List<int> dailyGoalOptions = const [],
 }) {
   return OnboardingStatus(
     placementTestCompleted: placementTestCompleted,
@@ -4537,6 +4620,7 @@ OnboardingStatus _status({
     dailyGoalXp: settingsCompleted ? 20 : null,
     roadmapGenerated: onboardingCompleted,
     activePlacementSessionId: activePlacementSessionId,
+    dailyGoalOptions: dailyGoalOptions,
   );
 }
 
@@ -4674,6 +4758,7 @@ final class _FakeIpaLibraryPronunciationLearningRepository extends Fake
   final PronunciationRuleDetail ruleDetail;
   final List<int> detailCalls = <int>[];
   final List<int> historyCalls = <int>[];
+  final List<int> historyDetailCalls = <int>[];
   final List<PronunciationRuleCategoryValue?> rulesCalls =
       <PronunciationRuleCategoryValue?>[];
   final List<int> ruleDetailCalls = <int>[];
@@ -4711,6 +4796,53 @@ final class _FakeIpaLibraryPronunciationLearningRepository extends Fake
     historyCalls.add(phonemeId);
     return const Result<List<IpaPracticeHistoryItem>>.success(
       <IpaPracticeHistoryItem>[],
+    );
+  }
+
+  @override
+  Future<Result<IpaPracticeHistoryPage>> getPhonemeHistoryPage(
+    int phonemeId, {
+    int page = 0,
+    int size = 20,
+    int? exampleWordId,
+    bool forceRefresh = false,
+  }) async {
+    historyCalls.add(phonemeId);
+    return const Result<IpaPracticeHistoryPage>.success(
+      IpaPracticeHistoryPage(
+        currentPage: 0,
+        pageSize: 20,
+        totalPages: 0,
+        totalElements: 0,
+        items: <IpaPracticeHistoryItem>[],
+      ),
+    );
+  }
+
+  @override
+  Future<Result<IpaPracticeHistoryDetail>> getPracticeHistoryDetail(
+    int practiceId,
+  ) async {
+    historyDetailCalls.add(practiceId);
+    return Result<IpaPracticeHistoryDetail>.success(
+      IpaPracticeHistoryDetail(
+        practiceId: practiceId,
+        exampleWordId: 20,
+        phonemeId: 101,
+        phonemeSymbol: '/i:/',
+        word: 'sheep',
+        ipaTranscription: '/shi:p/',
+        scoreColor: 'GREEN',
+        result: const IpaPracticeResult(
+          practiceId: 52,
+          exampleWordId: 20,
+          phonemeId: 101,
+          overallScore: 88,
+          scoreLevel: 'GOOD',
+          phonemeScores: <IpaPhonemeScore>[],
+          syllableScores: <IpaSyllableScore>[],
+        ),
+      ),
     );
   }
 
@@ -4839,7 +4971,11 @@ void _finalAssessmentNavigationTests() {
   testWidgets(
     'final assessment entry preserves Home and Roadmap Back destinations',
     (tester) async {
-      final deps = await _createDependencies();
+      final deps = await _createDependencies(
+        onboardingRepository: FakeOnboardingRepository(
+          progressLoader: () async => Result.success(_completedRoadmap()),
+        ),
+      );
       addTearDown(() => _closeDependencies(deps));
       deps.sessionBloc.add(
         const SessionAuthenticatedDetected(DemoAuthenticatedUsers.learner),
@@ -4860,21 +4996,39 @@ void _finalAssessmentNavigationTests() {
       for (final source in [AppRoutes.home, AppRoutes.roadmap]) {
         router.go(source);
         await tester.pumpAndSettle();
-        final entry = find.byKey(
-          Key(
-            source == AppRoutes.home
-                ? 'homeFinalAssessment'
-                : 'roadmapFinalAssessment',
-          ),
-        );
-        await tester.ensureVisible(entry);
-        await tester.pumpAndSettle();
-        await tester.tap(
-          find.descendant(of: entry, matching: find.text('Start assessment')),
-        );
+        if (source == AppRoutes.home) {
+          final entry = find.byKey(const Key('homeFinalAssessment'));
+          await tester.ensureVisible(entry);
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.descendant(of: entry, matching: find.text('Start assessment')),
+          );
+        } else {
+          final summit = find.byKey(
+            const Key('roadmapSummitDetailsButton'),
+            skipOffstage: false,
+          );
+          await tester.scrollUntilVisible(
+            summit,
+            200,
+            scrollable: find.descendant(
+              of: find.byType(RoadmapPage),
+              matching: find.byWidgetPredicate(
+                (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(summit.hitTestable(), findsOneWidget);
+          await tester.tap(summit);
+          await tester.pumpAndSettle();
+          expect(find.byKey(const Key('roadmapFinalSheet')), findsOneWidget);
+          await tester.tap(find.byKey(const Key('roadmapSummitStartButton')));
+        }
         await tester.pumpAndSettle();
         expect(find.byType(FinalAssessmentPage), findsOneWidget);
         expect(repo.startCalls, 0);
+        expect(find.byKey(const Key('roadmapFinalSheet')), findsNothing);
         expect(find.byType(AppBottomNavigationBar), findsNothing);
         await tester.tap(find.byType(BackButton));
         await tester.pumpAndSettle();
@@ -4912,6 +5066,42 @@ void _finalAssessmentNavigationTests() {
     },
   );
 }
+
+RoadmapProgress _completedRoadmap() => RoadmapProgress(
+  roadmapVersion: 3,
+  currentCefrLevel: 'A2',
+  targetCefrLevel: 'B1',
+  currentWeek: 1,
+  totalWeeks: 1,
+  completedWeeks: 1,
+  completedModules: 1,
+  totalModules: 1,
+  percentCompleted: 100,
+  milestones: const [
+    OnboardingMilestone(
+      weekNumber: 1,
+      title: 'Travel and discovery',
+      status: 'COMPLETED',
+      isCompleted: true,
+      isAccessible: true,
+      progressPercent: 100,
+      modules: [
+        OnboardingRoadmapModule(
+          moduleKey: 'VOCABULARY:4',
+          topicId: 4,
+          type: 'VOCABULARY',
+          title: 'Travel vocabulary',
+          status: RoadmapModuleStatus.completed,
+          isCompleted: true,
+          isAccessible: true,
+          doneCount: 1,
+          totalCount: 1,
+          progressPercent: 100,
+        ),
+      ],
+    ),
+  ],
+);
 
 void _roadmapNavigationTests() {
   testWidgets('roadmap navigation uses five tabs and preserves branch state', (

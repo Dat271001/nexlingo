@@ -29,6 +29,22 @@ final lessonFixture = SyllabusLesson(
   topics: [const ClassroomTopic(4, 'Introductions', 'Gioi thieu')],
 );
 
+const availableCourseFixture = AvailableCourse(
+  id: 10,
+  name: 'English Communication B1',
+  description: 'Speaking, vocabulary and everyday conversations.',
+  cefrTarget: 'B1',
+  requiredPlan: 'PREMIUM',
+  status: 'ENROLLING',
+  teacherName: 'Nguyen Minh Anh',
+  maxStudents: 30,
+  activeStudents: 22,
+  seatsLeft: 8,
+  full: false,
+  canRequest: true,
+  requestStatus: 'NONE',
+);
+
 ClassroomPage<T> classroomPage<T>(
   List<T> items, {
   int page = 0,
@@ -42,8 +58,15 @@ ClassroomPage<T> classroomPage<T>(
 
 class ClassroomFake implements ClassroomRepository {
   List<StudentCourse> classes = [courseFixture];
+  List<AvailableCourse> available = [availableCourseFixture];
+  List<CourseCatalogItem>? catalogItems;
+  List<EnrollmentRequestItem> requests = [];
+  List<CourseWeekDetail> weeks = [];
+  List<CourseReview> courseReviews = [];
+  CourseLeaderboard? courseLeaderboard;
   Result<StudentCourse> courseResult = const Result.success(courseFixture);
   int opened = 0;
+
   @override
   Future<Result<ClassroomPage<StudentCourse>>> courses({int page = 0}) async =>
       Result.success(classroomPage(classes));
@@ -65,4 +88,97 @@ class ClassroomFake implements ClassroomRepository {
     opened++;
     return const Result.success(null);
   }
+
+  @override
+  Future<Result<List<AvailableCourse>>> availableCourses() async =>
+      Result.success(List.unmodifiable(available));
+
+  @override
+  Future<Result<ClassroomPage<CourseCatalogItem>>> catalog({
+    int page = 0,
+  }) async => Result.success(
+    classroomPage(
+      catalogItems ??
+          available
+              .map(
+                (course) => CourseCatalogItem(
+                  course: course,
+                  ctaAction: 'REQUEST_ENROLLMENT',
+                ),
+              )
+              .toList(),
+      page: page,
+    ),
+  );
+
+  @override
+  Future<Result<ClassroomPage<EnrollmentRequestItem>>> enrollmentRequests({
+    String? status,
+    int page = 0,
+  }) async => Result.success(classroomPage(requests, page: page));
+
+  @override
+  Future<Result<EnrollmentRequestItem>> requestEnrollment(
+    int courseId, {
+    String? message,
+  }) async => Result.success(
+    EnrollmentRequestItem(
+      id: 501,
+      courseId: courseId,
+      courseName: 'English Communication B1',
+      status: 'PENDING',
+      message: message,
+    ),
+  );
+
+  @override
+  Future<Result<void>> cancelEnrollmentRequest(int requestId) async =>
+      const Result.success(null);
+
+  @override
+  Future<Result<List<CourseWeekDetail>>> weekDetails(int courseId) async =>
+      Result.success(List.unmodifiable(weeks));
+
+  @override
+  Future<Result<LiveSessionJoinResult>> joinLiveSession(
+    int courseId,
+    int activityId,
+  ) async => Result.success(
+    LiveSessionJoinResult(
+      activityId: activityId,
+      meetingUrl: 'https://meet.google.com/abc-defg-hij',
+      attendanceStatus: 'ON_TIME',
+      studyMinutes: 60,
+    ),
+  );
+
+  @override
+  Future<Result<CourseLeaderboard>> leaderboard(
+    int courseId, {
+    String period = 'COURSE',
+    int? weekId,
+  }) async => Result.success(
+    courseLeaderboard ??
+        CourseLeaderboard(courseId: courseId, period: period, weekId: weekId),
+  );
+
+  @override
+  Future<Result<List<CourseReview>>> reviews(int courseId) async =>
+      Result.success(List.unmodifiable(courseReviews));
+
+  @override
+  Future<Result<AssignmentExtensionInfo>> requestAssignmentExtension(
+    int courseId,
+    int assignmentId, {
+    required DateTime requestedDeadline,
+    String? reason,
+  }) async => Result.success(
+    AssignmentExtensionInfo(
+      id: 1,
+      assignmentId: assignmentId,
+      requestedDeadline: requestedDeadline,
+      reason: reason,
+      status: 'REQUESTED',
+    ),
+  );
 }

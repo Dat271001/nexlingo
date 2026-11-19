@@ -94,6 +94,7 @@ final class _AccountSetupPageState extends State<AccountSetupPage> {
         repository: widget.onboardingRepository,
         initialRoadmap: destination.roadmap,
         initialDailyGoalXp: destination.status?.dailyGoalXp,
+        initialDailyGoalOptions: destination.status?.dailyGoalOptions,
         onSaved: widget.onRetry,
         isRefreshing: destination.isBusy,
       ),

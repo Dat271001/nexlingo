@@ -40,6 +40,47 @@ void main() {
     await pumpEventQueue();
     expect(opened, hasLength(1));
   });
+  test(
+    'cold CHAT waits for authentication and duplicate taps navigate once',
+    () async {
+      final notice = parsePushNotice({
+        'eventId': 'chat-1',
+        'route': 'CHAT',
+        'conversationId': '41',
+        'senderId': '15',
+      }, fallbackId: 'chat-fcm');
+      gateway.initial = notice;
+      final opened = <PushNotice>[];
+      service.onTap = opened.add;
+      await service.start();
+      service.setNavigationReady(true);
+      expect(opened, isEmpty);
+      service.bindAccount('learner');
+      service.setNavigationReady(true);
+      expect(opened.single.target!.conversationId, 41);
+      gateway.taps.add(notice);
+      await pumpEventQueue();
+      expect(opened.length, 1);
+    },
+  );
+  test(
+    'foreground chat refreshes chat only, not the announcement inbox',
+    () async {
+      var chats = 0, announcements = 0;
+      service.onChatForeground = (_) => chats++;
+      service.onForeground = () => announcements++;
+      await service.start();
+      service.bindAccount('learner');
+      final notice = parsePushNotice({
+        'route': 'CHAT',
+        'conversationId': '41',
+      }, fallbackId: 'chat-foreground');
+      gateway.messages.add(notice);
+      await pumpEventQueue();
+      expect(chats, 1);
+      expect(announcements, 0);
+    },
+  );
   for (final allowed in [true, false]) {
     test(
       'Login requests permission=$allowed without registering signed-out tokens',

@@ -9,6 +9,176 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get chatTitle => 'Tin nhắn';
+
+  @override
+  String get chatMessageTeacher => 'Nhắn tin với giáo viên';
+
+  @override
+  String get chatTeacherAction => 'Nhắn tin cho giáo viên';
+
+  @override
+  String get chatContacts => 'Giáo viên';
+
+  @override
+  String get chatSubtitle => 'Học tập cùng NexLingo';
+
+  @override
+  String get chatEmpty => 'Chưa có cuộc trò chuyện';
+
+  @override
+  String get chatEmptyBody =>
+      'Chọn giáo viên trong khóa học để bắt đầu trò chuyện.';
+
+  @override
+  String get chatNoContacts => 'Chưa có giáo viên có thể nhắn tin.';
+
+  @override
+  String get chatComposer => 'Tin nhắn';
+
+  @override
+  String get chatSend => 'Gửi tin nhắn';
+
+  @override
+  String get chatAttach => 'Đính kèm ảnh';
+
+  @override
+  String get chatRemoveImage => 'Bỏ ảnh';
+
+  @override
+  String get chatImage => 'Hình ảnh';
+
+  @override
+  String get chatPreview => 'Xem ảnh';
+
+  @override
+  String get chatSending => 'Đang gửi';
+
+  @override
+  String get chatSent => 'Đã gửi';
+
+  @override
+  String get chatRead => 'Đã đọc';
+
+  @override
+  String get chatFailed => 'Chưa gửi được';
+
+  @override
+  String get chatUncertain => 'Chưa xác nhận gửi thành công';
+
+  @override
+  String get chatNewMessages => 'Tin nhắn mới';
+
+  @override
+  String get chatReadOnly =>
+      'Cuộc trò chuyện hiện chỉ đọc. Bạn vẫn có thể xem lại các tin nhắn trước.';
+
+  @override
+  String get chatPlanRequired =>
+      'Nhắn tin cần gói Pro Max và khóa học đủ điều kiện.';
+
+  @override
+  String get chatNotAllowed => 'Hiện chưa thể nhắn tin với người này.';
+
+  @override
+  String get chatUnavailable => 'Cuộc trò chuyện không khả dụng.';
+
+  @override
+  String get chatInvalid =>
+      'Nhập tin nhắn tối đa 2.000 ký tự hoặc chọn ảnh không quá 5 MB.';
+
+  @override
+  String get chatRateLimit =>
+      'Bạn đang gửi quá nhanh. Vui lòng chờ một chút rồi thử lại.';
+
+  @override
+  String get chatConnectionError =>
+      'Chưa thể cập nhật tin nhắn. Vui lòng thử lại.';
+
+  @override
+  String get chatConnecting => 'Đang kết nối lại…';
+
+  @override
+  String get chatNoMessages => 'Bắt đầu cuộc trò chuyện';
+
+  @override
+  String get chatLoadEarlier => 'Xem tin nhắn trước';
+
+  @override
+  String get chatLoadMore => 'Xem thêm';
+
+  @override
+  String get leagueTitle => 'Giải đấu tuần';
+
+  @override
+  String get leaguePromotion => 'Vùng lên hạng';
+
+  @override
+  String get leagueDemotion => 'Vùng xuống hạng';
+
+  @override
+  String get leagueSafe => 'Vùng an toàn';
+
+  @override
+  String get leagueUnavailable => 'Giải đấu hiện chưa khả dụng.';
+
+  @override
+  String get leagueJoinHint => 'Học và nhận XP để tham gia giải đấu tuần này.';
+
+  @override
+  String leagueCohort(int count) {
+    return '$count học viên trong nhóm';
+  }
+
+  @override
+  String leaguePromoteSlots(int count) {
+    return '$count suất lên hạng';
+  }
+
+  @override
+  String leagueDemoteSlots(int count) {
+    return '$count suất xuống hạng';
+  }
+
+  @override
+  String leagueMinimumXp(int count) {
+    return 'Tối thiểu $count XP để lên hạng';
+  }
+
+  @override
+  String get roadmapHistoryTitle => 'Lịch sử lộ trình';
+
+  @override
+  String get roadmapHistoryDetailTitle => 'Chi tiết lộ trình';
+
+  @override
+  String get roadmapHistoryCurrent => 'Hiện tại';
+
+  @override
+  String roadmapHistoryCreatedAt(String date) {
+    return 'Ngày tạo: $date';
+  }
+
+  @override
+  String get roadmapHistoryContents => 'Nội dung lộ trình';
+
+  @override
+  String roadmapHistoryLevel(String level) {
+    return 'Trình độ $level';
+  }
+
+  @override
+  String get roadmapStageModulesTitle => 'Học phần trong chặng';
+
+  @override
+  String roadmapVersionLabel(int version) {
+    return 'Lộ trình phiên bản $version';
+  }
+
+  @override
+  String get roadmapHistoryEmpty => 'Chưa có lịch sử lộ trình.';
+
+  @override
   String get profilePhotoPermissionDenied =>
       'Bạn chưa cho phép truy cập ảnh. Bấm nút đổi ảnh để thử lại.';
 
@@ -298,29 +468,65 @@ class AppLocalizationsVi extends AppLocalizations {
       'Chưa lưu được cài đặt âm thanh. Vui lòng thử lại.';
 
   @override
-  String get classroomTitle => 'Lớp của tôi';
+  String get classroomTitle => 'Khóa học của tôi';
 
   @override
-  String get classroomDetailTitle => 'Chi tiết lớp';
+  String get coursesTitle => 'Khóa học';
 
   @override
-  String get classroomSubtitle => 'Lớp học, bài tập và tài liệu';
+  String get coursesLearning => 'Đang học';
 
   @override
-  String get classroomEmpty => 'Bạn chưa có lớp học';
+  String get coursesPendingShort => 'Chờ duyệt';
+
+  @override
+  String get coursesExploreShort => 'Khám phá';
+
+  @override
+  String get coursesRequests => 'Yêu cầu tham gia';
+
+  @override
+  String get coursesContinue => 'Tiếp tục học';
+
+  @override
+  String get coursesEnded => 'Đã kết thúc';
+
+  @override
+  String get coursesIntro => 'Quản lý và học tập các khóa học của bạn';
+
+  @override
+  String get coursesSubtitle =>
+      'Tham gia, theo dõi và khám phá các khóa học phù hợp.';
+
+  @override
+  String coursesRequestedOn(String date) {
+    return 'Đã gửi: $date';
+  }
+
+  @override
+  String get chatProMaxEntry => 'Tìm hiểu nhắn tin Pro Max';
+
+  @override
+  String get classroomDetailTitle => 'Chi tiết khóa học';
+
+  @override
+  String get classroomSubtitle => 'Khóa học, bài tập và tài liệu';
+
+  @override
+  String get classroomEmpty => 'Bạn chưa có khóa học';
 
   @override
   String get classroomEmptyBody =>
-      'Lớp học sẽ xuất hiện khi giáo viên thêm bạn vào lớp.';
+      'Khóa học sẽ xuất hiện khi giáo viên duyệt yêu cầu hoặc thêm bạn vào khóa học.';
 
   @override
-  String get classroomSyllabus => 'Giáo trình';
+  String get classroomSyllabus => 'Lộ trình khóa học';
 
   @override
   String get classroomMaterials => 'Tài liệu';
 
   @override
-  String get classroomNoSyllabus => 'Chưa có bài học được đăng';
+  String get classroomNoSyllabus => 'Chưa có lộ trình được đăng';
 
   @override
   String get classroomNoMaterials => 'Chưa có tài liệu được đăng';
@@ -335,18 +541,29 @@ class AppLocalizationsVi extends AppLocalizations {
   String get classroomWeek => 'Tuần';
 
   @override
-  String get classroomLoadError => 'Chưa thể tải lớp học. Vui lòng thử lại.';
+  String classroomActivityCount(int count) {
+    return '$count nội dung';
+  }
+
+  @override
+  String get classroomLearningContent => 'Nội dung học';
+
+  @override
+  String get classroomOpenActivity => 'Mở bài học';
+
+  @override
+  String get classroomLoadError => 'Chưa thể tải khóa học. Vui lòng thử lại.';
 
   @override
   String get classroomAccessLost =>
-      'Bạn không còn quyền truy cập lớp này. Vui lòng liên hệ giáo viên.';
+      'Bạn không còn quyền truy cập khóa học này. Vui lòng liên hệ giáo viên.';
 
   @override
-  String get classroomInactive => 'Lớp học này đã ngừng hoạt động.';
+  String get classroomInactive => 'Khóa học này đã ngừng hoạt động.';
 
   @override
   String get classroomPlanRequired =>
-      'Gói hiện tại chưa đáp ứng yêu cầu của lớp học.';
+      'Gói hiện tại chưa đáp ứng yêu cầu của khóa học.';
 
   @override
   String get classroomMaterialMissing => 'Tài liệu này không còn khả dụng.';
@@ -375,13 +592,216 @@ class AppLocalizationsVi extends AppLocalizations {
   String get classroomAttachment => 'Tài liệu đính kèm';
 
   @override
-  String get classroomMembership => 'Lớp đang tham gia';
+  String get classroomMembership => 'Khóa học đang tham gia';
 
   @override
   String get classroomOtherFile => 'Tệp';
 
   @override
-  String get classroomNotAvailable => 'Lớp học không khả dụng';
+  String get classroomNotAvailable => 'Khóa học không khả dụng';
+
+  @override
+  String get homeCoursePromoTitle => 'Khám phá các khóa học';
+
+  @override
+  String get homeCoursePromoSubtitle =>
+      'Học cùng giáo viên, luyện tập theo lộ trình và nâng cao kỹ năng mỗi ngày.';
+
+  @override
+  String get homeCoursePromoCta => 'Khám phá ngay';
+
+  @override
+  String get classroomExploreTab => 'Khám phá khóa học';
+
+  @override
+  String get classroomMyCoursesTab => 'Khóa học của tôi';
+
+  @override
+  String get classroomRequestsTab => 'Yêu cầu đã gửi';
+
+  @override
+  String get classroomExploreEmpty => 'Chưa có khóa học khả dụng';
+
+  @override
+  String get classroomExploreEmptyBody =>
+      'Các khóa học mới sẽ xuất hiện tại đây.';
+
+  @override
+  String get classroomAssignmentComingSoon => 'Sắp mở';
+
+  @override
+  String get classroomLiveCancelled => 'Đã hủy';
+
+  @override
+  String get classroomLiveNotStarted =>
+      'Bạn có thể vào phòng học từ 15 phút trước giờ bắt đầu.';
+
+  @override
+  String get dailyGoalOptionsChanged =>
+      'Các mức mục tiêu đã được cập nhật. Vui lòng chọn lại mục tiêu XP.';
+
+  @override
+  String get classroomUpgradeCta => 'Nâng cấp gói học';
+
+  @override
+  String get classroomRequestsEmpty => 'Chưa có yêu cầu đăng ký';
+
+  @override
+  String get classroomRequestsEmptyBody =>
+      'Các yêu cầu đăng ký khóa học của bạn sẽ hiển thị tại đây.';
+
+  @override
+  String get classroomRequestEnroll => 'Đăng ký khóa học';
+
+  @override
+  String get classroomRequestWaitlist => 'Đăng ký danh sách chờ';
+
+  @override
+  String get classroomRequestCancel => 'Hủy yêu cầu';
+
+  @override
+  String get classroomRequestPending => 'Đang chờ duyệt';
+
+  @override
+  String get classroomRequestWaitlisted => 'Danh sách chờ';
+
+  @override
+  String get classroomRequestApproved => 'Đã duyệt';
+
+  @override
+  String get classroomRequestRejected => 'Từ chối';
+
+  @override
+  String get classroomRequestCancelled => 'Đã hủy';
+
+  @override
+  String get classroomRequestMessageHint =>
+      'Lời nhắn gửi giáo viên (tùy chọn, tối đa 500 ký tự)';
+
+  @override
+  String get classroomRequestSend => 'Gửi yêu cầu';
+
+  @override
+  String get classroomRequestSuccess => 'Đã gửi yêu cầu đăng ký khóa học.';
+
+  @override
+  String get classroomRequestCancelSuccess => 'Đã hủy yêu cầu đăng ký.';
+
+  @override
+  String classroomSeatsLeft(int count) {
+    return '$count chỗ trống';
+  }
+
+  @override
+  String get classroomFull => 'Đã đủ học viên';
+
+  @override
+  String get classroomRoadmapTab => 'Lộ trình khóa học';
+
+  @override
+  String get classroomAssignmentsTab => 'Bài tập khóa học';
+
+  @override
+  String get classroomLeaderboardTab => 'Bảng xếp hạng';
+
+  @override
+  String get classroomReviewsTab => 'Nhận xét từ giáo viên';
+
+  @override
+  String get classroomAlumniBanner =>
+      'Khóa học đã kết thúc. Bạn đang ở chế độ Xem lại (Cựu học viên).';
+
+  @override
+  String get classroomJoinLive => 'Vào phòng học';
+
+  @override
+  String get classroomLiveSessions => 'Buổi học trực tuyến';
+
+  @override
+  String get classroomNoLiveSessions => 'Chưa có buổi học trực tuyến nào.';
+
+  @override
+  String get classroomLiveSessionsRefresh => 'Làm mới lịch học trực tuyến';
+
+  @override
+  String get classroomLiveUpcoming => 'Sắp diễn ra';
+
+  @override
+  String get classroomLiveOngoing => 'Đang diễn ra';
+
+  @override
+  String get classroomLiveEnded => 'Đã kết thúc';
+
+  @override
+  String get classroomAttendanceAttended => 'Đã điểm danh';
+
+  @override
+  String get classroomAttendanceLate => 'Vào muộn';
+
+  @override
+  String classroomStudyMinutes(int minutes) {
+    return '$minutes phút học';
+  }
+
+  @override
+  String get classroomLeaderboardWeek => 'Tuần này';
+
+  @override
+  String get classroomLeaderboardCourse => 'Toàn khóa';
+
+  @override
+  String get classroomLeaderboardEmpty => 'Chưa có bảng xếp hạng';
+
+  @override
+  String get classroomReviewsEmpty => 'Chưa có nhận xét từ giáo viên';
+
+  @override
+  String get classroomExtensionRequest => 'Xin gia hạn nộp bài';
+
+  @override
+  String get classroomExtensionPending => 'Đang chờ duyệt gia hạn';
+
+  @override
+  String get classroomExtensionApproved => 'Đã gia hạn';
+
+  @override
+  String get classroomExtensionRejected => 'Từ chối gia hạn';
+
+  @override
+  String get classroomExtensionReasonHint => 'Lý do xin gia hạn';
+
+  @override
+  String get classroomExtensionSuccess => 'Đã gửi yêu cầu gia hạn.';
+
+  @override
+  String get classroomErrorPlanRequired =>
+      'Cần gói PREMIUM/MAX hoặc trình độ phù hợp để đăng ký khóa học này.';
+
+  @override
+  String get classroomErrorNotEnrolling =>
+      'Khóa học hiện chưa mở hoặc đã đóng cổng đăng ký.';
+
+  @override
+  String get classroomErrorAlreadyEnrolled =>
+      'Bạn đã là học viên của khóa học này.';
+
+  @override
+  String get classroomErrorDuplicateRequest =>
+      'Bạn đã gửi yêu cầu đăng ký cho khóa học này rồi.';
+
+  @override
+  String get classroomErrorRequestNotFound => 'Không tìm thấy yêu cầu đăng ký.';
+
+  @override
+  String get classroomErrorRequestProcessed => 'Yêu cầu này đã được xử lý.';
+
+  @override
+  String get classroomErrorCourseEnded =>
+      'Khóa học đã kết thúc, không thể thực hiện thao tác này.';
+
+  @override
+  String get classroomErrorLiveUnavailable =>
+      'Buổi học trực tuyến chưa sẵn sàng hoặc không có đường dẫn phòng học.';
 
   @override
   String get authCheckEmailTitle => 'Kiểm tra email của bạn';
@@ -931,7 +1351,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get progressModuleMilestone => 'Hoàn thành bài học';
 
   @override
-  String get progressWeekMilestone => 'Hoàn thành tuần học';
+  String get progressWeekMilestone => 'Hoàn thành chặng học';
 
   @override
   String get progressRoadmapMilestone => 'Hoàn thành lộ trình';
@@ -975,7 +1395,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String progressMilestoneWeeks(String value) {
-    return '$value tuần';
+    return '$value chặng';
   }
 
   @override
@@ -1760,7 +2180,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String setupWeekLabel(int week) {
-    return 'Tuần $week';
+    return 'Chặng $week';
   }
 
   @override
@@ -1949,7 +2369,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String onboardingRoadmapWeeks(int weeks) {
-    return '$weeks tuần';
+    return '$weeks chặng';
   }
 
   @override
@@ -4878,6 +5298,43 @@ class AppLocalizationsVi extends AppLocalizations {
   String get roadmapTitle => 'Lộ trình cá nhân hóa';
 
   @override
+  String get roadmapPathTitle => 'Lộ trình';
+
+  @override
+  String get roadmapYourGoal => 'Mục tiêu của bạn';
+
+  @override
+  String roadmapSummaryCompletion(String percent) {
+    return '$percent% hoàn thành';
+  }
+
+  @override
+  String roadmapSummaryModules(int completed, int total) {
+    return '$completed / $total học phần';
+  }
+
+  @override
+  String roadmapJourneyLevels(String current, String target) {
+    return 'Hành trình cá nhân hóa từ $current lên $target';
+  }
+
+  @override
+  String roadmapModulesCompleted(int completed, int total) {
+    return '$completed / $total học phần hoàn thành';
+  }
+
+  @override
+  String roadmapPreviousStageRequired(int stage) {
+    return 'Hoàn thành chặng $stage để mở khóa.';
+  }
+
+  @override
+  String get roadmapReturnCurrent => 'Về chặng hiện tại';
+
+  @override
+  String get roadmapPathFinalTitle => 'Đánh giá cuối lộ trình';
+
+  @override
   String get roadmapSubtitle => 'Học đúng trình độ, tiến bộ mỗi ngày';
 
   @override
@@ -4899,7 +5356,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String roadmapWeek(int week) {
-    return 'Tuần $week';
+    return 'Chặng $week';
   }
 
   @override
@@ -4907,12 +5364,12 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String roadmapUpcomingWeek(int week) {
-    return 'Tuần $week · Sắp tới';
+    return 'Chặng $week · Sắp tới';
   }
 
   @override
   String roadmapCurrentWeek(int week) {
-    return 'Tuần $week · Đang học';
+    return 'Chặng $week · Đang học';
   }
 
   @override
@@ -4968,6 +5425,76 @@ class AppLocalizationsVi extends AppLocalizations {
   String roadmapDoneCount(int done, int total) {
     return '$done / $total đã hoàn thành';
   }
+
+  @override
+  String get roadmapExpeditionBadge => 'HÀNH TRÌNH CHINH PHỤC';
+
+  @override
+  String roadmapNextObjective(String title) {
+    return 'Điểm đến tiếp theo: $title';
+  }
+
+  @override
+  String roadmapModulesProgress(int completed, int total) {
+    return '$completed/$total bài học';
+  }
+
+  @override
+  String roadmapStageLabel(int stage) {
+    return 'Chặng $stage';
+  }
+
+  @override
+  String roadmapStageRestStop(int stage) {
+    return 'Trạm dừng chặng $stage';
+  }
+
+  @override
+  String get roadmapInProgressBadge => 'Đang học';
+
+  @override
+  String get roadmapSkillVocabulary => 'Từ vựng';
+
+  @override
+  String get roadmapSkillListening => 'Nghe hiểu';
+
+  @override
+  String get roadmapSkillReading => 'Đọc hiểu';
+
+  @override
+  String get roadmapSkillGrammar => 'Ngữ pháp';
+
+  @override
+  String get roadmapSkillSpeaking => 'Luyện nói';
+
+  @override
+  String get roadmapSkillPronunciation => 'Phát âm IPA';
+
+  @override
+  String get roadmapSummitBadge => 'ĐỈNH CHINH PHỤC';
+
+  @override
+  String get roadmapSummitTitle => 'Đánh giá cuối khóa';
+
+  @override
+  String get roadmapSummitSubtitle =>
+      'Đánh giá năng lực để xây dựng lộ trình tiếp theo.';
+
+  @override
+  String get roadmapSummitContinue => 'Tiếp tục bài đánh giá';
+
+  @override
+  String get roadmapSummitCompleted => 'Đã hoàn thành';
+
+  @override
+  String get roadmapSummitInProgressBadge => 'Phiên đang mở';
+
+  @override
+  String get roadmapSummitLockedHint =>
+      'Hoàn thành các bài học còn lại trong lộ trình để mở khóa bài đánh giá cuối khóa.';
+
+  @override
+  String get roadmapSummitLoading => 'Đang kiểm tra điều kiện đánh giá...';
 
   @override
   String get practiceLearningSection => 'Học tập';
@@ -5373,4 +5900,52 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get speakingRestoringSubtitle =>
       'Đang kết nối lại và đồng bộ nội dung.';
+
+  @override
+  String get ipaErrorNoSpeech =>
+      'Không phát hiện tiếng nói, bạn hãy nói to và rõ hơn nhé.';
+
+  @override
+  String get ipaErrorUnsupportedAudioFormat =>
+      'Định dạng âm thanh không được hỗ trợ. Vui lòng ghi âm lại.';
+
+  @override
+  String get ipaErrorEmptyOrCorruptedAudio =>
+      'Bản ghi quá ngắn hoặc bị lỗi. Hãy ghi âm rõ ràng tối thiểu 0,5 giây nhé.';
+
+  @override
+  String get ipaErrorQuotaExceeded =>
+      'Bạn đã hết lượt chấm phát âm AI hôm nay. Nâng cấp gói để tiếp tục luyện tập.';
+
+  @override
+  String get ipaErrorServiceUnavailable =>
+      'Dịch vụ chấm phát âm tạm thời gián đoạn. Vui lòng thử lại sau ít phút.';
+
+  @override
+  String get ipaErrorPhonemeNotFound => 'Không tìm thấy âm IPA này.';
+
+  @override
+  String get ipaErrorPracticeLogNotFound =>
+      'Không tìm thấy bản ghi lịch sử luyện tập này.';
+
+  @override
+  String get ipaResultPlayUserAudio => 'Nghe lại giọng bạn';
+
+  @override
+  String get ipaResultPlayReferenceAudio => 'Nghe mẫu chuẩn';
+
+  @override
+  String get ipaHistoryPracticeThisWord => 'Luyện lại từ này';
+
+  @override
+  String get ipaHistoryDetailTitle => 'Chi tiết lần luyện';
+
+  @override
+  String get ipaHistoryDetailBackAndRefresh => 'Quay lại và làm mới lịch sử';
+
+  @override
+  String get ipaHistoryLoadMoreError => 'Không thể tải thêm lịch sử luyện tập.';
+
+  @override
+  String get ipaHistoryFilterAllWords => 'Tất cả từ';
 }

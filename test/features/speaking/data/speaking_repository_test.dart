@@ -7,6 +7,9 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/auth/token_refresh_coordinator.dart';
+import 'package:nexlingo/core/cache/cache_key.dart';
+import 'package:nexlingo/core/cache/cache_policy.dart';
+import 'package:nexlingo/core/cache/swr_cache.dart';
 import 'package:nexlingo/core/logging/app_logger.dart';
 import 'package:nexlingo/core/network/interceptors/safe_logging_interceptor.dart';
 import 'package:nexlingo/features/speaking/data/repositories/speaking_repository_impl.dart';
@@ -90,6 +93,53 @@ void main() {
     };
     expect((await repo.reports(page: 1)).isFailure, true);
   });
+  test(
+    'server XP report invalidates only affected summaries once across scopes',
+    () async {
+      final cache = SwrCache();
+      await cache.activateAccount('learner');
+      await cache.put(CacheKeys.stats, 12);
+      await cache.put(CacheKeys.profile, 'profile');
+      final progressKey = CacheKey(CacheResource.learningProgress, ['summary']);
+      await cache.put(progressKey, 10);
+      final repository = SpeakingRepositoryImpl(
+        dio: dio,
+        tokenManager: tokens,
+        cache: cache,
+        refreshCoordinator: TokenRefreshCoordinator(
+          tokenManager: tokens,
+          sessionExpirationNotifier: FakeSessionExpirationNotifier(),
+          refresh: (_) async => throw StateError('No refresh expected'),
+        ),
+      );
+      adapter.json = {
+        'success': true,
+        'data': {'sessionId': 42, 'status': 'COMPLETED', 'xpEarned': 73},
+      };
+      expect((await repository.report(42)).dataOrNull?.xpEarned, 73);
+      expect(
+        cache.get<int>(CacheKeys.stats, CachePolicies.metrics)?.invalidated,
+        true,
+      );
+      expect(
+        cache.get<int>(progressKey, CachePolicies.metrics)?.invalidated,
+        true,
+      );
+      expect(
+        cache
+            .get<String>(CacheKeys.profile, CachePolicies.metrics)
+            ?.invalidated,
+        false,
+      );
+      await cache.put(CacheKeys.stats, 85);
+      await repository.createScope().report(42);
+      expect(
+        cache.get<int>(CacheKeys.stats, CachePolicies.metrics)?.invalidated,
+        false,
+      );
+      expect(cache.get<int>(CacheKeys.stats, CachePolicies.metrics)?.data, 85);
+    },
+  );
   test(
     'owner cancellation is typed, silent and does not cancel another scope',
     () async {

@@ -86,6 +86,9 @@ String? notificationLocation(String? value, {NotificationTarget? target}) {
         '/learning/assignments/${target.courseId}/${target.assignmentId}',
       NotificationRoute.course when (target.courseId ?? 0) > 0 =>
         ClassroomLocations.course(target.courseId!),
+      NotificationRoute.availableCourses => ClassroomLocations.explore,
+      NotificationRoute.chat when (target.conversationId ?? 0) > 0 =>
+        '/messages/${target.conversationId}',
       NotificationRoute.material
           when (target.courseId ?? 0) > 0 && (target.materialId ?? 0) > 0 =>
         ClassroomLocations.course(

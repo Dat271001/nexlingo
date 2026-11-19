@@ -272,7 +272,7 @@ void main() {
   });
 }
 
-final class FakePronunciationLearningRepository
+final class FakePronunciationLearningRepository extends Fake
     implements PronunciationLearningRepository {
   FakePronunciationLearningRepository({
     List<PlayableAudioSource>? preparedSources,

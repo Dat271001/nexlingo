@@ -90,9 +90,13 @@ final class IpaExampleWordResponseDto {
 final class IpaPracticeHistoryResponseDto {
   const IpaPracticeHistoryResponseDto({
     this.id,
+    this.exampleWordId,
+    this.phonemeId,
     this.word,
     this.ipaTranscription,
+    this.meaningVi,
     this.overallScore,
+    this.scoreLevel,
     this.fluencyScore,
     this.completenessScore,
     this.stressCorrect,
@@ -101,11 +105,15 @@ final class IpaPracticeHistoryResponseDto {
   });
 
   final int? id;
+  final int? exampleWordId;
+  final int? phonemeId;
   final String? word;
   final String? ipaTranscription;
-  final int? overallScore;
-  final int? fluencyScore;
-  final int? completenessScore;
+  final String? meaningVi;
+  final num? overallScore;
+  final String? scoreLevel;
+  final num? fluencyScore;
+  final num? completenessScore;
   final bool? stressCorrect;
   final String? scoreColor;
   final String? practicedAt;
@@ -114,6 +122,78 @@ final class IpaPracticeHistoryResponseDto {
       _$IpaPracticeHistoryResponseDtoFromJson(json);
 
   Map<String, dynamic> toJson() => _$IpaPracticeHistoryResponseDtoToJson(this);
+}
+
+@JsonSerializable()
+final class IpaPracticeHistoryPageDto {
+  const IpaPracticeHistoryPageDto({
+    this.currentPage,
+    this.pageSize,
+    this.totalPages,
+    this.totalElements,
+    this.content,
+  });
+
+  final int? currentPage;
+  final int? pageSize;
+  final int? totalPages;
+  final int? totalElements;
+  final List<IpaPracticeHistoryResponseDto>? content;
+
+  factory IpaPracticeHistoryPageDto.fromJson(Map<String, dynamic> json) =>
+      _$IpaPracticeHistoryPageDtoFromJson(json);
+
+  Map<String, dynamic> toJson() => _$IpaPracticeHistoryPageDtoToJson(this);
+}
+
+@JsonSerializable()
+final class IpaPracticeHistoryDetailResponseDto {
+  const IpaPracticeHistoryDetailResponseDto({
+    this.practiceId,
+    this.exampleWordId,
+    this.phonemeId,
+    this.phonemeSymbol,
+    this.word,
+    this.ipaTranscription,
+    this.meaningVi,
+    this.wordAudioUrl,
+    this.ttsUrl,
+    this.overallScore,
+    this.scoreLevel,
+    this.scoreColor,
+    this.fluencyScore,
+    this.completenessScore,
+    this.stressCorrect,
+    this.practicedAt,
+    this.phonemes,
+    this.syllables,
+  });
+
+  final int? practiceId;
+  final int? exampleWordId;
+  final int? phonemeId;
+  final String? phonemeSymbol;
+  final String? word;
+  final String? ipaTranscription;
+  final String? meaningVi;
+  final String? wordAudioUrl;
+  final String? ttsUrl;
+  final num? overallScore;
+  final String? scoreLevel;
+  final String? scoreColor;
+  final num? fluencyScore;
+  final num? completenessScore;
+  final bool? stressCorrect;
+  final String? practicedAt;
+  final List<PhonemeScoreDto>? phonemes;
+  final List<SyllableScoreDto>? syllables;
+
+  factory IpaPracticeHistoryDetailResponseDto.fromJson(
+    Map<String, dynamic> json,
+  ) => _$IpaPracticeHistoryDetailResponseDtoFromJson(json);
+
+  Map<String, dynamic> toJson() =>
+      _$IpaPracticeHistoryDetailResponseDtoToJson(this);
 }
 
 @JsonSerializable()
@@ -246,6 +326,8 @@ final class IpaMinimalPairResponseDto {
 final class PronunciationResultResponseDto {
   const PronunciationResultResponseDto({
     this.practiceId,
+    this.exampleWordId,
+    this.phonemeId,
     this.overallScore,
     this.fluencyScore,
     this.completenessScore,
@@ -256,9 +338,11 @@ final class PronunciationResultResponseDto {
   });
 
   final int? practiceId;
-  final int? overallScore;
-  final int? fluencyScore;
-  final int? completenessScore;
+  final int? exampleWordId;
+  final int? phonemeId;
+  final num? overallScore;
+  final num? fluencyScore;
+  final num? completenessScore;
   final bool? stressCorrect;
   final List<PhonemeScoreDto>? phonemes;
   final List<SyllableScoreDto>? syllables;
@@ -289,7 +373,7 @@ final class PhonemeScoreDto {
       errorType,
       correctionHint,
       scoreLevel;
-  final int? accuracyScore;
+  final num? accuracyScore;
   final String? color;
 
   factory PhonemeScoreDto.fromJson(Map<String, dynamic> json) =>
@@ -307,7 +391,7 @@ final class SyllableScoreDto {
     this.color,
   });
   final String? syllable, scoreLevel, color;
-  final int? accuracyScore;
+  final num? accuracyScore;
   factory SyllableScoreDto.fromJson(Map<String, dynamic> json) =>
       _$SyllableScoreDtoFromJson(json);
   Map<String, dynamic> toJson() => _$SyllableScoreDtoToJson(this);
@@ -455,13 +539,35 @@ final class IpaPracticeHistoryEnvelopeDto {
 
   final bool? success;
   final String? message;
-  final List<IpaPracticeHistoryResponseDto>? data;
+  final IpaPracticeHistoryPageDto? data;
   final String? timestamp;
 
   factory IpaPracticeHistoryEnvelopeDto.fromJson(Map<String, dynamic> json) =>
       _$IpaPracticeHistoryEnvelopeDtoFromJson(json);
 
   Map<String, dynamic> toJson() => _$IpaPracticeHistoryEnvelopeDtoToJson(this);
+}
+
+@JsonSerializable()
+final class IpaPracticeHistoryDetailEnvelopeDto {
+  const IpaPracticeHistoryDetailEnvelopeDto({
+    this.success,
+    this.message,
+    this.data,
+    this.timestamp,
+  });
+
+  final bool? success;
+  final String? message;
+  final IpaPracticeHistoryDetailResponseDto? data;
+  final String? timestamp;
+
+  factory IpaPracticeHistoryDetailEnvelopeDto.fromJson(
+    Map<String, dynamic> json,
+  ) => _$IpaPracticeHistoryDetailEnvelopeDtoFromJson(json);
+
+  Map<String, dynamic> toJson() =>
+      _$IpaPracticeHistoryDetailEnvelopeDtoToJson(this);
 }
 
 @JsonSerializable()

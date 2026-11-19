@@ -1,3 +1,4 @@
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -27,6 +28,9 @@ import 'package:nexlingo/features/authentication/data/data_sources/authenticatio
 import 'package:nexlingo/features/authentication/data/data_sources/backend_refresh_token_operation.dart';
 import 'package:nexlingo/features/authentication/data/repositories/authentication_repository_impl.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
+import 'package:nexlingo/features/chat/data/chat_realtime_service.dart';
+import 'package:nexlingo/features/chat/data/chat_repository_impl.dart';
+import 'package:nexlingo/features/chat/domain/chat.dart';
 import 'package:nexlingo/features/classroom/data/data_sources/classroom_material_files.dart';
 import 'package:nexlingo/features/classroom/data/data_sources/classroom_remote_data_source.dart';
 import 'package:nexlingo/features/classroom/data/repositories/classroom_repository_impl.dart';
@@ -41,11 +45,15 @@ import 'package:nexlingo/features/profile/data/profile_image_api.dart';
 import 'package:nexlingo/features/profile/data/profile_remote_data_source.dart';
 import 'package:nexlingo/features/profile/data/profile_repository_impl.dart';
 import 'package:nexlingo/features/profile/domain/profile_repository.dart';
+import 'package:nexlingo/features/progress/data/league_repository_impl.dart';
 import 'package:nexlingo/features/progress/data/learning_progress_api.dart';
 import 'package:nexlingo/features/progress/data/learning_progress_repository_impl.dart';
+import 'package:nexlingo/features/progress/domain/league.dart';
 import 'package:nexlingo/features/progress/domain/learning_progress.dart';
 import 'package:nexlingo/features/pronunciation/data/api/pronunciation_learning_api.dart';
 import 'package:nexlingo/features/pronunciation/data/data_sources/pronunciation_learning_remote_data_source.dart';
+import 'package:nexlingo/features/roadmap/data/roadmap_history_repository_impl.dart';
+import 'package:nexlingo/features/roadmap/domain/roadmap_history.dart';
 import 'package:nexlingo/features/skill_practice/data/exercise_draft_store.dart';
 import 'package:nexlingo/features/skill_practice/data/skill_exercise_api.dart';
 import 'package:nexlingo/features/skill_practice/data/skill_exercise_repository_impl.dart';
@@ -67,6 +75,26 @@ import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repo
 @module
 abstract class NetworkModule {
   @lazySingleton
+  ChatRepository chatRepository(
+    @Named(BackendDioQualifiers.authenticatedBackendDio) Dio dio,
+    TokenManager tokens,
+  ) => ChatRepositoryImpl(dio, tokens);
+
+  @lazySingleton
+  ChatRealtime chatRealtime(
+    ChatRepository repository,
+    NetworkConfig config,
+    AppLogger logger,
+  ) => ChatRealtimeService(
+    repository,
+    config.baseUrl,
+    logger: logger,
+    onlineEvents: Connectivity().onConnectivityChanged.map(
+      (interfaces) => interfaces.any((i) => i != ConnectivityResult.none),
+    ),
+  );
+
+  @lazySingleton
   FinalAssessmentRepository finalAssessmentRepository(
     @Named(BackendDioQualifiers.authenticatedBackendDio) Dio dio,
     TokenManager tokens,
@@ -77,6 +105,18 @@ abstract class NetworkModule {
     @Named(BackendDioQualifiers.authenticatedBackendDio) Dio dio,
     TokenManager tokens,
   ) => ClassroomRepositoryImpl(ClassroomRemoteDataSource(dio), tokens);
+
+  @lazySingleton
+  LeagueRepository leagueRepository(
+    @Named(BackendDioQualifiers.authenticatedBackendDio) Dio dio,
+    TokenManager tokens,
+  ) => LeagueRepositoryImpl(dio, tokens);
+
+  @lazySingleton
+  RoadmapHistoryRepository roadmapHistoryRepository(
+    @Named(BackendDioQualifiers.authenticatedBackendDio) Dio dio,
+    TokenManager tokens,
+  ) => RoadmapHistoryRepositoryImpl(dio, tokens);
 
   @lazySingleton
   SkillExerciseRepository skillExerciseRepository(
@@ -151,11 +191,13 @@ abstract class NetworkModule {
     TokenManager tokenManager,
     TokenRefreshCoordinator refreshCoordinator,
     AppLogger logger,
+    SwrCache cache,
   ) => SpeakingRepositoryImpl(
     dio: dio,
     tokenManager: tokenManager,
     refreshCoordinator: refreshCoordinator,
     logger: logger,
+    cache: cache,
   );
 
   @lazySingleton

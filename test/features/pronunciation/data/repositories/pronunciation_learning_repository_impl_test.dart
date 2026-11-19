@@ -9,6 +9,7 @@ import 'package:nexlingo/core/cache/cache_key.dart';
 import 'package:nexlingo/core/cache/cache_policy.dart';
 import 'package:nexlingo/core/cache/swr_cache.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
+import 'package:nexlingo/core/network/network_config.dart';
 import 'package:nexlingo/features/pronunciation/data/data_sources/pronunciation_learning_remote_data_source.dart';
 import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_learning_dtos.dart';
 import 'package:nexlingo/features/pronunciation/data/repositories/pronunciation_learning_repository_impl.dart';
@@ -37,10 +38,29 @@ final class FakePronunciationLearningRemoteDataSource
         exampleWords: <IpaExampleWordResponseDto>[],
       ),
     ),
+    this.detailFailure,
     this.history = const IpaPracticeHistoryEnvelopeDto(
       success: true,
-      data: <IpaPracticeHistoryResponseDto>[],
+      data: IpaPracticeHistoryPageDto(
+        currentPage: 0,
+        pageSize: 20,
+        totalPages: 0,
+        totalElements: 0,
+        content: <IpaPracticeHistoryResponseDto>[],
+      ),
     ),
+    this.historyFailure,
+    this.historyDetail = const IpaPracticeHistoryDetailEnvelopeDto(
+      success: true,
+      data: IpaPracticeHistoryDetailResponseDto(
+        practiceId: 52,
+        exampleWordId: 20,
+        phonemeId: 10,
+        word: 'ball',
+        syllables: <SyllableScoreDto>[],
+      ),
+    ),
+    this.historyDetailFailure,
     this.mastery = const IpaMasteryEnvelopeDto(
       success: true,
       data: IpaMasterySummaryResponseDto(),
@@ -57,12 +77,19 @@ final class FakePronunciationLearningRemoteDataSource
   final IpaPracticeResultEnvelopeDto submitResult;
   final Object? submitFailure;
   final IpaPhonemeDetailEnvelopeDto detail;
+  final Object? detailFailure;
   IpaPracticeHistoryEnvelopeDto history;
+  Object? historyFailure;
+  IpaPracticeHistoryDetailEnvelopeDto historyDetail;
+  Object? historyDetailFailure;
   IpaMasteryEnvelopeDto mastery;
   IpaBookmarksEnvelopeDto bookmarks;
   final List<int> ttsBytes;
   int detailCalls = 0;
   int historyCalls = 0;
+  final List<({int id, int page, int size, int? exampleWordId})>
+  historyRequests = <({int id, int page, int size, int? exampleWordId})>[];
+  final List<int> historyDetailCalls = <int>[];
   int masteryCalls = 0;
   int bookmarksCalls = 0;
   Future<void>? personalGate;
@@ -93,6 +120,7 @@ final class FakePronunciationLearningRemoteDataSource
   @override
   Future<IpaPhonemeDetailEnvelopeDto> getPhonemeDetail(int id) async {
     detailCalls++;
+    if (detailFailure != null) throw detailFailure!;
     return detail;
   }
 
@@ -103,10 +131,32 @@ final class FakePronunciationLearningRemoteDataSource
   }) async => phonemes;
 
   @override
-  Future<IpaPracticeHistoryEnvelopeDto> getPhonemeHistory(int id) async {
+  Future<IpaPracticeHistoryEnvelopeDto> getPhonemeHistory(
+    int id, {
+    int page = 0,
+    int size = 20,
+    int? exampleWordId,
+  }) async {
     historyCalls++;
+    historyRequests.add((
+      id: id,
+      page: page,
+      size: size,
+      exampleWordId: exampleWordId,
+    ));
     await personalGate;
+    if (historyFailure != null) throw historyFailure!;
     return history;
+  }
+
+  @override
+  Future<IpaPracticeHistoryDetailEnvelopeDto> getPracticeHistoryDetail(
+    int practiceId,
+  ) async {
+    historyDetailCalls.add(practiceId);
+    await personalGate;
+    if (historyDetailFailure != null) throw historyDetailFailure!;
+    return historyDetail;
   }
 
   @override
@@ -154,7 +204,13 @@ void main() {
         bookmark: const BooleanMapEnvelopeDto(),
         history: const IpaPracticeHistoryEnvelopeDto(
           success: true,
-          data: [IpaPracticeHistoryResponseDto(id: 1)],
+          data: IpaPracticeHistoryPageDto(
+            currentPage: 0,
+            pageSize: 20,
+            totalPages: 1,
+            totalElements: 1,
+            content: [IpaPracticeHistoryResponseDto(id: 1)],
+          ),
         ),
         bookmarks: const IpaBookmarksEnvelopeDto(
           success: true,
@@ -201,7 +257,13 @@ void main() {
         );
         remote.history = const IpaPracticeHistoryEnvelopeDto(
           success: true,
-          data: [IpaPracticeHistoryResponseDto(id: 2)],
+          data: IpaPracticeHistoryPageDto(
+            currentPage: 0,
+            pageSize: 20,
+            totalPages: 1,
+            totalElements: 1,
+            content: [IpaPracticeHistoryResponseDto(id: 2)],
+          ),
         );
         remote.bookmarks = const IpaBookmarksEnvelopeDto(
           success: true,
@@ -875,12 +937,18 @@ void main() {
         bookmark: const BooleanMapEnvelopeDto(),
         history: const IpaPracticeHistoryEnvelopeDto(
           success: true,
-          data: <IpaPracticeHistoryResponseDto>[
-            IpaPracticeHistoryResponseDto(
-              id: 1,
-              scoreColor: 'FUTURE_BACKEND_COLOR',
-            ),
-          ],
+          data: IpaPracticeHistoryPageDto(
+            currentPage: 0,
+            pageSize: 20,
+            totalPages: 1,
+            totalElements: 1,
+            content: <IpaPracticeHistoryResponseDto>[
+              IpaPracticeHistoryResponseDto(
+                id: 1,
+                scoreColor: 'FUTURE_BACKEND_COLOR',
+              ),
+            ],
+          ),
         ),
       );
 
@@ -945,6 +1013,379 @@ void main() {
       expect(remote.historyCalls, 1);
       expect(remote.masteryCalls, 1);
       expect(remote.bookmarksCalls, 2);
+    },
+  );
+
+  test(
+    'paginated history maps page metadata, LocalDateTime, filter, size clamp, and forceRefresh',
+    () async {
+      final remote = FakePronunciationLearningRemoteDataSource(
+        phonemes: const IpaPhonemeListEnvelopeDto(),
+        bookmark: const BooleanMapEnvelopeDto(),
+        history: const IpaPracticeHistoryEnvelopeDto(
+          success: true,
+          data: IpaPracticeHistoryPageDto(
+            currentPage: 0,
+            pageSize: 20,
+            totalPages: 3,
+            totalElements: 42,
+            content: <IpaPracticeHistoryResponseDto>[
+              IpaPracticeHistoryResponseDto(
+                id: 52,
+                exampleWordId: 20,
+                phonemeId: 10,
+                word: 'ball',
+                ipaTranscription: '/bɔːl/',
+                meaningVi: 'quả bóng',
+                overallScore: 88,
+                scoreLevel: 'GOOD',
+                scoreColor: 'GREEN',
+                fluencyScore: 85,
+                completenessScore: 95,
+                stressCorrect: true,
+                practicedAt: '2026-11-07T11:45:00',
+              ),
+            ],
+          ),
+        ),
+      );
+      final repository = PronunciationLearningRepositoryImpl(
+        remoteDataSource: remote,
+        tokenManager: tokens,
+      );
+
+      final firstPage = (await repository.getPhonemeHistoryPage(
+        10,
+        page: 0,
+        size: 99,
+      )).dataOrNull!;
+      // Populate default page-0 (size 20) session cache, then verify second read hits cache.
+      await repository.getPhonemeHistoryPage(10, page: 0, size: 20);
+      await repository.getPhonemeHistoryPage(10, page: 0, size: 20);
+      await repository.getPhonemeHistoryPage(
+        10,
+        page: 0,
+        size: 20,
+        forceRefresh: true,
+      );
+      await repository.getPhonemeHistoryPage(
+        10,
+        page: 1,
+        size: 20,
+        exampleWordId: 20,
+      );
+
+      expect(firstPage.currentPage, 0);
+      expect(firstPage.pageSize, 20);
+      expect(firstPage.totalPages, 3);
+      expect(firstPage.totalElements, 42);
+      expect(firstPage.hasMore, isTrue);
+      final item = firstPage.items.single;
+      expect(item.id, 52);
+      expect(item.exampleWordId, 20);
+      expect(item.phonemeId, 10);
+      expect(item.meaningVi, 'quả bóng');
+      expect(item.scoreLevel, 'GOOD');
+      expect(item.scoreColor, 'GREEN');
+      expect(item.practicedAt, DateTime(2026, 11, 7, 11, 45, 0));
+      expect(item.practicedAt!.isUtc, isFalse);
+
+      expect(remote.historyRequests, hasLength(4));
+      expect(remote.historyRequests[0], (
+        id: 10,
+        page: 0,
+        size: 50,
+        exampleWordId: null,
+      ));
+      expect(remote.historyRequests[1], (
+        id: 10,
+        page: 0,
+        size: 20,
+        exampleWordId: null,
+      ));
+      expect(remote.historyRequests[2], (
+        id: 10,
+        page: 0,
+        size: 20,
+        exampleWordId: null,
+      ));
+      expect(remote.historyRequests[3], (
+        id: 10,
+        page: 1,
+        size: 20,
+        exampleWordId: 20,
+      ));
+    },
+  );
+
+  test(
+    'history detail maps stored assessment, preserves empty syllables, and requires session',
+    () async {
+      final remote = FakePronunciationLearningRemoteDataSource(
+        phonemes: const IpaPhonemeListEnvelopeDto(),
+        bookmark: const BooleanMapEnvelopeDto(),
+        historyDetail: const IpaPracticeHistoryDetailEnvelopeDto(
+          success: true,
+          data: IpaPracticeHistoryDetailResponseDto(
+            practiceId: 52,
+            exampleWordId: 20,
+            phonemeId: 10,
+            phonemeSymbol: '/ɔː/',
+            word: 'ball',
+            ipaTranscription: '/bɔːl/',
+            meaningVi: 'quả bóng',
+            wordAudioUrl: null,
+            ttsUrl: '/api/v1/ipa/phonemes/tts/stream?text=ball&type=WORD',
+            overallScore: 88,
+            scoreLevel: 'GOOD',
+            scoreColor: 'GREEN',
+            fluencyScore: 85,
+            completenessScore: 95,
+            stressCorrect: true,
+            practicedAt: '2026-11-07T11:45:00',
+            phonemes: <PhonemeScoreDto>[
+              PhonemeScoreDto(
+                phoneme: 'ɔː',
+                expectedPhoneme: 'ɔː',
+                recognizedPhoneme: 'ɒ',
+                accuracyScore: 72,
+                errorType: 'MISPRONUNCIATION',
+                correctionHint: 'Round your lips.',
+                scoreLevel: 'NEEDS_PRACTICE',
+                color: 'ORANGE',
+              ),
+            ],
+            syllables: <SyllableScoreDto>[],
+          ),
+        ),
+      );
+      final repository = PronunciationLearningRepositoryImpl(
+        remoteDataSource: remote,
+        tokenManager: tokens,
+      );
+
+      final detail = (await repository.getPracticeHistoryDetail(
+        52,
+      )).dataOrNull!;
+      expect(detail.practiceId, 52);
+      expect(detail.exampleWordId, 20);
+      expect(detail.phonemeId, 10);
+      expect(detail.phonemeSymbol, '/ɔː/');
+      expect(detail.word, 'ball');
+      expect(detail.wordAudioUrl, isNull);
+      expect(
+        detail.ttsUrl,
+        '/api/v1/ipa/phonemes/tts/stream?text=ball&type=WORD',
+      );
+      expect(detail.result.overallScore, 88);
+      expect(detail.result.syllableScores, isEmpty);
+      expect(detail.result.phonemeScores.single.recognizedPhoneme, 'ɒ');
+      expect(
+        detail.result.phonemeScores.single.correctionHint,
+        'Round your lips.',
+      );
+
+      await tokens.clear();
+      final unauthenticated = await repository.getPracticeHistoryDetail(52);
+      expect(unauthenticated.failureOrNull?.code, AppErrorCode.unauthorized);
+      expect(remote.historyDetailCalls, <int>[52]);
+    },
+  );
+
+  test(
+    'resolves relative reference URLs safely against baseUrl origin and routes protected relative TTS via stream API',
+    () async {
+      final remote = FakePronunciationLearningRemoteDataSource(
+        phonemes: const IpaPhonemeListEnvelopeDto(),
+        bookmark: const BooleanMapEnvelopeDto(),
+      );
+      final repository = PronunciationLearningRepositoryImpl(
+        remoteDataSource: remote,
+        tokenManager: tokens,
+        networkConfig: const NetworkConfig(
+          baseUrl: 'https://api.nexlingo.app/api/v1',
+        ),
+      );
+
+      // Prefers valid wordAudioUrl over ttsUrl and resolves origin without duplicating /api/v1
+      final preferredDirect = (await repository.prepareAudioSource(
+        const PronunciationAudioRequest(
+          targetType: PronunciationAudioTargetType.exampleWord,
+          text: 'ball',
+          directUrl: '/api/v1/media/ball.mp3?v=2',
+          ttsUrl: '/api/v1/ipa/phonemes/tts/stream?text=ball&type=WORD',
+        ),
+      )).dataOrNull!;
+      expect(
+        preferredDirect.location,
+        'https://api.nexlingo.app/api/v1/media/ball.mp3?v=2',
+      );
+      expect(remote.ttsStreamCalls, 0);
+
+      // Relative root path without /api/v1 resolves cleanly
+      final rootRelative = (await repository.prepareAudioSource(
+        const PronunciationAudioRequest(
+          targetType: PronunciationAudioTargetType.exampleWord,
+          text: null,
+          directUrl: '/static/audio/ball.mp3',
+        ),
+      )).dataOrNull!;
+      expect(
+        rootRelative.location,
+        'https://api.nexlingo.app/static/audio/ball.mp3',
+      );
+
+      // Falls back to relative protected TTS stream with bearer auth when directUrl is null
+      final relativeProtectedTts = (await repository.prepareAudioSource(
+        const PronunciationAudioRequest(
+          targetType: PronunciationAudioTargetType.exampleWord,
+          text: null,
+          directUrl: null,
+          ttsUrl:
+              '/api/v1/ipa/phonemes/tts/stream?text=ball&type=WORD&voice=FEMALE',
+        ),
+      )).dataOrNull!;
+      expect(relativeProtectedTts.isTemporaryFile, isTrue);
+      expect(remote.ttsStreamCalls, 1);
+      expect(remote.lastTtsText, 'ball');
+      expect(remote.lastTtsVoice, 'FEMALE');
+      await repository.releaseTemporaryAudio(relativeProtectedTts);
+    },
+  );
+
+  test(
+    'rejects < 0.5s or empty recordings locally with 5012 and unsupported format with 5010',
+    () async {
+      final remote = FakePronunciationLearningRemoteDataSource(
+        phonemes: const IpaPhonemeListEnvelopeDto(),
+        bookmark: const BooleanMapEnvelopeDto(),
+      );
+      final repository = PronunciationLearningRepositoryImpl(
+        remoteDataSource: remote,
+        tokenManager: tokens,
+      );
+
+      final tooShort = await repository.submitPractice(
+        exampleWordId: 20,
+        audio: RecordedAudio(
+          filePath: audioFile.path,
+          duration: const Duration(milliseconds: 499),
+          format: AudioFormat.standard(),
+        ),
+      );
+      expect(tooShort.failureOrNull?.code, AppErrorCode.validation);
+      expect((tooShort.failureOrNull?.cause as IpaApiError?)?.code, 5012);
+
+      final unsupported = await repository.submitPractice(
+        exampleWordId: 20,
+        audio: RecordedAudio(
+          filePath: audioFile.path,
+          duration: const Duration(seconds: 2),
+          format: const AudioFormat(
+            mimeType: 'audio/aac',
+            sampleRate: 16000,
+            channels: 1,
+            bitDepth: 16,
+          ),
+        ),
+      );
+      expect(unsupported.failureOrNull?.code, AppErrorCode.validation);
+      expect((unsupported.failureOrNull?.cause as IpaApiError?)?.code, 5010);
+      expect(remote.practiceSubmissions, isEmpty);
+    },
+  );
+
+  test(
+    'maps all backend IPA error codes (8112, 5010, 5012, 4029, 6001, 5013, 9101, 9105) accurately',
+    () async {
+      DioException backendError({
+        required String path,
+        required int statusCode,
+        required int code,
+        required String message,
+        Map<String, Object?>? data,
+      }) {
+        final req = RequestOptions(path: path);
+        return DioException(
+          requestOptions: req,
+          response: Response<dynamic>(
+            requestOptions: req,
+            statusCode: statusCode,
+            data: <String, Object?>{
+              'success': false,
+              'code': code,
+              'message': message,
+              'data': ?data,
+            },
+          ),
+        );
+      }
+
+      for (final spec in <({int status, int code, AppErrorCode appCode})>[
+        (status: 400, code: 8112, appCode: AppErrorCode.validation),
+        (status: 415, code: 5010, appCode: AppErrorCode.validation),
+        (status: 400, code: 5012, appCode: AppErrorCode.validation),
+        (status: 403, code: 6001, appCode: AppErrorCode.unauthorized),
+        (status: 503, code: 5013, appCode: AppErrorCode.server),
+        (status: 404, code: 9101, appCode: AppErrorCode.unknown),
+      ]) {
+        final remote = FakePronunciationLearningRemoteDataSource(
+          phonemes: const IpaPhonemeListEnvelopeDto(),
+          bookmark: const BooleanMapEnvelopeDto(),
+          submitFailure: backendError(
+            path: '/api/v1/ipa/phonemes/practice',
+            statusCode: spec.status,
+            code: spec.code,
+            message: 'Error ${spec.code}',
+          ),
+        );
+        final result = await PronunciationLearningRepositoryImpl(
+          remoteDataSource: remote,
+          tokenManager: tokens,
+        ).submitPractice(exampleWordId: 20, audio: _recordedAudio(audioFile));
+
+        expect(result.failureOrNull?.code, spec.appCode);
+        final cause = result.failureOrNull?.cause as IpaApiError;
+        expect(cause.code, spec.code);
+      }
+
+      // 4029 rate limit preserves IpaRateLimit with code 4029
+      final rateLimitRemote = FakePronunciationLearningRemoteDataSource(
+        phonemes: const IpaPhonemeListEnvelopeDto(),
+        bookmark: const BooleanMapEnvelopeDto(),
+        submitFailure: backendError(
+          path: '/api/v1/ipa/phonemes/practice',
+          statusCode: 429,
+          code: 4029,
+          message: 'Too many requests',
+          data: <String, Object?>{'retryAfterSeconds': 12},
+        ),
+      );
+      final rateLimitResult = await PronunciationLearningRepositoryImpl(
+        remoteDataSource: rateLimitRemote,
+        tokenManager: tokens,
+      ).submitPractice(exampleWordId: 20, audio: _recordedAudio(audioFile));
+      final rateLimit = rateLimitResult.failureOrNull?.cause as IpaRateLimit;
+      expect(rateLimit.code, 4029);
+      expect(rateLimit.retryAfterSeconds, 12);
+
+      // 9105 on history detail maps to AppErrorCode.unknown with IpaApiError(code: 9105)
+      final detailNotFoundRemote = FakePronunciationLearningRemoteDataSource(
+        phonemes: const IpaPhonemeListEnvelopeDto(),
+        bookmark: const BooleanMapEnvelopeDto(),
+        historyDetailFailure: backendError(
+          path: '/api/v1/ipa/phonemes/history/999',
+          statusCode: 404,
+          code: 9105,
+          message: 'Practice log not found',
+        ),
+      );
+      final detailResult = await PronunciationLearningRepositoryImpl(
+        remoteDataSource: detailNotFoundRemote,
+        tokenManager: tokens,
+      ).getPracticeHistoryDetail(999);
+      expect(detailResult.failureOrNull?.code, AppErrorCode.unknown);
+      expect((detailResult.failureOrNull?.cause as IpaApiError).code, 9105);
     },
   );
 }

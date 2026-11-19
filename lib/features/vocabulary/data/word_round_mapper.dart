@@ -179,7 +179,9 @@ abstract final class WordRoundMapper {
       answer: answered ? text(j['answer']) : null,
       correct: answered ? boolean(j['correct']) : null,
       correctAnswer: answered ? text(j['correctAnswer']) : null,
-      xpEarned: answered ? integer(j['xpEarned']) : null,
+      xpEarned: answered && j['xpEarned'] != null
+          ? integer(j['xpEarned'])
+          : null,
     );
   }
 

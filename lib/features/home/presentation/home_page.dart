@@ -30,12 +30,14 @@ final class HomePage extends StatefulWidget {
     required this.repository,
     required this.progressRepository,
     this.classrooms,
+    this.showCoursesPromo = false,
     this.showContinueLearning = false,
     super.key,
   });
   final VocabularyRepository repository;
   final LearningProgressRepository progressRepository;
   final ClassroomUseCases? classrooms;
+  final bool showCoursesPromo;
 
   /// Temporarily hidden on Home; retained for a future presentation opt-in.
   final bool showContinueLearning;
@@ -169,6 +171,9 @@ final class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                         result: snapshot.classrooms,
                                         loading:
                                             !snapshot.ready &&
+                                            widget.classrooms != null,
+                                        enabled:
+                                            widget.showCoursesPromo ||
                                             widget.classrooms != null,
                                       ),
                                     ),

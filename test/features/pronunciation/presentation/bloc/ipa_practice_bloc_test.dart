@@ -606,6 +606,61 @@ void main() {
       expect(recordingRepository.deletedPaths, contains('cleanup.wav'));
     },
   );
+
+  test(
+    'result state replays local learner recording without leaving result status',
+    () async {
+      final playbackRepository = FakeAudioPlaybackRepository();
+      final recordingRepository = FakeAudioRecordingRepository(
+        stoppedAudio: RecordedAudio(
+          filePath: 'student-result.wav',
+          duration: const Duration(seconds: 2),
+          format: AudioFormat.standard(),
+        ),
+      );
+      final bloc = await recordedPracticeBloc(
+        recordingRepository: recordingRepository,
+        playbackRepository: playbackRepository,
+      );
+      addTearDown(bloc.close);
+
+      bloc.add(const IpaPracticeSubmitPressed());
+      await expectLater(
+        bloc.stream,
+        emitsThrough(
+          predicate<IpaPracticeState>(
+            (state) => state.status == IpaPracticeStatus.result,
+          ),
+        ),
+      );
+
+      bloc.add(const IpaPracticePlayRecordingPressed());
+      await expectLater(
+        bloc.stream,
+        emitsThrough(
+          predicate<IpaPracticeState>(
+            (state) =>
+                state.status == IpaPracticeStatus.result &&
+                state.isPlayingResultRecording,
+          ),
+        ),
+      );
+      expect(playbackRepository.playedFiles, <String>['student-result.wav']);
+
+      playbackRepository.emitPlaybackState(PlaybackState.completed);
+      await expectLater(
+        bloc.stream,
+        emitsThrough(
+          predicate<IpaPracticeState>(
+            (state) =>
+                state.status == IpaPracticeStatus.result &&
+                !state.isPlayingResultRecording &&
+                state.result?.overallScore == 90,
+          ),
+        ),
+      );
+    },
+  );
 }
 
 Future<IpaPracticeBloc> readyPracticeBloc({

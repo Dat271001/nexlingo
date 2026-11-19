@@ -13,10 +13,12 @@ final class ClassroomListState<T> {
     this.page = -1,
     this.hasMore = false,
     this.failure,
+    this.totalElements,
   });
   final List<T> items;
   final bool loading, loaded, hasMore;
   final int page;
+  final int? totalElements;
   final AppFailure? failure;
 }
 
@@ -24,6 +26,36 @@ final class ClassroomListCubit<T> extends Cubit<ClassroomListState<T>> {
   ClassroomListCubit(this._read) : super(ClassroomListState<T>());
   final Future<Result<ClassroomPage<T>>> Function(int) _read;
   Future<void>? _request;
+  int _mutationRevision = 0;
+
+  Future<void> refreshAfterCurrent() async {
+    final pending = _request;
+    if (pending != null) await pending;
+    if (!isClosed) await load();
+  }
+
+  void upsert(T item, bool Function(T) matches) {
+    if (isClosed) return;
+    _mutationRevision++;
+    final items = [...state.items];
+    final index = items.indexWhere(matches);
+    if (index < 0) {
+      items.add(item);
+    } else {
+      items[index] = item;
+    }
+    emit(
+      ClassroomListState(
+        items: List.unmodifiable(items),
+        loaded: state.loaded,
+        loading: state.loading,
+        page: state.page,
+        hasMore: state.hasMore,
+        failure: state.failure,
+        totalElements: index < 0 ? null : state.totalElements,
+      ),
+    );
+  }
 
   Future<void> load({bool more = false}) {
     if (isClosed || (more && !state.hasMore)) return Future.value();
@@ -31,6 +63,7 @@ final class ClassroomListCubit<T> extends Cubit<ClassroomListState<T>> {
   }
 
   Future<void> _load(bool more) async {
+    final revision = _mutationRevision;
     final before = state;
     emit(
       ClassroomListState(
@@ -39,10 +72,27 @@ final class ClassroomListCubit<T> extends Cubit<ClassroomListState<T>> {
         loading: true,
         page: before.page,
         hasMore: before.hasMore,
+        totalElements: before.totalElements,
       ),
     );
     final result = await _read(more ? before.page + 1 : 0);
     if (isClosed) return;
+    final cause = result.failureOrNull?.cause;
+    // A read predating an accepted mutation must not erase its response.
+    if (revision != _mutationRevision &&
+        !(cause is ClassroomFailure && cause.accessLost)) {
+      emit(
+        ClassroomListState(
+          items: state.items,
+          loaded: state.loaded,
+          page: state.page,
+          hasMore: state.hasMore,
+          failure: state.failure,
+          totalElements: state.totalElements,
+        ),
+      );
+      return;
+    }
     if (result case Success(:final data)) {
       emit(
         ClassroomListState(
@@ -50,6 +100,7 @@ final class ClassroomListCubit<T> extends Cubit<ClassroomListState<T>> {
           loaded: true,
           page: data.page,
           hasMore: data.hasMore,
+          totalElements: data.totalElements,
         ),
       );
     } else {
@@ -64,6 +115,7 @@ final class ClassroomListCubit<T> extends Cubit<ClassroomListState<T>> {
           page: before.page,
           hasMore: !lost && before.hasMore,
           failure: failure,
+          totalElements: lost ? null : before.totalElements,
         ),
       );
     }

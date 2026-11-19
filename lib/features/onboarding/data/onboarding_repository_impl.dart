@@ -27,6 +27,8 @@ final class OnboardingRepositoryImpl implements OnboardingRepository {
         return RoadmapProgress(
           roadmapVersion: dto.roadmapVersion,
           cefrLevel: dto.cefrLevel,
+          currentCefrLevel: dto.currentCefrLevel,
+          targetCefrLevel: dto.targetCefrLevel,
           totalWeeks: dto.totalWeeks,
           completedWeeks: dto.completedWeeks,
           currentWeek: dto.currentWeek,
@@ -84,7 +86,7 @@ final class OnboardingRepositoryImpl implements OnboardingRepository {
 
   @override
   Future<Result<void>> saveSettings(OnboardingSettingsSubmission submission) {
-    if (!const {10, 20, 30, 50}.contains(submission.dailyGoalXp)) {
+    if (submission.dailyGoalXp <= 0) {
       return Future.value(
         const Result.failure(
           AppFailure(
@@ -133,6 +135,9 @@ OnboardingStatus _mapOnboardingStatus(OnboardingStatusResponseDto dto) {
     userName: dto.userName,
     placementCefrLevel: dto.placementCefrLevel,
     dailyGoalXp: dto.dailyGoalXp,
+    dailyGoalOptions: List.unmodifiable(
+      dto.dailyGoalOptions.where((value) => value > 0).toSet(),
+    ),
     roadmapGenerated: dto.roadmapGenerated ?? false,
     roadmapStatus: dto.roadmapStatus,
     roadmapRetryAfterMs: dto.roadmapRetryAfterMs,
@@ -147,6 +152,11 @@ List<OnboardingMilestone> _mapMilestones(List<OnboardingMilestoneDto> values) =>
           weekNumber: week.weekNumber,
           title: week.title,
           description: week.description,
+          status: week.status,
+          progressPercent: week.progressPercent,
+          isAccessible: week.isAccessible,
+          isCompleted: week.isCompleted,
+          unlockCondition: _mapUnlockCondition(week.unlockCondition),
           modules: List.unmodifiable(
             week.modules.map(
               (module) => OnboardingRoadmapModule(
@@ -160,6 +170,8 @@ List<OnboardingMilestone> _mapMilestones(List<OnboardingMilestoneDto> values) =>
                 contentItemIds: List.unmodifiable(module.contentItemIds),
                 kind: RoadmapModuleKind.fromApi(module.type),
                 isAccessible: module.isAccessible,
+                isCompleted: module.isCompleted,
+                unlockCondition: _mapUnlockCondition(module.unlockCondition),
                 status: _moduleStatus(module.status),
                 doneCount: module.doneCount,
                 totalCount: module.totalCount,
@@ -170,6 +182,14 @@ List<OnboardingMilestone> _mapMilestones(List<OnboardingMilestoneDto> values) =>
         ),
       ),
     );
+
+RoadmapUnlockCondition? _mapUnlockCondition(RoadmapUnlockConditionDto? dto) =>
+    dto == null
+    ? null
+    : RoadmapUnlockCondition(
+        reasonCode: dto.reasonCode,
+        prerequisiteWeek: dto.prerequisiteWeek,
+      );
 
 RoadmapModuleStatus _moduleStatus(String? raw) {
   final value = switch (raw?.trim().toUpperCase()) {

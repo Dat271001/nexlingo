@@ -76,11 +76,14 @@ class ProgressChangesFocus extends StatelessWidget {
           DecoratedBox(
             key: const Key('progressChangesSurface'),
             decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
+              color: context.appColors.surfaceMuted,
               borderRadius: BorderRadius.circular(AppRadius.large),
+              border: Border.all(
+                color: theme.colorScheme.outlineVariant.withValues(alpha: .7),
+              ),
             ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.space2),
+              padding: const EdgeInsets.all(AppSpacing.space4),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

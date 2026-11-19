@@ -16,6 +16,7 @@ NotificationTarget? parseNotificationTarget(Object? value) {
     'TODAY_PLAN' => NotificationRoute.todayPlan,
     'SUBSCRIPTION' => NotificationRoute.subscription,
     'FINAL_TEST' => NotificationRoute.finalTest,
+    'AVAILABLE_COURSES' => NotificationRoute.availableCourses,
     _ => null,
   };
   if (standalone != null) return NotificationTarget(standalone, null);
@@ -29,6 +30,17 @@ NotificationTarget? parseNotificationTarget(Object? value) {
     return n != null && n > 0 ? n : null;
   }
 
+  if (value['route'] == 'CHAT') {
+    final conversation = id(value['conversationId']);
+    return conversation == null
+        ? null
+        : NotificationTarget(
+            NotificationRoute.chat,
+            null,
+            conversationId: conversation,
+            senderId: id(value['senderId']),
+          );
+  }
   if (value['route'] == 'FINAL_REPORT') {
     final assessment = id(value['assessmentId']);
     return assessment == null

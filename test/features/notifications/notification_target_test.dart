@@ -51,6 +51,7 @@ void main() {
       'ROADMAP': AppRoutes.roadmap,
       'TODAY_PLAN': AppRoutes.todayPlan,
       'SUBSCRIPTION': AppRoutes.premium,
+      'AVAILABLE_COURSES': '/classrooms?tab=explore',
     }.entries) {
       expect(
         notificationLocation(

@@ -9,6 +9,45 @@ import 'package:nexlingo/core/network/interceptors/safe_logging_interceptor.dart
 import 'package:nexlingo/core/network/network_log_formatter.dart';
 
 void main() {
+  test(
+    'private chat payloads never appear in debug request, response or error logs',
+    () async {
+      for (final status in [200, 403]) {
+        final logger = _RecordingLogger();
+        final dio = _dio(
+          logger,
+          statusCode: status,
+          responseData: {
+            'content': 'PRIVATE_CHAT_RESPONSE',
+            'attachmentUrl': 'https://images.example.com/private.png',
+            'ticket': 'PRIVATE_TICKET',
+          },
+        );
+        try {
+          await dio.post<void>(
+            '/api/v1/chat/conversations/1/messages',
+            data: {
+              'content': 'PRIVATE_CHAT_REQUEST',
+              'attachmentUrl': 'https://images.example.com/draft.png',
+            },
+            options: Options(extra: {'privatePayload': true}),
+          );
+        } on DioException {
+          expect(status, 403);
+        }
+        final output = logger.messages.join();
+        expect(output, isNot(contains('PRIVATE_CHAT')));
+        expect(output, isNot(contains('PRIVATE_TICKET')));
+        expect(output, isNot(contains('images.example.com')));
+        expect(output, contains('[REDACTED]'));
+        dio.close();
+      }
+      expect(
+        const NetworkLogFormatter().body({'ticket': 'SECRET_WS_TICKET'}),
+        isNot(contains('SECRET_WS_TICKET')),
+      );
+    },
+  );
   for (final endpoint in [
     'register',
     'register/verify',

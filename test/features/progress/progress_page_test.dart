@@ -11,11 +11,14 @@ import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/design_system/theme/app_theme_extensions.dart';
+import 'package:nexlingo/features/adaptive_learning/domain/entities/learner_profile.dart';
 import 'package:nexlingo/features/progress/domain/learning_progress.dart';
 import 'package:nexlingo/features/progress/presentation/progress_page.dart';
 import 'package:nexlingo/features/progress/presentation/widgets/progress_comparison_date.dart';
 import 'package:nexlingo/features/progress/presentation/widgets/progress_history_chart.dart';
+import 'package:nexlingo/features/progress/presentation/widgets/progress_mastery_dial.dart';
 import 'package:nexlingo/features/progress/presentation/widgets/progress_segmented_control.dart';
+import 'package:nexlingo/features/progress/presentation/widgets/progress_skeleton.dart';
 import 'package:nexlingo/features/progress/presentation/widgets/progress_skill_link.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
@@ -636,37 +639,36 @@ void main() {
   });
   for (final view in [ProgressView.overview, ProgressView.skills]) {
     testWidgets(
-      '${view.name} uses mountain artwork and a calendar comparison',
+      '${view.name} renders radial mastery dial, asymmetric hero, and calendar comparison',
       (tester) async {
         await pumpProgress(tester, ProgressFake(), view: view);
         await tester.pumpAndSettle();
-        final image = tester.widget<Image>(
-          find.descendant(
-            of: find.byKey(const Key('progressOverviewCard')),
-            matching: find.byType(Image),
-          ),
-        );
-        final provider = image.image as ResizeImage;
+        final hero = find.byKey(const Key('progressOverviewCard'));
         expect(
-          (provider.imageProvider as AssetImage).assetName,
-          'assets/images/roadmap_mountains.png',
+          find.descendant(of: hero, matching: find.byType(Image)),
+          findsNothing,
         );
-        expect(image.fit, BoxFit.fill);
-        expect(find.byKey(const Key('progressPreviewSparkline')), findsNothing);
-        final content = tester.getRect(
+        final dialFinder = find.descendant(
+          of: hero,
+          matching: find.byKey(const Key('progressMasteryDial')),
+        );
+        expect(dialFinder, findsOneWidget);
+        final dial = tester.widget<ProgressMasteryDial>(dialFinder);
+        expect(dial.cefr, 'A2');
+        expect(dial.mastery, 54.51);
+        final dialRect = tester.getRect(dialFinder);
+        final contentRect = tester.getRect(
           find.byKey(const Key('progressAbilityContent')),
         );
-        final card = tester.getRect(
-          find.byKey(const Key('progressOverviewCard')),
-        );
-        expect(content.right, lessThan(card.left + card.width * .75));
+        expect(dialRect.right, lessThanOrEqualTo(contentRect.left));
         final level = tester.widget<Text>(
-          find.descendant(
-            of: find.byKey(const Key('progressOverviewCard')),
-            matching: find.text('A2'),
-          ),
+          find.descendant(of: hero, matching: find.text('A2')),
         );
-        expect(level.style!.fontSize, 40);
+        expect(level.style!.fontSize, view == ProgressView.overview ? 36 : 30);
+        expect(
+          find.descendant(of: hero, matching: find.text('54.51 / 100')),
+          findsOneWidget,
+        );
         final comparison = find.byType(ProgressComparisonDate);
         await reveal(tester, comparison);
         expect(
@@ -680,6 +682,155 @@ void main() {
       },
     );
   }
+  testWidgets(
+    'overview renders all six supported skills, proportional 7-day bars, and live header status',
+    (tester) async {
+      final repo = ProgressFake()
+        ..overview = const LearningProgressSummary(
+          cefr: 'B1',
+          overallMastery: 62.4,
+          streak: 5,
+          studiedToday: true,
+          todayMinutes: 18,
+        );
+      await pumpProgress(tester, repo);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('progressPinnedHeader')),
+          matching: find.text('Studied'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('5 day streak'), findsOneWidget);
+      expect(find.text('18 min'), findsOneWidget);
+      expect(find.text('Minutes today'), findsOneWidget);
+
+      final peakBar = tester.getSize(
+        find.byKey(const Key('progressDay-2026-10-17')),
+      );
+      final shortBar = tester.getSize(
+        find.byKey(const Key('progressDay-2026-10-18')),
+      );
+      final unstudiedBar = tester.getSize(
+        find.byKey(const Key('progressDay-2026-10-19')),
+      );
+      expect(peakBar.height, greaterThan(shortBar.height));
+      expect(shortBar.height, greaterThan(unstudiedBar.height));
+
+      for (final skill in const [
+        'vocabulary',
+        'pronunciation',
+        'speaking',
+        'listening',
+        'reading',
+        'grammar',
+      ]) {
+        final row = find.byKey(Key('progressPreviewSkill-$skill'));
+        await reveal(tester, row);
+        expect(row, findsOneWidget);
+      }
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('progressPreviewSkill-grammar')),
+          matching: find.text('75 / 100'),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'synchronized shimmer scope coordinates cold load and respects reduced motion',
+    (tester) async {
+      final repo = ProgressFake()
+        ..pendingSummary = Completer()
+        ..pendingProfile = Completer()
+        ..pendingHistory[ProgressRange.week] = Completer();
+      await pumpProgress(tester, repo);
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.byType(ProgressShimmerScope), findsOneWidget);
+      final scope = tester.widget<ProgressShimmerScope>(
+        find.byType(ProgressShimmerScope),
+      );
+      expect(scope.enabled, isTrue);
+      for (final skeleton in tester.elementList(
+        find.byType(NexLingoSkeleton),
+      )) {
+        expect(TickerMode.valuesOf(skeleton).enabled, isFalse);
+      }
+
+      repo.pendingSummary!.complete(Result.success(repo.overview));
+      repo.pendingProfile!.complete(Result.success(repo.learner));
+      repo.pendingHistory[ProgressRange.week]!.complete(
+        const Result.success(
+          LearningProgressHistory(
+            range: ProgressRange.week,
+            timezone: 'Asia/Ho_Chi_Minh',
+            days: [],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<ProgressShimmerScope>(find.byType(ProgressShimmerScope))
+            .enabled,
+        isFalse,
+      );
+
+      // Verify reduced-motion accessibility renders cleanly without exceptions.
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: ProgressShimmerScope(
+                child: ListView(
+                  children: const [
+                    ProgressSkeleton(kind: ProgressSkeletonKind.ability),
+                    ProgressSkeleton(kind: ProgressSkeletonKind.activity),
+                    ProgressSkeleton(kind: ProgressSkeletonKind.skills),
+                    ProgressSkeleton(kind: ProgressSkeletonKind.milestones),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'empty and missing optional fields render truthful placeholders without fake zeros',
+    (tester) async {
+      final repo = ProgressFake()
+        ..overview = const LearningProgressSummary()
+        ..learner = LearnerProfile(
+          cefrSource: LearnerEvidenceSource.unknown,
+          skills: const [],
+        );
+      await pumpProgress(tester, repo);
+      await tester.pumpAndSettle();
+      expect(find.text('0 / 100'), findsNothing);
+      final dial = tester.widget<ProgressMasteryDial>(
+        find.byKey(const Key('progressMasteryDial')),
+      );
+      expect(dial.mastery, isNull);
+      expect(dial.cefr, isNull);
+      await reveal(tester, find.byKey(const Key('progressMilestonesEntry')));
+      expect(
+        find.text('Your milestones will appear as you learn.'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
   for (final view in ProgressView.values) {
     testWidgets('${view.name} uses shaped placeholders only on cold load', (
       tester,

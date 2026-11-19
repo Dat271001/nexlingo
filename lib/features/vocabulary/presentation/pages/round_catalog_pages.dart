@@ -322,11 +322,13 @@ final class WordAssignmentsPage extends StatefulWidget {
     required this.repository,
     this.courseId,
     this.embedded = false,
+    this.onRequestExtension,
     super.key,
   });
   final MinigameRepository repository;
   final int? courseId;
   final bool embedded;
+  final Future<bool> Function(BuildContext, WordAssignment)? onRequestExtension;
   @override
   State<WordAssignmentsPage> createState() => _WordAssignmentsPageState();
 }
@@ -396,6 +398,12 @@ final class _WordAssignmentsPageState extends State<WordAssignmentsPage> {
         itemBuilder: (context, a) => AssignmentCard(
           assignment: a,
           compact: widget.embedded,
+          onRequestExtension: widget.onRequestExtension == null
+              ? null
+              : () async {
+                  final ok = await widget.onRequestExtension!(context, a);
+                  if (ok && mounted) await cubit.load(refresh: true);
+                },
           onTap: () async {
             await context.push(
               a.submissionStatus == 'GRADED'

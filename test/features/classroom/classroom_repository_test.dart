@@ -36,7 +36,7 @@ void main() {
   late TokenManager tokens;
   late ClassroomRepositoryImpl repository;
   final requests = <RequestOptions>[];
-  late FutureOr<Object> Function(RequestOptions) respond;
+  late FutureOr<Object?> Function(RequestOptions) respond;
   setUp(() {
     requests.clear();
     dio = Dio(BaseOptions(baseUrl: 'https://example.test'));
@@ -73,6 +73,146 @@ void main() {
     expect(result.dataOrNull!.items.single.requiredPlan, 'PREMIUM');
     expect(requests.single.path, '/api/v1/student/courses');
     expect(requests.single.queryParameters, {'page': 0, 'size': 20});
+  });
+  test(
+    'Catalog uses paginated promotional endpoint and preserves server CTA/order',
+    () async {
+      respond = (_) => pageJson(
+        [
+          {
+            'id': 91,
+            'name': 'Featured',
+            'featured': true,
+            'requiredPlan': 'PRO_MAX',
+            'planEligible': false,
+            'cefrMatch': true,
+            'teacher': {'fullName': 'Lan'},
+            'cta': {'action': 'UPGRADE_PLAN', 'label': 'Upgrade'},
+          },
+          {
+            'id': 3,
+            'name': 'Beginner',
+            'requiredPlan': 'BASIC',
+            'planEligible': true,
+            'full': true,
+            'requestId': 70,
+            'requestStatus': 'WAITLISTED',
+            'cta': {'action': 'VIEW_REQUEST', 'label': 'View request'},
+          },
+        ],
+        page: 1,
+        pages: 3,
+        total: 45,
+      );
+      final result = (await repository.catalog(page: 1)).dataOrNull!;
+      expect(requests.single.path, '/api/v1/student/courses/catalog');
+      expect(requests.single.queryParameters, {'page': 1, 'size': 20});
+      expect(result.items.map((i) => i.course.id), [91, 3]);
+      expect(result.hasMore, true);
+      expect(result.items.first.planEligible, false);
+      expect(result.items.first.course.teacherName, 'Lan');
+      expect(result.items.first.ctaAction, 'UPGRADE_PLAN');
+      expect(result.items.last.ctaAction, 'VIEW_REQUEST');
+      expect(result.items.last.course.requestId, 70);
+      expect(result.items.last.thumbnailUrl, isNull);
+    },
+  );
+
+  test('student weeks are nested, published only and fetched once', () async {
+    respond = (_) => [
+      {
+        'week': {
+          'id': 5,
+          'classId': 10,
+          'weekNumber': 2,
+          'status': 'PUBLISHED',
+          'activityCount': 0,
+        },
+        'activities': <Object>[],
+      },
+      {
+        'week': {'id': 6, 'classId': 10, 'weekNumber': 3, 'status': 'DRAFT'},
+        'activities': <Object>[],
+      },
+    ];
+    final weeks = (await repository.weekDetails(10)).dataOrNull!;
+    expect(requests.map((r) => r.path), ['/api/v1/student/courses/10/weeks']);
+    expect(weeks.single.classId, 10);
+    expect(weeks.single.weekNumber, 2);
+    expect(weeks.single.activityCount, 0);
+    respond = (_) => [];
+    expect((await repository.weekDetails(10)).dataOrNull, isEmpty);
+    expect(requests, hasLength(2));
+  });
+
+  test(
+    'assignment flags, personal deadline and Vietnam LocalTime follow wire values',
+    () {
+      Map<String, Object?> activity(bool hasAssignment, int? id) => {
+        'id': 1,
+        'title': 'Lesson',
+        'activityType': 'VOCABULARY',
+        'hasAssignment': hasAssignment,
+        'assignmentId': id,
+        'effectiveDeadlineAt': '2026-11-16T23:59:59',
+        'customDeadlineAt': '2026-11-01T08:00:00',
+        'vocabularyIds': [4, 9],
+        'grammarPointId': 7,
+        'liveStartsAt': {'hour': 19, 'minute': 30, 'second': 0, 'nano': 0},
+        'exactStartsAt': '2026-11-15T19:30:00',
+      };
+      expect(
+        ClassroomMapper.weekActivity(activity(false, 8)).hasAssignment,
+        false,
+      );
+      expect(
+        ClassroomMapper.weekActivity(activity(true, null)).assignmentId,
+        isNull,
+      );
+      final item = ClassroomMapper.weekActivity(activity(true, 8));
+      expect(item.assignmentId, 8);
+      expect(item.effectiveDeadlineAt, DateTime.utc(2026, 11, 16, 16, 59, 59));
+      expect(item.exactStartsAt, DateTime.utc(2026, 11, 15, 12, 30));
+      expect(item.liveStartsAt?.hour, 19);
+      expect(item.liveStartsAt?.minute, 30);
+      expect(item.vocabularyIds, [4, 9]);
+      expect(item.grammarPointId, 7);
+      expect(
+        ClassroomMapper.vietnamDateTime('2026-11-15T19:30:00+07:00'),
+        item.exactStartsAt,
+      );
+      expect(
+        ClassroomMapper.vietnamDateTime('2026-11-15T12:30:00Z'),
+        item.exactStartsAt,
+      );
+      expect(
+        () => ClassroomMapper.localTime({'hour': 25, 'minute': 0}),
+        throwsFormatException,
+      );
+    },
+  );
+
+  test('join-live maps authorized URL, attendance and total minutes', () async {
+    respond = (_) => {
+      'activityId': 301,
+      'activityTitle': 'Live',
+      'meetingUrl': 'https://meet.google.com/example',
+      'attendanceStatus': 'LATE',
+      'startsAt': '2026-11-15T19:30:00',
+      'endsAt': '2026-11-15T21:00:00',
+      'joinedAt': '2026-11-15T19:46:00',
+      'studyMinutes': 90,
+    };
+    final joined = (await repository.joinLiveSession(10, 301)).dataOrNull!;
+    expect(requests.single.method, 'POST');
+    expect(
+      requests.single.path,
+      '/api/v1/student/courses/10/activities/301/join-live',
+    );
+    expect(joined.meetingUrl, 'https://meet.google.com/example');
+    expect(joined.attendanceStatus, 'LATE');
+    expect(joined.studyMinutes, 90);
+    expect(joined.joinedAt, DateTime.utc(2026, 11, 15, 12, 46));
   });
   test(
     'detail uses Swagger 8 endpoint without fetching the class list',
@@ -208,4 +348,70 @@ void main() {
       throwsFormatException,
     );
   });
+  test(
+    'maps available courses, enrollment requests, weeks, live join, leaderboard, reviews and extensions',
+    () async {
+      respond = (_) => [
+        {
+          'id': 12,
+          'name': 'IELTS Foundation B1',
+          'cefrTarget': 'B1',
+          'requiredPlan': 'PREMIUM',
+          'status': 'ENROLLING',
+          'teacherName': 'Ms. Lan',
+          'seatsLeft': 0,
+          'full': true,
+          'canRequest': true,
+          'requestStatus': 'WAITLISTED',
+          'requestId': 88,
+        },
+      ];
+      final available = (await repository.availableCourses()).dataOrNull!;
+      expect(available.single.id, 12);
+      expect(available.single.canRequest, isTrue);
+      expect(available.single.isPendingOrWaitlisted, isTrue);
+
+      respond = (_) => null;
+      expect((await repository.cancelEnrollmentRequest(88)).isSuccess, isTrue);
+
+      respond = (_) => [
+        {
+          'week': {
+            'id': 201,
+            'classId': 10,
+            'weekNumber': 1,
+            'title': 'Week 1',
+            'goal': 'Daily speaking',
+            'status': 'PUBLISHED',
+          },
+          'activities': [
+            {
+              'id': 301,
+              'dayOfWeek': 2,
+              'sortOrder': 1,
+              'activityType': 'VOCABULARY',
+              'title': 'Food words',
+              'assignmentId': 99,
+              'hasAssignment': true,
+              'effectiveDeadlineAt': '2026-11-15T16:59:59Z',
+            },
+          ],
+        },
+      ];
+      final weeks = (await repository.weekDetails(10)).dataOrNull!;
+      expect(weeks.single.courseId, 10);
+      expect(weeks.single.goal, 'Daily speaking');
+      expect(weeks.single.activities.single.hasAssignment, isTrue);
+      expect(weeks.single.activities.single.effectiveDeadlineAt, isNotNull);
+
+      respond = (_) => {
+        'id': 10,
+        'name': 'Ended Course',
+        'isActive': false,
+        'status': 'ENDED',
+      };
+      final endedCourse = (await repository.course(10)).dataOrNull!;
+      expect(endedCourse.isEnded, isTrue);
+    },
+  );
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
+import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/design_system/foundations/app_color_scheme.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/ipa_practice_result.dart';
@@ -154,6 +156,14 @@ void main() {
         ipaAssessmentColor(context, color: 'RED', level: 'EXCELLENT'),
         Theme.of(context).colorScheme.error,
       );
+      expect(
+        ipaAssessmentColor(context, color: 'GRAY', level: 'EXCELLENT'),
+        colors.muted,
+      );
+      expect(
+        ipaAssessmentColor(context, color: 'GREY', level: 'GOOD'),
+        colors.muted,
+      );
       expect(ipaAssessmentColor(context, level: 'EXCELLENT'), colors.success);
       expect(
         ipaAssessmentColor(context, level: 'NEEDS_PRACTICE'),
@@ -164,6 +174,50 @@ void main() {
         colors.muted,
       );
       expect(ipaAssessmentColor(context), colors.muted);
+
+      // Verify Vietnamese localized copy for all 8 backend IPA error codes.
+      AppFailure failureWithCode(int code, {int? retryAfter}) => AppFailure(
+        code: AppErrorCode.validation,
+        message: 'raw',
+        cause: retryAfter != null
+            ? IpaRateLimit(code: code, retryAfterSeconds: retryAfter)
+            : IpaApiError(code: code),
+      );
+      expect(
+        ipaLocalizedApiFailureMessage(context, failureWithCode(8112)),
+        'Không phát hiện tiếng nói, bạn hãy nói to và rõ hơn nhé.',
+      );
+      expect(
+        ipaLocalizedApiFailureMessage(context, failureWithCode(5010)),
+        l.ipaErrorUnsupportedAudioFormat,
+      );
+      expect(
+        ipaLocalizedApiFailureMessage(context, failureWithCode(5012)),
+        l.ipaErrorEmptyOrCorruptedAudio,
+      );
+      expect(
+        ipaLocalizedApiFailureMessage(
+          context,
+          failureWithCode(4029, retryAfter: 15),
+        ),
+        '${l.ipaRateLimited} ${l.ipaRetryAfter(15)}',
+      );
+      expect(
+        ipaLocalizedApiFailureMessage(context, failureWithCode(6001)),
+        l.ipaErrorQuotaExceeded,
+      );
+      expect(
+        ipaLocalizedApiFailureMessage(context, failureWithCode(5013)),
+        l.ipaErrorServiceUnavailable,
+      );
+      expect(
+        ipaLocalizedApiFailureMessage(context, failureWithCode(9101)),
+        l.ipaErrorPhonemeNotFound,
+      );
+      expect(
+        ipaLocalizedApiFailureMessage(context, failureWithCode(9105)),
+        l.ipaErrorPracticeLogNotFound,
+      );
     },
   );
 

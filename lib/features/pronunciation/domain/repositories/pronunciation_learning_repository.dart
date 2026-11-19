@@ -19,6 +19,16 @@ abstract interface class PronunciationLearningRepository {
   Future<Result<IpaPhonemeDetail>> getPhonemeDetail(int id);
   Future<Result<IpaBookmarkState>> toggleBookmark(int phonemeId);
   Future<Result<List<IpaPracticeHistoryItem>>> getPhonemeHistory(int phonemeId);
+  Future<Result<IpaPracticeHistoryPage>> getPhonemeHistoryPage(
+    int phonemeId, {
+    int page = 0,
+    int size = 20,
+    int? exampleWordId,
+    bool forceRefresh = false,
+  });
+  Future<Result<IpaPracticeHistoryDetail>> getPracticeHistoryDetail(
+    int practiceId,
+  );
   Future<Result<List<IpaBookmark>>> getBookmarks();
   Future<Result<IpaMasterySummary>> getMastery();
   Future<Result<List<IpaMinimalPair>>> getMinimalPairs();

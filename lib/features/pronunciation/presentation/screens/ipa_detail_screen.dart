@@ -18,6 +18,7 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playba
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/ipa_detail_cubit.dart';
 import 'package:nexlingo/features/pronunciation/presentation/bloc/pronunciation_playback_cubit.dart';
+import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_assessment_presentation.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_audio_button.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_bookmark_button.dart';
 import 'package:nexlingo/features/pronunciation/presentation/widgets/ipa_example_word_card.dart';
@@ -161,7 +162,10 @@ final class _IpaDetailView extends StatelessWidget {
                 IpaDetailStatus.failure => AppErrorState(
                   key: const Key('ipaDetailFailure'),
                   title: l10n.ipaDetailTitle,
-                  message: state.failure?.message ?? l10n.errorUnexpected,
+                  message:
+                      ipaLocalizedApiFailureMessage(context, state.failure) ??
+                      state.failure?.message ??
+                      l10n.errorUnexpected,
                   onRetry: () =>
                       context.read<IpaDetailCubit>().load(phonemeId ?? -1),
                   retryLabel: l10n.tryAgain,

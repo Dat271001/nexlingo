@@ -10,6 +10,8 @@ RoadmapProgressDto _$RoadmapProgressDtoFromJson(Map<String, dynamic> json) =>
     RoadmapProgressDto(
       roadmapVersion: (json['roadmapVersion'] as num?)?.toInt(),
       cefrLevel: json['cefrLevel'] as String?,
+      currentCefrLevel: json['currentCefrLevel'] as String?,
+      targetCefrLevel: json['targetCefrLevel'] as String?,
       totalWeeks: (json['totalWeeks'] as num?)?.toInt(),
       completedWeeks: (json['completedWeeks'] as num?)?.toInt(),
       currentWeek: (json['currentWeek'] as num?)?.toInt(),
@@ -36,6 +38,8 @@ Map<String, dynamic> _$RoadmapProgressDtoToJson(RoadmapProgressDto instance) =>
       'totalModules': instance.totalModules,
       'completedModules': instance.completedModules,
       'cefrLevel': instance.cefrLevel,
+      'currentCefrLevel': instance.currentCefrLevel,
+      'targetCefrLevel': instance.targetCefrLevel,
       'nextSuggestedModule': instance.nextSuggestedModule,
       'percentCompleted': instance.percentCompleted,
       'milestones': instance.milestones.map((e) => e.toJson()).toList(),
@@ -83,6 +87,15 @@ OnboardingMilestoneDto _$OnboardingMilestoneDtoFromJson(
   weekNumber: (json['weekNumber'] as num?)?.toInt(),
   title: json['title'] as String?,
   description: json['description'] as String?,
+  status: json['status'] as String?,
+  progressPercent: (json['progressPercent'] as num?)?.toDouble(),
+  isAccessible: json['isAccessible'] as bool?,
+  isCompleted: json['isCompleted'] as bool?,
+  unlockCondition: json['unlockCondition'] == null
+      ? null
+      : RoadmapUnlockConditionDto.fromJson(
+          json['unlockCondition'] as Map<String, dynamic>,
+        ),
   modules:
       (json['modules'] as List<dynamic>?)
           ?.map(
@@ -99,7 +112,26 @@ Map<String, dynamic> _$OnboardingMilestoneDtoToJson(
   'weekNumber': instance.weekNumber,
   'title': instance.title,
   'description': instance.description,
+  'status': instance.status,
+  'unlockCondition': instance.unlockCondition?.toJson(),
+  'progressPercent': instance.progressPercent,
+  'isAccessible': instance.isAccessible,
+  'isCompleted': instance.isCompleted,
   'modules': instance.modules.map((e) => e.toJson()).toList(),
+};
+
+RoadmapUnlockConditionDto _$RoadmapUnlockConditionDtoFromJson(
+  Map<String, dynamic> json,
+) => RoadmapUnlockConditionDto(
+  reasonCode: json['reasonCode'] as String?,
+  prerequisiteWeek: (json['prerequisiteWeek'] as num?)?.toInt(),
+);
+
+Map<String, dynamic> _$RoadmapUnlockConditionDtoToJson(
+  RoadmapUnlockConditionDto instance,
+) => <String, dynamic>{
+  'reasonCode': instance.reasonCode,
+  'prerequisiteWeek': instance.prerequisiteWeek,
 };
 
 OnboardingRoadmapModuleDto _$OnboardingRoadmapModuleDtoFromJson(
@@ -122,6 +154,12 @@ OnboardingRoadmapModuleDto _$OnboardingRoadmapModuleDtoFromJson(
   totalCount: (json['totalCount'] as num?)?.toInt(),
   progressPercent: (json['progressPercent'] as num?)?.toDouble(),
   isAccessible: json['isAccessible'] as bool?,
+  isCompleted: json['isCompleted'] as bool?,
+  unlockCondition: json['unlockCondition'] == null
+      ? null
+      : RoadmapUnlockConditionDto.fromJson(
+          json['unlockCondition'] as Map<String, dynamic>,
+        ),
 );
 
 Map<String, dynamic> _$OnboardingRoadmapModuleDtoToJson(
@@ -140,6 +178,8 @@ Map<String, dynamic> _$OnboardingRoadmapModuleDtoToJson(
   'contentItemIds': instance.contentItemIds,
   'progressPercent': instance.progressPercent,
   'isAccessible': instance.isAccessible,
+  'isCompleted': instance.isCompleted,
+  'unlockCondition': instance.unlockCondition?.toJson(),
 };
 
 OnboardingStatusResponseDto _$OnboardingStatusResponseDtoFromJson(
@@ -159,6 +199,11 @@ OnboardingStatusResponseDto _$OnboardingStatusResponseDtoFromJson(
   roadmapStatus: json['roadmapStatus'] as String?,
   roadmapRetryAfterMs: (json['roadmapRetryAfterMs'] as num?)?.toInt(),
   activePlacementSessionId: (json['activePlacementSessionId'] as num?)?.toInt(),
+  dailyGoalOptions:
+      (json['dailyGoalOptions'] as List<dynamic>?)
+          ?.map((e) => (e as num).toInt())
+          .toList() ??
+      const [],
 );
 
 Map<String, dynamic> _$OnboardingStatusResponseDtoToJson(
@@ -178,6 +223,7 @@ Map<String, dynamic> _$OnboardingStatusResponseDtoToJson(
   'roadmapStatus': instance.roadmapStatus,
   'roadmapRetryAfterMs': instance.roadmapRetryAfterMs,
   'activePlacementSessionId': instance.activePlacementSessionId,
+  'dailyGoalOptions': instance.dailyGoalOptions,
 };
 
 PlacementQuestionResponseDto _$PlacementQuestionResponseDtoFromJson(

@@ -42,6 +42,7 @@ import 'package:nexlingo/features/authentication/data/data_sources/backend_refre
     as _i559;
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart'
     as _i820;
+import 'package:nexlingo/features/chat/domain/chat.dart' as _i220;
 import 'package:nexlingo/features/classroom/domain/repositories/classroom_repository.dart'
     as _i708;
 import 'package:nexlingo/features/final_assessment/domain/final_assessment.dart'
@@ -54,6 +55,7 @@ import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart'
     as _i230;
 import 'package:nexlingo/features/profile/domain/profile_repository.dart'
     as _i719;
+import 'package:nexlingo/features/progress/domain/league.dart' as _i498;
 import 'package:nexlingo/features/progress/domain/learning_progress.dart'
     as _i943;
 import 'package:nexlingo/features/pronunciation/data/api/pronunciation_learning_api.dart'
@@ -78,6 +80,7 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/permission_r
     as _i204;
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart'
     as _i1067;
+import 'package:nexlingo/features/roadmap/domain/roadmap_history.dart' as _i675;
 import 'package:nexlingo/features/skill_practice/domain/skill_exercise_repository.dart'
     as _i969;
 import 'package:nexlingo/features/speaking/data/storage/speaking_recovery_storage.dart'
@@ -209,6 +212,21 @@ extension GetItInjectableX on _i174.GetIt {
       ),
       instanceName: 'AuthenticatedBackendDio',
     );
+    gh.lazySingleton<_i234.SpeakingRepository>(
+      () => networkModule.speakingRepository(
+        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
+        gh<_i920.TokenManager>(),
+        gh<_i590.TokenRefreshCoordinator>(),
+        gh<_i989.AppLogger>(),
+        gh<_i519.SwrCache>(),
+      ),
+    );
+    gh.lazySingleton<_i220.ChatRepository>(
+      () => networkModule.chatRepository(
+        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
+        gh<_i920.TokenManager>(),
+      ),
+    );
     gh.lazySingleton<_i610.FinalAssessmentRepository>(
       () => networkModule.finalAssessmentRepository(
         gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
@@ -221,17 +239,28 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i920.TokenManager>(),
       ),
     );
+    gh.lazySingleton<_i498.LeagueRepository>(
+      () => networkModule.leagueRepository(
+        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
+        gh<_i920.TokenManager>(),
+      ),
+    );
+    gh.lazySingleton<_i675.RoadmapHistoryRepository>(
+      () => networkModule.roadmapHistoryRepository(
+        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
+        gh<_i920.TokenManager>(),
+      ),
+    );
     gh.lazySingleton<_i525.CustomScenarioRepository>(
       () => networkModule.customScenarioRepository(
         gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
         gh<_i920.TokenManager>(),
       ),
     );
-    gh.lazySingleton<_i234.SpeakingRepository>(
-      () => networkModule.speakingRepository(
-        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
-        gh<_i920.TokenManager>(),
-        gh<_i590.TokenRefreshCoordinator>(),
+    gh.lazySingleton<_i220.ChatRealtime>(
+      () => networkModule.chatRealtime(
+        gh<_i220.ChatRepository>(),
+        gh<_i301.NetworkConfig>(),
         gh<_i989.AppLogger>(),
       ),
     );
@@ -338,18 +367,19 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
       ),
     );
+    gh.lazySingleton<_i618.VocabularyRepository>(
+      () => networkModule.vocabularyRepository(
+        gh<_i621.VocabularyRemoteDataSource>(),
+        gh<_i519.SwrCache>(),
+      ),
+    );
     gh.lazySingleton<_i1067.PronunciationLearningRepository>(
       () => _i52.PronunciationLearningRepositoryImpl(
         remoteDataSource: gh<_i949.PronunciationLearningRemoteDataSource>(),
         tokenManager: gh<_i920.TokenManager>(),
         cache: gh<_i519.SwrCache>(),
+        networkConfig: gh<_i301.NetworkConfig>(),
         ttsTempFileStore: gh<_i242.PronunciationTtsTempFileStore>(),
-      ),
-    );
-    gh.lazySingleton<_i618.VocabularyRepository>(
-      () => networkModule.vocabularyRepository(
-        gh<_i621.VocabularyRemoteDataSource>(),
-        gh<_i519.SwrCache>(),
       ),
     );
     return this;

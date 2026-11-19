@@ -11,6 +11,7 @@ import 'package:nexlingo/features/authentication/data/api/authentication_api.dar
 import 'package:nexlingo/features/authentication/data/data_sources/api_authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
+import 'package:nexlingo/features/chat/domain/chat.dart';
 
 void main() {
   tearDown(() async {
@@ -28,6 +29,8 @@ void main() {
     );
 
     configureGeneratedDependencies();
+    expect(getIt.isRegistered<ChatRepository>(), true);
+    expect(getIt.isRegistered<ChatRealtime>(), true);
 
     expect(
       getIt.isRegistered<Dio>(

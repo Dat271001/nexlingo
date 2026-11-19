@@ -1,0 +1,349 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+import 'package:nexlingo/core/auth/token_manager.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
+import 'package:nexlingo/core/error/app_failure.dart';
+import 'package:nexlingo/core/error/result.dart';
+import 'package:nexlingo/core/network/request_options_extension.dart';
+import 'package:nexlingo/features/profile/data/profile_avatar_picker.dart';
+import 'package:uuid/uuid.dart';
+
+import '../domain/chat.dart';
+import 'chat_mapper.dart';
+
+final class ChatRepositoryImpl implements ChatRepository {
+  ChatRepositoryImpl(this._dio, this._tokens, {ProfileAvatarPicker? picker})
+    : _picker = picker ?? ProfileAvatarPicker();
+  final Dio _dio;
+  final TokenManager _tokens;
+  final ProfileAvatarPicker _picker;
+  final _requests = <CancelToken>{};
+  final _opening = <int, Future<Result<ChatConversation>>>{};
+  Future<Result<List<ChatContact>>>? _contactsWork;
+  List<ChatContact>? _contacts;
+  DateTime? _contactsAt;
+  int _generation = 0, _contactsRevision = -1;
+  @override
+  int get revision => _tokens.sessionRevision;
+  @override
+  ChatRepository createScope() =>
+      ChatRepositoryImpl(_dio, _tokens, picker: _picker);
+  @override
+  void clearSession() {
+    _generation++;
+    for (final request in _requests.toList()) {
+      request.cancel();
+    }
+    _requests.clear();
+    _opening.clear();
+    _contactsWork = null;
+    _contacts = null;
+    _contactsAt = null;
+  }
+
+  static const _expired = AppFailure(
+    code: AppErrorCode.sessionExpired,
+    message: 'Chat session ended',
+  );
+  static AppFailure issue(int code) => AppFailure(
+    code: AppErrorCode.validation,
+    message: 'Chat request rejected',
+    cause: ChatIssue(code),
+  );
+
+  Future<Result<T>> _call<T>(
+    String method,
+    String path,
+    T Function(Object?) map, {
+    Object? data,
+    Map<String, dynamic>? query,
+    void Function(int, int)? progress,
+    ChatUpload? operation,
+  }) async {
+    final rev = revision, generation = _generation, cancel = CancelToken();
+    _requests.add(cancel);
+    operation?.onCancel = () => cancel.cancel();
+    if (operation?.cancelled == true) cancel.cancel();
+    try {
+      final response = await _dio.request<Map<String, dynamic>>(
+        path,
+        data: data,
+        queryParameters: query,
+        cancelToken: cancel,
+        options: Options(
+          method: method,
+          extra: {
+            'privatePayload': true,
+            if (method == 'POST' && data is! FormData)
+              RequestExtraKeys.allowTokenRefreshRetry: true,
+          },
+          headers: method == 'POST' && data is! FormData
+              ? {
+                  'idempotency-key':
+                      data is Map && data['clientMessageId'] is String
+                      ? data['clientMessageId']
+                      : const Uuid().v4(),
+                }
+              : null,
+        ),
+        onSendProgress: progress,
+      );
+      if (rev != revision || generation != _generation) {
+        return const Result.failure(_expired);
+      }
+      final body = response.data;
+      if (body?['success'] != true) {
+        return Result.failure(
+          issue(body?['code'] is int ? body!['code'] as int : 0),
+        );
+      }
+      return Result.success(map(body?['data']));
+    } on DioException catch (error) {
+      if (rev != revision || generation != _generation || cancel.isCancelled) {
+        return const Result.failure(_expired);
+      }
+      final body = error.response?.data;
+      final code = body is Map ? body['code'] : null;
+      if (code is int && code >= 9451 && code <= 9457) {
+        return Result.failure(issue(code));
+      }
+      final timeout = {
+        DioExceptionType.connectionTimeout,
+        DioExceptionType.receiveTimeout,
+        DioExceptionType.sendTimeout,
+      }.contains(error.type);
+      // Do not forward private request/response objects to logs or crash reports.
+      return Result.failure(
+        AppFailure(
+          code: timeout
+              ? AppErrorCode.timeout
+              : error.type == DioExceptionType.connectionError
+              ? AppErrorCode.networkUnavailable
+              : error.response?.statusCode == 401
+              ? AppErrorCode.unauthorized
+              : AppErrorCode.server,
+          message: 'Chat transport unavailable',
+        ),
+      );
+    } on Object {
+      return const Result.failure(
+        AppFailure(
+          code: AppErrorCode.parsing,
+          message: 'Invalid chat response',
+        ),
+      );
+    } finally {
+      _requests.remove(cancel);
+      operation?.onCancel = null;
+    }
+  }
+
+  @override
+  Future<Result<List<ChatContact>>> contacts({bool refresh = false}) {
+    final generation = _generation;
+    if (!refresh &&
+        _contacts != null &&
+        _contactsRevision == revision &&
+        DateTime.now().difference(_contactsAt!) < const Duration(minutes: 2)) {
+      return Future.value(Result.success(_contacts!));
+    }
+    return _contactsWork ??=
+        _call(
+              'GET',
+              '/api/v1/chat/contacts',
+              (v) => List<ChatContact>.unmodifiable(
+                ChatMapper.list(v).map(ChatMapper.contact),
+              ),
+            )
+            .then((result) {
+              if (result.isSuccess && generation == _generation) {
+                _contacts = result.dataOrNull;
+                _contactsAt = DateTime.now();
+                _contactsRevision = revision;
+              }
+              return result;
+            })
+            .whenComplete(() {
+              if (generation == _generation) _contactsWork = null;
+            });
+  }
+
+  @override
+  Future<Result<ChatPage>> conversations({int page = 0}) => _call(
+    'GET',
+    '/api/v1/chat/conversations',
+    ChatMapper.page,
+    query: {'page': page, 'size': 20},
+  );
+  @override
+  Future<Result<ChatConversation>> conversation(int id) async {
+    final rev = revision, generation = _generation;
+    var page = 0;
+    while (rev == revision && generation == _generation) {
+      final result = await conversations(page: page);
+      if (result.isFailure) return Result.failure(result.failureOrNull!);
+      final data = result.dataOrNull!;
+      final match = data.items.where((c) => c.id == id).firstOrNull;
+      if (match != null) return Result.success(match);
+      if (!data.hasMore || data.page != page) {
+        return Result.failure(issue(9453));
+      }
+      page++;
+    }
+    return const Result.failure(_expired);
+  }
+
+  @override
+  Future<Result<ChatConversation>> open(ChatContact contact) {
+    final generation = _generation;
+    return _opening[contact.counterpartId] ??=
+        (contact.conversationId != null
+                ? conversation(contact.conversationId!)
+                : !contact.canChat
+                ? Future.value(
+                    Result<ChatConversation>.failure(
+                      issue(
+                        contact.cannotChatReason == 'PLAN_REQUIRED'
+                            ? 9451
+                            : 9452,
+                      ),
+                    ),
+                  )
+                : _call<ChatConversation>(
+                    'POST',
+                    '/api/v1/chat/conversations',
+                    (v) {
+                      final conversation = ChatMapper.conversation(v);
+                      if (conversation.counterpartId != contact.counterpartId) {
+                        throw const FormatException('Counterpart mismatch');
+                      }
+                      return conversation;
+                    },
+                    data: {'counterpartId': contact.counterpartId},
+                  ))
+            .whenComplete(() {
+              if (generation == _generation) {
+                _opening.remove(contact.counterpartId);
+              }
+            });
+  }
+
+  @override
+  Future<Result<List<ChatMessage>>> messages(
+    int id, {
+    int? before,
+    int? after,
+  }) => _call(
+    'GET',
+    '/api/v1/chat/conversations/$id/messages',
+    (v) {
+      final messages = ChatMapper.list(v).map(ChatMapper.message).toList();
+      if (messages.any((m) => m.conversationId != id)) {
+        throw const FormatException('Conversation mismatch');
+      }
+      messages.sort((a, b) => a.id!.compareTo(b.id!));
+      return List.unmodifiable(messages);
+    },
+    query: {'size': 30, 'before': ?before, 'after': ?after},
+  );
+  @override
+  Future<Result<ChatMessage>> send(
+    int id, {
+    required String clientMessageId,
+    String? content,
+    String? attachmentUrl,
+  }) {
+    if (!validChatContent(content, hasImage: attachmentUrl != null)) {
+      return Future.value(Result.failure(issue(9454)));
+    }
+    return _call(
+      'POST',
+      '/api/v1/chat/conversations/$id/messages',
+      (v) {
+        final message = ChatMapper.message(v);
+        if (message.conversationId != id ||
+            message.clientMessageId != clientMessageId) {
+          throw const FormatException('Message mismatch');
+        }
+        return message;
+      },
+      data: {
+        'clientMessageId': clientMessageId,
+        'content': content,
+        'attachmentUrl': attachmentUrl,
+      },
+    );
+  }
+
+  @override
+  Future<Result<void>> read(int id, int lastReadMessageId) => _call(
+    'POST',
+    '/api/v1/chat/conversations/$id/read',
+    (_) {},
+    data: {'lastReadMessageId': lastReadMessageId},
+  );
+  @override
+  Future<Result<int>> unread() => _call(
+    'GET',
+    '/api/v1/chat/unread-count',
+    (v) => ChatMapper.integer(ChatMapper.object(v)['unreadCount']),
+  );
+  @override
+  Future<Result<RealtimeTicket>> ticket() =>
+      _call('POST', '/api/v1/realtime/ticket', ChatMapper.ticket);
+  @override
+  Future<Result<ChatImage?>> chooseImage() async {
+    final generation = _generation, rev = revision;
+    final result = await _picker.choose();
+    if (generation != _generation || rev != revision) {
+      return const Result.failure(_expired);
+    }
+    if (result.isFailure) return Result.failure(result.failureOrNull!);
+    final photo = result.dataOrNull;
+    return Result.success(
+      photo == null ? null : ChatImage(photo.bytes, photo.mimeType),
+    );
+  }
+
+  @override
+  Future<Result<String>> upload(
+    ChatImage image, {
+    required void Function(double) onProgress,
+    ChatUpload? operation,
+  }) {
+    if (image.bytes.isEmpty ||
+        image.bytes.length > ChatImage.maxBytes ||
+        !image.mimeType.startsWith('image/')) {
+      return Future.value(Result.failure(issue(9454)));
+    }
+    return _call(
+      'POST',
+      '/api/v1/upload-image',
+      (v) {
+        final url = ChatMapper.text(ChatMapper.object(v)['url']);
+        final uri = url == null ? null : Uri.tryParse(url);
+        if (uri == null ||
+            uri.scheme != 'https' ||
+            uri.host.isEmpty ||
+            uri.userInfo.isNotEmpty) {
+          throw const FormatException('Invalid attachment URL');
+        }
+        return url!;
+      },
+      data: FormData.fromMap({
+        'file': MultipartFile.fromBytes(
+          image.bytes,
+          filename: 'chat-image.${image.mimeType.split('/').last}',
+          contentType: DioMediaType.parse(image.mimeType),
+        ),
+      }),
+      operation: operation,
+      progress: (sent, total) {
+        if (total > 0 && operation?.cancelled != true) {
+          onProgress((sent / total).clamp(0, 1));
+        }
+      },
+    );
+  }
+}

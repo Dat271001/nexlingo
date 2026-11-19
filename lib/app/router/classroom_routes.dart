@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
+import 'package:nexlingo/features/chat/presentation/chat_pages.dart';
+import 'package:nexlingo/features/chat/presentation/chat_scope.dart';
 import 'package:nexlingo/features/classroom/domain/repositories/classroom_repository.dart';
 import 'package:nexlingo/features/classroom/domain/use_cases/classroom_use_cases.dart';
 import 'package:nexlingo/features/classroom/presentation/pages/classroom_pages.dart';
@@ -16,7 +18,14 @@ List<RouteBase> classroomRoutes() => [
   GoRoute(
     path: ClassroomLocations.classes,
     builder: (context, state) => _ClassroomEntry(
-      builder: (useCases) => ClassroomsPage(useCases: useCases),
+      builder: (useCases) => ClassroomsPage(
+        useCases: useCases,
+        messagesAction: const ChatInboxButton(floating: true),
+        collection: ClassroomLocations.collectionFromUri(state.uri),
+        invalidation: state.extra is CourseDashboardInvalidation
+            ? state.extra! as CourseDashboardInvalidation
+            : null,
+      ),
     ),
   ),
   GoRoute(
@@ -37,10 +46,21 @@ List<RouteBase> classroomRoutes() => [
           useCases: useCases,
           courseId: id,
           materialId: materialId,
+          chatActionBuilder: (_, course) => ChatCourseTeacherButton(
+            courseId: course.id,
+            teacherId: course.teacherId,
+            teacherName: course.teacherName,
+          ),
           assignmentsBuilder: (_, courseId) => WordAssignmentsPage(
             repository: getIt<MinigameRepository>(),
             courseId: courseId,
             embedded: true,
+            onRequestExtension: (ctx, assignment) =>
+                showAssignmentExtensionSheet(
+                  ctx,
+                  useCases: useCases,
+                  assignment: assignment,
+                ),
           ),
           onTopic: (context, id) =>
               context.push('/learning/vocabulary/topics/$id'),
@@ -59,7 +79,9 @@ final class _ClassroomEntry extends StatelessWidget {
     builder: (context, session) => session is SessionAuthenticated
         ? KeyedSubtree(
             key: ValueKey(session.user.id),
-            child: builder(ClassroomUseCases(getIt<ClassroomRepository>())),
+            child: ChatConnectionBoundary(
+              child: builder(ClassroomUseCases(getIt<ClassroomRepository>())),
+            ),
           )
         : const SizedBox.shrink(),
   );

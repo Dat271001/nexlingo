@@ -145,6 +145,7 @@ OnboardingStatus _defaultStatus({required bool completed}) {
     userName: null,
     placementCefrLevel: completed ? 'A2' : null,
     dailyGoalXp: completed ? 20 : null,
+    dailyGoalOptions: const [10, 20, 30, 50],
     roadmapGenerated: completed,
   );
 }

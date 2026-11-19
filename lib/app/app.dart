@@ -19,6 +19,8 @@ import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/adaptive_learning_scope.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/login/login_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
+import 'package:nexlingo/features/chat/domain/chat.dart';
+import 'package:nexlingo/features/chat/presentation/chat_scope.dart';
 import 'package:nexlingo/features/final_assessment/domain/final_assessment.dart';
 import 'package:nexlingo/features/final_assessment/presentation/final_assessment_scope.dart';
 import 'package:nexlingo/features/premium/presentation/billing_copy.dart';
@@ -131,6 +133,17 @@ final class _NexlingoAppState extends State<NexlingoApp> {
       );
     }
     final service = widget.dependencies.fcmService;
+    if (getIt.isRegistered<ChatRepository>() &&
+        getIt.isRegistered<ChatRealtime>()) {
+      app = ChatScope(
+        repository: getIt<ChatRepository>(),
+        realtime: getIt<ChatRealtime>(),
+        session: widget.dependencies.sessionBloc,
+        fcm: service,
+        billing: widget.dependencies.billingRepository,
+        child: app,
+      );
+    }
     return repository == null || service == null
         ? app
         : NotificationScope(

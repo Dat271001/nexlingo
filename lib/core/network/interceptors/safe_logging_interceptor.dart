@@ -121,7 +121,7 @@ final class SafeLoggingInterceptor extends Interceptor {
               : 'X API ERROR ${err.response?.statusCode ?? 'N/A'}',
           _endpoint(options),
           'Type: ${err.type.name}',
-          if (!cancelled)
+          if (!cancelled && options.extra['privatePayload'] != true)
             'Message: ${_formatter.text(err.message ?? _reason(err.type), secrets: _secrets[options] ?? const <String>{})}',
           'Duration: ${_duration(options)}',
           'Request ID: ${_requestId(options)}',
@@ -142,8 +142,11 @@ final class SafeLoggingInterceptor extends Interceptor {
     }
   }
 
-  String _body(RequestOptions options, Object? value) =>
-      _formatter.body(value, secrets: _secrets[options] ?? const <String>{});
+  String _body(RequestOptions options, Object? value) => _formatter.body(
+    value,
+    private: options.extra['privatePayload'] == true,
+    secrets: _secrets[options] ?? const <String>{},
+  );
 
   String _reason(DioExceptionType type) => switch (type) {
     DioExceptionType.connectionTimeout => 'Connection timed out',

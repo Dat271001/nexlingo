@@ -9,6 +9,177 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get chatTitle => 'Messages';
+
+  @override
+  String get chatMessageTeacher => 'Message your teacher';
+
+  @override
+  String get chatTeacherAction => 'Message teacher';
+
+  @override
+  String get chatContacts => 'Teachers';
+
+  @override
+  String get chatSubtitle => 'Learning with NexLingo';
+
+  @override
+  String get chatEmpty => 'No conversations yet';
+
+  @override
+  String get chatEmptyBody =>
+      'Choose a teacher from your courses to start a conversation.';
+
+  @override
+  String get chatNoContacts => 'No teachers available for messaging.';
+
+  @override
+  String get chatComposer => 'Message';
+
+  @override
+  String get chatSend => 'Send message';
+
+  @override
+  String get chatAttach => 'Attach image';
+
+  @override
+  String get chatRemoveImage => 'Remove image';
+
+  @override
+  String get chatImage => 'Image';
+
+  @override
+  String get chatPreview => 'Image preview';
+
+  @override
+  String get chatSending => 'Sending';
+
+  @override
+  String get chatSent => 'Sent';
+
+  @override
+  String get chatRead => 'Read';
+
+  @override
+  String get chatFailed => 'Not sent';
+
+  @override
+  String get chatUncertain => 'Delivery not confirmed';
+
+  @override
+  String get chatNewMessages => 'New messages';
+
+  @override
+  String get chatReadOnly =>
+      'This conversation is read-only. You can still view previous messages.';
+
+  @override
+  String get chatPlanRequired =>
+      'Messaging requires an eligible Pro Max plan and course.';
+
+  @override
+  String get chatNotAllowed =>
+      'Messaging with this person is not currently available.';
+
+  @override
+  String get chatUnavailable => 'This conversation is unavailable.';
+
+  @override
+  String get chatInvalid =>
+      'Enter a message up to 2,000 characters or choose an image up to 5 MB.';
+
+  @override
+  String get chatRateLimit =>
+      'You are sending too quickly. Please wait before trying again.';
+
+  @override
+  String get chatConnectionError =>
+      'Could not update messages. Please try again.';
+
+  @override
+  String get chatConnecting => 'Reconnecting…';
+
+  @override
+  String get chatNoMessages => 'Start your conversation';
+
+  @override
+  String get chatLoadEarlier => 'Load earlier messages';
+
+  @override
+  String get chatLoadMore => 'Load more';
+
+  @override
+  String get leagueTitle => 'Weekly league';
+
+  @override
+  String get leaguePromotion => 'Promotion zone';
+
+  @override
+  String get leagueDemotion => 'Demotion zone';
+
+  @override
+  String get leagueSafe => 'Safe zone';
+
+  @override
+  String get leagueUnavailable => 'The league is currently unavailable.';
+
+  @override
+  String get leagueJoinHint => 'Learn and earn XP to join this week\'s league.';
+
+  @override
+  String leagueCohort(int count) {
+    return '$count learners in the group';
+  }
+
+  @override
+  String leaguePromoteSlots(int count) {
+    return '$count promotion places';
+  }
+
+  @override
+  String leagueDemoteSlots(int count) {
+    return '$count demotion places';
+  }
+
+  @override
+  String leagueMinimumXp(int count) {
+    return 'At least $count XP for promotion';
+  }
+
+  @override
+  String get roadmapHistoryTitle => 'Roadmap history';
+
+  @override
+  String get roadmapHistoryDetailTitle => 'Roadmap details';
+
+  @override
+  String get roadmapHistoryCurrent => 'Current';
+
+  @override
+  String roadmapHistoryCreatedAt(String date) {
+    return 'Created: $date';
+  }
+
+  @override
+  String get roadmapHistoryContents => 'Roadmap content';
+
+  @override
+  String roadmapHistoryLevel(String level) {
+    return 'Level $level';
+  }
+
+  @override
+  String get roadmapStageModulesTitle => 'Modules in this stage';
+
+  @override
+  String roadmapVersionLabel(int version) {
+    return 'Roadmap version $version';
+  }
+
+  @override
+  String get roadmapHistoryEmpty => 'No roadmap history yet.';
+
+  @override
   String get profilePhotoPermissionDenied =>
       'Photo access was not granted. Tap the picture button to try again.';
 
@@ -296,23 +467,59 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not save the sound setting. Please try again.';
 
   @override
-  String get classroomTitle => 'My classes';
+  String get classroomTitle => 'My courses';
 
   @override
-  String get classroomDetailTitle => 'Class details';
+  String get coursesTitle => 'Courses';
 
   @override
-  String get classroomSubtitle => 'Classes, assignments and learning materials';
+  String get coursesLearning => 'Learning';
 
   @override
-  String get classroomEmpty => 'No classes yet';
+  String get coursesPendingShort => 'Pending';
+
+  @override
+  String get coursesExploreShort => 'Explore';
+
+  @override
+  String get coursesRequests => 'Enrollment requests';
+
+  @override
+  String get coursesContinue => 'Continue learning';
+
+  @override
+  String get coursesEnded => 'Ended';
+
+  @override
+  String get coursesIntro => 'Manage your courses and keep learning';
+
+  @override
+  String get coursesSubtitle =>
+      'Join, follow and discover courses that suit you.';
+
+  @override
+  String coursesRequestedOn(String date) {
+    return 'Sent: $date';
+  }
+
+  @override
+  String get chatProMaxEntry => 'Explore Pro Max messaging';
+
+  @override
+  String get classroomDetailTitle => 'Course details';
+
+  @override
+  String get classroomSubtitle => 'Courses, assignments and learning materials';
+
+  @override
+  String get classroomEmpty => 'No courses yet';
 
   @override
   String get classroomEmptyBody =>
-      'Your classes will appear here when a teacher adds you.';
+      'Your courses will appear here when a teacher approves your request or adds you.';
 
   @override
-  String get classroomSyllabus => 'Syllabus';
+  String get classroomSyllabus => 'Course roadmap';
 
   @override
   String get classroomMaterials => 'Materials';
@@ -333,19 +540,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get classroomWeek => 'Week';
 
   @override
+  String classroomActivityCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count activities',
+      one: '1 activity',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get classroomLearningContent => 'Learning content';
+
+  @override
+  String get classroomOpenActivity => 'Open lesson';
+
+  @override
   String get classroomLoadError =>
-      'Unable to load your class. Please try again.';
+      'Unable to load your course. Please try again.';
 
   @override
   String get classroomAccessLost =>
-      'You no longer have access to this class. Please contact your teacher.';
+      'You no longer have access to this course. Please contact your teacher.';
 
   @override
-  String get classroomInactive => 'This class is no longer active.';
+  String get classroomInactive => 'This course is no longer active.';
 
   @override
   String get classroomPlanRequired =>
-      'Your plan does not meet this class\'s requirements.';
+      'Your plan does not meet this course\'s requirements.';
 
   @override
   String get classroomMaterialMissing =>
@@ -375,13 +599,216 @@ class AppLocalizationsEn extends AppLocalizations {
   String get classroomAttachment => 'Attached material';
 
   @override
-  String get classroomMembership => 'Enrolled classes';
+  String get classroomMembership => 'Enrolled courses';
 
   @override
   String get classroomOtherFile => 'File';
 
   @override
-  String get classroomNotAvailable => 'Class unavailable';
+  String get classroomNotAvailable => 'Course unavailable';
+
+  @override
+  String get homeCoursePromoTitle => 'Explore courses';
+
+  @override
+  String get homeCoursePromoSubtitle =>
+      'Learn with teachers, practice along a structured roadmap, and build skills every day.';
+
+  @override
+  String get homeCoursePromoCta => 'Explore now';
+
+  @override
+  String get classroomExploreTab => 'Explore courses';
+
+  @override
+  String get classroomMyCoursesTab => 'My courses';
+
+  @override
+  String get classroomRequestsTab => 'My requests';
+
+  @override
+  String get classroomExploreEmpty => 'No available courses';
+
+  @override
+  String get classroomExploreEmptyBody => 'New courses will appear here.';
+
+  @override
+  String get classroomAssignmentComingSoon => 'Coming soon';
+
+  @override
+  String get classroomLiveCancelled => 'Cancelled';
+
+  @override
+  String get classroomLiveNotStarted =>
+      'You can join from 15 minutes before the session starts.';
+
+  @override
+  String get dailyGoalOptionsChanged =>
+      'Goal options have changed. Please select your daily XP goal again.';
+
+  @override
+  String get classroomUpgradeCta => 'Upgrade plan';
+
+  @override
+  String get classroomRequestsEmpty => 'No enrollment requests';
+
+  @override
+  String get classroomRequestsEmptyBody =>
+      'Your course enrollment requests will appear here.';
+
+  @override
+  String get classroomRequestEnroll => 'Request enrollment';
+
+  @override
+  String get classroomRequestWaitlist => 'Join waitlist';
+
+  @override
+  String get classroomRequestCancel => 'Cancel request';
+
+  @override
+  String get classroomRequestPending => 'Pending approval';
+
+  @override
+  String get classroomRequestWaitlisted => 'Waitlisted';
+
+  @override
+  String get classroomRequestApproved => 'Approved';
+
+  @override
+  String get classroomRequestRejected => 'Rejected';
+
+  @override
+  String get classroomRequestCancelled => 'Cancelled';
+
+  @override
+  String get classroomRequestMessageHint =>
+      'Message to teacher (optional, max 500 chars)';
+
+  @override
+  String get classroomRequestSend => 'Submit request';
+
+  @override
+  String get classroomRequestSuccess => 'Enrollment request submitted.';
+
+  @override
+  String get classroomRequestCancelSuccess => 'Enrollment request cancelled.';
+
+  @override
+  String classroomSeatsLeft(int count) {
+    return '$count seats left';
+  }
+
+  @override
+  String get classroomFull => 'Course full';
+
+  @override
+  String get classroomRoadmapTab => 'Course roadmap';
+
+  @override
+  String get classroomAssignmentsTab => 'Course assignments';
+
+  @override
+  String get classroomLeaderboardTab => 'Leaderboard';
+
+  @override
+  String get classroomReviewsTab => 'Teacher reviews';
+
+  @override
+  String get classroomAlumniBanner =>
+      'This course has ended. You are viewing in Alumni mode.';
+
+  @override
+  String get classroomJoinLive => 'Join live session';
+
+  @override
+  String get classroomLiveSessions => 'Online lessons';
+
+  @override
+  String get classroomNoLiveSessions => 'No online lessons yet.';
+
+  @override
+  String get classroomLiveSessionsRefresh => 'Refresh online lessons';
+
+  @override
+  String get classroomLiveUpcoming => 'Upcoming';
+
+  @override
+  String get classroomLiveOngoing => 'Live now';
+
+  @override
+  String get classroomLiveEnded => 'Ended';
+
+  @override
+  String get classroomAttendanceAttended => 'Attended';
+
+  @override
+  String get classroomAttendanceLate => 'Joined late';
+
+  @override
+  String classroomStudyMinutes(int minutes) {
+    return '$minutes study mins';
+  }
+
+  @override
+  String get classroomLeaderboardWeek => 'This week';
+
+  @override
+  String get classroomLeaderboardCourse => 'Full course';
+
+  @override
+  String get classroomLeaderboardEmpty => 'No leaderboard data yet';
+
+  @override
+  String get classroomReviewsEmpty => 'No teacher reviews yet';
+
+  @override
+  String get classroomExtensionRequest => 'Request extension';
+
+  @override
+  String get classroomExtensionPending => 'Extension pending';
+
+  @override
+  String get classroomExtensionApproved => 'Extension approved';
+
+  @override
+  String get classroomExtensionRejected => 'Extension rejected';
+
+  @override
+  String get classroomExtensionReasonHint => 'Reason for extension';
+
+  @override
+  String get classroomExtensionSuccess => 'Extension request sent.';
+
+  @override
+  String get classroomErrorPlanRequired =>
+      'A PREMIUM/MAX plan or matching CEFR level is required for this course.';
+
+  @override
+  String get classroomErrorNotEnrolling =>
+      'Enrollment for this course is currently closed.';
+
+  @override
+  String get classroomErrorAlreadyEnrolled =>
+      'You are already enrolled in this course.';
+
+  @override
+  String get classroomErrorDuplicateRequest =>
+      'You have already submitted an enrollment request for this course.';
+
+  @override
+  String get classroomErrorRequestNotFound => 'Enrollment request not found.';
+
+  @override
+  String get classroomErrorRequestProcessed =>
+      'This request has already been processed.';
+
+  @override
+  String get classroomErrorCourseEnded =>
+      'This course has ended and no longer accepts this action.';
+
+  @override
+  String get classroomErrorLiveUnavailable =>
+      'This live session is not ready or has no meeting link.';
 
   @override
   String get authCheckEmailTitle => 'Check your email';
@@ -936,7 +1363,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get progressModuleMilestone => 'Lesson completed';
 
   @override
-  String get progressWeekMilestone => 'Roadmap week completed';
+  String get progressWeekMilestone => 'Roadmap stage completed';
 
   @override
   String get progressRoadmapMilestone => 'Roadmap completed';
@@ -980,7 +1407,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String progressMilestoneWeeks(String value) {
-    return '$value weeks';
+    return '$value stages';
   }
 
   @override
@@ -1790,7 +2217,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String setupWeekLabel(int week) {
-    return 'Week $week';
+    return 'Stage $week';
   }
 
   @override
@@ -1979,7 +2406,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String onboardingRoadmapWeeks(int weeks) {
-    return '$weeks weeks';
+    return '$weeks stages';
   }
 
   @override
@@ -4923,6 +5350,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roadmapTitle => 'Personalized roadmap';
 
   @override
+  String get roadmapPathTitle => 'Roadmap';
+
+  @override
+  String get roadmapYourGoal => 'Your goal';
+
+  @override
+  String roadmapSummaryCompletion(String percent) {
+    return '$percent% complete';
+  }
+
+  @override
+  String roadmapSummaryModules(int completed, int total) {
+    return '$completed / $total modules';
+  }
+
+  @override
+  String roadmapJourneyLevels(String current, String target) {
+    return 'Your personalized journey from $current to $target';
+  }
+
+  @override
+  String roadmapModulesCompleted(int completed, int total) {
+    return '$completed / $total modules completed';
+  }
+
+  @override
+  String roadmapPreviousStageRequired(int stage) {
+    return 'Complete stage $stage to unlock.';
+  }
+
+  @override
+  String get roadmapReturnCurrent => 'Back to current stage';
+
+  @override
+  String get roadmapPathFinalTitle => 'End-of-roadmap assessment';
+
+  @override
   String get roadmapSubtitle => 'Learn at your level. Make progress every day.';
 
   @override
@@ -4944,7 +5408,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String roadmapWeek(int week) {
-    return 'Week $week';
+    return 'Stage $week';
   }
 
   @override
@@ -4952,12 +5416,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String roadmapUpcomingWeek(int week) {
-    return 'Week $week · Upcoming';
+    return 'Stage $week · Upcoming';
   }
 
   @override
   String roadmapCurrentWeek(int week) {
-    return 'Week $week · In progress';
+    return 'Stage $week · In progress';
   }
 
   @override
@@ -5013,6 +5477,76 @@ class AppLocalizationsEn extends AppLocalizations {
   String roadmapDoneCount(int done, int total) {
     return '$done / $total completed';
   }
+
+  @override
+  String get roadmapExpeditionBadge => 'LEARNING EXPEDITION';
+
+  @override
+  String roadmapNextObjective(String title) {
+    return 'Next checkpoint: $title';
+  }
+
+  @override
+  String roadmapModulesProgress(int completed, int total) {
+    return '$completed/$total lessons';
+  }
+
+  @override
+  String roadmapStageLabel(int stage) {
+    return 'Stage $stage';
+  }
+
+  @override
+  String roadmapStageRestStop(int stage) {
+    return 'Stage $stage camp';
+  }
+
+  @override
+  String get roadmapInProgressBadge => 'In progress';
+
+  @override
+  String get roadmapSkillVocabulary => 'Vocabulary';
+
+  @override
+  String get roadmapSkillListening => 'Listening';
+
+  @override
+  String get roadmapSkillReading => 'Reading';
+
+  @override
+  String get roadmapSkillGrammar => 'Grammar';
+
+  @override
+  String get roadmapSkillSpeaking => 'Speaking';
+
+  @override
+  String get roadmapSkillPronunciation => 'Pronunciation';
+
+  @override
+  String get roadmapSummitBadge => 'FINAL SUMMIT';
+
+  @override
+  String get roadmapSummitTitle => 'Final course assessment';
+
+  @override
+  String get roadmapSummitSubtitle =>
+      'Assess your current ability to build your next personalized roadmap.';
+
+  @override
+  String get roadmapSummitContinue => 'Continue assessment';
+
+  @override
+  String get roadmapSummitCompleted => 'Completed';
+
+  @override
+  String get roadmapSummitInProgressBadge => 'Session active';
+
+  @override
+  String get roadmapSummitLockedHint =>
+      'Complete the remaining lessons in your roadmap to unlock the final assessment.';
+
+  @override
+  String get roadmapSummitLoading => 'Checking assessment status...';
 
   @override
   String get practiceLearningSection => 'Learn';
@@ -5418,4 +5952,52 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get speakingRestoringSubtitle =>
       'Reconnecting and syncing your messages.';
+
+  @override
+  String get ipaErrorNoSpeech =>
+      'No speech detected. Please speak louder and more clearly.';
+
+  @override
+  String get ipaErrorUnsupportedAudioFormat =>
+      'Unsupported audio format. Please record again.';
+
+  @override
+  String get ipaErrorEmptyOrCorruptedAudio =>
+      'The recording is too short or corrupted. Please record clearly for at least 0.5 seconds.';
+
+  @override
+  String get ipaErrorQuotaExceeded =>
+      'You have reached your AI pronunciation assessment limit. Upgrade your plan to continue practicing.';
+
+  @override
+  String get ipaErrorServiceUnavailable =>
+      'The pronunciation assessment service is temporarily unavailable. Please try again shortly.';
+
+  @override
+  String get ipaErrorPhonemeNotFound => 'This IPA phoneme could not be found.';
+
+  @override
+  String get ipaErrorPracticeLogNotFound =>
+      'This practice history record could not be found.';
+
+  @override
+  String get ipaResultPlayUserAudio => 'Play your recording';
+
+  @override
+  String get ipaResultPlayReferenceAudio => 'Play reference audio';
+
+  @override
+  String get ipaHistoryPracticeThisWord => 'Practice this word';
+
+  @override
+  String get ipaHistoryDetailTitle => 'Practice detail';
+
+  @override
+  String get ipaHistoryDetailBackAndRefresh => 'Back and refresh history';
+
+  @override
+  String get ipaHistoryLoadMoreError => 'Could not load more practice history.';
+
+  @override
+  String get ipaHistoryFilterAllWords => 'All words';
 }
