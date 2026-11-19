@@ -27,17 +27,53 @@ dropdown and assignment cards; filtering preserves backend pagination and access
 Home provides a compact enrolled-class preview with the coordinated snapshot.
 Class detail calls `GET /api/v1/student/courses/{courseId}`; membership,
 inactive-class and plan errors remain distinct and hide protected content.
+After authorized detail loads, online lessons appear below course information,
+above the tabs, with a localized empty state when none exist. They share the
+existing published-week read; the roadmap tab shows non-live activities only.
+Explicit Join retains backend LIVE_NOW eligibility and the existing join-live
+POST/external meeting URL handoff. See
+[Course Live Sessions](../superpowers/specs/2026-11-16-course-live-sessions.md).
 COURSE and MATERIAL notifications open class detail directly and preserve Back
 to the inbox. Materials require an explicit authenticated open; temporary files
 are passed to the native viewer without credentials and purged on session
 teardown/restoration. No self-enrollment, teacher tooling or inferred syllabus
 completion is added. See [Student Classrooms](../superpowers/specs/2026-10-31-classroom.md).
 
-Courses and Course Detail expose the same Messages entry for every plan. Basic
-and Premium learners go to the existing upgrade page on tap, without a red error
-banner. Pro Max learners open a full-page teacher inbox, merging contacts and
+Courses uses one scrollable overview: active enrolled courses and real course
+discovery. Requests/recent decisions open from the AppBar request-history icon;
+its badge represents pending/waitlisted requests, not approved history.
+The compact introduction and three navigable summary values remain visible.
+Enrolled previews use a horizontal carousel; discovery uses horizontal tiles.
+Each compact enrolled card opens its own existing detail when tapped. Multiple
+active enrollments retain backend order; See all opens the paginated collection.
+Large text switches these previews to a readable vertical layout.
+See-all entries open paginated collections; accepted enrollment/cancellation
+invalidate only related sections on return. Catalog actions remain server-owned.
+The legacy explore entry opens the unified overview; `view=catalog` opens
+the dedicated paginated discovery collection without tabs. See
+[Courses Dashboard](../superpowers/specs/2026-11-15-courses-dashboard.md).
+
+Courses has a draggable Messages control; Course Detail has a top-right header
+action opening its exact responsible teacher directly, not the shared inbox.
+This course entry checks the actual current plan inside its destination;
+non-Pro-Max/9451 opens Premium, while unknown/network errors keep retry there.
+The conversation header/composer appear immediately; pair resolution and history
+load in that same route, without a second chat-page navigation.
+See [Direct Course Teacher Chat](../superpowers/specs/2026-11-16-course-teacher-chat.md).
+An identified Pro Max introduction uses the existing upgrade
+flow when access is denied, without a red error banner. Courses also preserves
+backend-returned read-only history independently of new-send access.
+From Courses, authorized learners open a full-page teacher inbox, merging contacts and
 existing conversations into one thread per teacher across all classes. Selecting
-a row opens/reuses that pair; there is no contact-selection bottom sheet.
+a row opens immediately; new pairs resolve inside the destination screen.
+Messages entry also opens immediately, with access checks and retry there.
+Returning updates cached inbox rows quietly in backend order, preserving scroll;
+only loading another page displays a footer spinner. Incoming bubbles include
+the teacher's avatar, name and timestamp. There is no contact-selection sheet.
+  Outgoing bubbles omit name/avatar; only the latest outgoing bubble shows its
+  timestamp and successful delivery/read status. Older pending/failed messages
+  retain status and retry. The rounded outlined composer contains Send, which
+  requires non-whitespace text and current permission, including with attachments.
 Backend contact/send eligibility, CHAT push routes and permitted read-only history
 remain authoritative. Unknown/network errors are not treated as upgrade needs. See
 [Pro Max Chat](../superpowers/specs/2026-11-12-pro-max-chat.md).

@@ -104,6 +104,12 @@ abstract class AppLocalizations {
   /// **'Messages'**
   String get chatTitle;
 
+  /// No description provided for @chatMessageTeacher.
+  ///
+  /// In en, this message translates to:
+  /// **'Message your teacher'**
+  String get chatMessageTeacher;
+
   /// No description provided for @chatTeacherAction.
   ///
   /// In en, this message translates to:
@@ -908,6 +914,72 @@ abstract class AppLocalizations {
   /// **'My courses'**
   String get classroomTitle;
 
+  /// No description provided for @coursesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Courses'**
+  String get coursesTitle;
+
+  /// No description provided for @coursesLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning'**
+  String get coursesLearning;
+
+  /// No description provided for @coursesPendingShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get coursesPendingShort;
+
+  /// No description provided for @coursesExploreShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore'**
+  String get coursesExploreShort;
+
+  /// No description provided for @coursesRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Enrollment requests'**
+  String get coursesRequests;
+
+  /// No description provided for @coursesContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue learning'**
+  String get coursesContinue;
+
+  /// No description provided for @coursesEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended'**
+  String get coursesEnded;
+
+  /// No description provided for @coursesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage your courses and keep learning'**
+  String get coursesIntro;
+
+  /// No description provided for @coursesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Join, follow and discover courses that suit you.'**
+  String get coursesSubtitle;
+
+  /// No description provided for @coursesRequestedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent: {date}'**
+  String coursesRequestedOn(String date);
+
+  /// No description provided for @chatProMaxEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore Pro Max messaging'**
+  String get chatProMaxEntry;
+
   /// No description provided for @classroomDetailTitle.
   ///
   /// In en, this message translates to:
@@ -973,6 +1045,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Week'**
   String get classroomWeek;
+
+  /// No description provided for @classroomActivityCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 activity} other{{count} activities}}'**
+  String classroomActivityCount(int count);
+
+  /// No description provided for @classroomLearningContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning content'**
+  String get classroomLearningContent;
+
+  /// No description provided for @classroomOpenActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Open lesson'**
+  String get classroomOpenActivity;
 
   /// No description provided for @classroomLoadError.
   ///
@@ -1109,7 +1199,7 @@ abstract class AppLocalizations {
   /// No description provided for @classroomExploreEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'New courses will appear here. Please check back later.'**
+  /// **'New courses will appear here.'**
   String get classroomExploreEmptyBody;
 
   /// No description provided for @classroomAssignmentComingSoon.
@@ -1273,6 +1363,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Join live session'**
   String get classroomJoinLive;
+
+  /// No description provided for @classroomLiveSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Online lessons'**
+  String get classroomLiveSessions;
+
+  /// No description provided for @classroomNoLiveSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'No online lessons yet.'**
+  String get classroomNoLiveSessions;
+
+  /// No description provided for @classroomLiveSessionsRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh online lessons'**
+  String get classroomLiveSessionsRefresh;
 
   /// No description provided for @classroomLiveUpcoming.
   ///

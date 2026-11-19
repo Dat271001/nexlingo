@@ -65,6 +65,25 @@ final class ChatConversationEntry {
   final ChatConversation conversation;
 }
 
+final class ChatContactEntry {
+  const ChatContactEntry(this.accountId, this.contact);
+  final String accountId;
+  final ChatContact contact;
+}
+
+final class ChatCourseTeacherEntry {
+  const ChatCourseTeacherEntry(
+    this.accountId, {
+    required this.courseId,
+    this.teacherId,
+    this.teacherName,
+  });
+  final String accountId;
+  final int courseId;
+  final int? teacherId;
+  final String? teacherName;
+}
+
 enum ChatDelivery { sending, sent, failed }
 
 final class ChatImage {

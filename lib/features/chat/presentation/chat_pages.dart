@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/shared/notifications/notifications.dart';
@@ -15,70 +16,178 @@ import 'chat_widgets.dart';
 
 const chatListPath = '/messages';
 String chatDetailPath(int id) => '$chatListPath/$id';
+String chatContactPath(int id) => '$chatListPath/teacher/$id';
+String chatCourseTeacherPath(int id) => '$chatListPath/course/$id/teacher';
+
+class ChatCourseTeacherButton extends StatefulWidget {
+  const ChatCourseTeacherButton({
+    required this.courseId,
+    this.teacherId,
+    this.teacherName,
+    super.key,
+  });
+  final int courseId;
+  final int? teacherId;
+  final String? teacherName;
+
+  @override
+  State<ChatCourseTeacherButton> createState() =>
+      _ChatCourseTeacherButtonState();
+}
+
+class _ChatCourseTeacherButtonState extends State<ChatCourseTeacherButton> {
+  bool opening = false;
+
+  Future<void> _open() async {
+    final inbox = context.read<ChatInboxCubit>();
+    final account = inbox.account;
+    if (opening || account == null) return;
+    opening = true;
+    try {
+      await context.push(
+        chatCourseTeacherPath(widget.courseId),
+        extra: ChatCourseTeacherEntry(
+          account,
+          courseId: widget.courseId,
+          teacherId: widget.teacherId,
+          teacherName: widget.teacherName,
+        ),
+      );
+      if (mounted && account == inbox.account) unawaited(inbox.refreshUnread());
+    } finally {
+      opening = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => IconButton.filled(
+    key: const Key('openCourseTeacherChat'),
+    tooltip: context.l10n.chatMessageTeacher,
+    onPressed: _open,
+    style: IconButton.styleFrom(
+      fixedSize: const Size.square(48),
+      foregroundColor: Theme.of(context).colorScheme.onPrimary,
+      backgroundColor: Theme.of(context).colorScheme.primary,
+      elevation: 1,
+      shadowColor: Theme.of(context).colorScheme.primary.withValues(alpha: .18),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.large),
+        side: BorderSide(
+          color: Theme.of(context).colorScheme.surface,
+          width: 2,
+        ),
+      ),
+    ),
+    icon: const Icon(Icons.sms_rounded, size: 24),
+  );
+}
 
 class ChatInboxButton extends StatefulWidget {
-  const ChatInboxButton({this.showLabel = false, super.key});
-  final bool showLabel;
+  const ChatInboxButton({
+    this.showLabel = false,
+    this.floating = false,
+    super.key,
+  });
+  final bool showLabel, floating;
   @override
   State<ChatInboxButton> createState() => _ChatInboxButtonState();
 }
 
 class _ChatInboxButtonState extends State<ChatInboxButton> {
   bool busy = false;
+  ChatInboxCubit? _prepared;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final inbox = context.read<ChatInboxCubit>();
+    if (widget.floating && _prepared != inbox) {
+      _prepared = inbox;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || inbox.isClosed) return;
+        if (!inbox.state.loaded) unawaited(inbox.load());
+        unawaited(inbox.loadContacts());
+      });
+    }
+  }
+
   Future<void> _open() async {
     if (busy) return;
-    setState(() => busy = true);
+    busy = true;
     final inbox = context.read<ChatInboxCubit>(),
         account = context.read<ChatInboxCubit>().account;
     try {
-      final result = await inbox.canEnter();
-      if (!mounted ||
-          account != inbox.account ||
-          ModalRoute.of(context)?.isCurrent != true) {
-        return;
-      }
-      if (result.isFailure) {
-        if (result.failureOrNull?.cause case ChatIssue(code: 9451)) {
-          await context.push('/premium');
-        } else {
-          AppNotification.showError(
-            message: chatError(context, result.failureOrNull!),
-          );
-        }
-        return;
-      }
-      await context.push(result.dataOrNull! ? chatListPath : '/premium');
+      await context.push(chatListPath);
+      if (mounted && account == inbox.account) unawaited(inbox.refreshUnread());
     } finally {
-      if (mounted) setState(() => busy = false);
+      busy = false;
     }
   }
 
   @override
   Widget build(BuildContext context) =>
-      BlocSelector<ChatInboxCubit, ChatInboxState, int>(
-        selector: (state) => state.unread,
-        builder: (context, unread) {
-          final icon = busy
-              ? const SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Badge(
-                  isLabelVisible: unread > 0,
-                  label: Text(unread > 99 ? '99+' : '$unread'),
-                  child: const Icon(Icons.chat_bubble_outline_rounded),
-                );
+      BlocSelector<ChatInboxCubit, ChatInboxState, (int, bool)>(
+        selector: (state) => (
+          state.unread,
+          state.conversations.isNotEmpty ||
+              state.contacts.any(
+                (contact) => contact.canChat || contact.conversationId != null,
+              ),
+        ),
+        builder: (context, selection) {
+          final (unread, accessible) = selection;
+          final colors = Theme.of(context).colorScheme;
+          final restricted = widget.floating && !accessible;
+          final icon = Badge(
+            isLabelVisible: unread > 0 || restricted,
+            backgroundColor: restricted && unread == 0
+                ? colors.surfaceContainerHighest
+                : null,
+            label: unread > 0
+                ? Text(unread > 99 ? '99+' : '$unread')
+                : Icon(
+                    Icons.lock_rounded,
+                    size: 10,
+                    color: colors.onSurfaceVariant,
+                  ),
+            child: Icon(
+              widget.floating
+                  ? Icons.sms_rounded
+                  : Icons.chat_bubble_outline_rounded,
+              size: widget.floating ? 28 : null,
+            ),
+          );
+          if (widget.floating) {
+            return IconButton.filled(
+              key: const Key('openChatInbox'),
+              tooltip: restricted
+                  ? context.l10n.chatProMaxEntry
+                  : context.l10n.chatTitle,
+              style: IconButton.styleFrom(
+                fixedSize: const Size.square(56),
+                backgroundColor: colors.primary,
+                foregroundColor: colors.onPrimary,
+                elevation: 3,
+                shadowColor: colors.primary.withValues(alpha: .30),
+                shape: CircleBorder(
+                  side: BorderSide(color: colors.surface, width: 2),
+                ),
+              ),
+              onPressed: _open,
+              icon: icon,
+            );
+          }
           return widget.showLabel
               ? TextButton.icon(
                   key: const Key('openChatInbox'),
-                  onPressed: busy ? null : _open,
+                  onPressed: _open,
                   icon: icon,
                   label: Text(context.l10n.chatTitle),
                 )
               : IconButton(
                   key: const Key('openChatInbox'),
                   tooltip: context.l10n.chatTitle,
-                  onPressed: busy ? null : _open,
+                  onPressed: _open,
                   icon: icon,
                 );
         },
@@ -94,10 +203,47 @@ class ChatConversationsPage extends StatefulWidget {
 class _ChatConversationsPageState extends State<ChatConversationsPage> {
   int? opening;
   bool upgrading = false;
+  bool checkingAccess = true;
+  bool accessFailed = false;
   @override
   void initState() {
     super.initState();
-    final inbox = context.read<ChatInboxCubit>();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_enter());
+    });
+  }
+
+  Future<void> _enter() async {
+    final inbox = context.read<ChatInboxCubit>(),
+        account = context.read<ChatInboxCubit>().account;
+    setState(() {
+      checkingAccess = true;
+      accessFailed = false;
+    });
+    final result = inbox.state.conversations.isNotEmpty
+        ? const Result<bool>.success(true)
+        : await inbox.canEnter();
+    if (!mounted ||
+        account != inbox.account ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    final issue = result.failureOrNull?.cause;
+    if (result.dataOrNull == false ||
+        (issue is ChatIssue && issue.code == 9451)) {
+      context.pushReplacement('/premium');
+      return;
+    }
+    setState(() {
+      checkingAccess = false;
+      accessFailed = result.isFailure;
+    });
+    if (result.isFailure) {
+      AppNotification.showError(
+        message: chatError(context, result.failureOrNull!),
+      );
+      return;
+    }
     if (!inbox.state.loaded) unawaited(inbox.load());
     unawaited(inbox.loadContacts());
   }
@@ -122,35 +268,29 @@ class _ChatConversationsPageState extends State<ChatConversationsPage> {
 
   Future<void> _open(ChatThread thread) async {
     if (opening != null || upgrading) return;
-    setState(() => opening = thread.counterpartId);
+    opening = thread.counterpartId;
     final inbox = context.read<ChatInboxCubit>(),
         account = context.read<ChatInboxCubit>().account;
     try {
-      final result = await inbox.openThread(thread);
-      if (!mounted ||
-          account != inbox.account ||
-          ModalRoute.of(context)?.isCurrent != true) {
-        return;
+      if (account == null) return;
+      final conversation = thread.conversation;
+      final id = conversation?.id ?? thread.contact?.conversationId;
+      if (id != null) {
+        await context.push(
+          chatDetailPath(id),
+          extra: conversation == null
+              ? null
+              : ChatConversationEntry(account, conversation),
+        );
+      } else {
+        await context.push(
+          chatContactPath(thread.counterpartId),
+          extra: ChatContactEntry(account, thread.contact!),
+        );
       }
-      if (result.isFailure) {
-        if (result.failureOrNull?.cause case ChatIssue(code: 9451)) {
-          await _upgrade();
-        } else {
-          AppNotification.showError(
-            message: chatError(context, result.failureOrNull!),
-          );
-        }
-        return;
-      }
-      await context.push(
-        chatDetailPath(result.dataOrNull!.id),
-        extra: account == null
-            ? null
-            : ChatConversationEntry(account, result.dataOrNull!),
-      );
-      if (mounted && account == inbox.account) await _refresh();
+      if (mounted && account == inbox.account) unawaited(_refresh());
     } finally {
-      if (mounted) setState(() => opening = null);
+      opening = null;
     }
   }
 
@@ -159,6 +299,8 @@ class _ChatConversationsPageState extends State<ChatConversationsPage> {
     final failure = state.failure ?? state.contactsFailure;
     if (failure == null) return;
     if (failure.cause case ChatIssue(code: 9451)) {
+      // New-contact eligibility must not hide authorized conversation history.
+      if (state.failure == null && state.conversations.isNotEmpty) return;
       unawaited(_upgrade());
     } else {
       AppNotification.showError(message: chatError(context, failure));
@@ -173,6 +315,16 @@ class _ChatConversationsPageState extends State<ChatConversationsPage> {
           a.failure != b.failure || a.contactsFailure != b.contactsFailure,
       listener: (_, state) => _failure(state),
       builder: (context, state) {
+        if (checkingAccess) return const NexLingoSkeleton(rows: 5);
+        if (accessFailed) {
+          return Center(
+            child: TextButton.icon(
+              onPressed: _enter,
+              icon: const Icon(Icons.refresh),
+              label: Text(context.l10n.vocabRetry),
+            ),
+          );
+        }
         final threads = state.loading && !state.loaded
             ? <ChatThread>[]
             : state.threads;
@@ -188,6 +340,14 @@ class _ChatConversationsPageState extends State<ChatConversationsPage> {
               return false;
             },
             child: ListView.builder(
+              key: const PageStorageKey('chatInboxList'),
+              findChildIndexCallback: (key) {
+                final index = threads.indexWhere(
+                  (thread) =>
+                      ValueKey('teacher-${thread.counterpartId}') == key,
+                );
+                return index < 0 ? null : index;
+              },
               physics: const AlwaysScrollableScrollPhysics(),
               itemCount: threads.isEmpty
                   ? 1
@@ -230,7 +390,7 @@ class _ChatConversationsPageState extends State<ChatConversationsPage> {
                           ? null
                           : () =>
                                 context.read<ChatInboxCubit>().load(more: true),
-                      child: state.loading
+                      child: state.loadingMore
                           ? const SizedBox.square(
                               dimension: 18,
                               child: CircularProgressIndicator(strokeWidth: 2),
@@ -243,10 +403,7 @@ class _ChatConversationsPageState extends State<ChatConversationsPage> {
                 return _ChatThreadRow(
                   key: ValueKey('teacher-${thread.counterpartId}'),
                   thread: thread,
-                  busy: opening == thread.counterpartId,
-                  onTap: opening != null || upgrading
-                      ? null
-                      : () => _open(thread),
+                  onTap: () => _open(thread),
                 );
               },
             ),
@@ -258,14 +415,8 @@ class _ChatConversationsPageState extends State<ChatConversationsPage> {
 }
 
 class _ChatThreadRow extends StatelessWidget {
-  const _ChatThreadRow({
-    required this.thread,
-    required this.busy,
-    this.onTap,
-    super.key,
-  });
+  const _ChatThreadRow({required this.thread, this.onTap, super.key});
   final ChatThread thread;
-  final bool busy;
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
@@ -342,15 +493,9 @@ class _ChatThreadRow extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (busy || unread > 0) ...[
+                        if (unread > 0) ...[
                           const SizedBox(width: 10),
-                          if (busy)
-                            const SizedBox.square(
-                              dimension: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          else
-                            Badge(label: Text(unread > 99 ? '99+' : '$unread')),
+                          Badge(label: Text(unread > 99 ? '99+' : '$unread')),
                         ],
                       ],
                     ),
@@ -363,6 +508,161 @@ class _ChatThreadRow extends StatelessWidget {
       ),
     );
   }
+}
+
+class ChatContactPage extends StatefulWidget {
+  const ChatContactPage({required ChatContactEntry this.entry, super.key})
+    : courseTeacherEntry = null;
+  const ChatContactPage.courseTeacher({
+    required ChatCourseTeacherEntry entry,
+    super.key,
+  }) : courseTeacherEntry = entry,
+       entry = null;
+  final ChatContactEntry? entry;
+  final ChatCourseTeacherEntry? courseTeacherEntry;
+
+  @override
+  State<ChatContactPage> createState() => _ChatContactPageState();
+}
+
+class _ChatContactPageState extends State<ChatContactPage> {
+  bool loading = true;
+  String? error;
+  ChatConversation? _conversation;
+  final _pendingText = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_open());
+    });
+  }
+
+  Future<void> _open() async {
+    final inbox = context.read<ChatInboxCubit>();
+    final entry = widget.entry;
+    final teacherEntry = widget.courseTeacherEntry;
+    final account = entry?.accountId ?? teacherEntry!.accountId;
+    bool current() =>
+        mounted &&
+        account == inbox.account &&
+        ModalRoute.of(context)?.isCurrent == true;
+    if (!mounted || !current()) return;
+    setState(() {
+      loading = true;
+      error = null;
+    });
+    Result<ChatConversation> result;
+    if (teacherEntry != null) {
+      final contact = await inbox.courseTeacher(teacherEntry.teacherId);
+      if (!mounted || !current()) return;
+      result = contact.isFailure
+          ? Result.failure(contact.failureOrNull!)
+          : await inbox.openThread(ChatThread(contact: contact.dataOrNull!));
+    } else {
+      result = await inbox.openThread(ChatThread(contact: entry!.contact));
+    }
+    if (!mounted || !current()) return;
+    final conversation = result.dataOrNull;
+    if (conversation != null) {
+      if (teacherEntry != null) {
+        setState(() {
+          _conversation = conversation;
+          loading = false;
+        });
+      } else {
+        context.pushReplacement(
+          chatDetailPath(conversation.id),
+          extra: ChatConversationEntry(account, conversation),
+        );
+      }
+    } else if (result.failureOrNull?.cause case ChatIssue(code: 9451)) {
+      context.pushReplacement('/premium');
+    } else {
+      setState(() {
+        loading = false;
+        error = chatError(context, result.failureOrNull!);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _pendingText.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      BlocBuilder<ChatInboxCubit, ChatInboxState>(
+        builder: (context, _) {
+          final account =
+              widget.entry?.accountId ?? widget.courseTeacherEntry!.accountId;
+          final inbox = context.read<ChatInboxCubit>();
+          final current = account == inbox.account;
+          final courseEntry = widget.courseTeacherEntry;
+          final conversation = _conversation;
+          if (current && conversation != null) {
+            return ChatDetailPage(
+              key: ValueKey((account, conversation.id)),
+              repository: inbox.repository,
+              realtime: inbox.realtime,
+              conversationId: conversation.id,
+              userId: int.parse(account),
+              initialConversation: conversation,
+              onChanged: inbox.changed,
+            );
+          }
+          final body = loading
+              ? const NexLingoSkeleton(rows: 4)
+              : AppErrorFeedback(
+                  message: error,
+                  errorIdentity: error,
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: TextButton.icon(
+                        onPressed: _open,
+                        icon: const Icon(Icons.refresh),
+                        label: Text(context.l10n.vocabRetry),
+                      ),
+                    ),
+                  ),
+                );
+          return Scaffold(
+            backgroundColor: courseEntry == null
+                ? null
+                : Theme.of(context).colorScheme.surfaceContainerLow,
+            appBar: courseEntry != null
+                ? chatConversationAppBar(
+                    context,
+                    name: current ? courseEntry.teacherName : null,
+                  )
+                : nexLingoAppBar(
+                    context,
+                    title: Text(
+                      current
+                          ? widget.entry!.contact.fullName
+                          : context.l10n.chatTitle,
+                    ),
+                  ),
+            body: !current
+                ? const SizedBox.shrink()
+                : courseEntry == null
+                ? body
+                : SafeArea(
+                    top: false,
+                    child: Column(
+                      children: [
+                        Expanded(child: body),
+                        ChatComposer(controller: _pendingText, enabled: false),
+                      ],
+                    ),
+                  ),
+          );
+        },
+      );
 }
 
 class ChatDetailPage extends StatefulWidget {
@@ -515,6 +815,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   }
 
   void _send() {
+    if (text.text.trim().isEmpty) return;
     if (cubit.send(text.text, image: image)) {
       text.clear();
       setState(() => image = null);
@@ -554,48 +855,15 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     builder: (context, state) {
       final l = context.l10n, c = state.conversation;
       final canCompose = c?.canSend == true && !state.loading;
+      final latestOwnIndex = state.messages.lastIndexWhere(
+        (message) => message.mine,
+      );
       return Scaffold(
-        appBar: nexLingoAppBar(
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
+        appBar: chatConversationAppBar(
           context,
-          centerTitle: false,
-          toolbarHeight: MediaQuery.textScalerOf(context).scale(27) + 24 < 56
-              ? 56
-              : MediaQuery.textScalerOf(context).scale(27) + 24,
-          title: Row(
-            children: [
-              if (c != null) ...[
-                ChatAvatar(
-                  name: c.counterpartName,
-                  url: c.counterpartAvatar,
-                  size: 32,
-                ),
-                const SizedBox(width: 8),
-              ],
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      c?.counterpartName ?? l.chatTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    Text(
-                      l.chatSubtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+          name: c?.counterpartName,
+          avatar: c?.counterpartAvatar,
         ),
         body: SafeArea(
           top: false,
@@ -683,6 +951,20 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                                         older!.createdAt!.toLocal(),
                                       );
                                 final bubble = ChatMessageBubble(
+                                  showStatus:
+                                      m.mine &&
+                                      index ==
+                                          state.messages.length -
+                                              1 -
+                                              latestOwnIndex,
+                                  senderName:
+                                      !m.mine && m.senderId == c.counterpartId
+                                      ? c.counterpartName
+                                      : null,
+                                  senderAvatar:
+                                      !m.mine && m.senderId == c.counterpartId
+                                      ? c.counterpartAvatar
+                                      : null,
                                   message: m,
                                   read:
                                       m.mine &&
@@ -785,87 +1067,11 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                     ],
                   ),
                 ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    IconButton(
-                      tooltip: l.chatAttach,
-                      onPressed: canCompose && !choosing ? _pick : null,
-                      icon: const Icon(Icons.attach_file_rounded),
-                    ),
-                    Expanded(
-                      child: TextField(
-                        key: const Key('chatComposer'),
-                        controller: text,
-                        enabled: canCompose,
-                        minLines: 1,
-                        maxLines: 5,
-                        maxLength: 2000,
-                        textCapitalization: TextCapitalization.sentences,
-                        textInputAction: TextInputAction.newline,
-                        decoration: InputDecoration(
-                          hintText: l.chatComposer,
-                          counterText: '',
-                          isDense: true,
-                          constraints: const BoxConstraints(minHeight: 48),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 10,
-                          ),
-                          filled: true,
-                          fillColor: Theme.of(
-                            context,
-                          ).colorScheme.surfaceContainerLow,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(
-                              AppRadius.x2Large,
-                            ),
-                            borderSide: BorderSide.none,
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(
-                              AppRadius.x2Large,
-                            ),
-                            borderSide: BorderSide.none,
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(
-                              AppRadius.x2Large,
-                            ),
-                            borderSide: BorderSide(
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                          ),
-                          disabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(
-                              AppRadius.x2Large,
-                            ),
-                            borderSide: BorderSide.none,
-                          ),
-                        ),
-                      ),
-                    ),
-                    ValueListenableBuilder(
-                      valueListenable: text,
-                      builder: (_, value, _) => IconButton(
-                        key: const Key('chatSend'),
-                        tooltip: l.chatSend,
-                        onPressed:
-                            canCompose &&
-                                validChatContent(
-                                  value.text,
-                                  hasImage: image != null,
-                                )
-                            ? _send
-                            : null,
-                        color: Theme.of(context).colorScheme.primary,
-                        icon: const Icon(Icons.send_rounded),
-                      ),
-                    ),
-                  ],
-                ),
+              ChatComposer(
+                controller: text,
+                enabled: canCompose,
+                onAttach: canCompose && !choosing ? _pick : null,
+                onSend: _send,
               ),
             ],
           ),

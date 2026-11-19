@@ -11,9 +11,31 @@ Practice remains the tab root; class detail uses the student detail endpoint,
 not list pagination or route extras, to establish current access.
 Practice entry and compact assignment filter refinement:
 [Classroom Assignment Filters](../superpowers/specs/2026-11-01-classroom-assignment-filters.md).
-The class list keeps My classes; an opened class uses Class details. Reference-led
+The Courses root uses the shared default blue book AppBar, compact introduction,
+summary counts and adaptive enrolled/catalog previews instead of tabs.
+The request list is now in its paginated destination, opened by an AppBar icon
+with a pending-request badge. Enrolled cards use whole-card navigation.
+Messages and conversation taps navigate immediately; loading belongs to their
+destination, and background inbox refresh retains rows without a footer spinner.
+Incoming message bubbles include a sender avatar, name and time.
+Paginated collections, backend CTA and
+scoped draggable chat contracts are recorded in
+[Courses Dashboard](../superpowers/specs/2026-11-15-courses-dashboard.md).
+An opened class still uses Class details. Reference-led
 overview, tab and content presentation is documented in
 [Class Detail Visual Refresh](../superpowers/specs/2026-11-01-classroom-detail-visual.md).
+Online lessons now live directly above Course Detail tabs, not in its roadmap;
+loading/empty/retry and the unchanged join contract are recorded in
+[Course Live Sessions](../superpowers/specs/2026-11-16-course-live-sessions.md).
+The detail curriculum uses a single week designation, real week context and
+compact type-specific activity cards; existing destinations are unchanged.
+See [Course Curriculum Polish](../superpowers/specs/2026-11-16-course-curriculum-polish.md).
+The Course Detail header chat icon replaces the decorative school symbol and
+opens its exact teacher after current-plan/authorized-contact checks; insufficient
+plans go to Premium. Courses retains the shared inbox. See
+[Direct Course Teacher Chat](../superpowers/specs/2026-11-16-course-teacher-chat.md).
+This entry retains one conversation route and shell through permission, pair
+resolution and history loading; it does not push another chat page when ready.
 
 Register email-OTP and Forgot Password OTP/reset contracts:
 [Email OTP auth](../superpowers/specs/2026-10-28-auth-email-otp.md).

@@ -77,6 +77,7 @@ void main() {
             content:
                 'Em muốn hỏi thêm về cách dùng thì hiện tại hoàn thành trong đoạn hội thoại ạ.',
           ),
+          chatMessage(3, mine: true, content: 'Em cảm ơn thầy ạ.'),
         ]
         ..pendingSend = Completer();
       final realtime = ChatRealtimeFake(), key = GlobalKey();
@@ -107,13 +108,59 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('John Smith'), findsOneWidget);
+      final l = AppLocalizations.of(
+        tester.element(find.byType(ChatDetailPage)),
+      );
+      final composer = find.byKey(const Key('chatComposer'));
+      final send = find.byKey(const Key('chatSend'));
+      expect(tester.widget<IconButton>(send).onPressed, isNull);
+      expect(find.descendant(of: composer, matching: send), findsOneWidget);
+      expect(tester.getRect(composer).contains(tester.getCenter(send)), isTrue);
+      final border =
+          tester.widget<TextField>(composer).decoration!.enabledBorder!
+              as OutlineInputBorder;
+      expect(border.borderSide.style, BorderStyle.solid);
+      expect(find.text(l.chatSent), findsOneWidget);
+      expect(find.text('10:02'), findsNothing);
+      final own = find.byWidgetPredicate(
+        (w) => w is ChatMessageBubble && w.message.mine,
+      );
+      expect(
+        find.descendant(of: own, matching: find.byType(ChatAvatar)),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: own, matching: find.text('John Smith')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text('John Smith'),
+        ),
+        findsOneWidget,
+      );
+      final incoming = find.byWidgetPredicate(
+        (w) => w is ChatMessageBubble && !w.message.mine,
+      );
+      expect(
+        find.descendant(of: incoming, matching: find.byType(ChatAvatar)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: incoming, matching: find.text('John Smith')),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
       await captureNavigation(
         tester,
         key,
         'chat-detail-$width-$scale-$language-$dark',
       );
+      await tester.enterText(composer, '  \n  ');
+      await tester.pump();
+      expect(tester.widget<IconButton>(send).onPressed, isNull);
+      expect(repository.sentIds, isEmpty);
       await tester.enterText(
         find.byKey(const Key('chatComposer')),
         'Xin chào teacher',
@@ -123,10 +170,13 @@ void main() {
       await tester.pump();
       expect(find.text('Xin chào teacher'), findsOneWidget);
       expect(repository.sentIds.length, 1);
+      expect(find.text(l.chatSent), findsNothing);
+      expect(find.text(l.chatSending), findsOneWidget);
+      expect(tester.widget<IconButton>(send).onPressed, isNull);
       repository.pendingSend!.complete(
         Result.success(
           chatMessage(
-            3,
+            4,
             mine: true,
             clientId: repository.sentIds.single,
             content: 'Xin chào teacher',
@@ -135,11 +185,46 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Xin chào teacher'), findsOneWidget);
+      expect(find.text(l.chatSent), findsOneWidget);
+      realtime.controller.add(const ChatReadEvent(1, 15, 4));
+      await tester.pumpAndSettle();
+      expect(find.text(l.chatRead), findsOneWidget);
+      expect(find.text(l.chatSent), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await realtime.dispose();
     });
   }
+  testWidgets('older failed message retains its retry action', (tester) async {
+    var retries = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: ChatMessageBubble(
+            message: chatMessage(
+              2,
+              mine: true,
+            ).pending(delivery: ChatDelivery.failed),
+            read: false,
+            showStatus: false,
+            onRetry: () => retries++,
+            onCancelUpload: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final l = AppLocalizations.of(
+      tester.element(find.byType(ChatMessageBubble)),
+    );
+    expect(find.text(l.chatFailed), findsOneWidget);
+    await tester.tap(find.byTooltip(l.vocabRetry));
+    expect(retries, 1);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
     'incoming preserves older visible anchor and offers new message indicator',
     (tester) async {
@@ -253,7 +338,9 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byType(ChatMessageBubble),
-          matching: find.byType(AppNetworkImage),
+          matching: find.byWidgetPredicate(
+            (w) => w is AppNetworkImage && w.url == '/unavailable',
+          ),
         ),
       );
       await tester.pumpAndSettle();

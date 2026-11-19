@@ -1,5 +1,11 @@
 # Pro Max Teacher Chat
 
+Current Course Detail refinement:
+[Direct Course Teacher Chat](2026-11-16-course-teacher-chat.md). Its header action
+opens the exact responsible teacher after Pro Max verification; non-Pro-Max
+opens Premium. This supersedes shared-inbox navigation only for Course Detail,
+not Courses, existing authorized conversation history or push routes.
+
 Approved scope: the user's Fast Production Pro Max Realtime Chat prompt.
 Contract: OpenAPI 12 for REST; chat_mobile_guide.md for WS envelopes/lifecycle.
 Preserve the current branch, dirty Course/Roadmap work; no commit/build/device test.
@@ -121,3 +127,29 @@ than invent message fields. Queue overlapping invalidations so none is lost duri
 a fetch. No healthy-connection polling. Fixed diagnostic messages cover connection,
 decode/fallback and reconnect only; no payload, URLs, IDs, tickets or raw errors.
 Live teacher-web/student-mobile delivery still requires backend/device verification.
+
+## Outgoing Bubbles And Composer (2026-11-16)
+
+Approved user refinement: outgoing bubbles use the same framed shape as incoming,
+with pale blue fill and no sender name/avatar. The latest outgoing message shows
+its time inside the bubble and its delivery/read status underneath; successful
+older outgoing messages omit both metadata rows. Pending/failed deliveries keep
+their actionable status/retry so an older failure is not hidden.
+
+The composer has a subtle rounded outline while unfocused and a primary outline
+on focus. Send is inside that outline, keeps its 48dp target and enables only for
+non-whitespace text with valid length and current send permission. An attachment
+can be added to that text; the composer requires text before sending, as explicitly
+requested. Repository/backend image-only capability is unchanged. Clearing the
+accepted draft disables Send immediately. Preserve read-only/loading gates,
+attachment preview/cancel, optimistic UUIDs, retries, viewport anchors and reads.
+
+Verify empty/whitespace gating, outgoing latest status, retained failed retry,
+successful send/clear and the existing small-screen/large-text/dark captures.
+
+Verification: 52 relevant tests across chat widgets/navigation/inbox/messaging
+and shared image-boundary checks pass. Scoped analyzer reports no issues;
+formatter and diff whitespace checks pass. Inspected 390px/1x VI and 320px/2x
+EN dark renders in `artifacts/ui-review/chat-composer-2026-11-16/`.
+Logs: `artifacts/chat-composer-tests.log` and `artifacts/chat-composer-analyze.log`.
+No app build or device run.

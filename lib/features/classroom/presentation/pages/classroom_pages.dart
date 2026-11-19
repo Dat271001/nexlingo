@@ -15,7 +15,6 @@ import 'package:nexlingo/features/vocabulary/domain/entities/word_assignment.dar
 import 'package:nexlingo/features/vocabulary/presentation/pages/round_words_page.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
-import 'package:nexlingo/shared/widgets/app_network_image.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
@@ -25,10 +24,29 @@ import '../../domain/entities/classroom.dart';
 import '../../domain/use_cases/classroom_use_cases.dart';
 import '../bloc/classroom_cubit.dart';
 import '../widgets/classroom_widgets.dart';
+import '../widgets/course_curriculum_week.dart';
+import '../widgets/course_dashboard_widgets.dart';
+import '../widgets/course_floating_chat.dart';
+import '../widgets/course_leaderboard_row.dart';
+
+enum ClassroomCollection { enrolled, catalog, requests }
+
+final class CourseDashboardInvalidation {
+  final sections = <ClassroomCollection>{};
+}
 
 abstract final class ClassroomLocations {
   static const classes = '/classrooms';
   static const explore = '/classrooms?tab=explore';
+  static String collection(ClassroomCollection collection) =>
+      '$classes?view=${collection.name}';
+  static ClassroomCollection? collectionFromUri(Uri uri) =>
+      switch (uri.queryParameters['view']) {
+        'enrolled' => ClassroomCollection.enrolled,
+        'catalog' => ClassroomCollection.catalog,
+        'requests' => ClassroomCollection.requests,
+        _ => null,
+      };
   static String course(int id, {int? materialId}) => Uri(
     path: '$classes/$id',
     queryParameters: materialId == null ? null : {'materialId': '$materialId'},
@@ -40,61 +58,95 @@ final class ClassroomsPage extends StatefulWidget {
     required this.useCases,
     this.initialTab = 0,
     this.messagesAction,
+    this.collection,
+    this.invalidation,
     super.key,
   });
   final ClassroomUseCases useCases;
   final int initialTab;
   final Widget? messagesAction;
+  final ClassroomCollection? collection;
+  final CourseDashboardInvalidation? invalidation;
   @override
   State<ClassroomsPage> createState() => _ClassroomsPageState();
 }
 
-final class _ClassroomsPageState extends State<ClassroomsPage>
-    with SingleTickerProviderStateMixin {
+final class _ClassroomsPageState extends State<ClassroomsPage> {
   late final cubit = ClassroomListCubit<StudentCourse>(
     (page) => widget.useCases.getCourses(page: page),
-  )..load();
+  );
   late final requestsCubit = ClassroomListCubit<EnrollmentRequestItem>(
     (page) => widget.useCases.getEnrollmentRequests(page: page),
   );
-  late final TabController _tabs = TabController(
-    length: 3,
-    vsync: this,
-    initialIndex: widget.initialTab.clamp(0, 2),
-  )..addListener(_onTabChanged);
-
   late final catalogCubit = ClassroomListCubit<CourseCatalogItem>(
     (page) => widget.useCases.getCatalog(page: page),
   );
-  int? _selectedRequestId;
-  final Set<int> _busyCourseIds = <int>{};
-  final Set<int> _confirmingCourseIds = <int>{};
-  final Set<int> _busyRequestIds = <int>{};
+  final _busyCourseIds = <int>{};
+  final _confirmingCourseIds = <int>{};
+  final _busyRequestIds = <int>{};
+  bool _chatOnRight = true;
+
+  EdgeInsets get _actionPadding =>
+      _collection == null && widget.messagesAction != null
+      ? (_chatOnRight
+            ? const EdgeInsets.only(right: 64)
+            : const EdgeInsets.only(left: 64))
+      : EdgeInsets.zero;
+
+  ClassroomCollection? get _collection =>
+      widget.collection ??
+      switch (widget.initialTab) {
+        1 => ClassroomCollection.catalog,
+        2 => ClassroomCollection.requests,
+        _ => null,
+      };
 
   @override
   void initState() {
     super.initState();
-    if (_tabs.index == 1) {
-      unawaited(_loadAvailable());
-    } else if (_tabs.index == 2) {
-      unawaited(requestsCubit.load());
+    switch (_collection) {
+      case ClassroomCollection.enrolled:
+        unawaited(cubit.load());
+      case ClassroomCollection.catalog:
+        unawaited(catalogCubit.load());
+      case ClassroomCollection.requests:
+        unawaited(requestsCubit.load());
+      case null:
+        unawaited(_refresh());
     }
   }
 
-  void _onTabChanged() {
+  Future<void> _refresh() =>
+      Future.wait([cubit.load(), requestsCubit.load(), catalogCubit.load()]);
+
+  Future<void> _openCollection(ClassroomCollection collection) async {
+    final changes = CourseDashboardInvalidation();
+    await context.push<void>(
+      ClassroomLocations.collection(collection),
+      extra: changes,
+    );
     if (!mounted) return;
-    setState(() {});
-    if (_tabs.index == 1 &&
-        (!catalogCubit.state.loaded || catalogCubit.state.failure != null)) {
-      unawaited(_loadAvailable());
-    } else if (_tabs.index == 2 &&
-        (!requestsCubit.state.loaded || requestsCubit.state.failure != null)) {
-      unawaited(requestsCubit.load());
-    }
+    await Future.wait([
+      if (changes.sections.contains(ClassroomCollection.enrolled))
+        cubit.refreshAfterCurrent(),
+      if (changes.sections.contains(ClassroomCollection.requests))
+        requestsCubit.refreshAfterCurrent(),
+      if (changes.sections.contains(ClassroomCollection.catalog))
+        catalogCubit.refreshAfterCurrent(),
+    ]);
   }
 
-  Future<void> _loadAvailable() async {
-    await catalogCubit.load();
+  void _invalidate({bool enrolled = false}) {
+    widget.invalidation?.sections.addAll({
+      ClassroomCollection.catalog,
+      ClassroomCollection.requests,
+      if (enrolled) ClassroomCollection.enrolled,
+    });
+  }
+
+  Future<void> _openCourse(StudentCourse course) async {
+    await context.push<void>(ClassroomLocations.course(course.id));
+    if (mounted) await cubit.load();
   }
 
   Future<void> _promptEnroll(AvailableCourse course) async {
@@ -104,202 +156,104 @@ final class _ClassroomsPageState extends State<ClassroomsPage>
     }
     final message = await showModalBottomSheet<String>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (sheetContext) => _EnrollRequestSheet(course: course),
+      builder: (_) => _EnrollRequestSheet(course: course),
     );
     if (!mounted) return;
     _confirmingCourseIds.remove(course.id);
-    if (message == null) {
-      return;
-    }
+    if (message == null) return;
     setState(() => _busyCourseIds.add(course.id));
     final result = await widget.useCases.requestEnrollment(
       course.id,
       message: message,
     );
     if (!mounted) return;
-    setState(() => _busyCourseIds.remove(course.id));
     if (result.isFailure) {
+      setState(() => _busyCourseIds.remove(course.id));
       AppNotification.showError(
         message: classroomError(context, result.failureOrNull!),
       );
       return;
     }
-    final status = result.dataOrNull!.status;
+    final request = result.dataOrNull!;
+    requestsCubit.upsert(request, (item) => item.id == request.id);
+    _invalidate(enrolled: request.status == 'APPROVED');
     AppNotification.showSuccess(
-      message: switch (status) {
+      message: switch (request.status) {
         'WAITLISTED' => context.l10n.classroomRequestWaitlisted,
         'APPROVED' => context.l10n.classroomRequestApproved,
         'REJECTED' => context.l10n.classroomRequestRejected,
         _ => context.l10n.classroomRequestSuccess,
       },
     );
-    await _loadAvailable();
-    if (requestsCubit.state.loaded) {
-      await requestsCubit.load();
-    }
+    await Future.wait([
+      catalogCubit.refreshAfterCurrent(),
+      requestsCubit.refreshAfterCurrent(),
+      if (request.status == 'APPROVED' && _collection == null)
+        cubit.refreshAfterCurrent(),
+    ]);
+    if (mounted) setState(() => _busyCourseIds.remove(course.id));
   }
 
-  Future<void> _cancelRequest(int requestId, {int? courseId}) async {
-    if (_busyRequestIds.contains(requestId)) return;
-    setState(() {
-      _busyRequestIds.add(requestId);
-      if (courseId != null) _busyCourseIds.add(courseId);
-    });
-    final result = await widget.useCases.cancelEnrollmentRequest(requestId);
-    if (!mounted) return;
-    setState(() {
-      _busyRequestIds.remove(requestId);
-      if (courseId != null) _busyCourseIds.remove(courseId);
-    });
-    if (result.isFailure) {
+  Future<bool> _cancelRequest(EnrollmentRequestItem request) async {
+    if (!_busyRequestIds.add(request.id)) return false;
+    setState(() => _busyCourseIds.add(request.courseId));
+    final result = await widget.useCases.cancelEnrollmentRequest(request.id);
+    if (!mounted) return false;
+    if (result.isSuccess) {
+      _invalidate();
+      AppNotification.showSuccess(
+        message: context.l10n.classroomRequestCancelSuccess,
+      );
+      await Future.wait([
+        catalogCubit.refreshAfterCurrent(),
+        requestsCubit.refreshAfterCurrent(),
+      ]);
+    } else {
       AppNotification.showError(
         message: classroomError(context, result.failureOrNull!),
       );
-      return;
     }
-    AppNotification.showSuccess(
-      message: context.l10n.classroomRequestCancelSuccess,
-    );
-    if (catalogCubit.state.loaded) {
-      await _loadAvailable();
+    if (mounted) {
+      setState(() {
+        _busyRequestIds.remove(request.id);
+        _busyCourseIds.remove(request.courseId);
+      });
     }
-    if (requestsCubit.state.loaded) {
-      await requestsCubit.load();
-    }
+    return result.isSuccess;
   }
 
-  @override
-  void dispose() {
-    unawaited(catalogCubit.close());
-    _tabs.dispose();
-    unawaited(cubit.close());
-    unawaited(requestsCubit.close());
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final theme = Theme.of(context);
-    return ClassroomInteractionTheme(
-      child: Scaffold(
-        appBar: nexLingoAppBar(
-          context,
-          title: Text(l.classroomTitle),
-          actions: [if (widget.messagesAction != null) widget.messagesAction!],
-        ),
-        body: Column(
-          children: [
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: ContentConstraints.readableMaxWidth,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surface,
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                      border: Border.all(
-                        color: theme.colorScheme.outlineVariant.withValues(
-                          alpha: .5,
-                        ),
-                      ),
-                    ),
-                    padding: const EdgeInsets.all(4),
-                    child: TabBar(
-                      key: const Key('classroomsHubTabs'),
-                      controller: _tabs,
-                      isScrollable: true,
-                      tabAlignment: TabAlignment.start,
-                      dividerHeight: 0,
-                      labelPadding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.space3,
-                      ),
-                      splashFactory: NoSplash.splashFactory,
-                      labelColor: theme.colorScheme.onPrimary,
-                      unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
-                      labelStyle: theme.textTheme.labelLarge,
-                      unselectedLabelStyle: theme.textTheme.labelLarge,
-                      indicatorSize: TabBarIndicatorSize.tab,
-                      indicator: BoxDecoration(
-                        color: theme.colorScheme.primary,
-                        borderRadius: BorderRadius.circular(AppRadius.pill),
-                      ),
-                      tabs: [
-                        Tab(height: 38, text: l.classroomMembership),
-                        Tab(height: 38, text: l.classroomExploreTab),
-                        Tab(height: 38, text: l.classroomRequestsTab),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Expanded(
-              child: switch (_tabs.index) {
-                1 => _buildAvailableTab(context),
-                2 => ClassroomListView<EnrollmentRequestItem>(
-                  cubit: requestsCubit,
-                  empty: ClassroomEmpty(
-                    title: l.classroomRequestsEmpty,
-                    description: l.classroomRequestsEmptyBody,
-                  ),
-                  itemBuilder: (context, item, _) => Column(
-                    key: ValueKey('enrollmentRequest-${item.id}'),
-                    children: [
-                      if (item.id == _selectedRequestId)
-                        Text(
-                          l.classroomRequestsTab,
-                          style: theme.textTheme.titleSmall,
-                        ),
-                      _EnrollmentRequestCard(
-                        item: item,
-                        busy: _busyRequestIds.contains(item.id),
-                        onCancel: item.canCancel
-                            ? () => _cancelRequest(
-                                item.id,
-                                courseId: item.courseId,
-                              )
-                            : null,
-                      ),
-                    ],
-                  ),
-                ),
-                _ => ClassroomListView(
-                  cubit: cubit,
-                  empty: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ClassroomEmpty(
-                        title: l.classroomEmpty,
-                        description: l.classroomEmptyBody,
-                      ),
-                      FilledButton.tonalIcon(
-                        key: const Key('classroomExploreEmptyAction'),
-                        onPressed: () => _tabs.animateTo(1),
-                        icon: const Icon(Icons.explore_outlined, size: 18),
-                        label: Text(l.classroomExploreTab),
-                      ),
-                    ],
-                  ),
-                  itemBuilder: (context, course, _) => CourseTile(
-                    key: ValueKey(course.id),
-                    course: course,
-                    onTap: () async {
-                      await context.push<void>(
-                        ClassroomLocations.course(course.id),
-                      );
-                      if (mounted) await cubit.load();
+  Future<void> _showRequest(EnrollmentRequestItem request) async {
+    var busy = false;
+    await showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, update) => SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: _EnrollmentRequestCard(
+              item: request,
+              busy: busy,
+              onCancel: !request.canCancel
+                  ? null
+                  : () async {
+                      if (busy) return;
+                      update(() => busy = true);
+                      final cancelled = await _cancelRequest(request);
+                      if (!sheetContext.mounted) return;
+                      if (cancelled) {
+                        Navigator.of(sheetContext).pop();
+                      } else {
+                        update(() => busy = false);
+                      }
                     },
-                  ),
-                ),
-              },
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -308,9 +262,7 @@ final class _ClassroomsPageState extends State<ClassroomsPage>
   Future<void> _viewRequest(CourseCatalogItem item) async {
     final id = item.course.requestId;
     if (id == null) return;
-    setState(() => _selectedRequestId = id);
-    _tabs.animateTo(2);
-    await requestsCubit.load();
+    if (!requestsCubit.state.loaded) await requestsCubit.load();
     while (mounted &&
         !requestsCubit.state.items.any((request) => request.id == id) &&
         requestsCubit.state.hasMore &&
@@ -321,238 +273,370 @@ final class _ClassroomsPageState extends State<ClassroomsPage>
     final request = requestsCubit.state.items
         .where((request) => request.id == id)
         .firstOrNull;
-    if (request == null) return;
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.space4),
-          child: _EnrollmentRequestCard(item: request, busy: false),
-        ),
-      ),
-    );
+    if (request != null) {
+      await _showRequest(request);
+    } else {
+      AppNotification.showError(
+        message: requestsCubit.state.failure == null
+            ? context.l10n.classroomErrorRequestNotFound
+            : classroomError(context, requestsCubit.state.failure!),
+      );
+    }
   }
 
-  Widget _buildAvailableTab(BuildContext context) =>
-      ClassroomListView<CourseCatalogItem>(
-        cubit: catalogCubit,
-        empty: ClassroomEmpty(
-          title: context.l10n.classroomExploreEmpty,
-          description: context.l10n.classroomExploreEmptyBody,
-        ),
-        itemBuilder: (context, item, _) {
-          final course = item.course;
-          final action = switch (item.ctaAction) {
-            'REQUEST_ENROLLMENT' => () => _promptEnroll(course),
-            'VIEW_REQUEST' when course.requestId != null => () => _viewRequest(
-              item,
+  Widget _catalogItem(CourseCatalogItem item) => CatalogCourseItem(
+    compact:
+        _collection == null && MediaQuery.textScalerOf(context).scale(14) <= 21,
+    actionPadding: _actionPadding,
+    key: ValueKey('availableCourse-${item.course.id}'),
+    item: item,
+    busy: _busyCourseIds.contains(item.course.id),
+    onAction: switch (item.ctaAction) {
+      'REQUEST_ENROLLMENT' => () => _promptEnroll(item.course),
+      'VIEW_REQUEST' when item.course.requestId != null => () => _viewRequest(
+        item,
+      ),
+      'UPGRADE_PLAN' => () => context.push(AppRoutes.premium),
+      _ => null,
+    },
+  );
+
+  Widget _courseItem(StudentCourse course) => EnrolledCourseItem(
+    key: ValueKey('enrolledCourse-${course.id}'),
+    course: course,
+    onTap: () => _openCourse(course),
+  );
+
+  Widget _requestItem(EnrollmentRequestItem request) => EnrollmentRequestRow(
+    key: ValueKey('enrollmentRequest-${request.id}'),
+    request: request,
+    onTap: () => _showRequest(request),
+  );
+
+  List<Widget> _section<T>({
+    required String title,
+    required IconData icon,
+    Color? accent,
+    required ClassroomListState<T> state,
+    required ClassroomListCubit<T> controller,
+    required List<T> items,
+    required Widget Function(T) itemBuilder,
+    VoidCallback? onSeeAll,
+    Widget? empty,
+    Widget? preview,
+  }) => [
+    SliverToBoxAdapter(
+      child: CourseSectionHeading(
+        title: title,
+        icon: icon,
+        accent: accent,
+        onSeeAll: onSeeAll,
+      ),
+    ),
+    SliverToBoxAdapter(
+      child: AppErrorFeedback(
+        message: state.failure == null
+            ? null
+            : classroomError(context, state.failure!),
+        errorIdentity: state.failure,
+        child: state.failure == null
+            ? const SizedBox.shrink()
+            : Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: state.loading ? null : controller.load,
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: Text(context.l10n.vocabRetry),
+                ),
+              ),
+      ),
+    ),
+    if (state.loading && items.isEmpty && !state.loaded)
+      const SliverToBoxAdapter(child: NexLingoSkeleton(rows: 1))
+    else if (items.isNotEmpty)
+      if (preview != null)
+        SliverToBoxAdapter(child: preview)
+      else
+        SliverList.list(children: items.map(itemBuilder).toList())
+    else if (empty != null && state.loaded && state.failure == null)
+      SliverToBoxAdapter(child: empty),
+  ];
+
+  Widget _dashboard() =>
+      BlocBuilder<
+        ClassroomListCubit<StudentCourse>,
+        ClassroomListState<StudentCourse>
+      >(
+        bloc: cubit,
+        builder: (_, courses) =>
+            BlocBuilder<
+              ClassroomListCubit<EnrollmentRequestItem>,
+              ClassroomListState<EnrollmentRequestItem>
+            >(
+              bloc: requestsCubit,
+              builder: (_, requests) =>
+                  BlocBuilder<
+                    ClassroomListCubit<CourseCatalogItem>,
+                    ClassroomListState<CourseCatalogItem>
+                  >(
+                    bloc: catalogCubit,
+                    builder: (context, catalog) {
+                      final l = context.l10n;
+                      final active = courses.items
+                          .where((course) => course.active && !course.isEnded)
+                          .toList();
+                      final pending = requests.items
+                          .where((request) => request.canCancel)
+                          .toList();
+                      final represented = {
+                        ...active.map((course) => course.id),
+                        ...requests.items
+                            .where(
+                              (request) =>
+                                  request.canCancel ||
+                                  request.status == 'APPROVED',
+                            )
+                            .map((request) => request.courseId),
+                      };
+                      final discoveries = catalog.items
+                          .where(
+                            (item) => !represented.contains(item.course.id),
+                          )
+                          .take(3)
+                          .toList();
+                      return RefreshIndicator(
+                        onRefresh: _refresh,
+                        child: CustomScrollView(
+                          key: const PageStorageKey('coursesDashboardScroll'),
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          slivers: [
+                            SliverPadding(
+                              padding: EdgeInsets.fromLTRB(
+                                16,
+                                0,
+                                16,
+                                100 + MediaQuery.paddingOf(context).bottom,
+                              ),
+                              sliver: SliverMainAxisGroup(
+                                slivers: [
+                                  const SliverToBoxAdapter(
+                                    child: CourseDashboardIntro(),
+                                  ),
+                                  SliverToBoxAdapter(
+                                    child: CourseDashboardStats(
+                                      learning:
+                                          courses.loaded &&
+                                              courses.failure == null
+                                          ? '${active.length}${courses.hasMore ? '+' : ''}'
+                                          : null,
+                                      pending:
+                                          requests.loaded &&
+                                              requests.failure == null
+                                          ? '${pending.length}${requests.hasMore ? '+' : ''}'
+                                          : null,
+                                      discovery:
+                                          catalog.loaded &&
+                                              catalog.failure == null
+                                          ? (catalog.totalElements
+                                                    ?.toString() ??
+                                                '${catalog.items.length}${catalog.hasMore ? '+' : ''}')
+                                          : null,
+                                      onLearning: () => _openCollection(
+                                        ClassroomCollection.enrolled,
+                                      ),
+                                      onPending: () => _openCollection(
+                                        ClassroomCollection.requests,
+                                      ),
+                                      onDiscovery: () => _openCollection(
+                                        ClassroomCollection.catalog,
+                                      ),
+                                    ),
+                                  ),
+                                  if (active.isNotEmpty ||
+                                      (!courses.loaded && courses.loading) ||
+                                      courses.failure != null)
+                                    ..._section<StudentCourse>(
+                                      title: l.classroomMembership,
+                                      icon: Icons.menu_book_rounded,
+                                      state: courses,
+                                      controller: cubit,
+                                      items: active.take(2).toList(),
+                                      itemBuilder: _courseItem,
+                                      preview: CoursePreviewStrip(
+                                        key: const ValueKey('enrolledPreview'),
+                                        children: active
+                                            .take(2)
+                                            .map(_courseItem)
+                                            .toList(),
+                                      ),
+                                      onSeeAll:
+                                          active.length > 2 ||
+                                              courses.hasMore ||
+                                              courses.items.any(
+                                                (course) => course.isEnded,
+                                              )
+                                          ? () => _openCollection(
+                                              ClassroomCollection.enrolled,
+                                            )
+                                          : null,
+                                    )
+                                  else if (courses.items.isNotEmpty ||
+                                      courses.hasMore)
+                                    SliverToBoxAdapter(
+                                      child: Align(
+                                        alignment:
+                                            AlignmentDirectional.centerStart,
+                                        child: TextButton.icon(
+                                          key: const Key('coursesAllEnrolled'),
+                                          onPressed: () => _openCollection(
+                                            ClassroomCollection.enrolled,
+                                          ),
+                                          icon: const Icon(
+                                            Icons.history_rounded,
+                                            size: 18,
+                                          ),
+                                          label: Text(l.classroomMembership),
+                                        ),
+                                      ),
+                                    ),
+                                  ..._section<CourseCatalogItem>(
+                                    title: l.classroomExploreTab,
+                                    icon: Icons.explore_outlined,
+                                    state: catalog,
+                                    controller: catalogCubit,
+                                    items: discoveries,
+                                    itemBuilder: _catalogItem,
+                                    preview: CoursePreviewStrip(
+                                      key: const ValueKey('discoveryPreview'),
+                                      compact: true,
+                                      children: discoveries
+                                          .map(_catalogItem)
+                                          .toList(),
+                                    ),
+                                    onSeeAll:
+                                        catalog.hasMore ||
+                                            catalog.items.length > 3 ||
+                                            catalog.items.length >
+                                                discoveries.length
+                                        ? () => _openCollection(
+                                            ClassroomCollection.catalog,
+                                          )
+                                        : null,
+                                    empty: const CourseDiscoveryEmpty(),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
             ),
-            'UPGRADE_PLAN' => () => context.push(AppRoutes.premium),
-            _ => null,
-          };
-          return _AvailableCourseCard(
-            key: ValueKey('availableCourse-${course.id}'),
-            course: course,
-            catalog: item,
-            busy: _busyCourseIds.contains(course.id),
-            onRequest: action,
-          );
-        },
       );
-}
 
-final class _AvailableCourseCard extends StatelessWidget {
-  const _AvailableCourseCard({
-    required this.course,
-    required this.busy,
-    this.onRequest,
-    this.catalog,
-    super.key,
-  });
+  Widget _collectionBody() => switch (_collection!) {
+    ClassroomCollection.catalog => ClassroomListView<CourseCatalogItem>(
+      cubit: catalogCubit,
+      empty: const CourseDiscoveryEmpty(),
+      itemBuilder: (_, item, _) => _catalogItem(item),
+    ),
+    ClassroomCollection.enrolled => ClassroomListView<StudentCourse>(
+      cubit: cubit,
+      empty: ClassroomEmpty(
+        title: context.l10n.classroomEmpty,
+        description: context.l10n.classroomEmptyBody,
+      ),
+      itemBuilder: (_, course, _) => _courseItem(course),
+    ),
+    ClassroomCollection.requests => ClassroomListView<EnrollmentRequestItem>(
+      cubit: requestsCubit,
+      empty: ClassroomEmpty(
+        title: context.l10n.classroomRequestsEmpty,
+        description: context.l10n.classroomRequestsEmptyBody,
+      ),
+      itemBuilder: (_, request, _) => _requestItem(request),
+    ),
+  };
 
-  final AvailableCourse course;
-  final bool busy;
-  final VoidCallback? onRequest;
-  final CourseCatalogItem? catalog;
+  @override
+  void dispose() {
+    unawaited(cubit.close());
+    unawaited(requestsCubit.close());
+    unawaited(catalogCubit.close());
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final l = context.l10n;
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final statusBadge = switch (course.requestStatus) {
-      'PENDING' => (l.classroomRequestPending, colors.primary),
-      'WAITLISTED' => (l.classroomRequestWaitlisted, const Color(0xFFD97706)),
-      'APPROVED' => (l.classroomRequestApproved, const Color(0xFF16A34A)),
-      'REJECTED' => (l.classroomRequestRejected, colors.error),
-      'CANCELLED' => (l.classroomRequestCancelled, colors.onSurfaceVariant),
-      _ => null,
+    final title = switch (_collection) {
+      ClassroomCollection.enrolled => context.l10n.classroomMembership,
+      ClassroomCollection.catalog => context.l10n.classroomExploreTab,
+      ClassroomCollection.requests => context.l10n.classroomRequestsTab,
+      null => context.l10n.classroomTitle,
     };
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.space3),
-      child: NexLingoCard(
-        level: NexLingoCardLevel.interactive,
-        borderRadius: BorderRadius.circular(AppRadius.xLarge),
-        border: BorderSide(color: colors.primary.withValues(alpha: .12)),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.space4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (catalog?.thumbnailUrl != null) ...[
-                AppNetworkImage(
-                  url: catalog!.thumbnailUrl,
-                  height: 120,
-                  width: double.infinity,
-                  borderRadius: BorderRadius.circular(AppRadius.medium),
-                  semanticLabel: course.name,
+    return Scaffold(
+      backgroundColor: Color.alphaBlend(
+        theme.colorScheme.primary.withValues(alpha: .025),
+        theme.colorScheme.surface,
+      ),
+      appBar: nexLingoAppBar(
+        context,
+        title: Text(title),
+        actions: _collection == null
+            ? [
+                BlocBuilder<
+                  ClassroomListCubit<EnrollmentRequestItem>,
+                  ClassroomListState<EnrollmentRequestItem>
+                >(
+                  bloc: requestsCubit,
+                  builder: (context, state) {
+                    final count = state.items
+                        .where((item) => item.canCancel)
+                        .length;
+                    return IconButton(
+                      key: const Key('courseRequestsAction'),
+                      tooltip: context.l10n.coursesRequests,
+                      onPressed: () =>
+                          _openCollection(ClassroomCollection.requests),
+                      icon: Badge(
+                        isLabelVisible: count > 0,
+                        label: Text('$count${state.hasMore ? '+' : ''}'),
+                        child: const Icon(Icons.pending_actions_rounded),
+                      ),
+                    );
+                  },
                 ),
-                const SizedBox(height: AppSpacing.space3),
-              ],
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (catalog != null && catalog?.thumbnailUrl == null) ...[
-                    ExcludeSemantics(
-                      child: Icon(
-                        Icons.school_outlined,
-                        key: const Key('catalogThumbnailPlaceholder'),
-                        size: 22,
-                        color: colors.primary,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.space2),
-                  ],
-                  Expanded(
-                    child: Text(
-                      course.name,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  if (course.cefrTarget != null) ...[
-                    const SizedBox(width: AppSpacing.space2),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.primary.withValues(alpha: .10),
-                        borderRadius: BorderRadius.circular(AppRadius.pill),
-                      ),
-                      child: CourseLevel(course.cefrTarget!),
-                    ),
-                  ],
-                ],
+              ]
+            : null,
+      ),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: Stack(
+          children: [
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: ContentConstraints.readableMaxWidth,
+                ),
+                child: _collection == null ? _dashboard() : _collectionBody(),
               ),
-              if (course.description?.isNotEmpty == true) ...[
-                const SizedBox(height: AppSpacing.space2),
-                Text(
-                  course.description!,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
+            ),
+            if (_collection == null && widget.messagesAction != null)
+              Positioned.fill(
+                child: CourseFloatingChat(
+                  keyboardVisible: MediaQuery.viewInsetsOf(context).bottom > 0,
+                  onDockChanged: (right) {
+                    if (_chatOnRight != right) {
+                      setState(() => _chatOnRight = right);
+                    }
+                  },
+                  child: widget.messagesAction!,
                 ),
-              ],
-              const SizedBox(height: AppSpacing.space3),
-              Wrap(
-                spacing: AppSpacing.space3,
-                runSpacing: AppSpacing.space2,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  if (course.teacherName?.isNotEmpty == true)
-                    ClassroomMetadata(
-                      icon: Icons.person_outline_rounded,
-                      text: '${l.classroomTeacher}: ${course.teacherName}',
-                    ),
-                  if (course.seatsLeft != null)
-                    ClassroomMetadata(
-                      icon: Icons.people_outline_rounded,
-                      text: course.full
-                          ? (course.badgeLabel ?? l.classroomFull)
-                          : l.classroomSeatsLeft(course.seatsLeft!),
-                    ),
-                  if (course.requiredPlan != null)
-                    ClassroomMetadata(
-                      icon: Icons.workspace_premium_outlined,
-                      text: course.requiredPlan!,
-                    ),
-                  if (course.startDate != null)
-                    ClassroomMetadata(
-                      icon: Icons.calendar_today_outlined,
-                      text: [
-                        classroomDate(context, course.startDate!),
-                        if (course.endDate != null)
-                          classroomDate(context, course.endDate!),
-                      ].join(' - '),
-                    ),
-                ],
               ),
-              if (statusBadge != null) ...[
-                const SizedBox(height: AppSpacing.space3),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: statusBadge.$2.withValues(alpha: .10),
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                  ),
-                  child: Text(
-                    statusBadge.$1,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: statusBadge.$2,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-              if (course.decisionNote?.isNotEmpty == true) ...[
-                const SizedBox(height: AppSpacing.space2),
-                Text(
-                  course.decisionNote!,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-              ],
-              if (catalog != null || onRequest != null) ...[
-                const SizedBox(height: AppSpacing.space3),
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: busy
-                      ? const SizedBox.square(
-                          dimension: 24,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : FilledButton(
-                          onPressed: onRequest,
-                          child: Text(
-                            catalog?.ctaLabel ??
-                                (catalog != null
-                                    ? switch (catalog!.ctaAction) {
-                                        'VIEW_REQUEST' =>
-                                          l.classroomRequestsTab,
-                                        'UPGRADE_PLAN' => l.classroomUpgradeCta,
-                                        'REQUEST_ENROLLMENT' =>
-                                          l.classroomRequestEnroll,
-                                        _ => l.classroomNotAvailable,
-                                      }
-                                    : course.full
-                                    ? l.classroomRequestWaitlist
-                                    : l.classroomRequestEnroll),
-                          ),
-                        ),
-                ),
-              ],
-            ],
-          ),
+          ],
         ),
       ),
     );
@@ -565,103 +649,79 @@ final class _EnrollmentRequestCard extends StatelessWidget {
     required this.busy,
     this.onCancel,
   });
-
   final EnrollmentRequestItem item;
   final bool busy;
   final VoidCallback? onCancel;
 
   @override
   Widget build(BuildContext context) {
-    final l = context.l10n;
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final badge = switch (item.status) {
-      'WAITLISTED' => (l.classroomRequestWaitlisted, const Color(0xFFD97706)),
-      'APPROVED' => (l.classroomRequestApproved, const Color(0xFF16A34A)),
-      'REJECTED' => (l.classroomRequestRejected, colors.error),
-      'CANCELLED' => (l.classroomRequestCancelled, colors.onSurfaceVariant),
-      _ => (l.classroomRequestPending, colors.primary),
-    };
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.space3),
-      child: NexLingoCard(
-        level: NexLingoCardLevel.standard,
-        borderRadius: BorderRadius.circular(AppRadius.xLarge),
-        border: BorderSide(color: colors.outlineVariant.withValues(alpha: .5)),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.space4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      item.courseName,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: badge.$2.withValues(alpha: .10),
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                    ),
-                    child: Text(
-                      badge.$1,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: badge.$2,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              if (item.teacherName != null) ...[
-                const SizedBox(height: AppSpacing.space2),
-                ClassroomMetadata(
-                  icon: Icons.person_outline_rounded,
-                  text: '${l.classroomTeacher}: ${item.teacherName}',
-                ),
-              ],
-              if (item.message?.isNotEmpty == true) ...[
-                const SizedBox(height: AppSpacing.space2),
-                Text(item.message!, style: theme.textTheme.bodySmall),
-              ],
-              if (item.decisionNote?.isNotEmpty == true) ...[
-                const SizedBox(height: AppSpacing.space2),
-                Text(
-                  item.decisionNote!,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-              ],
-              if (onCancel != null) ...[
-                const SizedBox(height: AppSpacing.space3),
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: busy
-                      ? const SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : TextButton(
-                          onPressed: onCancel,
-                          child: Text(l.classroomRequestCancel),
-                        ),
-                ),
-              ],
-            ],
+    final theme = Theme.of(context), l = context.l10n;
+    return Column(
+      key: ValueKey('enrollmentRequestDetails-${item.id}'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          item.courseName,
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w700,
           ),
         ),
-      ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          children: [
+            Text(
+              enrollmentStatusLabel(context, item.status),
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: item.status == 'REJECTED'
+                    ? theme.colorScheme.error
+                    : theme.colorScheme.primary,
+              ),
+            ),
+            if (item.createdAt != null)
+              Text(
+                l.coursesRequestedOn(
+                  DateFormat('dd/MM/yyyy').format(item.createdAt!),
+                ),
+                style: theme.textTheme.bodySmall,
+              ),
+          ],
+        ),
+        if (item.teacherName?.isNotEmpty == true) ...[
+          const SizedBox(height: 16),
+          Text(
+            '${l.classroomTeacher}: ${item.teacherName}',
+            style: theme.textTheme.bodyMedium,
+          ),
+        ],
+        if (item.message?.isNotEmpty == true) ...[
+          const SizedBox(height: 16),
+          Text(item.message!, style: theme.textTheme.bodyMedium),
+        ],
+        if (item.decisionNote?.isNotEmpty == true) ...[
+          const SizedBox(height: 16),
+          Text(
+            item.decisionNote!,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+        if (onCancel != null) ...[
+          const SizedBox(height: 24),
+          TextButton(
+            onPressed: busy ? null : onCancel,
+            child: busy
+                ? const SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(l.classroomRequestCancel),
+          ),
+        ],
+      ],
     );
   }
 }
@@ -813,9 +873,7 @@ final class _ClassroomDetailPageState extends State<ClassroomDetailPage>
   }
 
   void _loadTab() {
-    if (selected == 1) {
-      if (!_loadedWeeks) unawaited(_loadWeeks());
-    }
+    if (!_loadedWeeks) unawaited(_loadWeeks());
     if (selected == 2 &&
         (!materials.state.loaded || materials.state.failure != null)) {
       unawaited(materials.load());
@@ -841,6 +899,7 @@ final class _ClassroomDetailPageState extends State<ClassroomDetailPage>
         _weeks = result.dataOrNull ?? const [];
       }
     });
+    _checkAccess(result.failureOrNull);
   }
 
   Future<void> _joinLive(CourseWeekActivity activity) async {
@@ -933,6 +992,9 @@ final class _ClassroomDetailPageState extends State<ClassroomDetailPage>
       setState(() {
         accessLost = true;
         accessFailure = failure;
+        _weeks = const [];
+        _loadedWeeks = false;
+        _joinedSessions.clear();
       });
     }
   }
@@ -981,13 +1043,14 @@ final class _ClassroomDetailPageState extends State<ClassroomDetailPage>
                 if (state.course != null) _loadTab();
               },
               builder: (context, state) => AppErrorFeedback(
-                message: (state.failure ?? accessFailure) == null
+                message:
+                    (state.failure ?? accessFailure ?? _weeksFailure) == null
                     ? null
                     : classroomError(
                         context,
-                        (state.failure ?? accessFailure)!,
+                        (state.failure ?? accessFailure ?? _weeksFailure)!,
                       ),
-                errorIdentity: state.failure ?? accessFailure,
+                errorIdentity: state.failure ?? accessFailure ?? _weeksFailure,
                 child: state.course == null || accessLost
                     ? ListView(
                         padding: const EdgeInsets.all(20),
@@ -1036,23 +1099,43 @@ final class _ClassroomDetailPageState extends State<ClassroomDetailPage>
                               ),
                             ),
                           ),
-                        ],
-                        body: Column(
-                          children: [
-                            _ClassroomTabs(controller: tabs),
-                            Expanded(
-                              child: switch (selected) {
-                                1 => _buildRoadmapOrSyllabus(context),
-                                2 => _materials(context),
-                                3 => _buildLeaderboardTab(context),
-                                4 => _buildReviewsTab(context),
-                                _ => widget.assignmentsBuilder(
-                                  context,
-                                  widget.courseId,
+                          SliverToBoxAdapter(
+                            child: Center(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: ContentConstraints.readableMaxWidth,
                                 ),
-                              },
+                                child: _buildLiveSessions(context),
+                              ),
                             ),
-                          ],
+                          ),
+                          SliverOverlapAbsorber(
+                            handle:
+                                NestedScrollView.sliverOverlapAbsorberHandleFor(
+                                  context,
+                                ),
+                            sliver: PinnedHeaderSliver(
+                              child: ColoredBox(
+                                color: Theme.of(context).colorScheme.surface,
+                                child: _ClassroomTabs(controller: tabs),
+                              ),
+                            ),
+                          ),
+                        ],
+                        body: Padding(
+                          padding: const EdgeInsets.only(
+                            top: _ClassroomTabs.extent,
+                          ),
+                          child: switch (selected) {
+                            1 => _buildRoadmapOrSyllabus(context),
+                            2 => _materials(context),
+                            3 => _buildLeaderboardTab(context),
+                            4 => _buildReviewsTab(context),
+                            _ => widget.assignmentsBuilder(
+                              context,
+                              widget.courseId,
+                            ),
+                          },
                         ),
                       ),
               ),
@@ -1063,57 +1146,130 @@ final class _ClassroomDetailPageState extends State<ClassroomDetailPage>
     );
   }
 
-  Widget _buildRoadmapOrSyllabus(BuildContext context) {
+  Widget _buildLiveSessions(BuildContext context) {
     final l = context.l10n;
-    if (_weeks.isNotEmpty || _loadedWeeks || _loadingWeeks) {
-      return AppErrorFeedback(
-        message: _weeksFailure == null
-            ? null
-            : classroomError(context, _weeksFailure!),
-        errorIdentity: _weeksFailure,
-        child: RefreshIndicator(
-          onRefresh: _loadWeeks,
-          child: ListView.builder(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(
-              16,
-              16,
-              16,
-              24 + MediaQuery.paddingOf(context).bottom,
-            ),
-            itemCount: _weeks.isEmpty ? 1 : _weeks.length,
-            itemBuilder: (context, index) => _weeks.isEmpty
-                ? _loadingWeeks
-                      ? const NexLingoSkeleton(rows: 3)
-                      : Column(
-                          children: [
-                            ClassroomEmpty(title: l.classroomNoSyllabus),
-                            if (_weeksFailure != null)
-                              TextButton.icon(
-                                onPressed: _loadWeeks,
-                                icon: const Icon(Icons.refresh),
-                                label: Text(l.vocabRetry),
-                              ),
-                          ],
-                        )
-                : Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        maxWidth: ContentConstraints.readableMaxWidth,
-                      ),
-                      child: _CourseWeekSection(
-                        week: _weeks[index],
-                        readOnly: detail.state.course?.isEnded == true,
-                        courseId: widget.courseId,
-                        joiningActivities: _joiningActivities,
-                        joinedSessions: _joinedSessions,
-                        onJoinLive: _joinLive,
-                        onMaterial: _material,
-                        onTopic: (id) => widget.onTopic(context, id),
-                      ),
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final activities = [
+      for (final week in _weeks)
+        ...week.activities.where((activity) => activity.isLiveSession),
+    ];
+    return Padding(
+      key: const ValueKey('courseLiveSessions'),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.videocam_outlined, color: colors.primary, size: 22),
+              const SizedBox(width: AppSpacing.space2),
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    l.classroomLiveSessions,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
+                ),
+              ),
+            ],
           ),
+          const SizedBox(height: AppSpacing.space3),
+          if (!_loadedWeeks)
+            const NexLingoSkeleton(
+              key: ValueKey('liveSessionsLoading'),
+              rows: 1,
+            )
+          else if (activities.isEmpty && _weeksFailure != null)
+            TextButton.icon(
+              onPressed: _loadingWeeks ? null : _loadWeeks,
+              icon: const Icon(Icons.refresh_rounded),
+              label: Text(l.vocabRetry),
+            )
+          else if (activities.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(
+                left: 22 + AppSpacing.space2,
+                bottom: AppSpacing.space1,
+              ),
+              child: Text(
+                l.classroomNoLiveSessions,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            )
+          else
+            for (final activity in activities)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.space2),
+                child: _WeekActivityCard(
+                  activity: activity,
+                  courseId: widget.courseId,
+                  readOnly: detail.state.course?.isEnded == true,
+                  joining: _joiningActivities.contains(activity.id),
+                  joinedResult: _joinedSessions[activity.id],
+                  onJoinLive: () => _joinLive(activity),
+                  onMaterial: _material,
+                  onTopic: (id) => widget.onTopic(context, id),
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRoadmapOrSyllabus(BuildContext context) {
+    final l = context.l10n;
+    final roadmapWeeks = _weeks
+        .where(
+          (week) => week.activities.any((activity) => !activity.isLiveSession),
+        )
+        .toList(growable: false);
+    if (_weeks.isNotEmpty || _loadedWeeks || _loadingWeeks) {
+      return RefreshIndicator(
+        onRefresh: _loadWeeks,
+        child: ListView.builder(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            16,
+            16,
+            24 + MediaQuery.paddingOf(context).bottom,
+          ),
+          itemCount: roadmapWeeks.isEmpty ? 1 : roadmapWeeks.length,
+          itemBuilder: (context, index) => roadmapWeeks.isEmpty
+              ? _loadingWeeks
+                    ? const NexLingoSkeleton(rows: 3)
+                    : Column(
+                        children: [
+                          ClassroomEmpty(title: l.classroomNoSyllabus),
+                          if (_weeksFailure != null)
+                            TextButton.icon(
+                              onPressed: _loadWeeks,
+                              icon: const Icon(Icons.refresh),
+                              label: Text(l.vocabRetry),
+                            ),
+                        ],
+                      )
+              : Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: ContentConstraints.readableMaxWidth,
+                    ),
+                    child: CourseCurriculumWeek(
+                      week: roadmapWeeks[index],
+                      onAssignment: (id) => context.push(
+                        RoundLocations.assignment(widget.courseId, id),
+                      ),
+                      onMaterial: _material,
+                      onTopic: (id) => widget.onTopic(context, id),
+                    ),
+                  ),
+                ),
         ),
       );
     }
@@ -1132,7 +1288,6 @@ final class _ClassroomDetailPageState extends State<ClassroomDetailPage>
 
   Widget _buildLeaderboardTab(BuildContext context) {
     final l = context.l10n;
-    final theme = Theme.of(context);
     final data = _leaderboard;
     return RefreshIndicator(
       onRefresh: _loadLeaderboard,
@@ -1183,51 +1338,7 @@ final class _ClassroomDetailPageState extends State<ClassroomDetailPage>
                         padding: const EdgeInsets.only(
                           bottom: AppSpacing.space2,
                         ),
-                        child: NexLingoCard(
-                          level: NexLingoCardLevel.standard,
-                          borderRadius: BorderRadius.circular(AppRadius.large),
-                          border: BorderSide(
-                            color: entry.isCurrentViewer
-                                ? theme.colorScheme.primary
-                                : theme.colorScheme.outlineVariant.withValues(
-                                    alpha: .5,
-                                  ),
-                            width: entry.isCurrentViewer ? 1.5 : 1,
-                          ),
-                          child: ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: entry.rank <= 3
-                                  ? theme.colorScheme.primary.withValues(
-                                      alpha: .15,
-                                    )
-                                  : theme.colorScheme.surfaceContainerHighest,
-                              child: Text(
-                                '#${entry.rank}',
-                                style: theme.textTheme.labelLarge?.copyWith(
-                                  color: theme.colorScheme.primary,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                            title: Text(
-                              entry.displayName,
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            subtitle: Text(
-                              '${entry.submittedCount}/${entry.totalAssignments} · ${l.classroomStudyMinutes(entry.studyMinutes)}',
-                              style: theme.textTheme.bodySmall,
-                            ),
-                            trailing: Text(
-                              entry.leaderboardScore.toStringAsFixed(1),
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                color: theme.colorScheme.primary,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ),
+                        child: CourseLeaderboardRow(entry: entry),
                       ),
                   ],
                 ],
@@ -1431,97 +1542,6 @@ final class _ClassroomDetailPageState extends State<ClassroomDetailPage>
       ),
     ),
   );
-}
-
-final class _CourseWeekSection extends StatelessWidget {
-  const _CourseWeekSection({
-    required this.week,
-    required this.courseId,
-    required this.joiningActivities,
-    required this.joinedSessions,
-    required this.onJoinLive,
-    required this.onMaterial,
-    required this.onTopic,
-    this.readOnly = false,
-  });
-
-  final CourseWeekDetail week;
-  final bool readOnly;
-  final int courseId;
-  final Set<int> joiningActivities;
-  final Map<int, LiveSessionJoinResult> joinedSessions;
-  final ValueChanged<CourseWeekActivity> onJoinLive;
-  final ValueChanged<int> onMaterial;
-  final ValueChanged<int> onTopic;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.space4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: colors.primary.withValues(alpha: .10),
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                ),
-                child: Text(
-                  '${l.classroomWeek} ${week.weekNumber}',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: colors.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.space2),
-              Expanded(
-                child: Text(
-                  week.title,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (week.goal?.isNotEmpty == true) ...[
-            const SizedBox(height: AppSpacing.space1),
-            Text(
-              week.goal!,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
-            ),
-          ],
-          const SizedBox(height: AppSpacing.space3),
-          for (final activity in week.activities)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.space2),
-              child: _WeekActivityCard(
-                readOnly: readOnly,
-                activity: activity,
-                courseId: courseId,
-                joining: joiningActivities.contains(activity.id),
-                joinedResult: joinedSessions[activity.id],
-                onJoinLive: () => onJoinLive(activity),
-                onMaterial: onMaterial,
-                onTopic: onTopic,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
 }
 
 final class _WeekActivityCard extends StatelessWidget {
@@ -1846,30 +1866,31 @@ final class _CourseHeader extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: Text(
-                      course.name,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          course.name,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        if (course.teacherName != null) ...[
+                          const SizedBox(height: AppSpacing.space2),
+                          ClassroomMetadata(
+                            icon: Icons.person_outline_rounded,
+                            text:
+                                '${context.l10n.classroomTeacher}: ${course.teacherName}',
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.space3),
-                  Icon(
-                    Icons.school_outlined,
-                    size: 24,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
+                  if (chatAction != null) ...[
+                    const SizedBox(width: AppSpacing.space3),
+                    chatAction!,
+                  ],
                 ],
               ),
-              if (course.teacherName != null) ...[
-                const SizedBox(height: 8),
-                ClassroomMetadata(
-                  icon: Icons.person_outline_rounded,
-                  text:
-                      '${context.l10n.classroomTeacher}: ${course.teacherName}',
-                ),
-              ],
-              ?chatAction,
               if (course.cefr != null || course.startDate != null)
                 const SizedBox(height: AppSpacing.space3),
               Wrap(
@@ -1918,6 +1939,8 @@ final class _CourseHeader extends StatelessWidget {
 }
 
 final class _ClassroomTabs extends StatelessWidget {
+  // The 48dp TabBar and its two 1dp borders also reserve inner-scroll clearance.
+  static const double extent = kMinInteractiveDimension + 2;
   const _ClassroomTabs({required this.controller});
   final TabController controller;
   @override

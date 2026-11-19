@@ -12,6 +12,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get chatTitle => 'Tin nhắn';
 
   @override
+  String get chatMessageTeacher => 'Nhắn tin với giáo viên';
+
+  @override
   String get chatTeacherAction => 'Nhắn tin cho giáo viên';
 
   @override
@@ -468,6 +471,42 @@ class AppLocalizationsVi extends AppLocalizations {
   String get classroomTitle => 'Khóa học của tôi';
 
   @override
+  String get coursesTitle => 'Khóa học';
+
+  @override
+  String get coursesLearning => 'Đang học';
+
+  @override
+  String get coursesPendingShort => 'Chờ duyệt';
+
+  @override
+  String get coursesExploreShort => 'Khám phá';
+
+  @override
+  String get coursesRequests => 'Yêu cầu tham gia';
+
+  @override
+  String get coursesContinue => 'Tiếp tục học';
+
+  @override
+  String get coursesEnded => 'Đã kết thúc';
+
+  @override
+  String get coursesIntro => 'Quản lý và học tập các khóa học của bạn';
+
+  @override
+  String get coursesSubtitle =>
+      'Tham gia, theo dõi và khám phá các khóa học phù hợp.';
+
+  @override
+  String coursesRequestedOn(String date) {
+    return 'Đã gửi: $date';
+  }
+
+  @override
+  String get chatProMaxEntry => 'Tìm hiểu nhắn tin Pro Max';
+
+  @override
   String get classroomDetailTitle => 'Chi tiết khóa học';
 
   @override
@@ -500,6 +539,17 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get classroomWeek => 'Tuần';
+
+  @override
+  String classroomActivityCount(int count) {
+    return '$count nội dung';
+  }
+
+  @override
+  String get classroomLearningContent => 'Nội dung học';
+
+  @override
+  String get classroomOpenActivity => 'Mở bài học';
 
   @override
   String get classroomLoadError => 'Chưa thể tải khóa học. Vui lòng thử lại.';
@@ -574,7 +624,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get classroomExploreEmptyBody =>
-      'Các khóa học mới sẽ xuất hiện tại đây. Vui lòng quay lại sau.';
+      'Các khóa học mới sẽ xuất hiện tại đây.';
 
   @override
   String get classroomAssignmentComingSoon => 'Sắp mở';
@@ -663,6 +713,15 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get classroomJoinLive => 'Vào phòng học';
+
+  @override
+  String get classroomLiveSessions => 'Buổi học trực tuyến';
+
+  @override
+  String get classroomNoLiveSessions => 'Chưa có buổi học trực tuyến nào.';
+
+  @override
+  String get classroomLiveSessionsRefresh => 'Làm mới lịch học trực tuyến';
 
   @override
   String get classroomLiveUpcoming => 'Sắp diễn ra';

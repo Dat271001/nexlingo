@@ -20,8 +20,11 @@ List<RouteBase> classroomRoutes() => [
     builder: (context, state) => _ClassroomEntry(
       builder: (useCases) => ClassroomsPage(
         useCases: useCases,
-        initialTab: state.uri.queryParameters['tab'] == 'explore' ? 1 : 0,
-        messagesAction: const ChatInboxButton(),
+        messagesAction: const ChatInboxButton(floating: true),
+        collection: ClassroomLocations.collectionFromUri(state.uri),
+        invalidation: state.extra is CourseDashboardInvalidation
+            ? state.extra! as CourseDashboardInvalidation
+            : null,
       ),
     ),
   ),
@@ -43,7 +46,11 @@ List<RouteBase> classroomRoutes() => [
           useCases: useCases,
           courseId: id,
           materialId: materialId,
-          chatActionBuilder: (_, _) => const ChatInboxButton(showLabel: true),
+          chatActionBuilder: (_, course) => ChatCourseTeacherButton(
+            courseId: course.id,
+            teacherId: course.teacherId,
+            teacherName: course.teacherName,
+          ),
           assignmentsBuilder: (_, courseId) => WordAssignmentsPage(
             repository: getIt<MinigameRepository>(),
             courseId: courseId,

@@ -10,6 +10,7 @@ import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/classroom/domain/entities/classroom.dart';
 import 'package:nexlingo/features/classroom/domain/use_cases/classroom_use_cases.dart';
 import 'package:nexlingo/features/classroom/presentation/pages/classroom_pages.dart';
+import 'package:nexlingo/features/classroom/presentation/widgets/course_dashboard_widgets.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/round_catalog_pages.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_artistic_app_bar_background.dart';
@@ -134,6 +135,17 @@ void main() {
       );
       expect(find.byType(NexLingoArtisticAppBarBackground), findsOneWidget);
       expect(tester.getSize(find.byKey(const Key('classroomTabs'))).height, 48);
+      tester
+          .state<NestedScrollViewState>(find.byType(NestedScrollView))
+          .outerController
+          .jumpTo(
+            tester
+                .state<NestedScrollViewState>(find.byType(NestedScrollView))
+                .outerController
+                .position
+                .maxScrollExtent,
+          );
+      await tester.pumpAndSettle();
       expect(
         tester.getSize(find.byKey(const Key('assignmentStatusMenu'))).height,
         greaterThanOrEqualTo(48),
@@ -199,9 +211,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(topic);
       expect(openedTopic, 4);
-      await tester.ensureVisible(find.text(l.classroomAttachment));
+      await tester.ensureVisible(find.byTooltip(l.classroomAttachment));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(l.classroomAttachment));
+      await tester.tap(find.byTooltip(l.classroomAttachment));
       await tester.pumpAndSettle();
       expect(find.text(materialFixture.title), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -267,6 +279,12 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text(courseFixture.name),
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
       expect(find.text(courseFixture.name), findsOneWidget);
       final l = AppLocalizations.of(
         tester.element(find.byType(ClassroomsPage)),
@@ -296,7 +314,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('No courses yet'), findsOneWidget);
+    expect(find.text('Manage your courses and keep learning'), findsOneWidget);
+    expect(find.widgetWithText(CourseSectionHeading, 'Learning'), findsNothing);
     expect(find.text('Join'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -329,6 +348,13 @@ void main() {
                 activityType: 'LIVE_SESSION',
                 title: 'Live Practice with Teacher',
                 liveStatus: 'LIVE_NOW',
+              ),
+              CourseWeekActivity(
+                id: 502,
+                dayOfWeek: 2,
+                sortOrder: 2,
+                activityType: 'MATERIAL',
+                title: 'Weekly practice notes',
               ),
             ],
           ),
@@ -392,6 +418,8 @@ void main() {
       await tester.tap(find.text(l.classroomLeaderboardTab));
       await tester.pumpAndSettle();
       expect(find.text('Mina Tran'), findsOneWidget);
+      expect(find.byIcon(Icons.emoji_events_rounded), findsOneWidget);
+      expect(find.text('#1'), findsOneWidget);
 
       await tester.ensureVisible(find.text(l.classroomReviewsTab));
       await tester.tap(find.text(l.classroomReviewsTab));
@@ -504,9 +532,10 @@ void main() {
       final l = AppLocalizations.of(
         tester.element(find.byType(ClassroomDetailPage)),
       );
-      await tester.tap(find.text(l.classroomSyllabus));
-      await tester.pumpAndSettle();
       final join = find.byKey(const ValueKey('joinLive-90'));
+      expect(repository.weekCalls, 1);
+      expect(repository.joinCalls, 0);
+      expect(find.text(l.classroomLiveSessions), findsOneWidget);
       await tester.ensureVisible(join);
       await tester.pumpAndSettle();
       expect(tester.widget<FilledButton>(join).onPressed, isNotNull);

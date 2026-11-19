@@ -14,6 +14,7 @@ final class StudentCourse {
     this.maxStudents,
     this.enrollmentOpenAt,
     this.enrollmentCloseAt,
+    this.thumbnailUrl,
   });
   final int id;
   final int? teacherId;
@@ -24,6 +25,7 @@ final class StudentCourse {
   final String status;
   final int? maxStudents;
   final DateTime? enrollmentOpenAt, enrollmentCloseAt;
+  final String? thumbnailUrl;
 
   bool get isEnded => status == 'ENDED';
 }

@@ -10,6 +10,7 @@ import 'package:nexlingo/features/classroom/domain/use_cases/classroom_use_cases
 import 'package:nexlingo/features/classroom/presentation/pages/classroom_pages.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
+import 'package:nexlingo/shared/widgets/app_network_image.dart';
 
 import '../../app/router/navigation_capture.dart';
 import 'classroom_fixtures.dart';
@@ -106,16 +107,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Real catalog course'), findsOneWidget);
-      expect(
-        find.byKey(const Key('catalogThumbnailPlaceholder')),
-        findsOneWidget,
-      );
+      expect(find.byType(AppNetworkImage), findsNothing);
       expect(fake.availableCalls, 0);
-      final button = find.widgetWithText(FilledButton, 'Backend CTA');
+      final button = find.byKey(const ValueKey('catalogCta-10'));
       await tester.ensureVisible(button);
       await tester.pumpAndSettle();
       if (action == 'NOT_AVAILABLE' || action == 'FUTURE_ACTION') {
-        expect(tester.widget<FilledButton>(button).onPressed, isNull);
+        expect(tester.widget<ButtonStyleButton>(button).onPressed, isNull);
       } else {
         await tester.tap(button);
         if (action == 'REQUEST_ENROLLMENT') {
@@ -142,10 +140,7 @@ void main() {
           expect(fake.enrollCalls, 0);
         } else {
           await tester.pumpAndSettle();
-          expect(
-            find.byKey(const ValueKey('enrollmentRequest-501')),
-            findsOneWidget,
-          );
+          expect(find.byType(BottomSheet), findsOneWidget);
           expect(find.text('Danh sách chờ'), findsWidgets);
           expect(fake.enrollCalls, 0);
         }

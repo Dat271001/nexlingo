@@ -12,6 +12,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatTitle => 'Messages';
 
   @override
+  String get chatMessageTeacher => 'Message your teacher';
+
+  @override
   String get chatTeacherAction => 'Message teacher';
 
   @override
@@ -467,6 +470,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String get classroomTitle => 'My courses';
 
   @override
+  String get coursesTitle => 'Courses';
+
+  @override
+  String get coursesLearning => 'Learning';
+
+  @override
+  String get coursesPendingShort => 'Pending';
+
+  @override
+  String get coursesExploreShort => 'Explore';
+
+  @override
+  String get coursesRequests => 'Enrollment requests';
+
+  @override
+  String get coursesContinue => 'Continue learning';
+
+  @override
+  String get coursesEnded => 'Ended';
+
+  @override
+  String get coursesIntro => 'Manage your courses and keep learning';
+
+  @override
+  String get coursesSubtitle =>
+      'Join, follow and discover courses that suit you.';
+
+  @override
+  String coursesRequestedOn(String date) {
+    return 'Sent: $date';
+  }
+
+  @override
+  String get chatProMaxEntry => 'Explore Pro Max messaging';
+
+  @override
   String get classroomDetailTitle => 'Course details';
 
   @override
@@ -499,6 +538,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get classroomWeek => 'Week';
+
+  @override
+  String classroomActivityCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count activities',
+      one: '1 activity',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get classroomLearningContent => 'Learning content';
+
+  @override
+  String get classroomOpenActivity => 'Open lesson';
 
   @override
   String get classroomLoadError =>
@@ -574,8 +630,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get classroomExploreEmpty => 'No available courses';
 
   @override
-  String get classroomExploreEmptyBody =>
-      'New courses will appear here. Please check back later.';
+  String get classroomExploreEmptyBody => 'New courses will appear here.';
 
   @override
   String get classroomAssignmentComingSoon => 'Coming soon';
@@ -664,6 +719,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get classroomJoinLive => 'Join live session';
+
+  @override
+  String get classroomLiveSessions => 'Online lessons';
+
+  @override
+  String get classroomNoLiveSessions => 'No online lessons yet.';
+
+  @override
+  String get classroomLiveSessionsRefresh => 'Refresh online lessons';
 
   @override
   String get classroomLiveUpcoming => 'Upcoming';

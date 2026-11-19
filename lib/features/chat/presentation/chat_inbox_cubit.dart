@@ -23,6 +23,7 @@ final class ChatInboxState {
     this.contacts = const [],
     this.unread = 0,
     this.loading = false,
+    this.loadingMore = false,
     this.loadingContacts = false,
     this.loaded = false,
     this.contactsLoaded = false,
@@ -34,7 +35,12 @@ final class ChatInboxState {
   final List<ChatConversation> conversations;
   final List<ChatContact> contacts;
   final int unread, page;
-  final bool loading, loadingContacts, loaded, contactsLoaded, hasMore;
+  final bool loading,
+      loadingMore,
+      loadingContacts,
+      loaded,
+      contactsLoaded,
+      hasMore;
   final AppFailure? failure, contactsFailure;
   List<ChatThread> get threads {
     final contactsById = {
@@ -58,6 +64,7 @@ final class ChatInboxState {
     List<ChatContact>? contacts,
     int? unread,
     bool? loading,
+    bool? loadingMore,
     bool? loadingContacts,
     bool? loaded,
     bool? contactsLoaded,
@@ -71,6 +78,7 @@ final class ChatInboxState {
     contacts: contacts ?? this.contacts,
     unread: unread ?? this.unread,
     loading: loading ?? this.loading,
+    loadingMore: loadingMore ?? this.loadingMore,
     loadingContacts: loadingContacts ?? this.loadingContacts,
     loaded: loaded ?? this.loaded,
     contactsLoaded: contactsLoaded ?? this.contactsLoaded,
@@ -195,6 +203,56 @@ final class ChatInboxCubit extends Cubit<ChatInboxState> {
     );
   }
 
+  Future<Result<ChatContact>> courseTeacher(int? teacherId) async {
+    final generation = _generation;
+    final access = await canEnter();
+    if (!_current(generation)) {
+      return const Result.failure(
+        AppFailure(
+          code: AppErrorCode.sessionExpired,
+          message: 'Chat session ended',
+        ),
+      );
+    }
+    if (access.isFailure) return Result.failure(access.failureOrNull!);
+    if (access.dataOrNull != true) {
+      return const Result.failure(
+        AppFailure(
+          code: AppErrorCode.validation,
+          message: 'Chat plan required',
+          cause: ChatIssue(9451),
+        ),
+      );
+    }
+    if (teacherId == null || teacherId <= 0) {
+      return const Result.failure(
+        AppFailure(
+          code: AppErrorCode.validation,
+          message: 'Course teacher unavailable',
+        ),
+      );
+    }
+    final result = await repository.contacts(refresh: true);
+    if (!_current(generation)) {
+      return const Result.failure(
+        AppFailure(
+          code: AppErrorCode.sessionExpired,
+          message: 'Chat session ended',
+        ),
+      );
+    }
+    if (result.isFailure) return Result.failure(result.failureOrNull!);
+    for (final contact in result.dataOrNull!) {
+      if (contact.counterpartId == teacherId) return Result.success(contact);
+    }
+    return const Result.failure(
+      AppFailure(
+        code: AppErrorCode.validation,
+        message: 'Course teacher unavailable',
+      ),
+    );
+  }
+
   Future<Result<ChatConversation>> openThread(ChatThread thread) async {
     final generation = _generation;
     if (!_current(generation)) {
@@ -275,13 +333,19 @@ final class ChatInboxCubit extends Cubit<ChatInboxState> {
         : state.page;
     var next = more ? state.page + 1 : 0;
     final items = more ? [...state.conversations] : <ChatConversation>[];
-    emit(state.copy(loading: true));
+    emit(state.copy(loading: true, loadingMore: more));
     ChatPage page;
     while (true) {
       final result = await repository.conversations(page: next);
       if (!_current(generation)) return;
       if (result.isFailure) {
-        emit(state.copy(loading: false, failure: result.failureOrNull));
+        emit(
+          state.copy(
+            loading: false,
+            loadingMore: false,
+            failure: result.failureOrNull,
+          ),
+        );
         return;
       }
       page = result.dataOrNull!;
@@ -294,6 +358,7 @@ final class ChatInboxCubit extends Cubit<ChatInboxState> {
       state.copy(
         conversations: List.unmodifiable(items.where((c) => seen.add(c.id))),
         loading: false,
+        loadingMore: false,
         loaded: true,
         page: page.page,
         hasMore: page.hasMore,

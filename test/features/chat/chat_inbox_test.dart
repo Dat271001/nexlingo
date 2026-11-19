@@ -182,6 +182,85 @@ void main() {
     await realtime.dispose();
   });
 
+  for (final plan in BillingPlan.values) {
+    test(
+      'course teacher checks actual ${plan.value} entitlement before contacts',
+      () async {
+        final repository = ChatFake();
+        final realtime = ChatRealtimeFake();
+        final events = <String>[];
+        final inbox = ChatInboxCubit(
+          repository,
+          realtime,
+          billing: FakeBillingRepository(events)..plan = plan,
+        )..bind('56');
+        final result = await inbox.courseTeacher(15);
+        expect(events, ['plan']);
+        if (plan == BillingPlan.proMax) {
+          expect(result.dataOrNull?.counterpartId, 15);
+          expect(repository.contactsRefreshes, [true]);
+        } else {
+          expect((result.failureOrNull?.cause as ChatIssue).code, 9451);
+          expect(repository.contactsCalls, 0);
+        }
+        expect(repository.openCalls, 0);
+        await inbox.close();
+        await realtime.dispose();
+      },
+    );
+  }
+
+  test(
+    'course teacher resolves exact ID, never first contact or matching name',
+    () async {
+      final repository = ChatFake()
+        ..contactsResult = const Result.success([
+          ChatContact(counterpartId: 42, fullName: 'John Smith', canChat: true),
+          ChatContact(
+            counterpartId: 15,
+            fullName: 'Responsible teacher',
+            canChat: true,
+          ),
+        ]);
+      final realtime = ChatRealtimeFake();
+      final inbox = ChatInboxCubit(
+        repository,
+        realtime,
+        billing: FakeBillingRepository([])..plan = BillingPlan.proMax,
+      )..bind('56');
+      expect(
+        (await inbox.courseTeacher(15)).dataOrNull?.fullName,
+        'Responsible teacher',
+      );
+      expect((await inbox.courseTeacher(77)).isFailure, isTrue);
+      expect((await inbox.courseTeacher(null)).isFailure, isTrue);
+      expect(repository.openCalls, 0);
+      await inbox.close();
+      await realtime.dispose();
+    },
+  );
+
+  test(
+    'course teacher plan network failure is not mapped to upgrade',
+    () async {
+      final repository = ChatFake(), realtime = ChatRealtimeFake();
+      final billing = FakeBillingRepository([])
+        ..planResult = const Result.failure(
+          AppFailure(code: AppErrorCode.networkUnavailable, message: 'Offline'),
+        );
+      final inbox = ChatInboxCubit(repository, realtime, billing: billing)
+        ..bind('56');
+      expect(
+        (await inbox.courseTeacher(15)).failureOrNull?.code,
+        AppErrorCode.networkUnavailable,
+      );
+      expect(repository.contactsCalls, 0);
+      expect(repository.openCalls, 0);
+      await inbox.close();
+      await realtime.dispose();
+    },
+  );
+
   test(
     'new teacher opens only its pair and rejects mismatched response',
     () async {

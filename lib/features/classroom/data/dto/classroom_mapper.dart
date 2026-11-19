@@ -52,6 +52,7 @@ abstract final class ClassroomMapper {
           ? null
           : integer(teacher!['id'], min: 1),
       description: optionalText(j['description']),
+      thumbnailUrl: optionalText(j['thumbnailUrl']),
       cefr: optionalText(j['cefrTarget']),
       requiredPlan: optionalText(j['requiredPlan']),
       startDate: date(j['startDate']),
