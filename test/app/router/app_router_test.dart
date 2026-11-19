@@ -2683,10 +2683,7 @@ void main() {
       expect(find.byKey(const Key('ipaHistoryDetailLoaded')), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(
-        router.state.uri.path,
-        AppRoutes.pronunciationIpaHistory(101),
-      );
+      expect(router.state.uri.path, AppRoutes.pronunciationIpaHistory(101));
     },
   );
 

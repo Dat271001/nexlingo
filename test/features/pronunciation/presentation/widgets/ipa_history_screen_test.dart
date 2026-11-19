@@ -411,10 +411,7 @@ void main() {
       await tester.tap(find.byKey(const Key('ipaPracticeAgainButton')));
       await tester.pumpAndSettle();
 
-      expect(
-        router.state.uri.path,
-        AppRoutes.pronunciationIpaPractice(10, 20),
-      );
+      expect(router.state.uri.path, AppRoutes.pronunciationIpaPractice(10, 20));
       expect(
         find.byKey(const Key('ipaPracticeRoutePlaceholder-10-20')),
         findsOneWidget,
@@ -631,8 +628,7 @@ final class _FakePronunciationLearningRepository extends Fake
     this.failure,
     Map<int, Result<IpaPracticeHistoryPage>>? scriptedPages,
     Map<int, Result<IpaPracticeHistoryDetail>>? detailsById,
-  }) : scriptedPages =
-           scriptedPages ?? <int, Result<IpaPracticeHistoryPage>>{},
+  }) : scriptedPages = scriptedPages ?? <int, Result<IpaPracticeHistoryPage>>{},
        detailsById = detailsById ?? <int, Result<IpaPracticeHistoryDetail>>{};
 
   List<IpaPracticeHistoryItem> items;
@@ -642,13 +638,7 @@ final class _FakePronunciationLearningRepository extends Fake
   final List<int> historyCalls = <int>[];
   final List<int> detailCalls = <int>[];
   final List<
-    ({
-      int phonemeId,
-      int page,
-      int size,
-      int? exampleWordId,
-      bool forceRefresh,
-    })
+    ({int phonemeId, int page, int size, int? exampleWordId, bool forceRefresh})
   >
   requests =
       <

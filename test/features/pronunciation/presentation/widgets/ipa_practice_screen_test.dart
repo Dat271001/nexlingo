@@ -589,9 +589,7 @@ void main() {
       find.byKey(const Key('ipaPracticeResultPanel')),
     );
 
-    await tester.ensureVisible(
-      find.byKey(const Key('ipaPracticeDoneButton')),
-    );
+    await tester.ensureVisible(find.byKey(const Key('ipaPracticeDoneButton')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('ipaPracticeDoneButton')));
     await tester.pumpAndSettle();
