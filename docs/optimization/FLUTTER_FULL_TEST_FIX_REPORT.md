@@ -4,6 +4,10 @@ Date: 2026-11-19
 
 ## Status
 
+- Follow-up CI failure: OTP retry-time assertion repaired; **307 authentication
+  tests and three 16-test OTP reruns passed**. See the follow-up section below.
+  The 3308-test result recorded here predates this test-only follow-up; the
+  complete suite was not rerun for this additional assertion repair.
 - FIXED: All 23 failures reproduced by the baseline, verified by focused and
   related regression runs.
 - VERIFIED: 360 related regression tests, 11 rendered-review tests, changed-file
@@ -190,3 +194,41 @@ verification of every screen.
 - NEEDS_CI_VERIFICATION: Local host is Windows. The one-failure difference from
   the supplied CI excerpt and any platform-only issue require the next actual
   Ubuntu run; no remote CI success is claimed.
+
+## Follow-Up: OTP Rate Limit On CI
+
+The next user-provided CI excerpt identified:
+
+`test/features/authentication/data/email_otp_contract_test.dart: email rate limit 1016 honors JSON retryAfterSeconds`
+
+The excerpt did not include the assertion stack. Local baseline of this file
+passed 16/16, but inspection exposed a timing-dependent assertion: it compared
+a microsecond-resolution `DateTime.now()` sample with a `retryAt` constructed
+from integer milliseconds, then truncated the difference to whole seconds.
+For example, a start time ending in `.123456` and a same-millisecond response
+produce a deadline ending in `.123000`; the difference is 89.999544 seconds,
+whose `inSeconds` is 89, not the expected 90. The old upper bound also assumed
+that local request processing took no more than about one second.
+
+FIXED: Both 1015 and 1016 cases now compare integer millisecond timestamps.
+The expected deadline must be between request-start + exactly 90 seconds and
+request-end + exactly 90 seconds. This uses the actual request interval rather
+than adding arbitrary slack, sleeping or changing the backend delay. The tests
+also explicitly assert failure, a non-null deadline, the original error code,
+one request and zero token writes. No production code or CI configuration was
+changed.
+
+VERIFIED with Flutter 3.44.2 / Dart 3.12.2:
+
+- Entire `test/features/authentication` directory, randomized seed `20261119`:
+  **307 passed**, exit 0.
+- OTP contract file with seeds `17`, `1016`, `4242`: **16 passed per run**,
+  all three exit 0.
+- Scoped analyzer: no issues. Changed-file format check and `git diff --check`:
+  exit 0.
+- Logs: `artifacts/email-otp-authentication-regression-2026-11-19.log` and
+  `artifacts/email-otp-contract-seed-{17,1016,4242}-2026-11-19.log`.
+
+NEEDS_CI_VERIFICATION: Rerun the actual Ubuntu workflow to confirm the reported
+failure no longer occurs there. No remote CI success is claimed, and no new
+whole-suite result is claimed for this follow-up.

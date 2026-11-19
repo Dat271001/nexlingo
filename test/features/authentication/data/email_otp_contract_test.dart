@@ -25,15 +25,24 @@ void main() {
   for (final code in [1015, 1016]) {
     test('email rate limit $code honors JSON retryAfterSeconds', () async {
       final f = _Fixture()..errorCode = code;
-      final before = DateTime.now();
+      const retryDelay = Duration(seconds: 90);
+      // Match retryAt's millisecond precision and allow actual request latency.
+      final before = DateTime.now().millisecondsSinceEpoch;
       final result = await f.repo.resendRegistrationOtp(_email);
+      final after = DateTime.now().millisecondsSinceEpoch;
+      expect(result.isFailure, isTrue);
       final limit = result.failureOrNull!.cause! as EmailRequestLimit;
       expect(limit.code, code);
+      expect(limit.retryAt, isNotNull);
       expect(
-        limit.retryAt!.difference(before).inSeconds,
-        inInclusiveRange(90, 91),
+        limit.retryAt!.millisecondsSinceEpoch,
+        inInclusiveRange(
+          before + retryDelay.inMilliseconds,
+          after + retryDelay.inMilliseconds,
+        ),
       );
       expect(f.adapter.requests, hasLength(1));
+      expect(f.storage.writeCount, 0);
     });
   }
 
