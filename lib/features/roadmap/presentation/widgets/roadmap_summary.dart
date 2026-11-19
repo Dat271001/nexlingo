@@ -35,10 +35,11 @@ final class RoadmapSummary extends StatelessWidget {
     final largeText = MediaQuery.textScalerOf(context).scale(14) > 20;
     final title = Text(
       context.l10n.roadmapYourGoal,
-      style: theme.textTheme.bodyMedium?.copyWith(
-        fontWeight: FontWeight.w600,
-        color: colors.onSurfaceVariant,
-      ),
+      style: (compact ? theme.textTheme.bodySmall : theme.textTheme.bodyMedium)
+          ?.copyWith(
+            fontWeight: FontWeight.w600,
+            color: colors.onSurfaceVariant,
+          ),
     );
     final badges = Wrap(
       spacing: AppSpacing.space2,
@@ -105,7 +106,7 @@ final class RoadmapSummary extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: Padding(
             padding: EdgeInsets.symmetric(
-              horizontal: compact ? AppSpacing.space3 : AppSpacing.space4,
+              horizontal: compact ? AppSpacing.space2 : AppSpacing.space4,
               vertical: compact ? AppSpacing.space2 : AppSpacing.space3,
             ),
             child: Column(
@@ -138,47 +139,50 @@ final class RoadmapSummary extends StatelessWidget {
                               ],
                             ),
                     ),
-                    const SizedBox(width: AppSpacing.space2),
-                    ExcludeSemantics(
-                      child: ShaderMask(
-                        blendMode: BlendMode.dstIn,
-                        shaderCallback: (bounds) => const LinearGradient(
-                          colors: [
-                            Colors.transparent,
-                            Colors.black,
-                            Colors.black,
-                            Colors.transparent,
-                          ],
-                          stops: [0, .2, .85, 1],
-                        ).createShader(bounds),
+                    if (!(compact && largeText)) ...[
+                      const SizedBox(width: AppSpacing.space2),
+                      ExcludeSemantics(
                         child: ShaderMask(
                           blendMode: BlendMode.dstIn,
                           shaderCallback: (bounds) => const LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
                             colors: [
                               Colors.transparent,
                               Colors.black,
                               Colors.black,
                               Colors.transparent,
                             ],
-                            stops: [0, .1, .7, 1],
+                            stops: [0, .2, .85, 1],
                           ).createShader(bounds),
-                          child: Image.asset(
-                            'assets/images/roadmap_mountains.png',
-                            key: const Key('roadmapSummaryArtwork'),
-                            width: largeText ? 56 : 128,
-                            height: largeText ? 56 : 76,
-                            fit: BoxFit.cover,
-                            alignment: Alignment.centerRight,
-                            cacheWidth:
-                                (336 * MediaQuery.devicePixelRatioOf(context))
-                                    .ceil(),
-                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                          child: ShaderMask(
+                            blendMode: BlendMode.dstIn,
+                            shaderCallback: (bounds) => const LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.transparent,
+                                Colors.black,
+                                Colors.black,
+                                Colors.transparent,
+                              ],
+                              stops: [0, .1, .7, 1],
+                            ).createShader(bounds),
+                            child: Image.asset(
+                              'assets/images/roadmap_mountains.png',
+                              key: const Key('roadmapSummaryArtwork'),
+                              width: largeText ? 56 : 128,
+                              height: largeText ? 56 : 76,
+                              fit: BoxFit.cover,
+                              alignment: Alignment.centerRight,
+                              cacheWidth:
+                                  (336 * MediaQuery.devicePixelRatioOf(context))
+                                      .ceil(),
+                              errorBuilder: (_, _, _) =>
+                                  const SizedBox.shrink(),
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
                 if (percent != null) ...[

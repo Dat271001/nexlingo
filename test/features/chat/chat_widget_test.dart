@@ -143,6 +143,15 @@ void main() {
       final incoming = find.byWidgetPredicate(
         (w) => w is ChatMessageBubble && !w.message.mine,
       );
+      await tester.scrollUntilVisible(
+        incoming,
+        200,
+        scrollable: find.descendant(
+          of: find.byKey(const Key('chatMessageList')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await tester.pumpAndSettle();
       expect(
         find.descendant(of: incoming, matching: find.byType(ChatAvatar)),
         findsOneWidget,
@@ -157,6 +166,11 @@ void main() {
         key,
         'chat-detail-$width-$scale-$language-$dark',
       );
+      tester
+          .widget<ListView>(find.byKey(const Key('chatMessageList')))
+          .controller!
+          .jumpTo(0);
+      await tester.pumpAndSettle();
       await tester.enterText(composer, '  \n  ');
       await tester.pump();
       expect(tester.widget<IconButton>(send).onPressed, isNull);

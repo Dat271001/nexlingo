@@ -483,27 +483,36 @@ void main() {
         await tester.pumpAndSettle();
         final card = _byKey(const Key('roadmapSummaryCard'));
         expect(card.hitTestable(), findsOneWidget);
-        expect(_byKey(const Key('roadmapSummaryArtwork')), findsOneWidget);
         final art = _byKey(const Key('roadmapSummaryArtwork'));
-        await tester.runAsync(
-          () => precacheImage(
-            tester.widget<Image>(art).image,
-            tester.element(art),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(
-          tester
-              .widget<RawImage>(
-                find.descendant(
-                  of: art,
-                  matching: find.byType(RawImage, skipOffstage: false),
-                  skipOffstage: false,
-                ),
-              )
-              .image,
-          isNotNull,
-        );
+        final showArtwork = scale * 14 <= 20;
+        if (showArtwork) {
+          expect(art, findsOneWidget);
+          await tester.runAsync(
+            () => precacheImage(
+              tester.widget<Image>(art).image,
+              tester.element(art),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            tester
+                .widget<RawImage>(
+                  find.descendant(
+                    of: art,
+                    matching: find.byType(RawImage, skipOffstage: false),
+                    skipOffstage: false,
+                  ),
+                )
+                .image,
+            isNotNull,
+          );
+        } else {
+          expect(art, findsNothing);
+          expect(
+            tester.getSize(find.byType(CustomScrollView)).height,
+            greaterThan(80),
+          );
+        }
         expect(
           _text(locale == 'vi' ? '1 / 6 học phần' : '1 / 6 modules'),
           findsOneWidget,
@@ -535,11 +544,15 @@ void main() {
         final valuesRect = tester.getRect(
           _byKey(const Key('roadmapSummaryValues')),
         );
-        expect(tester.getRect(art).overlaps(valuesRect), isFalse);
+        if (showArtwork) {
+          expect(tester.getRect(art).overlaps(valuesRect), isFalse);
+        }
         final counts = _text(
           locale == 'vi' ? '1 / 6 học phần' : '1 / 6 modules',
         );
-        expect(tester.getRect(art).overlaps(tester.getRect(counts)), isFalse);
+        if (showArtwork) {
+          expect(tester.getRect(art).overlaps(tester.getRect(counts)), isFalse);
+        }
         final stageInk = tester.widget<InkWell>(
           _byKey(const ValueKey('roadmapWeek-1')),
         );
@@ -887,7 +900,11 @@ void main() {
         boundary,
         'roadmap-path-$width-$scale-$locale',
       );
-      await tester.tap(_byKey(const ValueKey('roadmapWeek-1')));
+      final marker = _byKey(const ValueKey('roadmapStageMarker-1'));
+      await tester.ensureVisible(marker);
+      await tester.pumpAndSettle();
+      expect(marker.hitTestable(), findsOneWidget);
+      await tester.tap(marker);
       await tester.pumpAndSettle();
       expect(_byKey(const Key('roadmapStageSheet')), findsOneWidget);
       expect(

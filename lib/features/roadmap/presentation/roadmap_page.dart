@@ -122,7 +122,10 @@ final class _RoadmapPageState extends State<RoadmapPage>
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final shortScreen = MediaQuery.sizeOf(context).height < 600;
+    final largeText = MediaQuery.textScalerOf(context).scale(14) > 20;
     return StatusBarRegion(
       backgroundColor: colors.surface,
       child: Scaffold(
@@ -142,7 +145,12 @@ final class _RoadmapPageState extends State<RoadmapPage>
                   child: Column(
                     children: [
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                        padding: EdgeInsets.fromLTRB(
+                          shortScreen && largeText ? 8 : 16,
+                          8,
+                          shortScreen && largeText ? 8 : 16,
+                          16,
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -152,9 +160,11 @@ final class _RoadmapPageState extends State<RoadmapPage>
                                   child: Text(
                                     context.l10n.roadmapPathTitle,
                                     key: const Key('roadmapSummaryIdentity'),
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.headlineMedium,
+                                    style: shortScreen
+                                        ? largeText
+                                              ? theme.textTheme.titleMedium
+                                              : theme.textTheme.titleLarge
+                                        : theme.textTheme.headlineMedium,
                                   ),
                                 ),
                                 IconButton(
@@ -175,10 +185,7 @@ final class _RoadmapPageState extends State<RoadmapPage>
                               const SizedBox(height: 8),
                               RoadmapSummary(
                                 progress: state.progress!,
-                                compact:
-                                    MediaQuery.sizeOf(context).height < 600 ||
-                                    MediaQuery.textScalerOf(context).scale(14) >
-                                        20,
+                                compact: shortScreen || largeText,
                               ),
                             ],
                           ],

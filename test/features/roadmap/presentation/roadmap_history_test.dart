@@ -76,7 +76,20 @@ void main() {
       );
       final stage = find.byKey(const ValueKey('roadmapHistoryStage-1'));
       await tester.ensureVisible(stage);
+      await tester.pumpAndSettle();
+      expect(stage.hitTestable(), findsOneWidget);
       await tester.tap(stage);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('4/7'),
+        200,
+        scrollable: find.descendant(
+          of: find.byType(RoadmapHistoryPage),
+          matching: find.byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('4/7'), findsOneWidget);
       expect(find.byType(FilledButton), findsNothing);
