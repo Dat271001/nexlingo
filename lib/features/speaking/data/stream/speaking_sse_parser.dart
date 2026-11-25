@@ -44,7 +44,10 @@ final class SpeakingSseParser {
         length = 0;
         continue;
       }
-      if (line.startsWith(':')) continue;
+      if (line.startsWith(':')) {
+        yield const SpeakingHeartbeatEvent();
+        continue;
+      }
       length += line.length;
       if (length > 1024 * 1024) {
         throw const FormatException('Speaking event too large.');

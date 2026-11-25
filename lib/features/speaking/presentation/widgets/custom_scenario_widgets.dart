@@ -26,11 +26,7 @@ void showScenarioFailure(BuildContext context, AppFailure? failure) {
 
 void showScenarioMessage(BuildContext context, String message) {
   if (context.mounted) {
-    SpeakingBannerController().show(
-      context,
-      issue: 'scenario',
-      message: message,
-    );
+    SpeakingBannerController().show(issue: 'scenario', message: message);
   }
 }
 

@@ -30,18 +30,22 @@ final class SpeakingTurnView extends StatelessWidget {
       BlocSelector<
         SpeakingSessionCubit,
         SpeakingSessionState,
-        (SpeakingTurn?, bool, bool, bool, bool)
+        (SpeakingTurn?, bool, bool, bool, bool, bool)
       >(
         selector: (state) {
           final turns = state.session?.turns.where((t) => t.id == turnId);
+          final turn = turns == null || turns.isEmpty ? null : turns.first;
           return (
-            turns == null || turns.isEmpty ? null : turns.first,
+            turn,
             state.finalTextIds.contains(turnId),
             state.audioReadyIds.contains(turnId),
             state.phase == SpeakingPhase.failure ||
+                state.processingPaused ||
                 state.failure != null ||
                 state.showsReport,
             context.read<SpeakingSessionCubit>().targetAi?.id == turnId,
+            turn != null &&
+                state.session?.hasCompletedStudentReply(turn) == true,
           );
         },
         builder: (context, value) {
@@ -54,27 +58,29 @@ final class SpeakingTurnView extends StatelessWidget {
           final foreground = student ? colors.onPrimary : colors.onSurface;
           final text = turn.transcriptText;
           if (turn.skipped) {
-            return Padding(
-              padding: const EdgeInsets.all(AppSpacing.space3),
-              child: Text(
-                context.l10n.speakingSilence,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-            );
+            return const SizedBox.shrink();
           }
           final hasAudio =
               turn.speaker == SpeakingRole.ai &&
               !failed &&
-              (value.$3 || turn.audioStatus == SpeakingAudioStatus.ready);
+              (value.$3 ||
+                  turn.audioStatus == SpeakingAudioStatus.ready ||
+                  (turn.status == SpeakingTurnStatus.completed &&
+                      text.isNotEmpty &&
+                      turn.audioStatus == SpeakingAudioStatus.pending));
           final typing =
               text.isEmpty &&
-              !student &&
-              value.$5 &&
+              (student ? !value.$6 : value.$5) &&
               !failed &&
               !value.$4 &&
               !value.$2 &&
               turn.status != SpeakingTurnStatus.completed;
+          if (text.isEmpty &&
+              !typing &&
+              !hasAudio &&
+              !(student && !failed && hasSpeakingImprovements(turn))) {
+            return const SizedBox.shrink();
+          }
           return SpeakingMessageShell(
             student: student,
             avatar: SpeakingAvatar(
@@ -114,13 +120,12 @@ final class SpeakingTurnView extends StatelessWidget {
                   if (typing)
                     SpeakingTypingDots(
                       key: ValueKey('speakingTyping-$turnId'),
-                      label: context.l10n.speakingWaiting,
+                      label: student
+                          ? context.l10n.speakingRecognizing
+                          : context.l10n.speakingWaiting,
+                      color: foreground,
                     ),
-                  if (text.isEmpty && !typing)
-                    Semantics(
-                      label: context.l10n.speakingRecognizing,
-                      child: const Icon(Icons.graphic_eq_rounded),
-                    ),
+                  if (text.isEmpty && hasAudio) _MessageAudio(turnId: turnId),
                   if (student && !failed) SpeakingImprovementAction(turn: turn),
                 ],
               ),
@@ -145,6 +150,9 @@ final class SpeakingPendingTurnView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!busy && (message.text?.trim().isEmpty ?? true)) {
+      return const SizedBox.shrink();
+    }
     final foreground = Theme.of(context).colorScheme.onPrimary;
     return SpeakingMessageShell(
       student: true,
@@ -156,9 +164,10 @@ final class SpeakingPendingTurnView extends StatelessWidget {
                 context,
               ).textTheme.bodyLarge?.copyWith(color: foreground),
             )
-          : Semantics(
+          : SpeakingTypingDots(
+              key: const Key('speakingPendingTranscript'),
               label: context.l10n.speakingRecognizing,
-              child: Icon(Icons.graphic_eq_rounded, color: foreground),
+              color: foreground,
             ),
     );
   }
@@ -190,6 +199,7 @@ final class SpeakingConversationTail extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (waiting &&
+                  !state.processingPaused &&
                   state.failure == null &&
                   !state.showsReport &&
                   owner.targetAi == null)
@@ -199,6 +209,16 @@ final class SpeakingConversationTail extends StatelessWidget {
                   child: SpeakingTypingDots(
                     key: const Key('speakingTyping'),
                     label: context.l10n.speakingWaiting,
+                  ),
+                ),
+              if (state.processingPaused)
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.space4),
+                  child: Text(
+                    context.l10n.speakingProcessingDelayed,
+                    key: const Key('speakingProcessingPaused'),
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
               if (showHints &&
@@ -387,6 +407,11 @@ final class _MessageAudio extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       BlocBuilder<SpeakingAudioCubit, SpeakingAudioState>(
+        buildWhen: (previous, next) =>
+            (previous.turnId == turnId
+                ? previous.phase
+                : SpeakingPlaybackPhase.idle) !=
+            (next.turnId == turnId ? next.phase : SpeakingPlaybackPhase.idle),
         builder: (context, audio) {
           final blocked = context.select(
             (SpeakingRecorderCubit cubit) => {
@@ -419,6 +444,8 @@ final class _MessageAudio extends StatelessWidget {
             ),
             tooltip: phase == SpeakingPlaybackPhase.failure
                 ? context.l10n.speakingAudioUnavailable
+                : phase == SpeakingPlaybackPhase.pending
+                ? context.l10n.speakingAudioPending
                 : active
                 ? context.l10n.speakingStopAudio
                 : context.l10n.speakingReplay,

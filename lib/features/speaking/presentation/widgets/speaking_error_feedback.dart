@@ -1,134 +1,101 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
+import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
-import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
+import 'package:nexlingo/shared/notifications/app_notification_data.dart';
+import '../../domain/entities/speaking_models.dart';
 
-/// Speaking owns contextual recovery without changing global banner policy.
+bool speakingFailureCanRetry(AppFailure? failure) {
+  if (failure?.code == AppErrorCode.unauthorized) return false;
+  return switch (failure?.cause) {
+    SpeakingError(httpStatus: 401) ||
+    SpeakingError(code: 6001 || 8116 || 8119) => false,
+    _ => true,
+  };
+}
+
+String speakingFailureMessage(BuildContext context, AppFailure? failure) {
+  final cause = failure?.cause;
+  if (failure?.code == AppErrorCode.unauthorized ||
+      (cause is SpeakingError && cause.httpStatus == 401)) {
+    return context.l10n.sessionExpired;
+  }
+  // Preserve documented backend meaning before generic HTTP classification.
+  if (cause is SpeakingError) {
+    final message = switch (cause.code) {
+      5010 || 5012 => context.l10n.speakingFormat,
+      5011 || 4009 => context.l10n.speakingSize,
+      8104 => context.l10n.speakingConflict,
+      8101 => context.l10n.scenarioMissing,
+      8103 => context.l10n.todayPlanUnavailable,
+      8106 => context.l10n.speakingAudioPending,
+      8107 || 8108 => context.l10n.speakingAudioUnavailable,
+      8116 => context.l10n.speakingTurnLimit,
+      8119 => context.l10n.speakingRetryExhausted,
+      6001 => context.l10n.speakingQuota,
+      _ => switch (cause.symbolicCode) {
+        'SPEAKING_MIC_PERMISSION' => context.l10n.speakingPermission,
+        'SPEAKING_AUDIO_NO_SPEECH' => context.l10n.speakingSilence,
+        _ => null,
+      },
+    };
+    if (message != null) return message;
+  }
+  return switch (failure?.code) {
+    AppErrorCode.networkUnavailable =>
+      context.l10n.speakingConnectionInterrupted,
+    AppErrorCode.timeout => context.l10n.speakingResponseDelayed,
+    _ => context.l10n.speakingError,
+  };
+}
+
+/// Tracks ownership only; all rendering and dismissal timing belong to the app.
 final class SpeakingBannerController {
-  static SpeakingBannerController? _active;
-  ScaffoldMessengerState? _messenger;
-  Timer? _timer;
+  AppNotificationData? _notification;
   String? _issue, _message;
-  int _generation = 0;
 
-  void show(
-    BuildContext context, {
-    required String issue,
-    required String message,
-    String? actionLabel,
-    VoidCallback? onAction,
-    ScaffoldMessengerState? messenger,
-  }) {
-    if (identical(_active, this) && _issue == issue && _message == message) {
+  void show({required String issue, required String message}) {
+    if (_issue == issue && _message == message) {
       return;
     }
-    messenger ??= ScaffoldMessenger.maybeOf(context);
-    if (messenger == null) return;
-    _active?.dismiss();
-    AppNotification.dismissCurrent();
-    _active = this;
-    _messenger = messenger;
     _issue = issue;
     _message = message;
-    final generation = ++_generation;
-    final colors = Theme.of(context).colorScheme;
-    messenger.clearMaterialBanners();
-    messenger.showMaterialBanner(
-      MaterialBanner(
-        key: const Key('speakingErrorBanner'),
-        padding: const EdgeInsets.all(AppSpacing.space3),
-        backgroundColor: colors.surfaceContainerLow,
-        leading: Icon(Icons.error_outline_rounded, color: colors.error),
-        content: _BannerMessage(
-          onDispose: () {
-            if (_generation != generation) return;
-            _timer?.cancel();
-            if (identical(_active, this)) _active = null;
-          },
-          child: Text(message, style: Theme.of(context).textTheme.bodyMedium),
-        ),
-        actions: [
-          if (onAction != null && actionLabel != null)
-            TextButton(
-              key: const Key('speakingErrorAction'),
-              onPressed: () {
-                dismiss();
-                if (context.mounted) onAction();
-              },
-              child: Text(actionLabel),
-            ),
-          IconButton(
-            key: const Key('speakingErrorDismiss'),
-            tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-            onPressed: dismiss,
-            icon: const Icon(Icons.close_rounded),
-          ),
-        ],
-      ),
-    );
-    if (onAction == null) {
-      _timer = Timer(const Duration(milliseconds: 4500), dismiss);
-    }
+    AppNotification.showError(message: message);
+    _notification = AppNotification.listenable.value;
   }
 
   void dismiss() {
-    _timer?.cancel();
-    _timer = null;
-    if (identical(_active, this)) {
-      _active = null;
-      final messenger = _messenger;
-      void remove() {
-        if (_active == null && messenger?.mounted == true) {
-          messenger!.removeCurrentMaterialBanner();
-        }
-      }
-
-      if (SchedulerBinding.instance.schedulerPhase ==
-          SchedulerPhase.persistentCallbacks) {
-        WidgetsBinding.instance.addPostFrameCallback((_) => remove());
-      } else {
-        remove();
+    final notification = _notification;
+    void remove() {
+      if (notification != null &&
+          identical(AppNotification.listenable.value, notification)) {
+        AppNotification.dismissCurrent();
       }
     }
-    _messenger = null;
+
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => remove());
+    } else {
+      remove();
+    }
+    _notification = null;
     _issue = null;
     _message = null;
   }
-}
-
-final class _BannerMessage extends StatefulWidget {
-  const _BannerMessage({required this.child, required this.onDispose});
-  final Widget child;
-  final VoidCallback onDispose;
-  @override
-  State<_BannerMessage> createState() => _BannerMessageState();
-}
-
-final class _BannerMessageState extends State<_BannerMessage> {
-  @override
-  void dispose() {
-    widget.onDispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.child;
 }
 
 final class SpeakingErrorFeedback extends StatefulWidget {
   const SpeakingErrorFeedback({
     required this.message,
     this.errorIdentity,
-    this.onRetry,
     this.child = const SizedBox.shrink(),
     super.key,
   });
   final String? message;
   final Object? errorIdentity;
-  final VoidCallback? onRetry;
   final Widget child;
   @override
   State<SpeakingErrorFeedback> createState() => _SpeakingErrorFeedbackState();
@@ -165,13 +132,7 @@ final class _SpeakingErrorFeedbackState extends State<SpeakingErrorFeedback> {
         _banner.dismiss();
       } else if (!_reported) {
         _reported = true;
-        _banner.show(
-          context,
-          issue: 'feedback',
-          message: widget.message!,
-          actionLabel: context.l10n.speakingRetry,
-          onAction: widget.onRetry,
-        );
+        _banner.show(issue: 'feedback', message: widget.message!);
       }
     });
   }

@@ -2138,6 +2138,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get speakingRecognizing => 'Recognizing your speech...';
 
   @override
+  String get speakingTranscriptUnavailable => 'Transcript not available yet.';
+
+  @override
+  String get speakingResponseUnavailable =>
+      'The system is experiencing an interruption. Please try again later.';
+
+  @override
   String get speakingRecordingTapStop => 'Recording, tap to stop';
 
   @override
@@ -2823,6 +2830,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get speakingProcessing => 'Recognizing your speech...';
+
+  @override
+  String get speakingProcessingDelayed =>
+      'The response is not ready yet. Check again or leave and resume later.';
 
   @override
   String get speakingUploading => 'Sending your answer...';
@@ -6000,4 +6011,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ipaHistoryFilterAllWords => 'All words';
+
+  @override
+  String get speakingHistoryEvaluating => 'Preparing report';
+
+  @override
+  String get speakingHistoryEvaluationFailed => 'Report unavailable';
+
+  @override
+  String get speakingHistoryCompleted => 'Report ready';
+
+  @override
+  String get speakingHistoryStatusUnknown => 'Status unavailable';
 }

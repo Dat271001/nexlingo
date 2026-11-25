@@ -154,13 +154,10 @@ void main() {
   });
 
   test(
-    'short audio never reaches upload or creates a student bubble',
+    'zero-duration audio never reaches upload or creates a student bubble',
     () async {
       await ready();
-      await cubit.submitRecording(
-        'short.wav',
-        duration: const Duration(milliseconds: 100),
-      );
+      await cubit.submitRecording('short.wav', duration: Duration.zero);
       expect(repo.uploads, isEmpty);
       expect(cubit.state.localMessage, isNull);
       expect(cubit.state.canRecord, true);

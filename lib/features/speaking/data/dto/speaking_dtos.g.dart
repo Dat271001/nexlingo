@@ -558,6 +558,7 @@ SpeakingReportSummaryDto _$SpeakingReportSummaryDtoFromJson(
       'sessionId',
       (v) => const SpeakingInteger().fromJson(v as Object),
     ),
+    status: $checkedConvert('status', (v) => v as String?),
     scenarioId: $checkedConvert(
       'scenarioId',
       (v) => _$JsonConverterFromJson<Object, int>(

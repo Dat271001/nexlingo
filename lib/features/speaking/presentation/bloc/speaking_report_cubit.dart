@@ -29,7 +29,7 @@ final class SpeakingReportCubit extends Cubit<SpeakingReportState> {
     SpeakingRepository repository,
     this.sessionId, {
     this.pollDelays = const [Duration(seconds: 2)],
-    this.requestTimeout = const Duration(seconds: 3),
+    this.requestTimeout = const Duration(seconds: 10),
   }) : _repository = repository.scoped(),
        super(const SpeakingReportState());
   final SpeakingRepository _repository;

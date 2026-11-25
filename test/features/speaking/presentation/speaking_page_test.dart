@@ -36,6 +36,7 @@ import 'package:nexlingo/features/speaking/presentation/widgets/speaking_voice_c
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/mascot/nexlingo_mascot.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
+import 'package:nexlingo/shared/notifications/app_notification_banner.dart';
 
 import 'package:nexlingo/shared/notifications/app_notification_host.dart';
 import 'package:nexlingo/shared/widgets/focused_learning_surface.dart';
@@ -216,6 +217,53 @@ void main() {
     });
   }
 
+  testWidgets('no-speech feedback is a banner, not a conversation row', (
+    tester,
+  ) async {
+    final repo = SpeakingFakeRepository();
+    repo.activeCandidates = [repo.snapshot];
+    await entry(tester, repo, scenarioId: 1);
+    await tester.tap(find.byKey(const Key('speakingConflictResume')));
+    await tester.pumpAndSettle();
+    final cubit = tester
+        .element(find.byKey(const Key('speakingTimeline')))
+        .read<SpeakingSessionCubit>();
+    await cubit.submitRecording('silence.wav');
+    repo.send(
+      SpeakingTurnEvent(
+        testTurn(
+          id: 102,
+          index: 2,
+          speaker: 'STUDENT',
+          status: 'SKIPPED',
+          text: '',
+          errorCode: 'SPEAKING_AUDIO_NO_SPEECH',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final l10n = AppLocalizations.of(tester.element(find.byType(SpeakingPage)));
+    expect(cubit.state.canRecord, isTrue);
+    expect(find.byType(AppNotificationBanner), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AppNotificationBanner),
+        matching: find.text(l10n.speakingSilence),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('speakingTimeline')),
+        matching: find.text(l10n.speakingSilence),
+      ),
+      findsNothing,
+    );
+    await tester.tap(find.byKey(const Key('speakingMic')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppNotificationBanner), findsNothing);
+  });
+
   for (final sameScenario in [true, false]) {
     testWidgets(
       'resumed session submits only the selected assignment scenario: $sameScenario',
@@ -306,7 +354,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('speakingScenarioDetail')), findsNothing);
     expect(repo.starts, isEmpty);
-    expect(find.byType(MaterialBanner), findsOneWidget);
+    expect(find.byType(AppNotificationBanner), findsOneWidget);
     AppNotification.removeCurrent();
     repo.activeResult = null;
     await tester.tap(find.byKey(const Key('speakingScenario-1')));
@@ -557,7 +605,7 @@ void main() {
     SpeakingFakeRepository repo, {
     TranslationService? translation,
     bool disableAnimations = true,
-    bool notifications = false,
+    bool notifications = true,
     GlobalKey? capture,
     Future<Result<void>> Function(int resultRefId)? onAssignmentCompleted,
   }) async {
@@ -610,6 +658,82 @@ void main() {
         .element(find.byKey(const Key('speakingTimeline')))
         .read<SpeakingSessionCubit>();
   }
+
+  testWidgets(
+    'completed text keeps audio retry available after SSE TTS delay',
+    (tester) async {
+      final repo = SpeakingFakeRepository()
+        ..snapshot = testSession([testTurn(audio: 'PENDING')]);
+      final session = await openChat(tester, repo);
+      expect(session.state.canRecord, isTrue);
+      expect(repo.prepared, isEmpty);
+      expect(find.byKey(const Key('speakingAudio-10')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('speakingAudio-10')));
+      await tester.pumpAndSettle();
+      expect(repo.prepared, [10]);
+      expect(repo.processingRetries, isEmpty);
+      expect(session.state.canRecord, isTrue);
+    },
+  );
+
+  testWidgets('missing transcripts never become fabricated chat utterances', (
+    tester,
+  ) async {
+    final repo = SpeakingFakeRepository()
+      ..snapshot = testSession([
+        testTurn(),
+        testTurn(id: 102, index: 2, speaker: 'STUDENT', text: ''),
+        testTurn(id: 103, index: 3, text: ''),
+      ]);
+    await openChat(tester, repo);
+    final l10n = AppLocalizations.of(tester.element(find.byType(SpeakingPage)));
+    expect(find.text(l10n.speakingResponseUnavailable), findsNothing);
+    expect(find.text(l10n.speakingTranscriptUnavailable), findsNothing);
+    expect(find.byType(SpeakingTypingDots), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('student dots resolve to real late transcript without mic lock', (
+    tester,
+  ) async {
+    final repo = SpeakingFakeRepository();
+    final capture = GlobalKey();
+    final session = await openChat(tester, repo, capture: capture);
+    await session.submitRecording('sample.wav');
+    final student = testTurn(
+      id: 102,
+      index: 2,
+      speaker: 'STUDENT',
+      status: 'PENDING',
+      text: '',
+    );
+    repo.send(SpeakingTurnEvent(student));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('speakingPendingTranscript')), findsOneWidget);
+    expect(find.byIcon(Icons.graphic_eq_rounded), findsNothing);
+    await _capture(tester, capture, 'student-transcript-pending');
+
+    repo.send(SpeakingTurnEvent(testTurn(id: 103, index: 3), textFinal: true));
+    await tester.pumpAndSettle();
+    expect(session.state.canRecord, isTrue);
+    expect(find.byType(SpeakingTypingDots), findsNothing);
+    expect(
+      find.byKey(const Key('speakingTranscriptUnavailable-102')),
+      findsNothing,
+    );
+    await _capture(tester, capture, 'student-transcript-unavailable');
+
+    repo.send(SpeakingTurnEvent(student.withTranscript('A coffee, please.')));
+    await tester.pumpAndSettle();
+    expect(_messageText('A coffee, please.'), findsOneWidget);
+    expect(
+      find.byKey(const Key('speakingTranscriptUnavailable-102')),
+      findsNothing,
+    );
+    expect(session.state.canRecord, isTrue);
+    expect(tester.takeException(), isNull);
+    await _capture(tester, capture, 'student-transcript-received');
+  });
 
   testWidgets('completed speaking assignment submits its session ID once', (
     tester,
@@ -665,8 +789,9 @@ void main() {
       notifications: true,
       capture: capture,
     );
-    expect(find.byType(MaterialBanner), findsOneWidget);
-    expect(find.byKey(const Key('speakingErrorAction')), findsOneWidget);
+    expect(find.byType(AppNotificationBanner), findsOneWidget);
+    expect(find.byKey(const Key('appNotificationActionButton')), findsNothing);
+    expect(find.byKey(const Key('speakingRecover')), findsOneWidget);
     expect(
       tester.widget<IconButton>(find.byKey(const Key('speakingMic'))).onPressed,
       isNull,
@@ -678,10 +803,10 @@ void main() {
     expect(repo.starts, isEmpty);
     expect(repo.processingRetries, isEmpty);
     await _capture(tester, capture, 'resume-error-banner');
-    await tester.tap(find.byKey(const Key('speakingErrorDismiss')));
+    await tester.tap(find.byKey(const Key('appNotificationCloseButton')));
     await tester.pumpAndSettle();
     expect(AppNotification.listenable.value, isNull);
-    expect(find.byType(MaterialBanner), findsNothing);
+    expect(find.byType(AppNotificationBanner), findsNothing);
     expect(find.byKey(const Key('speakingRecover')), findsOneWidget);
     repo.snapshot = testSession([testTurn(text: 'Recovered conversation')]);
     await session.reconcile();
@@ -936,7 +1061,11 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('speakingTyping-103')), findsOneWidget);
-      expect(find.byType(SpeakingTypingDots), findsOneWidget);
+      expect(find.byType(SpeakingTypingDots), findsNWidgets(2));
+      expect(
+        find.byKey(const Key('speakingPendingTranscript')),
+        findsOneWidget,
+      );
       final turn = testTurn(
         id: 102,
         index: 2,
@@ -958,7 +1087,7 @@ void main() {
   );
 
   testWidgets(
-    'shared transient banner handles recovery failures without changing turns',
+    'silent recovery precedes shared terminal banner without changing turns',
     (tester) async {
       final repo = SpeakingFakeRepository();
       final session = await openChat(tester, repo);
@@ -969,11 +1098,11 @@ void main() {
       repo.reportResult = const Result.failure(offline);
       await session.reconcile();
       await tester.pumpAndSettle();
-      expect(find.byType(MaterialBanner), findsOneWidget);
+      expect(find.byType(AppNotificationBanner), findsNothing);
       expect(find.text('private transport detail'), findsNothing);
       await session.reconcile();
       await tester.pumpAndSettle();
-      expect(find.byType(MaterialBanner), findsOneWidget);
+      expect(find.byType(AppNotificationBanner), findsNothing);
       expect(find.byKey(const Key('speakingSystemNotice')), findsNothing);
       repo.reportResult = null;
       await session.reconcile();
@@ -993,7 +1122,7 @@ void main() {
             .onPressed,
         isNull,
       );
-      expect(find.byType(MaterialBanner), findsOneWidget);
+      expect(find.byType(AppNotificationBanner), findsOneWidget);
       expect(find.text(l.speakingSystemLabel), findsNothing);
       expect(find.text(l.speakingCheckStatus), findsNothing);
       expect(find.text(l.speakingRetryProcessing), findsNothing);
@@ -1125,8 +1254,10 @@ void main() {
               .onPressed,
           isNull,
         );
-        expect(find.byType(MaterialBanner), findsOneWidget);
+        expect(find.byType(AppNotificationBanner), findsOneWidget);
         final reads = repo.reportIds.length;
+        await tester.tap(find.byKey(const Key('appNotificationCloseButton')));
+        await tester.pumpAndSettle();
         await tester.tap(find.byType(BackButton));
         await tester.pumpAndSettle();
         repo.endPending = Completer();
@@ -1151,7 +1282,7 @@ void main() {
                 .onPressed,
             isNull,
           );
-          expect(find.byType(MaterialBanner), findsOneWidget);
+          expect(find.byType(AppNotificationBanner), findsNothing);
           expect(repo.reportIds.length, reads);
         }
         expect(repo.ends, [42]);
@@ -2300,7 +2431,7 @@ void main() {
                 textScaler: TextScaler.linear(scale),
                 disableAnimations: true,
               ),
-              child: child!,
+              child: AppNotificationHost(child: child!),
             ),
             home: LearningFocusScope(
               controller: focus,
@@ -2348,7 +2479,7 @@ void main() {
             .onPressed,
         isNull,
       );
-      expect(find.byType(MaterialBanner), findsOneWidget);
+      expect(find.byType(AppNotificationBanner), findsOneWidget);
       expect(find.byKey(const Key('speakingRetryProcessing')), findsNothing);
       expect(session.canRetryGreeting, true);
       expect(session.state.canRecord, false);
@@ -2461,7 +2592,7 @@ void main() {
               .onPressed,
           isNull,
         );
-        expect(find.byType(MaterialBanner), findsOneWidget);
+        expect(find.byType(AppNotificationBanner), findsOneWidget);
         expect(find.text(l10n.speakingWaiting), findsNothing);
         expect(find.text(l10n.speakingAudioPending), findsNothing);
         expect(find.text(l10n.speakingSystemLabel), findsNothing);

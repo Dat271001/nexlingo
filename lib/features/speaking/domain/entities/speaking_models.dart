@@ -246,12 +246,11 @@ final class SpeakingSession {
             t.speaker != SpeakingRole.unknown,
       );
 
-  // Evaluation and the following reply can finish before the student status
-  // snapshot catches up. Do not turn that independent lag into a mic lock.
+  // The following completed reply proves the input was processed. Evaluation
+  // runs independently and must not hold the next speaking turn hostage.
   bool hasCompletedStudentReply(SpeakingTurn turn) =>
       turn.speaker == SpeakingRole.student &&
       turn.status == SpeakingTurnStatus.pending &&
-      turn.evaluationStatus == SpeakingEvaluationStatus.completed &&
       !turn.hasNoSpeech &&
       turns.any(
         (reply) =>

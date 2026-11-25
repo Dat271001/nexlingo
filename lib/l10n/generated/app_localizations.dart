@@ -3818,6 +3818,18 @@ abstract class AppLocalizations {
   /// **'Recognizing your speech...'**
   String get speakingRecognizing;
 
+  /// No description provided for @speakingTranscriptUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcript not available yet.'**
+  String get speakingTranscriptUnavailable;
+
+  /// No description provided for @speakingResponseUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The system is experiencing an interruption. Please try again later.'**
+  String get speakingResponseUnavailable;
+
   /// No description provided for @speakingRecordingTapStop.
   ///
   /// In en, this message translates to:
@@ -5071,6 +5083,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recognizing your speech...'**
   String get speakingProcessing;
+
+  /// No description provided for @speakingProcessingDelayed.
+  ///
+  /// In en, this message translates to:
+  /// **'The response is not ready yet. Check again or leave and resume later.'**
+  String get speakingProcessingDelayed;
 
   /// No description provided for @speakingUploading.
   ///
@@ -10831,6 +10849,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All words'**
   String get ipaHistoryFilterAllWords;
+
+  /// No description provided for @speakingHistoryEvaluating.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing report'**
+  String get speakingHistoryEvaluating;
+
+  /// No description provided for @speakingHistoryEvaluationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Report unavailable'**
+  String get speakingHistoryEvaluationFailed;
+
+  /// No description provided for @speakingHistoryCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Report ready'**
+  String get speakingHistoryCompleted;
+
+  /// No description provided for @speakingHistoryStatusUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Status unavailable'**
+  String get speakingHistoryStatusUnknown;
 }
 
 class _AppLocalizationsDelegate

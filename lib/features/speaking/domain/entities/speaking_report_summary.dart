@@ -1,6 +1,9 @@
+import 'speaking_models.dart';
+
 final class SpeakingReportSummary {
   const SpeakingReportSummary({
     required this.sessionId,
+    this.status = SpeakingSessionStatus.unknown,
     this.scenarioId,
     this.scenarioTitleVi,
     this.scenarioTitleEn,
@@ -15,6 +18,7 @@ final class SpeakingReportSummary {
   });
 
   final int sessionId;
+  final SpeakingSessionStatus status;
   final int? scenarioId,
       hintUsedCount,
       taskCompletionScore,

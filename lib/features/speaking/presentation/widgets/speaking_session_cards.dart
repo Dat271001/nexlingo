@@ -21,10 +21,12 @@ final class SpeakingSessionCard extends StatelessWidget {
     required this.session,
     required this.scenario,
     required this.onPressed,
+    this.actionKey = const Key('speakingResume'),
     this.loading = false,
     super.key,
   });
   final SpeakingResumeCandidate session;
+  final Key actionKey;
   final SpeakingScenario? scenario;
   final VoidCallback? onPressed;
   final bool loading;
@@ -32,10 +34,20 @@ final class SpeakingSessionCard extends StatelessWidget {
   Widget build(BuildContext context) => SpeakingScenarioCard(
     scenario: scenario,
     ongoing: true,
-    actionKey: const Key('speakingResume'),
+    actionKey: actionKey,
+    metadata: _sessionMetadata(context),
     loading: loading,
     onPressed: loading ? null : onPressed,
   );
+
+  String _sessionMetadata(BuildContext context) {
+    final date = DateTime.tryParse(session.startedAt ?? '')?.toLocal();
+    final count = context.l10n.speakingTurnCount(session.studentTurnCount);
+    if (date == null) return '#${session.sessionId} · $count';
+    final l = MaterialLocalizations.of(context);
+    return '${l.formatCompactDate(date)} '
+        '${l.formatTimeOfDay(TimeOfDay.fromDateTime(date))} · $count';
+  }
 }
 
 final class SpeakingScenarioCard extends StatelessWidget {
@@ -45,6 +57,7 @@ final class SpeakingScenarioCard extends StatelessWidget {
     this.loading = false,
     this.ongoing = false,
     this.actionKey,
+    this.metadata,
     super.key,
   });
   final SpeakingScenario? scenario;
@@ -52,6 +65,7 @@ final class SpeakingScenarioCard extends StatelessWidget {
   final bool loading;
   final bool ongoing;
   final Key? actionKey;
+  final String? metadata;
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: AppSpacing.space3),
@@ -127,6 +141,8 @@ final class SpeakingScenarioCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
+                    if (metadata case final value?)
+                      Text(value, style: Theme.of(context).textTheme.bodySmall),
                   ],
                 ),
               ),

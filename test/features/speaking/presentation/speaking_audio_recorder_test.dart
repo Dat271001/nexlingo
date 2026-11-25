@@ -132,11 +132,11 @@ void main() {
       await levels.close();
     });
     test(
-      'too-short audio leaves stopping before slow file cleanup; retry works',
+      'zero-duration audio leaves stopping before slow file cleanup; retry works',
       () async {
         recording = RecordedAudio(
           filePath: 'voice.wav',
-          duration: const Duration(milliseconds: 100),
+          duration: Duration.zero,
           format: AudioFormat.standard(),
         );
         final deletion = Completer<Result<void>>();
@@ -231,11 +231,11 @@ void main() {
       },
     );
     test(
-      'short-file cleanup exception cannot replace the no-speech state',
+      'empty-file cleanup exception cannot replace the validation state',
       () async {
         recording = RecordedAudio(
           filePath: 'voice.wav',
-          duration: const Duration(milliseconds: 100),
+          duration: Duration.zero,
           format: AudioFormat.standard(),
         );
         when(
@@ -508,7 +508,7 @@ void main() {
         (_) async => Result.success(
           RecordedAudio(
             filePath: 'short.wav',
-            duration: const Duration(milliseconds: 700),
+            duration: const Duration(milliseconds: 200),
             format: AudioFormat.standard(),
           ),
         ),

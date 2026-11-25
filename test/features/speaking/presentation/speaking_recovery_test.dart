@@ -122,7 +122,7 @@ void main() {
   );
 
   testWidgets(
-    'final text keeps input ready while late TTS is read without reopening SSE',
+    'completed target stops auto reads; explicit refresh discovers late TTS',
     (tester) async {
       await start();
       repo.snapshot = testSession([testTurn(audio: 'PENDING')]);
@@ -131,8 +131,11 @@ void main() {
       expect(cubit.state.canRecord, true);
       expect(cubit.state.session!.turns.single.transcriptText, 'Hello');
       final subscriptions = repo.streams.length;
+      final automaticReads = repo.reportIds.length;
       repo.snapshot = testSession([testTurn(audio: 'READY')]);
-      await tester.pump(const Duration(milliseconds: 1));
+      await tester.pump(const Duration(seconds: 30));
+      expect(repo.reportIds, hasLength(automaticReads));
+      await cubit.refreshReport();
       expect(cubit.state.audioReadyIds, contains(10));
       expect(repo.streams, hasLength(subscriptions));
       expect(repo.starts, hasLength(1));
@@ -155,8 +158,9 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     }
     expect(repo.order.where((op) => op == 'report'), isNotEmpty);
-    expect(cubit.state.phase, SpeakingPhase.failure);
-    expect(cubit.state.failure!.code, AppErrorCode.timeout);
+    expect(cubit.state.phase, SpeakingPhase.waiting);
+    expect(cubit.state.processingPaused, isTrue);
+    expect(cubit.state.failure, isNull);
     expect(cubit.state.canRecord, false);
     expect(repo.streams.every((stream) => !stream.hasListener), true);
     final count = repo.order.length;

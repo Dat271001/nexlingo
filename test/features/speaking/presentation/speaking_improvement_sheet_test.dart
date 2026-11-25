@@ -53,6 +53,7 @@ void main() {
     String status = 'COMPLETED',
     List<Map<String, String>> items = const [],
     double scale = 1,
+    bool dark = false,
   }) async {
     tester.view.physicalSize = const Size(320, 700);
     tester.view.devicePixelRatio = 1;
@@ -65,7 +66,7 @@ void main() {
     }).toDomain();
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.light(),
+        theme: dark ? AppTheme.dark() : AppTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('vi'),
@@ -75,7 +76,19 @@ void main() {
           ).copyWith(textScaler: TextScaler.linear(scale)),
           child: RepaintBoundary(key: _captureKey, child: child!),
         ),
-        home: Scaffold(body: SpeakingImprovementAction(turn: turn)),
+        home: Scaffold(
+          body: Center(
+            child: Builder(
+              builder: (context) => ColoredBox(
+                color: Theme.of(context).colorScheme.primary,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: SpeakingImprovementAction(turn: turn),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -103,6 +116,41 @@ void main() {
     expect(find.text('Cải thiện'), findsOneWidget);
     expect(find.text(suggestion['reason']!), findsNothing);
   });
+  for (final dark in [false, true]) {
+    testWidgets('Improve is compact with contrasting text: dark=$dark', (
+      tester,
+    ) async {
+      await mount(tester, items: [suggestion], dark: dark);
+      final button = find.byType(OutlinedButton);
+      final material = find.descendant(
+        of: button,
+        matching: find.byType(Material),
+      );
+      final surface = tester.widget<Material>(material);
+      final colors = Theme.of(tester.element(button)).colorScheme;
+      expect(surface.color, Colors.transparent);
+      final label = tester.element(find.text('Cải thiện'));
+      expect(DefaultTextStyle.of(label).style.color, colors.onPrimary);
+      expect(tester.getSize(material).height, 32);
+      expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
+      expect(tester.takeException(), isNull);
+      if (const bool.fromEnvironment('SPEAKING_CAPTURE')) {
+        await tester.runAsync(() async {
+          final boundary =
+              _captureKey.currentContext!.findRenderObject()!
+                  as RenderRepaintBoundary;
+          final image = await boundary.toImage();
+          final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+          final file = File(
+            'artifacts/ui-review/speaking-improve-button-$dark.png',
+          );
+          await file.parent.create(recursive: true);
+          await file.writeAsBytes(bytes!.buffer.asUint8List());
+          image.dispose();
+        });
+      }
+    });
+  }
   for (final scale in [1.0, 1.6]) {
     testWidgets('sheet opens and dismisses at 320px / $scale', (tester) async {
       await mount(tester, items: [suggestion], scale: scale);

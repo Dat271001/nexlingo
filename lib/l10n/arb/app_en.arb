@@ -765,6 +765,8 @@
   "speakingTaskTitle": "Conversation task",
   "speakingAllScenarios": "Choose a topic",
   "speakingRecognizing": "Recognizing your speech...",
+  "speakingTranscriptUnavailable": "Transcript not available yet.",
+  "speakingResponseUnavailable": "The system is experiencing an interruption. Please try again later.",
   "speakingRecordingTapStop": "Recording, tap to stop",
   "speakingTranslate": "Translate to Vietnamese",
   "speakingHideTranslation": "Hide translation",
@@ -1002,6 +1004,7 @@
   "speakingStarting": "Starting conversation...",
   "speakingWaiting": "AI is responding...",
   "speakingProcessing": "Recognizing your speech...",
+  "speakingProcessingDelayed": "The response is not ready yet. Check again or leave and resume later.",
   "speakingUploading": "Sending your answer...",
   "speakingRecovering": "Restoring conversation...",
   "speakingAudioPending": "Preparing voice...",
@@ -2259,5 +2262,9 @@
   "ipaHistoryDetailTitle": "Practice detail",
   "ipaHistoryDetailBackAndRefresh": "Back and refresh history",
   "ipaHistoryLoadMoreError": "Could not load more practice history.",
-  "ipaHistoryFilterAllWords": "All words"
+  "ipaHistoryFilterAllWords": "All words",
+  "speakingHistoryEvaluating": "Preparing report",
+  "speakingHistoryEvaluationFailed": "Report unavailable",
+  "speakingHistoryCompleted": "Report ready",
+  "speakingHistoryStatusUnknown": "Status unavailable"
 }

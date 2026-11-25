@@ -33,6 +33,50 @@ void main() {
     await repo.dispose();
   });
 
+  test('backend End immediately removes the ongoing candidate', () async {
+    repo.snapshot = testSession([
+      testTurn(),
+      testTurn(id: 11, index: 2, speaker: 'STUDENT'),
+      testTurn(id: 12, index: 3),
+    ]);
+    repo.activeCandidates = [repo.snapshot];
+    await cubit.initialize();
+    await cubit.resumeSpeakingSession(42);
+    expect(cubit.state.resumeCandidate?.sessionId, 42);
+    final reads = repo.activeCalls;
+    await cubit.endSession();
+    expect(cubit.state.session?.status, SpeakingSessionStatus.evaluating);
+    expect(cubit.state.resumeCandidate, isNull);
+    expect(
+      cubit.state.activeSessions.single.status,
+      SpeakingSessionStatus.evaluating,
+    );
+    expect(repo.activeCalls, reads);
+  });
+
+  test(
+    'active refresh replaces ongoing with backend evaluation states',
+    () async {
+      repo.activeCandidates = [repo.snapshot];
+      await cubit.initialize();
+      expect(cubit.state.resumeCandidate?.sessionId, 42);
+      repo.activeCandidates = [
+        repo.snapshot.replace(status: SpeakingSessionStatus.evaluating),
+        const SpeakingSession(
+          id: 99,
+          scenarioId: 2,
+          status: SpeakingSessionStatus.evaluationFailed,
+          turns: [],
+        ),
+      ];
+      await cubit.loadActive();
+      expect(cubit.state.resumeCandidate, isNull);
+      expect(cubit.state.activeSessions.map((s) => s.id), [42, 99]);
+      expect(repo.starts, isEmpty);
+      expect(repo.ends, isEmpty);
+    },
+  );
+
   test(
     'foreground after interrupted selection cannot resume old local ID',
     () async {

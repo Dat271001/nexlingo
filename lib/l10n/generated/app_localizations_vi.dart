@@ -2103,6 +2103,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get speakingRecognizing => 'Đang nhận diện giọng nói...';
 
   @override
+  String get speakingTranscriptUnavailable => 'Chưa có bản chép lời.';
+
+  @override
+  String get speakingResponseUnavailable =>
+      'Hệ thống đang gặp gián đoạn. Vui lòng quay lại sau.';
+
+  @override
   String get speakingRecordingTapStop => 'Đang thu âm, bấm để dừng';
 
   @override
@@ -2785,6 +2792,10 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get speakingProcessing => 'Đang nhận dạng lời nói...';
+
+  @override
+  String get speakingProcessingDelayed =>
+      'Phản hồi chưa sẵn sàng. Bạn có thể kiểm tra lại hoặc rời phiên và tiếp tục sau.';
 
   @override
   String get speakingUploading => 'Đang gửi câu trả lời...';
@@ -5948,4 +5959,16 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get ipaHistoryFilterAllWords => 'Tất cả từ';
+
+  @override
+  String get speakingHistoryEvaluating => 'Đang tạo báo cáo';
+
+  @override
+  String get speakingHistoryEvaluationFailed => 'Chưa thể tạo báo cáo';
+
+  @override
+  String get speakingHistoryCompleted => 'Đã có báo cáo';
+
+  @override
+  String get speakingHistoryStatusUnknown => 'Chưa rõ trạng thái';
 }

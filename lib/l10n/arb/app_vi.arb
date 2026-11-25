@@ -765,6 +765,8 @@
   "speakingTaskTitle": "Nhiệm vụ hội thoại",
   "speakingAllScenarios": "Chọn chủ đề",
   "speakingRecognizing": "Đang nhận diện giọng nói...",
+  "speakingTranscriptUnavailable": "Chưa có bản chép lời.",
+  "speakingResponseUnavailable": "Hệ thống đang gặp gián đoạn. Vui lòng quay lại sau.",
   "speakingRecordingTapStop": "Đang thu âm, bấm để dừng",
   "speakingTranslate": "Dịch sang tiếng Việt",
   "speakingHideTranslation": "Ẩn bản dịch",
@@ -1128,6 +1130,7 @@
   "speakingStarting": "Đang bắt đầu hội thoại...",
   "speakingWaiting": "AI đang phản hồi...",
   "speakingProcessing": "Đang nhận dạng lời nói...",
+  "speakingProcessingDelayed": "Phản hồi chưa sẵn sàng. Bạn có thể kiểm tra lại hoặc rời phiên và tiếp tục sau.",
   "speakingUploading": "Đang gửi câu trả lời...",
   "speakingRecovering": "Đang khôi phục hội thoại...",
   "speakingAudioPending": "Đang chuẩn bị giọng nói...",
@@ -2226,5 +2229,9 @@
   "ipaHistoryDetailTitle": "Chi tiết lần luyện",
   "ipaHistoryDetailBackAndRefresh": "Quay lại và làm mới lịch sử",
   "ipaHistoryLoadMoreError": "Không thể tải thêm lịch sử luyện tập.",
-  "ipaHistoryFilterAllWords": "Tất cả từ"
+  "ipaHistoryFilterAllWords": "Tất cả từ",
+  "speakingHistoryEvaluating": "Đang tạo báo cáo",
+  "speakingHistoryEvaluationFailed": "Chưa thể tạo báo cáo",
+  "speakingHistoryCompleted": "Đã có báo cáo",
+  "speakingHistoryStatusUnknown": "Chưa rõ trạng thái"
 }

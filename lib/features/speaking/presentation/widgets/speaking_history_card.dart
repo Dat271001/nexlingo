@@ -5,6 +5,7 @@ import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
+import '../../domain/entities/speaking_models.dart';
 import '../../domain/entities/speaking_report_summary.dart';
 
 final class SpeakingHistoryCard extends StatelessWidget {
@@ -32,6 +33,24 @@ final class SpeakingHistoryCard extends StatelessWidget {
             .firstOrNull ??
         l.speakingTitle;
     final date = DateTime.tryParse(report.endedAt ?? report.startedAt ?? '');
+    final (statusLabel, statusIcon) = switch (report.status) {
+      SpeakingSessionStatus.completed => (
+        l.speakingHistoryCompleted,
+        Icons.task_alt_rounded,
+      ),
+      SpeakingSessionStatus.evaluating => (
+        l.speakingHistoryEvaluating,
+        Icons.schedule_rounded,
+      ),
+      SpeakingSessionStatus.evaluationFailed => (
+        l.speakingHistoryEvaluationFailed,
+        Icons.error_outline_rounded,
+      ),
+      _ => (l.speakingHistoryStatusUnknown, Icons.help_outline_rounded),
+    };
+    final statusColor = report.status == SpeakingSessionStatus.evaluationFailed
+        ? theme.colorScheme.error
+        : theme.colorScheme.primary;
     return NexLingoCard(
       child: InkWell(
         onTap: onTap,
@@ -92,29 +111,52 @@ final class SpeakingHistoryCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.space3),
-              Wrap(
-                spacing: AppSpacing.space4,
-                runSpacing: AppSpacing.space2,
+              Row(
                 children: [
-                  for (final score in [
-                    (l.speakingHistoryTask, report.taskCompletionScore),
-                    (l.speakingHistoryFluency, report.fluencyScore),
-                    (l.speakingHistoryIntonation, report.intonationScore),
-                  ])
-                    if (score.$2 != null)
-                      Text(
-                        '${score.$1}  ${score.$2}',
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                  if (report.xpEarned != null)
-                    Text(
-                      '${report.xpEarned} XP',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: theme.colorScheme.primary,
+                  ExcludeSemantics(
+                    child: Icon(
+                      statusIcon,
+                      size: AppMetrics.iconSmall,
+                      color: statusColor,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.space2),
+                  Expanded(
+                    child: Text(
+                      statusLabel,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: statusColor,
                       ),
                     ),
+                  ),
                 ],
               ),
+              if (report.status == SpeakingSessionStatus.completed) ...[
+                const SizedBox(height: AppSpacing.space2),
+                Wrap(
+                  spacing: AppSpacing.space4,
+                  runSpacing: AppSpacing.space2,
+                  children: [
+                    for (final score in [
+                      (l.speakingHistoryTask, report.taskCompletionScore),
+                      (l.speakingHistoryFluency, report.fluencyScore),
+                      (l.speakingHistoryIntonation, report.intonationScore),
+                    ])
+                      if (score.$2 != null)
+                        Text(
+                          '${score.$1}  ${score.$2}',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                    if (report.xpEarned != null)
+                      Text(
+                        '${report.xpEarned} XP',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),

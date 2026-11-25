@@ -32,6 +32,7 @@ final class SpeakingDiscovery extends StatefulWidget {
     this.onTabChanged,
     this.opening = false,
     this.onPrepareResume,
+    this.onRefreshActive,
     super.key,
   });
   final SpeakingHomeCubit home;
@@ -40,6 +41,7 @@ final class SpeakingDiscovery extends StatefulWidget {
   final ValueChanged<SpeakingScenario> onScenario;
   final ValueChanged<int> onResume, onReport, onDetail;
   final Future<bool> Function(int)? onPrepareResume;
+  final Future<void> Function()? onRefreshActive;
   final VoidCallback onCreate;
   final bool initialMine;
   final bool opening;
@@ -131,13 +133,15 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
         session.phase == SpeakingPhase.starting ||
         session.phase == SpeakingPhase.recovering;
     final locked = busy || widget.opening;
-    final active = session.resumeCandidate;
     final ownedIds = owned.items.map((s) => s.id).toSet();
     bool isOwned(SpeakingSession s) =>
         ownedIds.contains(s.scenarioId) || s.studentTurnLimit != null;
-    final visibleActive = active != null && isOwned(active.session) == _mine
-        ? active
-        : null;
+    final visibleActive = session.activeSessions
+        .where(
+          (s) =>
+              s.status == SpeakingSessionStatus.ongoing && isOwned(s) == _mine,
+        )
+        .toList(growable: false);
     final loading = _mine ? owned.loading : home.loading;
     final query = _search.text.trim().toLowerCase();
     final catalog = _mine
@@ -158,11 +162,14 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
           (s.status == SpeakingSessionStatus.evaluating ||
               s.status == SpeakingSessionStatus.evaluationFailed),
     );
-    final activeMetadata = catalog
-        .where((s) => s.id == visibleActive?.scenarioId)
-        .firstOrNull;
+    SpeakingScenario? activeMetadata(SpeakingSession active) =>
+        catalog.where((s) => s.id == active.scenarioId).firstOrNull;
     return RefreshIndicator(
-      onRefresh: () => _mine ? widget.owned!.load() : widget.home.load(),
+      onRefresh: () async {
+        await widget.onRefreshActive?.call();
+        if (!mounted) return;
+        await (_mine ? widget.owned!.load() : widget.home.load());
+      },
       child: ListView(
         key: const Key('speakingDiscoveryScroll'),
         physics: const AlwaysScrollableScrollPhysics(),
@@ -241,7 +248,10 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
                   ),
                   label: Text(ongoing ? l.scenarioOngoing : l.scenarioAll),
                   selected: _ongoing == ongoing,
-                  onSelected: (_) => setState(() => _ongoing = ongoing),
+                  onSelected: (_) {
+                    setState(() => _ongoing = ongoing);
+                    if (ongoing) unawaited(widget.onRefreshActive?.call());
+                  },
                 ),
             ],
           ),
@@ -278,19 +288,20 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
             ),
           ],
           const SizedBox(height: AppSpacing.space4),
-          if (visibleActive != null) ...[
+          for (final active in visibleActive)
             SpeakingSessionCard(
-              session: visibleActive,
-              scenario: activeMetadata,
+              key: ValueKey('speakingSession-${active.id}'),
+              actionKey: visibleActive.length == 1
+                  ? const Key('speakingResume')
+                  : ValueKey('speakingResume-${active.id}'),
+              session: SpeakingResumeCandidate(active),
+              scenario: activeMetadata(active),
               loading: busy || session.activeLoading,
               onPressed: locked
                   ? null
-                  : () => _preview(
-                      activeMetadata,
-                      sessionId: visibleActive.sessionId,
-                    ),
+                  : () =>
+                        _preview(activeMetadata(active), sessionId: active.id),
             ),
-          ],
           for (final report in reports)
             Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.space3),
@@ -309,8 +320,10 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
               ),
             ),
           if (!_ongoing && loading && catalog.isEmpty) const NexLingoSkeleton(),
+          if (_ongoing && session.activeLoading && visibleActive.isEmpty)
+            const NexLingoSkeleton(),
           for (final scenario in visible.where(
-            (s) => s.id != visibleActive?.scenarioId,
+            (s) => !visibleActive.any((active) => active.scenarioId == s.id),
           ))
             SpeakingScenarioCard(
               scenario: scenario,
@@ -325,8 +338,9 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
                         : widget.onScenario(scenario),
             ),
           if ((!loading || _ongoing) &&
+              !session.activeLoading &&
               visible.isEmpty &&
-              visibleActive == null &&
+              visibleActive.isEmpty &&
               reports.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.space8),
