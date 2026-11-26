@@ -3,6 +3,7 @@ enum VocabularyStatus {
   learning('LEARNING'),
   reviewing('REVIEWING'),
   mastered('MASTERED'),
+  proficient('PROFICIENT'),
   unknown(null);
 
   const VocabularyStatus(this.backendValue);
@@ -163,6 +164,7 @@ final class VocabularySummary {
     this.learningCount,
     this.reviewingCount,
     this.masteredCount,
+    this.proficientCount,
     this.dueTodayCount,
   });
 
@@ -171,6 +173,17 @@ final class VocabularySummary {
   final int? learningCount;
   final int? reviewingCount;
   final int? masteredCount;
+  final int? proficientCount;
+  int? get masteredOnlyCount {
+    final mastered = masteredCount, proficient = proficientCount;
+    return mastered != null &&
+            proficient != null &&
+            proficient >= 0 &&
+            mastered >= proficient
+        ? mastered - proficient
+        : null;
+  }
+
   final int? dueTodayCount;
 }
 

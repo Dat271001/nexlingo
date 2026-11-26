@@ -64,12 +64,15 @@ import 'package:nexlingo/features/speaking/data/storage/speaking_recovery_storag
 import 'package:nexlingo/features/speaking/domain/repositories/custom_scenario_repository.dart';
 import 'package:nexlingo/features/speaking/domain/repositories/speaking_repository.dart';
 import 'package:nexlingo/features/vocabulary/data/api/minigame_api.dart';
+import 'package:nexlingo/features/vocabulary/data/api/review_api.dart';
 import 'package:nexlingo/features/vocabulary/data/api/vocabulary_api.dart';
 import 'package:nexlingo/features/vocabulary/data/data_sources/vocabulary_remote_data_source.dart';
 import 'package:nexlingo/features/vocabulary/data/repositories/cached_vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/data/repositories/minigame_repository_impl.dart';
+import 'package:nexlingo/features/vocabulary/data/repositories/review_repository_impl.dart';
 import 'package:nexlingo/features/vocabulary/data/repositories/vocabulary_repository_impl.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/minigame_repository.dart';
+import 'package:nexlingo/features/vocabulary/domain/repositories/review_repository.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 
 @module
@@ -403,6 +406,19 @@ abstract class NetworkModule {
   VocabularyApi vocabularyApi(
     @Named(BackendDioQualifiers.authenticatedBackendDio) Dio dio,
   ) => VocabularyApi(dio);
+
+  @lazySingleton
+  ReviewApi reviewApi(
+    @Named(BackendDioQualifiers.authenticatedBackendDio) Dio dio,
+  ) => ReviewApi(dio);
+
+  @lazySingleton
+  ReviewRepository reviewRepository(
+    ReviewApi api,
+    TokenManager tokens,
+    TokenRefreshCoordinator refresh,
+    SwrCache cache,
+  ) => ReviewRepositoryImpl(api, tokens, refresh, cache: cache);
 
   @lazySingleton
   VocabularyRemoteDataSource vocabularyRemoteDataSource(

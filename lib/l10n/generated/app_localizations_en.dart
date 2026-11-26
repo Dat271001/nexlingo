@@ -9,6 +9,188 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get vocabProficient => 'Proficient';
+
+  @override
+  String get todayPlanReasonRefresh => 'Keep your skills sharp';
+
+  @override
+  String todayPlanRecall(int percent) {
+    return 'Word recall is at $percent%';
+  }
+
+  @override
+  String get reviewV2Title => 'Vocabulary review';
+
+  @override
+  String get reviewV2Known => 'I already know this word';
+
+  @override
+  String get reviewV2History => 'Learning history';
+
+  @override
+  String get reviewV2Empty => 'No words are due for review';
+
+  @override
+  String get reviewV2Unavailable => 'This exercise is not available yet';
+
+  @override
+  String get reviewV2Expired => 'This review session has expired';
+
+  @override
+  String get reviewV2Missing =>
+      'This session is no longer available. Start a new review.';
+
+  @override
+  String get reviewV2Ended => 'The session has ended. Check its latest result.';
+
+  @override
+  String get reviewV2Position =>
+      'Your session has changed. Checking your current exercise.';
+
+  @override
+  String get reviewV2HintError => 'A hint is not available for this exercise.';
+
+  @override
+  String get reviewV2AnswerError => 'Please check your answer and try again.';
+
+  @override
+  String get reviewV2AlreadyKnown =>
+      'This word is already in your review schedule.';
+
+  @override
+  String get reviewV2Error => 'Couldn\'t update the review. Please try again.';
+
+  @override
+  String get reviewV2Hint => 'Hint';
+
+  @override
+  String get reviewV2HintEffect =>
+      'Using a hint reduces the XP for this answer.';
+
+  @override
+  String reviewV2FirstLetter(String letter, String lengths) {
+    return 'Starts with $letter · lengths: $lengths';
+  }
+
+  @override
+  String get reviewV2Submit => 'Check answer';
+
+  @override
+  String get reviewV2Continue => 'Continue';
+
+  @override
+  String get reviewV2Finish => 'View results';
+
+  @override
+  String get reviewV2Answer => 'Your answer';
+
+  @override
+  String get reviewV2Correct => 'Correct';
+
+  @override
+  String get reviewV2Incorrect => 'Let\'s remember this one';
+
+  @override
+  String reviewV2Expected(String answer) {
+    return 'Answer: $answer';
+  }
+
+  @override
+  String reviewV2Progress(int position, int total) {
+    return 'Exercise $position / $total';
+  }
+
+  @override
+  String get reviewV2Summary => 'Review results';
+
+  @override
+  String get reviewV2Remembered => 'Remembered';
+
+  @override
+  String get reviewV2Forgotten => 'Needs review';
+
+  @override
+  String get reviewV2Unfinished => 'Unfinished';
+
+  @override
+  String get reviewV2UnfinishedNote =>
+      'Unfinished words keep their previous review schedule.';
+
+  @override
+  String get reviewV2Xp => 'XP earned';
+
+  @override
+  String get reviewV2LevelUps => 'Words strengthened';
+
+  @override
+  String get reviewV2LevelDowns => 'Words to revisit';
+
+  @override
+  String reviewV2Recall(int percent) {
+    return 'Recall: $percent%';
+  }
+
+  @override
+  String reviewV2NextReview(String date) {
+    return 'Next review: $date';
+  }
+
+  @override
+  String get reviewV2HistoryEmpty => 'No review history yet';
+
+  @override
+  String get reviewV2Hinted => 'Hint used';
+
+  @override
+  String get reviewV2ListenWord => 'Listen and choose the word';
+
+  @override
+  String get reviewV2ListenMeaning => 'Listen and choose the meaning';
+
+  @override
+  String get reviewV2ImageWord => 'Choose the word for this image';
+
+  @override
+  String get reviewV2Ipa => 'Choose the pronunciation';
+
+  @override
+  String get reviewV2Match => 'Match each word to its meaning';
+
+  @override
+  String get reviewV2Scramble => 'Arrange the letters';
+
+  @override
+  String get reviewV2ClozePick => 'Choose the missing word';
+
+  @override
+  String get reviewV2Collocation => 'Complete the phrase';
+
+  @override
+  String get reviewV2Dialogue => 'Complete the dialogue';
+
+  @override
+  String get reviewV2Usage => 'Choose the correct usage';
+
+  @override
+  String get reviewV2Type => 'Type the English word';
+
+  @override
+  String get reviewV2Dictation => 'Listen and type';
+
+  @override
+  String get reviewV2ClozeType => 'Type the missing word';
+
+  @override
+  String get reviewV2Media => 'Media is unavailable. Retry or return later.';
+
+  @override
+  String get reviewV2Listen => 'Listen';
+
+  @override
+  String get reviewV2Done => 'Done';
+
+  @override
   String get chatTitle => 'Messages';
 
   @override
@@ -6023,4 +6205,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get speakingHistoryStatusUnknown => 'Status unavailable';
+
+  @override
+  String get assessmentEstimatedProficiency => 'Estimated proficiency';
+
+  @override
+  String get assessmentSkillScore => 'Skill score / 100';
+
+  @override
+  String assessmentEstimatedProbability(int percent) {
+    return 'Estimated probability: $percent%';
+  }
+
+  @override
+  String get assessmentEstimateDisclaimer =>
+      'This result estimates your proficiency using an adaptive assessment and is not an official CEFR certification.';
+
+  @override
+  String assessmentSkillNumber(int number) {
+    return 'Skill $number';
+  }
+
+  @override
+  String get assessmentComparisonNote =>
+      'Scores from different assessment methods are not directly comparable.';
 }

@@ -22,6 +22,7 @@ final class FinalAssessmentState {
     this.phase = FinalAssessmentPhase.loading,
     this.eligibility,
     this.report,
+    this.completion,
     this.failure,
     this.busy = false,
     this.retryAfterMs,
@@ -30,6 +31,7 @@ final class FinalAssessmentState {
   final FinalAssessmentPhase phase;
   final FinalEligibility? eligibility;
   final FinalReport? report;
+  final FinalAssessmentCompletion? completion;
   final AppFailure? failure;
   final bool busy;
   final int? retryAfterMs, dismissedVersion;
@@ -37,6 +39,7 @@ final class FinalAssessmentState {
     FinalAssessmentPhase? phase,
     FinalEligibility? eligibility,
     FinalReport? report,
+    FinalAssessmentCompletion? completion,
     AppFailure? failure,
     bool? busy,
     int? retryAfterMs,
@@ -45,6 +48,7 @@ final class FinalAssessmentState {
     phase: phase ?? this.phase,
     eligibility: eligibility ?? this.eligibility,
     report: report ?? this.report,
+    completion: completion ?? this.completion,
     failure: failure,
     busy: busy ?? this.busy,
     retryAfterMs: retryAfterMs ?? this.retryAfterMs,
@@ -89,6 +93,9 @@ final class FinalAssessmentCubit extends Cubit<FinalAssessmentState> {
     final access = response.dataOrNull!;
     final base = FinalAssessmentState(
       eligibility: access,
+      completion: state.completion?.assessmentId == access.latestReportId
+          ? state.completion
+          : null,
       dismissedVersion: state.dismissedVersion,
     );
     _loadedAt = DateTime.now();
@@ -262,8 +269,8 @@ final class FinalAssessmentCubit extends Cubit<FinalAssessmentState> {
         _fail(error);
         return null;
       }
-      emit(state.copyWith(busy: false));
-      return result.dataOrNull;
+      emit(state.copyWith(busy: false, completion: result.dataOrNull));
+      return result.dataOrNull?.assessmentId;
     } finally {
       _mutation = false;
     }

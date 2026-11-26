@@ -36,6 +36,27 @@ void main() {
     repo = FinalAssessmentRepositoryImpl(dio);
   });
   tearDown(() => dio.close(force: true));
+  test(
+    'completion retains Bayesian evidence in a single existing request',
+    () async {
+      data = {
+        'assessmentId': 8,
+        'overallCefr': 'B1',
+        'assessmentModel': 'BAYES_1PL_V1',
+        'skills': [
+          {'cefr': 'B1', 'score': 62, 'ability': 1100, 'posteriorSd': 42.5},
+        ],
+      };
+      final result = (await repo.complete(91)).dataOrNull!;
+      expect(result.assessmentId, 8);
+      expect(result.assessmentModel, 'BAYES_1PL_V1');
+      expect(result.overallCefr, 'B1');
+      expect(result.skills.single.ability, 1100.0);
+      expect(result.skills.single.posteriorSd, 42.5);
+      expect(adapter.requests.single.path, '/api/v1/final-test/91/complete');
+      expect(adapter.requests.single.method, 'POST');
+    },
+  );
   test('next roadmap sends only explicit optional overrides', () async {
     data = {'status': 'PENDING', 'retryAfterMs': 2500};
     await repo.generateRoadmap(
@@ -186,7 +207,7 @@ void main() {
   });
   test('completion extracts assessment id not a placement result', () async {
     data = {'assessmentId': 8, 'overallCefr': 'A2'};
-    expect((await repo.complete(91)).dataOrNull, 8);
+    expect((await repo.complete(91)).dataOrNull?.assessmentId, 8);
     expect(adapter.requests.single.path, '/api/v1/final-test/91/complete');
   });
   test('missing eligibility fails closed', () async {

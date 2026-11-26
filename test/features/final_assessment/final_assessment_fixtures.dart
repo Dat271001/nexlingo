@@ -66,7 +66,9 @@ class FakeFinalRepository implements FinalAssessmentRepository {
   List<FinalReport> history = [];
   Result<PlacementQuestion>? answerResult;
   PlacementQuestion currentQuestion = finalQuestion();
-  Result<int> completion = const Result.success(8);
+  Result<FinalAssessmentCompletion> completion = const Result.success(
+    FinalAssessmentCompletion(assessmentId: 8),
+  );
   Completer<Result<FinalEligibility>>? delayedAccess;
   Future<Result<RoadmapGenerationStatus>> Function()? generate;
   NextRoadmapOptions? lastOptions;
@@ -113,7 +115,7 @@ class FakeFinalRepository implements FinalAssessmentRepository {
   }
 
   @override
-  Future<Result<int>> complete(int sessionId) async {
+  Future<Result<FinalAssessmentCompletion>> complete(int sessionId) async {
     completeCalls++;
     return completion;
   }

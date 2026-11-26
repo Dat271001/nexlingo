@@ -55,6 +55,23 @@ final _items = [
 void main() {
   setUpAll(loadNavigationCaptureFonts);
 
+  testWidgets('proficient filter requests server data and retains due option', (
+    tester,
+  ) async {
+    _size(tester, 320);
+    final repo = _Repository();
+    await _pump(tester, repo);
+    final proficient = find.byKey(const Key('vocabProgressFilter-proficient'));
+    await tester.ensureVisible(proficient);
+    await tester.pumpAndSettle();
+    await tester.tap(proficient);
+    await tester.pumpAndSettle();
+    expect(repo.queries.last, (0, VocabularyStatus.proficient, false));
+    await tester.tap(find.byType(SwitchListTile));
+    await tester.pumpAndSettle();
+    expect(repo.queries.last, (0, VocabularyStatus.proficient, true));
+  });
+
   testWidgets(
     'progress chips scroll as one row with unchanged queries and Back',
     (tester) async {

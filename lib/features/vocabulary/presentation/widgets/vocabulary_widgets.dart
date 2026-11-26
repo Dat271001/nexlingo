@@ -21,7 +21,8 @@ String vocabularyStatusLabel(BuildContext context, VocabularyStatus status) =>
       VocabularyStatus.learning => context.l10n.vocabLearning,
       VocabularyStatus.reviewing => context.l10n.vocabReviewing,
       VocabularyStatus.mastered => context.l10n.vocabMastered,
-      VocabularyStatus.unknown => context.l10n.vocabUnknownStatus,
+      VocabularyStatus.proficient => context.l10n.vocabProficient,
+      VocabularyStatus.unknown => context.l10n.vocabMastered,
     };
 String vocabularyGameLabel(BuildContext context, MiniGameType type) =>
     switch (type) {
@@ -391,6 +392,8 @@ final class VocabularyStatusBadge extends StatelessWidget {
     final color = switch (status) {
       VocabularyStatus.learning => context.appColors.warning,
       VocabularyStatus.reviewing ||
+      VocabularyStatus.proficient ||
+      VocabularyStatus.unknown ||
       VocabularyStatus.mastered => theme.colorScheme.secondary,
       _ => theme.colorScheme.onSurfaceVariant,
     };
@@ -404,8 +407,9 @@ final class VocabularyStatusBadge extends StatelessWidget {
         VocabularyStatus.learning => Icons.menu_book_outlined,
         VocabularyStatus.reviewing => Icons.bar_chart_rounded,
         VocabularyStatus.mastered => Icons.check_circle_outline_rounded,
+        VocabularyStatus.proficient => Icons.verified_outlined,
         VocabularyStatus.newWord => Icons.fiber_new_outlined,
-        VocabularyStatus.unknown => Icons.help_outline_rounded,
+        VocabularyStatus.unknown => Icons.check_circle_outline_rounded,
       },
     );
   }

@@ -98,6 +98,336 @@ abstract class AppLocalizations {
     Locale('vi'),
   ];
 
+  /// No description provided for @vocabProficient.
+  ///
+  /// In en, this message translates to:
+  /// **'Proficient'**
+  String get vocabProficient;
+
+  /// No description provided for @todayPlanReasonRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your skills sharp'**
+  String get todayPlanReasonRefresh;
+
+  /// No description provided for @todayPlanRecall.
+  ///
+  /// In en, this message translates to:
+  /// **'Word recall is at {percent}%'**
+  String todayPlanRecall(int percent);
+
+  /// No description provided for @reviewV2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocabulary review'**
+  String get reviewV2Title;
+
+  /// No description provided for @reviewV2Known.
+  ///
+  /// In en, this message translates to:
+  /// **'I already know this word'**
+  String get reviewV2Known;
+
+  /// No description provided for @reviewV2History.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning history'**
+  String get reviewV2History;
+
+  /// No description provided for @reviewV2Empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No words are due for review'**
+  String get reviewV2Empty;
+
+  /// No description provided for @reviewV2Unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This exercise is not available yet'**
+  String get reviewV2Unavailable;
+
+  /// No description provided for @reviewV2Expired.
+  ///
+  /// In en, this message translates to:
+  /// **'This review session has expired'**
+  String get reviewV2Expired;
+
+  /// No description provided for @reviewV2Missing.
+  ///
+  /// In en, this message translates to:
+  /// **'This session is no longer available. Start a new review.'**
+  String get reviewV2Missing;
+
+  /// No description provided for @reviewV2Ended.
+  ///
+  /// In en, this message translates to:
+  /// **'The session has ended. Check its latest result.'**
+  String get reviewV2Ended;
+
+  /// No description provided for @reviewV2Position.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session has changed. Checking your current exercise.'**
+  String get reviewV2Position;
+
+  /// No description provided for @reviewV2HintError.
+  ///
+  /// In en, this message translates to:
+  /// **'A hint is not available for this exercise.'**
+  String get reviewV2HintError;
+
+  /// No description provided for @reviewV2AnswerError.
+  ///
+  /// In en, this message translates to:
+  /// **'Please check your answer and try again.'**
+  String get reviewV2AnswerError;
+
+  /// No description provided for @reviewV2AlreadyKnown.
+  ///
+  /// In en, this message translates to:
+  /// **'This word is already in your review schedule.'**
+  String get reviewV2AlreadyKnown;
+
+  /// No description provided for @reviewV2Error.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t update the review. Please try again.'**
+  String get reviewV2Error;
+
+  /// No description provided for @reviewV2Hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hint'**
+  String get reviewV2Hint;
+
+  /// No description provided for @reviewV2HintEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'Using a hint reduces the XP for this answer.'**
+  String get reviewV2HintEffect;
+
+  /// No description provided for @reviewV2FirstLetter.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts with {letter} · lengths: {lengths}'**
+  String reviewV2FirstLetter(String letter, String lengths);
+
+  /// No description provided for @reviewV2Submit.
+  ///
+  /// In en, this message translates to:
+  /// **'Check answer'**
+  String get reviewV2Submit;
+
+  /// No description provided for @reviewV2Continue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get reviewV2Continue;
+
+  /// No description provided for @reviewV2Finish.
+  ///
+  /// In en, this message translates to:
+  /// **'View results'**
+  String get reviewV2Finish;
+
+  /// No description provided for @reviewV2Answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer'**
+  String get reviewV2Answer;
+
+  /// No description provided for @reviewV2Correct.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct'**
+  String get reviewV2Correct;
+
+  /// No description provided for @reviewV2Incorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Let\'s remember this one'**
+  String get reviewV2Incorrect;
+
+  /// No description provided for @reviewV2Expected.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer: {answer}'**
+  String reviewV2Expected(String answer);
+
+  /// No description provided for @reviewV2Progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise {position} / {total}'**
+  String reviewV2Progress(int position, int total);
+
+  /// No description provided for @reviewV2Summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Review results'**
+  String get reviewV2Summary;
+
+  /// No description provided for @reviewV2Remembered.
+  ///
+  /// In en, this message translates to:
+  /// **'Remembered'**
+  String get reviewV2Remembered;
+
+  /// No description provided for @reviewV2Forgotten.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs review'**
+  String get reviewV2Forgotten;
+
+  /// No description provided for @reviewV2Unfinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfinished'**
+  String get reviewV2Unfinished;
+
+  /// No description provided for @reviewV2UnfinishedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfinished words keep their previous review schedule.'**
+  String get reviewV2UnfinishedNote;
+
+  /// No description provided for @reviewV2Xp.
+  ///
+  /// In en, this message translates to:
+  /// **'XP earned'**
+  String get reviewV2Xp;
+
+  /// No description provided for @reviewV2LevelUps.
+  ///
+  /// In en, this message translates to:
+  /// **'Words strengthened'**
+  String get reviewV2LevelUps;
+
+  /// No description provided for @reviewV2LevelDowns.
+  ///
+  /// In en, this message translates to:
+  /// **'Words to revisit'**
+  String get reviewV2LevelDowns;
+
+  /// No description provided for @reviewV2Recall.
+  ///
+  /// In en, this message translates to:
+  /// **'Recall: {percent}%'**
+  String reviewV2Recall(int percent);
+
+  /// No description provided for @reviewV2NextReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Next review: {date}'**
+  String reviewV2NextReview(String date);
+
+  /// No description provided for @reviewV2HistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No review history yet'**
+  String get reviewV2HistoryEmpty;
+
+  /// No description provided for @reviewV2Hinted.
+  ///
+  /// In en, this message translates to:
+  /// **'Hint used'**
+  String get reviewV2Hinted;
+
+  /// No description provided for @reviewV2ListenWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen and choose the word'**
+  String get reviewV2ListenWord;
+
+  /// No description provided for @reviewV2ListenMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen and choose the meaning'**
+  String get reviewV2ListenMeaning;
+
+  /// No description provided for @reviewV2ImageWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the word for this image'**
+  String get reviewV2ImageWord;
+
+  /// No description provided for @reviewV2Ipa.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the pronunciation'**
+  String get reviewV2Ipa;
+
+  /// No description provided for @reviewV2Match.
+  ///
+  /// In en, this message translates to:
+  /// **'Match each word to its meaning'**
+  String get reviewV2Match;
+
+  /// No description provided for @reviewV2Scramble.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrange the letters'**
+  String get reviewV2Scramble;
+
+  /// No description provided for @reviewV2ClozePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the missing word'**
+  String get reviewV2ClozePick;
+
+  /// No description provided for @reviewV2Collocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete the phrase'**
+  String get reviewV2Collocation;
+
+  /// No description provided for @reviewV2Dialogue.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete the dialogue'**
+  String get reviewV2Dialogue;
+
+  /// No description provided for @reviewV2Usage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the correct usage'**
+  String get reviewV2Usage;
+
+  /// No description provided for @reviewV2Type.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the English word'**
+  String get reviewV2Type;
+
+  /// No description provided for @reviewV2Dictation.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen and type'**
+  String get reviewV2Dictation;
+
+  /// No description provided for @reviewV2ClozeType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the missing word'**
+  String get reviewV2ClozeType;
+
+  /// No description provided for @reviewV2Media.
+  ///
+  /// In en, this message translates to:
+  /// **'Media is unavailable. Retry or return later.'**
+  String get reviewV2Media;
+
+  /// No description provided for @reviewV2Listen.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen'**
+  String get reviewV2Listen;
+
+  /// No description provided for @reviewV2Done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get reviewV2Done;
+
   /// No description provided for @chatTitle.
   ///
   /// In en, this message translates to:
@@ -10873,6 +11203,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Status unavailable'**
   String get speakingHistoryStatusUnknown;
+
+  /// No description provided for @assessmentEstimatedProficiency.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated proficiency'**
+  String get assessmentEstimatedProficiency;
+
+  /// No description provided for @assessmentSkillScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Skill score / 100'**
+  String get assessmentSkillScore;
+
+  /// No description provided for @assessmentEstimatedProbability.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated probability: {percent}%'**
+  String assessmentEstimatedProbability(int percent);
+
+  /// No description provided for @assessmentEstimateDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'This result estimates your proficiency using an adaptive assessment and is not an official CEFR certification.'**
+  String get assessmentEstimateDisclaimer;
+
+  /// No description provided for @assessmentSkillNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Skill {number}'**
+  String assessmentSkillNumber(int number);
+
+  /// No description provided for @assessmentComparisonNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Scores from different assessment methods are not directly comparable.'**
+  String get assessmentComparisonNote;
 }
 
 class _AppLocalizationsDelegate

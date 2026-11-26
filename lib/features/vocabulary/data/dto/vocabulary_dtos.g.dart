@@ -297,6 +297,10 @@ VocabularySummaryDto _$VocabularySummaryDtoFromJson(
       'masteredCount',
       (v) => const VocabularyInteger().fromJson(v),
     ),
+    proficientCount: $checkedConvert(
+      'proficientCount',
+      (v) => const VocabularyInteger().fromJson(v),
+    ),
     dueTodayCount: $checkedConvert(
       'dueTodayCount',
       (v) => const VocabularyInteger().fromJson(v),
@@ -313,6 +317,7 @@ Map<String, dynamic> _$VocabularySummaryDtoToJson(
   'learningCount': const VocabularyInteger().toJson(instance.learningCount),
   'reviewingCount': const VocabularyInteger().toJson(instance.reviewingCount),
   'masteredCount': const VocabularyInteger().toJson(instance.masteredCount),
+  'proficientCount': const VocabularyInteger().toJson(instance.proficientCount),
   'dueTodayCount': const VocabularyInteger().toJson(instance.dueTodayCount),
 };
 

@@ -9,6 +9,189 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get vocabProficient => 'Thành thạo';
+
+  @override
+  String get todayPlanReasonRefresh => 'Giữ phong độ kỹ năng';
+
+  @override
+  String todayPlanRecall(int percent) {
+    return 'Độ nhớ các từ còn $percent%';
+  }
+
+  @override
+  String get reviewV2Title => 'Ôn tập từ vựng';
+
+  @override
+  String get reviewV2Known => 'Tôi biết từ này rồi';
+
+  @override
+  String get reviewV2History => 'Lịch sử học từ';
+
+  @override
+  String get reviewV2Empty => 'Chưa có từ đến hạn ôn';
+
+  @override
+  String get reviewV2Unavailable => 'Bài tập này chưa sẵn sàng';
+
+  @override
+  String get reviewV2Expired => 'Phiên ôn tập đã hết hạn';
+
+  @override
+  String get reviewV2Missing =>
+      'Phiên này không còn khả dụng. Hãy bắt đầu lượt ôn mới.';
+
+  @override
+  String get reviewV2Ended =>
+      'Phiên đã kết thúc. Hãy kiểm tra kết quả mới nhất.';
+
+  @override
+  String get reviewV2Position =>
+      'Phiên đã thay đổi. Đang kiểm tra bài hiện tại.';
+
+  @override
+  String get reviewV2HintError =>
+      'Bài này chưa có gợi ý. Bạn vẫn có thể tiếp tục trả lời.';
+
+  @override
+  String get reviewV2AnswerError => 'Hãy kiểm tra câu trả lời và gửi lại.';
+
+  @override
+  String get reviewV2AlreadyKnown => 'Từ này đã có trong lịch ôn của bạn.';
+
+  @override
+  String get reviewV2Error => 'Chưa thể cập nhật phiên ôn. Hãy thử lại.';
+
+  @override
+  String get reviewV2Hint => 'Gợi ý';
+
+  @override
+  String get reviewV2HintEffect => 'Dùng gợi ý sẽ giảm XP của câu trả lời này.';
+
+  @override
+  String reviewV2FirstLetter(String letter, String lengths) {
+    return 'Bắt đầu bằng $letter · độ dài: $lengths';
+  }
+
+  @override
+  String get reviewV2Submit => 'Kiểm tra';
+
+  @override
+  String get reviewV2Continue => 'Tiếp tục';
+
+  @override
+  String get reviewV2Finish => 'Xem kết quả';
+
+  @override
+  String get reviewV2Answer => 'Câu trả lời của bạn';
+
+  @override
+  String get reviewV2Correct => 'Chính xác';
+
+  @override
+  String get reviewV2Incorrect => 'Cùng ghi nhớ lại nhé';
+
+  @override
+  String reviewV2Expected(String answer) {
+    return 'Đáp án: $answer';
+  }
+
+  @override
+  String reviewV2Progress(int position, int total) {
+    return 'Bài $position / $total';
+  }
+
+  @override
+  String get reviewV2Summary => 'Kết quả ôn tập';
+
+  @override
+  String get reviewV2Remembered => 'Đã nhớ';
+
+  @override
+  String get reviewV2Forgotten => 'Cần ôn lại';
+
+  @override
+  String get reviewV2Unfinished => 'Chưa hoàn tất';
+
+  @override
+  String get reviewV2UnfinishedNote =>
+      'Các từ chưa hoàn tất vẫn giữ lịch ôn trước đó.';
+
+  @override
+  String get reviewV2Xp => 'XP nhận được';
+
+  @override
+  String get reviewV2LevelUps => 'Từ tiến bộ';
+
+  @override
+  String get reviewV2LevelDowns => 'Từ cần củng cố';
+
+  @override
+  String reviewV2Recall(int percent) {
+    return 'Độ nhớ: $percent%';
+  }
+
+  @override
+  String reviewV2NextReview(String date) {
+    return 'Lần ôn tiếp: $date';
+  }
+
+  @override
+  String get reviewV2HistoryEmpty => 'Chưa có lịch sử ôn tập';
+
+  @override
+  String get reviewV2Hinted => 'Đã dùng gợi ý';
+
+  @override
+  String get reviewV2ListenWord => 'Nghe và chọn từ';
+
+  @override
+  String get reviewV2ListenMeaning => 'Nghe và chọn nghĩa';
+
+  @override
+  String get reviewV2ImageWord => 'Chọn từ phù hợp với hình';
+
+  @override
+  String get reviewV2Ipa => 'Chọn phiên âm';
+
+  @override
+  String get reviewV2Match => 'Nối từ với nghĩa';
+
+  @override
+  String get reviewV2Scramble => 'Sắp xếp chữ cái';
+
+  @override
+  String get reviewV2ClozePick => 'Chọn từ còn thiếu';
+
+  @override
+  String get reviewV2Collocation => 'Hoàn thành cụm từ';
+
+  @override
+  String get reviewV2Dialogue => 'Hoàn thành hội thoại';
+
+  @override
+  String get reviewV2Usage => 'Chọn cách dùng đúng';
+
+  @override
+  String get reviewV2Type => 'Nhập từ tiếng Anh';
+
+  @override
+  String get reviewV2Dictation => 'Nghe và viết lại';
+
+  @override
+  String get reviewV2ClozeType => 'Nhập từ còn thiếu';
+
+  @override
+  String get reviewV2Media =>
+      'Chưa thể tải nội dung. Hãy thử lại hoặc quay lại sau.';
+
+  @override
+  String get reviewV2Listen => 'Nghe';
+
+  @override
+  String get reviewV2Done => 'Hoàn tất';
+
+  @override
   String get chatTitle => 'Tin nhắn';
 
   @override
@@ -4836,7 +5019,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get vocabReviewing => 'Đang ôn';
 
   @override
-  String get vocabMastered => 'Đã thành thạo';
+  String get vocabMastered => 'Đã nắm vững';
 
   @override
   String get vocabUnknownStatus => 'Chưa có trạng thái';
@@ -5971,4 +6154,28 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get speakingHistoryStatusUnknown => 'Chưa rõ trạng thái';
+
+  @override
+  String get assessmentEstimatedProficiency => 'Trình độ ước lượng';
+
+  @override
+  String get assessmentSkillScore => 'Điểm kỹ năng / 100';
+
+  @override
+  String assessmentEstimatedProbability(int percent) {
+    return 'Xác suất ước lượng: $percent%';
+  }
+
+  @override
+  String get assessmentEstimateDisclaimer =>
+      'Kết quả là ước lượng trình độ dựa trên bài kiểm tra thích ứng, không thay thế chứng chỉ CEFR chính thức.';
+
+  @override
+  String assessmentSkillNumber(int number) {
+    return 'Kỹ năng $number';
+  }
+
+  @override
+  String get assessmentComparisonNote =>
+      'Điểm từ các phương pháp đánh giá khác nhau không thể so sánh trực tiếp.';
 }

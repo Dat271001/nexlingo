@@ -34,6 +34,11 @@ TodayPlan mapTodayPlan(TodayPlanDto dto) {
       estimatedMinutes: item.estimatedMinutes,
       reasonParams: PlanReasonParams(
         phonemeId: _id(reason['phonemeId']),
+        recallPct: _percent(reason['recallPct']),
+        need: _percent(reason['need']),
+        masteryPct: _percent(reason['masteryPct']),
+        predictedCorrectPct: _percent(reason['predictedCorrectPct']),
+        grammarCode: _text(reason['grammarCode']),
         avgScore: reason['avgScore'] is num
             ? (reason['avgScore'] as num).toDouble()
             : null,
@@ -148,6 +153,10 @@ LearnerProfile mapLearnerProfile(LearnerProfileDto dto) => LearnerProfile(
 
 Map<String, dynamic> _object(Object? value) =>
     value is Map<String, dynamic> ? value : const {};
+double? _percent(Object? value) =>
+    value is num && value.isFinite && value >= 0 && value <= 100
+    ? value.toDouble()
+    : null;
 String? _text(Object? value) =>
     value is String && value.trim().isNotEmpty ? value.trim() : null;
 int? _id(Object? value) => value is int && value > 0 ? value : null;
@@ -214,5 +223,6 @@ PlanReason _reason(String? s) => switch (s) {
   'ASSIGNMENT_DUE' => PlanReason.assignmentDue,
   'CLASS_SYLLABUS' => PlanReason.classSyllabus,
   'KEEP_STREAK' => PlanReason.keepStreak,
+  'SKILL_REFRESH' => PlanReason.skillRefresh,
   _ => PlanReason.unknown,
 };

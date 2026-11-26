@@ -78,6 +78,7 @@ final class VocabularyRepositoryImpl implements VocabularyRepository {
       learningCount: _count(dto.learningCount),
       reviewingCount: _count(dto.reviewingCount),
       masteredCount: _count(dto.masteredCount),
+      proficientCount: _count(dto.proficientCount),
       dueTodayCount: _count(dto.dueTodayCount),
     );
   });

@@ -261,7 +261,7 @@ final class TodayPlanActivityCard extends StatelessWidget {
                           if (!overdue) ...[
                             const SizedBox(height: AppSpacing.space1),
                             Text(
-                              planReason(context, activity.reasonCode),
+                              planExplanation(context, activity),
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),

@@ -1,3 +1,5 @@
+import 'package:nexlingo/features/placement_test/domain/entities/assessment_skill_result.dart';
+
 final class PlacementResult {
   const PlacementResult({
     required this.cefrLevel,
@@ -16,9 +18,16 @@ final class PlacementResult {
     required this.roadmapGenerated,
     required this.suggestedModules,
     required this.diagnosticTips,
+    this.assessmentModel,
+    this.assessmentType,
+    this.assessmentDisclaimer,
+    this.skills = const {},
   });
 
   final String? cefrLevel;
+  final String? assessmentModel, assessmentType, assessmentDisclaimer;
+  final Map<String, AssessmentSkillResult> skills;
+  bool get isBayesian => assessmentModel == 'BAYES_1PL_V1';
   final int? totalQuestions;
   final int? correctAnswers;
   final int? vocabScore;

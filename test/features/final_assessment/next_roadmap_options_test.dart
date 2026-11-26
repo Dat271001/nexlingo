@@ -22,7 +22,7 @@ void main() {
         finalReportLines({
           'reading': {'score': 80, 'lowEvidence': true},
         }),
-        ['reading: score: 80', 'reading: Limited evidence'],
+        ['reading: 80/100', 'reading: Limited evidence'],
       );
       expect(finalReportLines(null), isEmpty);
     },

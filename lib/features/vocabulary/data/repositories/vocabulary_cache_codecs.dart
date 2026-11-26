@@ -22,6 +22,7 @@ abstract final class VocabularyCacheCodecs {
       v.reviewingCount,
       v.masteredCount,
       v.dueTodayCount,
+      v.proficientCount,
     ],
     decode: (v) {
       final a = v as List;
@@ -32,6 +33,7 @@ abstract final class VocabularyCacheCodecs {
         reviewingCount: _count(a[3]),
         masteredCount: _count(a[4]),
         dueTodayCount: _count(a[5]),
+        proficientCount: a.length > 6 ? _count(a[6]) : null,
       );
     },
   );

@@ -110,7 +110,9 @@ import 'package:nexlingo/features/vocabulary/data/repositories/cached_vocabulary
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/game_feedback_repository.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/minigame_repository.dart';
+import 'package:nexlingo/features/vocabulary/domain/repositories/review_repository.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
+import 'package:nexlingo/features/vocabulary/presentation/pages/review_session_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/round_catalog_pages.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/round_words_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_home_page.dart';
@@ -135,6 +137,7 @@ import '../../features/speaking/custom_scenario_fakes.dart';
 import '../../features/speaking/speaking_fakes.dart';
 import '../../features/vocabulary/helpers/game_feedback_fake.dart';
 import '../../features/vocabulary/helpers/vocabulary_fakes.dart';
+import '../../features/vocabulary/review_v2_fixtures.dart';
 import '../../features/vocabulary/round_fixtures.dart';
 import '../../helpers/fakes/fake_app_preferences.dart';
 import '../../helpers/fakes/fake_authentication_repository.dart';
@@ -334,6 +337,7 @@ void main() {
     );
     addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
     getIt.registerSingleton<VocabularyRepository>(VocabularyFakeRepository());
+    getIt.registerSingleton<ReviewRepository>(ReviewFakeRepository());
     getIt.registerSingleton<MinigameRepository>(RoundFake());
     getIt.registerFactory<GameFeedbackRepository>(GameFeedbackFake.new);
     getIt.registerSingleton<LearningProgressRepository>(ProgressFake());
@@ -348,6 +352,9 @@ void main() {
     }
     if (getIt.isRegistered<VocabularyRepository>()) {
       await getIt.unregister<VocabularyRepository>();
+    }
+    if (getIt.isRegistered<ReviewRepository>()) {
+      await getIt.unregister<ReviewRepository>();
     }
   });
   for (final cold in [false, true]) {
@@ -3031,6 +3038,72 @@ void _navigationTests() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Today Plan opens review v2 and refreshes after returning', (
+    tester,
+  ) async {
+    final adaptive = AdaptiveFakeRepository()
+      ..result = Result.success(
+        fixturePlan(
+          activities: [
+            activityJson(
+              type: 'VOCABULARY_REVIEW',
+              route: 'VOCABULARY_REVIEW',
+              payload: {'mode': 'SRS'},
+              status: 'TODO',
+            ),
+          ],
+        ),
+      );
+    final (router, _) = await open(
+      tester,
+      locale: const Locale('en'),
+      adaptiveRepository: adaptive,
+    );
+    final entry = find.byKey(const Key('homePlanAction'));
+    await tester.ensureVisible(entry);
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    final action = find.descendant(
+      of: find.byType(TodayPlanActivityCard),
+      matching: find.text(
+        AppLocalizations.of(
+          tester.element(find.byType(TodayPlanPage)),
+        ).homeBegin,
+      ),
+    );
+    await tester.ensureVisible(action);
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(find.byType(ReviewSessionPage), findsOneWidget);
+    final review = getIt<ReviewRepository>() as ReviewFakeRepository;
+    expect(review.starts, 1);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(TodayPlanPage), findsOneWidget);
+    expect(adaptive.calls, 2);
+    expect(review.completes, 0);
+  });
+
+  for (final (query, known) in [('topicId=3', false), ('wordId=5', true)]) {
+    testWidgets('review v2 route forwards $query to its own endpoint', (
+      tester,
+    ) async {
+      final (router, _) = await open(tester);
+      router.push('${AppRoutes.vocabularyReview}?$query');
+      await tester.pumpAndSettle();
+      final review = getIt<ReviewRepository>() as ReviewFakeRepository;
+      expect(find.byType(ReviewSessionPage), findsOneWidget);
+      expect(review.knowns, known ? 1 : 0);
+      expect(review.starts, known ? 0 : 1);
+      expect(review.requestedTopic, known ? null : 3);
+      hidden(tester);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.home);
+      expect(review.completes, 0);
+    });
+  }
+
   testWidgets(
     'Profile account deletion opens Login and removes protected Back stack',
     (tester) async {
@@ -3506,58 +3579,51 @@ void _navigationTests() {
     ('homePlanAction', 'Home Today Plan'),
     ('homeRecommendationAction', 'Home contextual review'),
   ]) {
-    testWidgets(
-      '$description guarded exit returns Home without a learning mutation',
-      (tester) async {
-        final (router, _) = await open(
-          tester,
-          adaptiveRepository: AdaptiveFakeRepository()
-            ..result = Result.success(fixturePlan(activities: [])),
-        );
-        final home = tester.element(find.byType(HomePage));
-        final entry = find.byKey(Key(action));
-        if (action == 'homeRecommendationAction') {
-          final dot = find.byKey(Key('homeBannerDot-$action'));
-          await tester.ensureVisible(dot);
-          await tester.pumpAndSettle();
-          await tester.tap(dot);
-          await tester.pumpAndSettle();
-        }
-        await tester.ensureVisible(entry);
-        await tester.tap(entry);
+    testWidgets('$description exit returns Home without a learning mutation', (
+      tester,
+    ) async {
+      final (router, _) = await open(
+        tester,
+        adaptiveRepository: AdaptiveFakeRepository()
+          ..result = Result.success(fixturePlan(activities: [])),
+      );
+      final home = tester.element(find.byType(HomePage));
+      final entry = find.byKey(Key(action));
+      if (action == 'homeRecommendationAction') {
+        final dot = find.byKey(Key('homeBannerDot-$action'));
+        await tester.ensureVisible(dot);
         await tester.pumpAndSettle();
-        if (action == 'homePlanAction') {
-          expect(router.state.uri.path, AppRoutes.todayPlan);
-          expect(find.byType(TodayPlanPage), findsOneWidget);
-          hidden(tester);
-          await tester.binding.handlePopRoute();
-          await tester.pumpAndSettle();
-          expect(router.state.uri.path, AppRoutes.home);
-          expect(tester.element(find.byType(HomePage)), same(home));
-          selected(tester, 0);
-          return;
-        }
-        expect(router.state.uri.path, AppRoutes.vocabularyReview);
+        await tester.tap(dot);
+        await tester.pumpAndSettle();
+      }
+      await tester.ensureVisible(entry);
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
+      if (action == 'homePlanAction') {
+        expect(router.state.uri.path, AppRoutes.todayPlan);
+        expect(find.byType(TodayPlanPage), findsOneWidget);
         hidden(tester);
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
-        final l = AppLocalizations.of(
-          tester.element(find.byType(NexLingoDialog)),
-        );
-        await tester.tap(find.text(l.vocabStay));
-        await tester.pumpAndSettle();
-        expect(router.state.uri.path, AppRoutes.vocabularyReview);
-        await tester.binding.handlePopRoute();
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(l.vocabLeave));
-        await tester.pumpAndSettle();
+        expect(router.state.uri.path, AppRoutes.home);
         expect(tester.element(find.byType(HomePage)), same(home));
         selected(tester, 0);
-        final repo = getIt<VocabularyRepository>() as VocabularyFakeRepository;
-        expect(repo.reviews, isEmpty);
-        expect(repo.games, isEmpty);
-      },
-    );
+        return;
+      }
+      expect(router.state.uri.path, AppRoutes.vocabularyReview);
+      expect(find.byType(ReviewSessionPage), findsOneWidget);
+      hidden(tester);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(tester.element(find.byType(HomePage)), same(home));
+      selected(tester, 0);
+      final repo = getIt<VocabularyRepository>() as VocabularyFakeRepository;
+      expect(repo.reviews, isEmpty);
+      expect(repo.games, isEmpty);
+      final review = getIt<ReviewRepository>() as ReviewFakeRepository;
+      expect(review.submissions, isEmpty);
+      expect(review.completes, 0);
+    });
   }
 
   testWidgets('root queries keep tabs and pushed detail routes hide them', (
@@ -4008,35 +4074,51 @@ void _navigationTests() {
     },
   );
 
-  testWidgets('SRS is full-screen and retains its existing guarded exit', (
+  testWidgets('review v2 is full-screen and exits without completing', (
     tester,
   ) async {
     final (router, _) = await open(tester);
-    final repo = getIt<VocabularyRepository>() as VocabularyFakeRepository;
+    final repo = getIt<ReviewRepository>() as ReviewFakeRepository;
     router.go('/learning/vocabulary/review');
     await tester.pumpAndSettle();
     expect(find.byType(AppBottomNavigationBar), findsNothing);
     expect(find.byType(NavigationRail), findsNothing);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.byType(NexLingoDialog), findsOneWidget);
-    expect(repo.reviews, isEmpty);
-    expect(repo.games, isEmpty);
-    final l10n = AppLocalizations.of(
-      tester.element(find.byType(NexLingoDialog)),
-    );
-    await tester.tap(find.text(l10n.vocabStay));
-    await tester.pumpAndSettle();
-    hidden(tester);
+    expect(repo.submissions, isEmpty);
+    expect(repo.completes, 0);
     expect(find.byType(NexLingoDialog), findsNothing);
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.byType(NexLingoDialog), findsOneWidget);
-    await tester.tap(find.text(l10n.vocabLeave));
-    await tester.pumpAndSettle();
     hidden(tester);
     expect(router.state.uri.path, AppRoutes.learning);
   });
+
+  testWidgets(
+    'legacy flashcards retain the guarded exit and never submit on leaving',
+    (tester) async {
+      final (router, _) = await open(tester);
+      final repo = getIt<VocabularyRepository>() as VocabularyFakeRepository;
+      router.go(AppRoutes.vocabularyFlashcards);
+      await tester.pumpAndSettle();
+      hidden(tester);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(NexLingoDialog), findsOneWidget);
+      final l = AppLocalizations.of(
+        tester.element(find.byType(NexLingoDialog)),
+      );
+      await tester.tap(find.text(l.vocabStay));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.vocabularyFlashcards);
+      expect(find.byType(NexLingoDialog), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l.vocabLeave));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, AppRoutes.learning);
+      expect(repo.reviews, isEmpty);
+      expect(repo.games, isEmpty);
+    },
+  );
 
   for (final (width, height, scale) in [
     (320.0, 568.0, 1.0),

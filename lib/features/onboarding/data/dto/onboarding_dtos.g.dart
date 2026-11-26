@@ -307,6 +307,12 @@ Map<String, dynamic> _$PlacementAnswerRequestDtoToJson(
 PlacementResultResponseDto _$PlacementResultResponseDtoFromJson(
   Map<String, dynamic> json,
 ) => PlacementResultResponseDto(
+  assessmentModel: assessmentText(json['assessmentModel']),
+  assessmentType: assessmentText(json['assessmentType']),
+  assessmentDisclaimer: assessmentText(json['assessmentDisclaimer']),
+  skills: json['skills'] == null
+      ? const {}
+      : assessmentSkillsFromJson(json['skills']),
   cefrLevel: json['cefrLevel'] as String?,
   totalQuestions: (json['totalQuestions'] as num?)?.toInt(),
   correctAnswers: (json['correctAnswers'] as num?)?.toInt(),
@@ -338,6 +344,10 @@ PlacementResultResponseDto _$PlacementResultResponseDtoFromJson(
 Map<String, dynamic> _$PlacementResultResponseDtoToJson(
   PlacementResultResponseDto instance,
 ) => <String, dynamic>{
+  'assessmentModel': instance.assessmentModel,
+  'assessmentType': instance.assessmentType,
+  'assessmentDisclaimer': instance.assessmentDisclaimer,
+  'skills': assessmentSkillsToJson(instance.skills),
   'cefrLevel': instance.cefrLevel,
   'totalQuestions': instance.totalQuestions,
   'correctAnswers': instance.correctAnswers,
