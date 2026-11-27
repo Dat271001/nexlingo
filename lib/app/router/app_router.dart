@@ -11,6 +11,7 @@ import 'package:nexlingo/app/router/app_shell.dart';
 import 'package:nexlingo/app/router/chat_routes.dart';
 import 'package:nexlingo/app/router/classroom_routes.dart';
 import 'package:nexlingo/app/router/router_refresh_notifier.dart';
+import 'package:nexlingo/app/router/tutor_routes.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/logging/app_logger.dart';
@@ -18,6 +19,7 @@ import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/adaptive_learning/domain/repositories/adaptive_learning_repository.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/bloc/today_plan_cubit.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/pages/today_plan_page.dart';
+import 'package:nexlingo/features/ai_tutor/domain/tutor.dart';
 import 'package:nexlingo/features/app_onboarding/presentation/app_onboarding_page.dart';
 import 'package:nexlingo/features/authentication/domain/entities/oauth_callback.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/change_password/change_password_bloc.dart';
@@ -168,6 +170,7 @@ GoRouter createAppRouter(AppDependencies dependencies) {
     errorBuilder: (context, state) => const NotFoundPage(),
     routes: <RouteBase>[
       ...exerciseRoutes(),
+      ...tutorRoutes(),
       GoRoute(
         path: AppRoutes.profileInformation,
         builder: (context, state) =>
@@ -490,7 +493,11 @@ GoRouter createAppRouter(AppDependencies dependencies) {
               ...chatRoutes(),
               GoRoute(
                 path: AppRoutes.practice,
-                builder: (context, state) => const PracticePage(),
+                builder: (context, state) => PracticePage(
+                  tutorRepository: getIt.isRegistered<TutorRepository>()
+                      ? getIt<TutorRepository>()
+                      : null,
+                ),
                 routes: [
                   _pronunciationRoutes(dependencies),
                   GoRoute(

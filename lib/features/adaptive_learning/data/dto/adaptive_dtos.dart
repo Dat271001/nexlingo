@@ -79,13 +79,12 @@ final class TodayPlanActivityDto {
       type,
       title,
       skill,
-      reasonCode,
       priority,
       status,
       completedAt;
   final int? estimatedMinutes, completedUnits, totalUnits;
   // JSON-like payloads are interpreted only by the data mapper.
-  final Object? target, navigation, reasonParams;
+  final Object? target, navigation, reasonParams, reasonCode;
   final double? progressPercent;
   final bool? isCompleted;
   factory TodayPlanActivityDto.fromJson(Map<String, dynamic> json) =>

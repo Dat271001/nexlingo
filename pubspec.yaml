@@ -59,6 +59,8 @@ dependencies:
   rive: ^0.14.11
   flutter_svg: ^2.3.0
   flutter_markdown_plus: ^1.0.12
+  markdown: ^7.3.0
+  file_selector: ^1.1.0
   cached_network_image: ^3.4.1
   google_mlkit_translation: ^0.15.1
   url_launcher: ^6.3.3

@@ -214,7 +214,7 @@ final class ClassroomRepositoryImpl implements ClassroomRepository {
             .map(ClassroomMapper.weekDetail)
             .where((w) => w.status.toUpperCase() == 'PUBLISHED')
             .toList(growable: false);
-        if (weeks.any((w) => w.classId != courseId)) {
+        if (weeks.any((w) => w.courseId != courseId)) {
           throw const FormatException('Course week identity mismatch');
         }
         return List.unmodifiable(weeks);

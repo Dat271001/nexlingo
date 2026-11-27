@@ -36,10 +36,12 @@ final class BillingProduct {
     required this.plan,
     required this.durationDays,
     required this.description,
+    this.tutorDailyLimit,
   });
   final String id, description;
   final BillingPlan plan;
   final int durationDays;
+  final int? tutorDailyLimit;
 }
 
 final class BillingCatalog {

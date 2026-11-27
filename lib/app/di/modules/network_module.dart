@@ -22,6 +22,8 @@ import 'package:nexlingo/features/adaptive_learning/data/api/adaptive_learning_a
 import 'package:nexlingo/features/adaptive_learning/data/data_sources/adaptive_learning_remote_data_source.dart';
 import 'package:nexlingo/features/adaptive_learning/data/repositories/adaptive_learning_repository_impl.dart';
 import 'package:nexlingo/features/adaptive_learning/domain/repositories/adaptive_learning_repository.dart';
+import 'package:nexlingo/features/ai_tutor/data/tutor_repository_impl.dart';
+import 'package:nexlingo/features/ai_tutor/domain/tutor.dart';
 import 'package:nexlingo/features/authentication/data/api/authentication_api.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/api_authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/authentication_remote_data_source.dart';
@@ -77,6 +79,17 @@ import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repo
 
 @module
 abstract class NetworkModule {
+  @lazySingleton
+  TutorRepository tutorRepository(
+    @Named(BackendDioQualifiers.authenticatedBackendDio) Dio dio,
+    TokenManager tokens,
+    TokenRefreshCoordinator refresh,
+  ) => TutorRepositoryImpl(dio, tokens, refresh);
+
+  @lazySingleton
+  TutorRealtime tutorRealtime(ChatRealtime realtime) =>
+      realtime as TutorRealtime;
+
   @lazySingleton
   ChatRepository chatRepository(
     @Named(BackendDioQualifiers.authenticatedBackendDio) Dio dio,

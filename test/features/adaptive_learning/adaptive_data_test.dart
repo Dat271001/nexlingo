@@ -309,7 +309,7 @@ void main() {
     'GOAL_FOCUS',
     'ASSIGNMENT_OVERDUE',
     'ASSIGNMENT_DUE',
-    'CLASS_SYLLABUS',
+    'COURSE_SYLLABUS',
     'KEEP_STREAK',
   ].indexed) {
     test(

@@ -80,6 +80,85 @@ void main() {
     );
   });
   for (final locale in ['en', 'vi']) {
+    testWidgets(
+      'mixed syllabus reasons keep order, progress and destinations: $locale',
+      (tester) async {
+        final reasons = [
+          'COURSE_SYLLABUS',
+          'CLASS_SYLLABUS',
+          'FUTURE',
+          null,
+          47,
+        ];
+        final plan = decode([
+          for (final (index, reason) in reasons.indexed)
+            {
+              ...activityJson(
+                type: 'ASSIGNMENT',
+                route: 'ASSIGNMENT',
+                status: index == 0 ? 'COMPLETED' : 'IN_PROGRESS',
+                payload: {'courseId': 15, 'assignmentId': 22},
+              ),
+              'recommendationId': 'a$index',
+              'reasonCode': reason,
+              'reasonParams': {'courseId': 89},
+            },
+          activityJson(
+              type: 'VOCABULARY_REVIEW',
+              route: 'VOCABULARY_REVIEW',
+              payload: {'mode': 'SRS'},
+            )
+            ..remove('reasonCode')
+            ..['reasonParams'] = {'recallPct': 75},
+        ]);
+        expect(plan.activities.map((a) => a.recommendationId), [
+          'a0',
+          'a1',
+          'a2',
+          'a3',
+          'a4',
+          'ipa-17',
+        ]);
+        expect(plan.nextRecommendationId, 'ipa-17');
+        expect(plan.activities.first.isCompleted, isTrue);
+        expect(plan.activities.last.isCompleted, isFalse);
+        expect(plan.activities.first.progressPercent, 33.33);
+        for (final item in plan.activities.take(reasons.length)) {
+          expect(item.reasonParams.courseId, 89);
+          final destination = item.navigation as AssignmentDestination;
+          expect((destination.courseId, destination.assignmentId), (15, 22));
+        }
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: Locale(locale),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Column(
+                  children: [
+                    for (final item in plan.activities)
+                      Text(planExplanation(context, item)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(
+          find.text(
+            locale == 'vi'
+                ? 'Theo lịch học của khóa học'
+                : 'Based on your course schedule',
+          ),
+          findsNWidgets(2),
+        );
+        expect(
+          find.text(locale == 'vi' ? 'Gợi ý cho bạn' : 'Recommended for you'),
+          findsNWidgets(4),
+        );
+      },
+    );
     testWidgets('reason text is localized and no internal statistics $locale', (
       tester,
     ) async {

@@ -10688,11 +10688,11 @@ abstract class AppLocalizations {
   /// **'Assignment due soon'**
   String get todayPlanReasonDue;
 
-  /// No description provided for @todayPlanReasonClass.
+  /// No description provided for @todayPlanReasonCourse.
   ///
   /// In en, this message translates to:
-  /// **'From your class syllabus'**
-  String get todayPlanReasonClass;
+  /// **'Based on your course schedule'**
+  String get todayPlanReasonCourse;
 
   /// No description provided for @todayPlanReasonStreak.
   ///
@@ -11239,6 +11239,540 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Scores from different assessment methods are not directly comparable.'**
   String get assessmentComparisonNote;
+
+  /// No description provided for @tutorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'NexLingo AI'**
+  String get tutorTitle;
+
+  /// No description provided for @tutorMinimize.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimize chat'**
+  String get tutorMinimize;
+
+  /// No description provided for @tutorSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your AI tutor'**
+  String get tutorSubtitle;
+
+  /// No description provided for @tutorEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask, understand, keep learning'**
+  String get tutorEntry;
+
+  /// No description provided for @tutorNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New conversation'**
+  String get tutorNew;
+
+  /// No description provided for @tutorHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversations'**
+  String get tutorHistory;
+
+  /// No description provided for @tutorUntitled.
+  ///
+  /// In en, this message translates to:
+  /// **'New conversation'**
+  String get tutorUntitled;
+
+  /// No description provided for @tutorEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'What would you like to learn?'**
+  String get tutorEmpty;
+
+  /// No description provided for @tutorHello.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello!'**
+  String get tutorHello;
+
+  /// No description provided for @tutorStarterGrammar.
+  ///
+  /// In en, this message translates to:
+  /// **'Grammar'**
+  String get tutorStarterGrammar;
+
+  /// No description provided for @tutorStarterCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix a sentence'**
+  String get tutorStarterCorrect;
+
+  /// No description provided for @tutorStarterVocabulary.
+  ///
+  /// In en, this message translates to:
+  /// **'New words'**
+  String get tutorStarterVocabulary;
+
+  /// No description provided for @tutorEmptyHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Your conversations will appear here'**
+  String get tutorEmptyHistory;
+
+  /// No description provided for @tutorPromptGrammar.
+  ///
+  /// In en, this message translates to:
+  /// **'Explain the present perfect tense.'**
+  String get tutorPromptGrammar;
+
+  /// No description provided for @tutorPromptCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Help me correct an English sentence.'**
+  String get tutorPromptCorrect;
+
+  /// No description provided for @tutorPromptVocabulary.
+  ///
+  /// In en, this message translates to:
+  /// **'Help me learn vocabulary in context.'**
+  String get tutorPromptVocabulary;
+
+  /// No description provided for @tutorPromptMistakes.
+  ///
+  /// In en, this message translates to:
+  /// **'What mistakes do I often make?'**
+  String get tutorPromptMistakes;
+
+  /// No description provided for @tutorPromptToday.
+  ///
+  /// In en, this message translates to:
+  /// **'What should I study today?'**
+  String get tutorPromptToday;
+
+  /// No description provided for @tutorPromptCompare.
+  ///
+  /// In en, this message translates to:
+  /// **'Explain the difference between say and tell.'**
+  String get tutorPromptCompare;
+
+  /// No description provided for @tutorComposer.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask your tutor…'**
+  String get tutorComposer;
+
+  /// No description provided for @tutorSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get tutorSend;
+
+  /// No description provided for @tutorStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop response'**
+  String get tutorStop;
+
+  /// No description provided for @tutorRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get tutorRetry;
+
+  /// No description provided for @tutorCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get tutorCheck;
+
+  /// No description provided for @tutorLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier conversations'**
+  String get tutorLoadMore;
+
+  /// No description provided for @tutorOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier messages'**
+  String get tutorOlder;
+
+  /// No description provided for @tutorLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest message'**
+  String get tutorLatest;
+
+  /// No description provided for @tutorCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy response'**
+  String get tutorCopy;
+
+  /// No description provided for @tutorCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get tutorCopied;
+
+  /// No description provided for @tutorSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending'**
+  String get tutorSending;
+
+  /// No description provided for @tutorThinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing a response'**
+  String get tutorThinking;
+
+  /// No description provided for @tutorWriting.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing'**
+  String get tutorWriting;
+
+  /// No description provided for @tutorDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'AI-generated content. Please use it for reference only.'**
+  String get tutorDisclaimer;
+
+  /// No description provided for @tutorCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Response stopped'**
+  String get tutorCancelled;
+
+  /// No description provided for @tutorFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Response interrupted'**
+  String get tutorFailed;
+
+  /// No description provided for @tutorWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Still processing. You can return later or check again.'**
+  String get tutorWaiting;
+
+  /// No description provided for @tutorUncertain.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery not confirmed'**
+  String get tutorUncertain;
+
+  /// No description provided for @tutorDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete conversation'**
+  String get tutorDelete;
+
+  /// No description provided for @tutorDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes the conversation and its attachments.'**
+  String get tutorDeleteBody;
+
+  /// No description provided for @tutorCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get tutorCancel;
+
+  /// No description provided for @tutorSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources'**
+  String get tutorSources;
+
+  /// No description provided for @tutorSourceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This source cannot be opened in the app yet.'**
+  String get tutorSourceUnavailable;
+
+  /// No description provided for @tutorAttachment.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach document'**
+  String get tutorAttachment;
+
+  /// No description provided for @tutorDocuments.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents'**
+  String get tutorDocuments;
+
+  /// No description provided for @tutorSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Summarize'**
+  String get tutorSummary;
+
+  /// No description provided for @tutorProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing document'**
+  String get tutorProcessing;
+
+  /// No description provided for @tutorReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get tutorReady;
+
+  /// No description provided for @tutorNoText.
+  ///
+  /// In en, this message translates to:
+  /// **'No readable text found'**
+  String get tutorNoText;
+
+  /// No description provided for @tutorDocumentFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Document unavailable'**
+  String get tutorDocumentFailed;
+
+  /// No description provided for @tutorTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'Only part of this document is available to the AI.'**
+  String get tutorTruncated;
+
+  /// No description provided for @tutorExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires'**
+  String get tutorExpires;
+
+  /// No description provided for @tutorPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Page'**
+  String get tutorPage;
+
+  /// No description provided for @tutorUploadWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload status is unconfirmed. Check attachments before uploading again.'**
+  String get tutorUploadWaiting;
+
+  /// No description provided for @tutorAskMaterial.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask AI about this document'**
+  String get tutorAskMaterial;
+
+  /// No description provided for @tutorUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Status unavailable'**
+  String get tutorUnknown;
+
+  /// No description provided for @tutorErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to connect. Please try again.'**
+  String get tutorErrorGeneric;
+
+  /// No description provided for @tutorError9500.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation not found or access denied.'**
+  String get tutorError9500;
+
+  /// No description provided for @tutorError9501.
+  ///
+  /// In en, this message translates to:
+  /// **'Your question exceeds the current character limit.'**
+  String get tutorError9501;
+
+  /// No description provided for @tutorError9502.
+  ///
+  /// In en, this message translates to:
+  /// **'The previous response is still being prepared.'**
+  String get tutorError9502;
+
+  /// No description provided for @tutorError9503.
+  ///
+  /// In en, this message translates to:
+  /// **'The tutor is busy. Please try again shortly.'**
+  String get tutorError9503;
+
+  /// No description provided for @tutorError9504.
+  ///
+  /// In en, this message translates to:
+  /// **'The response was interrupted. You can try again.'**
+  String get tutorError9504;
+
+  /// No description provided for @tutorError9505.
+  ///
+  /// In en, this message translates to:
+  /// **'Document not found or access denied.'**
+  String get tutorError9505;
+
+  /// No description provided for @tutorError9506.
+  ///
+  /// In en, this message translates to:
+  /// **'This document is still being processed.'**
+  String get tutorError9506;
+
+  /// No description provided for @tutorError9507.
+  ///
+  /// In en, this message translates to:
+  /// **'No readable text was found in this document.'**
+  String get tutorError9507;
+
+  /// No description provided for @tutorError9508.
+  ///
+  /// In en, this message translates to:
+  /// **'This file type is not supported.'**
+  String get tutorError9508;
+
+  /// No description provided for @tutorError9509.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is empty or exceeds the current size limit.'**
+  String get tutorError9509;
+
+  /// No description provided for @tutorError9510.
+  ///
+  /// In en, this message translates to:
+  /// **'This conversation has reached its attachment limit.'**
+  String get tutorError9510;
+
+  /// No description provided for @tutorError9511.
+  ///
+  /// In en, this message translates to:
+  /// **'This message is no longer available.'**
+  String get tutorError9511;
+
+  /// No description provided for @tutorError9512.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Tutor is temporarily unavailable.'**
+  String get tutorError9512;
+
+  /// No description provided for @tutorError9513.
+  ///
+  /// In en, this message translates to:
+  /// **'You have reached today\'s question limit.'**
+  String get tutorError9513;
+
+  /// No description provided for @tutorError9514.
+  ///
+  /// In en, this message translates to:
+  /// **'You are sending too quickly. Please wait before trying again.'**
+  String get tutorError9514;
+
+  /// No description provided for @tutorError9515.
+  ///
+  /// In en, this message translates to:
+  /// **'This exercise result could not be found.'**
+  String get tutorError9515;
+
+  /// No description provided for @tutorAskQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask AI about this question'**
+  String get tutorAskQuestion;
+
+  /// No description provided for @tutorQuestionPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Please explain this question and my answer.'**
+  String get tutorQuestionPrompt;
+
+  /// No description provided for @tutorQuestionContext.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise question'**
+  String get tutorQuestionContext;
+
+  /// No description provided for @tutorWithoutContext.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue without context'**
+  String get tutorWithoutContext;
+
+  /// No description provided for @tutorRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'This document has been removed. Your conversation is still available.'**
+  String get tutorRemoved;
+
+  /// No description provided for @tutorConfigRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Check availability'**
+  String get tutorConfigRetry;
+
+  /// No description provided for @tutorUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited Tutor questions'**
+  String get tutorUnlimited;
+
+  /// No description provided for @tutorRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} questions left today'**
+  String tutorRemaining(int count);
+
+  /// No description provided for @tutorResetAt.
+  ///
+  /// In en, this message translates to:
+  /// **'New allowance at {time}'**
+  String tutorResetAt(String time);
+
+  /// No description provided for @tutorRetryAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Send again after {time}'**
+  String tutorRetryAt(String time);
+
+  /// No description provided for @tutorUpgradeTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade to {plan}'**
+  String tutorUpgradeTo(String plan);
+
+  /// No description provided for @tutorLimitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage limit reached'**
+  String get tutorLimitTitle;
+
+  /// No description provided for @tutorLimitBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You have reached the allowance for this feature.'**
+  String get tutorLimitBody;
+
+  /// No description provided for @tutorSlide.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide'**
+  String get tutorSlide;
+
+  /// No description provided for @tutorSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Sheet'**
+  String get tutorSheet;
+
+  /// No description provided for @tutorSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Section'**
+  String get tutorSection;
+
+  /// No description provided for @tutorLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get tutorLocation;
 }
 
 class _AppLocalizationsDelegate

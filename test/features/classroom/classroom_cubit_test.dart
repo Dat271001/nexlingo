@@ -5,11 +5,38 @@ import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/classroom/domain/entities/classroom.dart';
+import 'package:nexlingo/features/classroom/domain/use_cases/classroom_use_cases.dart';
 import 'package:nexlingo/features/classroom/presentation/bloc/classroom_cubit.dart';
 
 import 'classroom_fixtures.dart';
 
 void main() {
+  test(
+    'detail retains course during refresh and timeout, clears it on denial',
+    () async {
+      final repository = ClassroomFake();
+      final cubit = ClassroomDetailCubit(ClassroomUseCases(repository), 10);
+      addTearDown(cubit.close);
+      await cubit.load();
+      expect(cubit.state.course, same(courseFixture));
+
+      repository.courseResult = const Result.failure(
+        AppFailure(code: AppErrorCode.timeout, message: 'Timeout'),
+      );
+      final refresh = cubit.load();
+      expect(cubit.state.loading, isTrue);
+      expect(cubit.state.course, same(courseFixture));
+      await refresh;
+      expect(cubit.state.failure?.code, AppErrorCode.timeout);
+      expect(cubit.state.course, same(courseFixture));
+
+      repository.courseResult = const Result.failure(
+        AppFailure(code: AppErrorCode.unauthorized, message: 'Forbidden'),
+      );
+      await cubit.load();
+      expect(cubit.state.course, isNull);
+    },
+  );
   test('joins duplicate loads and appends the next page', () async {
     final first = Completer<Result<ClassroomPage<StudentCourse>>>();
     final calls = <int>[];

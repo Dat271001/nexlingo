@@ -33,6 +33,7 @@ TodayPlan mapTodayPlan(TodayPlanDto dto) {
       title: _text(item.title),
       estimatedMinutes: item.estimatedMinutes,
       reasonParams: PlanReasonParams(
+        courseId: _id(reason['courseId']),
         phonemeId: _id(reason['phonemeId']),
         recallPct: _percent(reason['recallPct']),
         need: _percent(reason['need']),
@@ -213,7 +214,7 @@ LearnerEvidenceSource _source(String? s) => switch (s) {
   'PRACTICE' => LearnerEvidenceSource.practice,
   _ => LearnerEvidenceSource.unknown,
 };
-PlanReason _reason(String? s) => switch (s) {
+PlanReason _reason(Object? s) => switch (s) {
   'SRS_DUE' => PlanReason.srsDue,
   'ROADMAP_NEXT' => PlanReason.roadmapNext,
   'WEAK_PHONEME' => PlanReason.weakPhoneme,
@@ -221,7 +222,7 @@ PlanReason _reason(String? s) => switch (s) {
   'GOAL_FOCUS' => PlanReason.goalFocus,
   'ASSIGNMENT_OVERDUE' => PlanReason.assignmentOverdue,
   'ASSIGNMENT_DUE' => PlanReason.assignmentDue,
-  'CLASS_SYLLABUS' => PlanReason.classSyllabus,
+  'COURSE_SYLLABUS' || 'CLASS_SYLLABUS' => PlanReason.courseSyllabus,
   'KEEP_STREAK' => PlanReason.keepStreak,
   'SKILL_REFRESH' => PlanReason.skillRefresh,
   _ => PlanReason.unknown,

@@ -76,9 +76,11 @@ final class ClassMaterial {
     required this.fileType,
     this.sizeKb,
     this.uploadedAt,
+    this.aiStatus,
   });
   final int id, courseId;
   final String title, fileType;
+  final String? aiStatus;
   final int? sizeKb;
   final DateTime? uploadedAt;
 }
@@ -224,7 +226,6 @@ final class CourseWeekDetail {
   final String status;
   final List<CourseWeekActivity> activities;
   final int? activityCount;
-  int get classId => courseId;
 }
 
 final class CourseWeekActivity {

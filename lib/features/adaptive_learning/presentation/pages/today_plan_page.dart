@@ -142,7 +142,12 @@ final class _TodayPlanPageState extends State<TodayPlanPage> {
                         physics: const AlwaysScrollableScrollPhysics(),
                         slivers: [
                           SliverPadding(
-                            padding: const EdgeInsets.all(AppSpacing.space5),
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.space5,
+                              AppSpacing.space5,
+                              AppSpacing.space5,
+                              0,
+                            ),
                             sliver: SliverToBoxAdapter(
                               child: Center(
                                 child: ConstrainedBox(
@@ -179,43 +184,18 @@ final class _TodayPlanPageState extends State<TodayPlanPage> {
                                           height: AppSpacing.space6,
                                         ),
                                         if (plan.activities.isNotEmpty) ...[
-                                          Text(
-                                            l.todayPlanActivities,
-                                            style: theme.textTheme.titleSmall,
+                                          Semantics(
+                                            header: true,
+                                            child: Text(
+                                              l.todayPlanActivities,
+                                              style: theme.textTheme.titleSmall,
+                                            ),
                                           ),
                                           const SizedBox(
                                             height: AppSpacing.space4,
                                           ),
-                                          for (final activity
-                                              in plan.activities)
-                                            Padding(
-                                              key: ValueKey(
-                                                activity.recommendationId,
-                                              ),
-                                              padding: const EdgeInsets.only(
-                                                bottom: AppSpacing.space3,
-                                              ),
-                                              child: TodayPlanActivityCard(
-                                                activity: activity,
-                                                busy: _opening,
-                                                opening:
-                                                    _openingId ==
-                                                    activity.recommendationId,
-                                                next:
-                                                    activity.recommendationId ==
-                                                    plan.nextRecommendationId,
-                                                onOpen: () => _open(activity),
-                                              ),
-                                            ),
                                         ],
-                                        if (plan.isCompleted)
-                                          AppEmptyState(
-                                            title: l.todayPlanCompleted,
-                                            message: l.todayPlanCompletedBody,
-                                            icon: Icons.check_circle_outline,
-                                          ),
-                                        if (!plan.isCompleted &&
-                                            plan.activities.isEmpty) ...[
+                                        if (plan.activities.isEmpty) ...[
                                           AppEmptyState(
                                             title: l.todayPlanEmpty,
                                             message: l.todayPlanEmptyBody,
@@ -240,6 +220,54 @@ final class _TodayPlanPageState extends State<TodayPlanPage> {
                                 ),
                               ),
                             ),
+                          ),
+                          if (plan != null && plan.activities.isNotEmpty)
+                            SliverList.builder(
+                              itemCount: plan.activities.length,
+                              itemBuilder: (context, index) {
+                                final activity = plan.activities[index];
+                                return Padding(
+                                  key: ValueKey(activity.recommendationId),
+                                  padding: const EdgeInsets.fromLTRB(
+                                    AppSpacing.space5,
+                                    0,
+                                    AppSpacing.space5,
+                                    AppSpacing.space3,
+                                  ),
+                                  child: Center(
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        maxWidth:
+                                            ContentConstraints.readableMaxWidth,
+                                      ),
+                                      child: TodayPlanActivityCard(
+                                        activity: activity,
+                                        busy: _opening,
+                                        opening:
+                                            _openingId ==
+                                            activity.recommendationId,
+                                        next:
+                                            activity.recommendationId ==
+                                            plan.nextRecommendationId,
+                                        onOpen: () => _open(activity),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          if (plan != null &&
+                              plan.isCompleted &&
+                              plan.activities.isNotEmpty)
+                            SliverToBoxAdapter(
+                              child: AppEmptyState(
+                                title: l.todayPlanCompleted,
+                                message: l.todayPlanCompletedBody,
+                                icon: Icons.check_circle_outline,
+                              ),
+                            ),
+                          const SliverToBoxAdapter(
+                            child: SizedBox(height: AppSpacing.space5),
                           ),
                         ],
                       ),

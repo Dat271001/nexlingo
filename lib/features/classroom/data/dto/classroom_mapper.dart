@@ -98,6 +98,7 @@ abstract final class ClassroomMapper {
       fileType: text(j['fileType']),
       sizeKb: j['fileSizeKb'] == null ? null : integer(j['fileSizeKb']),
       uploadedAt: date(j['uploadedAt']),
+      aiStatus: optionalText(j['aiStatus']),
     );
   }
 
@@ -189,7 +190,7 @@ abstract final class ClassroomMapper {
     final rawActivities = j['activities'];
     return CourseWeekDetail(
       id: _id(week['id']),
-      courseId: _id(week['classId']),
+      courseId: _id(week['courseId'] ?? week['classId']),
       weekNumber: _n(week['weekNumber']) ?? 1,
       title: optionalText(week['title']) ?? '',
       goal: optionalText(week['goal']),

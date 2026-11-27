@@ -5919,7 +5919,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get todayPlanReasonDue => 'Assignment due soon';
 
   @override
-  String get todayPlanReasonClass => 'From your class syllabus';
+  String get todayPlanReasonCourse => 'Based on your course schedule';
 
   @override
   String get todayPlanReasonStreak => 'Keep your learning streak going';
@@ -6229,4 +6229,294 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get assessmentComparisonNote =>
       'Scores from different assessment methods are not directly comparable.';
+
+  @override
+  String get tutorTitle => 'NexLingo AI';
+
+  @override
+  String get tutorMinimize => 'Minimize chat';
+
+  @override
+  String get tutorSubtitle => 'Your AI tutor';
+
+  @override
+  String get tutorEntry => 'Ask, understand, keep learning';
+
+  @override
+  String get tutorNew => 'New conversation';
+
+  @override
+  String get tutorHistory => 'Conversations';
+
+  @override
+  String get tutorUntitled => 'New conversation';
+
+  @override
+  String get tutorEmpty => 'What would you like to learn?';
+
+  @override
+  String get tutorHello => 'Hello!';
+
+  @override
+  String get tutorStarterGrammar => 'Grammar';
+
+  @override
+  String get tutorStarterCorrect => 'Fix a sentence';
+
+  @override
+  String get tutorStarterVocabulary => 'New words';
+
+  @override
+  String get tutorEmptyHistory => 'Your conversations will appear here';
+
+  @override
+  String get tutorPromptGrammar => 'Explain the present perfect tense.';
+
+  @override
+  String get tutorPromptCorrect => 'Help me correct an English sentence.';
+
+  @override
+  String get tutorPromptVocabulary => 'Help me learn vocabulary in context.';
+
+  @override
+  String get tutorPromptMistakes => 'What mistakes do I often make?';
+
+  @override
+  String get tutorPromptToday => 'What should I study today?';
+
+  @override
+  String get tutorPromptCompare =>
+      'Explain the difference between say and tell.';
+
+  @override
+  String get tutorComposer => 'Ask your tutor…';
+
+  @override
+  String get tutorSend => 'Send';
+
+  @override
+  String get tutorStop => 'Stop response';
+
+  @override
+  String get tutorRetry => 'Try again';
+
+  @override
+  String get tutorCheck => 'Check again';
+
+  @override
+  String get tutorLoadMore => 'Earlier conversations';
+
+  @override
+  String get tutorOlder => 'Earlier messages';
+
+  @override
+  String get tutorLatest => 'Latest message';
+
+  @override
+  String get tutorCopy => 'Copy response';
+
+  @override
+  String get tutorCopied => 'Copied';
+
+  @override
+  String get tutorSending => 'Sending';
+
+  @override
+  String get tutorThinking => 'Preparing a response';
+
+  @override
+  String get tutorWriting => 'Writing';
+
+  @override
+  String get tutorDisclaimer =>
+      'AI-generated content. Please use it for reference only.';
+
+  @override
+  String get tutorCancelled => 'Response stopped';
+
+  @override
+  String get tutorFailed => 'Response interrupted';
+
+  @override
+  String get tutorWaiting =>
+      'Still processing. You can return later or check again.';
+
+  @override
+  String get tutorUncertain => 'Delivery not confirmed';
+
+  @override
+  String get tutorDelete => 'Delete conversation';
+
+  @override
+  String get tutorDeleteBody =>
+      'This removes the conversation and its attachments.';
+
+  @override
+  String get tutorCancel => 'Cancel';
+
+  @override
+  String get tutorSources => 'Sources';
+
+  @override
+  String get tutorSourceUnavailable =>
+      'This source cannot be opened in the app yet.';
+
+  @override
+  String get tutorAttachment => 'Attach document';
+
+  @override
+  String get tutorDocuments => 'Documents';
+
+  @override
+  String get tutorSummary => 'Summarize';
+
+  @override
+  String get tutorProcessing => 'Processing document';
+
+  @override
+  String get tutorReady => 'Ready';
+
+  @override
+  String get tutorNoText => 'No readable text found';
+
+  @override
+  String get tutorDocumentFailed => 'Document unavailable';
+
+  @override
+  String get tutorTruncated =>
+      'Only part of this document is available to the AI.';
+
+  @override
+  String get tutorExpires => 'Expires';
+
+  @override
+  String get tutorPage => 'Page';
+
+  @override
+  String get tutorUploadWaiting =>
+      'Upload status is unconfirmed. Check attachments before uploading again.';
+
+  @override
+  String get tutorAskMaterial => 'Ask AI about this document';
+
+  @override
+  String get tutorUnknown => 'Status unavailable';
+
+  @override
+  String get tutorErrorGeneric => 'Unable to connect. Please try again.';
+
+  @override
+  String get tutorError9500 => 'Conversation not found or access denied.';
+
+  @override
+  String get tutorError9501 =>
+      'Your question exceeds the current character limit.';
+
+  @override
+  String get tutorError9502 => 'The previous response is still being prepared.';
+
+  @override
+  String get tutorError9503 => 'The tutor is busy. Please try again shortly.';
+
+  @override
+  String get tutorError9504 =>
+      'The response was interrupted. You can try again.';
+
+  @override
+  String get tutorError9505 => 'Document not found or access denied.';
+
+  @override
+  String get tutorError9506 => 'This document is still being processed.';
+
+  @override
+  String get tutorError9507 => 'No readable text was found in this document.';
+
+  @override
+  String get tutorError9508 => 'This file type is not supported.';
+
+  @override
+  String get tutorError9509 =>
+      'This file is empty or exceeds the current size limit.';
+
+  @override
+  String get tutorError9510 =>
+      'This conversation has reached its attachment limit.';
+
+  @override
+  String get tutorError9511 => 'This message is no longer available.';
+
+  @override
+  String get tutorError9512 => 'AI Tutor is temporarily unavailable.';
+
+  @override
+  String get tutorError9513 => 'You have reached today\'s question limit.';
+
+  @override
+  String get tutorError9514 =>
+      'You are sending too quickly. Please wait before trying again.';
+
+  @override
+  String get tutorError9515 => 'This exercise result could not be found.';
+
+  @override
+  String get tutorAskQuestion => 'Ask AI about this question';
+
+  @override
+  String get tutorQuestionPrompt =>
+      'Please explain this question and my answer.';
+
+  @override
+  String get tutorQuestionContext => 'Exercise question';
+
+  @override
+  String get tutorWithoutContext => 'Continue without context';
+
+  @override
+  String get tutorRemoved =>
+      'This document has been removed. Your conversation is still available.';
+
+  @override
+  String get tutorConfigRetry => 'Check availability';
+
+  @override
+  String get tutorUnlimited => 'Unlimited Tutor questions';
+
+  @override
+  String tutorRemaining(int count) {
+    return '$count questions left today';
+  }
+
+  @override
+  String tutorResetAt(String time) {
+    return 'New allowance at $time';
+  }
+
+  @override
+  String tutorRetryAt(String time) {
+    return 'Send again after $time';
+  }
+
+  @override
+  String tutorUpgradeTo(String plan) {
+    return 'Upgrade to $plan';
+  }
+
+  @override
+  String get tutorLimitTitle => 'Usage limit reached';
+
+  @override
+  String get tutorLimitBody =>
+      'You have reached the allowance for this feature.';
+
+  @override
+  String get tutorSlide => 'Slide';
+
+  @override
+  String get tutorSheet => 'Sheet';
+
+  @override
+  String get tutorSection => 'Section';
+
+  @override
+  String get tutorLocation => 'Location';
 }
