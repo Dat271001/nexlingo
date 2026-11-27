@@ -1,6 +1,20 @@
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/roadmap_generation_status.dart';
+import 'package:nexlingo/features/placement_test/domain/entities/assessment_skill_result.dart';
 import 'package:nexlingo/features/placement_test/domain/entities/placement_question.dart';
+
+/// Completion evidence is separate from the asynchronously generated report.
+final class FinalAssessmentCompletion {
+  const FinalAssessmentCompletion({
+    required this.assessmentId,
+    this.overallCefr,
+    this.assessmentModel,
+    this.skills = const [],
+  });
+  final int assessmentId;
+  final String? overallCefr, assessmentModel;
+  final List<AssessmentSkillResult> skills;
+}
 
 /// Recognize explicit final-test markers only, not arbitrary "test" modules.
 bool isFinalAssessmentModule(String? type) => const {
@@ -96,7 +110,7 @@ abstract interface class FinalAssessmentRepository {
   Future<Result<PlacementQuestion>> submitAudio(
     PlacementPronunciationSubmission answer,
   );
-  Future<Result<int>> complete(int sessionId);
+  Future<Result<FinalAssessmentCompletion>> complete(int sessionId);
   Future<Result<FinalReport>> report(int id);
   Future<Result<List<FinalReport>>> reports();
   Future<Result<RoadmapGenerationStatus>> generateRoadmap(

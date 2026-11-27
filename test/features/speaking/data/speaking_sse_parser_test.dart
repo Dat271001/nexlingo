@@ -100,27 +100,31 @@ void main() {
       final events = await parser
           .parse(Stream.fromIterable(utf8.encode(wire).map((b) => [b])))
           .toList();
-      expect(events, hasLength(3));
+      expect(events, hasLength(4));
+      expect(events.first, isA<SpeakingHeartbeatEvent>());
       expect(
-        (events[0] as SpeakingTurnEvent).turn.transcriptText,
+        (events[1] as SpeakingTurnEvent).turn.transcriptText,
         'Xin ch\u00e0o.',
       );
-      expect(events[1], isA<SpeakingSessionEvent>());
-      expect(events[2], isA<SpeakingDoneEvent>());
+      expect(events[2], isA<SpeakingSessionEvent>());
+      expect(events[3], isA<SpeakingDoneEvent>());
     },
   );
-  test('unknown events and heartbeat do not parse or expose content', () async {
-    expect(
-      await parser
-          .parse(
-            Stream.value(
-              utf8.encode('event: future\ndata: not-json\n\n:heartbeat\n\n'),
-            ),
-          )
-          .toList(),
-      isEmpty,
-    );
-  });
+  test(
+    'unknown events are ignored; comments signal transport activity only',
+    () async {
+      expect(
+        await parser
+            .parse(
+              Stream.value(
+                utf8.encode('event: future\ndata: not-json\n\n:heartbeat\n\n'),
+              ),
+            )
+            .toList(),
+        [isA<SpeakingHeartbeatEvent>()],
+      );
+    },
+  );
   test('partial event without blank terminator is not delivered', () async {
     expect(
       await parser

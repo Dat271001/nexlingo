@@ -137,13 +137,51 @@ void main() {
     ];
     final weeks = (await repository.weekDetails(10)).dataOrNull!;
     expect(requests.map((r) => r.path), ['/api/v1/student/courses/10/weeks']);
-    expect(weeks.single.classId, 10);
+    expect(weeks.single.courseId, 10);
     expect(weeks.single.weekNumber, 2);
     expect(weeks.single.activityCount, 0);
     respond = (_) => [];
     expect((await repository.weekDetails(10)).dataOrNull, isEmpty);
     expect(requests, hasLength(2));
   });
+
+  test(
+    'mixed course week identifiers preserve response order and ownership',
+    () async {
+      final owners = [
+        {'courseId': 10},
+        {'classId': 10},
+        {'courseId': null, 'classId': 10},
+        {'courseId': 10, 'classId': 99},
+      ];
+      respond = (_) => [
+        for (final (index, owner) in owners.indexed)
+          {
+            'week': {'id': 8 - index, ...owner, 'status': 'PUBLISHED'},
+            'activities': <Object>[],
+          },
+      ];
+      final weeks = (await repository.weekDetails(10)).dataOrNull!;
+      expect(weeks.map((w) => w.id), [8, 7, 6, 5]);
+      expect(weeks.map((w) => w.courseId), everyElement(10));
+      expect(requests.single.path, '/api/v1/student/courses/10/weeks');
+      expect(requests.single.method, 'GET');
+      expect(requests.single.queryParameters, isEmpty);
+
+      for (final invalid in [
+        <String, int>{},
+        {'courseId': 99, 'classId': 10},
+      ]) {
+        respond = (_) => [
+          {
+            'week': {'id': 8, ...invalid, 'status': 'PUBLISHED'},
+            'activities': <Object>[],
+          },
+        ];
+        expect((await repository.weekDetails(10)).isFailure, isTrue);
+      }
+    },
+  );
 
   test(
     'assignment flags, personal deadline and Vietnam LocalTime follow wire values',

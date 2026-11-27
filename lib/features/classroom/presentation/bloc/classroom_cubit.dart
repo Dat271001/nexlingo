@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 
@@ -136,12 +137,20 @@ final class ClassroomDetailCubit extends Cubit<ClassroomDetailState> {
   final int id;
   Future<void> load() async {
     if (isClosed || state.loading) return;
-    emit(const ClassroomDetailState(loading: true));
+    final previous = state.course;
+    emit(ClassroomDetailState(course: previous, loading: true));
     final result = await _useCases.getCourse(id);
     if (!isClosed) {
       emit(
         ClassroomDetailState(
-          course: result.dataOrNull,
+          course:
+              result.dataOrNull ??
+              (switch (result.failureOrNull?.code) {
+                AppErrorCode.networkUnavailable ||
+                AppErrorCode.timeout ||
+                AppErrorCode.server => previous,
+                _ => null,
+              }),
           failure: result.failureOrNull,
         ),
       );

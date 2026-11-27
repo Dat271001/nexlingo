@@ -238,6 +238,12 @@ int? _intValue(Object? value) {
 
 PlacementResult _mapPlacementResult(PlacementResultResponseDto dto) {
   return PlacementResult(
+    assessmentModel: dto.assessmentModel,
+    assessmentType: dto.assessmentType,
+    assessmentDisclaimer: dto.assessmentDisclaimer,
+    skills: Map.unmodifiable(
+      dto.skills.map((key, value) => MapEntry(key, value.toDomain())),
+    ),
     cefrLevel: dto.cefrLevel,
     totalQuestions: dto.totalQuestions,
     correctAnswers: dto.correctAnswers,

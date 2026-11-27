@@ -34,6 +34,7 @@ import 'package:nexlingo/core/network/network_config.dart' as _i301;
 import 'package:nexlingo/core/storage/client_id_store.dart' as _i646;
 import 'package:nexlingo/features/adaptive_learning/domain/repositories/adaptive_learning_repository.dart'
     as _i386;
+import 'package:nexlingo/features/ai_tutor/domain/tutor.dart' as _i1009;
 import 'package:nexlingo/features/authentication/data/api/authentication_api.dart'
     as _i753;
 import 'package:nexlingo/features/authentication/data/data_sources/authentication_remote_data_source.dart'
@@ -89,6 +90,7 @@ import 'package:nexlingo/features/speaking/domain/repositories/custom_scenario_r
     as _i525;
 import 'package:nexlingo/features/speaking/domain/repositories/speaking_repository.dart'
     as _i234;
+import 'package:nexlingo/features/vocabulary/data/api/review_api.dart' as _i942;
 import 'package:nexlingo/features/vocabulary/data/api/vocabulary_api.dart'
     as _i802;
 import 'package:nexlingo/features/vocabulary/data/data_sources/vocabulary_remote_data_source.dart'
@@ -99,6 +101,8 @@ import 'package:nexlingo/features/vocabulary/domain/repositories/game_feedback_r
     as _i877;
 import 'package:nexlingo/features/vocabulary/domain/repositories/minigame_repository.dart'
     as _i1044;
+import 'package:nexlingo/features/vocabulary/domain/repositories/review_repository.dart'
+    as _i896;
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart'
     as _i618;
 import 'package:record/record.dart' as _i1039;
@@ -303,6 +307,11 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
       ),
     );
+    gh.lazySingleton<_i942.ReviewApi>(
+      () => networkModule.reviewApi(
+        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
+      ),
+    );
     gh.lazySingleton<_i1044.MinigameRepository>(
       () => networkModule.minigameRepository(
         gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
@@ -329,6 +338,16 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i958.OnboardingRemoteDataSource>(
       () => networkModule.onboardingRemoteDataSource(gh<_i828.OnboardingApi>()),
     );
+    gh.lazySingleton<_i1009.TutorRealtime>(
+      () => networkModule.tutorRealtime(gh<_i220.ChatRealtime>()),
+    );
+    gh.lazySingleton<_i1009.TutorRepository>(
+      () => networkModule.tutorRepository(
+        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
+        gh<_i920.TokenManager>(),
+        gh<_i590.TokenRefreshCoordinator>(),
+      ),
+    );
     gh.lazySingleton<_i820.AuthenticationRepository>(
       () => networkModule.authenticationRepository(
         gh<_i276.AuthenticationRemoteDataSource>(),
@@ -342,6 +361,14 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
         gh<_i920.TokenManager>(),
         gh<_i1044.MinigameRepository>(),
+        gh<_i590.TokenRefreshCoordinator>(),
+        gh<_i519.SwrCache>(),
+      ),
+    );
+    gh.lazySingleton<_i896.ReviewRepository>(
+      () => networkModule.reviewRepository(
+        gh<_i942.ReviewApi>(),
+        gh<_i920.TokenManager>(),
         gh<_i590.TokenRefreshCoordinator>(),
         gh<_i519.SwrCache>(),
       ),

@@ -334,6 +334,10 @@ final class _FinalAssessmentReportPageState
         onState: _schedule,
         builder: (context, state) {
           final report = state.report?.id == widget.id ? state.report : null;
+          final completion = state.completion?.assessmentId == widget.id
+              ? state.completion
+              : null;
+          final cefrAfter = report?.cefrAfter ?? completion?.overallCefr;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -348,7 +352,7 @@ final class _FinalAssessmentReportPageState
                 if (report.placementSkipped)
                   Text(l.finalAssessmentPlacementSkipped),
                 if (!report.skipped &&
-                    (report.cefrBefore != null || report.cefrAfter != null))
+                    (report.cefrBefore != null || cefrAfter != null))
                   Wrap(
                     spacing: AppSpacing.space6,
                     runSpacing: AppSpacing.space3,
@@ -358,11 +362,8 @@ final class _FinalAssessmentReportPageState
                           label: l.finalAssessmentBefore,
                           value: report.cefrBefore!,
                         ),
-                      if (report.cefrAfter != null)
-                        _Cefr(
-                          label: l.finalAssessmentAfter,
-                          value: report.cefrAfter!,
-                        ),
+                      if (cefrAfter != null)
+                        _Cefr(label: l.finalAssessmentAfter, value: cefrAfter),
                     ],
                   ),
                 const SizedBox(height: AppSpacing.space5),
@@ -378,6 +379,19 @@ final class _FinalAssessmentReportPageState
                   title: l.finalAssessmentSkills,
                   content: report.skills,
                 ),
+                if (!report.skipped &&
+                    report.skills == null &&
+                    completion != null)
+                  _CompletionSkills(completion: completion),
+                if (!report.skipped &&
+                    completion?.assessmentModel == 'BAYES_1PL_V1')
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.space4),
+                    child: Text(
+                      l.assessmentEstimateDisclaimer,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
                 _ReportSection(
                   title: l.finalAssessmentOverview,
                   content: report.overview,
@@ -479,6 +493,29 @@ final class _Cefr extends StatelessWidget {
 }
 
 /// JsonNode fields are display-only. Never infer scores, readiness or CEFR.
+const _assessmentInternalFields = {
+  'assessmentModel',
+  'assessmentType',
+  'ability',
+  'posteriorSd',
+  'cefrProbabilities',
+  'answeredCount',
+};
+const _assessmentDeltaFields = {'delta', 'scoreDelta', 'scoreImprovement'};
+
+bool _hasUnverifiedDelta(Object? content, [int depth = 0]) {
+  if (depth > 5) return false;
+  return switch (content) {
+    Map() => content.entries.any(
+      (entry) =>
+          _assessmentDeltaFields.contains(entry.key) ||
+          _hasUnverifiedDelta(entry.value, depth + 1),
+    ),
+    List() => content.any((item) => _hasUnverifiedDelta(item, depth + 1)),
+    _ => false,
+  };
+}
+
 List<String> finalReportLines(
   Object? content, [
   int depth = 0,
@@ -502,8 +539,18 @@ List<String> finalReportLines(
       return [notTested ?? 'Not assessed in this test'];
     }
     final lines = content.entries
-        .where((entry) => entry.key != 'lowEvidence' && entry.key != 'inTest')
+        .where(
+          (entry) =>
+              entry.key != 'lowEvidence' &&
+              entry.key != 'inTest' &&
+              !_assessmentInternalFields.contains(entry.key) &&
+              !_assessmentDeltaFields.contains(entry.key),
+        )
         .expand((entry) {
+          if (entry.key == 'score' && entry.value is num) {
+            final score = entry.value as num;
+            return score.isFinite ? ['${score.toString()}/100'] : <String>[];
+          }
           final lines = finalReportLines(
             entry.value,
             depth + 1,
@@ -533,7 +580,8 @@ final class _ReportSection extends StatelessWidget {
       context.l10n.finalAssessmentNotTested,
       context.l10n.finalAssessmentLowEvidence,
     );
-    if (lines.isEmpty) return const SizedBox.shrink();
+    final comparison = _hasUnverifiedDelta(content);
+    if (lines.isEmpty && !comparison) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.space5),
       child: Column(
@@ -547,8 +595,48 @@ final class _ReportSection extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.space1),
               child: Text(line),
             ),
+          if (comparison)
+            Text(
+              context.l10n.assessmentComparisonNote,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
         ],
       ),
+    );
+  }
+}
+
+final class _CompletionSkills extends StatelessWidget {
+  const _CompletionSkills({required this.completion});
+  final FinalAssessmentCompletion completion;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n, theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < completion.skills.length; i++)
+          if (completion.skills[i].score != null ||
+              completion.skills[i].cefr != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.space3),
+              child: Wrap(
+                spacing: AppSpacing.space3,
+                runSpacing: AppSpacing.space1,
+                children: [
+                  // The completion schema has no skill identifier; retain order.
+                  Text(
+                    l.assessmentSkillNumber(i + 1),
+                    style: theme.textTheme.labelLarge,
+                  ),
+                  if (completion.skills[i].cefr case final cefr?) Text(cefr),
+                  if (completion.skills[i].score case final score?)
+                    Text('$score/100'),
+                ],
+              ),
+            ),
+      ],
     );
   }
 }

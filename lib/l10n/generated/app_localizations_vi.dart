@@ -9,6 +9,189 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get vocabProficient => 'Thành thạo';
+
+  @override
+  String get todayPlanReasonRefresh => 'Giữ phong độ kỹ năng';
+
+  @override
+  String todayPlanRecall(int percent) {
+    return 'Độ nhớ các từ còn $percent%';
+  }
+
+  @override
+  String get reviewV2Title => 'Ôn tập từ vựng';
+
+  @override
+  String get reviewV2Known => 'Tôi biết từ này rồi';
+
+  @override
+  String get reviewV2History => 'Lịch sử học từ';
+
+  @override
+  String get reviewV2Empty => 'Chưa có từ đến hạn ôn';
+
+  @override
+  String get reviewV2Unavailable => 'Bài tập này chưa sẵn sàng';
+
+  @override
+  String get reviewV2Expired => 'Phiên ôn tập đã hết hạn';
+
+  @override
+  String get reviewV2Missing =>
+      'Phiên này không còn khả dụng. Hãy bắt đầu lượt ôn mới.';
+
+  @override
+  String get reviewV2Ended =>
+      'Phiên đã kết thúc. Hãy kiểm tra kết quả mới nhất.';
+
+  @override
+  String get reviewV2Position =>
+      'Phiên đã thay đổi. Đang kiểm tra bài hiện tại.';
+
+  @override
+  String get reviewV2HintError =>
+      'Bài này chưa có gợi ý. Bạn vẫn có thể tiếp tục trả lời.';
+
+  @override
+  String get reviewV2AnswerError => 'Hãy kiểm tra câu trả lời và gửi lại.';
+
+  @override
+  String get reviewV2AlreadyKnown => 'Từ này đã có trong lịch ôn của bạn.';
+
+  @override
+  String get reviewV2Error => 'Chưa thể cập nhật phiên ôn. Hãy thử lại.';
+
+  @override
+  String get reviewV2Hint => 'Gợi ý';
+
+  @override
+  String get reviewV2HintEffect => 'Dùng gợi ý sẽ giảm XP của câu trả lời này.';
+
+  @override
+  String reviewV2FirstLetter(String letter, String lengths) {
+    return 'Bắt đầu bằng $letter · độ dài: $lengths';
+  }
+
+  @override
+  String get reviewV2Submit => 'Kiểm tra';
+
+  @override
+  String get reviewV2Continue => 'Tiếp tục';
+
+  @override
+  String get reviewV2Finish => 'Xem kết quả';
+
+  @override
+  String get reviewV2Answer => 'Câu trả lời của bạn';
+
+  @override
+  String get reviewV2Correct => 'Chính xác';
+
+  @override
+  String get reviewV2Incorrect => 'Cùng ghi nhớ lại nhé';
+
+  @override
+  String reviewV2Expected(String answer) {
+    return 'Đáp án: $answer';
+  }
+
+  @override
+  String reviewV2Progress(int position, int total) {
+    return 'Bài $position / $total';
+  }
+
+  @override
+  String get reviewV2Summary => 'Kết quả ôn tập';
+
+  @override
+  String get reviewV2Remembered => 'Đã nhớ';
+
+  @override
+  String get reviewV2Forgotten => 'Cần ôn lại';
+
+  @override
+  String get reviewV2Unfinished => 'Chưa hoàn tất';
+
+  @override
+  String get reviewV2UnfinishedNote =>
+      'Các từ chưa hoàn tất vẫn giữ lịch ôn trước đó.';
+
+  @override
+  String get reviewV2Xp => 'XP nhận được';
+
+  @override
+  String get reviewV2LevelUps => 'Từ tiến bộ';
+
+  @override
+  String get reviewV2LevelDowns => 'Từ cần củng cố';
+
+  @override
+  String reviewV2Recall(int percent) {
+    return 'Độ nhớ: $percent%';
+  }
+
+  @override
+  String reviewV2NextReview(String date) {
+    return 'Lần ôn tiếp: $date';
+  }
+
+  @override
+  String get reviewV2HistoryEmpty => 'Chưa có lịch sử ôn tập';
+
+  @override
+  String get reviewV2Hinted => 'Đã dùng gợi ý';
+
+  @override
+  String get reviewV2ListenWord => 'Nghe và chọn từ';
+
+  @override
+  String get reviewV2ListenMeaning => 'Nghe và chọn nghĩa';
+
+  @override
+  String get reviewV2ImageWord => 'Chọn từ phù hợp với hình';
+
+  @override
+  String get reviewV2Ipa => 'Chọn phiên âm';
+
+  @override
+  String get reviewV2Match => 'Nối từ với nghĩa';
+
+  @override
+  String get reviewV2Scramble => 'Sắp xếp chữ cái';
+
+  @override
+  String get reviewV2ClozePick => 'Chọn từ còn thiếu';
+
+  @override
+  String get reviewV2Collocation => 'Hoàn thành cụm từ';
+
+  @override
+  String get reviewV2Dialogue => 'Hoàn thành hội thoại';
+
+  @override
+  String get reviewV2Usage => 'Chọn cách dùng đúng';
+
+  @override
+  String get reviewV2Type => 'Nhập từ tiếng Anh';
+
+  @override
+  String get reviewV2Dictation => 'Nghe và viết lại';
+
+  @override
+  String get reviewV2ClozeType => 'Nhập từ còn thiếu';
+
+  @override
+  String get reviewV2Media =>
+      'Chưa thể tải nội dung. Hãy thử lại hoặc quay lại sau.';
+
+  @override
+  String get reviewV2Listen => 'Nghe';
+
+  @override
+  String get reviewV2Done => 'Hoàn tất';
+
+  @override
   String get chatTitle => 'Tin nhắn';
 
   @override
@@ -2103,6 +2286,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get speakingRecognizing => 'Đang nhận diện giọng nói...';
 
   @override
+  String get speakingTranscriptUnavailable => 'Chưa có bản chép lời.';
+
+  @override
+  String get speakingResponseUnavailable =>
+      'Hệ thống đang gặp gián đoạn. Vui lòng quay lại sau.';
+
+  @override
   String get speakingRecordingTapStop => 'Đang thu âm, bấm để dừng';
 
   @override
@@ -2785,6 +2975,10 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get speakingProcessing => 'Đang nhận dạng lời nói...';
+
+  @override
+  String get speakingProcessingDelayed =>
+      'Phản hồi chưa sẵn sàng. Bạn có thể kiểm tra lại hoặc rời phiên và tiếp tục sau.';
 
   @override
   String get speakingUploading => 'Đang gửi câu trả lời...';
@@ -4825,7 +5019,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get vocabReviewing => 'Đang ôn';
 
   @override
-  String get vocabMastered => 'Đã thành thạo';
+  String get vocabMastered => 'Đã nắm vững';
 
   @override
   String get vocabUnknownStatus => 'Chưa có trạng thái';
@@ -5674,13 +5868,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get todayPlanReasonDue => 'Bài tập sắp đến hạn';
 
   @override
-  String get todayPlanReasonClass => 'Theo nội dung lớp học';
+  String get todayPlanReasonCourse => 'Theo lịch học của khóa học';
 
   @override
   String get todayPlanReasonStreak => 'Giúp duy trì chuỗi học tập';
 
   @override
-  String get todayPlanReasonDefault => 'Được đề xuất cho bạn';
+  String get todayPlanReasonDefault => 'Gợi ý cho bạn';
 
   @override
   String get todayPlanOverdue => 'Quá hạn';
@@ -5948,4 +6142,329 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get ipaHistoryFilterAllWords => 'Tất cả từ';
+
+  @override
+  String get speakingHistoryEvaluating => 'Đang tạo báo cáo';
+
+  @override
+  String get speakingHistoryEvaluationFailed => 'Chưa thể tạo báo cáo';
+
+  @override
+  String get speakingHistoryCompleted => 'Đã có báo cáo';
+
+  @override
+  String get speakingHistoryStatusUnknown => 'Chưa rõ trạng thái';
+
+  @override
+  String get assessmentEstimatedProficiency => 'Trình độ ước lượng';
+
+  @override
+  String get assessmentSkillScore => 'Điểm kỹ năng / 100';
+
+  @override
+  String assessmentEstimatedProbability(int percent) {
+    return 'Xác suất ước lượng: $percent%';
+  }
+
+  @override
+  String get assessmentEstimateDisclaimer =>
+      'Kết quả là ước lượng trình độ dựa trên bài kiểm tra thích ứng, không thay thế chứng chỉ CEFR chính thức.';
+
+  @override
+  String assessmentSkillNumber(int number) {
+    return 'Kỹ năng $number';
+  }
+
+  @override
+  String get assessmentComparisonNote =>
+      'Điểm từ các phương pháp đánh giá khác nhau không thể so sánh trực tiếp.';
+
+  @override
+  String get tutorTitle => 'NexLingo AI';
+
+  @override
+  String get tutorMinimize => 'Thu nhỏ trò chuyện';
+
+  @override
+  String get tutorSubtitle => 'Gia sư AI';
+
+  @override
+  String get tutorEntry => 'Hỏi đáp và hiểu sâu bài học';
+
+  @override
+  String get tutorNew => 'Hội thoại mới';
+
+  @override
+  String get tutorHistory => 'Hội thoại';
+
+  @override
+  String get tutorUntitled => 'Hội thoại mới';
+
+  @override
+  String get tutorEmpty => 'Bạn muốn tìm hiểu điều gì?';
+
+  @override
+  String get tutorHello => 'Chào bạn!';
+
+  @override
+  String get tutorStarterGrammar => 'Ngữ pháp';
+
+  @override
+  String get tutorStarterCorrect => 'Sửa câu';
+
+  @override
+  String get tutorStarterVocabulary => 'Từ mới';
+
+  @override
+  String get tutorEmptyHistory => 'Các cuộc trò chuyện sẽ xuất hiện tại đây';
+
+  @override
+  String get tutorPromptGrammar =>
+      'Giải thích cách dùng thì hiện tại hoàn thành.';
+
+  @override
+  String get tutorPromptCorrect => 'Giúp tôi sửa một câu tiếng Anh.';
+
+  @override
+  String get tutorPromptVocabulary => 'Giúp tôi học từ vựng theo ngữ cảnh.';
+
+  @override
+  String get tutorPromptMistakes => 'Tôi thường mắc lỗi gì?';
+
+  @override
+  String get tutorPromptToday => 'Hôm nay tôi nên học gì?';
+
+  @override
+  String get tutorPromptCompare => 'Giải thích sự khác nhau giữa say và tell.';
+
+  @override
+  String get tutorComposer => 'Hỏi gia sư AI…';
+
+  @override
+  String get tutorSend => 'Gửi';
+
+  @override
+  String get tutorStop => 'Dừng trả lời';
+
+  @override
+  String get tutorRetry => 'Thử lại';
+
+  @override
+  String get tutorCheck => 'Kiểm tra lại';
+
+  @override
+  String get tutorLoadMore => 'Hội thoại trước';
+
+  @override
+  String get tutorOlder => 'Tin nhắn trước';
+
+  @override
+  String get tutorLatest => 'Tin nhắn mới nhất';
+
+  @override
+  String get tutorCopy => 'Sao chép câu trả lời';
+
+  @override
+  String get tutorCopied => 'Đã sao chép';
+
+  @override
+  String get tutorSending => 'Đang gửi';
+
+  @override
+  String get tutorThinking => 'Đang chuẩn bị câu trả lời';
+
+  @override
+  String get tutorWriting => 'Đang trả lời';
+
+  @override
+  String get tutorDisclaimer =>
+      'Nội dung tạo bởi AI. Vui lòng sử dụng chỉ để tham khảo.';
+
+  @override
+  String get tutorCancelled => 'Đã dừng trả lời';
+
+  @override
+  String get tutorFailed => 'Phản hồi bị gián đoạn';
+
+  @override
+  String get tutorWaiting =>
+      'Hệ thống vẫn đang xử lý. Bạn có thể quay lại sau hoặc kiểm tra lại.';
+
+  @override
+  String get tutorUncertain => 'Chưa xác nhận gửi thành công';
+
+  @override
+  String get tutorDelete => 'Xóa hội thoại';
+
+  @override
+  String get tutorDeleteBody =>
+      'Thao tác này sẽ xóa hội thoại và các tệp đính kèm.';
+
+  @override
+  String get tutorCancel => 'Hủy';
+
+  @override
+  String get tutorSources => 'Nguồn tham khảo';
+
+  @override
+  String get tutorSourceUnavailable =>
+      'Nguồn này chưa hỗ trợ mở trực tiếp trong ứng dụng.';
+
+  @override
+  String get tutorAttachment => 'Đính kèm tài liệu';
+
+  @override
+  String get tutorDocuments => 'Tài liệu';
+
+  @override
+  String get tutorSummary => 'Tóm tắt';
+
+  @override
+  String get tutorProcessing => 'Đang xử lý tài liệu';
+
+  @override
+  String get tutorReady => 'Sẵn sàng';
+
+  @override
+  String get tutorNoText => 'Không đọc được nội dung chữ';
+
+  @override
+  String get tutorDocumentFailed => 'Tài liệu không khả dụng';
+
+  @override
+  String get tutorTruncated =>
+      'AI chỉ đọc được một phần tài liệu trong giới hạn xử lý.';
+
+  @override
+  String get tutorExpires => 'Hết hạn';
+
+  @override
+  String get tutorPage => 'Trang';
+
+  @override
+  String get tutorUploadWaiting =>
+      'Chưa xác nhận trạng thái tải lên. Kiểm tra tài liệu trước khi tải lại.';
+
+  @override
+  String get tutorAskMaterial => 'Hỏi AI về tài liệu này';
+
+  @override
+  String get tutorUnknown => 'Chưa có trạng thái';
+
+  @override
+  String get tutorErrorGeneric => 'Không thể kết nối. Vui lòng thử lại.';
+
+  @override
+  String get tutorError9500 =>
+      'Hội thoại không tồn tại hoặc bạn không có quyền truy cập.';
+
+  @override
+  String get tutorError9501 => 'Câu hỏi vượt quá giới hạn ký tự hiện tại.';
+
+  @override
+  String get tutorError9502 => 'Câu trả lời trước đang được xử lý.';
+
+  @override
+  String get tutorError9503 =>
+      'Gia sư AI đang bận. Vui lòng thử lại sau ít phút.';
+
+  @override
+  String get tutorError9504 => 'Phản hồi bị gián đoạn. Bạn có thể thử lại.';
+
+  @override
+  String get tutorError9505 =>
+      'Tài liệu không tồn tại hoặc bạn không có quyền truy cập.';
+
+  @override
+  String get tutorError9506 => 'Tài liệu vẫn đang được xử lý.';
+
+  @override
+  String get tutorError9507 => 'Không đọc được nội dung chữ trong tài liệu.';
+
+  @override
+  String get tutorError9508 => 'Định dạng tệp này chưa được hỗ trợ.';
+
+  @override
+  String get tutorError9509 =>
+      'Tệp trống hoặc vượt quá dung lượng cho phép hiện tại.';
+
+  @override
+  String get tutorError9510 => 'Hội thoại đã đạt giới hạn tệp đính kèm.';
+
+  @override
+  String get tutorError9511 => 'Tin nhắn này không còn khả dụng.';
+
+  @override
+  String get tutorError9512 => 'Gia sư AI tạm thời không khả dụng.';
+
+  @override
+  String get tutorError9513 => 'Bạn đã đạt giới hạn câu hỏi hôm nay.';
+
+  @override
+  String get tutorError9514 =>
+      'Bạn gửi quá nhanh. Hãy đợi một chút trước khi thử lại.';
+
+  @override
+  String get tutorError9515 => 'Không tìm thấy kết quả bài làm này.';
+
+  @override
+  String get tutorAskQuestion => 'Hỏi AI về câu này';
+
+  @override
+  String get tutorQuestionPrompt =>
+      'Giải thích câu này và câu trả lời của mình nhé.';
+
+  @override
+  String get tutorQuestionContext => 'Câu hỏi trong bài làm';
+
+  @override
+  String get tutorWithoutContext => 'Tiếp tục không kèm ngữ cảnh';
+
+  @override
+  String get tutorRemoved =>
+      'Tài liệu đã bị xóa. Bạn vẫn có thể xem lại cuộc trò chuyện.';
+
+  @override
+  String get tutorConfigRetry => 'Kiểm tra khả dụng';
+
+  @override
+  String get tutorUnlimited => 'Không giới hạn câu hỏi gia sư';
+
+  @override
+  String tutorRemaining(int count) {
+    return 'Còn $count câu hỏi hôm nay';
+  }
+
+  @override
+  String tutorResetAt(String time) {
+    return 'Lượt mới lúc $time';
+  }
+
+  @override
+  String tutorRetryAt(String time) {
+    return 'Có thể gửi lại lúc $time';
+  }
+
+  @override
+  String tutorUpgradeTo(String plan) {
+    return 'Nâng cấp lên $plan';
+  }
+
+  @override
+  String get tutorLimitTitle => 'Đã đạt giới hạn sử dụng';
+
+  @override
+  String get tutorLimitBody => 'Bạn đã dùng hết lượt của tính năng này.';
+
+  @override
+  String get tutorSlide => 'Slide';
+
+  @override
+  String get tutorSheet => 'Sheet';
+
+  @override
+  String get tutorSection => 'Đoạn';
+
+  @override
+  String get tutorLocation => 'Vị trí';
 }

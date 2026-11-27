@@ -21,6 +21,30 @@ void main() {
   });
   tearDown(() => cubit.close());
   test(
+    'completion evidence survives report refresh only for its assessment',
+    () async {
+      const completion = FinalAssessmentCompletion(
+        assessmentId: 8,
+        overallCefr: 'B1',
+        assessmentModel: 'BAYES_1PL_V1',
+      );
+      repo.access = const Result.success(finalActive);
+      repo.completion = const Result.success(completion);
+      expect(await cubit.complete(91), 8);
+      expect(cubit.state.copyWith(busy: true).completion, same(completion));
+      repo.access = const Result.success(
+        FinalEligibility(eligible: false, roadmapVersion: 3, latestReportId: 8),
+      );
+      await cubit.refresh(force: true);
+      expect(cubit.state.completion, same(completion));
+      expect(cubit.state.report?.id, 8);
+      repo.access = const Result.success(finalReady);
+      await cubit.refresh(force: true);
+      expect(cubit.state.completion, isNull);
+      expect(repo.completeCalls, 1);
+    },
+  );
+  test(
     'definite roadmap rejection permits corrected explicit submission',
     () async {
       await cubit.loadReport(8);

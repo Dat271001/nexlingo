@@ -498,21 +498,26 @@ void main() {
         expect(find.textContaining('2 / 3'), findsNothing);
         expect(find.textContaining('XP'), findsNothing);
         expect(find.byKey(const ValueKey('ipa-17')), findsOneWidget);
-        expect(find.byType(TodayPlanActivityCard), findsNWidgets(3));
-        expect(find.text('Bắt đầu'), findsOneWidget);
-        expect(find.text('Tiếp tục'), findsOneWidget);
-        expect(find.text('Đã xong'), findsOneWidget);
         expect(find.text('Phát âm'), findsWidgets);
         final header = find.byKey(const Key('todayPlanPinnedHeader'));
         final headerRect = tester.getRect(header);
-        for (final key in ['ipa-17', 'progress', 'done']) {
+        for (final (key, label) in [
+          ('ipa-17', 'Bắt đầu'),
+          ('progress', 'Tiếp tục'),
+          ('done', 'Đã xong'),
+        ]) {
           final card = find.byKey(ValueKey(key));
           final cardSurface = find.descendant(
             of: card,
             matching: find.byType(TodayPlanActivityCard),
           );
-          await tester.ensureVisible(card);
+          await tester.scrollUntilVisible(card, 250);
           await tester.pumpAndSettle();
+          expect(cardSurface, findsOneWidget);
+          expect(
+            find.descendant(of: card, matching: find.text(label)),
+            findsOneWidget,
+          );
           expect(tester.getRect(header), headerRect);
           expect(header.hitTestable(), findsOneWidget);
           final action = find.descendant(

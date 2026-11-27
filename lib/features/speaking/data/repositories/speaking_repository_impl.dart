@@ -432,6 +432,8 @@ final class SpeakingRepositoryImpl
                 controller.add(Result.success(event));
                 if (kDebugMode) {
                   switch (event) {
+                    case SpeakingHeartbeatEvent():
+                      break;
                     case SpeakingTurnEvent():
                       _traceTurn(
                         sessionId,

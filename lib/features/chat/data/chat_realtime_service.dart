@@ -2,7 +2,11 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+
 import 'package:nexlingo/core/logging/app_logger.dart';
+import 'package:nexlingo/features/ai_tutor/data/tutor_mapper.dart';
+import 'package:nexlingo/features/ai_tutor/domain/tutor.dart';
+
 import '../domain/chat.dart';
 import 'chat_mapper.dart';
 
@@ -46,7 +50,7 @@ final class NativeChatSocket implements ChatSocket {
   }
 }
 
-final class ChatRealtimeService implements ChatRealtime {
+final class ChatRealtimeService implements ChatRealtime, TutorRealtime {
   ChatRealtimeService(
     this.repository,
     this.baseUrl, {
@@ -67,6 +71,9 @@ final class ChatRealtimeService implements ChatRealtime {
   final Stream<bool> _onlineEvents;
   StreamSubscription<bool>? _network;
   final _events = StreamController<ChatEvent>.broadcast(sync: true);
+  final _tutorEvents = StreamController<TutorEvent>.broadcast(sync: true);
+  @override
+  Stream<TutorEvent> get tutorEvents => _tutorEvents.stream;
   final _seen = <String>{};
   StreamSubscription<Object?>? _subscription;
   ChatSocket? _socket;
@@ -85,6 +92,7 @@ final class ChatRealtimeService implements ChatRealtime {
     _seen.clear();
     _attempt = 0;
     _events.add(const ChatSessionEnded());
+    _tutorEvents.add(const TutorSessionEnded());
     if (_active) reconnect();
   }
 
@@ -97,6 +105,7 @@ final class ChatRealtimeService implements ChatRealtime {
     } else {
       _stop();
       _events.add(const ChatConnectionEvent(false));
+      _tutorEvents.add(const TutorConnection(false));
       logger.debug('Chat realtime: area inactive, connection stopped');
     }
   }
@@ -108,6 +117,7 @@ final class ChatRealtimeService implements ChatRealtime {
     if (!foreground) {
       _stop();
       _events.add(const ChatConnectionEvent(false));
+      _tutorEvents.add(const TutorConnection(false));
     } else {
       reconnect();
     }
@@ -183,6 +193,7 @@ final class ChatRealtimeService implements ChatRealtime {
         cancelOnError: true,
       );
       _events.add(const ChatConnectionEvent(true));
+      _tutorEvents.add(const TutorConnection(true));
       logger.debug('Chat realtime: connected');
     } on Object {
       logger.debug('Chat realtime: connection failed, retry scheduled');
@@ -213,6 +224,11 @@ final class ChatRealtimeService implements ChatRealtime {
         return;
       }
       final type = event['type'];
+      if (type is String && type.startsWith('tutor.')) {
+        final parsed = TutorMapper.event(type, event['data']);
+        if (parsed != null) _tutorEvents.add(parsed);
+        return;
+      }
       if (type != 'chat.message' && type != 'chat.read') {
         logger.debug('Chat realtime: unsupported event ignored');
         return;
@@ -261,6 +277,7 @@ final class ChatRealtimeService implements ChatRealtime {
     _subscription = null;
     unawaited(socket.close());
     _events.add(const ChatConnectionEvent(false));
+    _tutorEvents.add(const TutorConnection(false));
     logger.debug('Chat realtime: disconnected, retry scheduled');
     _schedule(generation);
   }
@@ -300,5 +317,6 @@ final class ChatRealtimeService implements ChatRealtime {
     _account = null;
     _seen.clear();
     await _events.close();
+    await _tutorEvents.close();
   }
 }

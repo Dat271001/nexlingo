@@ -27,6 +27,10 @@ bool _actionable(String? original, String? suggestion) =>
     suggestion?.trim().isNotEmpty == true &&
     suggestion!.trim() != original?.trim();
 
+bool hasSpeakingImprovements(SpeakingTurn turn) =>
+    turn.evaluationStatus == SpeakingEvaluationStatus.completed &&
+    _improvements(turn).isNotEmpty;
+
 final class SpeakingImprovementAction extends StatelessWidget {
   const SpeakingImprovementAction({required this.turn, super.key});
   final SpeakingTurn turn;
@@ -45,9 +49,13 @@ final class SpeakingImprovementAction extends StatelessWidget {
         key: ValueKey('speakingImprove-${turn.id}'),
         style: OutlinedButton.styleFrom(
           foregroundColor: color,
+          backgroundColor: Colors.transparent,
           side: BorderSide(color: color.withValues(alpha: .65)),
+          minimumSize: const Size(0, AppSpacing.space8),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space3),
-          visualDensity: VisualDensity.compact,
+          textStyle: Theme.of(context).textTheme.labelMedium,
+          visualDensity: VisualDensity.standard,
+          tapTargetSize: MaterialTapTargetSize.padded,
         ),
         onPressed: () => showModalBottomSheet<void>(
           context: context,

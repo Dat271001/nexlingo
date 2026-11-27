@@ -14,6 +14,9 @@ import 'package:nexlingo/features/speaking/presentation/widgets/speaking_chat_pr
 import 'package:nexlingo/features/speaking/presentation/widgets/speaking_error_feedback.dart';
 import 'package:nexlingo/features/speaking/presentation/widgets/speaking_evaluation_pending.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
+import 'package:nexlingo/shared/notifications/app_notification.dart';
+import 'package:nexlingo/shared/notifications/app_notification_banner.dart';
+import 'package:nexlingo/shared/notifications/app_notification_host.dart';
 
 import '../speaking_fakes.dart';
 
@@ -24,7 +27,7 @@ Widget app(Widget child, {double scale = 1}) => MaterialApp(
   supportedLocales: AppLocalizations.supportedLocales,
   builder: (context, child) => MediaQuery(
     data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
-    child: child!,
+    child: AppNotificationHost(child: child!),
   ),
   home: child,
 );
@@ -244,50 +247,38 @@ void main() {
     await repo.dispose();
   });
 
-  testWidgets('one actionable MaterialBanner, dismissal and resolved cleanup', (
+  testWidgets('shared error notification, dismissal and resolved cleanup', (
     tester,
   ) async {
     final banner = SpeakingBannerController();
-    late BuildContext context;
-    var retries = 0;
-    await tester.pumpWidget(
-      app(
-        Scaffold(
-          body: Builder(
-            builder: (c) {
-              context = c;
-              return const Text('Conversation');
-            },
-          ),
-        ),
-      ),
-    );
-    void show(String message) => banner.show(
-      context,
-      issue: 'mic',
-      message: message,
-      actionLabel: 'Thử lại',
-      onAction: () => retries++,
-    );
+    await tester.pumpWidget(app(const Scaffold(body: Text('Conversation'))));
+    void show(String message) => banner.show(issue: 'mic', message: message);
     show('Không thể sử dụng micro.');
     await tester.pumpAndSettle();
     show('Không thể sử dụng micro.');
     await tester.pumpAndSettle();
-    expect(find.byType(MaterialBanner), findsOneWidget);
-    await tester.tap(find.byKey(const Key('speakingErrorAction')));
-    await tester.pumpAndSettle();
-    expect(retries, 1);
+    expect(find.byType(AppNotificationBanner), findsOneWidget);
     expect(find.byType(MaterialBanner), findsNothing);
+    expect(find.byKey(const Key('appNotificationActionButton')), findsNothing);
+    await tester.tap(find.byKey(const Key('appNotificationCloseButton')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppNotificationBanner), findsNothing);
     show('Mất kết nối.');
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('speakingErrorDismiss')));
+    await tester.tap(find.byKey(const Key('appNotificationCloseButton')));
     await tester.pumpAndSettle();
-    expect(find.byType(MaterialBanner), findsNothing);
+    expect(find.byType(AppNotificationBanner), findsNothing);
     show('Mất kết nối.');
     await tester.pumpAndSettle();
     banner.dismiss();
     await tester.pumpAndSettle();
-    expect(find.byType(MaterialBanner), findsNothing);
+    expect(find.byType(AppNotificationBanner), findsNothing);
+    show('Owned error');
+    AppNotification.showSuccess(message: 'Another feature');
+    banner.dismiss();
+    expect(AppNotification.listenable.value?.message, 'Another feature');
+    AppNotification.dismissCurrent();
+    await tester.pumpAndSettle();
   });
 
   testWidgets('typing animation respects reduced motion and disposes', (

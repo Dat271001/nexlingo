@@ -25,6 +25,7 @@ import 'package:nexlingo/features/speaking/presentation/widgets/speaking_discove
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/notifications/app_notification_data.dart';
+import 'package:nexlingo/shared/notifications/app_notification_host.dart';
 import '../../../helpers/flutter_sdk_fonts.dart';
 import '../custom_scenario_fakes.dart';
 import '../speaking_fakes.dart';
@@ -77,6 +78,7 @@ Future<GoRouter> _open(
   AdaptiveLearningRepository? profile,
   SpeakingSessionState session = const SpeakingSessionState(),
   ValueChanged<int>? onResume,
+  Future<void> Function()? onRefreshActive,
 }) async {
   tester.view.physicalSize = Size(width, 844);
   tester.view.devicePixelRatio = 1;
@@ -112,6 +114,7 @@ Future<GoRouter> _open(
             onCreate: () => context.push(AppRoutes.speakingScenarioCreate),
             onDetail: (id) => context.push(AppRoutes.speakingScenario(id)),
             onResume: onResume ?? (_) {},
+            onRefreshActive: onRefreshActive,
             onReport: (_) {},
             onScenario: (_) {},
           ),
@@ -204,7 +207,7 @@ Future<GoRouter> _open(
             textScaler: TextScaler.linear(scale),
             disableAnimations: true,
           ),
-          child: child!,
+          child: AppNotificationHost(child: child!),
         ),
       ),
     ),
@@ -514,6 +517,7 @@ void main() {
       expect(repo.saves, isEmpty);
       expect(find.byKey(const Key('scenarioApply')), findsNothing);
       AppNotification.removeCurrent();
+      await tester.pumpAndSettle();
       final l = AppLocalizations.of(
         tester.element(find.byType(ScenarioEditorPage)),
       );
@@ -692,6 +696,92 @@ void main() {
       await tester.pumpAndSettle();
       expect(repo.requests, [0]);
       expect(repo.usageReads, 0);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'ongoing filter and pull refresh reload backend active sessions',
+    (tester) async {
+      var activeReads = 0;
+      await _open(
+        tester,
+        CustomScenarioFakeRepository(),
+        AppRoutes.speakingScenarios,
+        session: const SpeakingSessionState(
+          activeLoaded: true,
+          activeSessions: [
+            SpeakingSession(
+              id: 42,
+              scenarioId: 131,
+              studentTurnLimit: 10,
+              status: SpeakingSessionStatus.evaluating,
+              turns: [],
+            ),
+          ],
+        ),
+        onRefreshActive: () async {
+          activeReads++;
+        },
+      );
+      await _tap(tester, 'speakingFilterOngoing');
+      await tester.pumpAndSettle();
+      expect(activeReads, 1);
+      expect(find.byKey(const Key('speakingResume')), findsNothing);
+      expect(find.byKey(const Key('speakingOpenReport-42')), findsNothing);
+      final l = AppLocalizations.of(
+        tester.element(find.byType(SpeakingDiscovery)),
+      );
+      expect(find.text(l.scenarioNoOngoing), findsOneWidget);
+      await tester
+          .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+          .onRefresh();
+      await tester.pumpAndSettle();
+      expect(activeReads, 2);
+    },
+  );
+
+  testWidgets(
+    'multiple ongoing sessions have distinct explicit resume actions',
+    (tester) async {
+      final resumes = <int>[];
+      await _open(
+        tester,
+        CustomScenarioFakeRepository(),
+        AppRoutes.speakingScenarios,
+        session: const SpeakingSessionState(
+          activeLoaded: true,
+          activeSessions: [
+            SpeakingSession(
+              id: 42,
+              scenarioId: 131,
+              studentTurnLimit: 10,
+              status: SpeakingSessionStatus.ongoing,
+              turns: [],
+              startedAt: '2026-11-24T09:00:00',
+            ),
+            SpeakingSession(
+              id: 43,
+              scenarioId: 131,
+              studentTurnLimit: 10,
+              status: SpeakingSessionStatus.ongoing,
+              turns: [],
+              startedAt: '2026-11-24T08:00:00',
+            ),
+          ],
+        ),
+        onResume: resumes.add,
+      );
+      await _tap(tester, 'speakingFilterOngoing');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('speakingResume-42')), findsOneWidget);
+      expect(find.byKey(const Key('speakingResume-43')), findsOneWidget);
+      expect(resumes, isEmpty);
+      await _tap(tester, 'speakingResume-43');
+      await tester.pumpAndSettle();
+      await _tap(tester, 'speakingDetailStart');
+      await tester.pumpAndSettle();
+      expect(resumes, [43]);
       expect(tester.takeException(), isNull);
     },
   );

@@ -359,25 +359,15 @@ void main() {
     expect(tester.widget<FilledButton>(checkout).onPressed, isNotNull);
   });
   void expectBenefits(WidgetTester tester) {
-    for (final plan in BillingPlan.values) {
-      for (final (id, minimum) in [
-        ('core', BillingPlan.basic),
-        ('ai', BillingPlan.premium),
-        ('scenarios', BillingPlan.premium),
-        ('turns', BillingPlan.premium),
-        ('teacher', BillingPlan.proMax),
-        ('feedback', BillingPlan.proMax),
-      ]) {
-        final icon = tester.widget<Icon>(
-          find.byKey(ValueKey('billingBenefit-$id-${plan.name}')),
-        );
-        expect(
-          icon.icon,
-          plan.index >= minimum.index
-              ? Icons.check_rounded
-              : Icons.remove_rounded,
-        );
-      }
+    for (final product in cubit.state.catalog!.products) {
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(ValueKey('billingDescription-${product.plan.name}')),
+            )
+            .data,
+        product.description,
+      );
     }
   }
 
@@ -418,8 +408,11 @@ void main() {
         findsNothing,
       );
       if (scale == 1) {
-        final table = find.byType(Table);
-        expect(tester.getSize(table).width, lessThanOrEqualTo(width - 32));
+        final descriptions = find.byKey(const Key('billingPlanDescriptions'));
+        expect(
+          tester.getSize(descriptions).width,
+          lessThanOrEqualTo(width - 32),
+        );
         final first = tester.getRect(
           find.byKey(const ValueKey('billingPlan-basic')),
         );
@@ -430,7 +423,7 @@ void main() {
         expect(last.right, lessThanOrEqualTo(width - 16));
       } else {
         expect(
-          find.byKey(const Key('billingComparisonStacked')),
+          find.byKey(const Key('billingPlanDescriptions')),
           findsOneWidget,
         );
       }

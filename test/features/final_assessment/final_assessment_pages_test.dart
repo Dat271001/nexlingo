@@ -8,6 +8,7 @@ import 'package:nexlingo/features/final_assessment/domain/final_assessment.dart'
 import 'package:nexlingo/features/final_assessment/presentation/final_assessment_cubit.dart';
 import 'package:nexlingo/features/final_assessment/presentation/final_assessment_entry.dart';
 import 'package:nexlingo/features/final_assessment/presentation/final_assessment_pages.dart';
+import 'package:nexlingo/features/placement_test/domain/entities/assessment_skill_result.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/playback_state.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
@@ -22,6 +23,178 @@ import 'final_assessment_fixtures.dart';
 void main() {
   setUpAll(() => loadNavigationCaptureFonts(force: true));
   tearDown(AppNotification.removeCurrent);
+  testWidgets(
+    'legacy report keeps CEFR but explains suppressed score comparison',
+    (tester) async {
+      final repo = FakeFinalRepository()
+        ..currentReport = const FinalReport(
+          id: 8,
+          status: 'READY',
+          cefrBefore: 'A2',
+          cefrAfter: 'B1',
+          skills: {
+            'reading': {'cefr': 'B1', 'score': 62, 'delta': 12},
+          },
+        );
+      final cubit = FinalAssessmentCubit(repo, FakeOnboardingRepository());
+      addTearDown(cubit.close);
+      await tester.pumpWidget(
+        BlocProvider.value(
+          value: cubit,
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            locale: const Locale('vi'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (_, child) => AppNotificationHost(child: child!),
+            home: const FinalAssessmentReportPage(id: 8),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final l = AppLocalizations.of(
+        tester.element(find.byType(FinalAssessmentReportPage)),
+      );
+      expect(find.text('A2'), findsOneWidget);
+      expect(find.text('B1'), findsOneWidget);
+      expect(find.text('reading: 62/100'), findsOneWidget);
+      expect(find.textContaining('delta'), findsNothing);
+      expect(find.text(l.assessmentComparisonNote), findsOneWidget);
+      expect(find.textContaining('%'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets('completion metadata is never borrowed by another report', (
+    tester,
+  ) async {
+    final repo = FakeFinalRepository()
+      ..access = const Result.success(finalActive)
+      ..completion = const Result.success(
+        FinalAssessmentCompletion(
+          assessmentId: 8,
+          overallCefr: 'C2',
+          assessmentModel: 'BAYES_1PL_V1',
+          skills: [AssessmentSkillResult(cefr: 'C2', score: 99)],
+        ),
+      );
+    final cubit = FinalAssessmentCubit(repo, FakeOnboardingRepository());
+    addTearDown(cubit.close);
+    await cubit.complete(91);
+    repo.currentReport = const FinalReport(
+      id: 9,
+      status: 'READY',
+      cefrAfter: 'A2',
+    );
+    await tester.pumpWidget(
+      BlocProvider.value(
+        value: cubit,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (_, child) => AppNotificationHost(child: child!),
+          home: const FinalAssessmentReportPage(id: 9),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('A2'), findsOneWidget);
+    expect(find.text('C2'), findsNothing);
+    expect(find.text('99/100'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+  for (final language in ['en', 'vi']) {
+    for (final width in [320.0, 800.0]) {
+      testWidgets('Bayesian final completion $language/$width', (tester) async {
+        tester.view.physicalSize = Size(width, 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final repo = FakeFinalRepository()
+          ..access = const Result.success(finalActive)
+          ..completion = const Result.success(
+            FinalAssessmentCompletion(
+              assessmentId: 8,
+              overallCefr: 'B1',
+              assessmentModel: 'BAYES_1PL_V1',
+              skills: [
+                AssessmentSkillResult(
+                  cefr: 'B1',
+                  score: 62,
+                  ability: 1100,
+                  posteriorSd: 42,
+                ),
+              ],
+            ),
+          );
+        final cubit = FinalAssessmentCubit(repo, FakeOnboardingRepository());
+        addTearDown(cubit.close);
+        expect(await cubit.complete(91), 8);
+        final completion = cubit.state.completion;
+        final capture = GlobalKey();
+        await tester.pumpWidget(
+          BlocProvider.value(
+            value: cubit,
+            child: MaterialApp(
+              theme: navigationCaptureTheme(AppTheme.light()),
+              locale: Locale(language),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: const TextScaler.linear(1.6)),
+                child: RepaintBoundary(
+                  key: capture,
+                  child: AppNotificationHost(child: child!),
+                ),
+              ),
+              home: const FinalAssessmentReportPage(id: 8),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(cubit.state.completion, same(completion));
+        expect(find.text('62/100'), findsOneWidget);
+        expect(find.textContaining('62%'), findsNothing);
+        expect(find.textContaining('1100'), findsNothing);
+        expect(find.textContaining('posteriorSd'), findsNothing);
+        await tester.ensureVisible(find.text('62/100'));
+        await tester.pumpAndSettle();
+        await captureNavigation(
+          tester,
+          capture,
+          'bayesian-final-$language-$width',
+        );
+        expect(tester.takeException(), isNull);
+        expect(repo.completeCalls, 1);
+      });
+    }
+  }
+  test('dynamic report hides technical data and incomparable score deltas', () {
+    expect(
+      finalReportLines({
+        'reading': {
+          'cefr': 'B1',
+          'score': 62,
+          'ability': 1100,
+          'posteriorSd': 40,
+          'cefrProbabilities': {'B1': .62},
+          'answeredCount': 5,
+          'scoreDelta': 12,
+          'assessmentModel': 'BAYES_1PL_V1',
+        },
+        'cefrBefore': 'A2',
+        'cefrAfter': 'B1',
+      }),
+      [
+        'reading: cefr: B1',
+        'reading: 62/100',
+        'cefrBefore: A2',
+        'cefrAfter: B1',
+      ],
+    );
+  });
   for (final skipped in [true, false]) {
     testWidgets('skipped report never fabricates CEFR comparison: $skipped', (
       tester,

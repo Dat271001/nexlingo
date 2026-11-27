@@ -120,6 +120,7 @@ final class BillingRepositoryImpl implements BillingRepository {
             plan: plan,
             durationDays: days,
             description: item['description'] as String? ?? '',
+            tutorDailyLimit: item['tutorDailyLimit'] as int?,
           );
         }).toList();
         if (products.map((p) => p.id).toSet().length != products.length ||

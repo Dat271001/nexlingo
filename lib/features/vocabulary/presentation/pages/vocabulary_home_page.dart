@@ -290,6 +290,16 @@ final class _LearningProgress extends StatelessWidget {
                       textAlign: stacked ? TextAlign.center : TextAlign.start,
                       style: theme.textTheme.bodyMedium,
                     ),
+                    if (summary?.proficientCount case final count?) ...[
+                      const SizedBox(height: AppSpacing.space2),
+                      Text(
+                        '${l.vocabProficient}: $count',
+                        key: const Key('learnProficientCount'),
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: colors.primary,
+                        ),
+                      ),
+                    ],
                   ],
                 );
                 return Padding(

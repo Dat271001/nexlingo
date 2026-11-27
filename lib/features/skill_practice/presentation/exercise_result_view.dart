@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/design_system/theme/app_theme_extensions.dart';
+import 'package:nexlingo/features/ai_tutor/domain/tutor.dart';
+import 'package:nexlingo/features/ai_tutor/presentation/navigation/tutor_presentation.dart';
 import 'package:nexlingo/shared/widgets/learning_artwork.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
@@ -108,7 +111,11 @@ final class ExerciseResultView extends StatelessWidget {
         ],
         if (result.items.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.space5),
-          _AnswerReview(key: ValueKey(result.attemptId), items: result.items),
+          _AnswerReview(
+            key: ValueKey(result.attemptId),
+            items: result.items,
+            attemptId: result.attemptId,
+          ),
         ],
       ],
     );
@@ -116,8 +123,13 @@ final class ExerciseResultView extends StatelessWidget {
 }
 
 final class _AnswerReview extends StatefulWidget {
-  const _AnswerReview({required this.items, super.key});
+  const _AnswerReview({
+    required this.items,
+    required this.attemptId,
+    super.key,
+  });
   final List<ExerciseItemResult> items;
+  final int attemptId;
 
   @override
   State<_AnswerReview> createState() => _AnswerReviewState();
@@ -196,6 +208,23 @@ final class _AnswerReviewState extends State<_AnswerReview> {
         ),
         const SizedBox(height: AppSpacing.space4),
         _QuestionResult(result: current),
+        if (widget.attemptId > 0 && current.item.id > 0)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              key: const Key('askTutorAboutQuestion'),
+              onPressed: () => context.push(
+                TutorLocations.create(
+                  questionContext: TutorQuestionContext(
+                    attemptId: widget.attemptId,
+                    itemId: current.item.id,
+                  ),
+                ),
+              ),
+              icon: const Icon(Icons.auto_awesome_outlined),
+              label: Text(l.tutorAskQuestion),
+            ),
+          ),
       ],
     );
   }

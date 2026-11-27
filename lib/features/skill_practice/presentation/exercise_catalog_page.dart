@@ -25,21 +25,27 @@ final class ExerciseCatalogPage extends StatefulWidget {
     required this.repository,
     required this.skill,
     this.history = false,
+    this.initialGrammarPointId,
     super.key,
   });
   final SkillExerciseRepository repository;
   final ExerciseSkill skill;
   final bool history;
+  final int? initialGrammarPointId;
   @override
   State<ExerciseCatalogPage> createState() => _ExerciseCatalogPageState();
 }
 
 final class _ExerciseCatalogPageState extends State<ExerciseCatalogPage> {
-  late final cubit = ExerciseCatalogCubit(
-    widget.repository,
-    widget.skill,
-    history: widget.history,
-  )..load();
+  late final cubit =
+      ExerciseCatalogCubit(
+        widget.repository,
+        widget.skill,
+        history: widget.history,
+      )..load(
+        filter: widget.initialGrammarPointId != null,
+        grammarPointId: widget.initialGrammarPointId,
+      );
   bool opening = false;
   @override
   void dispose() {

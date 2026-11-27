@@ -9,6 +9,188 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get vocabProficient => 'Proficient';
+
+  @override
+  String get todayPlanReasonRefresh => 'Keep your skills sharp';
+
+  @override
+  String todayPlanRecall(int percent) {
+    return 'Word recall is at $percent%';
+  }
+
+  @override
+  String get reviewV2Title => 'Vocabulary review';
+
+  @override
+  String get reviewV2Known => 'I already know this word';
+
+  @override
+  String get reviewV2History => 'Learning history';
+
+  @override
+  String get reviewV2Empty => 'No words are due for review';
+
+  @override
+  String get reviewV2Unavailable => 'This exercise is not available yet';
+
+  @override
+  String get reviewV2Expired => 'This review session has expired';
+
+  @override
+  String get reviewV2Missing =>
+      'This session is no longer available. Start a new review.';
+
+  @override
+  String get reviewV2Ended => 'The session has ended. Check its latest result.';
+
+  @override
+  String get reviewV2Position =>
+      'Your session has changed. Checking your current exercise.';
+
+  @override
+  String get reviewV2HintError => 'A hint is not available for this exercise.';
+
+  @override
+  String get reviewV2AnswerError => 'Please check your answer and try again.';
+
+  @override
+  String get reviewV2AlreadyKnown =>
+      'This word is already in your review schedule.';
+
+  @override
+  String get reviewV2Error => 'Couldn\'t update the review. Please try again.';
+
+  @override
+  String get reviewV2Hint => 'Hint';
+
+  @override
+  String get reviewV2HintEffect =>
+      'Using a hint reduces the XP for this answer.';
+
+  @override
+  String reviewV2FirstLetter(String letter, String lengths) {
+    return 'Starts with $letter · lengths: $lengths';
+  }
+
+  @override
+  String get reviewV2Submit => 'Check answer';
+
+  @override
+  String get reviewV2Continue => 'Continue';
+
+  @override
+  String get reviewV2Finish => 'View results';
+
+  @override
+  String get reviewV2Answer => 'Your answer';
+
+  @override
+  String get reviewV2Correct => 'Correct';
+
+  @override
+  String get reviewV2Incorrect => 'Let\'s remember this one';
+
+  @override
+  String reviewV2Expected(String answer) {
+    return 'Answer: $answer';
+  }
+
+  @override
+  String reviewV2Progress(int position, int total) {
+    return 'Exercise $position / $total';
+  }
+
+  @override
+  String get reviewV2Summary => 'Review results';
+
+  @override
+  String get reviewV2Remembered => 'Remembered';
+
+  @override
+  String get reviewV2Forgotten => 'Needs review';
+
+  @override
+  String get reviewV2Unfinished => 'Unfinished';
+
+  @override
+  String get reviewV2UnfinishedNote =>
+      'Unfinished words keep their previous review schedule.';
+
+  @override
+  String get reviewV2Xp => 'XP earned';
+
+  @override
+  String get reviewV2LevelUps => 'Words strengthened';
+
+  @override
+  String get reviewV2LevelDowns => 'Words to revisit';
+
+  @override
+  String reviewV2Recall(int percent) {
+    return 'Recall: $percent%';
+  }
+
+  @override
+  String reviewV2NextReview(String date) {
+    return 'Next review: $date';
+  }
+
+  @override
+  String get reviewV2HistoryEmpty => 'No review history yet';
+
+  @override
+  String get reviewV2Hinted => 'Hint used';
+
+  @override
+  String get reviewV2ListenWord => 'Listen and choose the word';
+
+  @override
+  String get reviewV2ListenMeaning => 'Listen and choose the meaning';
+
+  @override
+  String get reviewV2ImageWord => 'Choose the word for this image';
+
+  @override
+  String get reviewV2Ipa => 'Choose the pronunciation';
+
+  @override
+  String get reviewV2Match => 'Match each word to its meaning';
+
+  @override
+  String get reviewV2Scramble => 'Arrange the letters';
+
+  @override
+  String get reviewV2ClozePick => 'Choose the missing word';
+
+  @override
+  String get reviewV2Collocation => 'Complete the phrase';
+
+  @override
+  String get reviewV2Dialogue => 'Complete the dialogue';
+
+  @override
+  String get reviewV2Usage => 'Choose the correct usage';
+
+  @override
+  String get reviewV2Type => 'Type the English word';
+
+  @override
+  String get reviewV2Dictation => 'Listen and type';
+
+  @override
+  String get reviewV2ClozeType => 'Type the missing word';
+
+  @override
+  String get reviewV2Media => 'Media is unavailable. Retry or return later.';
+
+  @override
+  String get reviewV2Listen => 'Listen';
+
+  @override
+  String get reviewV2Done => 'Done';
+
+  @override
   String get chatTitle => 'Messages';
 
   @override
@@ -2138,6 +2320,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get speakingRecognizing => 'Recognizing your speech...';
 
   @override
+  String get speakingTranscriptUnavailable => 'Transcript not available yet.';
+
+  @override
+  String get speakingResponseUnavailable =>
+      'The system is experiencing an interruption. Please try again later.';
+
+  @override
   String get speakingRecordingTapStop => 'Recording, tap to stop';
 
   @override
@@ -2823,6 +3012,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get speakingProcessing => 'Recognizing your speech...';
+
+  @override
+  String get speakingProcessingDelayed =>
+      'The response is not ready yet. Check again or leave and resume later.';
 
   @override
   String get speakingUploading => 'Sending your answer...';
@@ -5726,7 +5919,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get todayPlanReasonDue => 'Assignment due soon';
 
   @override
-  String get todayPlanReasonClass => 'From your class syllabus';
+  String get todayPlanReasonCourse => 'Based on your course schedule';
 
   @override
   String get todayPlanReasonStreak => 'Keep your learning streak going';
@@ -6000,4 +6193,330 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ipaHistoryFilterAllWords => 'All words';
+
+  @override
+  String get speakingHistoryEvaluating => 'Preparing report';
+
+  @override
+  String get speakingHistoryEvaluationFailed => 'Report unavailable';
+
+  @override
+  String get speakingHistoryCompleted => 'Report ready';
+
+  @override
+  String get speakingHistoryStatusUnknown => 'Status unavailable';
+
+  @override
+  String get assessmentEstimatedProficiency => 'Estimated proficiency';
+
+  @override
+  String get assessmentSkillScore => 'Skill score / 100';
+
+  @override
+  String assessmentEstimatedProbability(int percent) {
+    return 'Estimated probability: $percent%';
+  }
+
+  @override
+  String get assessmentEstimateDisclaimer =>
+      'This result estimates your proficiency using an adaptive assessment and is not an official CEFR certification.';
+
+  @override
+  String assessmentSkillNumber(int number) {
+    return 'Skill $number';
+  }
+
+  @override
+  String get assessmentComparisonNote =>
+      'Scores from different assessment methods are not directly comparable.';
+
+  @override
+  String get tutorTitle => 'NexLingo AI';
+
+  @override
+  String get tutorMinimize => 'Minimize chat';
+
+  @override
+  String get tutorSubtitle => 'Your AI tutor';
+
+  @override
+  String get tutorEntry => 'Ask, understand, keep learning';
+
+  @override
+  String get tutorNew => 'New conversation';
+
+  @override
+  String get tutorHistory => 'Conversations';
+
+  @override
+  String get tutorUntitled => 'New conversation';
+
+  @override
+  String get tutorEmpty => 'What would you like to learn?';
+
+  @override
+  String get tutorHello => 'Hello!';
+
+  @override
+  String get tutorStarterGrammar => 'Grammar';
+
+  @override
+  String get tutorStarterCorrect => 'Fix a sentence';
+
+  @override
+  String get tutorStarterVocabulary => 'New words';
+
+  @override
+  String get tutorEmptyHistory => 'Your conversations will appear here';
+
+  @override
+  String get tutorPromptGrammar => 'Explain the present perfect tense.';
+
+  @override
+  String get tutorPromptCorrect => 'Help me correct an English sentence.';
+
+  @override
+  String get tutorPromptVocabulary => 'Help me learn vocabulary in context.';
+
+  @override
+  String get tutorPromptMistakes => 'What mistakes do I often make?';
+
+  @override
+  String get tutorPromptToday => 'What should I study today?';
+
+  @override
+  String get tutorPromptCompare =>
+      'Explain the difference between say and tell.';
+
+  @override
+  String get tutorComposer => 'Ask your tutor…';
+
+  @override
+  String get tutorSend => 'Send';
+
+  @override
+  String get tutorStop => 'Stop response';
+
+  @override
+  String get tutorRetry => 'Try again';
+
+  @override
+  String get tutorCheck => 'Check again';
+
+  @override
+  String get tutorLoadMore => 'Earlier conversations';
+
+  @override
+  String get tutorOlder => 'Earlier messages';
+
+  @override
+  String get tutorLatest => 'Latest message';
+
+  @override
+  String get tutorCopy => 'Copy response';
+
+  @override
+  String get tutorCopied => 'Copied';
+
+  @override
+  String get tutorSending => 'Sending';
+
+  @override
+  String get tutorThinking => 'Preparing a response';
+
+  @override
+  String get tutorWriting => 'Writing';
+
+  @override
+  String get tutorDisclaimer =>
+      'AI-generated content. Please use it for reference only.';
+
+  @override
+  String get tutorCancelled => 'Response stopped';
+
+  @override
+  String get tutorFailed => 'Response interrupted';
+
+  @override
+  String get tutorWaiting =>
+      'Still processing. You can return later or check again.';
+
+  @override
+  String get tutorUncertain => 'Delivery not confirmed';
+
+  @override
+  String get tutorDelete => 'Delete conversation';
+
+  @override
+  String get tutorDeleteBody =>
+      'This removes the conversation and its attachments.';
+
+  @override
+  String get tutorCancel => 'Cancel';
+
+  @override
+  String get tutorSources => 'Sources';
+
+  @override
+  String get tutorSourceUnavailable =>
+      'This source cannot be opened in the app yet.';
+
+  @override
+  String get tutorAttachment => 'Attach document';
+
+  @override
+  String get tutorDocuments => 'Documents';
+
+  @override
+  String get tutorSummary => 'Summarize';
+
+  @override
+  String get tutorProcessing => 'Processing document';
+
+  @override
+  String get tutorReady => 'Ready';
+
+  @override
+  String get tutorNoText => 'No readable text found';
+
+  @override
+  String get tutorDocumentFailed => 'Document unavailable';
+
+  @override
+  String get tutorTruncated =>
+      'Only part of this document is available to the AI.';
+
+  @override
+  String get tutorExpires => 'Expires';
+
+  @override
+  String get tutorPage => 'Page';
+
+  @override
+  String get tutorUploadWaiting =>
+      'Upload status is unconfirmed. Check attachments before uploading again.';
+
+  @override
+  String get tutorAskMaterial => 'Ask AI about this document';
+
+  @override
+  String get tutorUnknown => 'Status unavailable';
+
+  @override
+  String get tutorErrorGeneric => 'Unable to connect. Please try again.';
+
+  @override
+  String get tutorError9500 => 'Conversation not found or access denied.';
+
+  @override
+  String get tutorError9501 =>
+      'Your question exceeds the current character limit.';
+
+  @override
+  String get tutorError9502 => 'The previous response is still being prepared.';
+
+  @override
+  String get tutorError9503 => 'The tutor is busy. Please try again shortly.';
+
+  @override
+  String get tutorError9504 =>
+      'The response was interrupted. You can try again.';
+
+  @override
+  String get tutorError9505 => 'Document not found or access denied.';
+
+  @override
+  String get tutorError9506 => 'This document is still being processed.';
+
+  @override
+  String get tutorError9507 => 'No readable text was found in this document.';
+
+  @override
+  String get tutorError9508 => 'This file type is not supported.';
+
+  @override
+  String get tutorError9509 =>
+      'This file is empty or exceeds the current size limit.';
+
+  @override
+  String get tutorError9510 =>
+      'This conversation has reached its attachment limit.';
+
+  @override
+  String get tutorError9511 => 'This message is no longer available.';
+
+  @override
+  String get tutorError9512 => 'AI Tutor is temporarily unavailable.';
+
+  @override
+  String get tutorError9513 => 'You have reached today\'s question limit.';
+
+  @override
+  String get tutorError9514 =>
+      'You are sending too quickly. Please wait before trying again.';
+
+  @override
+  String get tutorError9515 => 'This exercise result could not be found.';
+
+  @override
+  String get tutorAskQuestion => 'Ask AI about this question';
+
+  @override
+  String get tutorQuestionPrompt =>
+      'Please explain this question and my answer.';
+
+  @override
+  String get tutorQuestionContext => 'Exercise question';
+
+  @override
+  String get tutorWithoutContext => 'Continue without context';
+
+  @override
+  String get tutorRemoved =>
+      'This document has been removed. Your conversation is still available.';
+
+  @override
+  String get tutorConfigRetry => 'Check availability';
+
+  @override
+  String get tutorUnlimited => 'Unlimited Tutor questions';
+
+  @override
+  String tutorRemaining(int count) {
+    return '$count questions left today';
+  }
+
+  @override
+  String tutorResetAt(String time) {
+    return 'New allowance at $time';
+  }
+
+  @override
+  String tutorRetryAt(String time) {
+    return 'Send again after $time';
+  }
+
+  @override
+  String tutorUpgradeTo(String plan) {
+    return 'Upgrade to $plan';
+  }
+
+  @override
+  String get tutorLimitTitle => 'Usage limit reached';
+
+  @override
+  String get tutorLimitBody =>
+      'You have reached the allowance for this feature.';
+
+  @override
+  String get tutorSlide => 'Slide';
+
+  @override
+  String get tutorSheet => 'Sheet';
+
+  @override
+  String get tutorSection => 'Section';
+
+  @override
+  String get tutorLocation => 'Location';
 }

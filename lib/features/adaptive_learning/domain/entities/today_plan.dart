@@ -29,8 +29,9 @@ enum PlanReason {
   goalFocus,
   assignmentOverdue,
   assignmentDue,
-  classSyllabus,
+  courseSyllabus,
   keepStreak,
+  skillRefresh,
   unknown,
 }
 
@@ -107,9 +108,20 @@ final class TodayPlanTarget {
 }
 
 final class PlanReasonParams {
-  const PlanReasonParams({this.phonemeId, this.avgScore});
-  final int? phonemeId;
+  const PlanReasonParams({
+    this.courseId,
+    this.phonemeId,
+    this.avgScore,
+    this.recallPct,
+    this.need,
+    this.masteryPct,
+    this.predictedCorrectPct,
+    this.grammarCode,
+  });
+  final int? courseId, phonemeId;
   final double? avgScore;
+  final double? recallPct, need, masteryPct, predictedCorrectPct;
+  final String? grammarCode;
 }
 
 final class TodayPlanActivity {

@@ -100,10 +100,13 @@ List<RouteBase> exerciseRoutes() => [
   for (final skill in ExerciseSkill.values) ...[
     GoRoute(
       path: ExerciseLocations.catalog(skill),
-      builder: (_, _) => _ExerciseEntry(
+      builder: (_, state) => _ExerciseEntry(
         builder: (_, _) => ExerciseCatalogPage(
           repository: getIt<SkillExerciseRepository>(),
           skill: skill,
+          initialGrammarPointId: skill == ExerciseSkill.grammar
+              ? int.tryParse(state.uri.queryParameters['grammarPointId'] ?? '')
+              : null,
         ),
       ),
     ),

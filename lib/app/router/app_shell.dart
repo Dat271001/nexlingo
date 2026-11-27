@@ -71,17 +71,19 @@ final class _AppShellState extends State<AppShell> {
       controller: _focus,
       child: ListenableBuilder(
         listenable: _focus,
-        builder: (context, _) => Scaffold(
-          extendBody: true,
-          body: widget.navigationShell,
-          bottomNavigationBar: !widget.showNavigation || _focus.focused
-              ? null
-              : AppBottomNavigationBar(
-                  items: items,
-                  selectedIndex: widget.navigationShell.currentIndex,
-                  onSelected: _goBranch,
-                ),
-        ),
+        builder: (context, _) {
+          return Scaffold(
+            extendBody: true,
+            body: widget.navigationShell,
+            bottomNavigationBar: !widget.showNavigation || _focus.focused
+                ? null
+                : AppBottomNavigationBar(
+                    items: items,
+                    selectedIndex: widget.navigationShell.currentIndex,
+                    onSelected: _goBranch,
+                  ),
+          );
+        },
       ),
     );
   }

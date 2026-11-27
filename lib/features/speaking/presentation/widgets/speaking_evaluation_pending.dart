@@ -129,6 +129,7 @@ final class _SpeakingEvaluationPendingState
           ),
         ] else if (delayed &&
             onRefresh != null &&
+            !(widget.checking && refreshing) &&
             !(widget.ending && refreshing)) ...[
           const SizedBox(height: AppSpacing.space5),
           NexLingoPrimaryButton(

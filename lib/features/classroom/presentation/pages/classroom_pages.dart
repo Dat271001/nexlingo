@@ -11,6 +11,7 @@ import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/features/ai_tutor/presentation/navigation/tutor_presentation.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/word_assignment.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/round_words_page.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
@@ -1040,7 +1041,11 @@ final class _ClassroomDetailPageState extends State<ClassroomDetailPage>
             child: BlocConsumer<ClassroomDetailCubit, ClassroomDetailState>(
               bloc: detail,
               listener: (_, state) {
-                if (state.course != null) _loadTab();
+                if (!state.loading &&
+                    state.failure == null &&
+                    state.course != null) {
+                  _loadTab();
+                }
               },
               builder: (context, state) => AppErrorFeedback(
                 message:
@@ -1205,6 +1210,7 @@ final class _ClassroomDetailPageState extends State<ClassroomDetailPage>
           else
             for (final activity in activities)
               Padding(
+                key: ValueKey(activity.id),
                 padding: const EdgeInsets.only(bottom: AppSpacing.space2),
                 child: _WeekActivityCard(
                   activity: activity,
@@ -1242,20 +1248,25 @@ final class _ClassroomDetailPageState extends State<ClassroomDetailPage>
           ),
           itemCount: roadmapWeeks.isEmpty ? 1 : roadmapWeeks.length,
           itemBuilder: (context, index) => roadmapWeeks.isEmpty
-              ? _loadingWeeks
+              ? !_loadedWeeks
                     ? const NexLingoSkeleton(rows: 3)
                     : Column(
                         children: [
-                          ClassroomEmpty(title: l.classroomNoSyllabus),
+                          ClassroomEmpty(
+                            title: _weeksFailure == null
+                                ? l.classroomNoSyllabus
+                                : l.classroomLoadError,
+                          ),
                           if (_weeksFailure != null)
                             TextButton.icon(
-                              onPressed: _loadWeeks,
+                              onPressed: _loadingWeeks ? null : _loadWeeks,
                               icon: const Icon(Icons.refresh),
                               label: Text(l.vocabRetry),
                             ),
                         ],
                       )
               : Center(
+                  key: ValueKey(roadmapWeeks[index].id),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(
                       maxWidth: ContentConstraints.readableMaxWidth,
@@ -2076,6 +2087,10 @@ final class _MaterialTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(item.title, style: theme.textTheme.titleSmall),
+                      TutorMaterialAction(
+                        materialId: item.id,
+                        aiStatus: item.aiStatus,
+                      ),
                       const SizedBox(height: AppSpacing.space1),
                       Text(
                         [

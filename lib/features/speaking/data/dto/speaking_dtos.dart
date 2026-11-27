@@ -614,6 +614,7 @@ extension SpeakingInputMapping on SpeakingInputDto {
 final class SpeakingReportSummaryDto {
   const SpeakingReportSummaryDto({
     required this.sessionId,
+    this.status,
     this.scenarioId,
     this.scenarioTitleVi,
     this.scenarioTitleEn,
@@ -633,11 +634,17 @@ final class SpeakingReportSummaryDto {
       fluencyScore,
       intonationScore,
       xpEarned;
-  final String? scenarioTitleVi, scenarioTitleEn, cefrLevel, startedAt, endedAt;
+  final String? status,
+      scenarioTitleVi,
+      scenarioTitleEn,
+      cefrLevel,
+      startedAt,
+      endedAt;
   factory SpeakingReportSummaryDto.fromJson(Map<String, dynamic> json) =>
       _$SpeakingReportSummaryDtoFromJson(json);
   SpeakingReportSummary toDomain() => SpeakingReportSummary(
     sessionId: speakingId(sessionId),
+    status: sessionStatus(status),
     scenarioId: scenarioId,
     scenarioTitleVi: scenarioTitleVi,
     scenarioTitleEn: scenarioTitleEn,

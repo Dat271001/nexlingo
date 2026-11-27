@@ -333,6 +333,7 @@ final class _PremiumPageState extends State<PremiumPage>
                                 PremiumPlanComparison(
                                   plans: plans,
                                   selected: selected,
+                                  products: products,
                                 ),
                               ] else
                                 Padding(

@@ -57,10 +57,23 @@ String planReason(BuildContext context, PlanReason reason) => switch (reason) {
   PlanReason.goalFocus => context.l10n.todayPlanReasonGoal,
   PlanReason.assignmentOverdue => context.l10n.todayPlanReasonOverdue,
   PlanReason.assignmentDue => context.l10n.todayPlanReasonDue,
-  PlanReason.classSyllabus => context.l10n.todayPlanReasonClass,
+  PlanReason.courseSyllabus => context.l10n.todayPlanReasonCourse,
   PlanReason.keepStreak => context.l10n.todayPlanReasonStreak,
+  PlanReason.skillRefresh => context.l10n.todayPlanReasonRefresh,
   PlanReason.unknown => context.l10n.todayPlanReasonDefault,
 };
+String planExplanation(BuildContext context, TodayPlanActivity activity) {
+  if (activity.reasonCode == PlanReason.unknown ||
+      activity.reasonCode == PlanReason.courseSyllabus) {
+    return planReason(context, activity.reasonCode);
+  }
+  final recall = activity.reasonParams.recallPct;
+  if (activity.type == PlanActivityType.vocabularyReview && recall != null) {
+    return context.l10n.todayPlanRecall(recall.round());
+  }
+  return planReason(context, activity.reasonCode);
+}
+
 IconData planIcon(PlanActivityType type) => switch (type) {
   PlanActivityType.vocabularyReview ||
   PlanActivityType.vocabularyTopic => Icons.layers_outlined,

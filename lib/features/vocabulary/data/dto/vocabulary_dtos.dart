@@ -223,6 +223,7 @@ final class VocabularySummaryDto {
     this.learningCount,
     this.reviewingCount,
     this.masteredCount,
+    this.proficientCount,
     this.dueTodayCount,
   });
 
@@ -231,6 +232,7 @@ final class VocabularySummaryDto {
   final int? learningCount;
   final int? reviewingCount;
   final int? masteredCount;
+  final int? proficientCount;
   final int? dueTodayCount;
 
   factory VocabularySummaryDto.fromJson(Map<String, dynamic> json) =>

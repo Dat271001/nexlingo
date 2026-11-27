@@ -123,8 +123,20 @@ final class SpeakingRecorderCubit extends Cubit<SpeakingRecorderState> {
     final performance = SpeakingPerformance('microphone');
     emit(const SpeakingRecorderState(phase: SpeakingRecordPhase.preparing));
     try {
-      await _audio.quiet().timeout(operationTimeout);
+      final silenced = await _audio.quiet().timeout(operationTimeout);
       if (!_current(gen)) return;
+      if (!silenced) {
+        emit(
+          const SpeakingRecorderState(
+            phase: SpeakingRecordPhase.failure,
+            failure: AppFailure(
+              code: AppErrorCode.unknown,
+              message: 'Playback could not stop before recording.',
+            ),
+          ),
+        );
+        return;
+      }
       final permission = await _permissions
           .requestMicrophonePermission()
           .timeout(permissionTimeout);
@@ -198,8 +210,7 @@ final class SpeakingRecorderCubit extends Cubit<SpeakingRecorderState> {
       final recording = result.dataOrNull;
       // Platform level meters are not reliable speech detectors. Validate the
       // finalized duration here; retained-file checks and backend STT follow.
-      if (recording != null &&
-          recording.duration < const Duration(milliseconds: 500)) {
+      if (recording != null && recording.duration <= Duration.zero) {
         _delete(recording.filePath);
         if (_current(gen)) {
           emit(

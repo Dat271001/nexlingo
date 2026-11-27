@@ -1,5 +1,6 @@
 import 'package:json_annotation/json_annotation.dart';
 import 'package:nexlingo/features/goal_survey/domain/entities/goal_survey_submission.dart';
+import 'package:nexlingo/features/onboarding/data/dto/assessment_skill_result_dto.dart';
 
 part 'onboarding_dtos.g.dart';
 
@@ -237,6 +238,10 @@ final class PlacementAnswerRequestDto {
 @JsonSerializable()
 final class PlacementResultResponseDto {
   const PlacementResultResponseDto({
+    this.assessmentModel,
+    this.assessmentType,
+    this.assessmentDisclaimer,
+    this.skills = const {},
     this.cefrLevel,
     this.totalQuestions,
     this.correctAnswers,
@@ -255,6 +260,14 @@ final class PlacementResultResponseDto {
     this.diagnosticTips,
   });
 
+  @JsonKey(fromJson: assessmentText)
+  final String? assessmentModel;
+  @JsonKey(fromJson: assessmentText)
+  final String? assessmentType;
+  @JsonKey(fromJson: assessmentText)
+  final String? assessmentDisclaimer;
+  @JsonKey(fromJson: assessmentSkillsFromJson, toJson: assessmentSkillsToJson)
+  final Map<String, AssessmentSkillResultDto> skills;
   final String? cefrLevel;
   final int? totalQuestions;
   final int? correctAnswers;

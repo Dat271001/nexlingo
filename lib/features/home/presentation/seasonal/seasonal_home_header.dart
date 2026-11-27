@@ -21,6 +21,7 @@ final class SeasonalHomeHeader extends StatelessWidget {
     required this.onPersonalize,
     required this.onUpgrade,
     required this.onNotifications,
+    this.onChat,
     this.bottomOverlap = 0,
     this.transitionColor,
     this.ambientEnabled = true,
@@ -31,6 +32,7 @@ final class SeasonalHomeHeader extends StatelessWidget {
   final Color? transitionColor;
   final bool ambientEnabled;
   final VoidCallback onPersonalize, onUpgrade, onNotifications;
+  final VoidCallback? onChat;
 
   @override
   Widget build(BuildContext context) {
@@ -170,6 +172,7 @@ final class SeasonalHomeHeader extends StatelessWidget {
                       _HomeHeader(
                         onUpgrade: onUpgrade,
                         onNotifications: onNotifications,
+                        onChat: onChat,
                       ),
                       SizedBox(
                         height: (constraints.maxWidth * .18).clamp(64, 104),
@@ -209,8 +212,13 @@ final class SeasonalHomeHeader extends StatelessWidget {
 }
 
 final class _HomeHeader extends StatelessWidget {
-  const _HomeHeader({required this.onUpgrade, required this.onNotifications});
+  const _HomeHeader({
+    required this.onUpgrade,
+    required this.onNotifications,
+    this.onChat,
+  });
   final VoidCallback onUpgrade, onNotifications;
+  final VoidCallback? onChat;
 
   @override
   Widget build(BuildContext context) {
@@ -317,7 +325,19 @@ final class _HomeHeader extends StatelessWidget {
               shape: const CircleBorder(),
             ),
           ),
-          child: NotificationBell(onPressed: onNotifications),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (onChat != null)
+                IconButton(
+                  key: const Key('homeTutorAction'),
+                  tooltip: l.tutorTitle,
+                  onPressed: onChat,
+                  icon: const Icon(Icons.chat_bubble_outline_rounded),
+                ),
+              NotificationBell(onPressed: onNotifications),
+            ],
+          ),
         ),
       ],
     );

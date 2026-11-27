@@ -8,6 +8,7 @@ import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/bloc/today_plan_cubit.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/widgets/today_plan_home_card.dart';
+import 'package:nexlingo/features/ai_tutor/presentation/navigation/tutor_presentation.dart';
 import 'package:nexlingo/features/classroom/domain/use_cases/classroom_use_cases.dart';
 import 'package:nexlingo/features/classroom/presentation/widgets/home_classrooms.dart';
 import 'package:nexlingo/features/final_assessment/presentation/final_assessment_cubit.dart';
@@ -125,74 +126,80 @@ final class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           body: RefreshIndicator(
             edgeOffset: MediaQuery.paddingOf(context).top,
             onRefresh: () => _refresh(force: true),
-            child: SingleChildScrollView(
-              key: const Key('homeScroll'),
-              physics: const AlwaysScrollableScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _SeasonalHeader(onPersonalize: _personalize),
-                  BlocBuilder<HomeOverviewCubit, HomeOverviewState>(
-                    bloc: _overview,
-                    builder: (context, snapshot) => Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SafeArea(
-                          top: false,
-                          bottom: false,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
-                            child: Center(
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  maxWidth: AppMetrics.homeContentMaxWidth,
-                                ),
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    TodayPlanHomeCard(snapshot: snapshot.plan),
-                                    const SizedBox(height: AppSpacing.space4),
-                                    HomeLearningRhythm(
-                                      section: snapshot.rhythm,
-                                    ),
-                                    FinalAssessmentEntry(
-                                      home: true,
-                                      onReturn: () =>
-                                          unawaited(_refresh(force: true)),
-                                    ),
-                                    HomeLearningFocus(
-                                      showSuggestions: false,
-                                      showContinueLearning:
-                                          widget.showContinueLearning,
-                                      section: snapshot.review,
-                                      planSnapshot: snapshot.plan,
-                                      afterContinue: HomeClassrooms(
-                                        result: snapshot.classrooms,
-                                        loading:
-                                            !snapshot.ready &&
-                                            widget.classrooms != null,
-                                        enabled:
-                                            widget.showCoursesPromo ||
-                                            widget.classrooms != null,
+            child: SizedBox.expand(
+              child: SingleChildScrollView(
+                key: const Key('homeScroll'),
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _SeasonalHeader(onPersonalize: _personalize),
+                    BlocBuilder<HomeOverviewCubit, HomeOverviewState>(
+                      bloc: _overview,
+                      builder: (context, snapshot) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SafeArea(
+                            top: false,
+                            bottom: false,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                              ),
+                              child: Center(
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: AppMetrics.homeContentMaxWidth,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      TodayPlanHomeCard(
+                                        snapshot: snapshot.plan,
                                       ),
-                                    ),
-                                  ],
+                                      const SizedBox(height: AppSpacing.space4),
+                                      HomeLearningRhythm(
+                                        section: snapshot.rhythm,
+                                      ),
+                                      FinalAssessmentEntry(
+                                        home: true,
+                                        onReturn: () =>
+                                            unawaited(_refresh(force: true)),
+                                      ),
+                                      HomeLearningFocus(
+                                        showSuggestions: false,
+                                        showContinueLearning:
+                                            widget.showContinueLearning,
+                                        section: snapshot.review,
+                                        planSnapshot: snapshot.plan,
+                                        afterContinue: HomeClassrooms(
+                                          result: snapshot.classrooms,
+                                          loading:
+                                              !snapshot.ready &&
+                                              widget.classrooms != null,
+                                          enabled:
+                                              widget.showCoursesPromo ||
+                                              widget.classrooms != null,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                        HomeQuickActions(
-                          due: snapshot.review.data?.dueTodayCount,
-                        ),
-                        SizedBox(
-                          height: 32 + MediaQuery.paddingOf(context).bottom,
-                        ),
-                      ],
+                          HomeQuickActions(
+                            due: snapshot.review.data?.dueTodayCount,
+                          ),
+                          SizedBox(
+                            height: 32 + MediaQuery.paddingOf(context).bottom,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -215,6 +222,7 @@ final class _SeasonalHeader extends StatelessWidget {
         onPersonalize: onPersonalize,
         onUpgrade: () => context.push(AppRoutes.premium),
         onNotifications: () => context.push(AppRoutes.notifications),
+        onChat: () => context.push(TutorLocations.root),
       ),
     );
     final cubit = context.read<HomeSeasonCubit?>();

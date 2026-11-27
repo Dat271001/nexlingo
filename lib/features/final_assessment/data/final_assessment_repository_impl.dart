@@ -4,6 +4,7 @@ import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/core/network/request_options_extension.dart';
+import 'package:nexlingo/features/final_assessment/data/final_test_complete_dto.dart';
 import 'package:nexlingo/features/final_assessment/domain/final_assessment.dart';
 import 'package:nexlingo/features/onboarding/data/dto/onboarding_dtos.dart';
 import 'package:nexlingo/features/onboarding/data/onboarding_failure_mapper.dart';
@@ -191,13 +192,13 @@ final class FinalAssessmentRepositoryImpl implements FinalAssessmentRepository {
     );
   });
   @override
-  Future<Result<int>> complete(int sessionId) => _call(() async {
-    final json = _map(
-      _data(await _dio.post<dynamic>('$_base/$sessionId/complete')),
-    );
-    return _id(json['assessmentId']) ??
-        (throw const FormatException('Missing assessmentId'));
-  });
+  Future<Result<FinalAssessmentCompletion>> complete(int sessionId) =>
+      _call(() async {
+        final json = _map(
+          _data(await _dio.post<dynamic>('$_base/$sessionId/complete')),
+        );
+        return FinalTestCompleteResponseDto.fromJson(json).toDomain();
+      });
   FinalReport _report(Object? value) {
     final json = _map(value);
     return FinalReport(

@@ -44,7 +44,7 @@ final class CourseCurriculumWeek extends StatelessWidget {
     ].join(' - ');
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.space8),
+      padding: const EdgeInsets.only(bottom: AppSpacing.space6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -99,11 +99,9 @@ final class CourseCurriculumWeek extends StatelessWidget {
                       spacing: AppSpacing.space3,
                       runSpacing: AppSpacing.space1,
                       children: [
-                        Text(
-                          l.classroomActivityCount(activities.length),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
+                        ClassroomMetadata(
+                          icon: Icons.format_list_bulleted_rounded,
+                          text: l.classroomActivityCount(activities.length),
                         ),
                         if (dates.isNotEmpty)
                           ClassroomMetadata(
@@ -129,6 +127,7 @@ final class CourseCurriculumWeek extends StatelessWidget {
           const SizedBox(height: AppSpacing.space4),
           for (final activity in activities)
             Padding(
+              key: ValueKey(activity.id),
               padding: const EdgeInsets.only(bottom: AppSpacing.space3),
               child: _CurriculumActivity(
                 activity: activity,

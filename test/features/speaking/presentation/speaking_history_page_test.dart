@@ -16,28 +16,33 @@ import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import '../../../app/router/navigation_capture.dart';
 import '../speaking_fakes.dart';
 
-SpeakingReportPageResult _page(List<int> ids, {int page = 0, int pages = 1}) =>
-    SpeakingReportPageResult(
-      items: ids
-          .map(
-            (id) => SpeakingReportSummary(
-              sessionId: id,
-              scenarioTitleEn: 'Hotel check-in',
-              scenarioTitleVi: 'Nhận phòng tại khách sạn',
-              cefrLevel: 'A2',
-              endedAt: '2026-10-03T09:30:00',
-              taskCompletionScore: 82,
-              fluencyScore: 76,
-              intonationScore: 79,
-              xpEarned: 25,
-            ),
-          )
-          .toList(),
-      page: page,
-      pageSize: 20,
-      totalPages: pages,
-      totalElements: ids.isEmpty ? 0 : pages * ids.length,
-    );
+SpeakingReportPageResult _page(
+  List<int> ids, {
+  int page = 0,
+  int pages = 1,
+  SpeakingSessionStatus status = SpeakingSessionStatus.completed,
+}) => SpeakingReportPageResult(
+  items: ids
+      .map(
+        (id) => SpeakingReportSummary(
+          sessionId: id,
+          status: status,
+          scenarioTitleEn: 'Hotel check-in',
+          scenarioTitleVi: 'Nhận phòng tại khách sạn',
+          cefrLevel: 'A2',
+          endedAt: '2026-10-03T09:30:00',
+          taskCompletionScore: 82,
+          fluencyScore: 76,
+          intonationScore: 79,
+          xpEarned: 25,
+        ),
+      )
+      .toList(),
+  page: page,
+  pageSize: 20,
+  totalPages: pages,
+  totalElements: ids.isEmpty ? 0 : pages * ids.length,
+);
 
 void main() {
   setUpAll(loadNavigationCaptureFonts);
@@ -132,6 +137,54 @@ void main() {
     expect(repo.starts, isEmpty);
   });
 
+  for (final status in [
+    SpeakingSessionStatus.completed,
+    SpeakingSessionStatus.evaluating,
+    SpeakingSessionStatus.evaluationFailed,
+    SpeakingSessionStatus.unknown,
+  ]) {
+    for (final (width, scale) in [(390.0, 1.0), (320.0, 1.6)]) {
+      testWidgets('history status $status at $width/$scale', (tester) async {
+        final repo = SpeakingFakeRepository()
+          ..historyPages[0] = Result.success(_page([42], status: status));
+        final capture = GlobalKey();
+        await mount(tester, repo, capture: capture, width: width, scale: scale);
+        await tester.pumpAndSettle();
+        final l = AppLocalizations.of(
+          tester.element(find.byType(SpeakingHistoryPage)),
+        );
+        final label = switch (status) {
+          SpeakingSessionStatus.completed => l.speakingHistoryCompleted,
+          SpeakingSessionStatus.evaluating => l.speakingHistoryEvaluating,
+          SpeakingSessionStatus.evaluationFailed =>
+            l.speakingHistoryEvaluationFailed,
+          _ => l.speakingHistoryStatusUnknown,
+        };
+        expect(find.text(label), findsOneWidget);
+        expect(
+          find.text('${l.speakingHistoryTask}  82'),
+          status == SpeakingSessionStatus.completed
+              ? findsOneWidget
+              : findsNothing,
+        );
+        expect(
+          find.text('25 XP'),
+          status == SpeakingSessionStatus.completed
+              ? findsOneWidget
+              : findsNothing,
+        );
+        expect(repo.reportIds, isEmpty);
+        expect(repo.ends, isEmpty);
+        expect(tester.takeException(), isNull);
+        await captureNavigation(
+          tester,
+          capture,
+          'history-${status.name}-$width-$scale',
+        );
+      });
+    }
+  }
+
   for (final (width, scale, locale) in [
     (390.0, 1.0, const Locale('vi')),
     (320.0, 1.6, const Locale('vi')),
@@ -220,7 +273,9 @@ void main() {
     'report shimmers, then shows come-back-later with only AppBar Back',
     (tester) async {
       final repo = SpeakingFakeRepository()
-        ..historyPages[0] = Result.success(_page([42]));
+        ..historyPages[0] = Result.success(
+          _page([42], status: SpeakingSessionStatus.evaluating),
+        );
       repo.snapshot = testSession([
         testTurn(),
       ]).replace(status: SpeakingSessionStatus.evaluating);

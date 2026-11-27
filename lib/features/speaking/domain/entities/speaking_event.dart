@@ -4,6 +4,11 @@ sealed class SpeakingEvent {
   const SpeakingEvent();
 }
 
+// Transport activity only; never changes conversation or backend state.
+final class SpeakingHeartbeatEvent extends SpeakingEvent {
+  const SpeakingHeartbeatEvent();
+}
+
 final class SpeakingSessionEvent extends SpeakingEvent {
   const SpeakingSessionEvent(
     this.sessionId,
@@ -50,6 +55,7 @@ List<SpeakingTurn> upsertSpeakingTurns(
   bool fromStream = false,
 }) {
   final byId = {for (final t in current) t.id: t};
+  var changed = false;
   for (final t in incoming) {
     final previous = byId[t.id];
     if (previous == t) continue;
@@ -66,10 +72,11 @@ List<SpeakingTurn> upsertSpeakingTurns(
           !previous.hasNoSpeech &&
           !previous.skipped) {
         byId[t.id] = previous.withTranscript(t.transcriptText);
+        changed = true;
       }
       continue;
     }
-    byId[t.id] =
+    final next =
         previous != null &&
             t.speaker == SpeakingRole.student &&
             previous.speaker == t.speaker &&
@@ -80,7 +87,12 @@ List<SpeakingTurn> upsertSpeakingTurns(
             t.status != SpeakingTurnStatus.failed
         ? t.withTranscript(previous.transcriptText)
         : t;
+    if (next != previous) {
+      byId[t.id] = next;
+      changed = true;
+    }
   }
+  if (!changed) return current;
   final sorted = byId.values.toList()
     ..sort((a, b) {
       final index = a.turnIndex.compareTo(b.turnIndex);

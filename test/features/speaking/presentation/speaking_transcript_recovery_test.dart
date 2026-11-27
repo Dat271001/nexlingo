@@ -111,6 +111,41 @@ void main() {
     },
   );
 
+  test('completed reply does not wait for student evaluation', () async {
+    await ready();
+    await cubit.submitRecording('sample.wav');
+    final student = SpeakingTurnDto.fromJson({
+      ...speakingTurnJson(id: 102, index: 2, speaker: 'STUDENT', text: ''),
+      'status': 'PENDING',
+      'evaluationStatus': 'PENDING',
+    }).toDomain();
+    repo.snapshot = testSession([
+      testTurn(),
+      student,
+      testTurn(id: 103, index: 3),
+    ]);
+    await cubit.reconcile();
+    expect(cubit.state.canRecord, isTrue);
+    expect(cubit.state.failure, isNull);
+    expect(cubit.state.session!.turns[1].transcriptText, isEmpty);
+  });
+
+  test('AI completion retains stream for a late student transcript', () async {
+    await ready();
+    await cubit.submitRecording('sample.wav');
+    final student = reviewedStudent();
+    repo.send(SpeakingTurnEvent(student));
+    final reads = repo.reportIds.length;
+    repo.send(SpeakingTurnEvent(testTurn(id: 103, index: 3), textFinal: true));
+    await tick();
+    expect(cubit.state.canRecord, isTrue);
+    expect(repo.reportIds.length, reads);
+    repo.send(SpeakingTurnEvent(student.withTranscript('A coffee, please.')));
+    await tick();
+    expect(cubit.state.session!.turns[1].transcriptText, 'A coffee, please.');
+    expect(cubit.state.canRecord, isTrue);
+  });
+
   test('pending evaluation alone is not proof that reply completed', () {
     final session = testSession([
       testTurn(),
