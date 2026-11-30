@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
+import 'package:nexlingo/core/error/exception_mapper.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_reads.dart';
@@ -121,18 +122,31 @@ final class VocabularyHomeCubit extends Cubit<VocabularyHomeState> {
       current = VocabularyHomeSection<T>(loading: true);
       emit(update(current));
     }
-    await for (final result in fetch()) {
-      if (isClosed || _generations[key] != generation) return;
-      final next = VocabularyHomeSection<T>(
-        data: result.dataOrNull ?? current.data,
-        failure: result.failureOrNull,
-      );
-      if (!identical(next.data, current.data) ||
-          next.loading != current.loading ||
-          next.failure != current.failure) {
-        emit(update(next));
+    try {
+      await for (final result in fetch()) {
+        if (isClosed || _generations[key] != generation) return;
+        final next = VocabularyHomeSection<T>(
+          data: result.dataOrNull ?? current.data,
+          failure: result.failureOrNull,
+        );
+        if (!identical(next.data, current.data) ||
+            next.loading != current.loading ||
+            next.failure != current.failure) {
+          emit(update(next));
+        }
+        current = next;
       }
-      current = next;
+    } catch (error) {
+      if (!isClosed && _generations[key] == generation) {
+        emit(
+          update(
+            VocabularyHomeSection(
+              data: current.data,
+              failure: ExceptionMapper.toFailure(error),
+            ),
+          ),
+        );
+      }
     }
   }
 }

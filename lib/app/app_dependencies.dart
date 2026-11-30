@@ -22,7 +22,7 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playba
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 
 final class AppDependencies {
-  const AppDependencies({
+  AppDependencies({
     required this.sessionBloc,
     required this.themeCubit,
     required this.localeCubit,
@@ -34,8 +34,8 @@ final class AppDependencies {
     required this.onboardingRepository,
     required this.goalSurveyRepository,
     required this.placementTestRepository,
-    required this.audioPlaybackRepository,
-    required this.audioRecordingRepository,
+    required this.createPlayback,
+    required this.createRecording,
     this.profileRepository,
     this.adaptiveLearningRepository,
     this.oauthBrowser,
@@ -59,8 +59,15 @@ final class AppDependencies {
   final OnboardingRepository onboardingRepository;
   final GoalSurveyRepository goalSurveyRepository;
   final PlacementTestRepository placementTestRepository;
-  final AudioPlaybackRepository audioPlaybackRepository;
-  final AudioRecordingRepository audioRecordingRepository;
+  final AudioPlaybackRepository Function() createPlayback;
+  final AudioRecordingRepository Function() createRecording;
+  AudioPlaybackRepository? _playback;
+  AudioPlaybackRepository get audioPlaybackRepository =>
+      _playback ??= createPlayback();
+  late final AudioRecordingRepository audioRecordingRepository =
+      createRecording();
+
+  Future<void> stopActivePlayback() async => _playback?.stop();
   final ProfileRepository? profileRepository;
   final AdaptiveLearningRepository? adaptiveLearningRepository;
   final OAuthBrowser? oauthBrowser;

@@ -3,7 +3,9 @@ import 'package:intl/intl.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/design_system/motion/motion_widgets.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/roadmap_progress.dart';
+
 import 'roadmap_module_card.dart' show roadmapDisplayPercent;
 
 final class RoadmapSummary extends StatelessWidget {
@@ -189,11 +191,19 @@ final class RoadmapSummary extends StatelessWidget {
                   const SizedBox(height: AppSpacing.space2),
                   Semantics(
                     label: context.l10n.roadmapOverallProgress,
-                    child: LinearProgressIndicator(
+                    child: MotionProgress(
                       value: percent / 100,
-                      minHeight: 8,
-                      backgroundColor: colors.onSurface.withValues(alpha: .12),
-                      borderRadius: BorderRadius.circular(AppRadius.small),
+                      builder: (context, value) => LinearProgressIndicator(
+                        value: value,
+                        semanticsValue: NumberFormat.percentPattern(
+                          context.l10n.localeName,
+                        ).format(percent / 100),
+                        minHeight: 8,
+                        backgroundColor: colors.onSurface.withValues(
+                          alpha: .12,
+                        ),
+                        borderRadius: BorderRadius.circular(AppRadius.small),
+                      ),
                     ),
                   ),
                 ],

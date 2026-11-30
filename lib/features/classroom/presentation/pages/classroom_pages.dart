@@ -48,9 +48,18 @@ abstract final class ClassroomLocations {
         'requests' => ClassroomCollection.requests,
         _ => null,
       };
-  static String course(int id, {int? materialId}) => Uri(
+  static String course(int id, {int? materialId, String? view}) => Uri(
     path: '$classes/$id',
-    queryParameters: materialId == null ? null : {'materialId': '$materialId'},
+    queryParameters:
+        {
+          if (materialId != null) 'materialId': '$materialId',
+          if (view != null && view.isNotEmpty) 'view': view,
+        }.isEmpty
+        ? null
+        : {
+            if (materialId != null) 'materialId': '$materialId',
+            if (view != null && view.isNotEmpty) 'view': view,
+          },
   ).toString();
 }
 
@@ -798,6 +807,7 @@ final class ClassroomDetailPage extends StatefulWidget {
     required this.onUpgrade,
     this.chatActionBuilder,
     this.materialId,
+    this.initialTab = 0,
     super.key,
   });
   final ClassroomUseCases useCases;
@@ -807,6 +817,7 @@ final class ClassroomDetailPage extends StatefulWidget {
   final void Function(BuildContext, int) onTopic;
   final VoidCallback onUpgrade;
   final Widget Function(BuildContext, StudentCourse)? chatActionBuilder;
+  final int initialTab;
   @override
   State<ClassroomDetailPage> createState() => _ClassroomDetailPageState();
 }
@@ -861,7 +872,7 @@ final class _ClassroomDetailPageState extends State<ClassroomDetailPage>
   @override
   void initState() {
     super.initState();
-    selected = widget.materialId == null ? 0 : 2;
+    selected = widget.materialId == null ? widget.initialTab : 2;
     selectedMaterial = widget.materialId;
     tabs = TabController(length: 5, vsync: this, initialIndex: selected)
       ..addListener(_tabChanged);

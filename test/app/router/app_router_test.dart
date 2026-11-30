@@ -150,6 +150,33 @@ const String _routerLoginEmail = 'learner@example.test';
 const String _routerLoginPassword = 'English1';
 
 void main() {
+  testWidgets(
+    'startup and a silent branch switch do not construct audio services',
+    (tester) async {
+      var players = 0, recorders = 0;
+      final deps = await _createDependencies(
+        createPlayback: () {
+          players++;
+          return _StubAudioPlaybackRepository();
+        },
+        createRecording: () {
+          recorders++;
+          return const _StubAudioRecordingRepository();
+        },
+      );
+      addTearDown(() => _closeDependencies(deps));
+      await deps.stopActivePlayback();
+      expect((players, recorders), (0, 0));
+      expect(deps.audioPlaybackRepository, same(deps.audioPlaybackRepository));
+      expect((players, recorders), (1, 0));
+      expect(
+        deps.audioRecordingRepository,
+        same(deps.audioRecordingRepository),
+      );
+      await deps.stopActivePlayback();
+      expect((players, recorders), (1, 1));
+    },
+  );
   for (final material in [false, true]) {
     testWidgets(
       'classroom notification material=$material opens directly and Back returns to inbox',
@@ -1501,8 +1528,8 @@ void main() {
       onboardingRepository: onboardingRepository,
       goalSurveyRepository: const _StubGoalSurveyRepository(),
       placementTestRepository: FakePlacementTestRepository(),
-      audioPlaybackRepository: _StubAudioPlaybackRepository(),
-      audioRecordingRepository: const _StubAudioRecordingRepository(),
+      createPlayback: _StubAudioPlaybackRepository.new,
+      createRecording: _StubAudioRecordingRepository.new,
     );
     final router = createAppRouter(dependencies);
     addTearDown(router.dispose);
@@ -4490,6 +4517,10 @@ Future<void> _registerSpeakingRecovery(WidgetTester tester) async {
 }
 
 Future<AppDependencies> _createDependencies({
+  AudioPlaybackRepository Function() createPlayback =
+      _StubAudioPlaybackRepository.new,
+  AudioRecordingRepository Function() createRecording =
+      _StubAudioRecordingRepository.new,
   Locale? locale,
   AuthenticationRepository? repository,
   bool hasSeenAppIntro = true,
@@ -4567,8 +4598,8 @@ Future<AppDependencies> _createDependencies({
     onboardingRepository: resolvedOnboardingRepository,
     goalSurveyRepository: const _StubGoalSurveyRepository(),
     placementTestRepository: FakePlacementTestRepository(),
-    audioPlaybackRepository: _StubAudioPlaybackRepository(),
-    audioRecordingRepository: const _StubAudioRecordingRepository(),
+    createPlayback: createPlayback,
+    createRecording: createRecording,
   );
 }
 

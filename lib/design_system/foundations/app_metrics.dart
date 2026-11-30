@@ -1,3 +1,5 @@
+import 'app_motion.dart';
+
 abstract final class AppMetrics {
   static const double iconSmall = 20;
   static const double icon = 24;
@@ -30,9 +32,9 @@ abstract final class AppMetrics {
   static const double homeInlineActionsMinWidth = 300;
   static const double homeCompactButtonHeight = 36;
   static const double raisedCardShadowOpacity = .2;
-  static const Duration questionChange = Duration(milliseconds: 220);
+  static const Duration questionChange = AppMotion.progress;
   static const Duration stateChange = Duration(milliseconds: 160);
-  static const Duration navigationChange = Duration(milliseconds: 320);
+  static const Duration navigationChange = AppMotion.screen;
   static const double gameCardPressedScale = .985;
   static const Duration skeletonPulse = Duration(milliseconds: 1600);
 }

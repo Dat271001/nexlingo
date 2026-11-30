@@ -8,6 +8,7 @@ import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/design_system/motion/motion_widgets.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
@@ -155,13 +156,9 @@ final class TodayPlanSummary extends StatelessWidget {
               ),
             )
           else
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: percent! / 100, end: percent / 100),
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : const Duration(milliseconds: 220),
-              curve: Curves.easeOut,
-              builder: (context, value, _) => LinearProgressIndicator(
+            MotionProgress(
+              value: percent! / 100,
+              builder: (context, value) => LinearProgressIndicator(
                 key: const Key('homePlanProgress'),
                 value: value,
                 minHeight: 6,

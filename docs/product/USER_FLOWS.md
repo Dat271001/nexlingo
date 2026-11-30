@@ -24,12 +24,14 @@ Practice -> Learning tools -> My classes -> Class detail -> Assignments / Syllab
 The standalone Assignments shortcut is removed from Practice. Existing direct
 assignment routes remain available. Class assignments share the compact status
 dropdown and assignment cards; filtering preserves backend pagination and access.
-Home provides a compact enrolled-class preview with the coordinated snapshot.
+Home provides a course discovery banner. Opening the catalog, not rendering
+Home, requests its contents.
 Class detail calls `GET /api/v1/student/courses/{courseId}`; membership,
 inactive-class and plan errors remain distinct and hide protected content.
 After authorized detail loads, online lessons appear below course information,
 above the tabs, with a localized empty state when none exist. They share the
 existing published-week read; the roadmap tab shows non-live activities only.
+Each week starts expanded and can be collapsed without another request.
 Explicit Join retains backend LIVE_NOW eligibility and the existing join-live
 POST/external meeting URL handoff. See
 [Course Live Sessions](../superpowers/specs/2026-11-16-course-live-sessions.md).

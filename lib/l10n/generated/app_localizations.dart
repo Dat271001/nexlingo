@@ -674,6 +674,276 @@ abstract class AppLocalizations {
   /// **'At least {count} XP for promotion'**
   String leagueMinimumXp(int count);
 
+  /// No description provided for @leaderboardNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Ranking notifications'**
+  String get leaderboardNotifications;
+
+  /// No description provided for @leaderboardEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable'**
+  String get leaderboardEnable;
+
+  /// No description provided for @leaderboardDisable.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable'**
+  String get leaderboardDisable;
+
+  /// No description provided for @leaderboardUnranked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not ranked this period'**
+  String get leaderboardUnranked;
+
+  /// No description provided for @leaderboardPromoted.
+  ///
+  /// In en, this message translates to:
+  /// **'You were promoted!'**
+  String get leaderboardPromoted;
+
+  /// No description provided for @leaderboardDemoted.
+  ///
+  /// In en, this message translates to:
+  /// **'Demoted'**
+  String get leaderboardDemoted;
+
+  /// No description provided for @leaderboardStayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Stayed in tier'**
+  String get leaderboardStayed;
+
+  /// No description provided for @leaderboardGap.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} to pass the next rank'**
+  String leaderboardGap(String amount);
+
+  /// No description provided for @leaderboardResetSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Less than an hour left'**
+  String get leaderboardResetSoon;
+
+  /// No description provided for @leaderboardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaderboard'**
+  String get leaderboardTitle;
+
+  /// No description provided for @leaderboardLeagueTab.
+  ///
+  /// In en, this message translates to:
+  /// **'League'**
+  String get leaderboardLeagueTab;
+
+  /// No description provided for @leaderboardGlobalTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Global'**
+  String get leaderboardGlobalTab;
+
+  /// No description provided for @leaderboardMetricLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Rank by'**
+  String get leaderboardMetricLabel;
+
+  /// No description provided for @leaderboardMetricXp.
+  ///
+  /// In en, this message translates to:
+  /// **'XP'**
+  String get leaderboardMetricXp;
+
+  /// No description provided for @leaderboardMetricStudyTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Study time'**
+  String get leaderboardMetricStudyTime;
+
+  /// No description provided for @leaderboardPeriodLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Period'**
+  String get leaderboardPeriodLabel;
+
+  /// No description provided for @leaderboardPeriodDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get leaderboardPeriodDaily;
+
+  /// No description provided for @leaderboardPeriodWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get leaderboardPeriodWeekly;
+
+  /// No description provided for @leaderboardPeriodMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get leaderboardPeriodMonthly;
+
+  /// No description provided for @leaderboardPeriodAllTime.
+  ///
+  /// In en, this message translates to:
+  /// **'All time'**
+  String get leaderboardPeriodAllTime;
+
+  /// No description provided for @leaderboardYourRank.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rank'**
+  String get leaderboardYourRank;
+
+  /// No description provided for @leaderboardParticipants.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} participants'**
+  String leaderboardParticipants(int count);
+
+  /// No description provided for @leaderboardTopTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Top rankings'**
+  String get leaderboardTopTitle;
+
+  /// No description provided for @leaderboardAroundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Around you'**
+  String get leaderboardAroundTitle;
+
+  /// No description provided for @leaderboardPreviousWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous week'**
+  String get leaderboardPreviousWeek;
+
+  /// No description provided for @leaderboardVisibilityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Show my ranking publicly'**
+  String get leaderboardVisibilityLabel;
+
+  /// No description provided for @leaderboardHiddenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You are hidden from leaderboards'**
+  String get leaderboardHiddenTitle;
+
+  /// No description provided for @leaderboardHiddenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on visibility in settings to participate and view your rank.'**
+  String get leaderboardHiddenBody;
+
+  /// No description provided for @leaderboardNotParticipatingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You have not joined the league'**
+  String get leaderboardNotParticipatingTitle;
+
+  /// No description provided for @leaderboardNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No ranking data yet'**
+  String get leaderboardNoResults;
+
+  /// No description provided for @leaderboardNoResultsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep learning to appear on the leaderboard.'**
+  String get leaderboardNoResultsBody;
+
+  /// No description provided for @leaderboardLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the leaderboard.'**
+  String get leaderboardLoadError;
+
+  /// No description provided for @leaderboardRetryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get leaderboardRetryBody;
+
+  /// No description provided for @leaderboardAnonymous.
+  ///
+  /// In en, this message translates to:
+  /// **'NexLingo learner'**
+  String get leaderboardAnonymous;
+
+  /// No description provided for @leaderboardUnknownTier.
+  ///
+  /// In en, this message translates to:
+  /// **'League'**
+  String get leaderboardUnknownTier;
+
+  /// No description provided for @leaderboardUnknownZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Zone'**
+  String get leaderboardUnknownZone;
+
+  /// No description provided for @leaderboardNoReset.
+  ///
+  /// In en, this message translates to:
+  /// **'No reset time available'**
+  String get leaderboardNoReset;
+
+  /// No description provided for @leaderboardResetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating results'**
+  String get leaderboardResetting;
+
+  /// No description provided for @leaderboardPeriodActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Results for the selected period'**
+  String get leaderboardPeriodActive;
+
+  /// No description provided for @leaderboardResetsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'{days}d {hours}h remaining'**
+  String leaderboardResetsIn(int days, int hours);
+
+  /// No description provided for @leaderboardTierBronze.
+  ///
+  /// In en, this message translates to:
+  /// **'Bronze'**
+  String get leaderboardTierBronze;
+
+  /// No description provided for @leaderboardTierSilver.
+  ///
+  /// In en, this message translates to:
+  /// **'Silver'**
+  String get leaderboardTierSilver;
+
+  /// No description provided for @leaderboardTierGold.
+  ///
+  /// In en, this message translates to:
+  /// **'Gold'**
+  String get leaderboardTierGold;
+
+  /// No description provided for @leaderboardTierSapphire.
+  ///
+  /// In en, this message translates to:
+  /// **'Sapphire'**
+  String get leaderboardTierSapphire;
+
+  /// No description provided for @leaderboardTierDiamond.
+  ///
+  /// In en, this message translates to:
+  /// **'Diamond'**
+  String get leaderboardTierDiamond;
+
   /// No description provided for @roadmapHistoryTitle.
   ///
   /// In en, this message translates to:
@@ -11257,12 +11527,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your AI tutor'**
   String get tutorSubtitle;
-
-  /// No description provided for @tutorEntry.
-  ///
-  /// In en, this message translates to:
-  /// **'Ask, understand, keep learning'**
-  String get tutorEntry;
 
   /// No description provided for @tutorNew.
   ///

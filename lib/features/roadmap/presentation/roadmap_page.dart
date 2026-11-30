@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
+import 'package:nexlingo/design_system/motion/motion_widgets.dart';
 import 'package:nexlingo/features/final_assessment/presentation/final_assessment_cubit.dart';
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
 import 'package:nexlingo/features/roadmap/presentation/bloc/roadmap_cubit.dart';
@@ -183,9 +184,12 @@ final class _RoadmapPageState extends State<RoadmapPage>
                             ),
                             if (state.progress != null) ...[
                               const SizedBox(height: 8),
-                              RoadmapSummary(
-                                progress: state.progress!,
-                                compact: shortScreen || largeText,
+                              MotionReveal(
+                                key: const ValueKey('roadmapSummaryReveal'),
+                                child: RoadmapSummary(
+                                  progress: state.progress!,
+                                  compact: shortScreen || largeText,
+                                ),
                               ),
                             ],
                           ],

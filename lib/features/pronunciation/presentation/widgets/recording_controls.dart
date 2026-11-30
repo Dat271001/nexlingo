@@ -3,6 +3,7 @@ import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/design_system/motion/audio_level_meter.dart';
 import 'package:nexlingo/design_system/theme/app_theme_extensions.dart';
 
 final class RecordingControls extends StatelessWidget {
@@ -154,30 +155,15 @@ final class _AmplitudeVisualizer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final normalized = amplitude.clamp(0.0, 1.0).toDouble();
-    return SizedBox(
+    return AudioLevelMeter(
       key: const Key('ipaPracticeAmplitude'),
       height: AppSpacing.space10,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: List<Widget>.generate(16, (index) {
-          final threshold = index / 16;
-          final height = threshold <= normalized ? 12 + normalized * 24 : 4.0;
-          return Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 1),
-              child: AnimatedContainer(
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : AppMetrics.stateChange,
-                height: height,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary,
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                ),
-              ),
-            ),
-          );
-        }),
+      color: Theme.of(context).colorScheme.primary,
+      levels: List.generate(
+        16,
+        (i) =>
+            (i / 16 <= normalized ? 12 + normalized * 24 : 4) /
+            AppSpacing.space10,
       ),
     );
   }

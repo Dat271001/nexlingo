@@ -17,6 +17,8 @@ NotificationTarget? parseNotificationTarget(Object? value) {
     'SUBSCRIPTION' => NotificationRoute.subscription,
     'FINAL_TEST' => NotificationRoute.finalTest,
     'AVAILABLE_COURSES' => NotificationRoute.availableCourses,
+    'LEADERBOARD_GLOBAL' => NotificationRoute.globalLeaderboard,
+    'LEAGUE' => NotificationRoute.league,
     _ => null,
   };
   if (standalone != null) return NotificationTarget(standalone, null);
@@ -55,6 +57,9 @@ NotificationTarget? parseNotificationTarget(Object? value) {
   if (course == null) return null;
   if (value['route'] == 'COURSE') {
     return NotificationTarget(NotificationRoute.course, course);
+  }
+  if (value['route'] == 'LEADERBOARD_COURSE') {
+    return NotificationTarget(NotificationRoute.courseLeaderboard, course);
   }
   final material = id(value['materialId']);
   if (value['route'] == 'MATERIAL' && material != null) {

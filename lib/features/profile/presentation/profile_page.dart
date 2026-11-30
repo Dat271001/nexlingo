@@ -169,6 +169,10 @@ final class _ProfilePageState extends State<ProfilePage> {
                                   ),
                                 ],
                                 const Padding(
+                                  padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+                                  child: ProfileLeaderboardCard(),
+                                ),
+                                const Padding(
                                   padding: EdgeInsets.fromLTRB(16, 12, 16, 20),
                                   child: ProfileRoadmapCard(),
                                 ),

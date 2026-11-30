@@ -37,6 +37,8 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   flutter_bloc: ^9.1.1
+  flutter_animate: ^4.5.2
+  animations: ^2.1.1
   bloc_concurrency: ^0.3.0
   freezed_annotation: ^3.1.0
   json_annotation: ^4.12.0
@@ -110,9 +112,18 @@ flutter:
   default-flavor: development
   generate: true
   uses-material-design: true
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/roboto/roboto-regular.ttf
+        - asset: assets/fonts/roboto/roboto-medium.ttf
+          weight: 500
+        - asset: assets/fonts/roboto/roboto-bold.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   assets:
+    - assets/fonts/roboto/roboto_license.txt
     - assets/audio/
     # Explicit runtime list: keep retired artwork in the repo, not in the app.
     - assets/images/background_login.png

@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/design_system/foundations/app_motion.dart';
 import 'package:nexlingo/design_system/theme/app_theme_extensions.dart';
 import 'package:nexlingo/features/final_assessment/presentation/final_assessment_cubit.dart';
 import 'package:nexlingo/features/final_assessment/presentation/final_assessment_entry.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
+
 import 'roadmap_details_sheet.dart';
 import 'roadmap_path_nodes.dart' show RoadmapStageCurvePainter;
 
@@ -52,6 +54,7 @@ final class _RoadmapFinalSummitState extends State<RoadmapFinalSummit> {
       final destination = await showModalBottomSheet<String>(
         context: context,
         useRootNavigator: true,
+        sheetAnimationStyle: AppMotion.sheetStyle(context),
         isScrollControlled: true,
         useSafeArea: true,
         showDragHandle: false,

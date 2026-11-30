@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/design_system/foundations/app_motion.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/shared/notifications/notifications.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
@@ -1015,11 +1016,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                         right: 16,
                         child: FilledButton.tonalIcon(
                           onPressed: () {
-                            scroll.animateTo(
-                              0,
-                              duration: const Duration(milliseconds: 180),
-                              curve: Curves.easeOut,
-                            );
+                            AppMotion.scrollTo(context, scroll, 0);
                           },
                           icon: const Icon(Icons.arrow_downward, size: 16),
                           label: Text(l.chatNewMessages),

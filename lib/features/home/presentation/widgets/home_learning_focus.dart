@@ -178,14 +178,12 @@ final class HomeLearningFocus extends StatelessWidget {
   const HomeLearningFocus({
     required this.section,
     this.planSnapshot,
-    this.afterContinue,
     this.showContinueLearning = true,
     this.showSuggestions = true,
     super.key,
   });
   final VocabularyHomeSection<VocabularySummary> section;
   final TodayPlanState? planSnapshot;
-  final Widget? afterContinue;
   final bool showContinueLearning;
   final bool showSuggestions;
 
@@ -207,6 +205,11 @@ final class HomeLearningFocus extends StatelessWidget {
 
   Widget _content(BuildContext context, TodayPlanState state) {
     final l = context.l10n;
+    final feedback = AppErrorFeedback(
+      message: section.failure == null ? null : l.homeReviewError,
+      errorIdentity: section.failure,
+    );
+    if (!showContinueLearning && !showSuggestions) return feedback;
     final remaining = state.plan?.isCompleted == true
         ? const <TodayPlanActivity>[]
         : state.plan?.activities
@@ -245,10 +248,7 @@ final class HomeLearningFocus extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppErrorFeedback(
-          message: section.failure == null ? null : l.homeReviewError,
-          errorIdentity: section.failure,
-        ),
+        feedback,
         if (showContinueLearning) ...[
           const SizedBox(height: AppSpacing.space5),
           Text(
@@ -325,7 +325,6 @@ final class HomeLearningFocus extends StatelessWidget {
               route: caughtUp ? AppRoutes.vocabularyWords : AppRoutes.todayPlan,
             ),
         ],
-        ?afterContinue,
         if (showSuggestions) HomeQuickActions(due: due),
       ],
     );

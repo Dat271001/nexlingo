@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
+import 'package:nexlingo/design_system/foundations/app_motion.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_button_content.dart';
@@ -25,6 +26,7 @@ Future<NexLingoDialogResult?> showNexLingoDialog({
   Future<bool> Function()? onPrimary,
 }) => showDialog<NexLingoDialogResult>(
   context: context,
+  animationStyle: AppMotion.sheetStyle(context),
   barrierDismissible: barrierDismissible,
   builder: (_) => NexLingoDialog(
     key: dialogKey,

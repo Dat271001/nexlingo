@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/design_system/foundations/app_motion.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
@@ -45,76 +46,85 @@ final class CourseCurriculumWeek extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.space6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ExcludeSemantics(
-                child: Container(
-                  width: 44,
-                  height: 44,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: colors.primary,
-                    borderRadius: BorderRadius.circular(AppRadius.small),
-                  ),
-                  child: Text(
-                    week.weekNumber.toString().padLeft(2, '0'),
-                    textScaler: TextScaler.noScaling,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: colors.onPrimary,
-                      fontWeight: FontWeight.w700,
-                    ),
+      child: ExpansionTile(
+        key: PageStorageKey('curriculum-${week.courseId}-${week.id}'),
+        initiallyExpanded: true,
+        tilePadding: EdgeInsets.zero,
+        shape: const Border(),
+        collapsedShape: const Border(),
+        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+        expansionAnimationStyle: AnimationStyle(
+          duration: AppMotion.duration(context, AppMotion.component),
+          curve: AppMotion.curve,
+        ),
+        title: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ExcludeSemantics(
+              child: Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: colors.primary,
+                  borderRadius: BorderRadius.circular(AppRadius.small),
+                ),
+                child: Text(
+                  week.weekNumber.toString().padLeft(2, '0'),
+                  textScaler: TextScaler.noScaling,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: colors.onPrimary,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
-              const SizedBox(width: AppSpacing.space3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (showWeekLabel) ...[
-                      Text(
-                        weekLabel,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: colors.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.space1),
-                    ],
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        title.isEmpty ? weekLabel : title,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+            ),
+            const SizedBox(width: AppSpacing.space3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (showWeekLabel) ...[
+                    Text(
+                      weekLabel,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: colors.primary,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.space1),
-                    Wrap(
-                      spacing: AppSpacing.space3,
-                      runSpacing: AppSpacing.space1,
-                      children: [
-                        ClassroomMetadata(
-                          icon: Icons.format_list_bulleted_rounded,
-                          text: l.classroomActivityCount(activities.length),
-                        ),
-                        if (dates.isNotEmpty)
-                          ClassroomMetadata(
-                            icon: Icons.date_range_outlined,
-                            text: dates,
-                          ),
-                      ],
-                    ),
                   ],
-                ),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      title.isEmpty ? weekLabel : title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.space1),
+                  Wrap(
+                    spacing: AppSpacing.space3,
+                    runSpacing: AppSpacing.space1,
+                    children: [
+                      ClassroomMetadata(
+                        icon: Icons.format_list_bulleted_rounded,
+                        text: l.classroomActivityCount(activities.length),
+                      ),
+                      if (dates.isNotEmpty)
+                        ClassroomMetadata(
+                          icon: Icons.date_range_outlined,
+                          text: dates,
+                        ),
+                    ],
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
+        ),
+        children: [
           if (week.goal?.trim().isNotEmpty == true) ...[
             const SizedBox(height: AppSpacing.space3),
             Text(

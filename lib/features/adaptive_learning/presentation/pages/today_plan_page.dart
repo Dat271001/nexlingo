@@ -8,6 +8,7 @@ import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/logging/app_logger.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/design_system/motion/motion_widgets.dart';
 import 'package:nexlingo/features/learning/domain/learning_module_type.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/word_assignment.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/minigame_repository.dart';
@@ -179,7 +180,11 @@ final class _TodayPlanPageState extends State<TodayPlanPage> {
                                           label: Text(l.tryAgain),
                                         ),
                                       if (plan != null) ...[
-                                        TodayPlanSummaryCard(plan: plan),
+                                        MotionReveal(
+                                          child: TodayPlanSummaryCard(
+                                            plan: plan,
+                                          ),
+                                        ),
                                         const SizedBox(
                                           height: AppSpacing.space6,
                                         ),

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/design_system/foundations/app_motion.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/features/final_assessment/domain/final_assessment.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_roadmap.dart';
+
 import '../roadmap_module_destination.dart';
 import '../roadmap_stage_title.dart';
 import 'roadmap_details_sheet.dart';
@@ -16,6 +18,7 @@ Future<String?> showRoadmapStageSheet(
 ) => showModalBottomSheet<String>(
   context: context,
   useRootNavigator: true,
+  sheetAnimationStyle: AppMotion.sheetStyle(context),
   isScrollControlled: true,
   useSafeArea: true,
   enableDrag: false,

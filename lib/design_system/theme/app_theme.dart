@@ -1,10 +1,13 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:nexlingo/design_system/foundations/app_color_scheme.dart';
 import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
+import 'package:nexlingo/design_system/foundations/app_motion.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/design_system/foundations/app_typography.dart';
+import 'package:nexlingo/design_system/motion/app_page_transitions.dart';
 import 'package:nexlingo/shared/system_ui/system_ui.dart';
 
 abstract final class AppTheme {
@@ -96,7 +99,10 @@ abstract final class AppTheme {
     required AppColorScheme appColors,
     required Color scaffoldBackgroundColor,
   }) {
-    final textTheme = AppTypography.textTheme(appColors);
+    const family = 'Roboto';
+    final textTheme = AppTypography.textTheme(
+      appColors,
+    ).apply(fontFamily: family);
     final buttonShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.large),
     );
@@ -105,8 +111,19 @@ abstract final class AppTheme {
       vertical: AppSpacing.space3,
     );
     return ThemeData(
+      fontFamily: family,
       colorScheme: scheme,
       useMaterial3: true,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.windows: AppSharedAxisPageTransitionsBuilder(),
+          TargetPlatform.linux: AppSharedAxisPageTransitionsBuilder(),
+          TargetPlatform.fuchsia: AppSharedAxisPageTransitionsBuilder(),
+        },
+      ),
       materialTapTargetSize: MaterialTapTargetSize.padded,
       scaffoldBackgroundColor: scaffoldBackgroundColor,
       textTheme: textTheme,
@@ -198,6 +215,7 @@ abstract final class AppTheme {
               shape: buttonShape,
               elevation: 0,
             ).copyWith(
+              animationDuration: AppMotion.press,
               backgroundColor: WidgetStateProperty.resolveWith((states) {
                 if (states.contains(WidgetState.disabled)) {
                   return scheme.surfaceContainerHighest;

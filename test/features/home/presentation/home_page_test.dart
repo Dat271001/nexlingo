@@ -32,8 +32,6 @@ import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_cas
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
-import 'package:nexlingo/features/classroom/domain/entities/classroom.dart';
-import 'package:nexlingo/features/classroom/domain/use_cases/classroom_use_cases.dart';
 import 'package:nexlingo/features/home/domain/home_season.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
 import 'package:nexlingo/features/home/presentation/seasonal/home_personalization_page.dart';
@@ -61,7 +59,6 @@ import '../../../helpers/fakes/fake_onboarding_repository.dart';
 import '../../../helpers/flutter_sdk_fonts.dart';
 import '../../../helpers/notification_test_support.dart';
 import '../../adaptive_learning/adaptive_fixtures.dart';
-import '../../classroom/classroom_fixtures.dart';
 import '../../progress/progress_fixtures.dart';
 import '../../vocabulary/helpers/vocabulary_fakes.dart';
 import '../helpers/pump_home_transitions.dart';
@@ -111,13 +108,6 @@ AdaptiveFakeRepository _reviewOnlyPlan() =>
     AdaptiveFakeRepository()
       ..result = Result.success(fixturePlan(activities: []));
 
-class _DelayedClassrooms extends ClassroomFake {
-  final pending = Completer<Result<ClassroomPage<StudentCourse>>>();
-  @override
-  Future<Result<ClassroomPage<StudentCourse>>> courses({int page = 0}) =>
-      pending.future;
-}
-
 void _raisedHomeTestWidgets(String description, WidgetTesterCallback test) {
   testWidgets(description, (tester) async {
     final previous = debugDisableShadows;
@@ -137,21 +127,19 @@ void main() {
   testWidgets(
     'Home keeps artwork and actions visible with field-only loading',
     (tester) async {
-      final classes = _DelayedClassrooms();
+      final progress = ProgressFake()..pendingSummary = Completer();
       final boundary = GlobalKey();
       await _pump(
         tester,
-        classrooms: ClassroomUseCases(classes),
+        showCoursesPromo: true,
+        progress: progress,
         showContinueLearning: false,
         settle: false,
         boundary: boundary,
       );
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.byKey(const Key('homeOverviewLoading')), findsNothing);
-      expect(
-        find.byKey(const Key('homeClassroomFieldsLoading')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('homeClassroomFieldsLoading')), findsNothing);
       expect(find.byKey(const Key('homeMetricLoading-streak')), findsOneWidget);
       expect(
         find.byKey(const Key('homeMetricLoading-minutes')),
@@ -162,7 +150,7 @@ void main() {
       expect(find.byKey(const Key('homeHeroSurface')), findsOneWidget);
       expect(find.byKey(const Key('homeMetricArt-streak')), findsOneWidget);
       await _capture(tester, boundary, 'home-field-only-loading');
-      classes.pending.complete(Result.success(classroomPage([courseFixture])));
+      progress.pendingSummary!.complete(Result.success(progress.overview));
       await pumpHomeTransitions(tester);
       expect(find.byKey(const Key('homeOverviewLoading')), findsNothing);
       expect(find.byKey(const Key('homeClassroomCard')), findsOneWidget);
@@ -308,7 +296,7 @@ void main() {
         final router = await _pump(
           tester,
           showContinueLearning: false,
-          classrooms: withClasses ? ClassroomUseCases(ClassroomFake()) : null,
+          showCoursesPromo: withClasses,
           locale: const Locale('vi'),
           boundary: boundary,
         );
@@ -434,7 +422,7 @@ void main() {
       final router = await _pump(
         tester,
         boundary: boundary,
-        classrooms: ClassroomUseCases(ClassroomFake()),
+        showCoursesPromo: true,
         locale: const Locale('vi'),
       );
       final continuation = find.byKey(const Key('homeContinueSection'));
@@ -890,10 +878,13 @@ void main() {
         repo.pendingSummary!.complete(Result.success(repo.summary));
         await tester.pump();
         await tester.pump();
-        expect(find.byKey(const Key('homeMetricValue-minutes')), findsNothing);
+        expect(
+          find.byKey(const Key('homeMetricValue-minutes')),
+          findsOneWidget,
+        );
         expect(
           find.byKey(const Key('homeMetricLoading-minutes')),
-          findsOneWidget,
+          findsNothing,
         );
         expect(
           find.byKey(const Key('homePlanProgressLoading')),
@@ -1402,13 +1393,10 @@ void main() {
     }
   });
 
-  testWidgets('cold snapshot reserves all sections until review settles', (
-    tester,
-  ) async {
+  testWidgets('cold Home shows rhythm before review settles', (tester) async {
     final repo = _Repository()..pendingSummary = Completer();
     await _pump(tester, repo: repo, settle: false);
-    expect(find.byKey(const Key('homeMetricLoading-streak')), findsOneWidget);
-    expect(find.byKey(const Key('homeContinueAction')), findsNothing);
+    expect(find.byKey(const Key('homeMetricValue-streak')), findsOneWidget);
     expect(find.byKey(const Key('homeSuggestions')), findsOneWidget);
     expect(find.byKey(const Key('homeSuggestionsLoading')), findsNothing);
     expect(find.byKey(const Key('homePracticeAction')), findsNothing);
@@ -1626,7 +1614,7 @@ void main() {
       tester
           .widget<Text>(find.byKey(const Key('homeMetricValue-minutes')))
           .data,
-      '24',
+      '45',
     );
     repo.pendingSummary!.complete(
       const Result.success(VocabularySummary(dueTodayCount: 6)),
@@ -2332,7 +2320,7 @@ Future<GoRouter> _pump(
   _Repository? repo,
   ProgressFake? progress,
   AdaptiveFakeRepository? adaptive,
-  ClassroomUseCases? classrooms,
+  bool showCoursesPromo = false,
   Size size = const Size(390, 844),
   double dpr = 1,
   double scale = 1,
@@ -2427,7 +2415,7 @@ Future<GoRouter> _pump(
                             showContinueLearning: showContinueLearning,
                             repository: repo,
                             progressRepository: rhythm,
-                            classrooms: classrooms,
+                            showCoursesPromo: showCoursesPromo,
                           ),
                         )
                       : Scaffold(body: Text(path)),

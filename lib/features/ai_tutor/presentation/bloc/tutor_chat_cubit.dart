@@ -61,13 +61,17 @@ final class TutorChatState {
   final TutorQuestionContext? questionContext;
   final bool contextRejected, coolingDown;
   final DateTime? retryAt;
-  TutorMessage? get streaming => messages
-      .where(
-        (m) =>
-            m.role == TutorRole.assistant &&
-            m.status == TutorMessageStatus.streaming,
-      )
-      .lastOrNull;
+  TutorMessage? get streaming {
+    for (var i = messages.length - 1; i >= 0; i--) {
+      final m = messages[i];
+      if (m.role == TutorRole.assistant &&
+          m.status == TutorMessageStatus.streaming) {
+        return m;
+      }
+    }
+    return null;
+  }
+
   bool get canSend =>
       (isDraft || conversation != null) &&
       config?.enabled == true &&

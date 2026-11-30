@@ -192,6 +192,24 @@ void main() {
     expect(assignment, 20);
   });
 
+  testWidgets('collapse and reopen keep the same assignment action', (
+    tester,
+  ) async {
+    int? selected;
+    await _mount(tester, week: _week(), onAssignment: (id) => selected = id);
+    final header = find.text(_week().title);
+    final action = find.byKey(const ValueKey('openCurriculumAssignment-11'));
+    expect(action, findsOneWidget);
+    await tester.tap(header);
+    await tester.pumpAndSettle();
+    expect(action, findsNothing);
+    await tester.tap(header);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(action);
+    await tester.tap(action);
+    expect(selected, 20);
+  });
+
   testWidgets('missing assignment ID does not guess a navigation action', (
     tester,
   ) async {

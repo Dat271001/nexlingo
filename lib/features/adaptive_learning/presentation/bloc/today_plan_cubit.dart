@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
+import 'package:nexlingo/core/error/exception_mapper.dart';
+import 'package:nexlingo/core/error/result.dart';
 
 import '../../domain/entities/today_plan.dart';
 import '../../domain/repositories/adaptive_learning_repository.dart';
@@ -52,7 +54,21 @@ final class TodayPlanCubit extends Cubit<TodayPlanState> {
         plan: previous,
       ),
     );
-    final result = await _repository.getTodayPlan();
+    final Result<TodayPlan> result;
+    try {
+      result = await _repository.getTodayPlan();
+    } catch (error) {
+      if (!isClosed) {
+        emit(
+          TodayPlanState(
+            status: TodayPlanStatus.failure,
+            plan: previous,
+            failure: ExceptionMapper.toFailure(error),
+          ),
+        );
+      }
+      return;
+    }
     if (isClosed) return;
     final plan = result.dataOrNull ?? previous;
     emit(

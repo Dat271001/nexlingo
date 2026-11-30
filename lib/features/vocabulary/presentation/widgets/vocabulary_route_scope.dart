@@ -11,12 +11,14 @@ final class VocabularyRouteScope extends StatefulWidget {
     required this.child,
     this.audio,
     this.onReturn,
+    this.onLeave,
     this.onResume,
     super.key,
   });
   final Widget child;
   final VocabularyAudioCubit? audio;
   final VoidCallback? onReturn;
+  final VoidCallback? onLeave;
   final VoidCallback? onResume;
 
   @override
@@ -52,21 +54,24 @@ final class _VocabularyRouteScopeState extends State<VocabularyRouteScope>
     }
     final visible =
         TickerMode.valuesOf(context).enabled && (route?.isCurrent ?? true);
-    if (_visible && !visible) unawaited(widget.audio?.stop());
-    if (!_visible && visible) widget.onReturn?.call();
+    _visibilityChanged(visible);
+  }
+
+  @override
+  void didPushNext() => _visibilityChanged(false);
+
+  @override
+  void didPopNext() => _visibilityChanged(TickerMode.valuesOf(context).enabled);
+
+  void _visibilityChanged(bool visible) {
+    if (visible == _visible) return;
     _visible = visible;
-  }
-
-  @override
-  void didPushNext() {
-    _visible = false;
-    unawaited(widget.audio?.stop());
-  }
-
-  @override
-  void didPopNext() {
-    _visible = true;
-    widget.onReturn?.call();
+    if (visible) {
+      widget.onReturn?.call();
+    } else {
+      unawaited(widget.audio?.stop());
+      widget.onLeave?.call();
+    }
   }
 
   @override

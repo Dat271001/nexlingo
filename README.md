@@ -167,6 +167,12 @@ Design tokens live under `lib/design_system/foundations/`:
 - `AppColors`: primitive brand, neutral, success, warning, info, and error colors.
 - `AppColorScheme`: semantic light/dark colors for background, surface, title, body, muted text, links, and status states.
 - `AppTypography`: complete Material text roles for `display`, `headline`, `title`, `body`, and `label`.
+- `AppMotion`: shared component, progress and navigation durations. Honor
+  reduced motion; use `AppMotion.scrollTo` for a user-initiated animated scroll
+  that should jump immediately when animations are disabled.
+
+Roboto regular, medium and bold are bundled with the app. The Apache license
+is included under `assets/fonts/roboto/`; no font download is needed at startup.
 
 `AppTheme.light()` and `AppTheme.dark()` wire these into `ThemeData.textTheme`, `InputDecorationTheme`, buttons, app bars, navigation bars, and a theme extension. In widgets, prefer:
 

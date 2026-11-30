@@ -9,6 +9,9 @@ enum NotificationRoute {
   subscription,
   finalReport,
   finalTest,
+  globalLeaderboard,
+  courseLeaderboard,
+  league,
 }
 
 final class NotificationTarget {

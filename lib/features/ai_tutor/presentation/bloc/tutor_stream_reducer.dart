@@ -15,8 +15,12 @@ final class TutorStreamReducer {
   bool get needsReconcile => _reconcile.isNotEmpty;
   Set<int> get reconcileIds => Set.unmodifiable(_reconcile);
   List<TutorMessage>? _cachedMessages;
+  // A delta changes content, not order. Only insertions/evictions need a sort.
+  List<int>? _orderedIds;
   List<TutorMessage> get messages => _cachedMessages ??= List.unmodifiable(
-    _messages.values.toList()..sort((a, b) => a.id.compareTo(b.id)),
+    (_orderedIds ??= _messages.keys.toList()..sort()).map(
+      (id) => _messages[id]!,
+    ),
   );
   Map<int, int> get versions => Map.of(_versions);
   int get orphanCount => _orphans.length;
@@ -29,6 +33,7 @@ final class TutorStreamReducer {
 
   void _put(TutorMessage message, {bool retainOlder = false}) {
     _cachedMessages = null;
+    if (!_messages.containsKey(message.id)) _orderedIds = null;
     _messages[message.id] = message;
     _versions[message.id] = ++revision;
     if (_messages.length > 300) {
@@ -235,6 +240,7 @@ final class TutorStreamReducer {
   }
 
   void clear() {
+    _orderedIds = null;
     _cachedMessages = null;
     _messages.clear();
     _streams.clear();

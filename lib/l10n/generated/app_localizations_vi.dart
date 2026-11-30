@@ -329,6 +329,149 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get leaderboardNotifications => 'Thông báo xếp hạng';
+
+  @override
+  String get leaderboardEnable => 'Bật';
+
+  @override
+  String get leaderboardDisable => 'Tắt';
+
+  @override
+  String get leaderboardUnranked => 'Chưa có hạng trong kỳ này';
+
+  @override
+  String get leaderboardPromoted => 'Bạn đã lên hạng!';
+
+  @override
+  String get leaderboardDemoted => 'Xuống hạng';
+
+  @override
+  String get leaderboardStayed => 'Giữ hạng';
+
+  @override
+  String leaderboardGap(String amount) {
+    return 'Còn $amount để vượt hạng phía trên';
+  }
+
+  @override
+  String get leaderboardResetSoon => 'Còn chưa đầy một giờ';
+
+  @override
+  String get leaderboardTitle => 'Bảng xếp hạng';
+
+  @override
+  String get leaderboardLeagueTab => 'Giải đấu';
+
+  @override
+  String get leaderboardGlobalTab => 'Toàn hệ thống';
+
+  @override
+  String get leaderboardMetricLabel => 'Xếp hạng theo';
+
+  @override
+  String get leaderboardMetricXp => 'XP';
+
+  @override
+  String get leaderboardMetricStudyTime => 'Thời gian học';
+
+  @override
+  String get leaderboardPeriodLabel => 'Khoảng thời gian';
+
+  @override
+  String get leaderboardPeriodDaily => 'Hôm nay';
+
+  @override
+  String get leaderboardPeriodWeekly => 'Tuần này';
+
+  @override
+  String get leaderboardPeriodMonthly => 'Tháng này';
+
+  @override
+  String get leaderboardPeriodAllTime => 'Mọi thời điểm';
+
+  @override
+  String get leaderboardYourRank => 'Hạng của bạn';
+
+  @override
+  String leaderboardParticipants(int count) {
+    return '$count người tham gia';
+  }
+
+  @override
+  String get leaderboardTopTitle => 'Dẫn đầu';
+
+  @override
+  String get leaderboardAroundTitle => 'Xung quanh bạn';
+
+  @override
+  String get leaderboardPreviousWeek => 'Kết quả tuần trước';
+
+  @override
+  String get leaderboardVisibilityLabel => 'Cho phép hiển thị thứ hạng của tôi';
+
+  @override
+  String get leaderboardHiddenTitle => 'Bạn đang ẩn khỏi bảng xếp hạng';
+
+  @override
+  String get leaderboardHiddenBody =>
+      'Bật hiển thị trong cài đặt để tham gia và xem thứ hạng.';
+
+  @override
+  String get leaderboardNotParticipatingTitle => 'Chưa tham gia giải đấu';
+
+  @override
+  String get leaderboardNoResults => 'Chưa có dữ liệu xếp hạng';
+
+  @override
+  String get leaderboardNoResultsBody =>
+      'Hãy tiếp tục học để xuất hiện trong bảng xếp hạng.';
+
+  @override
+  String get leaderboardLoadError => 'Chưa thể tải bảng xếp hạng.';
+
+  @override
+  String get leaderboardRetryBody => 'Kiểm tra kết nối rồi thử lại.';
+
+  @override
+  String get leaderboardAnonymous => 'Người học NexLingo';
+
+  @override
+  String get leaderboardUnknownTier => 'Giải đấu';
+
+  @override
+  String get leaderboardUnknownZone => 'Khu vực';
+
+  @override
+  String get leaderboardNoReset => 'Chưa có thời điểm kết thúc';
+
+  @override
+  String get leaderboardResetting => 'Đang cập nhật kết quả';
+
+  @override
+  String get leaderboardPeriodActive => 'Dữ liệu theo khoảng thời gian đã chọn';
+
+  @override
+  String leaderboardResetsIn(int days, int hours) {
+    return 'Còn $days ngày $hours giờ';
+  }
+
+  @override
+  String get leaderboardTierBronze => 'Đồng';
+
+  @override
+  String get leaderboardTierSilver => 'Bạc';
+
+  @override
+  String get leaderboardTierGold => 'Vàng';
+
+  @override
+  String get leaderboardTierSapphire => 'Lam ngọc';
+
+  @override
+  String get leaderboardTierDiamond => 'Kim cương';
+
+  @override
   String get roadmapHistoryTitle => 'Lịch sử lộ trình';
 
   @override
@@ -6187,9 +6330,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get tutorSubtitle => 'Gia sư AI';
-
-  @override
-  String get tutorEntry => 'Hỏi đáp và hiểu sâu bài học';
 
   @override
   String get tutorNew => 'Hội thoại mới';

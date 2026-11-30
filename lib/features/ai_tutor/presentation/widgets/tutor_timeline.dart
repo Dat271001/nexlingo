@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/design_system/foundations/app_motion.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import '../../domain/tutor.dart';
@@ -20,7 +21,7 @@ class TutorTimeline extends StatefulWidget {
 class _TutorTimelineState extends State<TutorTimeline> {
   final _scroll = ScrollController();
   final _atBottom = ValueNotifier(true);
-  bool _scheduled = false, _forceFollow = false;
+  bool _scheduled = false;
   @override
   void initState() {
     super.initState();
@@ -29,16 +30,22 @@ class _TutorTimelineState extends State<TutorTimeline> {
 
   void _scrolled() =>
       _atBottom.value = !_scroll.hasClients || _scroll.offset < 90;
-  void _follow({bool force = false}) {
-    _forceFollow |= force;
-    if (_scheduled || (!_atBottom.value && !_forceFollow)) return;
+  void _follow() {
+    if (_scheduled ||
+        !_atBottom.value ||
+        !_scroll.hasClients ||
+        _scroll.offset == 0) {
+      return;
+    }
     _scheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _scheduled = false;
-      if (mounted && _scroll.hasClients && (_atBottom.value || _forceFollow)) {
+      if (mounted &&
+          _scroll.hasClients &&
+          _atBottom.value &&
+          _scroll.offset != 0) {
         _scroll.jumpTo(0);
       }
-      _forceFollow = false;
     });
   }
 
@@ -47,13 +54,7 @@ class _TutorTimelineState extends State<TutorTimeline> {
       await widget.cubit.refresh(latest: true);
     }
     if (!mounted || !_scroll.hasClients) return;
-    await _scroll.animateTo(
-      0,
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 180),
-      curve: Curves.easeOut,
-    );
+    await AppMotion.scrollTo(context, _scroll, 0);
   }
 
   @override
@@ -70,8 +71,7 @@ class _TutorTimelineState extends State<TutorTimeline> {
     bloc: widget.cubit,
     listenWhen: (a, b) =>
         !identical(a.messages, b.messages) || a.pending != b.pending,
-    listener: (_, state) =>
-        _follow(force: state.pending != null && state.sending),
+    listener: (_, state) => _follow(),
     child: Stack(
       children: [
         BlocBuilder<TutorChatCubit, TutorChatState>(
@@ -174,6 +174,7 @@ class _TutorTimelineState extends State<TutorTimeline> {
                   key: ValueKey<int>(id),
                   cubit: widget.cubit,
                   id: id,
+                  position: position,
                 );
               },
             );
@@ -226,15 +227,27 @@ bool _structureChanged(TutorChatState a, TutorChatState b) {
 }
 
 class TutorMessageRow extends StatelessWidget {
-  const TutorMessageRow({required this.cubit, required this.id, super.key});
+  const TutorMessageRow({
+    required this.cubit,
+    required this.id,
+    this.position,
+    super.key,
+  });
   final TutorChatCubit cubit;
   final int id;
+  final int? position;
   @override
   Widget build(BuildContext context) =>
       BlocSelector<TutorChatCubit, TutorChatState, (TutorMessage?, bool)>(
         bloc: cubit,
         selector: (state) {
-          final message = state.messages.where((m) => m.id == id).firstOrNull;
+          final index = position;
+          final message =
+              index != null &&
+                  index < state.messages.length &&
+                  state.messages[index].id == id
+              ? state.messages[index]
+              : state.messages.where((m) => m.id == id).firstOrNull;
           return (
             message,
             message?.status == TutorMessageStatus.failed && state.canSend,

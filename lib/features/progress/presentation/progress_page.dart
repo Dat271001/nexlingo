@@ -9,6 +9,7 @@ import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/design_system/motion/motion_widgets.dart';
 import 'package:nexlingo/design_system/theme/app_theme_extensions.dart';
 import 'package:nexlingo/features/adaptive_learning/domain/entities/learner_profile.dart';
 import 'package:nexlingo/features/adaptive_learning/domain/entities/today_plan.dart';
@@ -208,10 +209,13 @@ final class _ProgressPageState extends State<ProgressPage> {
                       >(
                         bloc: _cubit,
                         selector: (state) => state.summary.data,
-                        builder: (context, summary) => ProgressEditorialHeader(
-                          key: const Key('progressPinnedHeader'),
-                          summary: summary,
-                          onLeague: () => context.push(AppRoutes.league),
+                        builder: (context, summary) => MotionReveal(
+                          key: const ValueKey('progressHeaderReveal'),
+                          child: ProgressEditorialHeader(
+                            key: const Key('progressPinnedHeader'),
+                            summary: summary,
+                            onLeague: () => context.push(AppRoutes.league),
+                          ),
                         ),
                       ),
                     Expanded(

@@ -1,32 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
-import '../../domain/entities/classroom.dart';
 import '../pages/classroom_pages.dart';
 import 'classroom_widgets.dart';
 
 final class HomeClassrooms extends StatelessWidget {
-  const HomeClassrooms({
-    this.result,
-    this.loading = false,
-    this.enabled = false,
-    super.key,
-  });
-
-  final Result<ClassroomPage<StudentCourse>>? result;
-  final bool loading;
-  final bool enabled;
+  const HomeClassrooms({super.key});
 
   @override
   Widget build(BuildContext context) {
-    if (!enabled && !loading && result == null) {
-      return const SizedBox.shrink();
-    }
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
@@ -74,11 +60,6 @@ final class HomeClassrooms extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                if (loading && result == null)
-                                  const SizedBox(
-                                    key: Key('homeClassroomFieldsLoading'),
-                                    height: 0,
-                                  ),
                                 Text(
                                   context.l10n.homeCoursePromoTitle,
                                   key: const Key('homeClassroomsTitle'),

@@ -105,11 +105,13 @@ Future<Widget> _prepareApp(
 ) async {
   final cleanup = <Future<void> Function()>[];
   try {
-    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    final (_, preferences) = await (
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge),
+      SharedPreferences.getInstance(),
+    ).wait;
     SystemChrome.setSystemUIOverlayStyle(
       AppSystemUiOverlay.statusBar(style: StatusBarStyle.dark),
     );
-    final preferences = await SharedPreferences.getInstance();
     await configureDependencies();
     final repository = getIt<AuthenticationRepository>();
     final onboardingRemoteDataSource = getIt<OnboardingRemoteDataSource>();
@@ -121,8 +123,6 @@ Future<Widget> _prepareApp(
         PlacementTestRepositoryImpl(
           remoteDataSource: onboardingRemoteDataSource,
         );
-    final audioPlaybackRepository = getIt<AudioPlaybackRepository>();
-    final audioRecordingRepository = getIt<AudioRecordingRepository>();
     final sessionExpirationNotifier = getIt<SessionExpirationNotifier>();
 
     final restoreSession = RestoreSessionUseCase(repository);
@@ -179,8 +179,8 @@ Future<Widget> _prepareApp(
       onboardingRepository: onboardingRepository,
       goalSurveyRepository: goalSurveyRepository,
       placementTestRepository: placementTestRepository,
-      audioPlaybackRepository: audioPlaybackRepository,
-      audioRecordingRepository: audioRecordingRepository,
+      createPlayback: () => getIt<AudioPlaybackRepository>(),
+      createRecording: () => getIt<AudioRecordingRepository>(),
       profileRepository: getIt<ProfileRepository>(),
       adaptiveLearningRepository: getIt<AdaptiveLearningRepository>(),
       notificationRepository: notificationRepository,

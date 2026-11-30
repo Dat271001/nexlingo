@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
+import 'package:nexlingo/design_system/foundations/app_motion.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_button_action.dart';
 
@@ -29,6 +30,19 @@ final class NexLingoPrimaryButton extends StatelessWidget {
       width: double.infinity,
       child: FilledButton(
         key: buttonKey,
+        style: ButtonStyle(
+          foregroundBuilder: (context, states, child) {
+            if (AppMotion.reducedMotion(context)) {
+              return child ?? const SizedBox.shrink();
+            }
+            return AnimatedScale(
+              scale: states.contains(WidgetState.pressed) ? .98 : 1,
+              duration: AppMotion.press,
+              curve: AppMotion.curve,
+              child: child,
+            );
+          },
+        ),
         onPressed: onPressed,
         child: Row(
           children: [

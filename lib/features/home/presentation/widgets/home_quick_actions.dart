@@ -19,13 +19,14 @@ final class _HomeQuickActionsState extends State<HomeQuickActions> {
   static const _itemCount = 3;
   static const _loopOrigin = _itemCount * 1000;
   PageController? _controller;
-  int _page = 1;
+  final _page = ValueNotifier(1);
   int _physicalPage = _loopOrigin + 1;
   bool _opening = false;
 
   @override
   void dispose() {
     _controller?.dispose();
+    _page.dispose();
     super.dispose();
   }
 
@@ -256,10 +257,10 @@ final class _HomeQuickActionsState extends State<HomeQuickActions> {
                   key: const Key('homeSuggestions'),
                   controller: _controller,
                   allowImplicitScrolling: true,
-                  onPageChanged: (index) => setState(() {
+                  onPageChanged: (index) {
                     _physicalPage = index;
-                    _page = index % items.length;
-                  }),
+                    _page.value = index % items.length;
+                  },
                   itemBuilder: (context, index) {
                     final item = items[index % items.length];
                     return AnimatedBuilder(
@@ -298,41 +299,44 @@ final class _HomeQuickActionsState extends State<HomeQuickActions> {
             );
           },
         ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            for (var i = 0; i < items.length; i++)
-              Semantics(
-                selected: _page == i,
-                child: IconButton(
-                  key: Key('homeBannerDot-${items[i].id}'),
-                  tooltip: items[i].title,
-                  onPressed: () => _select(i),
-                  style: IconButton.styleFrom(
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    minimumSize: const Size(24, 48),
-                  ),
-                  constraints: const BoxConstraints.tightFor(
-                    width: 24,
-                    height: 48,
-                  ),
-                  padding: EdgeInsets.zero,
-                  icon: AnimatedContainer(
-                    duration: MediaQuery.disableAnimationsOf(context)
-                        ? Duration.zero
-                        : AppMetrics.navigationChange,
-                    width: 7,
-                    height: 7,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: _page == i
-                          ? theme.colorScheme.primary
-                          : theme.colorScheme.primary.withValues(alpha: .32),
+        ValueListenableBuilder<int>(
+          valueListenable: _page,
+          builder: (context, page, _) => Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 0; i < items.length; i++)
+                Semantics(
+                  selected: page == i,
+                  child: IconButton(
+                    key: Key('homeBannerDot-${items[i].id}'),
+                    tooltip: items[i].title,
+                    onPressed: () => _select(i),
+                    style: IconButton.styleFrom(
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      minimumSize: const Size(24, 48),
+                    ),
+                    constraints: const BoxConstraints.tightFor(
+                      width: 24,
+                      height: 48,
+                    ),
+                    padding: EdgeInsets.zero,
+                    icon: AnimatedContainer(
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : AppMetrics.navigationChange,
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: page == i
+                            ? theme.colorScheme.primary
+                            : theme.colorScheme.primary.withValues(alpha: .32),
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ],
     );

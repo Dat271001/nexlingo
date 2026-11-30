@@ -6,8 +6,6 @@ import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
-import 'package:nexlingo/features/ai_tutor/domain/tutor.dart';
-import 'package:nexlingo/features/ai_tutor/presentation/navigation/tutor_presentation.dart';
 import 'package:nexlingo/features/classroom/presentation/pages/classroom_pages.dart';
 import 'package:nexlingo/features/skill_practice/domain/skill_exercise.dart';
 import 'package:nexlingo/features/skill_practice/presentation/exercise_presentation.dart';
@@ -15,8 +13,8 @@ import 'package:nexlingo/shared/system_ui/status_bar_region.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 final class PracticePage extends StatelessWidget {
-  const PracticePage({this.tutorRepository, super.key});
-  final TutorRepository? tutorRepository;
+  const PracticePage({super.key});
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -73,21 +71,6 @@ final class PracticePage extends StatelessWidget {
                           Icons.forum_rounded,
                         ),
                         const _SpeakingFeature(key: Key('practiceSpeaking')),
-                        const SizedBox(height: AppSpacing.space3),
-                        StreamBuilder<bool>(
-                          stream: tutorRepository?.availabilityChanges,
-                          builder: (context, _) => _Destination(
-                            key: const Key('practiceTutor'),
-                            icon: tutorRepository?.unavailable == true
-                                ? Icons.cloud_off_outlined
-                                : Icons.auto_awesome_outlined,
-                            title: '${l.tutorTitle} · ${l.tutorSubtitle}',
-                            subtitle: tutorRepository?.unavailable == true
-                                ? l.tutorError9512
-                                : l.tutorEntry,
-                            route: TutorLocations.root,
-                          ),
-                        ),
                         const SizedBox(height: AppSpacing.space5),
                         _SectionTitle(
                           l.practiceSkillsSection,

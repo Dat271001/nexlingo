@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
-import 'package:nexlingo/features/classroom/domain/entities/classroom.dart';
 import 'package:nexlingo/features/classroom/presentation/widgets/home_classrooms.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 
 import '../../app/router/navigation_capture.dart';
-import 'classroom_fixtures.dart';
 
 void _homeTestWidgets(String description, WidgetTesterCallback test) {
   testWidgets(description, (tester) async {
@@ -39,25 +36,15 @@ void main() {
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
         final boundary = GlobalKey();
-        final course = StudentCourse(
-          id: 10,
-          name: language == 'vi'
-              ? 'Tiếng Anh Giao Tiếp Toàn Diện'
-              : 'Comprehensive English Communication',
-          active: true,
-        );
         final router = GoRouter(
           routes: [
             GoRoute(
               path: '/',
-              builder: (_, _) => Scaffold(
+              builder: (_, _) => const Scaffold(
                 body: SafeArea(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(16),
-                    child: HomeClassrooms(
-                      enabled: true,
-                      result: Result.success(classroomPage([course])),
-                    ),
+                    padding: EdgeInsets.all(16),
+                    child: HomeClassrooms(),
                   ),
                 ),
               ),

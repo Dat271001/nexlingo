@@ -35,6 +35,9 @@ List<RouteBase> classroomRoutes() => [
       final materialId = int.tryParse(
         state.uri.queryParameters['materialId'] ?? '',
       );
+      final initialTab = state.uri.queryParameters['view'] == 'leaderboard'
+          ? 3
+          : 0;
       if (id == null ||
           id <= 0 ||
           (state.uri.queryParameters.containsKey('materialId') &&
@@ -46,6 +49,7 @@ List<RouteBase> classroomRoutes() => [
           useCases: useCases,
           courseId: id,
           materialId: materialId,
+          initialTab: initialTab,
           chatActionBuilder: (_, course) => ChatCourseTeacherButton(
             courseId: course.id,
             teacherId: course.teacherId,
