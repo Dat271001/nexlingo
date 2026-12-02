@@ -10,15 +10,24 @@ import 'app_router.dart';
 List<RouteBase> chatRoutes() => [
   GoRoute(
     path: chatListPath,
-    builder: (_, _) => const ChatConnectionBoundary(
-      child: FocusedLearningSurface(child: ChatConversationsPage()),
+    builder: (_, state) => ChatConnectionBoundary(
+      child: FocusedLearningSurface(
+        child: ChatConversationsPage(
+          entry: state.extra is CheckedChatEntry
+              ? state.extra as CheckedChatEntry
+              : null,
+        ),
+      ),
     ),
   ),
   GoRoute(
     path: '$chatListPath/course/:courseId/teacher',
     builder: (context, state) {
       final inbox = context.read<ChatInboxCubit>();
-      final entry = state.extra;
+      final checked = state.extra is CheckedChatEntry
+          ? state.extra as CheckedChatEntry
+          : null;
+      final entry = checked?.teacher ?? state.extra;
       final id = int.tryParse(state.pathParameters['courseId'] ?? '');
       if (id == null ||
           id <= 0 ||
@@ -30,7 +39,7 @@ List<RouteBase> chatRoutes() => [
       }
       return ChatConnectionBoundary(
         child: FocusedLearningSurface(
-          child: ChatContactPage.courseTeacher(entry: entry),
+          child: ChatContactPage.courseTeacher(entry: entry, checked: checked),
         ),
       );
     },

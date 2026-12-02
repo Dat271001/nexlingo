@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -15,50 +16,94 @@ final class HomeQuickActions extends StatefulWidget {
   State<HomeQuickActions> createState() => _HomeQuickActionsState();
 }
 
-final class _HomeQuickActionsState extends State<HomeQuickActions> {
+final class _HomeQuickActionsState extends State<HomeQuickActions>
+    with WidgetsBindingObserver {
   static const _itemCount = 3;
   static const _loopOrigin = _itemCount * 1000;
   PageController? _controller;
-  final _page = ValueNotifier(1);
   int _physicalPage = _loopOrigin + 1;
   bool _opening = false;
+  Timer? _autoAdvance;
+  bool _motionEnabled = false;
+  bool _touching = false;
+  bool _foreground = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _foreground =
+        WidgetsBinding.instance.lifecycleState == null ||
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _motionEnabled =
+        TickerMode.valuesOf(context).enabled &&
+        !MediaQuery.disableAnimationsOf(context) &&
+        !MediaQuery.accessibleNavigationOf(context);
+    _scheduleAdvance();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
+    _scheduleAdvance();
+  }
+
+  void _scheduleAdvance() {
+    _autoAdvance?.cancel();
+    if (!_motionEnabled || !_foreground || _opening || _touching) return;
+    _autoAdvance = Timer(const Duration(seconds: 5), () async {
+      final controller = _controller;
+      final box = context.findRenderObject();
+      final visible =
+          box is RenderBox &&
+          box.hasSize &&
+          (box.localToGlobal(Offset.zero) & box.size).overlaps(
+            Offset.zero & MediaQuery.sizeOf(context),
+          );
+      if (visible &&
+          ModalRoute.of(context)?.isCurrent != false &&
+          controller != null &&
+          controller.hasClients &&
+          !controller.position.isScrollingNotifier.value) {
+        await controller.nextPage(
+          duration: const Duration(milliseconds: 360),
+          curve: Curves.easeOutCubic,
+        );
+      }
+      if (mounted) _scheduleAdvance();
+    });
+  }
 
   @override
   void dispose() {
+    _autoAdvance?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     _controller?.dispose();
-    _page.dispose();
     super.dispose();
   }
 
   Future<void> _open(String route) async {
     if (_opening) return;
     setState(() => _opening = true);
+    _scheduleAdvance();
     try {
       await context.push<void>(route);
     } finally {
-      if (mounted) setState(() => _opening = false);
-    }
-  }
-
-  void _select(int index) {
-    final current = _controller?.page?.round() ?? _physicalPage;
-    final delta =
-        (index - current % _itemCount + _itemCount ~/ 2) % _itemCount -
-        _itemCount ~/ 2;
-    final target = current + delta;
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _controller?.jumpToPage(target);
-    } else {
-      _controller?.animateToPage(
-        target,
-        duration: AppMetrics.navigationChange,
-        curve: Curves.easeInOutCubic,
-      );
+      if (mounted) {
+        setState(() => _opening = false);
+        _scheduleAdvance();
+      }
     }
   }
 
   bool _recenter(ScrollEndNotification notification) {
     if (notification.depth != 0) return false;
+    _scheduleAdvance();
     final controller = _controller;
     // Rebase only after scrolling settles; identical neighbours hide the jump.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -189,9 +234,25 @@ final class _HomeQuickActionsState extends State<HomeQuickActions> {
         const SizedBox(height: AppSpacing.space2),
         LayoutBuilder(
           builder: (context, constraints) {
-            final viewportFraction = constraints.maxWidth > 650
-                ? 520 / constraints.maxWidth
-                : .84;
+            final safePadding = MediaQuery.paddingOf(context);
+            final safeStart = Directionality.of(context) == TextDirection.ltr
+                ? safePadding.left
+                : safePadding.right;
+            final startInset =
+                safeStart +
+                AppSpacing.space5 +
+                math.max(
+                  0.0,
+                  (constraints.maxWidth -
+                          safePadding.horizontal -
+                          (AppMetrics.homeContentMaxWidth + 40)) /
+                      2,
+                );
+            final viewportWidth = constraints.maxWidth - startInset;
+            final pageWidth = constraints.maxWidth > 650
+                ? 520.0
+                : constraints.maxWidth * .84;
+            final viewportFraction = pageWidth / viewportWidth;
             if (_controller == null ||
                 (_controller!.viewportFraction - viewportFraction).abs() >
                     .001) {
@@ -206,8 +267,7 @@ final class _HomeQuickActionsState extends State<HomeQuickActions> {
                 );
               }
             }
-            final width =
-                constraints.maxWidth * viewportFraction - AppSpacing.space3;
+            final width = pageWidth - AppSpacing.space3;
             final expandedText =
                 MediaQuery.textScalerOf(context).scale(14) > 18;
             final textWidth =
@@ -249,95 +309,78 @@ final class _HomeQuickActionsState extends State<HomeQuickActions> {
                 subtitleHeight +
                 4 +
                 actionHeight;
-            return SizedBox(
-              height: height + AppSpacing.space4,
-              child: NotificationListener<ScrollEndNotification>(
-                onNotification: _recenter,
-                child: PageView.builder(
-                  key: const Key('homeSuggestions'),
-                  controller: _controller,
-                  allowImplicitScrolling: true,
-                  onPageChanged: (index) {
-                    _physicalPage = index;
-                    _page.value = index % items.length;
+            return Padding(
+              padding: EdgeInsetsDirectional.only(start: startInset),
+              child: SizedBox(
+                height: height + AppSpacing.space4,
+                child: Listener(
+                  onPointerDown: (_) {
+                    _touching = true;
+                    _scheduleAdvance();
                   },
-                  itemBuilder: (context, index) {
-                    final item = items[index % items.length];
-                    return AnimatedBuilder(
-                      animation: _controller!,
-                      builder: (context, child) {
-                        final page = _controller!.hasClients
-                            ? _controller!.page ?? _physicalPage.toDouble()
-                            : _physicalPage.toDouble();
-                        final distance = (page - index).abs().clamp(0.0, 1.0);
-                        return Transform.scale(
-                          key: Key('homeBannerScale-${item.id}'),
-                          scaleY: 1 - .14 * distance,
-                          child: child,
+                  onPointerUp: (_) {
+                    _touching = false;
+                    _scheduleAdvance();
+                  },
+                  onPointerCancel: (_) {
+                    _touching = false;
+                    _scheduleAdvance();
+                  },
+                  child: NotificationListener<ScrollEndNotification>(
+                    onNotification: _recenter,
+                    child: PageView.builder(
+                      key: const Key('homeSuggestions'),
+                      controller: _controller,
+                      padEnds: false,
+                      allowImplicitScrolling: true,
+                      onPageChanged: (index) {
+                        _physicalPage = index;
+                      },
+                      itemBuilder: (context, index) {
+                        final item = items[index % items.length];
+                        return AnimatedBuilder(
+                          animation: _controller!,
+                          builder: (context, child) {
+                            final page = _controller!.hasClients
+                                ? _controller!.page ?? _physicalPage.toDouble()
+                                : _physicalPage.toDouble();
+                            final distance = (page - index).abs().clamp(
+                              0.0,
+                              1.0,
+                            );
+                            return Transform.scale(
+                              key: Key('homeBannerScale-${item.id}'),
+                              scaleY: 1 - .14 * distance,
+                              child: child,
+                            );
+                          },
+                          child: Padding(
+                            padding: const EdgeInsetsDirectional.only(
+                              end: AppSpacing.space3,
+                              top: AppSpacing.space2,
+                              bottom: AppSpacing.space2,
+                            ),
+                            child: _PromotionBanner(
+                              data: item,
+                              labelHeight: labelHeight,
+                              titleHeight: titleHeight,
+                              subtitleHeight: subtitleHeight,
+                              actionHeight: actionHeight,
+                              textWidth: textWidth,
+                              expandedText: expandedText,
+                              onTap: _opening ? null : () => _open(item.route),
+                            ),
+                          ),
                         );
                       },
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.space3 / 2,
-                          vertical: AppSpacing.space2,
-                        ),
-                        child: _PromotionBanner(
-                          data: item,
-                          labelHeight: labelHeight,
-                          titleHeight: titleHeight,
-                          subtitleHeight: subtitleHeight,
-                          actionHeight: actionHeight,
-                          textWidth: textWidth,
-                          expandedText: expandedText,
-                          onTap: _opening ? null : () => _open(item.route),
-                        ),
-                      ),
-                    );
-                  },
+                    ),
+                  ),
                 ),
               ),
             );
           },
         ),
-        ValueListenableBuilder<int>(
-          valueListenable: _page,
-          builder: (context, page, _) => Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              for (var i = 0; i < items.length; i++)
-                Semantics(
-                  selected: page == i,
-                  child: IconButton(
-                    key: Key('homeBannerDot-${items[i].id}'),
-                    tooltip: items[i].title,
-                    onPressed: () => _select(i),
-                    style: IconButton.styleFrom(
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      minimumSize: const Size(24, 48),
-                    ),
-                    constraints: const BoxConstraints.tightFor(
-                      width: 24,
-                      height: 48,
-                    ),
-                    padding: EdgeInsets.zero,
-                    icon: AnimatedContainer(
-                      duration: MediaQuery.disableAnimationsOf(context)
-                          ? Duration.zero
-                          : AppMetrics.navigationChange,
-                      width: 7,
-                      height: 7,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: page == i
-                            ? theme.colorScheme.primary
-                            : theme.colorScheme.primary.withValues(alpha: .32),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
+        const SizedBox(height: AppSpacing.space2),
       ],
     );
   }

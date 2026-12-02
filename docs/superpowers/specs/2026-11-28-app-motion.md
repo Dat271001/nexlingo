@@ -37,3 +37,25 @@ fixture (800 ms to 40 ms), see [startup and Home](2026-11-28-home-startup-perfor
 Neither test measures HTTP latency. Cold/warm mobile startup, scrolling frame
 percentiles, GPU raster and real app RSS remain unmeasured. No phone install,
 launch or tracing was authorized.
+
+## Follow-up: tactile actions and startup handoff
+
+- Preserve native splash during essential local initialization. Bound the
+  initial platform UI/preferences wait to 12 seconds before DI starts; a
+  timeout uses the existing explicit retry path. Once Flutter is ready, only
+  unresolved session routing displays the centered native brand mark and
+  bottom loader. Do not hold a resolved route for a minimum display time.
+- Shared primary actions keep a fixed target with a thin painted lower edge.
+  Accepted activations get one haptic, never a duplicate during submission.
+  Reduced motion disables the press movement, haptic and Home reveals.
+- Home offsets only the visual reveals (0/32/64 ms); reads, content mounting,
+  pointer handling and route selection are not scheduled by the animation.
+- The Tutor reducer retains a private ordered row list, patches changed rows
+  and publishes immutable snapshots. Older REST corrections, evictions and
+  terminal responses follow the existing ordering and reconciliation rules.
+
+Host validation (pinned FVM, Windows): on the same 300-message/3,000-delta
+AOT benchmark above, median 31,972 us before vs 3,403 us after this change.
+Home fixture still published the plan at 40 ms with reads 1/1/1. Inspected
+the 390 px bootstrap render. These measurements are not device frame times,
+network latency or proof of 60/120 FPS.

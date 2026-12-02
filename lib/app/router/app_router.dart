@@ -916,28 +916,36 @@ final class SplashPage extends StatelessWidget {
       child: Scaffold(
         body: Center(
           child: BlocBuilder<SessionBloc, SessionState>(
-            builder: (context, state) => Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (state is SessionRestorationFailure) ...[
-                  const NexLingoWordmark(),
-                  const SizedBox(height: AppSpacing.space4),
-                  TextButton.icon(
-                    onPressed: () => context.read<SessionBloc>().add(
-                      const SessionRestorationRequested(),
+            builder: (context, state) => state is SessionRestorationFailure
+                ? SafeArea(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const NexLingoWordmark(),
+                          const SizedBox(height: AppSpacing.space4),
+                          TextButton.icon(
+                            onPressed: () => context.read<SessionBloc>().add(
+                              const SessionRestorationRequested(),
+                            ),
+                            icon: const Icon(Icons.refresh),
+                            label: Text(context.l10n.onboardingRetry),
+                          ),
+                          TextButton.icon(
+                            onPressed: () => showLogoutConfirmation(context),
+                            icon: const Icon(Icons.logout),
+                            label: Text(context.l10n.logoutButton),
+                          ),
+                        ],
+                      ),
                     ),
-                    icon: const Icon(Icons.refresh),
-                    label: Text(context.l10n.onboardingRetry),
+                  )
+                : Image.asset(
+                    'assets/logo/generated/nexlingo_splash_logo.png',
+                    width: 88,
+                    height: 88,
+                    excludeFromSemantics: true,
                   ),
-                  TextButton.icon(
-                    onPressed: () => showLogoutConfirmation(context),
-                    icon: const Icon(Icons.logout),
-                    label: Text(context.l10n.logoutButton),
-                  ),
-                ] else
-                  const NexLingoLoader(),
-              ],
-            ),
           ),
         ),
       ),

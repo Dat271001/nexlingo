@@ -3578,6 +3578,12 @@ abstract class AppLocalizations {
   /// **'Plan'**
   String get billingPlanLabel;
 
+  /// No description provided for @billingTutorDailyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'AI tutor: {count} questions per day'**
+  String billingTutorDailyLimit(int count);
+
   /// No description provided for @billingBenefits.
   ///
   /// In en, this message translates to:
@@ -10309,6 +10315,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Return letter {letter}'**
   String vocabRemoveLetter(String letter);
+
+  /// No description provided for @miniGameBackspace.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete one character'**
+  String get miniGameBackspace;
 
   /// No description provided for @roadmapTab.
   ///

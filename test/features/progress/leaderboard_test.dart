@@ -21,7 +21,10 @@ import '../../helpers/fakes/fake_token_storage.dart';
 
 class _Backend implements LeagueRepository, LeaderboardRepository {
   int leagues = 0, summaries = 0;
-  bool disabled = false;
+  bool disabled = false, notifications = true, publiclyVisible = true;
+  final settingsPayloads = <({bool? visible, bool? notificationsEnabled})>[];
+  Completer<Result<LeaderboardSummary>>? pendingSummary;
+  Completer<Result<LeaderboardSettings>>? pendingSettings;
   final reads = <Completer<Result<GlobalLeaderboard>>>[];
   @override
   Future<Result<LeagueSnapshot>> current() async {
@@ -56,6 +59,7 @@ class _Backend implements LeagueRepository, LeaderboardRepository {
   @override
   Future<Result<LeaderboardSummary>> summary() async {
     summaries++;
+    if (pendingSummary != null) return pendingSummary!.future;
     return const Result.success(LeaderboardSummary(visible: true));
   }
 
@@ -63,16 +67,123 @@ class _Backend implements LeagueRepository, LeaderboardRepository {
   Future<Result<LeaderboardSettings>> updateSettings({
     bool? visible,
     bool? notificationsEnabled,
-  }) async => Result.success(
-    LeaderboardSettings(
+  }) async {
+    settingsPayloads.add((
       visible: visible,
       notificationsEnabled: notificationsEnabled,
-    ),
-  );
+    ));
+    if (pendingSettings != null) return pendingSettings!.future;
+    if (visible != null) publiclyVisible = visible;
+    if (notificationsEnabled != null) notifications = notificationsEnabled;
+    return Result.success(
+      LeaderboardSettings(
+        visible: publiclyVisible,
+        notificationsEnabled: notifications,
+      ),
+    );
+  }
 }
 
 void main() {
   setUpAll(loadNavigationCaptureFonts);
+  testWidgets(
+    'settings opens during prefetch and confirms notification choice',
+    (tester) async {
+      final repo = _Backend()
+        ..pendingSummary = Completer()
+        ..pendingSettings = Completer()
+        ..publiclyVisible = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: LeaguePage(repository: repo),
+        ),
+      );
+      await tester.pump();
+      expect(repo.summaries, 1);
+      await tester.tap(find.byIcon(Icons.tune_rounded));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Show my ranking publicly'), findsOneWidget);
+      expect(find.text('Settings'), findsNothing);
+      expect(find.text('Enable / Disable'), findsNothing);
+      expect(find.byType(SwitchListTile), findsNWidgets(2));
+      expect(
+        tester.widget<SwitchListTile>(find.byType(SwitchListTile).first).value,
+        isFalse,
+      );
+      expect(
+        tester.widget<SwitchListTile>(find.byType(SwitchListTile).last).value,
+        isFalse,
+      );
+      expect(repo.summaries, 1);
+      repo.pendingSummary!.complete(
+        const Result.success(LeaderboardSummary(visible: false)),
+      );
+      await tester.pump();
+      expect(
+        tester.widget<SwitchListTile>(find.byType(SwitchListTile).first).value,
+        isFalse,
+      );
+      repo.pendingSettings!.complete(
+        const Result.success(
+          LeaderboardSettings(visible: false, notificationsEnabled: true),
+        ),
+      );
+      repo.pendingSettings = null;
+      await tester.pumpAndSettle();
+      expect(find.byType(SwitchListTile), findsNWidgets(2));
+      expect(
+        tester.widget<SwitchListTile>(find.byType(SwitchListTile).last).value,
+        isTrue,
+      );
+      await tester.tap(find.byType(SwitchListTile).last);
+      await tester.pumpAndSettle();
+      expect(repo.settingsPayloads, hasLength(2));
+      expect(repo.settingsPayloads.last.notificationsEnabled, isFalse);
+      expect(
+        tester.widget<SwitchListTile>(find.byType(SwitchListTile).last).value,
+        isFalse,
+      );
+      expect(repo.settingsPayloads.first, (
+        visible: null,
+        notificationsEnabled: null,
+      ));
+      expect(repo.settingsPayloads.last.visible, isNull);
+      Navigator.of(tester.element(find.byType(SwitchListTile).last)).pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.tune_rounded));
+      await tester.pumpAndSettle();
+      expect(repo.settingsPayloads, hasLength(2));
+      expect(repo.leagues, 1);
+      expect(repo.reads, isEmpty);
+    },
+  );
+  test(
+    'settings failure retains confirmed value and blocks duplicate saves',
+    () async {
+      final repo = _Backend();
+      final cubit = LeaderboardCubit(repo);
+      addTearDown(cubit.close);
+      await cubit.saveSettings();
+      expect(cubit.state.notificationsEnabled, isTrue);
+      repo.pendingSettings = Completer();
+      final saving = cubit.saveSettings(notificationsEnabled: false);
+      expect(cubit.state.settingsLoading, isTrue);
+      expect(await cubit.saveSettings(notificationsEnabled: false), isFalse);
+      expect(repo.settingsPayloads, hasLength(2));
+      repo.pendingSettings!.complete(
+        const Result.failure(
+          AppFailure(code: AppErrorCode.server, message: 'Unavailable'),
+        ),
+      );
+      expect(await saving, isFalse);
+      expect(cubit.state.notificationsEnabled, isTrue);
+      expect(cubit.state.settingsLoading, isFalse);
+      expect(cubit.state.settingsFailure, isNotNull);
+    },
+  );
   testWidgets('scrolling 100 global ranks stays lazy without refetching', (
     tester,
   ) async {
@@ -192,7 +303,7 @@ void main() {
       );
       expect(repo.reads.length, 1);
       expect(repo.leagues, 0);
-      expect(repo.summaries, 0);
+      expect(repo.summaries, 1);
       repo.reads.single.complete(
         const Result.success(
           GlobalLeaderboard(
@@ -236,7 +347,9 @@ void main() {
         expect(find.text('$rank'), findsOneWidget);
       }
       expect(find.text('#21'), findsOneWidget);
-      expect(find.text('115 XP'), findsNWidgets(2));
+      expect(find.text('115 XP'), findsOneWidget);
+      expect(find.textContaining('Hạng của bạn'), findsNothing);
+      expect(find.text('80 người tham gia'), findsNothing);
       expect(tester.takeException(), isNull);
       await captureNavigation(tester, boundary, 'global-390-dark');
       final trigger = find.byTooltip('Khoảng thời gian: Tuần này');
@@ -291,6 +404,9 @@ void main() {
     });
     expect(calls.last.method, 'PATCH');
     expect(calls.last.data, {'visible': false});
+    expect((await repo.updateSettings()).isSuccess, isTrue);
+    expect(calls.last.method, 'PATCH');
+    expect(calls.last.data, isEmpty);
   });
   test('ties, unknown tier and Vietnamese wall time survive decoding', () {
     final global = LeagueRepositoryImpl.mapGlobal({
@@ -377,7 +493,7 @@ void main() {
         await tester.pump();
         await tester.pump();
         expect(repo.leagues, 1);
-        expect(repo.summaries, 0);
+        expect(repo.summaries, 1);
         expect(repo.reads, isEmpty);
         final leagueTab = find.widgetWithText(Tab, 'League');
         expect(leagueTab, findsOneWidget);

@@ -1961,6 +1961,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get billingPlanLabel => 'Plan';
 
   @override
+  String billingTutorDailyLimit(int count) {
+    return 'AI tutor: $count questions per day';
+  }
+
+  @override
   String get billingBenefits => 'Benefits';
 
   @override
@@ -5676,6 +5681,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String vocabRemoveLetter(String letter) {
     return 'Return letter $letter';
   }
+
+  @override
+  String get miniGameBackspace => 'Delete one character';
 
   @override
   String get roadmapTab => 'Roadmap';

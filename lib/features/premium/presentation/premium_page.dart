@@ -94,14 +94,7 @@ final class _PremiumPageState extends State<PremiumPage>
     final busy = _startingCheckout || state.busy;
     final products = state.catalog?.products ?? const <BillingProduct>[];
     final coldLoading = state.loading && products.isEmpty;
-    final plans = [
-      for (final plan in BillingPlan.values)
-        if (plan.index >= (state.plan?.index ?? 0) &&
-            (plan == BillingPlan.basic ||
-                plan == state.plan ||
-                products.any((p) => p.plan == plan)))
-          plan,
-    ];
+    const plans = BillingPlan.values;
     final selected =
         (plans.contains(_selected) ? _selected : null) ??
         products.where(state.offered).firstOrNull?.plan ??
@@ -124,6 +117,16 @@ final class _PremiumPageState extends State<PremiumPage>
         !state.managing &&
         state.action != BillingAction.pending &&
         state.subscription?.productId == product.id;
+    final canManageLowerPlan =
+        state.plan != null &&
+        selected.index < state.plan!.index &&
+        state.subscription != null &&
+        state.catalog != null &&
+        state.purchaseSupported &&
+        state.load == BillingLoad.ready &&
+        !busy &&
+        !state.managing &&
+        state.action != BillingAction.pending;
     return Scaffold(
       backgroundColor: colors.surface,
       body: DecoratedBox(
@@ -134,7 +137,7 @@ final class _PremiumPageState extends State<PremiumPage>
             end: Alignment.bottomRight,
             colors: [
               Color.alphaBlend(
-                colors.primary.withValues(alpha: .12),
+                colors.primary.withValues(alpha: .04),
                 colors.surface,
               ),
               colors.surface,
@@ -253,11 +256,9 @@ final class _PremiumPageState extends State<PremiumPage>
                               const SizedBox(height: AppSpacing.space5),
                               if (coldLoading)
                                 PremiumLoading(
-                                  planCount:
-                                      BillingPlan.values.length -
-                                      (state.plan?.index ?? 0),
+                                  planCount: BillingPlan.values.length,
                                 )
-                              else if (products.isNotEmpty) ...[
+                              else ...[
                                 LayoutBuilder(
                                   builder: (context, constraints) {
                                     final stacked =
@@ -335,7 +336,8 @@ final class _PremiumPageState extends State<PremiumPage>
                                   selected: selected,
                                   products: products,
                                 ),
-                              ] else
+                              ],
+                              if (!coldLoading && products.isEmpty)
                                 Padding(
                                   padding: const EdgeInsets.symmetric(
                                     vertical: AppSpacing.space10,
@@ -429,6 +431,25 @@ final class _PremiumPageState extends State<PremiumPage>
                                   : null),
                       ),
                     ),
+                  ),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.space4),
+                  child: NexLingoPrimaryButton(
+                    buttonKey: const Key('billingPlanStatus'),
+                    label: state.action == BillingAction.pending
+                        ? billingActionText(l, state.action)
+                        : state.plan != null &&
+                              selected.index < state.plan!.index &&
+                              state.subscription != null
+                        ? l.billingManage
+                        : selected == state.plan
+                        ? l.billingYourPlan
+                        : l.billingUnavailable,
+                    onPressed: canManageLowerPlan
+                        ? () => widget.cubit?.manage(widget.openLink)
+                        : null,
                   ),
                 ),
             ],

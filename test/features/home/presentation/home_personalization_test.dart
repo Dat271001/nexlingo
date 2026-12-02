@@ -274,14 +274,13 @@ void main() {
           of: hero,
           matching: find.byKey(const Key('homeScenicTransition')),
         );
-        final gradient =
-            (tester.widget<DecoratedBox>(transition).decoration
-                        as BoxDecoration)
-                    .gradient!
-                as LinearGradient;
+        expect(transition, findsNothing);
+        expect(tester.widget<SeasonalHomeHeader>(hero).fadeEdges, isFalse);
+        expect(
+          find.descendant(of: hero, matching: find.byType(BackdropFilter)),
+          findsNothing,
+        );
         final colors = Theme.of(tester.element(hero)).colorScheme;
-        expect(gradient.colors.last, colors.surface);
-        expect(tester.getRect(transition).bottom, tester.getRect(hero).bottom);
         expect(find.byKey(const Key('homePlanAction')), findsNothing);
         final pageWidth = width > 480 ? 480.0 : width;
         expect(tester.getSize(hero).width, pageWidth - 42);

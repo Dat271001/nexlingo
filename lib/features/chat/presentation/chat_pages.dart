@@ -20,6 +20,56 @@ String chatDetailPath(int id) => '$chatListPath/$id';
 String chatContactPath(int id) => '$chatListPath/teacher/$id';
 String chatCourseTeacherPath(int id) => '$chatListPath/course/$id/teacher';
 
+// In-memory only. A restored URL without this handoff uses the normal gate.
+final class CheckedChatEntry {
+  const CheckedChatEntry._(this.account, this.teacher);
+  final String account;
+  final ChatCourseTeacherEntry? teacher;
+}
+
+mixin _CourseChatNavigation<T extends StatefulWidget> on State<T> {
+  bool _opening = false;
+
+  Future<void> openChat({ChatCourseTeacherEntry? teacher}) async {
+    final inbox = context.read<ChatInboxCubit>();
+    final account = inbox.account;
+    if (_opening || account == null) return;
+    _opening = true;
+    try {
+      final access = await inbox.canEnter();
+      if (!mounted ||
+          account != inbox.account ||
+          inbox.isClosed ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+      final denied = switch (access.failureOrNull?.cause) {
+        ChatIssue(code: 9451) => true,
+        _ => false,
+      };
+      if (access.dataOrNull == false || denied) {
+        await context.push('/premium');
+      } else if (access.isFailure) {
+        AppNotification.showError(
+          message: chatError(context, access.failureOrNull!),
+        );
+      } else {
+        await context.push(
+          teacher == null
+              ? chatListPath
+              : chatCourseTeacherPath(teacher.courseId),
+          extra: CheckedChatEntry._(account, teacher),
+        );
+        if (mounted && account == inbox.account) {
+          unawaited(inbox.refreshUnread());
+        }
+      }
+    } finally {
+      _opening = false;
+    }
+  }
+}
+
 class ChatCourseTeacherButton extends StatefulWidget {
   const ChatCourseTeacherButton({
     required this.courseId,
@@ -36,27 +86,21 @@ class ChatCourseTeacherButton extends StatefulWidget {
       _ChatCourseTeacherButtonState();
 }
 
-class _ChatCourseTeacherButtonState extends State<ChatCourseTeacherButton> {
-  bool opening = false;
-
-  Future<void> _open() async {
-    final inbox = context.read<ChatInboxCubit>();
-    final account = inbox.account;
-    if (opening || account == null) return;
-    opening = true;
-    try {
-      await context.push(
-        chatCourseTeacherPath(widget.courseId),
-        extra: ChatCourseTeacherEntry(
-          account,
-          courseId: widget.courseId,
-          teacherId: widget.teacherId,
-          teacherName: widget.teacherName,
+class _ChatCourseTeacherButtonState extends State<ChatCourseTeacherButton>
+    with _CourseChatNavigation<ChatCourseTeacherButton> {
+  void _open() {
+    final account = context.read<ChatInboxCubit>().account;
+    if (account != null) {
+      unawaited(
+        openChat(
+          teacher: ChatCourseTeacherEntry(
+            account,
+            courseId: widget.courseId,
+            teacherId: widget.teacherId,
+            teacherName: widget.teacherName,
+          ),
         ),
       );
-      if (mounted && account == inbox.account) unawaited(inbox.refreshUnread());
-    } finally {
-      opening = false;
     }
   }
 
@@ -94,63 +138,17 @@ class ChatInboxButton extends StatefulWidget {
   State<ChatInboxButton> createState() => _ChatInboxButtonState();
 }
 
-class _ChatInboxButtonState extends State<ChatInboxButton> {
-  bool busy = false;
-  ChatInboxCubit? _prepared;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final inbox = context.read<ChatInboxCubit>();
-    if (widget.floating && _prepared != inbox) {
-      _prepared = inbox;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || inbox.isClosed) return;
-        if (!inbox.state.loaded) unawaited(inbox.load());
-        unawaited(inbox.loadContacts());
-      });
-    }
-  }
-
-  Future<void> _open() async {
-    if (busy) return;
-    busy = true;
-    final inbox = context.read<ChatInboxCubit>(),
-        account = context.read<ChatInboxCubit>().account;
-    try {
-      await context.push(chatListPath);
-      if (mounted && account == inbox.account) unawaited(inbox.refreshUnread());
-    } finally {
-      busy = false;
-    }
-  }
-
+class _ChatInboxButtonState extends State<ChatInboxButton>
+    with _CourseChatNavigation<ChatInboxButton> {
   @override
   Widget build(BuildContext context) =>
-      BlocSelector<ChatInboxCubit, ChatInboxState, (int, bool)>(
-        selector: (state) => (
-          state.unread,
-          state.conversations.isNotEmpty ||
-              state.contacts.any(
-                (contact) => contact.canChat || contact.conversationId != null,
-              ),
-        ),
-        builder: (context, selection) {
-          final (unread, accessible) = selection;
+      BlocSelector<ChatInboxCubit, ChatInboxState, int>(
+        selector: (state) => state.unread,
+        builder: (context, unread) {
           final colors = Theme.of(context).colorScheme;
-          final restricted = widget.floating && !accessible;
           final icon = Badge(
-            isLabelVisible: unread > 0 || restricted,
-            backgroundColor: restricted && unread == 0
-                ? colors.surfaceContainerHighest
-                : null,
-            label: unread > 0
-                ? Text(unread > 99 ? '99+' : '$unread')
-                : Icon(
-                    Icons.lock_rounded,
-                    size: 10,
-                    color: colors.onSurfaceVariant,
-                  ),
+            isLabelVisible: unread > 0,
+            label: Text(unread > 99 ? '99+' : '$unread'),
             child: Icon(
               widget.floating
                   ? Icons.sms_rounded
@@ -161,9 +159,7 @@ class _ChatInboxButtonState extends State<ChatInboxButton> {
           if (widget.floating) {
             return IconButton.filled(
               key: const Key('openChatInbox'),
-              tooltip: restricted
-                  ? context.l10n.chatProMaxEntry
-                  : context.l10n.chatTitle,
+              tooltip: context.l10n.chatTitle,
               style: IconButton.styleFrom(
                 fixedSize: const Size.square(56),
                 backgroundColor: colors.primary,
@@ -174,21 +170,21 @@ class _ChatInboxButtonState extends State<ChatInboxButton> {
                   side: BorderSide(color: colors.surface, width: 2),
                 ),
               ),
-              onPressed: _open,
+              onPressed: openChat,
               icon: icon,
             );
           }
           return widget.showLabel
               ? TextButton.icon(
                   key: const Key('openChatInbox'),
-                  onPressed: _open,
+                  onPressed: openChat,
                   icon: icon,
                   label: Text(context.l10n.chatTitle),
                 )
               : IconButton(
                   key: const Key('openChatInbox'),
                   tooltip: context.l10n.chatTitle,
-                  onPressed: _open,
+                  onPressed: openChat,
                   icon: icon,
                 );
         },
@@ -196,7 +192,8 @@ class _ChatInboxButtonState extends State<ChatInboxButton> {
 }
 
 class ChatConversationsPage extends StatefulWidget {
-  const ChatConversationsPage({super.key});
+  const ChatConversationsPage({this.entry, super.key});
+  final CheckedChatEntry? entry;
   @override
   State<ChatConversationsPage> createState() => _ChatConversationsPageState();
 }
@@ -221,7 +218,9 @@ class _ChatConversationsPageState extends State<ChatConversationsPage> {
       checkingAccess = true;
       accessFailed = false;
     });
-    final result = inbox.state.conversations.isNotEmpty
+    final result =
+        (widget.entry != null && widget.entry!.account == account) ||
+            inbox.state.conversations.isNotEmpty
         ? const Result<bool>.success(true)
         : await inbox.canEnter();
     if (!mounted ||
@@ -513,14 +512,17 @@ class _ChatThreadRow extends StatelessWidget {
 
 class ChatContactPage extends StatefulWidget {
   const ChatContactPage({required ChatContactEntry this.entry, super.key})
-    : courseTeacherEntry = null;
+    : courseTeacherEntry = null,
+      checked = null;
   const ChatContactPage.courseTeacher({
     required ChatCourseTeacherEntry entry,
+    this.checked,
     super.key,
   }) : courseTeacherEntry = entry,
        entry = null;
   final ChatContactEntry? entry;
   final ChatCourseTeacherEntry? courseTeacherEntry;
+  final CheckedChatEntry? checked;
 
   @override
   State<ChatContactPage> createState() => _ChatContactPageState();
@@ -556,7 +558,12 @@ class _ChatContactPageState extends State<ChatContactPage> {
     });
     Result<ChatConversation> result;
     if (teacherEntry != null) {
-      final contact = await inbox.courseTeacher(teacherEntry.teacherId);
+      final contact = await inbox.courseTeacher(
+        teacherEntry.teacherId,
+        accessChecked:
+            widget.checked?.account == inbox.account &&
+            widget.checked?.teacher == teacherEntry,
+      );
       if (!mounted || !current()) return;
       result = contact.isFailure
           ? Result.failure(contact.failureOrNull!)

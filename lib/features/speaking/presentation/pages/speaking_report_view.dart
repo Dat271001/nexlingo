@@ -221,6 +221,18 @@ final class _ScoreCard extends StatelessWidget {
                   ? theme.textTheme.bodyMedium
                   : theme.textTheme.headlineSmall?.copyWith(color: accent),
             ),
+            if (value != null && icon != Icons.star_outline_rounded) ...[
+              const SizedBox(height: AppSpacing.space2),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppSpacing.space1),
+                child: LinearProgressIndicator(
+                  value: (value!.clamp(0, 100) / 100).toDouble(),
+                  minHeight: AppSpacing.space1,
+                  color: accent,
+                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -241,7 +253,12 @@ final class _ReportCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return NexLingoCard(
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(color: theme.colorScheme.outlineVariant),
+        ),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.space4),
         child: Column(

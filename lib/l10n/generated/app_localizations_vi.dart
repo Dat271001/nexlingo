@@ -1948,6 +1948,11 @@ class AppLocalizationsVi extends AppLocalizations {
   String get billingPlanLabel => 'Gói học';
 
   @override
+  String billingTutorDailyLimit(int count) {
+    return 'Gia sư AI: $count câu hỏi mỗi ngày';
+  }
+
+  @override
   String get billingBenefits => 'Quyền lợi';
 
   @override
@@ -5624,6 +5629,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String vocabRemoveLetter(String letter) {
     return 'Trả lại chữ $letter';
   }
+
+  @override
+  String get miniGameBackspace => 'Xóa lùi một ký tự';
 
   @override
   String get roadmapTab => 'Lộ trình';

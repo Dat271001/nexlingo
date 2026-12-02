@@ -66,6 +66,20 @@ final class _NotificationScopeState extends State<NotificationScope>
           AppRoutes.login;
 
   void _routeChanged() {
+    if (widget.session.state is SessionAuthenticated) {
+      final account = _account;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted ||
+            account != _account ||
+            widget.session.state is! SessionAuthenticated) {
+          return;
+        }
+        final path = widget.router.state.uri.path;
+        if (path != AppRoutes.home && path != AppRoutes.splash) {
+          unawaited(_cubit.loadDeferredCount());
+        }
+      });
+    }
     if (!_isLogin || _loginPermissionScheduled) return;
     _loginPermissionScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -95,7 +109,7 @@ final class _NotificationScopeState extends State<NotificationScope>
     if (_account != account) {
       _account = account;
       AppNotification.dismissCurrent();
-      _cubit.bindAccount(account);
+      _cubit.bindAccount(account, deferInitialCount: true);
       widget.service.bindAccount(account);
     }
     widget.service.setNavigationReady(false);

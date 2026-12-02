@@ -270,7 +270,7 @@ void main() {
   );
 
   testWidgets(
-    'report shimmers, then shows come-back-later with only AppBar Back',
+    'report keeps preparation during pending checks with only AppBar Back',
     (tester) async {
       final repo = SpeakingFakeRepository()
         ..historyPages[0] = Result.success(
@@ -285,7 +285,10 @@ void main() {
       repo.reportPending = Completer();
       await tester.tap(find.byKey(const Key('speakingHistory-42')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('speakingReportSkeleton')), findsOneWidget);
+      expect(
+        find.byKey(const Key('speakingEvaluationPending')),
+        findsOneWidget,
+      );
       expect(find.byKey(const Key('speakingEvaluationLeave')), findsNothing);
       await captureNavigation(tester, capture, 'speaking-report-shimmer');
       repo.reportPending!.complete(Result.success(repo.snapshot));
@@ -299,12 +302,14 @@ void main() {
       final l = AppLocalizations.of(
         tester.element(find.byType(SpeakingReportPage)),
       );
-      expect(find.text(l.speakingReportNotReady), findsOneWidget);
-      expect(find.text(l.speakingReportComeBackLater), findsOneWidget);
+      expect(find.text(l.speakingReportNotReady), findsNothing);
+      expect(find.text(l.speakingReportComeBackLater), findsNothing);
+      expect(find.text(l.speakingEvaluationTitle), findsOneWidget);
+      expect(find.text(l.speakingEvaluationBody), findsOneWidget);
       expect(
-        tester.getTopLeft(find.text(l.speakingReportComeBackLater)).dy,
+        tester.getTopLeft(find.text(l.speakingEvaluationBody)).dy,
         greaterThanOrEqualTo(
-          tester.getBottomLeft(find.text(l.speakingReportNotReady)).dy,
+          tester.getBottomLeft(find.text(l.speakingEvaluationTitle)).dy,
         ),
       );
       expect(find.byKey(const Key('speakingTaskScore')), findsNothing);

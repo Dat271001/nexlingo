@@ -19,7 +19,25 @@ class _WeeklyStandings extends StatelessWidget {
         if (state.leagueUnavailable)
           SliverFillRemaining(
             hasScrollBody: false,
-            child: Center(child: Text(l.leagueUnavailable)),
+            child: AppEmptyState(
+              icon: Icons.emoji_events_outlined,
+              title: l.leagueUnavailable,
+              message: l.leaderboardNoResultsBody,
+            ),
+          )
+        else if (state.leagueFailure != null && data == null)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: AppEmptyState(
+              icon: Icons.cloud_off_outlined,
+              title: l.leaderboardLoadError,
+              message: l.leaderboardNoResultsBody,
+              action: TextButton.icon(
+                onPressed: refresh,
+                icon: const Icon(Icons.refresh_rounded),
+                label: Text(l.vocabRetry),
+              ),
+            ),
           )
         else if (data == null)
           _placeholder(context, state.leagueFailure != null, refresh)
@@ -28,47 +46,112 @@ class _WeeklyStandings extends StatelessWidget {
           if (data.hidden)
             SliverToBoxAdapter(child: _Hidden(settings))
           else if (!data.participating)
-            SliverToBoxAdapter(
-              child: ListTile(
-                title: Text(l.leaderboardNotParticipatingTitle),
-                subtitle: Text(l.leagueJoinHint),
-              ),
-            )
+            SliverToBoxAdapter(child: _LeagueParticipationState(data: data))
           else ...[
             SliverToBoxAdapter(child: _LeagueRules(data: data)),
-            SliverList.builder(
-              itemCount: data.standings.length,
-              itemBuilder: (_, i) {
-                final e = data.standings[i];
-                // Slot boundaries and the learner's XP-qualified zone can differ.
-                final demote = data.demoteSlots;
-                final boundary =
-                    i > 0 &&
-                    (i == data.promoteSlots ||
-                        (demote != null &&
-                            i == data.standings.length - demote));
-                return Column(
-                  key: ValueKey(e.userId ?? i),
-                  children: [
-                    if (boundary) const Divider(),
-                    _RankingRow(
-                      rank: e.rank,
-                      name: e.name,
-                      avatar: e.avatarUrl,
-                      score: e.xp,
-                      metric: 'XP',
-                      viewer: e.currentViewer,
-                      zone: e.zone,
-                    ),
-                  ],
-                );
-              },
-            ),
+            if (data.standings.isEmpty)
+              SliverToBoxAdapter(
+                child: AppEmptyState(
+                  icon: Icons.groups_2_outlined,
+                  title: l.leaderboardNoResults,
+                  message: l.leaderboardNoResultsBody,
+                ),
+              )
+            else
+              SliverList.builder(
+                itemCount: data.standings.length,
+                itemBuilder: (_, i) {
+                  final e = data.standings[i];
+                  // Slot boundaries and the learner's XP-qualified zone can differ.
+                  final demote = data.demoteSlots;
+                  final boundary =
+                      i > 0 &&
+                      (i == data.promoteSlots ||
+                          (demote != null &&
+                              i == data.standings.length - demote));
+                  return Column(
+                    key: ValueKey(e.userId ?? i),
+                    children: [
+                      if (boundary) const Divider(),
+                      _RankingRow(
+                        rank: e.rank,
+                        name: e.name,
+                        avatar: e.avatarUrl,
+                        score: e.xp,
+                        metric: 'XP',
+                        viewer: e.currentViewer,
+                        zone: e.zone,
+                      ),
+                    ],
+                  );
+                },
+              ),
           ],
           if (!data.hidden && data.lastResult != null)
             SliverToBoxAdapter(child: _PreviousResult(data.lastResult!)),
         ],
       ],
+    );
+  }
+}
+
+final class _LeagueParticipationState extends StatelessWidget {
+  const _LeagueParticipationState({required this.data});
+  final LeagueSnapshot data;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final l = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.space4),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.primaryContainer.withValues(alpha: .32),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: colors.primary.withValues(alpha: .14)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.space4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  shape: BoxShape.circle,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.space3),
+                  child: Icon(Icons.lock_clock_outlined, color: colors.primary),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.space3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l.leaderboardNotParticipatingTitle,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.space1),
+                    Text(
+                      l.leagueJoinHint,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -140,40 +223,8 @@ class _GlobalStandings extends StatelessWidget {
         if (data == null)
           _placeholder(context, state.globalFailure != null, refresh)
         else ...[
-          SliverToBoxAdapter(
-            child: MotionReveal(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (data.me?.hidden == true)
-                    _Hidden(settings)
-                  else if (data.me case final me?)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        me.rank == null
-                            ? l.leaderboardUnranked
-                            : '${l.leaderboardYourRank}  #${me.rank}',
-                      ),
-                      subtitle: me.gapToNext == null
-                          ? null
-                          : Text(
-                              l.leaderboardGap(
-                                _score(l, me.gapToNext!, metric),
-                              ),
-                            ),
-                      trailing: me.score == null
-                          ? null
-                          : _Score(me.score!, metric),
-                    ),
-                  if (data.totalParticipants != null)
-                    Text(l.leaderboardParticipants(data.totalParticipants!)),
-                  if (period != 'ALL_TIME' && data.resetsAt != null)
-                    _ResetClock(data.resetsAt!),
-                ],
-              ),
-            ),
-          ),
+          if (data.me?.hidden == true)
+            SliverToBoxAdapter(child: _Hidden(settings)),
           for (final group in [
             (l.leaderboardTopTitle, data.top),
             (l.leaderboardAroundTitle, data.around),

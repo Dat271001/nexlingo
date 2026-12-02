@@ -14,6 +14,7 @@ import 'package:nexlingo/features/classroom/presentation/widgets/home_classrooms
 import 'package:nexlingo/features/final_assessment/presentation/final_assessment_cubit.dart';
 import 'package:nexlingo/features/final_assessment/presentation/final_assessment_entry.dart';
 import 'package:nexlingo/features/home/domain/home_season.dart';
+import 'package:nexlingo/features/notifications/presentation/notification_cubit.dart';
 import 'package:nexlingo/features/progress/domain/learning_progress.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
@@ -59,15 +60,19 @@ final class _HomePageState extends State<HomePage> {
       progress: widget.progressRepository,
       plan: context.read<TodayPlanCubit?>(),
     );
-    unawaited(_overview.refresh(initial: true));
+    unawaited(
+      _overview.refresh(initial: true).whenComplete(() {
+        if (mounted) {
+          unawaited(context.read<NotificationCubit?>()?.loadDeferredCount());
+        }
+      }),
+    );
   }
 
-  Future<void> _refresh({
-    bool force = false,
-    TodayPlanState? planOnLeave,
-  }) async {
+  Future<void> _refresh({bool force = false, TodayPlanState? planOnLeave}) {
+    final overview = _overview.refresh(force: force, planOnLeave: planOnLeave);
     unawaited(context.read<FinalAssessmentCubit?>()?.refresh(force: force));
-    await _overview.refresh(force: force, planOnLeave: planOnLeave);
+    return overview;
   }
 
   Future<void> _personalize() async {
@@ -173,6 +178,9 @@ final class _HomePageState extends State<HomePage> {
                                       buildWhen: (a, b) => a.rhythm != b.rhythm,
                                       builder: (_, s) => MotionReveal(
                                         key: const ValueKey('homeRhythmReveal'),
+                                        offset: const Duration(
+                                          milliseconds: 32,
+                                        ),
                                         child: HomeLearningRhythm(
                                           section: s.rhythm,
                                         ),
@@ -195,6 +203,9 @@ final class _HomePageState extends State<HomePage> {
                                       builder: (_, snapshot) => MotionReveal(
                                         key: const ValueKey(
                                           'homeLearningFocusReveal',
+                                        ),
+                                        offset: const Duration(
+                                          milliseconds: 64,
                                         ),
                                         child: HomeLearningFocus(
                                           showSuggestions: false,
@@ -223,7 +234,7 @@ final class _HomePageState extends State<HomePage> {
                           builder: (_, due) => HomeQuickActions(due: due),
                         ),
                         SizedBox(
-                          height: 32 + MediaQuery.paddingOf(context).bottom,
+                          height: 8 + MediaQuery.paddingOf(context).bottom,
                         ),
                       ],
                     ),

@@ -8,14 +8,6 @@ import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 import '../../domain/entities/classroom.dart';
 
-const _courseActionStyle = ButtonStyle(
-  minimumSize: WidgetStatePropertyAll(Size(0, 40)),
-  padding: WidgetStatePropertyAll(
-    EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-  ),
-  shape: WidgetStatePropertyAll(StadiumBorder()),
-);
-
 String enrollmentStatusLabel(BuildContext context, String status) {
   final l = context.l10n;
   return switch (status) {
@@ -35,7 +27,7 @@ final class CourseDashboardIntro extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(top: 24, bottom: 4),
+      padding: const EdgeInsets.only(top: 16, bottom: 4),
       child: LayoutBuilder(
         builder: (context, constraints) => Row(
           children: [
@@ -45,11 +37,11 @@ final class CourseDashboardIntro extends StatelessWidget {
                 children: [
                   Text(
                     context.l10n.coursesIntro,
-                    style: theme.textTheme.titleLarge?.copyWith(
+                    style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   Text(
                     context.l10n.coursesSubtitle,
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -65,9 +57,9 @@ final class CourseDashboardIntro extends StatelessWidget {
               ExcludeSemantics(
                 child: Image.asset(
                   'assets/images/learning_books.png',
-                  width: 104,
-                  height: 112,
-                  cacheWidth: 320,
+                  width: 80,
+                  height: 88,
+                  cacheWidth: 240,
                 ),
               ),
             ],
@@ -100,7 +92,7 @@ final class CourseDashboardStats extends StatelessWidget {
       (Icons.explore_outlined, discovery, l.coursesExploreShort, onDiscovery),
     ];
     return Padding(
-      padding: const EdgeInsets.only(top: 20, bottom: 4),
+      padding: const EdgeInsets.only(top: 16, bottom: 4),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final stacked = MediaQuery.textScalerOf(context).scale(14) > 21;
@@ -119,7 +111,7 @@ final class CourseDashboardStats extends StatelessWidget {
                         ? theme.colorScheme.primary.withValues(alpha: .045)
                         : theme.colorScheme.surface,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.large),
+                      borderRadius: BorderRadius.circular(AppRadius.medium),
                       side: BorderSide(
                         color: theme.colorScheme.primary.withValues(alpha: .12),
                       ),
@@ -130,7 +122,7 @@ final class CourseDashboardStats extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
-                          vertical: 14,
+                          vertical: 10,
                         ),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
@@ -140,7 +132,7 @@ final class CourseDashboardStats extends StatelessWidget {
                               children: [
                                 Icon(
                                   entries[i].$1,
-                                  size: 22,
+                                  size: 20,
                                   color: theme.colorScheme.primary,
                                 ),
                                 const SizedBox(width: 7),
@@ -191,7 +183,6 @@ final class CoursePreviewStrip extends StatefulWidget {
 
 final class _CoursePreviewStripState extends State<CoursePreviewStrip> {
   final scroll = ScrollController();
-  int current = 0;
   @override
   void dispose() {
     scroll.dispose();
@@ -201,70 +192,28 @@ final class _CoursePreviewStripState extends State<CoursePreviewStrip> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      if (MediaQuery.textScalerOf(context).scale(14) > 21) {
-        return Column(children: widget.children);
-      }
-      final width = widget.compact
-          ? constraints.maxWidth.clamp(0, 230).toDouble()
-          : constraints.maxWidth;
+      if (widget.children.isEmpty) return const SizedBox.shrink();
+      if (widget.children.length == 1) return widget.children.single;
+      final wide = constraints.maxWidth >= 600;
+      final width = wide
+          ? (constraints.maxWidth - 12) / 2
+          : constraints.maxWidth * (widget.compact ? .88 : .92);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          NotificationListener<ScrollNotification>(
-            onNotification: (notification) {
-              if (!widget.compact &&
-                  notification.depth == 0 &&
-                  widget.children.isNotEmpty) {
-                final index = (notification.metrics.pixels / width)
-                    .round()
-                    .clamp(0, widget.children.length - 1);
-                if (index != current) setState(() => current = index);
-              }
-              return false;
-            },
-            child: SingleChildScrollView(
-              controller: scroll,
-              scrollDirection: Axis.horizontal,
-              physics: widget.compact ? null : const PageScrollPhysics(),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final child in widget.children)
-                    SizedBox(
-                      width: width,
-                      child: Padding(
-                        padding: EdgeInsets.only(
-                          right: widget.compact ? 12 : 3,
-                          left: widget.compact ? 0 : 3,
-                        ),
-                        child: child,
-                      ),
-                    ),
+          SingleChildScrollView(
+            controller: scroll,
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < widget.children.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 12),
+                  SizedBox(width: width, child: widget.children[i]),
                 ],
-              ),
+              ],
             ),
           ),
-          if (!widget.compact && widget.children.length > 1)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < widget.children.length; i++)
-                    Container(
-                      width: 6,
-                      height: 6,
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Theme.of(context).colorScheme.primary.withValues(
-                          alpha: i == current ? 1 : .18,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
         ],
       );
     },
@@ -446,9 +395,8 @@ final class EnrolledCourseItem extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: NexLingoCard(
-        level: NexLingoCardLevel.interactive,
-        border: BorderSide(color: colors.primary.withValues(alpha: .10)),
-        shadowColor: colors.primary.withValues(alpha: .12),
+        level: NexLingoCardLevel.standard,
+        border: BorderSide(color: colors.primary.withValues(alpha: .16)),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(AppRadius.large),
@@ -468,8 +416,8 @@ final class EnrolledCourseItem extends StatelessWidget {
                         borderRadius: BorderRadius.circular(AppRadius.small),
                       )
                     : Container(
-                        width: 48,
-                        height: 56,
+                        width: 56,
+                        height: 64,
                         decoration: BoxDecoration(
                           color: colors.primary.withValues(alpha: .07),
                           borderRadius: BorderRadius.circular(AppRadius.small),
@@ -611,7 +559,7 @@ final class CatalogCourseItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context), colors = theme.colorScheme;
     final l = context.l10n, course = item.course;
     final label =
         item.ctaLabel ??
@@ -621,104 +569,104 @@ final class CatalogCourseItem extends StatelessWidget {
           'UPGRADE_PLAN' => l.classroomUpgradeCta,
           _ => l.classroomNotAvailable,
         };
-    final buttonChild = Stack(
-      alignment: Alignment.center,
-      children: [
-        Opacity(
-          opacity: busy ? 0 : 1,
-          child: Text(label, textAlign: TextAlign.center),
-        ),
-        if (busy)
-          const SizedBox.square(
-            dimension: 18,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-      ],
-    );
-    final key = ValueKey('catalogCta-${course.id}');
     final action = busy ? null : onAction;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: NexLingoCard(
-        level: NexLingoCardLevel.interactive,
-        border: BorderSide(color: colors.primary.withValues(alpha: .10)),
-        shadowColor: colors.primary.withValues(alpha: .10),
-        child: Padding(
-          padding: EdgeInsets.all(compact ? 12 : 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (compact && item.thumbnailUrl != null) ...[
-                AppNetworkImage(
-                  url: item.thumbnailUrl,
-                  width: double.infinity,
-                  height: 110,
-                  borderRadius: BorderRadius.circular(AppRadius.medium),
-                ),
-                const SizedBox(height: 10),
-              ],
-              _CourseSummary(
-                name: course.name,
-                teacher: compact ? null : course.teacherName,
-                description: compact ? null : course.description,
-                thumbnailUrl: compact ? null : item.thumbnailUrl,
-                metadata: [
-                  if (course.cefrTarget?.isNotEmpty == true)
-                    _CourseBadge(label: course.cefrTarget!),
-                  if (!compact &&
-                      course.requiredPlan != null &&
-                      course.requiredPlan != 'BASIC')
-                    Text(
-                      course.requiredPlan == 'PRO_MAX'
-                          ? 'Pro Max'
-                          : course.requiredPlan!,
+      child: Semantics(
+        button: true,
+        enabled: action != null,
+        hint: l.classroomDetailTitle,
+        child: NexLingoCard(
+          level: NexLingoCardLevel.standard,
+          border: BorderSide(color: colors.primary.withValues(alpha: .16)),
+          child: InkWell(
+            key: ValueKey('catalogCta-${course.id}'),
+            onTap: action,
+            borderRadius: BorderRadius.circular(AppRadius.large),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.space4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (item.thumbnailUrl != null) ...[
+                    AppNetworkImage(
+                      url: item.thumbnailUrl,
+                      width: double.infinity,
+                      height: compact ? 128 : 160,
+                      borderRadius: BorderRadius.circular(AppRadius.medium),
                     ),
-                  if (!compact && course.seatsLeft != null)
-                    Text(
-                      course.full
-                          ? l.classroomFull
-                          : l.classroomSeatsLeft(course.seatsLeft!),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Padding(
-                padding: actionPadding,
-                child: Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: switch (item.ctaAction) {
-                    'REQUEST_ENROLLMENT' => FilledButton(
-                      key: key,
-                      style: _courseActionStyle,
-                      onPressed: action,
-                      child: buttonChild,
-                    ),
-                    'VIEW_REQUEST' => FilledButton.tonal(
-                      key: key,
-                      style: _courseActionStyle.merge(
-                        FilledButton.styleFrom(
-                          backgroundColor: colors.primaryContainer,
-                          foregroundColor: colors.onPrimaryContainer,
+                    const SizedBox(height: AppSpacing.space3),
+                  ],
+                  Row(
+                    children: [
+                      if (course.cefrTarget?.isNotEmpty == true)
+                        _CourseBadge(label: course.cefrTarget!)
+                      else
+                        Icon(
+                          Icons.auto_stories_outlined,
+                          size: 24,
+                          color: colors.primary,
+                        ),
+                      const Spacer(),
+                      ExcludeSemantics(
+                        child: SizedBox.square(
+                          dimension: 28,
+                          child: busy
+                              ? const Padding(
+                                  padding: EdgeInsets.all(4),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 22,
+                                  color: action == null
+                                      ? colors.onSurfaceVariant
+                                      : colors.primary,
+                                ),
                         ),
                       ),
-                      onPressed: action,
-                      child: buttonChild,
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.space3),
+                  _CourseSummary(
+                    name: course.name,
+                    teacher: course.teacherName,
+                    description: course.description,
+                    metadata: [
+                      if (course.requiredPlan != null &&
+                          course.requiredPlan != 'BASIC')
+                        Text(
+                          course.requiredPlan == 'PRO_MAX'
+                              ? 'Pro Max'
+                              : course.requiredPlan!,
+                        ),
+                      if (course.seatsLeft != null)
+                        Text(
+                          course.full
+                              ? l.classroomFull
+                              : l.classroomSeatsLeft(course.seatsLeft!),
+                        ),
+                    ],
+                  ),
+                  if (item.ctaAction != 'REQUEST_ENROLLMENT') ...[
+                    const SizedBox(height: AppSpacing.space3),
+                    Padding(
+                      padding: actionPadding,
+                      child: Text(
+                        label,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: action == null
+                              ? colors.onSurfaceVariant
+                              : colors.primary,
+                        ),
+                      ),
                     ),
-                    'UPGRADE_PLAN' => OutlinedButton(
-                      key: key,
-                      style: _courseActionStyle,
-                      onPressed: action,
-                      child: buttonChild,
-                    ),
-                    _ => TextButton(
-                      key: key,
-                      onPressed: null,
-                      child: buttonChild,
-                    ),
-                  },
-                ),
+                  ],
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -833,10 +781,9 @@ final class _CourseSummary extends StatelessWidget {
     required this.metadata,
     this.teacher,
     this.description,
-    this.thumbnailUrl,
   });
   final String name;
-  final String? teacher, description, thumbnailUrl;
+  final String? teacher, description;
   final List<Widget> metadata;
 
   @override
@@ -887,32 +834,7 @@ final class _CourseSummary extends StatelessWidget {
         ],
       ],
     );
-    if (thumbnailUrl == null) return summary;
-    final image = AppNetworkImage(
-      url: thumbnailUrl,
-      width: 84,
-      height: 104,
-      borderRadius: BorderRadius.circular(AppRadius.medium),
-    );
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth <
-            280 * MediaQuery.textScalerOf(context).scale(14) / 14) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [image, const SizedBox(height: 12), summary],
-          );
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            image,
-            const SizedBox(width: 14),
-            Expanded(child: summary),
-          ],
-        );
-      },
-    );
+    return summary;
   }
 }
 

@@ -52,8 +52,9 @@ final class NotificationCubit extends Cubit<NotificationState> {
   int _generation = 0, _page = 0, _mutation = 0;
   bool _countBusy = false, _countAgain = false, _refreshAgain = false;
   bool inboxVisible = false;
+  bool _initialCountDeferred = false;
 
-  void bindAccount(String? account) {
+  void bindAccount(String? account, {bool deferInitialCount = false}) {
     if (_account == account || isClosed) return;
     _account = account;
     _generation++;
@@ -61,8 +62,16 @@ final class NotificationCubit extends Cubit<NotificationState> {
     _mutation = 0;
     _countBusy = _countAgain = _refreshAgain = false;
     inboxVisible = false;
+    _initialCountDeferred = account != null && deferInitialCount;
     emit(const NotificationState());
-    if (account != null) refreshCount();
+    if (account != null && !deferInitialCount) refreshCount();
+  }
+
+  /// Home releases its optional badge read after the initial overview settles.
+  Future<void> loadDeferredCount() {
+    if (!_initialCountDeferred || isClosed) return Future.value();
+    _initialCountDeferred = false;
+    return refreshCount();
   }
 
   bool _current(int generation) => !isClosed && _generation == generation;
@@ -70,6 +79,7 @@ final class NotificationCubit extends Cubit<NotificationState> {
   Future<void> refreshCount() async {
     final account = _account;
     if (account == null || isClosed) return;
+    _initialCountDeferred = false;
     if (_countBusy) {
       _countAgain = true;
       return;

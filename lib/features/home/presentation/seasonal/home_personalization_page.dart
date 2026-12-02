@@ -142,6 +142,7 @@ final class _HomePersonalizationPageState
               child: IgnorePointer(
                 child: SeasonalHomeHeader(
                   artwork: _ready ? season.artwork : null,
+                  fadeEdges: false,
                   ambientEnabled: season == _draft,
                   transitionColor: colors.surface,
                   onPersonalize: () {},

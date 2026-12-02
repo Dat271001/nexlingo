@@ -220,6 +220,7 @@ bool _structureChanged(TutorChatState a, TutorChatState b) {
       a.messages.length != b.messages.length) {
     return true;
   }
+  if (identical(a.messages, b.messages)) return false;
   for (var i = 0; i < a.messages.length; i++) {
     if (a.messages[i].id != b.messages[i].id) return true;
   }

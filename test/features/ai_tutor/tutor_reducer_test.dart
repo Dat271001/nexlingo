@@ -10,6 +10,22 @@ const request = TutorSendRequest(
 );
 const receipt = TutorSendReceipt(10, 11, TutorMessageStatus.streaming);
 void main() {
+  test(
+    'an older REST correction does not reorder or mutate published rows',
+    () {
+      final r = TutorStreamReducer(1)
+        ..snapshot([
+          tutorMessage(9, content: 'last'),
+          tutorMessage(3, content: 'old'),
+        ]);
+      final before = r.messages;
+      r.snapshot([tutorMessage(3, content: 'corrected')]);
+      expect(r.messages.map((m) => m.id), [3, 9]);
+      expect(before.first.content, 'old');
+      expect(r.messages.first.content, 'corrected');
+      expect(r.messages.last, same(before.last));
+    },
+  );
   test('message snapshots are cached, immutable and invalidated on change', () {
     final r = TutorStreamReducer(1)..acknowledge(receipt, request);
     final initial = r.messages;

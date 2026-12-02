@@ -38,6 +38,8 @@ import 'package:nexlingo/features/home/presentation/seasonal/home_personalizatio
 import 'package:nexlingo/features/home/presentation/seasonal/home_season_cubit.dart';
 import 'package:nexlingo/features/home/presentation/seasonal/seasonal_artwork.dart';
 import 'package:nexlingo/features/home/presentation/seasonal/seasonal_home_header.dart';
+import 'package:nexlingo/features/home/presentation/widgets/home_quick_actions.dart';
+import 'package:nexlingo/features/notifications/presentation/notification_cubit.dart';
 import 'package:nexlingo/features/progress/domain/learning_progress.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
@@ -59,6 +61,7 @@ import '../../../helpers/fakes/fake_onboarding_repository.dart';
 import '../../../helpers/flutter_sdk_fonts.dart';
 import '../../../helpers/notification_test_support.dart';
 import '../../adaptive_learning/adaptive_fixtures.dart';
+import '../../notifications/notification_fakes.dart';
 import '../../progress/progress_fixtures.dart';
 import '../../vocabulary/helpers/vocabulary_fakes.dart';
 import '../helpers/pump_home_transitions.dart';
@@ -124,6 +127,46 @@ void _raisedHomeTestWidgets(String description, WidgetTesterCallback test) {
 
 void main() {
   setUpNotificationTests();
+  testWidgets('Home is usable during plan loading and defers its badge read', (
+    tester,
+  ) async {
+    final pending = Completer<Result<TodayPlan>>();
+    final adaptive = AdaptiveFakeRepository()..onLoad = () => pending.future;
+    final notifications = FakeNotificationRepository();
+    final badge = NotificationCubit(notifications)
+      ..bindAccount('u1', deferInitialCount: true);
+    addTearDown(badge.close);
+    final router = await _pump(
+      tester,
+      adaptive: adaptive,
+      notifications: badge,
+      settle: false,
+    );
+    expect(find.byType(HomePage), findsOneWidget);
+    expect(find.byKey(const Key('homeHeroSurface')), findsOneWidget);
+    expect(adaptive.calls, 1);
+    expect(notifications.calls, isEmpty);
+    final scroll = find.byKey(const Key('homeScroll'));
+    await tester.drag(scroll, const Offset(0, -120));
+    await tester.pump();
+    expect(router.routeInformationProvider.value.uri.path, AppRoutes.home);
+    expect(
+      tester
+          .state<ScrollableState>(
+            find
+                .descendant(of: scroll, matching: find.byType(Scrollable))
+                .first,
+          )
+          .position
+          .pixels,
+      greaterThan(0),
+    );
+    pending.complete(Result.success(fixturePlan()));
+    await pumpHomeTransitions(tester);
+    expect(notifications.calls, ['count:u1']);
+    expect(adaptive.calls, 1);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
     'Home keeps artwork and actions visible with field-only loading',
     (tester) async {
@@ -187,13 +230,19 @@ void main() {
         );
         final carousel = find.byKey(const Key('homeSuggestions'));
         final rect = tester.getRect(carousel);
-        expect(rect.left, 0);
-        expect(rect.width, width);
+        expect(
+          rect.left,
+          closeTo(
+            tester.getTopLeft(find.byIcon(Icons.lightbulb_outline_rounded)).dx,
+            .1,
+          ),
+        );
+        expect(rect.right, width);
         if (width == 390 && scale == 1) {
           expect(rect.height, lessThan(235));
           expect(
             tester.widget<PageView>(carousel).controller!.viewportFraction,
-            .84,
+            closeTo(width * .84 / rect.width, .001),
           );
           final centre = tester.widget<Transform>(
             find.byKey(const Key('homeBannerScale-homeQuick-speaking')),
@@ -222,26 +271,10 @@ void main() {
               expect(tester.takeException(), isNull);
             }
           }
-          final first = tester.getCenter(
+          expect(
             find.byKey(const Key('homeBannerDot-homeRecommendationAction')),
+            findsNothing,
           );
-          final second = tester.getCenter(
-            find.byKey(const Key('homeBannerDot-homeQuick-speaking')),
-          );
-          expect(second.dx - first.dx, lessThanOrEqualTo(24));
-          for (final key in _suggestionKeys) {
-            final dot = tester.widget<AnimatedContainer>(
-              find
-                  .descendant(
-                    of: find.byKey(Key('homeBannerDot-$key')),
-                    matching: find.byType(AnimatedContainer),
-                  )
-                  .first,
-            );
-            expect(dot.constraints!.maxWidth, 7);
-            expect(dot.constraints!.maxHeight, 7);
-            expect((dot.decoration! as BoxDecoration).shape, BoxShape.circle);
-          }
         }
         await tester.ensureVisible(carousel);
         await pumpHomeTransitions(tester);
@@ -2187,8 +2220,8 @@ void main() {
 
 const _suggestionKeys = [
   'homeRecommendationAction',
-  'homeQuick-pronunciation',
   'homeQuick-speaking',
+  'homeQuick-pronunciation',
 ];
 
 void _expectFloatingPlan(WidgetTester tester) {
@@ -2308,10 +2341,16 @@ Future<void> _tap(WidgetTester tester, String key) async {
 
 Future<void> _selectSuggestion(WidgetTester tester, String key) async {
   if (!_suggestionKeys.contains(key)) return;
-  final dot = find.byKey(Key('homeBannerDot-$key'));
-  await tester.ensureVisible(dot);
-  await pumpHomeTransitions(tester);
-  await tester.tap(dot);
+  final pager = find.descendant(
+    of: find.byType(HomeQuickActions),
+    matching: find.byType(PageView),
+  );
+  await tester.ensureVisible(pager);
+  final controller = tester.widget<PageView>(pager).controller!;
+  final current = controller.page!.round();
+  controller.jumpToPage(
+    current - current % _suggestionKeys.length + _suggestionKeys.indexOf(key),
+  );
   await pumpHomeTransitions(tester);
 }
 
@@ -2320,6 +2359,7 @@ Future<GoRouter> _pump(
   _Repository? repo,
   ProgressFake? progress,
   AdaptiveFakeRepository? adaptive,
+  NotificationCubit? notifications,
   bool showCoursesPromo = false,
   Size size = const Size(390, 844),
   double dpr = 1,
@@ -2497,7 +2537,12 @@ Future<GoRouter> _pump(
                   textScaler: TextScaler.linear(scale),
                   disableAnimations: reducedMotion,
                 ),
-                child: buildTestNotificationHost(context, child),
+                child: notifications == null
+                    ? buildTestNotificationHost(context, child)
+                    : BlocProvider.value(
+                        value: notifications,
+                        child: buildTestNotificationHost(context, child),
+                      ),
               ),
             ),
           ),

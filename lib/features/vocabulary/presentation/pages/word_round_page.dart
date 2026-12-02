@@ -18,6 +18,7 @@ import '../bloc/game_feedback_cubit.dart';
 import '../bloc/vocabulary_audio_cubit.dart';
 import '../bloc/word_round_cubit.dart';
 import '../widgets/game_feedback_widgets.dart';
+import '../widgets/mini_game_controls.dart';
 import '../widgets/vocabulary_session_frame.dart';
 import '../widgets/vocabulary_widgets.dart';
 import '../widgets/word_round_report.dart';
@@ -56,6 +57,23 @@ final class _WordRoundPageState extends State<WordRoundPage> {
   late final feedback = GameFeedbackCubit(widget.feedbackRepository)..load();
   StreamSubscription<VocabularyAudioState>? _audioSubscription;
   final input = TextEditingController();
+  void _backspace() {
+    if (!cubit.state.canEdit || input.text.isEmpty) return;
+    final value = input.value, selection = value.selection;
+    final end = selection.isValid ? selection.end : value.text.length;
+    final start = selection.isValid && !selection.isCollapsed
+        ? selection.start
+        : end - 1;
+    if (start < 0) return;
+    final range = CharacterRange.at(value.text, start, end);
+    setState(() {
+      input.value = TextEditingValue(
+        text: range.stringBefore + range.stringAfter,
+        selection: TextSelection.collapsed(offset: range.stringBeforeLength),
+      );
+    });
+  }
+
   final tiles = <int>[];
   final played = <int>{};
   int? selectedQuestion;
@@ -439,15 +457,22 @@ final class _WordRoundPageState extends State<WordRoundPage> {
                         ),
                     ],
                   ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: IconButton(
-                      tooltip: l.vocabReset,
-                      icon: const Icon(Icons.restart_alt),
-                      onPressed: state.canEdit && tiles.isNotEmpty
-                          ? () => setState(tiles.clear)
-                          : null,
-                    ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      MiniGameBackspace(
+                        onPressed: state.canEdit && tiles.isNotEmpty
+                            ? () => setState(tiles.removeLast)
+                            : null,
+                      ),
+                      IconButton(
+                        tooltip: l.vocabReset,
+                        icon: const Icon(Icons.restart_alt),
+                        onPressed: state.canEdit && tiles.isNotEmpty
+                            ? () => setState(tiles.clear)
+                            : null,
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -482,7 +507,7 @@ final class _WordRoundPageState extends State<WordRoundPage> {
                 onChanged: (_) => setState(() {}),
                 inputFormatters: [LengthLimitingTextInputFormatter(255)],
                 decoration: InputDecoration(
-                  labelText: l.roundTypeAnswer,
+                  hintText: l.roundTypeAnswer,
                   filled: correct != null,
                   fillColor: feedbackBackground,
                   disabledBorder: correct == null
@@ -495,7 +520,11 @@ final class _WordRoundPageState extends State<WordRoundPage> {
                           ),
                         ),
                   suffixIcon: correct == null
-                      ? null
+                      ? MiniGameBackspace(
+                          onPressed: state.canEdit && input.text.isNotEmpty
+                              ? _backspace
+                              : null,
+                        )
                       : Icon(
                           correct
                               ? Icons.check_circle_outline

@@ -16,6 +16,7 @@ import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/system_ui/status_bar_region.dart';
 import 'package:nexlingo/shared/widgets/app_empty_state.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
 final class RoadmapPage extends StatefulWidget {
   const RoadmapPage({required this.repository, super.key});
@@ -125,12 +126,15 @@ final class _RoadmapPageState extends State<RoadmapPage>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final canvas = theme.brightness == Brightness.light
+        ? const Color(0xFFF3F6FC)
+        : colors.surface;
     final shortScreen = MediaQuery.sizeOf(context).height < 600;
     final largeText = MediaQuery.textScalerOf(context).scale(14) > 20;
     return StatusBarRegion(
-      backgroundColor: colors.surface,
+      backgroundColor: canvas,
       child: Scaffold(
-        backgroundColor: colors.surface,
+        backgroundColor: canvas,
         body: SafeArea(
           bottom: false,
           child: Center(
@@ -143,125 +147,140 @@ final class _RoadmapPageState extends State<RoadmapPage>
                 builder: (context, state) => Listener(
                   onPointerDown: (_) => _userInteracted = true,
                   onPointerSignal: (_) => _userInteracted = true,
-                  child: Column(
-                    children: [
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          shortScreen && largeText ? 8 : 16,
-                          8,
-                          shortScreen && largeText ? 8 : 16,
-                          16,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    context.l10n.roadmapPathTitle,
-                                    key: const Key('roadmapSummaryIdentity'),
-                                    style: shortScreen
-                                        ? largeText
-                                              ? theme.textTheme.titleMedium
-                                              : theme.textTheme.titleLarge
-                                        : theme.textTheme.headlineMedium,
-                                  ),
-                                ),
-                                IconButton(
-                                  key: const Key('roadmapHistory'),
-                                  style: ButtonStyle(
-                                    overlayColor: WidgetStatePropertyAll(
-                                      colors.primary.withValues(alpha: .06),
+                  child: NexLingoSkeleton(
+                    enabled:
+                        state.progress == null &&
+                        state.status != RoadmapLoadStatus.failure,
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            shortScreen && largeText ? 8 : 16,
+                            8,
+                            shortScreen && largeText ? 8 : 16,
+                            16,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      context.l10n.roadmapPathTitle,
+                                      key: const Key('roadmapSummaryIdentity'),
+                                      style: shortScreen
+                                          ? largeText
+                                                ? theme.textTheme.titleMedium
+                                                : theme.textTheme.titleLarge
+                                          : theme.textTheme.headlineMedium,
                                     ),
                                   ),
-                                  tooltip: context.l10n.roadmapHistoryTitle,
-                                  onPressed: () =>
-                                      context.push('/roadmap/history'),
-                                  icon: const Icon(Icons.history_rounded),
+                                  IconButton(
+                                    key: const Key('roadmapHistory'),
+                                    style: ButtonStyle(
+                                      overlayColor: WidgetStatePropertyAll(
+                                        colors.primary.withValues(alpha: .06),
+                                      ),
+                                    ),
+                                    tooltip: context.l10n.roadmapHistoryTitle,
+                                    onPressed: () =>
+                                        context.push('/roadmap/history'),
+                                    icon: const Icon(Icons.history_rounded),
+                                  ),
+                                ],
+                              ),
+                              if (state.progress != null) ...[
+                                const SizedBox(height: 8),
+                                MotionReveal(
+                                  key: const ValueKey('roadmapSummaryReveal'),
+                                  child: RoadmapSummary(
+                                    progress: state.progress!,
+                                    compact: shortScreen || largeText,
+                                  ),
+                                ),
+                              ] else if (state.status !=
+                                  RoadmapLoadStatus.failure) ...[
+                                const SizedBox(height: 8),
+                                SkeletonBox(
+                                  key: const Key('roadmapSummarySkeleton'),
+                                  height: shortScreen || largeText ? 110 : 140,
                                 ),
                               ],
-                            ),
-                            if (state.progress != null) ...[
-                              const SizedBox(height: 8),
-                              MotionReveal(
-                                key: const ValueKey('roadmapSummaryReveal'),
-                                child: RoadmapSummary(
-                                  progress: state.progress!,
-                                  compact: shortScreen || largeText,
-                                ),
-                              ),
                             ],
-                          ],
+                          ),
                         ),
-                      ),
-                      AppErrorFeedback(
-                        message: state.failure == null
-                            ? null
-                            : context.l10n.roadmapErrorBody,
-                        errorIdentity: state.failure,
-                      ),
-                      Expanded(
-                        child: state.progress == null
-                            ? RefreshIndicator(
-                                onRefresh: _refresh,
-                                child: CustomScrollView(
-                                  physics:
-                                      const AlwaysScrollableScrollPhysics(),
-                                  slivers: [
-                                    SliverPadding(
-                                      padding: const EdgeInsets.all(16),
-                                      sliver: SliverToBoxAdapter(
-                                        child:
-                                            state.status ==
-                                                RoadmapLoadStatus.failure
-                                            ? AppErrorState(
-                                                title: context
-                                                    .l10n
-                                                    .roadmapErrorTitle,
-                                                message: context
-                                                    .l10n
-                                                    .roadmapErrorBody,
-                                                retryLabel:
-                                                    context.l10n.vocabRetry,
-                                                onRetry: _cubit.load,
-                                                retryButtonKey: const Key(
-                                                  'roadmapRetry',
-                                                ),
-                                              )
-                                            : const RoadmapSkeleton(),
+                        AppErrorFeedback(
+                          message: state.failure == null
+                              ? null
+                              : context.l10n.roadmapErrorBody,
+                          errorIdentity: state.failure,
+                        ),
+                        Expanded(
+                          child: state.progress == null
+                              ? RefreshIndicator(
+                                  onRefresh: _refresh,
+                                  child: CustomScrollView(
+                                    physics:
+                                        const AlwaysScrollableScrollPhysics(),
+                                    slivers: [
+                                      SliverPadding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 16,
+                                        ),
+                                        sliver: SliverToBoxAdapter(
+                                          child:
+                                              state.status ==
+                                                  RoadmapLoadStatus.failure
+                                              ? AppErrorState(
+                                                  title: context
+                                                      .l10n
+                                                      .roadmapErrorTitle,
+                                                  message: context
+                                                      .l10n
+                                                      .roadmapErrorBody,
+                                                  retryLabel:
+                                                      context.l10n.vocabRetry,
+                                                  onRetry: _cubit.load,
+                                                  retryButtonKey: const Key(
+                                                    'roadmapRetry',
+                                                  ),
+                                                )
+                                              : const RoadmapSkeleton(),
+                                        ),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                              )
-                            : state.progress!.milestones.isEmpty
-                            ? RefreshIndicator(
-                                onRefresh: _refresh,
-                                child: CustomScrollView(
-                                  physics:
-                                      const AlwaysScrollableScrollPhysics(),
-                                  slivers: [
-                                    SliverFillRemaining(
-                                      hasScrollBody: false,
-                                      child: AppEmptyState(
-                                        title: context.l10n.roadmapEmptyTitle,
-                                        message: context.l10n.roadmapEmptyBody,
-                                        icon: Icons.route_outlined,
+                                    ],
+                                  ),
+                                )
+                              : state.progress!.milestones.isEmpty
+                              ? RefreshIndicator(
+                                  onRefresh: _refresh,
+                                  child: CustomScrollView(
+                                    physics:
+                                        const AlwaysScrollableScrollPhysics(),
+                                    slivers: [
+                                      SliverFillRemaining(
+                                        hasScrollBody: false,
+                                        child: AppEmptyState(
+                                          title: context.l10n.roadmapEmptyTitle,
+                                          message:
+                                              context.l10n.roadmapEmptyBody,
+                                          icon: Icons.route_outlined,
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
+                                )
+                              : RoadmapJourney(
+                                  progress: state.progress!,
+                                  onOpen: _open,
+                                  onRefresh: _refresh,
+                                  initialFocusAllowed: !_userInteracted,
+                                  onFinalReturn: () => unawaited(_cubit.load()),
                                 ),
-                              )
-                            : RoadmapJourney(
-                                progress: state.progress!,
-                                onOpen: _open,
-                                onRefresh: _refresh,
-                                initialFocusAllowed: !_userInteracted,
-                                onFinalReturn: () => unawaited(_cubit.load()),
-                              ),
-                      ),
-                    ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

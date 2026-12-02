@@ -16,11 +16,10 @@ final class TutorStreamReducer {
   Set<int> get reconcileIds => Set.unmodifiable(_reconcile);
   List<TutorMessage>? _cachedMessages;
   // A delta changes content, not order. Only insertions/evictions need a sort.
-  List<int>? _orderedIds;
+  List<TutorMessage>? _ordered;
   List<TutorMessage> get messages => _cachedMessages ??= List.unmodifiable(
-    (_orderedIds ??= _messages.keys.toList()..sort()).map(
-      (id) => _messages[id]!,
-    ),
+    _ordered ??= _messages.values.toList()
+      ..sort((a, b) => a.id.compareTo(b.id)),
   );
   Map<int, int> get versions => Map.of(_versions);
   int get orphanCount => _orphans.length;
@@ -33,7 +32,16 @@ final class TutorStreamReducer {
 
   void _put(TutorMessage message, {bool retainOlder = false}) {
     _cachedMessages = null;
-    if (!_messages.containsKey(message.id)) _orderedIds = null;
+    final ordered = _ordered;
+    if (!_messages.containsKey(message.id)) {
+      _ordered = null;
+    } else if (ordered != null) {
+      // Streaming normally patches the tail; older REST corrections are rare.
+      final index = ordered.last.id == message.id
+          ? ordered.length - 1
+          : ordered.indexWhere((existing) => existing.id == message.id);
+      ordered[index] = message;
+    }
     _messages[message.id] = message;
     _versions[message.id] = ++revision;
     if (_messages.length > 300) {
@@ -240,7 +248,7 @@ final class TutorStreamReducer {
   }
 
   void clear() {
-    _orderedIds = null;
+    _ordered = null;
     _cachedMessages = null;
     _messages.clear();
     _streams.clear();

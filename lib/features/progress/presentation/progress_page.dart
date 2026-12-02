@@ -323,20 +323,20 @@ final class _ProgressPageState extends State<ProgressPage> {
                                               : 0),
                                     ),
                                     children: [
-                                      if (overview ||
-                                          widget.view == ProgressView.skills)
+                                      if (overview)
+                                        const SizedBox(
+                                          height: AppSpacing.space3,
+                                        ),
+                                      if (widget.view == ProgressView.skills ||
+                                          (overview &&
+                                              state.summary.failure != null))
                                         _Section(
                                           state: state.summary,
-                                          skeleton: overview
-                                              ? ProgressSkeletonKind.ability
-                                              : ProgressSkeletonKind
-                                                    .abilityDetail,
+                                          skeleton: ProgressSkeletonKind
+                                              .abilityDetail,
                                           retry: _cubit.loadSummary,
                                           builder: (summary) => overview
-                                              ? ProgressAbilityPreview(
-                                                  summary: summary,
-                                                  profile: state.profile.data,
-                                                )
+                                              ? const SizedBox.shrink()
                                               : _Overview(summary: summary),
                                         ),
                                       if (overview) ...[

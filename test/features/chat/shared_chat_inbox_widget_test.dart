@@ -38,23 +38,25 @@ const _newConversation = ChatConversation(
 
 void main() {
   setUpAll(loadNavigationCaptureFonts);
-  testWidgets('messages navigates before a pending plan check completes', (
-    tester,
-  ) async {
-    final chat = ChatFake(), billing = _DeferredBilling();
-    final harness = await _mount(tester, chat, billing);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('openChatInbox')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(harness.router.state.uri.path, '/messages');
-    expect(find.byType(ChatConversationsPage), findsOneWidget);
-    expect(chat.listCalls, 0);
-    billing.gate.complete(const Result.success(BillingPlan.proMax));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('teacher-15')), findsOneWidget);
-    await harness.dispose(tester);
-  });
+  testWidgets(
+    'messages checks once before direct navigation without an intermediate route',
+    (tester) async {
+      final chat = ChatFake(), billing = _DeferredBilling();
+      final harness = await _mount(tester, chat, billing);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('openChatInbox')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(harness.router.state.uri.path, '/classrooms');
+      expect(find.byType(ChatConversationsPage), findsNothing);
+      expect(chat.listCalls, 0);
+      billing.gate.complete(const Result.success(BillingPlan.proMax));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('teacher-15')), findsOneWidget);
+      expect(billing.events.where((event) => event == 'plan'), hasLength(1));
+      await harness.dispose(tester);
+    },
+  );
 
   testWidgets(
     'leaving a pending new conversation never navigates on late success',
@@ -396,12 +398,12 @@ void main() {
     await tester.tap(find.byKey(const Key('openCourseTeacherChat')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 16));
-    expect(harness.router.state.uri.path, chatCourseTeacherPath(10));
+    expect(harness.router.state.uri.path, '/classrooms/10');
     harness.router.pop();
     await tester.pumpAndSettle();
     billing.gate.complete(const Result.success(BillingPlan.proMax));
     await tester.pumpAndSettle();
-    expect(harness.router.state.uri.path, '/classrooms/10');
+    expect(harness.router.state.uri.path, '/classrooms');
     expect(chat.openCalls, 0);
     await harness.dispose(tester);
   });
@@ -418,14 +420,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('openChatInbox')));
     await tester.pumpAndSettle();
-    expect(harness.router.state.uri.path, '/messages');
+    expect(harness.router.state.uri.path, '/classrooms');
     expect(AppNotification.listenable.value, isNotNull);
     expect(chat.openCalls, 0);
     await harness.dispose(tester);
   });
 
   testWidgets(
-    'course enters teacher destination immediately and deduplicates taps',
+    'course opens teacher directly after one entitlement check and deduplicates taps',
     (tester) async {
       final chat = ChatFake(), billing = _DeferredBilling();
       final harness = await _mount(
@@ -440,9 +442,8 @@ void main() {
       await tester.tap(button);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      expect(harness.router.state.uri.path, chatCourseTeacherPath(10));
+      expect(harness.router.state.uri.path, '/classrooms/10');
       expect(find.byType(ChatConversationsPage), findsNothing);
-      expect(find.text('John Smith'), findsOneWidget);
       expect(chat.contactsCalls, 0);
       expect(chat.openCalls, 0);
       billing.gate.complete(const Result.success(BillingPlan.proMax));
@@ -451,6 +452,7 @@ void main() {
       expect(find.byType(ChatDetailPage), findsOneWidget);
       expect(chat.openedCounterpartIds, [15]);
       expect(chat.listCalls, 0);
+      expect(billing.events.where((event) => event == 'plan'), hasLength(1));
       await harness.dispose(tester);
     },
   );
@@ -516,7 +518,7 @@ void main() {
   );
 
   testWidgets(
-    'course teacher plan network failure retries in the destination',
+    'course teacher plan network failure stays in course and retries from entry',
     (tester) async {
       final chat = ChatFake();
       final billing = FakeBillingRepository([])
@@ -532,16 +534,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('openCourseTeacherChat')));
       await tester.pumpAndSettle();
-      expect(harness.router.state.uri.path, chatCourseTeacherPath(10));
+      expect(harness.router.state.uri.path, '/classrooms/10');
+      expect(AppNotification.listenable.value, isNotNull);
       expect(chat.contactsCalls, 0);
       expect(chat.openCalls, 0);
       billing.planResult = const Result.success(BillingPlan.proMax);
-      final retry = find.text(
-        AppLocalizations.of(
-          tester.element(find.byType(ChatContactPage)),
-        ).vocabRetry,
-      );
-      await tester.tap(retry);
+      AppNotification.removeCurrent();
+      await tester.tap(find.byKey(const Key('openCourseTeacherChat')));
       await tester.pumpAndSettle();
       expect(harness.router.state.uri.path, chatCourseTeacherPath(10));
       expect(find.byType(ChatDetailPage), findsOneWidget);
@@ -896,7 +895,10 @@ class _DeferredBilling extends FakeBillingRepository {
   _DeferredBilling() : super([]);
   final gate = Completer<Result<BillingPlan>>();
   @override
-  Future<Result<BillingPlan>> currentPlan() => gate.future;
+  Future<Result<BillingPlan>> currentPlan() {
+    events.add('plan');
+    return gate.future;
+  }
 }
 
 class _NavigationObserver extends NavigatorObserver {

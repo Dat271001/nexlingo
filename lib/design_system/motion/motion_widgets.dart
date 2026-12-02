@@ -6,13 +6,19 @@ import '../foundations/app_motion.dart';
 
 /// Mount at the data boundary, not inside scrolling rows or token builders.
 final class MotionReveal extends StatelessWidget {
-  const MotionReveal({required this.child, super.key});
+  const MotionReveal({
+    required this.child,
+    this.offset = Duration.zero,
+    super.key,
+  });
   final Widget child;
+  final Duration offset;
 
   @override
   Widget build(BuildContext context) {
     if (AppMotion.reducedMotion(context)) return child;
     return Animate(
+      delay: offset,
       effects: const [
         FadeEffect(
           begin: .8,

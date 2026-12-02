@@ -108,7 +108,7 @@ Future<Widget> _prepareApp(
     final (_, preferences) = await (
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge),
       SharedPreferences.getInstance(),
-    ).wait;
+    ).wait.timeout(const Duration(seconds: 12));
     SystemChrome.setSystemUIOverlayStyle(
       AppSystemUiOverlay.statusBar(style: StatusBarStyle.dark),
     );

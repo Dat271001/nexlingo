@@ -8,6 +8,19 @@ import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/widgets/app_network_image.dart';
 
+final class MiniGameBackspace extends StatelessWidget {
+  const MiniGameBackspace({required this.onPressed, super.key});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: context.l10n.miniGameBackspace,
+    onPressed: onPressed,
+    icon: const Icon(Icons.backspace_outlined, size: 20),
+  );
+}
+
 /// Press transforms stay local to the touched control, never the game owner.
 final class MiniGamePress extends StatefulWidget {
   const MiniGamePress({required this.child, required this.enabled, super.key});

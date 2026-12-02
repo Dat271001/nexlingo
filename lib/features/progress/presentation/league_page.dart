@@ -11,6 +11,7 @@ import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/widgets/app_avatar.dart';
+import 'package:nexlingo/shared/widgets/app_empty_state.dart';
 import 'package:nexlingo/shared/widgets/leaderboard_rank_badge.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_bottom_sheet.dart';
@@ -56,6 +57,7 @@ final class _LeaguePageState extends State<LeaguePage>
     super.initState();
     _tabs.addListener(_select);
     unawaited(_load());
+    unawaited(_cubit.loadSummary());
   }
 
   void _select() {
@@ -116,6 +118,10 @@ final class _LeaguePageState extends State<LeaguePage>
     if (_settingsOpen) return;
     _settingsOpen = true;
     unawaited(_cubit.loadSummary());
+    if (_cubit.state.notificationsEnabled == null) {
+      // Omitted PATCH fields stay unchanged; the response includes both settings.
+      unawaited(_cubit.saveSettings());
+    }
     try {
       await showNexLingoBottomSheet<void>(
         context: context,

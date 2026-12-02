@@ -181,57 +181,21 @@ class _Settings extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _Heading(l.settingsTitle),
-                  if (visible != null)
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(l.leaderboardVisibilityLabel),
-                      value: visible,
-                      onChanged: s.settingsLoading
-                          ? null
-                          : (v) async {
-                              if (await cubit.saveSettings(visible: v)) {
-                                changed();
-                              }
-                            },
-                    )
-                  else if (s.summaryLoading)
-                    const NexLingoSkeleton(rows: 1)
-                  else
-                    TextButton.icon(
-                      onPressed: () => cubit.loadSummary(force: true),
-                      icon: const Icon(Icons.refresh),
-                      label: Text(l.vocabRetry),
-                    ),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(l.leaderboardNotifications),
-                    trailing: PopupMenuButton<bool>(
-                      enabled: !s.settingsLoading,
-                      tooltip: l.leaderboardNotifications,
-                      onSelected: (v) =>
-                          cubit.saveSettings(notificationsEnabled: v),
-                      itemBuilder: (_) => [
-                        for (final v in [true, false])
-                          CheckedPopupMenuItem(
-                            value: v,
-                            checked: v == s.notificationsEnabled,
-                            child: Text(
-                              v ? l.leaderboardEnable : l.leaderboardDisable,
-                            ),
-                          ),
-                      ],
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: s.notificationsEnabled == null
-                            ? const Icon(Icons.more_horiz)
-                            : Text(
-                                s.notificationsEnabled!
-                                    ? l.leaderboardEnable
-                                    : l.leaderboardDisable,
-                              ),
-                      ),
-                    ),
+                  _AnimatedSettingSwitch(
+                    title: l.leaderboardVisibilityLabel,
+                    targetValue: visible ?? false,
+                    enabled: visible != null && !s.settingsLoading,
+                    onChanged: (v) async {
+                      if (await cubit.saveSettings(visible: v)) changed();
+                    },
+                  ),
+                  _AnimatedSettingSwitch(
+                    title: l.leaderboardNotifications,
+                    targetValue: s.notificationsEnabled ?? false,
+                    enabled:
+                        s.notificationsEnabled != null && !s.settingsLoading,
+                    onChanged: (v) =>
+                        cubit.saveSettings(notificationsEnabled: v),
                   ),
                 ],
               ),
@@ -241,4 +205,54 @@ class _Settings extends StatelessWidget {
       ),
     );
   }
+}
+
+final class _AnimatedSettingSwitch extends StatefulWidget {
+  const _AnimatedSettingSwitch({
+    required this.title,
+    required this.targetValue,
+    required this.enabled,
+    required this.onChanged,
+  });
+  final String title;
+  final bool targetValue, enabled;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  State<_AnimatedSettingSwitch> createState() => _AnimatedSettingSwitchState();
+}
+
+final class _AnimatedSettingSwitchState extends State<_AnimatedSettingSwitch> {
+  late bool _value = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.targetValue) setState(() => _value = true);
+    });
+  }
+
+  @override
+  void didUpdateWidget(_AnimatedSettingSwitch oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.targetValue != widget.targetValue) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _value = widget.targetValue);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile(
+    contentPadding: EdgeInsets.zero,
+    title: Text(widget.title),
+    value: _value,
+    onChanged: widget.enabled
+        ? (value) {
+            setState(() => _value = value);
+            widget.onChanged(value);
+          }
+        : null,
+  );
 }
