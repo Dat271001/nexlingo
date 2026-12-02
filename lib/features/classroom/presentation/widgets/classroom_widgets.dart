@@ -114,12 +114,18 @@ String classroomDate(BuildContext context, DateTime date) => DateFormat.yMMMd(
 ).format(date);
 
 final class ClassroomEmpty extends StatelessWidget {
-  const ClassroomEmpty({required this.title, this.description, super.key});
+  const ClassroomEmpty({
+    required this.title,
+    this.description,
+    this.compact = false,
+    super.key,
+  });
   final String title;
   final String? description;
+  final bool compact;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 20),
+    padding: EdgeInsets.symmetric(vertical: compact ? 20 : 48, horizontal: 20),
     child: Column(
       children: [
         Icon(

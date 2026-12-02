@@ -87,6 +87,10 @@ String? notificationLocation(String? value, {NotificationTarget? target}) {
       NotificationRoute.course when (target.courseId ?? 0) > 0 =>
         ClassroomLocations.course(target.courseId!),
       NotificationRoute.availableCourses => ClassroomLocations.explore,
+      NotificationRoute.globalLeaderboard => '${AppRoutes.league}?tab=global',
+      NotificationRoute.league => AppRoutes.league,
+      NotificationRoute.courseLeaderboard when (target.courseId ?? 0) > 0 =>
+        ClassroomLocations.course(target.courseId!, view: 'leaderboard'),
       NotificationRoute.chat when (target.conversationId ?? 0) > 0 =>
         '/messages/${target.conversationId}',
       NotificationRoute.material
@@ -129,6 +133,7 @@ String? notificationLocation(String? value, {NotificationTarget? target}) {
     AppRoutes.speaking,
     AppRoutes.speakingHistory,
     AppRoutes.progress,
+    AppRoutes.league,
     AppRoutes.profile,
     AppRoutes.settings,
   };

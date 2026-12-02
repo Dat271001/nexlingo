@@ -16,6 +16,26 @@ import 'app_router.dart';
 
 List<RouteBase> classroomRoutes() => [
   GoRoute(
+    path: '${ClassroomLocations.classes}/catalog/:courseId',
+    redirect: (_, state) {
+      final preview = state.extra;
+      final id = int.tryParse(state.pathParameters['courseId'] ?? '');
+      return preview is CourseCatalogPreview && preview.item.course.id == id
+          ? null
+          : ClassroomLocations.collection(ClassroomCollection.catalog);
+    },
+    builder: (_, state) {
+      final preview = state.extra! as CourseCatalogPreview;
+      return _ClassroomEntry(
+        builder: (useCases) => ClassroomsPage(
+          useCases: useCases,
+          catalogPreview: preview.item,
+          invalidation: preview.changes,
+        ),
+      );
+    },
+  ),
+  GoRoute(
     path: ClassroomLocations.classes,
     builder: (context, state) => _ClassroomEntry(
       builder: (useCases) => ClassroomsPage(
@@ -35,6 +55,9 @@ List<RouteBase> classroomRoutes() => [
       final materialId = int.tryParse(
         state.uri.queryParameters['materialId'] ?? '',
       );
+      final initialTab = state.uri.queryParameters['view'] == 'leaderboard'
+          ? 3
+          : 0;
       if (id == null ||
           id <= 0 ||
           (state.uri.queryParameters.containsKey('materialId') &&
@@ -46,6 +69,7 @@ List<RouteBase> classroomRoutes() => [
           useCases: useCases,
           courseId: id,
           materialId: materialId,
+          initialTab: initialTab,
           chatActionBuilder: (_, course) => ChatCourseTeacherButton(
             courseId: course.id,
             teacherId: course.teacherId,

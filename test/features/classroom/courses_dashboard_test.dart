@@ -131,6 +131,17 @@ Future<GoRouter> _mount(
     initialLocation: initialLocation,
     routes: [
       GoRoute(
+        path: '/classrooms/catalog/:courseId',
+        builder: (_, state) {
+          final preview = state.extra! as CourseCatalogPreview;
+          return ClassroomsPage(
+            useCases: ClassroomUseCases(fake),
+            catalogPreview: preview.item,
+            invalidation: preview.changes,
+          );
+        },
+      ),
+      GoRoute(
         path: '/classrooms',
         builder: (_, state) => ClassroomsPage(
           useCases: ClassroomUseCases(fake),
@@ -194,6 +205,99 @@ void _courseTestWidgets(String description, WidgetTesterCallback test) {
 void main() {
   tearDown(AppNotification.removeCurrent);
   setUpAll(loadNavigationCaptureFonts);
+
+  testWidgets('reading detail and Back preserve catalog without refetch', (
+    tester,
+  ) async {
+    final fake = _Fake();
+    final router = await _mount(tester, fake);
+    final card = find.byKey(const ValueKey('catalogCta-20'));
+    await tester.scrollUntilVisible(
+      card,
+      160,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    final offset = position.pixels;
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, ClassroomLocations.catalogDetail(20));
+    expect(find.text(_catalog.course.description!), findsOneWidget);
+    expect(fake.postCalls, 0);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(position.pixels, offset);
+    expect([fake.courseCalls, fake.catalogCalls, fake.requestCalls], [1, 1, 1]);
+  });
+
+  testWidgets('failed submission retains detail and allows deliberate retry', (
+    tester,
+  ) async {
+    final fake = _Fake()..submitting = Completer();
+    await _mount(tester, fake);
+    final card = find.byKey(const ValueKey('catalogCta-20'));
+    await tester.scrollUntilVisible(
+      card,
+      160,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    final action = find.byKey(const Key('catalogDetailAction'));
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Submit request'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.widget<FilledButton>(action).onPressed, isNull);
+    fake.submitting!.complete(const Result.failure(_failure));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('courseCatalogDetail')), findsOneWidget);
+    expect(tester.widget<FilledButton>(action).onPressed, isNotNull);
+    expect(fake.postCalls, 1);
+    expect(fake.catalogCalls, 1);
+    expect(tester.takeException(), isNull);
+    AppNotification.removeCurrent();
+  });
+
+  testWidgets(
+    'single discovery fills the viewport and opens detail before confirmation',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 850);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final fake = _Fake();
+      await _mount(tester, fake);
+      final card = find.byKey(const ValueKey('catalogCta-20'));
+      await tester.scrollUntilVisible(
+        card,
+        160,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getSize(card).width, closeTo(358, 1));
+      expect(
+        find.descendant(of: card, matching: find.byType(ButtonStyleButton)),
+        findsNothing,
+      );
+      await tester.tap(find.text('Travel English'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('courseCatalogDetail')), findsOneWidget);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(fake.catalogCalls, 1);
+      expect(fake.courseCalls, 1);
+      expect(fake.postCalls, 0);
+      await tester.tap(find.byKey(const Key('catalogDetailAction')));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(fake.postCalls, 0);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   _courseTestWidgets(
     'legacy discovery entry opens the branded course overview',
@@ -403,10 +507,11 @@ void main() {
         await tester.ensureVisible(cta);
         await tester.pumpAndSettle();
         final handle = find.byKey(const Key('courseChatDragHandle'));
-        expect(tester.getRect(handle).overlaps(tester.getRect(cta)), isFalse);
+        // The action is now the whole card, not a small trailing button.
+        expect(tester.getRect(handle).contains(tester.getCenter(cta)), isFalse);
         await tester.drag(handle, Offset(-width, 0));
         await tester.pumpAndSettle();
-        expect(tester.getRect(handle).overlaps(tester.getRect(cta)), isFalse);
+        expect(tester.getRect(handle).contains(tester.getCenter(cta)), isFalse);
       },
     );
   }
@@ -456,16 +561,21 @@ void main() {
   });
 
   testWidgets(
-    'no enrollment or requests starts with discovery without empty sections or tabs',
+    'no enrollment retains its empty section and course discovery without tabs',
     (tester) async {
       final fake = _Fake();
       await _mount(tester, fake);
       expect(
-        find.widgetWithText(CourseSectionHeading, 'Learning'),
-        findsNothing,
+        find.widgetWithText(CourseSectionHeading, 'Enrolled courses'),
+        findsOneWidget,
       );
       expect(find.text('Enrollment requests'), findsNothing);
       expect(find.byType(TabBar), findsNothing);
+      await tester.scrollUntilVisible(
+        find.byType(CatalogCourseItem),
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.byType(CatalogCourseItem), findsOneWidget);
       expect(fake.catalogPages, [0]);
       expect(fake.courseCalls, 1);
@@ -578,12 +688,12 @@ void main() {
   );
 
   testWidgets(
-    'pending-only learner keeps overview without empty learning section',
+    'pending-only learner keeps the enrolled section with an empty state',
     (tester) async {
       await _mount(tester, _Fake()..requests = [_request]);
       expect(
-        find.widgetWithText(CourseSectionHeading, 'Learning'),
-        findsNothing,
+        find.widgetWithText(CourseSectionHeading, 'Enrolled courses'),
+        findsOneWidget,
       );
       expect(find.byType(CourseDashboardIntro), findsOneWidget);
       expect(find.byKey(const Key('courseRequestsAction')), findsOneWidget);
@@ -624,6 +734,11 @@ void main() {
     tester,
   ) async {
     await _mount(tester, _Fake()..failRequests = true);
+    await tester.scrollUntilVisible(
+      find.byType(CatalogCourseItem),
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.byType(CatalogCourseItem), findsOneWidget);
     expect(find.byKey(const ValueKey('catalogCta-20')), findsOneWidget);
   });
@@ -634,13 +749,28 @@ void main() {
       final fake = _Fake()..submitting = Completer();
       await _mount(tester, fake);
       final cta = find.byKey(const ValueKey('catalogCta-20'));
+      await tester.scrollUntilVisible(
+        cta.hitTestable(),
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(cta);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('catalogDetailAction')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Submit request'));
       await tester.pump(const Duration(milliseconds: 400));
       expect(fake.postCalls, 1);
-      expect(tester.widget<ButtonStyleButton>(cta).onPressed, isNull);
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const Key('catalogDetailAction')))
+            .onPressed,
+        isNull,
+      );
       fake.submitting!.complete(const Result.success(_request));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('courseCatalogDetail')), findsOneWidget);
+      await tester.pageBack();
       await tester.pumpAndSettle();
       expect(fake.courseCalls, 1);
       expect(fake.catalogCalls, 2);
@@ -658,6 +788,11 @@ void main() {
       final context = tester.element(find.byType(ClassroomsPage).last);
       GoRouter.of(context).pop();
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byType(CatalogCourseItem),
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.byType(CatalogCourseItem), findsOneWidget);
       expect(tester.takeException(), isNull);
       AppNotification.removeCurrent();
@@ -680,6 +815,8 @@ void main() {
       final scroll = tester
           .state<ScrollableState>(find.byType(Scrollable).first)
           .position;
+      await tester.ensureVisible(seeAll);
+      final before = scroll.pixels;
       await tester.tap(seeAll);
       await tester.pumpAndSettle();
       expect(fake.catalogPages, [0, 0]);
@@ -690,7 +827,7 @@ void main() {
       router.pop();
       await tester.pumpAndSettle();
       expect(fake.catalogPages, [0, 0, 1]);
-      expect(scroll.pixels, 0);
+      expect(scroll.pixels, before);
       expect(find.byType(TabBar), findsNothing);
     },
   );

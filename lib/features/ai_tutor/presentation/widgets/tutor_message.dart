@@ -1,5 +1,3 @@
-import 'dart:async';
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
@@ -25,55 +23,12 @@ class TutorMessageView extends StatefulWidget {
 
 class TutorMessageViewState extends State<TutorMessageView> {
   Widget? _markdown;
-  late String _visible;
-  bool _animate = false;
-  Timer? _tick;
-
-  void _syncText() {
-    _tick?.cancel();
-    final message = widget.message, text = message.content;
-    // Only animate fresh append-only deltas, never replay a restored answer.
-    if (!_animate ||
-        message.status != TutorMessageStatus.streaming ||
-        message.role != TutorRole.assistant ||
-        !text.startsWith(_visible) ||
-        text.length > 4096) {
-      _visible = text;
-      return;
-    }
-    final suffix = text.substring(_visible.length).characters;
-    final step = math.max(16, (suffix.length / 3).ceil());
-    final chunks = suffix.iterator;
-    void advance() {
-      final part = StringBuffer();
-      for (var i = 0; i < step && chunks.moveNext(); i++) {
-        part.write(chunks.current);
-      }
-      _visible += part.toString();
-      _markdown = null;
-      if (_visible.length < text.length) {
-        _tick = Timer(
-          const Duration(milliseconds: 32),
-          () => setState(advance),
-        );
-      }
-    }
-
-    advance();
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _visible = widget.message.content;
-  }
 
   @override
   void didUpdateWidget(covariant TutorMessageView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.message.content != widget.message.content ||
         oldWidget.message.status != widget.message.status) {
-      _syncText();
       _markdown = null;
     }
     if (!identical(oldWidget.message.citations, widget.message.citations)) {
@@ -84,20 +39,7 @@ class TutorMessageViewState extends State<TutorMessageView> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _animate =
-        !MediaQuery.disableAnimationsOf(context) &&
-        TickerMode.valuesOf(context).enabled;
-    if (!_animate) {
-      _tick?.cancel();
-      _visible = widget.message.content;
-    }
     _markdown = null;
-  }
-
-  @override
-  void dispose() {
-    _tick?.cancel();
-    super.dispose();
   }
 
   @override
@@ -119,7 +61,7 @@ class TutorMessageViewState extends State<TutorMessageView> {
               )
             else if (m.content.isNotEmpty)
               _markdown ??= MarkdownBody(
-                data: _visible,
+                data: m.content,
                 styleSheet: tutorMarkdownStyle(theme),
                 selectable: true,
                 inlineSyntaxes: [

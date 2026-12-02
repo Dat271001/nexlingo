@@ -92,12 +92,13 @@ on hidden routes/tabs and in the background; reduced motion and memory pressure
 fall back to static artwork. No blur, shaders or whole-page animation ticks.
 
 `TodayPlanHomeCard` renders the primary Home action from the shared TodayPlanCubit.
-On Home, `HomeOverviewCubit` starts plan/rhythm/review reads together and supplies
-one committed snapshot to `TodayPlanHomeCard`, `HomeLearningRhythm` and
-`HomeLearningFocus`. First reads keep skeletons until a complete usable snapshot
-or settled batch exists; warm refreshes retain the previous snapshot. Return,
-resume, pull and retry join the same refresh. Cards outside Home retain their
-standalone live-state behavior. No new persistent cache or auth wait is added.
+On Home, `HomeOverviewCubit` starts plan/rhythm/review reads together. Each
+section renders its own result or failure without waiting for the other two.
+During refresh each section keeps its last available values. Concurrent
+refreshes share one request batch. Returning from a learning screen that
+already refreshed the shared plan updates the summaries without fetching that
+plan again. Pull-to-refresh still explicitly requests fresh data. Cards outside
+Home retain their standalone behavior. No persistent cache or auth wait is added.
 Its `TodayPlanSummary` is a compact 24 dp rounded interactive card floating over
 the header's lower fade, with state-specific supporting copy, backend minutes, a slim progress
 bar and a compact tonal Start/Continue CTA beside progress (stacked at narrow
@@ -397,10 +398,9 @@ navigation, supports reduced motion and large text, and prevents duplicate pushe
 See the [carousel contract](../superpowers/specs/2026-11-04-home-banner-carousel.md).
 
 Home keeps its artwork, headings, metric labels and suggestions visible during
-initial loads. Only plan progress, metric values and missing class text use small
-shared skeleton shapes. Warm refresh retains previous values and classes; no new
-persistent cache is introduced. The class card has no arrow badge, and its initial
-placeholder cannot open an unknown class. Carousel indicators are equal round
+initial loads. Only data-dependent fields use small shared skeleton shapes.
+The course discovery banner is static and opens the catalog; it does not
+request enrollment data. Carousel indicators are equal round
 dots with color-only selection and compact 24x48dp targets.
 
 ### Personal information

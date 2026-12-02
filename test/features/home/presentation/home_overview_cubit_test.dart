@@ -4,24 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/adaptive_learning/domain/entities/today_plan.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/bloc/today_plan_cubit.dart';
-import 'package:nexlingo/features/classroom/domain/entities/classroom.dart';
-import 'package:nexlingo/features/classroom/domain/use_cases/classroom_use_cases.dart';
 import 'package:nexlingo/features/home/presentation/home_overview_cubit.dart';
 import 'package:nexlingo/features/progress/domain/learning_progress.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_reads.dart';
 
 import '../../adaptive_learning/adaptive_fixtures.dart';
-import '../../classroom/classroom_fixtures.dart';
 import '../../progress/progress_fixtures.dart';
 import '../../vocabulary/helpers/vocabulary_fakes.dart';
-
-class _Classrooms extends ClassroomFake {
-  final pending = Completer<Result<ClassroomPage<StudentCourse>>>();
-  @override
-  Future<Result<ClassroomPage<StudentCourse>>> courses({int page = 0}) =>
-      pending.future;
-}
 
 class _Vocabulary extends VocabularyFakeRepository {
   Completer<Result<VocabularySummary>>? pending;
@@ -62,29 +52,51 @@ class _CachedProgress extends Fake
 Future<void> _flush() => Future<void>.delayed(Duration.zero);
 
 void main() {
+  testWidgets('cold Home timing with staggered repository responses', (
+    tester,
+  ) async {
+    final vocabulary = _Vocabulary()..pending = Completer();
+    final progress = ProgressFake()..pendingSummary = Completer();
+    final pendingPlan = Completer<Result<TodayPlan>>();
+    final adaptive = AdaptiveFakeRepository()
+      ..onLoad = () => pendingPlan.future;
+    final plan = TodayPlanCubit(adaptive);
+    final home = HomeOverviewCubit(
+      vocabulary: vocabulary,
+      progress: progress,
+      plan: plan,
+    );
+    addTearDown(plan.close);
+    addTearDown(home.close);
+    final start = tester.binding.clock.now();
+    Duration? first;
+    final subscription = home.stream.listen((s) {
+      if (s.plan.plan != null) {
+        first ??= tester.binding.clock.now().difference(start);
+      }
+    });
+    addTearDown(subscription.cancel);
+    final load = home.refresh(initial: true);
+    await tester.pump(const Duration(milliseconds: 40));
+    pendingPlan.complete(adaptive.result);
+    await tester.pump(const Duration(milliseconds: 80));
+    progress.pendingSummary!.complete(Result.success(progress.overview));
+    await tester.pump(const Duration(milliseconds: 680));
+    vocabulary.pending!.complete(Result.success(vocabulary.summary));
+    await load;
+    await tester.pump();
+    // ignore: avoid_print
+    print(
+      'Home fixture: plan visible at ${first?.inMilliseconds}ms; reads ${adaptive.calls}/${progress.summaryCalls}/${vocabulary.summaries}',
+    );
+    expect(first, const Duration(milliseconds: 40));
+    expect(
+      [adaptive.calls, progress.summaryCalls, vocabulary.summaries],
+      [1, 1, 1],
+    );
+  });
   test(
-    'classrooms join the atomic Home snapshot without loading materials',
-    () async {
-      final classrooms = _Classrooms();
-      final home = HomeOverviewCubit(
-        vocabulary: _Vocabulary(),
-        progress: ProgressFake(),
-        classrooms: ClassroomUseCases(classrooms),
-      );
-      addTearDown(home.close);
-      final request = home.refresh();
-      await _flush();
-      expect(home.state.ready, isFalse);
-      classrooms.pending.complete(
-        Result.success(classroomPage([courseFixture])),
-      );
-      await request;
-      expect(home.state.ready, isTrue);
-      expect(home.state.classrooms!.dataOrNull!.items.single.id, 10);
-    },
-  );
-  test(
-    'starts all reads together and reveals no partial cold values',
+    'starts all reads together and reveals each completed section',
     () async {
       final vocabulary = _Vocabulary()..pending = Completer();
       final progress = ProgressFake()..pendingSummary = Completer();
@@ -110,19 +122,45 @@ void main() {
       pendingPlan.complete(adaptive.result);
       progress.pendingSummary!.complete(Result.success(progress.overview));
       await _flush();
-      expect(home.state.ready, isFalse);
-      expect(home.state.plan.plan, isNull);
-      expect(home.state.rhythm.data, isNull);
+      expect(home.state.plan.plan, adaptive.result.dataOrNull);
+      expect(home.state.rhythm.data, progress.overview);
+      expect(home.state.review.data, isNull);
       vocabulary.pending!.complete(Result.success(vocabulary.summary));
       await request;
-      expect(home.state.ready, isTrue);
       expect(home.state.plan.plan, adaptive.result.dataOrNull);
       expect(home.state.rhythm.data, progress.overview);
       expect(home.state.review.data, vocabulary.summary);
     },
   );
 
-  test('warm refresh holds all old values until the final response', () async {
+  test(
+    'return after an activity reuses the shared plan but updates both summaries',
+    () async {
+      final vocabulary = _Vocabulary();
+      final progress = ProgressFake();
+      final adaptive = AdaptiveFakeRepository();
+      final plan = TodayPlanCubit(adaptive);
+      final home = HomeOverviewCubit(
+        vocabulary: vocabulary,
+        progress: progress,
+        plan: plan,
+      );
+      addTearDown(plan.close);
+      addTearDown(home.close);
+      await home.refresh(initial: true);
+      final onLeave = plan.state;
+      adaptive.result = Result.success(fixturePlan(completed: true));
+      await plan.refresh();
+      await home.refresh(planOnLeave: onLeave);
+      expect(home.state.plan.plan!.isCompleted, isTrue);
+      expect(
+        [adaptive.calls, progress.summaryCalls, vocabulary.summaries],
+        [2, 2, 2],
+      );
+    },
+  );
+
+  test('warm refresh holds old values only in pending sections', () async {
     final vocabulary = _Vocabulary();
     final progress = ProgressFake();
     final adaptive = AdaptiveFakeRepository();
@@ -146,7 +184,8 @@ void main() {
       ),
     );
     await _flush();
-    expect(home.state, same(previous));
+    expect(home.state.review.data, same(previous.review.data));
+    expect(home.state.rhythm.data!.todayMinutes, 45);
     vocabulary.pending!.complete(
       const Result.success(VocabularySummary(dueTodayCount: 0)),
     );
@@ -174,7 +213,6 @@ void main() {
       addTearDown(plan.close);
       final request = home.refresh(initial: true);
       await _flush();
-      expect(home.state.ready, isTrue);
       expect(home.state.rhythm.data, progress.snapshot);
       expect(home.state.review.data, vocabulary.summary);
       expect(adaptive.calls, 1);
@@ -185,7 +223,8 @@ void main() {
         ),
       );
       await _flush();
-      expect(home.state, same(cached));
+      expect(home.state.review.data, same(cached.review.data));
+      expect(home.state.rhythm.data!.todayMinutes, 30);
       vocabulary.revalidated.complete(
         const Result.success(VocabularySummary(dueTodayCount: 1)),
       );
@@ -234,7 +273,6 @@ void main() {
       final request = home.refresh(initial: true);
       vocabulary.pending!.completeError(StateError('fixture'));
       await request;
-      expect(home.state.ready, isTrue);
       expect(home.state.plan.failure, isNotNull);
       expect(home.state.review.failure, isNotNull);
       expect(home.state.rhythm.failure, isNotNull);

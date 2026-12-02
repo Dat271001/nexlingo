@@ -1,39 +1,70 @@
 import 'package:flutter/material.dart';
-import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
+import 'roadmap_path_nodes.dart';
 
 final class RoadmapSkeleton extends StatelessWidget {
   const RoadmapSkeleton({super.key});
 
   @override
-  Widget build(BuildContext context) => NexLingoSkeleton(
-    child: Column(
+  Widget build(BuildContext context) {
+    final compact = MediaQuery.textScalerOf(context).scale(14) > 20;
+    final extent = compact ? 64.0 : 80.0;
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SkeletonLine(fraction: .5),
-        const SizedBox(height: AppSpacing.space5),
         for (var i = 0; i < 3; i++)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.space5),
-            child: Row(
-              children: [
-                SizedBox(width: i.isOdd ? 48 : 24),
-                const ClipOval(child: SkeletonBox(width: 50, height: 50)),
-                const SizedBox(width: AppSpacing.space5),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+          Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: LayoutBuilder(
+                  builder: (_, constraints) => Row(
+                    textDirection: i.isEven
+                        ? TextDirection.ltr
+                        : TextDirection.rtl,
                     children: [
-                      SkeletonLine(fraction: .8),
-                      SizedBox(height: AppSpacing.space3),
-                      SkeletonLine(fraction: .45),
+                      SizedBox(
+                        width: (constraints.maxWidth * .18 - extent / 2).clamp(
+                          0,
+                          double.infinity,
+                        ),
+                      ),
+                      ClipOval(
+                        child: SkeletonBox(width: extent, height: extent),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: i.isEven
+                              ? CrossAxisAlignment.start
+                              : CrossAxisAlignment.end,
+                          children: const [
+                            SkeletonBox(width: 56, height: 10),
+                            SizedBox(height: 6),
+                            SkeletonLine(fraction: .7),
+                            SizedBox(height: 6),
+                            SkeletonBox(width: 76, height: 10),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
-              ],
-            ),
+              ),
+              SizedBox(
+                width: double.infinity,
+                height: compact ? 80 : 104,
+                child: CustomPaint(
+                  painter: RoadmapStageCurvePainter(
+                    from: i.isEven ? .18 : .82,
+                    to: i.isEven ? .82 : .18,
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                ),
+              ),
+            ],
           ),
       ],
-    ),
-  );
+    );
+  }
 }

@@ -29,6 +29,7 @@ import '../widgets/course_curriculum_week.dart';
 import '../widgets/course_dashboard_widgets.dart';
 import '../widgets/course_floating_chat.dart';
 import '../widgets/course_leaderboard_row.dart';
+import 'course_catalog_detail_page.dart';
 
 enum ClassroomCollection { enrolled, catalog, requests }
 
@@ -36,9 +37,16 @@ final class CourseDashboardInvalidation {
   final sections = <ClassroomCollection>{};
 }
 
+final class CourseCatalogPreview {
+  CourseCatalogPreview(this.item);
+  final CourseCatalogItem item;
+  final changes = CourseDashboardInvalidation();
+}
+
 abstract final class ClassroomLocations {
   static const classes = '/classrooms';
   static const explore = '/classrooms?tab=explore';
+  static String catalogDetail(int id) => '$classes/catalog/$id';
   static String collection(ClassroomCollection collection) =>
       '$classes?view=${collection.name}';
   static ClassroomCollection? collectionFromUri(Uri uri) =>
@@ -48,9 +56,18 @@ abstract final class ClassroomLocations {
         'requests' => ClassroomCollection.requests,
         _ => null,
       };
-  static String course(int id, {int? materialId}) => Uri(
+  static String course(int id, {int? materialId, String? view}) => Uri(
     path: '$classes/$id',
-    queryParameters: materialId == null ? null : {'materialId': '$materialId'},
+    queryParameters:
+        {
+          if (materialId != null) 'materialId': '$materialId',
+          if (view != null && view.isNotEmpty) 'view': view,
+        }.isEmpty
+        ? null
+        : {
+            if (materialId != null) 'materialId': '$materialId',
+            if (view != null && view.isNotEmpty) 'view': view,
+          },
   ).toString();
 }
 
@@ -61,6 +78,7 @@ final class ClassroomsPage extends StatefulWidget {
     this.messagesAction,
     this.collection,
     this.invalidation,
+    this.catalogPreview,
     super.key,
   });
   final ClassroomUseCases useCases;
@@ -68,6 +86,7 @@ final class ClassroomsPage extends StatefulWidget {
   final Widget? messagesAction;
   final ClassroomCollection? collection;
   final CourseDashboardInvalidation? invalidation;
+  final CourseCatalogItem? catalogPreview;
   @override
   State<ClassroomsPage> createState() => _ClassroomsPageState();
 }
@@ -105,6 +124,7 @@ final class _ClassroomsPageState extends State<ClassroomsPage> {
   @override
   void initState() {
     super.initState();
+    if (widget.catalogPreview != null) return;
     switch (_collection) {
       case ClassroomCollection.enrolled:
         unawaited(cubit.load());
@@ -150,6 +170,44 @@ final class _ClassroomsPageState extends State<ClassroomsPage> {
     if (mounted) await cubit.load();
   }
 
+  bool _openingPreview = false;
+  bool _previewActionBusy = false;
+  EnrollmentRequestItem? _previewRequest;
+
+  Future<void> _runPreviewAction(Future<void> Function() action) async {
+    if (_previewActionBusy) return;
+    setState(() => _previewActionBusy = true);
+    try {
+      await action();
+    } finally {
+      if (mounted) setState(() => _previewActionBusy = false);
+    }
+  }
+
+  Future<void> _openCatalogDetail(CourseCatalogItem item) async {
+    if (_openingPreview) return;
+    _openingPreview = true;
+    final preview = CourseCatalogPreview(item);
+    try {
+      await context.push<void>(
+        ClassroomLocations.catalogDetail(item.course.id),
+        extra: preview,
+      );
+      if (!mounted || preview.changes.sections.isEmpty) return;
+      widget.invalidation?.sections.addAll(preview.changes.sections);
+      await Future.wait([
+        if (preview.changes.sections.contains(ClassroomCollection.catalog))
+          catalogCubit.refreshAfterCurrent(),
+        if (preview.changes.sections.contains(ClassroomCollection.requests))
+          requestsCubit.refreshAfterCurrent(),
+        if (preview.changes.sections.contains(ClassroomCollection.enrolled))
+          cubit.refreshAfterCurrent(),
+      ]);
+    } finally {
+      _openingPreview = false;
+    }
+  }
+
   Future<void> _promptEnroll(AvailableCourse course) async {
     if (_busyCourseIds.contains(course.id) ||
         !_confirmingCourseIds.add(course.id)) {
@@ -179,6 +237,9 @@ final class _ClassroomsPageState extends State<ClassroomsPage> {
       return;
     }
     final request = result.dataOrNull!;
+    if (widget.catalogPreview != null) {
+      setState(() => _previewRequest = request);
+    }
     requestsCubit.upsert(request, (item) => item.id == request.id);
     _invalidate(enrolled: request.status == 'APPROVED');
     AppNotification.showSuccess(
@@ -189,12 +250,14 @@ final class _ClassroomsPageState extends State<ClassroomsPage> {
         _ => context.l10n.classroomRequestSuccess,
       },
     );
-    await Future.wait([
-      catalogCubit.refreshAfterCurrent(),
-      requestsCubit.refreshAfterCurrent(),
-      if (request.status == 'APPROVED' && _collection == null)
-        cubit.refreshAfterCurrent(),
-    ]);
+    if (widget.catalogPreview == null) {
+      await Future.wait([
+        catalogCubit.refreshAfterCurrent(),
+        requestsCubit.refreshAfterCurrent(),
+        if (request.status == 'APPROVED' && _collection == null)
+          cubit.refreshAfterCurrent(),
+      ]);
+    }
     if (mounted) setState(() => _busyCourseIds.remove(course.id));
   }
 
@@ -205,6 +268,9 @@ final class _ClassroomsPageState extends State<ClassroomsPage> {
     if (!mounted) return false;
     if (result.isSuccess) {
       _invalidate();
+      if (widget.catalogPreview != null) {
+        setState(() => _previewRequest = null);
+      }
       AppNotification.showSuccess(
         message: context.l10n.classroomRequestCancelSuccess,
       );
@@ -292,14 +358,7 @@ final class _ClassroomsPageState extends State<ClassroomsPage> {
     key: ValueKey('availableCourse-${item.course.id}'),
     item: item,
     busy: _busyCourseIds.contains(item.course.id),
-    onAction: switch (item.ctaAction) {
-      'REQUEST_ENROLLMENT' => () => _promptEnroll(item.course),
-      'VIEW_REQUEST' when item.course.requestId != null => () => _viewRequest(
-        item,
-      ),
-      'UPGRADE_PLAN' => () => context.push(AppRoutes.premium),
-      _ => null,
-    },
+    onAction: () => _openCatalogDetail(item),
   );
 
   Widget _courseItem(StudentCourse course) => EnrolledCourseItem(
@@ -453,36 +512,39 @@ final class _ClassroomsPageState extends State<ClassroomsPage> {
                                       ),
                                     ),
                                   ),
-                                  if (active.isNotEmpty ||
-                                      (!courses.loaded && courses.loading) ||
-                                      courses.failure != null)
-                                    ..._section<StudentCourse>(
-                                      title: l.classroomMembership,
-                                      icon: Icons.menu_book_rounded,
-                                      state: courses,
-                                      controller: cubit,
-                                      items: active.take(2).toList(),
-                                      itemBuilder: _courseItem,
-                                      preview: CoursePreviewStrip(
-                                        key: const ValueKey('enrolledPreview'),
-                                        children: active
-                                            .take(2)
-                                            .map(_courseItem)
-                                            .toList(),
-                                      ),
-                                      onSeeAll:
-                                          active.length > 2 ||
-                                              courses.hasMore ||
-                                              courses.items.any(
-                                                (course) => course.isEnded,
-                                              )
-                                          ? () => _openCollection(
-                                              ClassroomCollection.enrolled,
+                                  ..._section<StudentCourse>(
+                                    title: l.classroomMembership,
+                                    icon: Icons.menu_book_rounded,
+                                    state: courses,
+                                    controller: cubit,
+                                    items: active.take(2).toList(),
+                                    itemBuilder: _courseItem,
+                                    empty: ClassroomEmpty(
+                                      compact: true,
+                                      title: l.classroomEmpty,
+                                      description: l.classroomEmptyBody,
+                                    ),
+                                    preview: CoursePreviewStrip(
+                                      key: const ValueKey('enrolledPreview'),
+                                      children: active
+                                          .take(2)
+                                          .map(_courseItem)
+                                          .toList(),
+                                    ),
+                                    onSeeAll:
+                                        active.length > 2 ||
+                                            courses.hasMore ||
+                                            courses.items.any(
+                                              (course) => course.isEnded,
                                             )
-                                          : null,
-                                    )
-                                  else if (courses.items.isNotEmpty ||
-                                      courses.hasMore)
+                                        ? () => _openCollection(
+                                            ClassroomCollection.enrolled,
+                                          )
+                                        : null,
+                                  ),
+                                  if (active.isEmpty &&
+                                      (courses.items.isNotEmpty ||
+                                          courses.hasMore))
                                     SliverToBoxAdapter(
                                       child: Align(
                                         alignment:
@@ -570,6 +632,40 @@ final class _ClassroomsPageState extends State<ClassroomsPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.catalogPreview case final initial?) {
+      return BlocBuilder<
+        ClassroomListCubit<CourseCatalogItem>,
+        ClassroomListState<CourseCatalogItem>
+      >(
+        bloc: catalogCubit,
+        builder: (context, state) {
+          final item =
+              state.items
+                  .where((e) => e.course.id == initial.course.id)
+                  .firstOrNull ??
+              initial;
+          final request = _previewRequest;
+          return CourseCatalogDetailPage(
+            item: item,
+            busy: _busyCourseIds.contains(item.course.id),
+            request: request,
+            onAction: _previewActionBusy
+                ? null
+                : request != null
+                ? () => _runPreviewAction(() => _showRequest(request))
+                : switch (item.ctaAction) {
+                    'REQUEST_ENROLLMENT' => () => _runPreviewAction(
+                      () => _promptEnroll(item.course),
+                    ),
+                    'VIEW_REQUEST' when item.course.requestId != null =>
+                      () => _runPreviewAction(() => _viewRequest(item)),
+                    'UPGRADE_PLAN' => () => context.push(AppRoutes.premium),
+                    _ => null,
+                  },
+          );
+        },
+      );
+    }
     final theme = Theme.of(context);
     final title = switch (_collection) {
       ClassroomCollection.enrolled => context.l10n.classroomMembership,
@@ -798,6 +894,7 @@ final class ClassroomDetailPage extends StatefulWidget {
     required this.onUpgrade,
     this.chatActionBuilder,
     this.materialId,
+    this.initialTab = 0,
     super.key,
   });
   final ClassroomUseCases useCases;
@@ -807,6 +904,7 @@ final class ClassroomDetailPage extends StatefulWidget {
   final void Function(BuildContext, int) onTopic;
   final VoidCallback onUpgrade;
   final Widget Function(BuildContext, StudentCourse)? chatActionBuilder;
+  final int initialTab;
   @override
   State<ClassroomDetailPage> createState() => _ClassroomDetailPageState();
 }
@@ -861,7 +959,7 @@ final class _ClassroomDetailPageState extends State<ClassroomDetailPage>
   @override
   void initState() {
     super.initState();
-    selected = widget.materialId == null ? 0 : 2;
+    selected = widget.materialId == null ? widget.initialTab : 2;
     selectedMaterial = widget.materialId;
     tabs = TabController(length: 5, vsync: this, initialIndex: selected)
       ..addListener(_tabChanged);

@@ -103,9 +103,6 @@ final class _SpeakingReportPageState extends State<SpeakingReportPage>
                 onRefresh: _cubit.refresh,
                 onRetry: state.phase == SpeakingReportPhase.failed
                     ? _cubit.retryEvaluation
-                    : state.failure != null ||
-                          state.phase == SpeakingReportPhase.unavailable
-                    ? _cubit.refresh
                     : null,
               ),
       ),

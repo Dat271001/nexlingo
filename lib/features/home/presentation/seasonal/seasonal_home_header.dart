@@ -22,17 +22,20 @@ final class SeasonalHomeHeader extends StatelessWidget {
     required this.onUpgrade,
     required this.onNotifications,
     this.onChat,
+    this.onLeaderboard,
     this.bottomOverlap = 0,
     this.transitionColor,
     this.ambientEnabled = true,
+    this.fadeEdges = true,
     super.key,
   });
   final String? artwork;
   final double bottomOverlap;
   final Color? transitionColor;
   final bool ambientEnabled;
+  final bool fadeEdges;
   final VoidCallback onPersonalize, onUpgrade, onNotifications;
-  final VoidCallback? onChat;
+  final VoidCallback? onChat, onLeaderboard;
 
   @override
   Widget build(BuildContext context) {
@@ -115,7 +118,7 @@ final class SeasonalHomeHeader extends StatelessWidget {
                             return artwork == null
                                 ? scrim
                                 : SeasonalArtwork(
-                                    overlay: scrim,
+                                    overlay: fadeEdges ? scrim : null,
                                     artwork: artwork!,
                                     ambientEnabled: ambientEnabled,
                                     // Exclude the naturally sized identity and
@@ -173,6 +176,7 @@ final class SeasonalHomeHeader extends StatelessWidget {
                         onUpgrade: onUpgrade,
                         onNotifications: onNotifications,
                         onChat: onChat,
+                        onLeaderboard: onLeaderboard,
                       ),
                       SizedBox(
                         height: (constraints.maxWidth * .18).clamp(64, 104),
@@ -216,9 +220,10 @@ final class _HomeHeader extends StatelessWidget {
     required this.onUpgrade,
     required this.onNotifications,
     this.onChat,
+    this.onLeaderboard,
   });
   final VoidCallback onUpgrade, onNotifications;
-  final VoidCallback? onChat;
+  final VoidCallback? onChat, onLeaderboard;
 
   @override
   Widget build(BuildContext context) {
@@ -333,7 +338,21 @@ final class _HomeHeader extends StatelessWidget {
                   key: const Key('homeTutorAction'),
                   tooltip: l.tutorTitle,
                   onPressed: onChat,
-                  icon: const Icon(Icons.chat_bubble_outline_rounded),
+                  padding: const EdgeInsets.all(AppSpacing.space1),
+                  icon: Image.asset(
+                    'assets/rive/image.png',
+                    width: 28,
+                    height: 28,
+                    cacheWidth: 96,
+                    excludeFromSemantics: true,
+                  ),
+                ),
+              if (onLeaderboard != null)
+                IconButton(
+                  key: const Key('homeLeaderboardAction'),
+                  tooltip: l.leaderboardTitle,
+                  onPressed: onLeaderboard,
+                  icon: const Icon(Icons.emoji_events_outlined),
                 ),
               NotificationBell(onPressed: onNotifications),
             ],

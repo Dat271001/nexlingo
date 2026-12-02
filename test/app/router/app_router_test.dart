@@ -150,6 +150,33 @@ const String _routerLoginEmail = 'learner@example.test';
 const String _routerLoginPassword = 'English1';
 
 void main() {
+  testWidgets(
+    'startup and a silent branch switch do not construct audio services',
+    (tester) async {
+      var players = 0, recorders = 0;
+      final deps = await _createDependencies(
+        createPlayback: () {
+          players++;
+          return _StubAudioPlaybackRepository();
+        },
+        createRecording: () {
+          recorders++;
+          return const _StubAudioRecordingRepository();
+        },
+      );
+      addTearDown(() => _closeDependencies(deps));
+      await deps.stopActivePlayback();
+      expect((players, recorders), (0, 0));
+      expect(deps.audioPlaybackRepository, same(deps.audioPlaybackRepository));
+      expect((players, recorders), (1, 0));
+      expect(
+        deps.audioRecordingRepository,
+        same(deps.audioRecordingRepository),
+      );
+      await deps.stopActivePlayback();
+      expect((players, recorders), (1, 1));
+    },
+  );
   for (final material in [false, true]) {
     testWidgets(
       'classroom notification material=$material opens directly and Back returns to inbox',
@@ -697,6 +724,10 @@ void main() {
   testWidgets('missing routing stays on splash for one recovery status read', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final boundary = GlobalKey();
     final onboardingRepository = FakeOnboardingRepository(
       statusCompleter: Completer<Result<OnboardingStatus>>(),
     );
@@ -715,13 +746,24 @@ void main() {
     addTearDown(router.dispose);
 
     await tester.pumpWidget(
-      _RouterTestApp(router: router, dependencies: dependencies),
+      RepaintBoundary(
+        key: boundary,
+        child: _RouterTestApp(router: router, dependencies: dependencies),
+      ),
     );
     final resolving = dependencies.sessionBloc.stream.firstWhere(
       (state) => state is SessionOnboardingResolving,
     );
     expect(router.routeInformationProvider.value.uri.path, AppRoutes.splash);
-    expect(find.byType(NexLingoLoader), findsOneWidget);
+    expect(find.byType(NexLingoLoader), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(SplashPage),
+        matching: find.byType(Image),
+      ),
+      findsOneWidget,
+    );
+    await captureNavigation(tester, boundary, 'bootstrap-390');
     expect(find.byKey(const Key('onboardingRecoveryBack')), findsNothing);
     dependencies.sessionBloc.add(const SessionRestorationRequested());
     await resolving;
@@ -1501,8 +1543,8 @@ void main() {
       onboardingRepository: onboardingRepository,
       goalSurveyRepository: const _StubGoalSurveyRepository(),
       placementTestRepository: FakePlacementTestRepository(),
-      audioPlaybackRepository: _StubAudioPlaybackRepository(),
-      audioRecordingRepository: const _StubAudioRecordingRepository(),
+      createPlayback: _StubAudioPlaybackRepository.new,
+      createRecording: _StubAudioRecordingRepository.new,
     );
     final router = createAppRouter(dependencies);
     addTearDown(router.dispose);
@@ -3537,6 +3579,20 @@ void _navigationTests() {
     });
   }
 
+  testWidgets('catalog detail without snapshot falls back to catalog', (
+    tester,
+  ) async {
+    getIt.registerSingleton<ClassroomRepository>(ClassroomFake());
+    addTearDown(() => getIt.unregister<ClassroomRepository>());
+    final (router, _) = await open(tester);
+    unawaited(router.push<void>(ClassroomLocations.catalogDetail(20)));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, ClassroomLocations.classes);
+    expect(router.state.uri.queryParameters['view'], 'catalog');
+    expect(find.byKey(const Key('courseCatalogDetail')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final action in ['homePlanAction', 'homeRecommendationAction']) {
     testWidgets('Home $action vocabulary Back returns to Home', (tester) async {
       await getIt.unregister<VocabularyRepository>();
@@ -3551,10 +3607,13 @@ void _navigationTests() {
       final home = tester.element(find.byType(HomePage));
       final button = find.byKey(Key(action));
       if (action == 'homeRecommendationAction') {
-        final dot = find.byKey(Key('homeBannerDot-$action'));
-        await tester.ensureVisible(dot);
+        final carousel = find.byKey(const Key('homeSuggestions'));
+        await tester.ensureVisible(carousel);
         await tester.pumpAndSettle();
-        await tester.tap(dot);
+        await tester.drag(
+          carousel,
+          Offset(tester.getSize(carousel).width * .8, 0),
+        );
         await tester.pumpAndSettle();
       }
       await tester.ensureVisible(button);
@@ -3590,10 +3649,13 @@ void _navigationTests() {
       final home = tester.element(find.byType(HomePage));
       final entry = find.byKey(Key(action));
       if (action == 'homeRecommendationAction') {
-        final dot = find.byKey(Key('homeBannerDot-$action'));
-        await tester.ensureVisible(dot);
+        final carousel = find.byKey(const Key('homeSuggestions'));
+        await tester.ensureVisible(carousel);
         await tester.pumpAndSettle();
-        await tester.tap(dot);
+        await tester.drag(
+          carousel,
+          Offset(tester.getSize(carousel).width * .8, 0),
+        );
         await tester.pumpAndSettle();
       }
       await tester.ensureVisible(entry);
@@ -4490,6 +4552,10 @@ Future<void> _registerSpeakingRecovery(WidgetTester tester) async {
 }
 
 Future<AppDependencies> _createDependencies({
+  AudioPlaybackRepository Function() createPlayback =
+      _StubAudioPlaybackRepository.new,
+  AudioRecordingRepository Function() createRecording =
+      _StubAudioRecordingRepository.new,
   Locale? locale,
   AuthenticationRepository? repository,
   bool hasSeenAppIntro = true,
@@ -4567,8 +4633,8 @@ Future<AppDependencies> _createDependencies({
     onboardingRepository: resolvedOnboardingRepository,
     goalSurveyRepository: const _StubGoalSurveyRepository(),
     placementTestRepository: FakePlacementTestRepository(),
-    audioPlaybackRepository: _StubAudioPlaybackRepository(),
-    audioRecordingRepository: const _StubAudioRecordingRepository(),
+    createPlayback: createPlayback,
+    createRecording: createRecording,
   );
 }
 

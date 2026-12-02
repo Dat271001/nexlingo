@@ -33,7 +33,8 @@ void main() {
           cefrBefore: 'A2',
           cefrAfter: 'B1',
           skills: {
-            'reading': {'cefr': 'B1', 'score': 62, 'delta': 12},
+            'reading': {'cefr': 'B1', 'score': 62.25, 'delta': 12},
+            'speaking': {'inTest': false, 'score': 90},
           },
         );
       final cubit = FinalAssessmentCubit(repo, FakeOnboardingRepository());
@@ -57,7 +58,19 @@ void main() {
       );
       expect(find.text('A2'), findsOneWidget);
       expect(find.text('B1'), findsOneWidget);
-      expect(find.text('reading: 62/100'), findsOneWidget);
+      expect(find.text('reading: 62.25/100'), findsOneWidget);
+      final chart = find.byKey(const Key('finalAssessmentSkillChart'));
+      final bars = find.descendant(
+        of: chart,
+        matching: find.byType(LinearProgressIndicator),
+      );
+      expect(bars, findsOneWidget);
+      expect(tester.widget<LinearProgressIndicator>(bars).value, .6225);
+      expect(
+        find.descendant(of: chart, matching: find.text('62.25/100')),
+        findsOneWidget,
+      );
+      expect(find.text('90.0/100'), findsNothing);
       expect(find.textContaining('delta'), findsNothing);
       expect(find.text(l.assessmentComparisonNote), findsOneWidget);
       expect(find.textContaining('%'), findsNothing);
@@ -285,6 +298,20 @@ void main() {
             find.text(l.finalAssessmentGenerate),
             pending ? findsNothing : findsOneWidget,
           );
+          if (pending) {
+            expect(find.text(l.finalAssessmentRefresh), findsNothing);
+            expect(find.text(l.finalAssessmentPending), findsOneWidget);
+            final reads = repo.reportCalls;
+            await tester
+                .widget<RefreshIndicator>(
+                  find.byKey(const Key('finalAssessmentReportRefresh')),
+                )
+                .onRefresh();
+            await tester.pumpAndSettle();
+            expect(repo.reportCalls, reads + 1);
+            expect(find.text(l.finalAssessmentPending), findsOneWidget);
+            expect(repo.generationCalls, 0);
+          }
           await captureNavigation(
             tester,
             boundary,

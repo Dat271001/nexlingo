@@ -42,6 +42,42 @@ class _LeagueFake implements LeagueRepository {
 
 void main() {
   setUpAll(loadNavigationCaptureFonts);
+  testWidgets('weekly slot dividers are independent of personal zones', (
+    tester,
+  ) async {
+    final fake = _LeagueFake()
+      ..snapshot = LeagueSnapshot(
+        hidden: false,
+        participating: true,
+        promoteSlots: 2,
+        demoteSlots: 1,
+        standings: [
+          for (var i = 1; i <= 4; i++)
+            LeagueStanding(
+              userId: i,
+              rank: i,
+              zone: i == 1 ? 'PROMOTION' : 'SAFE',
+            ),
+        ],
+      );
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: LeaguePage(repository: fake),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (var id = 1; id <= 4; id++) {
+      expect(
+        find.descendant(
+          of: find.byKey(ValueKey(id)),
+          matching: find.byType(Divider),
+        ),
+        id > 2 ? findsOneWidget : findsNothing,
+      );
+    }
+  });
   test(
     'missing rules have no fixed fallback and server standings are not re-ranked',
     () {

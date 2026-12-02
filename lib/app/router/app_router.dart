@@ -19,7 +19,6 @@ import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/adaptive_learning/domain/repositories/adaptive_learning_repository.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/bloc/today_plan_cubit.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/pages/today_plan_page.dart';
-import 'package:nexlingo/features/ai_tutor/domain/tutor.dart';
 import 'package:nexlingo/features/app_onboarding/presentation/app_onboarding_page.dart';
 import 'package:nexlingo/features/authentication/domain/entities/oauth_callback.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/change_password/change_password_bloc.dart';
@@ -171,6 +170,19 @@ GoRouter createAppRouter(AppDependencies dependencies) {
     routes: <RouteBase>[
       ...exerciseRoutes(),
       ...tutorRoutes(),
+      GoRoute(
+        path: AppRoutes.league,
+        builder: (context, state) {
+          final session = dependencies.sessionBloc.state;
+          if (session is! SessionAuthenticated) return const SizedBox.shrink();
+          return LeaguePage(
+            key: ValueKey(session.user.id),
+            accountId: session.user.id,
+            repository: getIt<LeagueRepository>(),
+            initialGlobal: state.uri.queryParameters['tab'] == 'global',
+          );
+        },
+      ),
       GoRoute(
         path: AppRoutes.profileInformation,
         builder: (context, state) =>
@@ -394,7 +406,7 @@ GoRouter createAppRouter(AppDependencies dependencies) {
                   .last
                   .matchedLocation,
             ),
-            onBranchChanging: dependencies.audioPlaybackRepository.stop,
+            onBranchChanging: dependencies.stopActivePlayback,
           );
         },
         branches: <StatefulShellBranch>[
@@ -493,11 +505,7 @@ GoRouter createAppRouter(AppDependencies dependencies) {
               ...chatRoutes(),
               GoRoute(
                 path: AppRoutes.practice,
-                builder: (context, state) => PracticePage(
-                  tutorRepository: getIt.isRegistered<TutorRepository>()
-                      ? getIt<TutorRepository>()
-                      : null,
-                ),
+                builder: (context, state) => const PracticePage(),
                 routes: [
                   _pronunciationRoutes(dependencies),
                   GoRoute(
@@ -640,11 +648,6 @@ GoRouter createAppRouter(AppDependencies dependencies) {
                 path: AppRoutes.progress,
                 builder: (context, state) => const _ProgressRoute(),
                 routes: [
-                  GoRoute(
-                    path: 'league',
-                    builder: (context, state) =>
-                        LeaguePage(repository: getIt<LeagueRepository>()),
-                  ),
                   for (final view in [
                     ProgressView.activity,
                     ProgressView.skills,
@@ -913,28 +916,36 @@ final class SplashPage extends StatelessWidget {
       child: Scaffold(
         body: Center(
           child: BlocBuilder<SessionBloc, SessionState>(
-            builder: (context, state) => Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (state is SessionRestorationFailure) ...[
-                  const NexLingoWordmark(),
-                  const SizedBox(height: AppSpacing.space4),
-                  TextButton.icon(
-                    onPressed: () => context.read<SessionBloc>().add(
-                      const SessionRestorationRequested(),
+            builder: (context, state) => state is SessionRestorationFailure
+                ? SafeArea(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const NexLingoWordmark(),
+                          const SizedBox(height: AppSpacing.space4),
+                          TextButton.icon(
+                            onPressed: () => context.read<SessionBloc>().add(
+                              const SessionRestorationRequested(),
+                            ),
+                            icon: const Icon(Icons.refresh),
+                            label: Text(context.l10n.onboardingRetry),
+                          ),
+                          TextButton.icon(
+                            onPressed: () => showLogoutConfirmation(context),
+                            icon: const Icon(Icons.logout),
+                            label: Text(context.l10n.logoutButton),
+                          ),
+                        ],
+                      ),
                     ),
-                    icon: const Icon(Icons.refresh),
-                    label: Text(context.l10n.onboardingRetry),
+                  )
+                : Image.asset(
+                    'assets/logo/generated/nexlingo_splash_logo.png',
+                    width: 88,
+                    height: 88,
+                    excludeFromSemantics: true,
                   ),
-                  TextButton.icon(
-                    onPressed: () => showLogoutConfirmation(context),
-                    icon: const Icon(Icons.logout),
-                    label: Text(context.l10n.logoutButton),
-                  ),
-                ] else
-                  const NexLingoLoader(),
-              ],
-            ),
           ),
         ),
       ),

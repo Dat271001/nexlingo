@@ -127,6 +127,15 @@ void main() {
       await tester.tap(action);
       expect(taps, 1);
       expect(tester.getRect(action).width, greaterThanOrEqualTo(48));
+      final mascot = tester.widget<Image>(
+        find.descendant(of: action, matching: find.byType(Image)),
+      );
+      final provider = mascot.image as ResizeImage;
+      expect(provider.width, 96);
+      expect(
+        (provider.imageProvider as AssetImage).assetName,
+        'assets/rive/image.png',
+      );
       expect(tester.takeException(), isNull);
       await tester.pumpAndSettle();
       await captureNavigation(tester, boundary, 'home-entry-$scale');

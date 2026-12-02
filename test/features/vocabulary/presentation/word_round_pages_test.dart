@@ -354,6 +354,16 @@ void main() {
             findsOneWidget,
           );
           expect(tester.widget<OutlinedButton>(tile).onPressed, isNull);
+          final backspace = find.byIcon(Icons.backspace_outlined);
+          final second = find.byKey(const Key('roundTile-1'));
+          await tester.ensureVisible(second);
+          await tester.tap(second);
+          await tester.pump();
+          await tester.ensureVisible(backspace);
+          await tester.tap(backspace);
+          await tester.pump();
+          expect(tester.widget<OutlinedButton>(second).onPressed, isNotNull);
+          expect(tester.widget<OutlinedButton>(tile).onPressed, isNull);
           await tester.ensureVisible(slot);
           await tester.tap(slot);
           await tester.pump();
@@ -368,6 +378,14 @@ void main() {
         if (position == 4) {
           final input = find.byKey(const Key('roundTextAnswer'));
           await tester.ensureVisible(input);
+          await tester.enterText(input, 'ae\u0301b');
+          final controller = tester.widget<TextField>(input).controller!;
+          controller.selection = const TextSelection.collapsed(offset: 3);
+          await tester.pump();
+          await tester.tap(find.byIcon(Icons.backspace_outlined));
+          await tester.pump();
+          expect(controller.text, 'ab');
+          expect(controller.selection.extentOffset, 1);
           await tester.enterText(input, 'commutes');
           await tester.testTextInput.receiveAction(TextInputAction.done);
           await tester.pump();

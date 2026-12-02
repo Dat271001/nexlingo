@@ -32,6 +32,39 @@ import '../helpers/notification_test_support.dart';
 
 void main() {
   setUpNotificationTests();
+  testWidgets('Home defers badge until ready or another destination opens', (
+    tester,
+  ) async {
+    final repo = FakeNotificationRepository();
+    final (router, session) = await _pump(
+      tester,
+      FakePushGateway(),
+      repo,
+      location: AppRoutes.home,
+    );
+    session.add(
+      const SessionAuthenticatedDetected(
+        AuthenticatedUser(
+          id: 'a',
+          fullName: 'Learner',
+          email: 'learner@example.test',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(repo.calls, isNot(contains('count:a')));
+    router.push<void>('/messages/41');
+    await tester.pumpAndSettle();
+    expect(repo.calls.where((c) => c == 'count:a'), hasLength(1));
+    router.pop();
+    await tester.pumpAndSettle();
+    final cubit = tester
+        .element(find.byType(Scaffold))
+        .read<NotificationCubit>();
+    await cubit.loadDeferredCount();
+    expect(repo.calls.where((c) => c == 'count:a'), hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
   for (final inboxVisible in [false, true]) {
     testWidgets('foreground push updates silently, inbox=$inboxVisible', (
       tester,
@@ -279,6 +312,7 @@ Future<(GoRouter, SessionBloc)> _pump(
     initialLocation: location,
     routes: [
       for (final path in [
+        AppRoutes.home,
         AppRoutes.appIntro,
         AppRoutes.login,
         AppRoutes.register,

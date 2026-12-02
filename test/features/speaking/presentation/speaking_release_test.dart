@@ -101,7 +101,7 @@ void main() {
   });
 
   for (final scale in [1.0, 1.6]) {
-    testWidgets('report stops polling and offers one manual check 320/$scale', (
+    testWidgets('report stops polling and refreshes only by pull 320/$scale', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(320, 700);
@@ -120,23 +120,19 @@ void main() {
         await tester.pump(Duration(seconds: seconds));
       }
       expect(repo.reportIds, hasLength(2));
-      expect(find.text('Báo cáo chưa sẵn sàng'), findsOneWidget);
-      expect(find.text('Vui lòng quay lại sau để xem kết quả.'), findsNothing);
-      expect(find.byType(CircularProgressIndicator), findsNothing);
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('speakingReportCheckAgain')),
-        150,
-      );
-      await tester.ensureVisible(
-        find.byKey(const Key('speakingReportCheckAgain')),
-      );
-      await tester.pumpAndSettle();
+      expect(find.text('Báo cáo chưa sẵn sàng'), findsNothing);
       expect(
-        find.byKey(const Key('speakingReportCheckAgain')).hitTestable(),
+        find.byKey(const Key('speakingEvaluationPending')),
         findsOneWidget,
       );
-      await tester.tap(find.byKey(const Key('speakingReportCheckAgain')));
-      await tester.pump();
+      expect(find.byKey(const Key('speakingEvaluationRetry')), findsNothing);
+      expect(find.text('Vui lòng quay lại sau để xem kết quả.'), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byKey(const Key('speakingReportCheckAgain')), findsNothing);
+      final refresh = tester.widget<RefreshIndicator>(
+        find.byKey(const Key('speakingReportRefresh')),
+      );
+      await refresh.onRefresh();
       expect(repo.reportIds, hasLength(3));
       expect(repo.ends, isEmpty);
       expect(repo.sessionRetries, isEmpty);
@@ -147,18 +143,25 @@ void main() {
   }
 
   testWidgets(
-    'slow report stops loading after three seconds; reopening checks again',
+    'slow report keeps preparation until timeout; reopening checks again',
     (tester) async {
       final slow = Completer<Result<SpeakingSession>>();
       final repo = SpeakingFakeRepository()..reportPending = slow;
       await tester.pumpWidget(
         app(SpeakingReportPage(repository: repo, sessionId: 42)),
       );
-      expect(find.byKey(const Key('speakingReportSkeleton')), findsOneWidget);
-      await tester.pump(const Duration(seconds: 3));
+      expect(
+        find.byKey(const Key('speakingEvaluationPending')),
+        findsOneWidget,
+      );
+      await tester.pump(const Duration(seconds: 10));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('speakingReportSkeleton')), findsNothing);
-      expect(find.text('Báo cáo chưa sẵn sàng'), findsOneWidget);
+      expect(find.text('Báo cáo chưa sẵn sàng'), findsNothing);
+      expect(
+        find.byKey(const Key('speakingEvaluationPending')),
+        findsOneWidget,
+      );
       expect(find.byType(CircularProgressIndicator), findsNothing);
       await tester.pump(const Duration(minutes: 1));
       expect(repo.reportIds, [42]);
@@ -186,7 +189,7 @@ void main() {
   );
 
   testWidgets(
-    'slow End leaves a static waiting screen without restarting mutation',
+    'slow End keeps state-driven preparation without restarting mutation',
     (tester) async {
       var refreshes = 0;
       await tester.pumpWidget(
@@ -202,13 +205,18 @@ void main() {
           ),
         ),
       );
-      expect(find.byKey(const Key('speakingReportSkeleton')), findsOneWidget);
+      expect(
+        find.byKey(const Key('speakingEvaluationPending')),
+        findsOneWidget,
+      );
       await tester.pump(const Duration(seconds: 3));
-      await tester.pumpAndSettle();
       expect(find.byKey(const Key('speakingReportSkeleton')), findsNothing);
-      expect(find.text('Báo cáo chưa sẵn sàng'), findsOneWidget);
-      expect(find.byType(CircularProgressIndicator), findsNothing);
-      expect(tester.binding.transientCallbackCount, 0);
+      expect(find.text('Báo cáo chưa sẵn sàng'), findsNothing);
+      await tester
+          .widget<RefreshIndicator>(
+            find.byKey(const Key('speakingReportRefresh')),
+          )
+          .onRefresh();
       expect(refreshes, 0);
       await tester.pumpWidget(const SizedBox());
     },

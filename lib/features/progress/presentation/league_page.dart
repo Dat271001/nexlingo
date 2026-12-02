@@ -1,25 +1,145 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/core/responsive/content_constraints.dart';
+import 'package:nexlingo/design_system/foundations/app_motion.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/design_system/motion/motion_widgets.dart';
+import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
+import 'package:nexlingo/shared/notifications/app_notification.dart';
+import 'package:nexlingo/shared/widgets/app_avatar.dart';
+import 'package:nexlingo/shared/widgets/app_empty_state.dart';
+import 'package:nexlingo/shared/widgets/leaderboard_rank_badge.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_bottom_sheet.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_filter_menu.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../domain/league.dart';
-import 'league_cubit.dart';
+import 'leaderboard_cubit.dart';
+
+part 'widgets/leaderboard_standings.dart';
+part 'widgets/leaderboard_details.dart';
 
 final class LeaguePage extends StatefulWidget {
-  const LeaguePage({required this.repository, super.key});
+  const LeaguePage({
+    required this.repository,
+    this.initialGlobal = false,
+    this.accountId,
+    super.key,
+  });
   final LeagueRepository repository;
+  final bool initialGlobal;
+  final String? accountId;
   @override
   State<LeaguePage> createState() => _LeaguePageState();
 }
 
-final class _LeaguePageState extends State<LeaguePage> {
-  late final _cubit = LeagueCubit(widget.repository)..load();
+final class _LeaguePageState extends State<LeaguePage>
+    with SingleTickerProviderStateMixin {
+  late final _cubit = LeaderboardCubit(widget.repository);
+  late final _tabs = TabController(
+    length: 2,
+    initialIndex: widget.initialGlobal ? 1 : 0,
+    vsync: this,
+  );
+  late int _selected = _tabs.index;
+  String _metric = 'XP', _period = 'WEEKLY';
+  DateTime? _checkingWeek;
+  bool _settingsOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs.addListener(_select);
+    unawaited(_load());
+    unawaited(_cubit.loadSummary());
+  }
+
+  void _select() {
+    if (_selected == _tabs.index) return;
+    _selected = _tabs.index;
+    unawaited(_load());
+    if (_selected == 0) unawaited(_promotion(_cubit.state.league));
+  }
+
+  Future<void> _load({bool force = false}) => _selected == 0
+      ? _cubit.loadLeague(force: force)
+      : _cubit.loadGlobal(metric: _metric, period: _period, force: force);
+
+  void _filter(String metric, String period) {
+    if (_metric == metric && _period == period) return;
+    setState(() {
+      _metric = metric;
+      _period = period;
+    });
+    unawaited(_load());
+  }
+
+  Future<void> _promotion(LeagueSnapshot? league) async {
+    final result = league?.lastResult, account = widget.accountId;
+    final week = result?.weekStart;
+    if (account == null ||
+        week == null ||
+        _checkingWeek == week ||
+        result?.outcome != 'PROMOTED' ||
+        league?.hidden != false ||
+        _selected != 0 ||
+        !(ModalRoute.isCurrentOf(context) ?? true)) {
+      return;
+    }
+    _checkingWeek = week;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = 'league.promotion.$account';
+      final previous = DateTime.tryParse(prefs.getString(key) ?? '');
+      if (!mounted ||
+          _selected != 0 ||
+          (previous != null && !previous.isBefore(week)) ||
+          !(ModalRoute.isCurrentOf(context) ?? true)) {
+        return;
+      }
+      if (await prefs.setString(key, week.toIso8601String()) &&
+          mounted &&
+          _selected == 0 &&
+          (ModalRoute.isCurrentOf(context) ?? true)) {
+        AppNotification.showSuccess(message: context.l10n.leaderboardPromoted);
+      }
+    } on Exception {
+      // A storage failure must not interrupt standings or replay a celebration.
+    }
+  }
+
+  Future<void> _settings() async {
+    if (_settingsOpen) return;
+    _settingsOpen = true;
+    unawaited(_cubit.loadSummary());
+    if (_cubit.state.notificationsEnabled == null) {
+      // Omitted PATCH fields stay unchanged; the response includes both settings.
+      unawaited(_cubit.saveSettings());
+    }
+    try {
+      await showNexLingoBottomSheet<void>(
+        context: context,
+        builder: (_) => _Settings(
+          cubit: _cubit,
+          changed: () {
+            if (mounted) unawaited(_load());
+          },
+        ),
+      );
+    } finally {
+      _settingsOpen = false;
+    }
+  }
+
   @override
   void dispose() {
+    _tabs.dispose();
     unawaited(_cubit.close());
     super.dispose();
   }
@@ -27,85 +147,95 @@ final class _LeaguePageState extends State<LeaguePage> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return Scaffold(
-      appBar: nexLingoAppBar(context, title: Text(l.leagueTitle)),
-      body: SafeArea(
-        top: false,
-        child: BlocBuilder<LeagueCubit, LeagueState>(
-          bloc: _cubit,
-          builder: (context, state) {
-            final data = state.data;
-            String zone(String? value) => switch (value) {
-              'PROMOTION' => l.leaguePromotion,
-              'DEMOTION' => l.leagueDemotion,
-              'SAFE' => l.leagueSafe,
-              _ => '',
-            };
-            return AppErrorFeedback(
-              message: state.failure == null ? null : l.roadmapErrorBody,
-              errorIdentity: state.failure,
-              child: RefreshIndicator(
-                onRefresh: _cubit.load,
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(AppSpacing.space4),
-                  children: [
-                    if (data == null && state.loading)
-                      const NexLingoSkeleton(rows: 4)
-                    else if (data == null)
-                      TextButton.icon(
-                        onPressed: _cubit.load,
-                        icon: const Icon(Icons.refresh),
-                        label: Text(l.vocabRetry),
-                      )
-                    else if (data.hidden)
-                      Text(l.leagueUnavailable)
-                    else ...[
-                      if (data.tier != null)
-                        Text(
-                          data.tier!,
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                      if (!data.participating)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: AppSpacing.space3,
-                          ),
-                          child: Text(l.leagueJoinHint),
-                        ),
-                      Wrap(
-                        spacing: AppSpacing.space4,
-                        runSpacing: AppSpacing.space3,
-                        children: [
-                          if (data.cohortSize != null)
-                            Text(l.leagueCohort(data.cohortSize!)),
-                          if (data.promoteSlots != null)
-                            Text(l.leaguePromoteSlots(data.promoteSlots!)),
-                          if (data.demoteSlots != null)
-                            Text(l.leagueDemoteSlots(data.demoteSlots!)),
-                          if (data.minXpToPromote != null)
-                            Text(l.leagueMinimumXp(data.minXpToPromote!)),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.space4),
-                      for (final entry in data.standings)
-                        ListTile(
-                          selected: entry.currentViewer,
-                          leading: Text(
-                            entry.rank == null ? '--' : '#${entry.rank}',
-                          ),
-                          title: Text(entry.name ?? '--'),
-                          subtitle: Text(zone(entry.zone)),
-                          trailing: Text(
-                            entry.xp == null ? '--' : '${entry.xp} XP',
-                          ),
-                        ),
-                    ],
-                  ],
-                ),
+    return BlocListener<LeaderboardCubit, LeaderboardState>(
+      bloc: _cubit,
+      listener: (_, s) {
+        final failure = _selected == 0 ? s.leagueFailure : s.globalFailure;
+        if (failure != null && !_settingsOpen) {
+          AppNotification.showError(message: context.l10n.leaderboardLoadError);
+        }
+        if (_selected == 0) unawaited(_promotion(s.league));
+      },
+      child: Scaffold(
+        appBar: nexLingoAppBar(
+          context,
+          title: Text(l.leaderboardTitle),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.tune_rounded),
+              tooltip: l.settingsTitle,
+              onPressed: _settings,
+            ),
+          ],
+        ),
+        body: SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: ContentConstraints.readableMaxWidth,
               ),
-            );
-          },
+              child: Column(
+                children: [
+                  TabBar(
+                    controller: _tabs,
+                    isScrollable:
+                        MediaQuery.textScalerOf(context).scale(14) > 21,
+                    tabAlignment:
+                        MediaQuery.textScalerOf(context).scale(14) > 21
+                        ? TabAlignment.center
+                        : TabAlignment.fill,
+                    labelPadding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.space2,
+                    ),
+                    tabs: [
+                      Tab(text: l.leaderboardLeagueTab),
+                      Tab(text: l.leaderboardGlobalTab),
+                    ],
+                  ),
+                  Expanded(
+                    child: TabBarView(
+                      controller: _tabs,
+                      children: [
+                        BlocBuilder<LeaderboardCubit, LeaderboardState>(
+                          bloc: _cubit,
+                          buildWhen: (a, b) =>
+                              a.leagueUnavailable != b.leagueUnavailable ||
+                              a.league != b.league ||
+                              a.leagueLoading != b.leagueLoading ||
+                              a.leagueFailure != b.leagueFailure,
+                          builder: (_, s) => _WeeklyStandings(
+                            state: s,
+                            settings: _settings,
+                            refresh: () => _cubit.loadLeague(force: true),
+                          ),
+                        ),
+                        BlocBuilder<LeaderboardCubit, LeaderboardState>(
+                          bloc: _cubit,
+                          buildWhen: (a, b) =>
+                              a.global != b.global ||
+                              a.globalLoading != b.globalLoading ||
+                              a.globalFailure != b.globalFailure,
+                          builder: (_, s) => _GlobalStandings(
+                            state: s,
+                            metric: _metric,
+                            period: _period,
+                            filter: _filter,
+                            settings: _settings,
+                            refresh: () => _cubit.loadGlobal(
+                              metric: _metric,
+                              period: _period,
+                              force: true,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );

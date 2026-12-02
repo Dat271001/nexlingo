@@ -1,14 +1,13 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_loader.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import 'speaking_error_feedback.dart';
 
-final class SpeakingEvaluationPending extends StatefulWidget {
+final class SpeakingEvaluationPending extends StatelessWidget {
   const SpeakingEvaluationPending({
     this.onRefresh,
     this.onRetry,
@@ -26,99 +25,55 @@ final class SpeakingEvaluationPending extends StatefulWidget {
   final String? failureMessage;
 
   @override
-  State<SpeakingEvaluationPending> createState() =>
-      _SpeakingEvaluationPendingState();
-}
-
-final class _SpeakingEvaluationPendingState
-    extends State<SpeakingEvaluationPending> {
-  Timer? _loadingTimer;
-  bool _loadingExpired = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _limitLoading();
-  }
-
-  @override
-  void didUpdateWidget(SpeakingEvaluationPending oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _limitLoading();
-  }
-
-  void _limitLoading() {
-    if (_loadingExpired || !(widget.checking || widget.ending)) return;
-    // A slow End request must not keep the report skeleton on screen.
-    _loadingTimer ??= Timer(const Duration(seconds: 3), () {
-      if (mounted) setState(() => _loadingExpired = true);
-    });
-  }
-
-  @override
-  void dispose() {
-    _loadingTimer?.cancel();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final failed = widget.failed;
-    final refreshing = widget.refreshing;
-    final failureMessage = widget.failureMessage;
-    final onRefresh = widget.onRefresh;
-    final onRetry = widget.onRetry;
     final l = context.l10n;
     final theme = Theme.of(context);
-    final delayed =
-        _loadingExpired ||
-        widget.pollingPaused ||
-        (failureMessage != null && !failed);
-    if ((widget.checking || widget.ending) &&
-        !delayed &&
-        failureMessage == null) {
-      return const SpeakingReportSkeleton();
-    }
     final content = ListView(
       key: const Key('speakingEvaluationPending'),
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(AppSpacing.space6),
       children: [
         const SizedBox(height: AppSpacing.space6),
-        Icon(
-          failed ? Icons.rate_review_outlined : Icons.auto_awesome_outlined,
-          size: AppSpacing.space10,
-          color: theme.colorScheme.primary,
+        Center(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primaryContainer.withValues(alpha: .4),
+              shape: BoxShape.circle,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.space6),
+              child: Icon(
+                failed ? Icons.rate_review_outlined : Icons.assessment_outlined,
+                size: 48,
+                color: theme.colorScheme.primary,
+              ),
+            ),
+          ),
         ),
         const SizedBox(height: AppSpacing.space5),
         Text(
-          failed
-              ? l.speakingEvaluationFailed
-              : delayed
-              ? l.speakingReportDelayedTitle
-              : l.speakingEvaluationTitle,
+          failed ? l.speakingEvaluationFailed : l.speakingEvaluationTitle,
           textAlign: TextAlign.center,
           style: theme.textTheme.titleLarge,
         ),
         const SizedBox(height: AppSpacing.space3),
         Text(
-          failed
-              ? l.speakingEvaluationFailedBody
-              : delayed
-              ? l.speakingEvaluationDelayed
-              : l.speakingReportNotReady,
+          failed ? l.speakingEvaluationFailedBody : l.speakingEvaluationBody,
           textAlign: failed ? TextAlign.start : TextAlign.center,
           style: theme.textTheme.bodyMedium,
         ),
-        if (!failed && !delayed) ...[
-          const SizedBox(height: AppSpacing.space1),
-          Text(
-            l.speakingReportComeBackLater,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium,
-          ),
-        ],
-        if (onRetry != null) ...[
+        const SizedBox(height: AppSpacing.space5),
+        SizedBox(
+          height: 24,
+          child: !failed && (checking || ending || refreshing)
+              ? NexLingoLoader(
+                  size: 24,
+                  showBrand: false,
+                  semanticLabel: l.speakingReportChecking,
+                )
+              : const SizedBox.shrink(),
+        ),
+        if (failed && onRetry != null) ...[
           const SizedBox(height: AppSpacing.space5),
           NexLingoPrimaryButton(
             buttonKey: const Key('speakingEvaluationRetry'),
@@ -126,18 +81,6 @@ final class _SpeakingEvaluationPendingState
             icon: Icons.refresh,
             loading: refreshing,
             onPressed: onRetry,
-          ),
-        ] else if (delayed &&
-            onRefresh != null &&
-            !(widget.checking && refreshing) &&
-            !(widget.ending && refreshing)) ...[
-          const SizedBox(height: AppSpacing.space5),
-          NexLingoPrimaryButton(
-            buttonKey: const Key('speakingReportCheckAgain'),
-            label: l.speakingReportCheckAgain,
-            icon: Icons.refresh,
-            loading: refreshing,
-            onPressed: refreshing ? null : onRefresh,
           ),
         ],
       ],
@@ -154,7 +97,11 @@ final class _SpeakingEvaluationPendingState
               ? content
               : RefreshIndicator(
                   key: const Key('speakingReportRefresh'),
-                  onRefresh: onRefresh,
+                  onRefresh: () async {
+                    if (!refreshing && !ending && !checking) {
+                      await onRefresh?.call();
+                    }
+                  },
                   child: content,
                 ),
         ),

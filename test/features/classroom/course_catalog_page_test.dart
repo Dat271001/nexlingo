@@ -77,6 +77,17 @@ void main() {
         initialLocation: '/classrooms',
         routes: [
           GoRoute(
+            path: '/classrooms/catalog/:courseId',
+            builder: (_, state) {
+              final preview = state.extra! as CourseCatalogPreview;
+              return ClassroomsPage(
+                useCases: ClassroomUseCases(fake),
+                catalogPreview: preview.item,
+                invalidation: preview.changes,
+              );
+            },
+          ),
+          GoRoute(
             path: '/classrooms',
             builder: (_, _) => ClassroomsPage(
               useCases: ClassroomUseCases(fake),
@@ -109,11 +120,16 @@ void main() {
       expect(find.text('Real catalog course'), findsOneWidget);
       expect(find.byType(AppNetworkImage), findsNothing);
       expect(fake.availableCalls, 0);
-      final button = find.byKey(const ValueKey('catalogCta-10'));
-      await tester.ensureVisible(button);
+      final card = find.byKey(const ValueKey('catalogCta-10'));
+      await tester.ensureVisible(card);
+      await tester.tap(card);
       await tester.pumpAndSettle();
+      expect(find.byKey(const Key('courseCatalogDetail')), findsOneWidget);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(fake.enrollCalls, 0);
+      final button = find.byKey(const Key('catalogDetailAction'));
       if (action == 'NOT_AVAILABLE' || action == 'FUTURE_ACTION') {
-        expect(tester.widget<ButtonStyleButton>(button).onPressed, isNull);
+        expect(tester.widget<FilledButton>(button).onPressed, isNull);
       } else {
         await tester.tap(button);
         if (action == 'REQUEST_ENROLLMENT') {

@@ -20,6 +20,7 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/audio_record
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_loader.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
 
 void _leave(BuildContext context) {
@@ -330,6 +331,10 @@ final class _FinalAssessmentReportPageState
     final l = context.l10n;
     return _AssessmentScaffold(
       title: l.finalAssessmentJourney,
+      onRefresh: () async {
+        _polls = 0;
+        await _cubit.loadReport(widget.id);
+      },
       child: _AssessmentConsumer(
         onState: _schedule,
         builder: (context, state) {
@@ -368,16 +373,55 @@ final class _FinalAssessmentReportPageState
                   ),
                 const SizedBox(height: AppSpacing.space5),
                 if (report.pending) ...[
+                  Center(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.primaryContainer.withValues(alpha: .4),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.space6),
+                        child: Icon(
+                          Icons.assessment_outlined,
+                          size: 48,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.space4),
                   Text(
                     l.finalAssessmentPending,
+                    textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: AppSpacing.space2),
-                  Text(l.finalAssessmentPendingBody),
+                  Text(
+                    l.finalAssessmentPendingBody,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: AppSpacing.space4),
+                  SizedBox(
+                    height: 24,
+                    child: state.busy
+                        ? NexLingoLoader(
+                            size: 24,
+                            showBrand: false,
+                            semanticLabel: l.finalAssessmentPending,
+                          )
+                        : const SizedBox.shrink(),
+                  ),
                 ],
                 _ReportSection(
                   title: l.finalAssessmentSkills,
                   content: report.skills,
+                  chart: report.ready
+                      ? _FinalSkillChart(
+                          scores: _finalSkillScores(report.skills),
+                        )
+                      : null,
                 ),
                 if (!report.skipped &&
                     report.skills == null &&
@@ -457,15 +501,6 @@ final class _FinalAssessmentReportPageState
                   ),
                 ],
               ],
-              TextButton(
-                onPressed: state.busy
-                    ? null
-                    : () {
-                        _polls = 0;
-                        unawaited(_cubit.loadReport(widget.id));
-                      },
-                child: Text(l.finalAssessmentRefresh),
-              ),
             ],
           );
         },
@@ -569,9 +604,14 @@ List<String> finalReportLines(
 }
 
 final class _ReportSection extends StatelessWidget {
-  const _ReportSection({required this.title, required this.content});
+  const _ReportSection({
+    required this.title,
+    required this.content,
+    this.chart,
+  });
   final String title;
   final Object? content;
+  final Widget? chart;
   @override
   Widget build(BuildContext context) {
     final lines = finalReportLines(
@@ -590,6 +630,7 @@ final class _ReportSection extends StatelessWidget {
           const Divider(),
           Text(title, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: AppSpacing.space2),
+          ?chart,
           for (final line in lines)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.space1),
@@ -600,6 +641,111 @@ final class _ReportSection extends StatelessWidget {
               context.l10n.assessmentComparisonNote,
               style: Theme.of(context).textTheme.bodySmall,
             ),
+        ],
+      ),
+    );
+  }
+}
+
+final class _FinalSkillScore {
+  const _FinalSkillScore(this.label, this.score);
+  final String label;
+  final double score;
+}
+
+List<_FinalSkillScore> _finalSkillScores(
+  Object? content, [
+  String? label,
+  int depth = 0,
+]) {
+  if (content == null || depth > 5) return const [];
+  if (content is List) {
+    return content
+        .expand((item) => _finalSkillScores(item, label, depth + 1))
+        .toList();
+  }
+  if (content is! Map || content['inTest'] == false) return const [];
+  final score = content['score'];
+  if (score is num && score.isFinite && score >= 0 && score <= 100) {
+    final name = content['skill'] ?? content['name'] ?? label;
+    if (name is String && name.trim().isNotEmpty) {
+      return [_FinalSkillScore(name.trim(), score.toDouble())];
+    }
+  }
+  return content.entries
+      .where(
+        (entry) =>
+            entry.key != 'score' &&
+            entry.key != 'delta' &&
+            entry.key != 'scoreDelta' &&
+            entry.key != 'scoreImprovement',
+      )
+      .expand(
+        (entry) =>
+            _finalSkillScores(entry.value, entry.key.toString(), depth + 1),
+      )
+      .toList();
+}
+
+final class _FinalSkillChart extends StatelessWidget {
+  const _FinalSkillChart({required this.scores});
+  final List<_FinalSkillScore> scores;
+
+  @override
+  Widget build(BuildContext context) {
+    if (scores.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final l = context.l10n;
+    String label(String value) => switch (value.toUpperCase()) {
+      'VOCABULARY' => l.roadmapSkillVocabulary,
+      'GRAMMAR' => l.roadmapSkillGrammar,
+      'LISTENING' => l.roadmapSkillListening,
+      'READING' => l.roadmapSkillReading,
+      'SPEAKING' => l.roadmapSkillSpeaking,
+      'PRONUNCIATION' => l.roadmapSkillPronunciation,
+      'WRITING' => l.goalSurveyFocusSkillWriting,
+      _ => value,
+    };
+    return Padding(
+      key: const Key('finalAssessmentSkillChart'),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.space3),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final skill in scores) ...[
+            Semantics(
+              label: '${label(skill.label)} ${skill.score}/100',
+              excludeSemantics: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: Text(label(skill.label))),
+                      const SizedBox(width: AppSpacing.space3),
+                      Flexible(
+                        child: Text(
+                          '${skill.score}/100',
+                          textAlign: TextAlign.end,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.space2),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppSpacing.space1),
+                    child: LinearProgressIndicator(
+                      value: skill.score.clamp(0, 100) / 100,
+                      minHeight: AppSpacing.space2,
+                      backgroundColor:
+                          theme.colorScheme.surfaceContainerHighest,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (skill != scores.last) const SizedBox(height: AppSpacing.space3),
+          ],
         ],
       ),
     );
@@ -642,9 +788,14 @@ final class _CompletionSkills extends StatelessWidget {
 }
 
 final class _AssessmentScaffold extends StatelessWidget {
-  const _AssessmentScaffold({required this.title, required this.child});
+  const _AssessmentScaffold({
+    required this.title,
+    required this.child,
+    this.onRefresh,
+  });
   final String title;
   final Widget child;
+  final Future<void> Function()? onRefresh;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
@@ -681,16 +832,28 @@ final class _AssessmentScaffold extends StatelessWidget {
           leading: BackButton(onPressed: () => _leave(context)),
         ),
         body: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.space5),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: ContentConstraints.formMaxWidth,
+          child: Builder(
+            builder: (context) {
+              final scroll = SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(AppSpacing.space5),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: ContentConstraints.formMaxWidth,
+                    ),
+                    child: child,
+                  ),
                 ),
-                child: child,
-              ),
-            ),
+              );
+              return onRefresh == null
+                  ? scroll
+                  : RefreshIndicator(
+                      key: const Key('finalAssessmentReportRefresh'),
+                      onRefresh: onRefresh!,
+                      child: scroll,
+                    );
+            },
           ),
         ),
       );

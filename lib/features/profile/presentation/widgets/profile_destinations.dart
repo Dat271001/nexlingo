@@ -72,6 +72,22 @@ final class ProfileRoadmapCard extends StatelessWidget {
   }
 }
 
+final class ProfileLeaderboardCard extends StatelessWidget {
+  const ProfileLeaderboardCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final l = context.l10n;
+    return ListTile(
+      leading: Icon(Icons.emoji_events_outlined, color: colors.primary),
+      title: Text(l.leaderboardTitle),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: () => context.push(AppRoutes.league),
+    );
+  }
+}
+
 /// Discovery only. The existing Premium page owns offers and entitlement checks.
 final class ProfilePremiumCard extends StatelessWidget {
   const ProfilePremiumCard({super.key});

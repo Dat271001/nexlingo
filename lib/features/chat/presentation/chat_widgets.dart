@@ -1,8 +1,10 @@
+import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/design_system/foundations/app_motion.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/features/profile/domain/profile_repository.dart';
 import 'package:nexlingo/shared/widgets/app_network_image.dart';
@@ -273,12 +275,8 @@ class ChatMessageBubble extends StatelessWidget {
                     const SizedBox(height: 6),
                   ],
                   if (m.attachmentUrl != null || m.localImage != null) ...[
-                    GestureDetector(
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => ChatImagePreview(message: m),
-                        ),
-                      ),
+                    _AttachmentPreviewLink(
+                      message: m,
                       child: SizedBox(
                         width: 220,
                         height: 160,
@@ -396,6 +394,59 @@ class ChatMessageBubble extends StatelessWidget {
   }
 }
 
+final class _AttachmentPreviewLink extends StatelessWidget {
+  const _AttachmentPreviewLink({required this.message, required this.child});
+  final ChatMessage message;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final platform = Theme.of(context).platform;
+    final mobile =
+        platform == TargetPlatform.iOS ||
+        platform == TargetPlatform.android ||
+        platform == TargetPlatform.macOS;
+    final reduced = AppMotion.reducedMotion(context);
+    if (mobile || reduced) {
+      // Keep the platform route (including interactive Back) for touch navigation.
+      return InkWell(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => ChatImagePreview(message: message),
+          ),
+        ),
+        child: _AttachmentHero(message: message, child: child),
+      );
+    }
+    return OpenContainer<void>(
+      closedColor: Theme.of(context).colorScheme.surface,
+      openColor: Theme.of(context).colorScheme.surface,
+      closedElevation: 0,
+      openElevation: 0,
+      closedShape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+      ),
+      transitionDuration: AppMotion.screen,
+      closedBuilder: (_, _) => child,
+      openBuilder: (_, _) => ChatImagePreview(message: message),
+    );
+  }
+}
+
+final class _AttachmentHero extends StatelessWidget {
+  const _AttachmentHero({required this.message, required this.child});
+  final ChatMessage message;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => AppMotion.reducedMotion(context)
+      ? child
+      : Hero(
+          tag: ('chat-image', message.conversationId, message.key),
+          transitionOnUserGestures: true,
+          child: child,
+        );
+}
+
 class ChatImagePreview extends StatelessWidget {
   const ChatImagePreview({required this.message, super.key});
   final ChatMessage message;
@@ -407,19 +458,22 @@ class ChatImagePreview extends StatelessWidget {
         child: InteractiveViewer(
           minScale: .5,
           maxScale: 4,
-          child: message.attachmentUrl != null
-              ? AppNetworkImage(
-                  url: message.attachmentUrl,
-                  width: MediaQuery.sizeOf(context).width,
-                  height: MediaQuery.sizeOf(context).height * .7,
-                  fit: BoxFit.contain,
-                )
-              : Image.memory(
-                  message.localImage!.bytes,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) =>
-                      const Icon(Icons.broken_image_outlined),
-                ),
+          child: _AttachmentHero(
+            message: message,
+            child: message.attachmentUrl != null
+                ? AppNetworkImage(
+                    url: message.attachmentUrl,
+                    width: MediaQuery.sizeOf(context).width,
+                    height: MediaQuery.sizeOf(context).height * .7,
+                    fit: BoxFit.contain,
+                  )
+                : Image.memory(
+                    message.localImage!.bytes,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) =>
+                        const Icon(Icons.broken_image_outlined),
+                  ),
+          ),
         ),
       ),
     ),

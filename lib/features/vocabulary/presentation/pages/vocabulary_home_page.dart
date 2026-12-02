@@ -9,6 +9,7 @@ import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/design_system/motion/motion_widgets.dart';
 import 'package:nexlingo/design_system/theme/app_theme_extensions.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
@@ -92,33 +93,45 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
                           onRetry: () => _refresh(force: true),
                         ),
                       if (!state.summary.loading || summary != null) ...[
-                        _LearningProgress(
-                          summary: summary,
-                          onTap: () => _open(AppRoutes.vocabularyProgress),
+                        MotionReveal(
+                          key: const ValueKey('vocabularyProgressReveal'),
+                          child: _LearningProgress(
+                            summary: summary,
+                            onTap: () => _open(AppRoutes.vocabularyProgress),
+                          ),
                         ),
                         const SizedBox(height: AppSpacing.space4),
-                        _VocabularyReview(
-                          due: due,
-                          onTap: () => _open(AppRoutes.vocabularyReview),
+                        MotionReveal(
+                          key: const ValueKey('vocabularyReviewReveal'),
+                          child: _VocabularyReview(
+                            due: due,
+                            onTap: () => _open(AppRoutes.vocabularyReview),
+                          ),
                         ),
                       ],
                       const SizedBox(height: AppSpacing.space5),
                       _OverviewSectionTitle(l.learnModes),
                       const SizedBox(height: AppSpacing.space3),
-                      _LearningModeCard(
-                        key: const Key('vocabBrowseWords'),
-                        icon: Icons.auto_stories_rounded,
-                        title: l.vocabDictionary,
-                        subtitle: l.vocabDictionarySubtitle,
-                        onTap: () => _open(AppRoutes.vocabularyWords),
+                      MotionReveal(
+                        key: const ValueKey('vocabularyDictionaryReveal'),
+                        child: _LearningModeCard(
+                          key: const Key('vocabBrowseWords'),
+                          icon: Icons.auto_stories_rounded,
+                          title: l.vocabDictionary,
+                          subtitle: l.vocabDictionarySubtitle,
+                          onTap: () => _open(AppRoutes.vocabularyWords),
+                        ),
                       ),
                       const Divider(height: 1, indent: 72),
-                      _LearningModeCard(
-                        key: const Key('learnGames'),
-                        icon: Icons.sports_esports_rounded,
-                        title: l.vocabGames,
-                        subtitle: l.homeGamesSubtitle,
-                        onTap: () => _open(AppRoutes.vocabularyGames),
+                      MotionReveal(
+                        key: const ValueKey('vocabularyGamesReveal'),
+                        child: _LearningModeCard(
+                          key: const Key('learnGames'),
+                          icon: Icons.sports_esports_rounded,
+                          title: l.vocabGames,
+                          subtitle: l.homeGamesSubtitle,
+                          onTap: () => _open(AppRoutes.vocabularyGames),
+                        ),
                       ),
                       const SizedBox(height: AppSpacing.space5),
                       _OverviewSectionTitle(l.learnExplore),
@@ -213,13 +226,17 @@ final class _LearningProgress extends StatelessWidget {
                                         ),
                                       ),
                                     )
-                                  : CircularProgressIndicator(
-                                      key: const Key('learnProgressRing'),
+                                  : MotionProgress(
                                       value: ratio,
-                                      strokeWidth: 9,
-                                      strokeCap: StrokeCap.round,
-                                      backgroundColor: colors.primary
-                                          .withValues(alpha: .10),
+                                      builder: (_, value) =>
+                                          CircularProgressIndicator(
+                                            key: const Key('learnProgressRing'),
+                                            value: value,
+                                            strokeWidth: 9,
+                                            strokeCap: StrokeCap.round,
+                                            backgroundColor: colors.primary
+                                                .withValues(alpha: .10),
+                                          ),
                                     ),
                             ),
                           ),

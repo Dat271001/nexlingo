@@ -49,13 +49,13 @@ void main() {
         String displayed() =>
             tester.widget<MarkdownBody>(find.byType(MarkdownBody)).data;
         final first = displayed();
-        expect(first, isNotEmpty);
-        expect(chunk.startsWith(first), isTrue);
-        expect(first == chunk, reducedMotion);
+        expect(first, chunk);
+        final rendered = tester.widget<MarkdownBody>(find.byType(MarkdownBody));
         await tester.pump(const Duration(milliseconds: 32));
-        if (!reducedMotion) {
-          expect(displayed().length, greaterThan(first.length));
-        }
+        expect(
+          tester.widget<MarkdownBody>(find.byType(MarkdownBody)),
+          same(rendered),
+        );
         const finalText =
             '## Example\n\n**Present perfect**\n\n> I have finished.';
         message.value = tutorMessage(

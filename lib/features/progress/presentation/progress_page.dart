@@ -9,6 +9,7 @@ import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/design_system/motion/motion_widgets.dart';
 import 'package:nexlingo/design_system/theme/app_theme_extensions.dart';
 import 'package:nexlingo/features/adaptive_learning/domain/entities/learner_profile.dart';
 import 'package:nexlingo/features/adaptive_learning/domain/entities/today_plan.dart';
@@ -208,10 +209,13 @@ final class _ProgressPageState extends State<ProgressPage> {
                       >(
                         bloc: _cubit,
                         selector: (state) => state.summary.data,
-                        builder: (context, summary) => ProgressEditorialHeader(
-                          key: const Key('progressPinnedHeader'),
-                          summary: summary,
-                          onLeague: () => context.push(AppRoutes.league),
+                        builder: (context, summary) => MotionReveal(
+                          key: const ValueKey('progressHeaderReveal'),
+                          child: ProgressEditorialHeader(
+                            key: const Key('progressPinnedHeader'),
+                            summary: summary,
+                            onLeague: () => context.push(AppRoutes.league),
+                          ),
                         ),
                       ),
                     Expanded(
@@ -319,20 +323,20 @@ final class _ProgressPageState extends State<ProgressPage> {
                                               : 0),
                                     ),
                                     children: [
-                                      if (overview ||
-                                          widget.view == ProgressView.skills)
+                                      if (overview)
+                                        const SizedBox(
+                                          height: AppSpacing.space3,
+                                        ),
+                                      if (widget.view == ProgressView.skills ||
+                                          (overview &&
+                                              state.summary.failure != null))
                                         _Section(
                                           state: state.summary,
-                                          skeleton: overview
-                                              ? ProgressSkeletonKind.ability
-                                              : ProgressSkeletonKind
-                                                    .abilityDetail,
+                                          skeleton: ProgressSkeletonKind
+                                              .abilityDetail,
                                           retry: _cubit.loadSummary,
                                           builder: (summary) => overview
-                                              ? ProgressAbilityPreview(
-                                                  summary: summary,
-                                                  profile: state.profile.data,
-                                                )
+                                              ? const SizedBox.shrink()
                                               : _Overview(summary: summary),
                                         ),
                                       if (overview) ...[

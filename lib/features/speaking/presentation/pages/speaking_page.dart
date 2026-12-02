@@ -12,6 +12,7 @@ import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/design_system/motion/motion_widgets.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/permission_repository.dart';
@@ -1062,32 +1063,35 @@ final class _SpeakingPageState extends State<SpeakingPage>
   }
 
   Widget _selection(BuildContext context, SpeakingSessionState session) =>
-      SpeakingDiscovery(
-        home: _home,
-        owned: _owned,
-        session: session,
-        opening: _scenarioOpening,
-        initialMine: _discoveryMine,
-        onTabChanged: (mine) => _discoveryMine = mine,
-        onScenario: _openScenario,
-        onResume: _resumeSession,
-        onRefreshActive: _session.loadActive,
-        onPrepareResume: (id) async {
-          final owner = _session;
-          if (owner.state.session?.id == id) {
-            await owner.reconcile();
-          } else {
-            await _resumeSession(id);
-          }
-          return mounted &&
-              identical(owner, _session) &&
-              !_leaving &&
-              owner.state.session?.id == id &&
-              _preparedSessionVisible(owner.state);
-        },
-        onReport: (id) => _openReports(AppRoutes.speakingReport(id)),
-        onCreate: () => _openScenarioPage(AppRoutes.speakingScenarioCreate),
-        onDetail: _openOwnedScenario,
+      MotionReveal(
+        key: const ValueKey('speakingDiscoveryReveal'),
+        child: SpeakingDiscovery(
+          home: _home,
+          owned: _owned,
+          session: session,
+          opening: _scenarioOpening,
+          initialMine: _discoveryMine,
+          onTabChanged: (mine) => _discoveryMine = mine,
+          onScenario: _openScenario,
+          onResume: _resumeSession,
+          onRefreshActive: _session.loadActive,
+          onPrepareResume: (id) async {
+            final owner = _session;
+            if (owner.state.session?.id == id) {
+              await owner.reconcile();
+            } else {
+              await _resumeSession(id);
+            }
+            return mounted &&
+                identical(owner, _session) &&
+                !_leaving &&
+                owner.state.session?.id == id &&
+                _preparedSessionVisible(owner.state);
+          },
+          onReport: (id) => _openReports(AppRoutes.speakingReport(id)),
+          onCreate: () => _openScenarioPage(AppRoutes.speakingScenarioCreate),
+          onDetail: _openOwnedScenario,
+        ),
       );
 
   Widget _taskHeader(BuildContext context, SpeakingSessionState state) {

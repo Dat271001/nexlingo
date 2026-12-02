@@ -203,9 +203,14 @@ final class ChatInboxCubit extends Cubit<ChatInboxState> {
     );
   }
 
-  Future<Result<ChatContact>> courseTeacher(int? teacherId) async {
+  Future<Result<ChatContact>> courseTeacher(
+    int? teacherId, {
+    bool accessChecked = false,
+  }) async {
     final generation = _generation;
-    final access = await canEnter();
+    final access = accessChecked
+        ? const Result<bool>.success(true)
+        : await canEnter();
     if (!_current(generation)) {
       return const Result.failure(
         AppFailure(

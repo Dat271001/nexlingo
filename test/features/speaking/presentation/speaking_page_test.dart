@@ -1268,7 +1268,7 @@ void main() {
           expect(session.state.showsReport, isTrue);
           expect(find.byKey(const Key('speakingTimeline')), findsNothing);
           expect(
-            find.byKey(const Key('speakingReportSkeleton')),
+            find.byKey(const Key('speakingEvaluationPending')),
             findsOneWidget,
           );
           repo.reportPending!.complete(Result.success(repo.snapshot));
@@ -1507,7 +1507,10 @@ void main() {
       final l = AppLocalizations.of(
         tester.element(find.byType(SpeakingReportPage)),
       );
-      expect(find.byKey(const Key('speakingReportSkeleton')), findsOneWidget);
+      expect(
+        find.byKey(const Key('speakingEvaluationPending')),
+        findsOneWidget,
+      );
       expect(find.byKey(const Key('speakingTimeline')), findsNothing);
       expect(find.text(l.speakingReport), findsOneWidget);
       expect(find.text(l.speakingCheckStatus), findsNothing);
@@ -2773,7 +2776,8 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 20));
       expect(session.state.reportPollingPaused, true);
-      expect(find.text(l10n.speakingReportDelayedTitle), findsOneWidget);
+      expect(find.text(l10n.speakingReportDelayedTitle), findsNothing);
+      expect(find.text(l10n.speakingEvaluationTitle), findsOneWidget);
       expect(
         repo.order.where((op) => op == 'report'),
         hasLength(reportReads + 1),

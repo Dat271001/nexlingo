@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
@@ -673,8 +674,11 @@ final class _PlacementQuestionCardState extends State<_PlacementQuestionCard> {
         switchInCurve: Curves.easeOutCubic,
         transitionBuilder: (child, animation) {
           final outgoing = child.key != ValueKey(question.id);
-          return FadeTransition(
-            opacity: animation,
+          return SharedAxisTransition(
+            transitionType: SharedAxisTransitionType.horizontal,
+            fillColor: Colors.transparent,
+            animation: animation,
+            secondaryAnimation: kAlwaysDismissedAnimation,
             child: IgnorePointer(
               ignoring: outgoing,
               child: ExcludeSemantics(excluding: outgoing, child: child),

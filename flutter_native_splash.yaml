@@ -3,7 +3,7 @@ flutter_native_splash:
   ios: true
   web: false
   color: "#FFFFFF"
-  color_dark: "#FFFFFF"
+  color_dark: "#121418"
   image: assets/logo/generated/nexlingo_splash_logo.png
   image_dark: assets/logo/generated/nexlingo_splash_logo.png
   android_gravity: center
@@ -11,7 +11,7 @@ flutter_native_splash:
   fullscreen: false
   android_12:
     color: "#FFFFFF"
-    color_dark: "#FFFFFF"
+    color_dark: "#121418"
     image: assets/logo/generated/nexlingo_splash_android12.png
     image_dark: assets/logo/generated/nexlingo_splash_android12.png
     # No icon_background_color: the mark sits directly on the white window.

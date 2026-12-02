@@ -32,14 +32,14 @@ import 'package:nexlingo/features/authentication/domain/use_cases/logout_use_cas
 import 'package:nexlingo/features/authentication/domain/use_cases/restore_session_use_case.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_event.dart';
-import 'package:nexlingo/features/classroom/domain/entities/classroom.dart';
-import 'package:nexlingo/features/classroom/domain/use_cases/classroom_use_cases.dart';
 import 'package:nexlingo/features/home/domain/home_season.dart';
 import 'package:nexlingo/features/home/presentation/home_page.dart';
 import 'package:nexlingo/features/home/presentation/seasonal/home_personalization_page.dart';
 import 'package:nexlingo/features/home/presentation/seasonal/home_season_cubit.dart';
 import 'package:nexlingo/features/home/presentation/seasonal/seasonal_artwork.dart';
 import 'package:nexlingo/features/home/presentation/seasonal/seasonal_home_header.dart';
+import 'package:nexlingo/features/home/presentation/widgets/home_quick_actions.dart';
+import 'package:nexlingo/features/notifications/presentation/notification_cubit.dart';
 import 'package:nexlingo/features/progress/domain/learning_progress.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
@@ -61,7 +61,7 @@ import '../../../helpers/fakes/fake_onboarding_repository.dart';
 import '../../../helpers/flutter_sdk_fonts.dart';
 import '../../../helpers/notification_test_support.dart';
 import '../../adaptive_learning/adaptive_fixtures.dart';
-import '../../classroom/classroom_fixtures.dart';
+import '../../notifications/notification_fakes.dart';
 import '../../progress/progress_fixtures.dart';
 import '../../vocabulary/helpers/vocabulary_fakes.dart';
 import '../helpers/pump_home_transitions.dart';
@@ -111,13 +111,6 @@ AdaptiveFakeRepository _reviewOnlyPlan() =>
     AdaptiveFakeRepository()
       ..result = Result.success(fixturePlan(activities: []));
 
-class _DelayedClassrooms extends ClassroomFake {
-  final pending = Completer<Result<ClassroomPage<StudentCourse>>>();
-  @override
-  Future<Result<ClassroomPage<StudentCourse>>> courses({int page = 0}) =>
-      pending.future;
-}
-
 void _raisedHomeTestWidgets(String description, WidgetTesterCallback test) {
   testWidgets(description, (tester) async {
     final previous = debugDisableShadows;
@@ -134,24 +127,62 @@ void _raisedHomeTestWidgets(String description, WidgetTesterCallback test) {
 
 void main() {
   setUpNotificationTests();
+  testWidgets('Home is usable during plan loading and defers its badge read', (
+    tester,
+  ) async {
+    final pending = Completer<Result<TodayPlan>>();
+    final adaptive = AdaptiveFakeRepository()..onLoad = () => pending.future;
+    final notifications = FakeNotificationRepository();
+    final badge = NotificationCubit(notifications)
+      ..bindAccount('u1', deferInitialCount: true);
+    addTearDown(badge.close);
+    final router = await _pump(
+      tester,
+      adaptive: adaptive,
+      notifications: badge,
+      settle: false,
+    );
+    expect(find.byType(HomePage), findsOneWidget);
+    expect(find.byKey(const Key('homeHeroSurface')), findsOneWidget);
+    expect(adaptive.calls, 1);
+    expect(notifications.calls, isEmpty);
+    final scroll = find.byKey(const Key('homeScroll'));
+    await tester.drag(scroll, const Offset(0, -120));
+    await tester.pump();
+    expect(router.routeInformationProvider.value.uri.path, AppRoutes.home);
+    expect(
+      tester
+          .state<ScrollableState>(
+            find
+                .descendant(of: scroll, matching: find.byType(Scrollable))
+                .first,
+          )
+          .position
+          .pixels,
+      greaterThan(0),
+    );
+    pending.complete(Result.success(fixturePlan()));
+    await pumpHomeTransitions(tester);
+    expect(notifications.calls, ['count:u1']);
+    expect(adaptive.calls, 1);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
     'Home keeps artwork and actions visible with field-only loading',
     (tester) async {
-      final classes = _DelayedClassrooms();
+      final progress = ProgressFake()..pendingSummary = Completer();
       final boundary = GlobalKey();
       await _pump(
         tester,
-        classrooms: ClassroomUseCases(classes),
+        showCoursesPromo: true,
+        progress: progress,
         showContinueLearning: false,
         settle: false,
         boundary: boundary,
       );
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.byKey(const Key('homeOverviewLoading')), findsNothing);
-      expect(
-        find.byKey(const Key('homeClassroomFieldsLoading')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('homeClassroomFieldsLoading')), findsNothing);
       expect(find.byKey(const Key('homeMetricLoading-streak')), findsOneWidget);
       expect(
         find.byKey(const Key('homeMetricLoading-minutes')),
@@ -162,7 +193,7 @@ void main() {
       expect(find.byKey(const Key('homeHeroSurface')), findsOneWidget);
       expect(find.byKey(const Key('homeMetricArt-streak')), findsOneWidget);
       await _capture(tester, boundary, 'home-field-only-loading');
-      classes.pending.complete(Result.success(classroomPage([courseFixture])));
+      progress.pendingSummary!.complete(Result.success(progress.overview));
       await pumpHomeTransitions(tester);
       expect(find.byKey(const Key('homeOverviewLoading')), findsNothing);
       expect(find.byKey(const Key('homeClassroomCard')), findsOneWidget);
@@ -199,13 +230,19 @@ void main() {
         );
         final carousel = find.byKey(const Key('homeSuggestions'));
         final rect = tester.getRect(carousel);
-        expect(rect.left, 0);
-        expect(rect.width, width);
+        expect(
+          rect.left,
+          closeTo(
+            tester.getTopLeft(find.byIcon(Icons.lightbulb_outline_rounded)).dx,
+            .1,
+          ),
+        );
+        expect(rect.right, width);
         if (width == 390 && scale == 1) {
           expect(rect.height, lessThan(235));
           expect(
             tester.widget<PageView>(carousel).controller!.viewportFraction,
-            .84,
+            closeTo(width * .84 / rect.width, .001),
           );
           final centre = tester.widget<Transform>(
             find.byKey(const Key('homeBannerScale-homeQuick-speaking')),
@@ -234,26 +271,10 @@ void main() {
               expect(tester.takeException(), isNull);
             }
           }
-          final first = tester.getCenter(
+          expect(
             find.byKey(const Key('homeBannerDot-homeRecommendationAction')),
+            findsNothing,
           );
-          final second = tester.getCenter(
-            find.byKey(const Key('homeBannerDot-homeQuick-speaking')),
-          );
-          expect(second.dx - first.dx, lessThanOrEqualTo(24));
-          for (final key in _suggestionKeys) {
-            final dot = tester.widget<AnimatedContainer>(
-              find
-                  .descendant(
-                    of: find.byKey(Key('homeBannerDot-$key')),
-                    matching: find.byType(AnimatedContainer),
-                  )
-                  .first,
-            );
-            expect(dot.constraints!.maxWidth, 7);
-            expect(dot.constraints!.maxHeight, 7);
-            expect((dot.decoration! as BoxDecoration).shape, BoxShape.circle);
-          }
         }
         await tester.ensureVisible(carousel);
         await pumpHomeTransitions(tester);
@@ -308,7 +329,7 @@ void main() {
         final router = await _pump(
           tester,
           showContinueLearning: false,
-          classrooms: withClasses ? ClassroomUseCases(ClassroomFake()) : null,
+          showCoursesPromo: withClasses,
           locale: const Locale('vi'),
           boundary: boundary,
         );
@@ -434,7 +455,7 @@ void main() {
       final router = await _pump(
         tester,
         boundary: boundary,
-        classrooms: ClassroomUseCases(ClassroomFake()),
+        showCoursesPromo: true,
         locale: const Locale('vi'),
       );
       final continuation = find.byKey(const Key('homeContinueSection'));
@@ -890,10 +911,13 @@ void main() {
         repo.pendingSummary!.complete(Result.success(repo.summary));
         await tester.pump();
         await tester.pump();
-        expect(find.byKey(const Key('homeMetricValue-minutes')), findsNothing);
+        expect(
+          find.byKey(const Key('homeMetricValue-minutes')),
+          findsOneWidget,
+        );
         expect(
           find.byKey(const Key('homeMetricLoading-minutes')),
-          findsOneWidget,
+          findsNothing,
         );
         expect(
           find.byKey(const Key('homePlanProgressLoading')),
@@ -1402,13 +1426,10 @@ void main() {
     }
   });
 
-  testWidgets('cold snapshot reserves all sections until review settles', (
-    tester,
-  ) async {
+  testWidgets('cold Home shows rhythm before review settles', (tester) async {
     final repo = _Repository()..pendingSummary = Completer();
     await _pump(tester, repo: repo, settle: false);
-    expect(find.byKey(const Key('homeMetricLoading-streak')), findsOneWidget);
-    expect(find.byKey(const Key('homeContinueAction')), findsNothing);
+    expect(find.byKey(const Key('homeMetricValue-streak')), findsOneWidget);
     expect(find.byKey(const Key('homeSuggestions')), findsOneWidget);
     expect(find.byKey(const Key('homeSuggestionsLoading')), findsNothing);
     expect(find.byKey(const Key('homePracticeAction')), findsNothing);
@@ -1626,7 +1647,7 @@ void main() {
       tester
           .widget<Text>(find.byKey(const Key('homeMetricValue-minutes')))
           .data,
-      '24',
+      '45',
     );
     repo.pendingSummary!.complete(
       const Result.success(VocabularySummary(dueTodayCount: 6)),
@@ -2199,8 +2220,8 @@ void main() {
 
 const _suggestionKeys = [
   'homeRecommendationAction',
-  'homeQuick-pronunciation',
   'homeQuick-speaking',
+  'homeQuick-pronunciation',
 ];
 
 void _expectFloatingPlan(WidgetTester tester) {
@@ -2320,10 +2341,16 @@ Future<void> _tap(WidgetTester tester, String key) async {
 
 Future<void> _selectSuggestion(WidgetTester tester, String key) async {
   if (!_suggestionKeys.contains(key)) return;
-  final dot = find.byKey(Key('homeBannerDot-$key'));
-  await tester.ensureVisible(dot);
-  await pumpHomeTransitions(tester);
-  await tester.tap(dot);
+  final pager = find.descendant(
+    of: find.byType(HomeQuickActions),
+    matching: find.byType(PageView),
+  );
+  await tester.ensureVisible(pager);
+  final controller = tester.widget<PageView>(pager).controller!;
+  final current = controller.page!.round();
+  controller.jumpToPage(
+    current - current % _suggestionKeys.length + _suggestionKeys.indexOf(key),
+  );
   await pumpHomeTransitions(tester);
 }
 
@@ -2332,7 +2359,8 @@ Future<GoRouter> _pump(
   _Repository? repo,
   ProgressFake? progress,
   AdaptiveFakeRepository? adaptive,
-  ClassroomUseCases? classrooms,
+  NotificationCubit? notifications,
+  bool showCoursesPromo = false,
   Size size = const Size(390, 844),
   double dpr = 1,
   double scale = 1,
@@ -2427,7 +2455,7 @@ Future<GoRouter> _pump(
                             showContinueLearning: showContinueLearning,
                             repository: repo,
                             progressRepository: rhythm,
-                            classrooms: classrooms,
+                            showCoursesPromo: showCoursesPromo,
                           ),
                         )
                       : Scaffold(body: Text(path)),
@@ -2509,7 +2537,12 @@ Future<GoRouter> _pump(
                   textScaler: TextScaler.linear(scale),
                   disableAnimations: reducedMotion,
                 ),
-                child: buildTestNotificationHost(context, child),
+                child: notifications == null
+                    ? buildTestNotificationHost(context, child)
+                    : BlocProvider.value(
+                        value: notifications,
+                        child: buildTestNotificationHost(context, child),
+                      ),
               ),
             ),
           ),

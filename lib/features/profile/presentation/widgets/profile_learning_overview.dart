@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/design_system/motion/motion_widgets.dart';
 import 'package:nexlingo/features/adaptive_learning/domain/entities/learner_profile.dart';
 import 'package:nexlingo/features/adaptive_learning/domain/entities/today_plan.dart';
 import 'package:nexlingo/features/progress/presentation/learning_progress_cubit.dart';
@@ -11,6 +12,7 @@ import 'package:nexlingo/features/progress/presentation/progress_presentation.da
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
+
 import 'profile_ability_gauge.dart';
 
 /// A compact read-only snapshot; evidence/history remain in Progress details.
@@ -97,16 +99,18 @@ final class ProfileLearningOverview extends StatelessWidget {
               onPlacementRequired: onPlacementRequired,
             )
           else if (profile != null || summary != null) ...[
-            _AbilityCard(
-              cefr: profile?.cefr ?? summary?.cefr,
-              source: profile?.cefr != null
-                  ? profile!.cefrSource
-                  : LearnerEvidenceSource.unknown,
-              assessedAt: profile?.cefr != null
-                  ? profile!.cefrAssessedAt
-                  : null,
-              mastery: progressScore(
-                profile?.overallMastery ?? summary?.overallMastery,
+            MotionReveal(
+              child: _AbilityCard(
+                cefr: profile?.cefr ?? summary?.cefr,
+                source: profile?.cefr != null
+                    ? profile!.cefrSource
+                    : LearnerEvidenceSource.unknown,
+                assessedAt: profile?.cefr != null
+                    ? profile!.cefrAssessedAt
+                    : null,
+                mastery: progressScore(
+                  profile?.overallMastery ?? summary?.overallMastery,
+                ),
               ),
             ),
           ],

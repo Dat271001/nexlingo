@@ -644,6 +644,11 @@ void main() {
         await pumpProgress(tester, ProgressFake(), view: view);
         await tester.pumpAndSettle();
         final hero = find.byKey(const Key('progressOverviewCard'));
+        if (view == ProgressView.overview) {
+          expect(hero, findsNothing);
+          expect(find.byKey(const Key('progressLeague')), findsOneWidget);
+          return;
+        }
         expect(
           find.descendant(of: hero, matching: find.byType(Image)),
           findsNothing,
@@ -818,11 +823,7 @@ void main() {
       await pumpProgress(tester, repo);
       await tester.pumpAndSettle();
       expect(find.text('0 / 100'), findsNothing);
-      final dial = tester.widget<ProgressMasteryDial>(
-        find.byKey(const Key('progressMasteryDial')),
-      );
-      expect(dial.mastery, isNull);
-      expect(dial.cefr, isNull);
+      expect(find.byKey(const Key('progressMasteryDial')), findsNothing);
       await reveal(tester, find.byKey(const Key('progressMilestonesEntry')));
       expect(
         find.text('Your milestones will appear as you learn.'),
@@ -886,7 +887,7 @@ void main() {
       final repo = ProgressFake();
       await pumpProgress(tester, repo);
       await tester.pumpAndSettle();
-      expect(find.text('54.51 / 100'), findsOneWidget);
+      expect(find.byKey(const Key('progressOverviewCard')), findsNothing);
       expect(find.text('2 day streak'), findsOneWidget);
       final top = tester.getTopLeft(
         find.byKey(const Key('progressPinnedHeader')),
@@ -1115,7 +1116,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Try Again'));
       await tester.pumpAndSettle();
-      expect(find.text('54.51 / 100'), findsOneWidget);
+      expect(find.text('2 day streak'), findsOneWidget);
       expect(repo.summaryCalls, 2);
       expect(repo.profileCalls, 1);
     },
@@ -1131,7 +1132,7 @@ void main() {
         .widget<RefreshIndicator>(find.byType(RefreshIndicator))
         .onRefresh();
     await tester.pump();
-    expect(find.text('54.51 / 100'), findsOneWidget);
+    expect(find.text('2 day streak'), findsOneWidget);
     expect(find.byType(NexLingoSkeleton), findsNothing);
     expect(
       tester

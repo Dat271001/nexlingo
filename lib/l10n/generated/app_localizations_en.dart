@@ -329,6 +329,150 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get leaderboardNotifications => 'Ranking notifications';
+
+  @override
+  String get leaderboardEnable => 'Enable';
+
+  @override
+  String get leaderboardDisable => 'Disable';
+
+  @override
+  String get leaderboardUnranked => 'Not ranked this period';
+
+  @override
+  String get leaderboardPromoted => 'You were promoted!';
+
+  @override
+  String get leaderboardDemoted => 'Demoted';
+
+  @override
+  String get leaderboardStayed => 'Stayed in tier';
+
+  @override
+  String leaderboardGap(String amount) {
+    return '$amount to pass the next rank';
+  }
+
+  @override
+  String get leaderboardResetSoon => 'Less than an hour left';
+
+  @override
+  String get leaderboardTitle => 'Leaderboard';
+
+  @override
+  String get leaderboardLeagueTab => 'League';
+
+  @override
+  String get leaderboardGlobalTab => 'Global';
+
+  @override
+  String get leaderboardMetricLabel => 'Rank by';
+
+  @override
+  String get leaderboardMetricXp => 'XP';
+
+  @override
+  String get leaderboardMetricStudyTime => 'Study time';
+
+  @override
+  String get leaderboardPeriodLabel => 'Period';
+
+  @override
+  String get leaderboardPeriodDaily => 'Today';
+
+  @override
+  String get leaderboardPeriodWeekly => 'This week';
+
+  @override
+  String get leaderboardPeriodMonthly => 'This month';
+
+  @override
+  String get leaderboardPeriodAllTime => 'All time';
+
+  @override
+  String get leaderboardYourRank => 'Your rank';
+
+  @override
+  String leaderboardParticipants(int count) {
+    return '$count participants';
+  }
+
+  @override
+  String get leaderboardTopTitle => 'Top rankings';
+
+  @override
+  String get leaderboardAroundTitle => 'Around you';
+
+  @override
+  String get leaderboardPreviousWeek => 'Previous week';
+
+  @override
+  String get leaderboardVisibilityLabel => 'Show my ranking publicly';
+
+  @override
+  String get leaderboardHiddenTitle => 'You are hidden from leaderboards';
+
+  @override
+  String get leaderboardHiddenBody =>
+      'Turn on visibility in settings to participate and view your rank.';
+
+  @override
+  String get leaderboardNotParticipatingTitle =>
+      'You have not joined the league';
+
+  @override
+  String get leaderboardNoResults => 'No ranking data yet';
+
+  @override
+  String get leaderboardNoResultsBody =>
+      'Keep learning to appear on the leaderboard.';
+
+  @override
+  String get leaderboardLoadError => 'Could not load the leaderboard.';
+
+  @override
+  String get leaderboardRetryBody => 'Check your connection and try again.';
+
+  @override
+  String get leaderboardAnonymous => 'NexLingo learner';
+
+  @override
+  String get leaderboardUnknownTier => 'League';
+
+  @override
+  String get leaderboardUnknownZone => 'Zone';
+
+  @override
+  String get leaderboardNoReset => 'No reset time available';
+
+  @override
+  String get leaderboardResetting => 'Updating results';
+
+  @override
+  String get leaderboardPeriodActive => 'Results for the selected period';
+
+  @override
+  String leaderboardResetsIn(int days, int hours) {
+    return '${days}d ${hours}h remaining';
+  }
+
+  @override
+  String get leaderboardTierBronze => 'Bronze';
+
+  @override
+  String get leaderboardTierSilver => 'Silver';
+
+  @override
+  String get leaderboardTierGold => 'Gold';
+
+  @override
+  String get leaderboardTierSapphire => 'Sapphire';
+
+  @override
+  String get leaderboardTierDiamond => 'Diamond';
+
+  @override
   String get roadmapHistoryTitle => 'Roadmap history';
 
   @override
@@ -1815,6 +1959,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get billingPlanLabel => 'Plan';
+
+  @override
+  String billingTutorDailyLimit(int count) {
+    return 'AI tutor: $count questions per day';
+  }
 
   @override
   String get billingBenefits => 'Benefits';
@@ -5534,6 +5683,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get miniGameBackspace => 'Delete one character';
+
+  @override
   String get roadmapTab => 'Roadmap';
 
   @override
@@ -6238,9 +6390,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutorSubtitle => 'Your AI tutor';
-
-  @override
-  String get tutorEntry => 'Ask, understand, keep learning';
 
   @override
   String get tutorNew => 'New conversation';

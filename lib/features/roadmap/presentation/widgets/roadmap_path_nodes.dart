@@ -196,31 +196,42 @@ final class RoadmapPathStage extends StatelessWidget {
                                     width: 2,
                                   ),
                                 ),
-                                child: Material(
-                                  elevation: current ? 2 : 1,
-                                  shadowColor: accent.withValues(alpha: .2),
-                                  color: locked
-                                      ? colors.surfaceContainerHighest
-                                      : current || completed
-                                      ? colors.primary
-                                      : colors.surface,
-                                  shape: CircleBorder(
-                                    side: BorderSide(
-                                      color: accent.withValues(alpha: .3),
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Color.alphaBlend(
+                                      accent.withValues(alpha: .45),
+                                      colors.surface,
                                     ),
                                   ),
-                                  child: Icon(
-                                    locked
-                                        ? Icons.lock_rounded
-                                        : completed
-                                        ? Icons.check_rounded
-                                        : current
-                                        ? Icons.flag_rounded
-                                        : Icons.school_outlined,
-                                    size: compact ? 26 : 32,
-                                    color: !locked && (current || completed)
-                                        ? colors.onPrimary
-                                        : accent,
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(bottom: 4),
+                                    child: Material(
+                                      elevation: 0,
+                                      color: locked
+                                          ? colors.surfaceContainerHighest
+                                          : current || completed
+                                          ? colors.primary
+                                          : colors.surface,
+                                      shape: CircleBorder(
+                                        side: BorderSide(
+                                          color: accent.withValues(alpha: .3),
+                                        ),
+                                      ),
+                                      child: Icon(
+                                        locked
+                                            ? Icons.lock_rounded
+                                            : completed
+                                            ? Icons.check_rounded
+                                            : current
+                                            ? Icons.flag_rounded
+                                            : Icons.school_outlined,
+                                        size: compact ? 26 : 32,
+                                        color: !locked && (current || completed)
+                                            ? colors.onPrimary
+                                            : accent,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
