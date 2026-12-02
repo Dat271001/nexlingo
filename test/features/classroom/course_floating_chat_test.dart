@@ -10,9 +10,12 @@ import 'package:nexlingo/features/chat/domain/chat.dart';
 import 'package:nexlingo/features/chat/presentation/chat_inbox_cubit.dart';
 import 'package:nexlingo/features/chat/presentation/chat_pages.dart';
 import 'package:nexlingo/features/classroom/presentation/widgets/course_floating_chat.dart';
+import 'package:nexlingo/features/premium/domain/billing_models.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
+import 'package:nexlingo/shared/notifications/app_notification.dart';
 
 import '../chat/chat_fakes.dart';
+import '../premium/billing_fakes.dart';
 
 class _Chat extends ChatFake {
   int count = 4;
@@ -37,10 +40,11 @@ Widget _surface(Widget child, {double keyboard = 0}) => MaterialApp(
 
 Future<(GoRouter, ChatInboxCubit)> _chat(
   WidgetTester tester,
-  _Chat fake,
-) async {
+  _Chat fake, {
+  FakeBillingRepository? billing,
+}) async {
   final realtime = ChatRealtimeFake();
-  final inbox = ChatInboxCubit(fake, realtime)..bind('56');
+  final inbox = ChatInboxCubit(fake, realtime, billing: billing)..bind('56');
   final router = GoRouter(
     initialLocation: '/courses',
     routes: [
@@ -52,7 +56,11 @@ Future<(GoRouter, ChatInboxCubit)> _chat(
       ),
       GoRoute(
         path: '/messages',
-        builder: (_, _) => const ChatConversationsPage(),
+        builder: (_, state) => ChatConversationsPage(
+          entry: state.extra is CheckedChatEntry
+              ? state.extra! as CheckedChatEntry
+              : null,
+        ),
       ),
       GoRoute(
         path: '/premium',
@@ -210,13 +218,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('7'), findsOneWidget);
       expect(fake.tickets, 0);
-      expect(fake.listCalls, 1);
-      expect(fake.contactsCalls, 1);
+      expect(fake.listCalls, 0);
+      expect(fake.contactsCalls, 0);
     },
   );
 
   testWidgets(
-    'read-only backend history remains reachable when new messaging is denied',
+    'entitled learner can read history when backend denies new contacts',
     (tester) async {
       final fake = _Chat()
         ..listedConversations = [chatConversation.readOnly()]
@@ -227,7 +235,8 @@ void main() {
             cause: ChatIssue(9451),
           ),
         );
-      await _chat(tester, fake);
+      final billing = FakeBillingRepository([])..plan = BillingPlan.proMax;
+      await _chat(tester, fake, billing: billing);
       await tester.tap(find.byKey(const Key('openChatInbox')));
       await tester.pumpAndSettle();
       expect(find.byType(ChatConversationsPage), findsOneWidget);
@@ -235,11 +244,15 @@ void main() {
       expect(find.text('Pro Max introduction'), findsNothing);
       expect(find.byType(CourseFloatingChat), findsNothing);
       expect(fake.openCalls, 0);
+      expect(fake.listCalls, 1);
+      expect(fake.contactsCalls, 1);
+      expect(billing.events.where((event) => event == 'plan'), hasLength(1));
+      expect(AppNotification.listenable.value, isNull);
     },
   );
 
   testWidgets(
-    'no authorized history offers identified Pro Max entry instead of error banner',
+    'uniform messaging entry routes backend plan denial directly to upgrade',
     (tester) async {
       final fake = _Chat()
         ..listedConversations = []
@@ -251,12 +264,39 @@ void main() {
           ),
         );
       await _chat(tester, fake);
-      expect(find.byTooltip('Explore Pro Max messaging'), findsOneWidget);
+      final l = AppLocalizations.of(
+        tester.element(find.byKey(const Key('openChatInbox'))),
+      );
+      expect(find.byTooltip(l.chatTitle), findsOneWidget);
+      expect(fake.contactsCalls, 0);
       await tester.tap(find.byKey(const Key('openChatInbox')));
       await tester.pumpAndSettle();
       expect(find.text('Pro Max introduction'), findsOneWidget);
       expect(fake.openCalls, 0);
+      expect(fake.listCalls, 0);
+      expect(fake.contactsCalls, 1);
+      expect(find.byType(ChatConversationsPage), findsNothing);
+      expect(AppNotification.listenable.value, isNull);
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'cached history never bypasses the current course entry plan gate',
+    (tester) async {
+      final fake = _Chat()..listedConversations = [chatConversation.readOnly()];
+      final billing = FakeBillingRepository([])..plan = BillingPlan.basic;
+      final (router, inbox) = await _chat(tester, fake, billing: billing);
+      await inbox.load();
+      await tester.pumpAndSettle();
+      expect(inbox.state.conversations, isNotEmpty);
+      await tester.tap(find.byKey(const Key('openChatInbox')));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/premium');
+      expect(fake.contactsCalls, 0);
+      expect(fake.openCalls, 0);
+      expect(billing.events.where((event) => event == 'plan'), hasLength(1));
+      expect(AppNotification.listenable.value, isNull);
     },
   );
 }
