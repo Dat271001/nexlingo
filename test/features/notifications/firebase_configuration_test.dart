@@ -2,8 +2,90 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/firebase_options.dart';
 
 void main() {
+  test('iOS push and opt-in symbol upload are wired to Runner', () {
+    final project = File(
+      'ios/Runner.xcodeproj/project.pbxproj',
+    ).readAsStringSync();
+    expect(
+      RegExp(
+        'CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;',
+      ).allMatches(project),
+      hasLength(3),
+    );
+    expect(project, contains('com.apple.Push = { enabled = 1; };'));
+    expect(project, contains('com.apple.BackgroundModes = { enabled = 1; };'));
+    final plist = File('ios/Runner/Info.plist').readAsStringSync();
+    expect(plist, contains('<string>remote-notification</string>'));
+    expect(plist, contains('<string>fetch</string>'));
+    expect(plist, contains('<key>FirebaseAppDelegateProxyEnabled</key>'));
+    expect(
+      File('ios/Runner/Runner.entitlements').readAsStringSync(),
+      contains('<key>aps-environment</key>'),
+    );
+    final script = File(
+      'ios/scripts/upload_crashlytics_symbols.sh',
+    ).readAsStringSync();
+    expect(script, contains('CRASHLYTICS_UPLOAD_SYMBOLS:-NO'));
+    expect(script, contains('App.framework.dSYM'));
+    expect(script, contains('GOOGLE_APP_ID'));
+  });
+
+  test(
+    'registered iOS Firebase app is consistent across native and Dart config',
+    () {
+      const appId = '1:644463890163:ios:fbadaf0391e72df654f186';
+      final config =
+          jsonDecode(File('firebase.json').readAsStringSync())
+              as Map<String, dynamic>;
+      final flutter = config['flutter'] as Map<String, dynamic>;
+      final platforms = flutter['platforms'] as Map<String, dynamic>;
+      final ios = platforms['ios'] as Map<String, dynamic>;
+      final native = ios['default'] as Map<String, dynamic>;
+      final dart = platforms['dart'] as Map<String, dynamic>;
+      final options = dart['lib/firebase_options.dart'] as Map<String, dynamic>;
+      final configurations = options['configurations'] as Map<String, dynamic>;
+      expect(native['appId'], appId);
+      expect(native['projectId'], DefaultFirebaseOptions.ios.projectId);
+      expect(native['fileOutput'], 'ios/Runner/GoogleService-Info.plist');
+      expect(configurations['ios'], appId);
+      expect(DefaultFirebaseOptions.ios.appId, appId);
+      final plist = File(native['fileOutput'] as String).readAsStringSync();
+      expect(plist, contains('<string>$appId</string>'));
+      expect(plist, contains('<string>app.nexlingo</string>'));
+      expect(
+        plist,
+        contains('<string>${DefaultFirebaseOptions.ios.projectId}</string>'),
+      );
+      final project = File(
+        'ios/Runner.xcodeproj/project.pbxproj',
+      ).readAsStringSync();
+      expect(project, contains('GoogleService-Info.plist in Resources'));
+    },
+  );
+
+  test(
+    'iOS build configurations use the canonical app and test bundle IDs',
+    () {
+      final project = File(
+        'ios/Runner.xcodeproj/project.pbxproj',
+      ).readAsStringSync();
+      final ids = RegExp(
+        r'PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);',
+      ).allMatches(project).map((match) => match.group(1)!).toList();
+      expect(ids.where((id) => id == 'app.nexlingo'), hasLength(3));
+      expect(ids.where((id) => id == 'app.nexlingo.RunnerTests'), hasLength(3));
+      expect(ids, hasLength(6));
+      expect(DefaultFirebaseOptions.ios.iosBundleId, 'app.nexlingo');
+      expect(
+        File('ios/Runner/Info.plist').readAsStringSync(),
+        contains(r'<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>'),
+      );
+    },
+  );
+
   for (final config in {
     'production': ('android/app/google-services.json', 'app.nexlingo'),
     'development': (

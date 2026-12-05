@@ -4,6 +4,13 @@
 	<dict>
 		<key>FirebaseCrashlyticsCollectionEnabled</key>
 		<false/>
+		<key>FirebaseAppDelegateProxyEnabled</key>
+		<true/>
+		<key>UIBackgroundModes</key>
+		<array>
+			<string>fetch</string>
+			<string>remote-notification</string>
+		</array>
 		<key>CADisableMinimumFrameDurationOnPhone</key>
 		<true/>
 		<key>CFBundleDevelopmentRegion</key>
