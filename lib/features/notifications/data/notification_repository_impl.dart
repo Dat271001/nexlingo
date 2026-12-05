@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/auth/token_refresh_coordinator.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
@@ -26,7 +27,12 @@ final class NotificationRepositoryImpl implements NotificationRepository {
     'POST',
     '/token',
     (_) {},
-    data: {'token': token, 'deviceType': 'ANDROID'},
+    data: {
+      'token': token,
+      'deviceType': defaultTargetPlatform == TargetPlatform.iOS
+          ? 'IOS'
+          : 'ANDROID',
+    },
     short: true,
   );
 

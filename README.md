@@ -92,7 +92,7 @@ Sensitive values are never logged by the logging interceptor.
 
 ## Crash Reporting
 
-Crashlytics attaches asynchronously to existing Android Firebase push startup;
+Crashlytics attaches asynchronously to existing Android/iOS Firebase push startup;
 it never gates the startup shell, login or retry. Development is always OFF,
 including release builds. Staging enables automatically with the matching Firebase
 client. Production enables only after a reviewed commit records privacy approval
@@ -118,9 +118,12 @@ Android resets the persisted SDK collection override before Firebase providers
 start. Reports from a previously unapproved collection session are deleted
 before enabling. Native cold-start collection stays OFF until Dart evaluates the
 policy and backlog; it is not an independent environment activation setting.
-iOS and other unsupported platforms do not initialize reporting.
+iOS keeps automatic upload disabled and explicitly submits previously approved
+reports on a subsequent launch. Its unflavored Runner matches only the production
+entry point; production still requires reviewed approval. Other platforms remain
+unsupported. See [iOS Firebase setup](docs/ios-firebase-setup.md).
 The official staging client is in `android/app/src/staging/google-services.json`.
-Dashboard/device verification and iOS native setup remain manual gates; get
+Dashboard/device verification and Apple signing remain manual gates; get
 approval before transmitting synthetic diagnostic events. Gradle symbol upload tasks are disabled;
 release owners must explicitly approve symbol publication. Details and local
 verification: [remediation report](docs/audits/SECURITY_REMEDIATION_RESULT.md).

@@ -15,26 +15,37 @@ Future<void> nexlingoBackgroundMessage(RemoteMessage message) async {
   if (Firebase.apps.isEmpty) {
     await Firebase.initializeApp();
   }
-  // Android presents notification payloads. The authenticated inbox is read
+  // The OS presents notification payloads. The authenticated inbox is read
   // on resume; this isolate never owns UI, navigation or account state.
 }
 
 final class FirebasePushGateway implements PushGateway {
-  FirebasePushGateway(this._preferences);
+  FirebasePushGateway(this._preferences, {FirebaseMessaging? messaging})
+    : _injectedMessaging = messaging;
   final SharedPreferences _preferences;
+  final FirebaseMessaging? _injectedMessaging;
   Future<bool>? _permissionRequest;
   static const _permissionKey = 'notifications.permissionRequested';
   static bool _backgroundRegistered = false;
   static Future<void>? _initializing;
-  FirebaseMessaging get _messaging => FirebaseMessaging.instance;
+  FirebaseMessaging get _messaging =>
+      _injectedMessaging ?? FirebaseMessaging.instance;
 
   @override
   Future<bool> initialize() async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
+    if (kIsWeb ||
+        (defaultTargetPlatform != TargetPlatform.android &&
+            defaultTargetPlatform != TargetPlatform.iOS)) {
+      return false;
+    }
     await (_initializing ??= _initializeFirebase());
     unawaited(
       CrashReporting.instance.attach(() => FirebaseCrashSink(_preferences)),
     );
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      // Home/chat already refresh silently on foreground pushes.
+      await _messaging.setForegroundNotificationPresentationOptions();
+    }
     if (!_backgroundRegistered) {
       FirebaseMessaging.onBackgroundMessage(nexlingoBackgroundMessage);
       _backgroundRegistered = true;
@@ -45,7 +56,7 @@ final class FirebasePushGateway implements PushGateway {
   static Future<void> _initializeFirebase() async {
     try {
       if (Firebase.apps.isEmpty) {
-        // Android resources select the registered app for the current flavor.
+        // Native resources select the Android flavor or registered iOS Runner.
         await Firebase.initializeApp();
       }
     } on Object {
@@ -61,6 +72,7 @@ final class FirebasePushGateway implements PushGateway {
   Future<bool> _readPermission() async {
     var settings = await _messaging.getNotificationSettings();
     if (settings.authorizationStatus != AuthorizationStatus.authorized &&
+        settings.authorizationStatus != AuthorizationStatus.provisional &&
         _preferences.getBool(_permissionKey) != true) {
       settings = await _messaging.requestPermission();
       await _preferences.setBool(_permissionKey, true);
@@ -70,7 +82,15 @@ final class FirebasePushGateway implements PushGateway {
   }
 
   @override
-  Future<String?> getToken() => _messaging.getToken();
+  Future<String?> getToken() async {
+    if (defaultTargetPlatform == TargetPlatform.iOS &&
+        await _messaging.getAPNSToken() == null) {
+      // APNs can arrive after permission. Resume/onTokenRefresh owns retry.
+      return null;
+    }
+    return _messaging.getToken();
+  }
+
   @override
   Stream<String> get tokenRefresh => _messaging.onTokenRefresh;
   @override

@@ -1,1 +1,2 @@
 *.freezed.dart whitespace=-trailing-space
+ios/scripts/*.sh text eol=lf

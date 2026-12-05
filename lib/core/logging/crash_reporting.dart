@@ -35,9 +35,16 @@ final class CrashCollectionPolicy {
         environment: environment,
         emergencyDisabled: CrashlyticsReleaseConfig.emergencyDisabled,
         productionApproved: CrashlyticsReleaseConfig.productionApproved,
-        supported: !kIsWeb && defaultTargetPlatform == TargetPlatform.android,
-        // Fail closed for a missing flavor or a mismatched Dart entry point.
-        flavorMatches: appFlavor == environment.name,
+        supported:
+            !kIsWeb &&
+            (defaultTargetPlatform == TargetPlatform.android ||
+                defaultTargetPlatform == TargetPlatform.iOS),
+        // The unflavored iOS Runner is registered as the production bundle.
+        flavorMatches:
+            appFlavor == environment.name ||
+            (defaultTargetPlatform == TargetPlatform.iOS &&
+                appFlavor == null &&
+                environment == Environment.production),
       );
 
   final Environment environment;

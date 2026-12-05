@@ -39,10 +39,33 @@ void main() {
   });
 
   test('unsupported platform cannot activate a matching flavor', () {
-    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     for (final environment in Environment.values) {
       expect(CrashCollectionPolicy.fromBuild(environment).enabled, isFalse);
+    }
+  });
+
+  test('iOS supports production Runner without bypassing release approval', () {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    for (final environment in Environment.values) {
+      final policy = CrashCollectionPolicy.fromBuild(environment);
+      expect(policy.supported, isTrue);
+      expect(
+        policy.flavorMatches,
+        appFlavor == environment.name ||
+            (appFlavor == null && environment == Environment.production),
+      );
+      expect(
+        policy.productionApproved,
+        CrashlyticsReleaseConfig.productionApproved,
+      );
+      if (environment == Environment.development ||
+          (environment == Environment.production &&
+              !CrashlyticsReleaseConfig.productionApproved)) {
+        expect(policy.enabled, isFalse);
+      }
     }
   });
 }

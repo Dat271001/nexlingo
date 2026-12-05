@@ -1,4 +1,5 @@
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:flutter/foundation.dart';
 import 'package:nexlingo/core/logging/crash_reporting.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -24,10 +25,16 @@ final class FirebaseCrashSink implements CrashSink {
     }
     if (!policy.enabled) return;
     await _sdk.setCustomKey('environment', policy.environment.name);
-    await _sdk.setCustomKey('platform', 'android');
+    await _sdk.setCustomKey('platform', defaultTargetPlatform.name);
     if (!await _preferences.setBool(_previousPolicy, true)) return;
     try {
-      await _sdk.setCrashlyticsCollectionEnabled(true);
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        // Do not persist an opt-in that bypasses next launch's release policy.
+        // Current-session reports are evaluated and sent on a subsequent launch.
+        if (previouslyApproved) await _sdk.sendUnsentReports();
+      } else {
+        await _sdk.setCrashlyticsCollectionEnabled(true);
+      }
     } on Object {
       await _preferences.setBool(_previousPolicy, false);
       await _sdk.setCrashlyticsCollectionEnabled(false);

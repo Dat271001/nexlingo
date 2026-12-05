@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
 import 'package:nexlingo/core/auth/session_snapshot.dart';
@@ -100,6 +100,17 @@ void main() {
       expect(remove.data, isNull);
     },
   );
+  test('iOS token uses the existing contract with IOS device type', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    expect((await repo.registerToken('a', 'ios-token')).isSuccess, isTrue);
+    expect(adapter.requests.single.data, {
+      'token': 'ios-token',
+      'deviceType': 'IOS',
+    });
+    expect(adapter.requests.single.headers['authorization'], 'Bearer access-a');
+  });
+
   test('Spring page and optional malformed fields map safely', () async {
     adapter.data = {
       'currentPage': 1,

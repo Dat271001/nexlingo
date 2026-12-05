@@ -1,4 +1,5 @@
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:nexlingo/core/config/environment.dart';
@@ -21,6 +22,7 @@ void main() {
       () => sdk.setCrashlyticsCollectionEnabled(any()),
     ).thenAnswer((_) async {});
     when(() => sdk.deleteUnsentReports()).thenAnswer((_) async {});
+    when(() => sdk.sendUnsentReports()).thenAnswer((_) async {});
     when(() => sdk.setCustomKey(any(), any())).thenAnswer((_) async {});
     when(
       () => sdk.recordError(
@@ -31,6 +33,42 @@ void main() {
         printDetails: any(named: 'printDetails'),
       ),
     ).thenAnswer((_) async {});
+  });
+
+  test(
+    'iOS only submits previously approved reports without persistent opt-in',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      SharedPreferences.setMockInitialValues({
+        'diagnostics.collectionApproved.v1': true,
+      });
+      final prefs = await SharedPreferences.getInstance();
+      await FirebaseCrashSink(prefs, sdk: sdk).configure(enabled);
+      verifyInOrder([
+        () => sdk.setCrashlyticsCollectionEnabled(false),
+        () => sdk.setCustomKey('environment', 'staging'),
+        () => sdk.setCustomKey('platform', 'iOS'),
+        () => sdk.sendUnsentReports(),
+      ]);
+      verifyNever(() => sdk.setCrashlyticsCollectionEnabled(true));
+      verifyNever(() => sdk.deleteUnsentReports());
+      await FirebaseCrashSink(prefs, sdk: sdk).configure(disabled);
+      verify(() => sdk.deleteUnsentReports()).called(1);
+      verifyNever(() => sdk.sendUnsentReports());
+      expect(prefs.getBool('diagnostics.collectionApproved.v1'), isFalse);
+    },
+  );
+
+  test('iOS deletes unapproved backlog without sending it', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final prefs = await SharedPreferences.getInstance();
+    await FirebaseCrashSink(prefs, sdk: sdk).configure(enabled);
+    verify(() => sdk.deleteUnsentReports()).called(1);
+    verifyNever(() => sdk.sendUnsentReports());
+    verifyNever(() => sdk.setCrashlyticsCollectionEnabled(true));
+    expect(prefs.getBool('diagnostics.collectionApproved.v1'), isTrue);
   });
 
   test(
