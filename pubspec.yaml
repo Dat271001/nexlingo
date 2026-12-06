@@ -109,7 +109,6 @@ dev_dependencies:
   file: any
   flutter_cache_manager: any
 flutter:
-  default-flavor: development
   generate: true
   uses-material-design: true
   fonts:
