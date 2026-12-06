@@ -3,8 +3,12 @@ name: Production Gate
 on:
   workflow_dispatch:
     inputs:
+      confirmation:
+        description: 'Type PUBLISH to release the current main commit to Google Play Production'
+        required: true
+        type: string
       ci_run_id:
-        description: 'Successful push CI run ID for the current main SHA (preflight only)'
+        description: 'Successful push CI run ID for the current main SHA'
         required: true
         type: string
 
@@ -18,10 +22,10 @@ concurrency:
 
 jobs:
   preflight:
-    name: Manual production preflight (no publishing)
+    name: Verify manual production release
+    if: inputs.confirmation == 'PUBLISH'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    environment: production
     steps:
       - name: Require main and successful exact-commit CI
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
@@ -43,8 +47,7 @@ jobs:
                 ci.repository?.full_name !== repository || ci.head_sha !== context.sha || head.object.sha !== context.sha) {
               throw new Error('Require successful same-repository push CI on the exact current main SHA.');
             }
-            await core.summary.addHeading('Production publishing is disabled (Phase 1)')
-              .addRaw(`Verified main SHA: ${context.sha}\n\n`)
-              .addRaw('No bundle was built, no Play credentials were read, and no public release was created.\n\n')
-              .addRaw('Phase 2 requires explicit approval and promotion of the QA-approved Closed Testing artifact/version code.\n')
-              .write();
+
+  release:
+    needs: preflight
+    uses: ./.github/workflows/cd-closed-testing.yml
