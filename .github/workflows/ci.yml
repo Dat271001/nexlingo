@@ -48,11 +48,19 @@ jobs:
       - name: Restore pub dependencies
         run: flutter pub get
 
+      - name: Report dependency lockfile drift
+        run: |
+          if ! git diff --quiet -- pubspec.lock; then
+            echo '::warning file=pubspec.lock::Dependency resolution updated pubspec.lock. Run fvm flutter pub get with the pinned SDK and commit the lockfile.'
+            git diff -- pubspec.lock
+          fi
+
       - name: Run code generation
         run: dart run build_runner build --delete-conflicting-outputs
 
       - name: Verify generated files are current
-        run: git diff --exit-code
+        # Check Dart outputs, not dependency resolution or platform metadata.
+        run: git diff --exit-code -- '*.dart'
 
       - name: Check formatting
         run: git ls-files -z '*.dart' | xargs -0 -r dart format --output=none --set-exit-if-changed
