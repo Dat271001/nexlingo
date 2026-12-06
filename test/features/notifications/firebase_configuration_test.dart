@@ -15,8 +15,16 @@ void main() {
       ).allMatches(project),
       hasLength(3),
     );
-    expect(project, contains('com.apple.Push = { enabled = 1; };'));
-    expect(project, contains('com.apple.BackgroundModes = { enabled = 1; };'));
+    for (final capability in ['com.apple.Push', 'com.apple.BackgroundModes']) {
+      expect(
+        project,
+        matches(
+          RegExp(
+            RegExp.escape(capability) + r'\s*=\s*\{\s*enabled\s*=\s*1;\s*\};',
+          ),
+        ),
+      );
+    }
     final plist = File('ios/Runner/Info.plist').readAsStringSync();
     expect(plist, contains('<string>remote-notification</string>'));
     expect(plist, contains('<string>fetch</string>'));
