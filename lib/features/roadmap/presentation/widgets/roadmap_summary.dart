@@ -207,7 +207,9 @@ final class RoadmapSummary extends StatelessWidget {
                     ),
                   ),
                 ],
-                if (percent != null || hasCounts || progress.currentDay != null) ...[
+                if (percent != null ||
+                    hasCounts ||
+                    progress.currentDay != null) ...[
                   const SizedBox(height: AppSpacing.space2),
                   Wrap(
                     key: const Key('roadmapSummaryFooter'),

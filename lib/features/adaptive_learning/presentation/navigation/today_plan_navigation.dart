@@ -39,14 +39,15 @@ String? todayPlanLocation(TodayPlanDestination destination) =>
         :final day,
         :final contentItemIds,
         :final remainingContentItemIds,
-      ) => _roadmapModuleLocation(
-        moduleType: moduleType,
-        topicId: topicId,
-        week: week,
-        day: day,
-        contentItemIds: contentItemIds,
-        remainingContentItemIds: remainingContentItemIds,
-      ),
+      ) =>
+        _roadmapModuleLocation(
+          moduleType: moduleType,
+          topicId: topicId,
+          week: week,
+          day: day,
+          contentItemIds: contentItemIds,
+          remainingContentItemIds: remainingContentItemIds,
+        ),
       AssignmentDestination(:final courseId, :final assignmentId) =>
         RoundLocations.assignment(courseId, assignmentId),
       UnsupportedDestination() => null,
