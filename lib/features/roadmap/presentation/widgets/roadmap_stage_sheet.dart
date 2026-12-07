@@ -285,7 +285,6 @@ final class _RoadmapSheetModuleRow extends StatelessWidget {
     required this.first,
     required this.last,
     required this.onOpen,
-    super.key,
   });
   final OnboardingMilestone stage;
   final OnboardingRoadmapModule module;
