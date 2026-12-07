@@ -283,18 +283,10 @@ final class HomeLearningFocus extends StatelessWidget {
                   : planTitle(context, activity),
               subtitle: activity == null
                   ? l.homeReviewDueSubtitle
-                  : planCategory(context, activity.type),
-              artwork: switch (activity?.type) {
-                PlanActivityType.assignment => LearningArtwork.assignment,
-                PlanActivityType.speaking => LearningArtwork.conversation,
-                PlanActivityType.pronunciation => LearningArtwork.pronunciation,
-                PlanActivityType.vocabularyTopic => LearningArtwork.vocabulary,
-                PlanActivityType.roadmapModule => LearningArtwork.roadmap,
-                PlanActivityType.unknown => LearningArtwork.roadmap,
-                PlanActivityType.skillExercise => LearningArtwork.assignment,
-                PlanActivityType.vocabularyReview ||
-                null => LearningArtwork.flashcards,
-              },
+                  : planSkillLabel(context, activity.skill),
+              artwork: activity == null
+                  ? LearningArtwork.flashcards
+                  : planArtwork(activity.skill),
               showArrow: activity?.status != PlanActivityStatus.inProgress,
               action: activity == null
                   ? l.homeReviewNow

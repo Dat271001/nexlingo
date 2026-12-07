@@ -35,6 +35,9 @@ TodayPlan mapTodayPlan(TodayPlanDto dto) {
       reasonParams: PlanReasonParams(
         courseId: _id(reason['courseId']),
         phonemeId: _id(reason['phonemeId']),
+        week: _id(reason['week']),
+        day: _id(reason['day']),
+        stalledDay: _id(reason['stalledDay']),
         recallPct: _percent(reason['recallPct']),
         need: _percent(reason['need']),
         masteryPct: _percent(reason['masteryPct']),
@@ -83,33 +86,53 @@ TodayPlanDestination mapPlanDestination(
 ) {
   final nav = _object(navigation);
   final t = _object(target);
+  final destination = _object(nav['destination']);
   // Target owns identity; navigation supplies the route and optional metadata.
-  int? id(String key) => _id(t[key]) ?? _id(nav[key]);
-  String? text(String key) => _text(t[key]) ?? _text(nav[key]);
-  final route = _text(nav['route'])?.toUpperCase();
+  int? id(String key) => _id(destination[key]) ?? _id(nav[key]) ?? _id(t[key]);
+  int? identityId(String key) => _id(t[key]) ?? id(key);
+  int? aliasId(String key, String alias) =>
+      identityId(key) ?? _id(destination[alias]) ?? _id(nav[alias]);
+  String? text(String key) => key == 'moduleKey'
+      ? _text(t[key]) ?? _text(destination[key]) ?? _text(nav[key])
+      : _text(destination[key]) ?? _text(nav[key]) ?? _text(t[key]);
+  final route =
+      _text(destination['route'])?.toUpperCase() ??
+      _text(nav['route'])?.toUpperCase() ??
+      (nav.isEmpty ? _legacyRoute(type) : null);
+  List<int> ids(String key) => _idsFrom(destination, nav, t, key) ?? const [];
+  List<int>? remainingIds() =>
+      _idsFrom(destination, nav, t, 'remainingContentItemIds');
   // A new recommendation type may reuse an existing, validated destination.
   // Known type/route mismatches still fail closed.
-  final effectiveType = type == PlanActivityType.unknown
-      ? _navigationTypes[route] ?? PlanActivityType.unknown
+  final effectiveType =
+      destination.isNotEmpty || type == PlanActivityType.unknown
+      ? _navigationTypes[route] ?? type
       : type;
+  final exerciseId = identityId('exerciseId');
   return switch ((effectiveType, route)) {
     (PlanActivityType.skillExercise, 'SKILL_EXERCISE')
-        when id('exerciseId') != null =>
-      SkillExerciseDestination(id('exerciseId')!),
+        when exerciseId != null =>
+      SkillExerciseDestination(exerciseId),
     (PlanActivityType.vocabularyReview, 'VOCABULARY_REVIEW')
         when text('mode') != null =>
       VocabularyReviewDestination(text('mode')!),
     (PlanActivityType.roadmapModule, 'ROADMAP_MODULE')
         when text('moduleKey') != null =>
-      RoadmapModuleDestination(
-        moduleKey: text('moduleKey')!,
-        roadmapVersion: id('roadmapVersion'),
-        topicId: id('topicId'),
-        moduleType: text('moduleType'),
-      ),
+      exerciseId == null
+          ? RoadmapModuleDestination(
+              moduleKey: text('moduleKey')!,
+              roadmapVersion: identityId('roadmapVersion'),
+              week: identityId('week'),
+              day: aliasId('day', 'dayNumber'),
+              topicId: id('topicId'),
+              moduleType: text('moduleType'),
+              contentItemIds: ids('contentItemIds'),
+              remainingContentItemIds: remainingIds(),
+            )
+          : SkillExerciseDestination(exerciseId),
     (PlanActivityType.pronunciation, 'IPA_PHONEME')
         when id('phonemeId') != null =>
-      IpaPhonemeDestination(id('phonemeId')!),
+      IpaPhonemeDestination(id('phonemeId')!, phonemeIds: ids('phonemeIds')),
     (PlanActivityType.speaking, 'SPEAKING_SESSION')
         when id('scenarioId') != null =>
       SpeakingSessionDestination(id('scenarioId')!),
@@ -117,8 +140,11 @@ TodayPlanDestination mapPlanDestination(
         when id('courseId') != null && id('assignmentId') != null =>
       AssignmentDestination(id('courseId')!, id('assignmentId')!),
     (PlanActivityType.vocabularyTopic, 'VOCABULARY_TOPIC')
-        when id('topicId') != null =>
-      VocabularyTopicDestination(id('topicId')!),
+        when id('topicId') != null || ids('vocabularyIds').isNotEmpty =>
+      VocabularyTopicDestination(
+        id('topicId'),
+        vocabularyIds: ids('vocabularyIds'),
+      ),
     _ => const UnsupportedDestination(),
   };
 }
@@ -169,6 +195,8 @@ TodayPlanTarget _target(Object? value) {
     mode: _text(t['mode']),
     roadmapVersion: _id(t['roadmapVersion']),
     moduleKey: _text(t['moduleKey']),
+    week: _id(t['week']),
+    day: _id(t['day']),
     phonemeId: _id(t['phonemeId']),
     scenarioId: _id(t['scenarioId']),
     courseId: _id(t['courseId']),
@@ -176,6 +204,39 @@ TodayPlanTarget _target(Object? value) {
     topicId: _id(t['topicId']),
   );
 }
+
+List<int>? _idsFrom(
+  Map<String, dynamic> destination,
+  Map<String, dynamic> navigation,
+  Map<String, dynamic> target,
+  String key,
+) {
+  final source = destination.containsKey(key)
+      ? destination
+      : navigation.containsKey(key)
+      ? navigation
+      : target;
+  if (!source.containsKey(key)) return null;
+  final value = source[key];
+  if (value is! List) return null;
+  return List.unmodifiable(
+    value
+        .whereType<num>()
+        .map((item) => item.toInt())
+        .where((item) => item > 0),
+  );
+}
+
+String? _legacyRoute(PlanActivityType type) => switch (type) {
+  PlanActivityType.vocabularyReview => 'VOCABULARY_REVIEW',
+  PlanActivityType.roadmapModule => 'ROADMAP_MODULE',
+  PlanActivityType.pronunciation => 'IPA_PHONEME',
+  PlanActivityType.speaking => 'SPEAKING_SESSION',
+  PlanActivityType.assignment => 'ASSIGNMENT',
+  PlanActivityType.vocabularyTopic => 'VOCABULARY_TOPIC',
+  PlanActivityType.skillExercise => 'SKILL_EXERCISE',
+  PlanActivityType.unknown => null,
+};
 
 const _activityTypes = <String, PlanActivityType>{
   'SKILL_EXERCISE': PlanActivityType.skillExercise,
@@ -207,6 +268,8 @@ LearnerSkillType _skill(String? s) => switch (s) {
   'READING' => LearnerSkillType.reading,
   'LISTENING' => LearnerSkillType.listening,
   'GRAMMAR' => LearnerSkillType.grammar,
+  'WRITING' => LearnerSkillType.writing,
+  'COMMUNICATION' => LearnerSkillType.speaking,
   _ => LearnerSkillType.unknown,
 };
 LearnerEvidenceSource _source(String? s) => switch (s) {

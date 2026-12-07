@@ -13,6 +13,7 @@ import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
 import 'package:nexlingo/shared/widgets/app_network_image.dart';
 import 'package:nexlingo/shared/widgets/learning_artwork.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_notice.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
 String vocabularyStatusLabel(BuildContext context, VocabularyStatus status) =>
@@ -567,7 +568,7 @@ final class VocabularyPagedBody<T> extends StatelessWidget {
   Widget build(BuildContext context) => VocabularyBody(
     child: BlocBuilder<VocabularyPagedCubit<T>, VocabularyPageState<T>>(
       bloc: cubit,
-      builder: (context, state) => RefreshIndicator(
+      builder: (context, state) => NexLingoRefreshIndicator(
         onRefresh: cubit.refresh,
         child: ListView.builder(
           key: const PageStorageKey('vocabularyPagedList'),

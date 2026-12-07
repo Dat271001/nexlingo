@@ -87,8 +87,6 @@ class _WeeklyStandings extends StatelessWidget {
                 },
               ),
           ],
-          if (!data.hidden && data.lastResult != null)
-            SliverToBoxAdapter(child: _PreviousResult(data.lastResult!)),
         ],
       ],
     );
@@ -267,7 +265,7 @@ class _RankingScroll extends StatelessWidget {
   final Future<void> Function() refresh;
   final List<Widget> slivers;
   @override
-  Widget build(BuildContext context) => RefreshIndicator(
+  Widget build(BuildContext context) => NexLingoRefreshIndicator(
     onRefresh: refresh,
     child: CustomScrollView(
       key: PageStorageKey(id),

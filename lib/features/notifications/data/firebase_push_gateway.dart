@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:nexlingo/core/logging/crash_reporting.dart';
 import 'package:nexlingo/core/logging/firebase_crash_sink.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -43,8 +44,11 @@ final class FirebasePushGateway implements PushGateway {
       CrashReporting.instance.attach(() => FirebaseCrashSink(_preferences)),
     );
     if (defaultTargetPlatform == TargetPlatform.iOS) {
-      // Home/chat already refresh silently on foreground pushes.
-      await _messaging.setForegroundNotificationPresentationOptions();
+      await _messaging.setForegroundNotificationPresentationOptions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
     }
     if (!_backgroundRegistered) {
       FirebaseMessaging.onBackgroundMessage(nexlingoBackgroundMessage);
@@ -94,6 +98,17 @@ final class FirebasePushGateway implements PushGateway {
   @override
   Stream<String> get tokenRefresh => _messaging.onTokenRefresh;
   @override
+  Future<void> presentForeground(PushNotice notice) async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    await const MethodChannel('app.nexlingo/push').invokeMethod<void>('show', {
+      'id': notice.id,
+      'messageId': notice.messageId,
+      'title': notice.title,
+      'body': notice.body,
+    });
+  }
+
+  @override
   Stream<PushNotice> get foreground => FirebaseMessaging.onMessage.map(_notice);
   @override
   Stream<PushNotice> get opened =>
@@ -106,6 +121,9 @@ final class FirebasePushGateway implements PushGateway {
 
   static PushNotice _notice(RemoteMessage message) => parsePushNotice(
     message.data,
+    messageId: message.messageId,
+    title: message.notification?.title,
+    body: message.notification?.body,
     fallbackId: message.messageId ?? '${message.sentTime}:${message.data}',
   );
 }

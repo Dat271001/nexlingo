@@ -14,7 +14,13 @@ import 'tutor_markdown_style.dart';
 import 'tutor_waiting_indicator.dart';
 
 class TutorMessageView extends StatefulWidget {
-  const TutorMessageView({required this.message, this.onRetry, super.key});
+  const TutorMessageView({
+    required this.message,
+    this.onRetry,
+    this.waiting = false,
+    super.key,
+  });
+  final bool waiting;
   final TutorMessage message;
   final VoidCallback? onRetry;
   @override
@@ -59,13 +65,17 @@ class TutorMessageViewState extends State<TutorMessageView> {
                     ? l.tutorSummary
                     : m.content,
               )
+            else if (m.content.isNotEmpty &&
+                m.status == TutorMessageStatus.streaming)
+              Text(m.content, style: theme.textTheme.bodyMedium)
             else if (m.content.isNotEmpty)
               _markdown ??= MarkdownBody(
                 data: m.content,
                 styleSheet: tutorMarkdownStyle(theme),
                 selectable: true,
                 inlineSyntaxes: [
-                  _CitationSyntax(m.citations.map((c) => c.number).toSet()),
+                  if (m.citations.isNotEmpty)
+                    _CitationSyntax(m.citations.map((c) => c.number).toSet()),
                 ],
                 imageBuilder: (_, _, _) => const SizedBox.shrink(),
                 onTapLink: (_, href, _) async {
@@ -153,7 +163,8 @@ class TutorMessageViewState extends State<TutorMessageView> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: AppSpacing.space2,
                 children: [
-                  if (m.status == TutorMessageStatus.streaming)
+                  if (m.status == TutorMessageStatus.streaming &&
+                      !widget.waiting)
                     TutorWaitingIndicator(label: l.tutorWriting),
                   if (m.status == TutorMessageStatus.cancelled)
                     Text(l.tutorCancelled, style: theme.textTheme.labelSmall),
@@ -189,7 +200,11 @@ class _CitationSyntax extends md.InlineSyntax {
   @override
   bool onMatch(md.InlineParser parser, Match match) {
     final n = int.tryParse(match[1]!);
-    if (!numbers.contains(n)) return false;
+    // A successful pattern match must consume input even without metadata.
+    if (!numbers.contains(n)) {
+      parser.addNode(md.Text(match[0]!));
+      return true;
+    }
     parser.addNode(
       md.Element.text('a', match[0]!)..attributes['href'] = 'tutor-citation:$n',
     );

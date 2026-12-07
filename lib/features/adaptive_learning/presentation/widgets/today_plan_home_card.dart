@@ -107,7 +107,7 @@ final class TodayPlanSummary extends StatelessWidget {
               .where(
                 (activity) => activity.navigation is! UnsupportedDestination,
               )
-              .map((activity) => planCategory(context, activity.type))
+              .map((activity) => planSkillLabel(context, activity.skill))
               .toSet()
               .take(3)
               .toList();

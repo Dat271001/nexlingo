@@ -95,6 +95,10 @@ class FakeNotificationRepository implements NotificationRepository {
 }
 
 class FakePushGateway implements PushGateway {
+  final presented = <PushNotice>[];
+  @override
+  Future<void> presentForeground(PushNotice notice) async =>
+      presented.add(notice);
   final tokens = StreamController<String>.broadcast(sync: true);
   final messages = StreamController<PushNotice>.broadcast(sync: true);
   final taps = StreamController<PushNotice>.broadcast(sync: true);

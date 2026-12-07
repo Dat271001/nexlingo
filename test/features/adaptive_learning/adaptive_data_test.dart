@@ -205,6 +205,28 @@ void main() {
       expect(destination.moduleType, 'VOCABULARY');
     },
   );
+  test(
+    'roadmap destination opens the exact backend-selected content route',
+    () {
+      final destination = mapPlanDestination(
+        PlanActivityType.roadmapModule,
+        {
+          'route': 'ROADMAP_MODULE',
+          'moduleKey': 'VOCABULARY:12',
+          'destination': {
+            'route': 'VOCABULARY_TOPIC',
+            'topicId': 12,
+            'vocabularyIds': [104, 105],
+          },
+        },
+        {'moduleKey': 'VOCABULARY:12', 'week': 1, 'day': 3},
+      );
+      expect(destination, isA<VocabularyTopicDestination>());
+      final topic = destination as VocabularyTopicDestination;
+      expect(topic.topicId, 12);
+      expect(topic.vocabularyIds, [104, 105]);
+    },
+  );
   test('Roadmap identity alone does not guess missing navigation metadata', () {
     final destination =
         mapPlanDestination(
@@ -362,6 +384,17 @@ void main() {
         'phonemeId': 17.5,
       }, null),
       isA<UnsupportedDestination>(),
+    );
+  });
+  test('writing skill maps independently from recommendation type', () {
+    final json = activityJson(
+      type: 'ASSIGNMENT',
+      route: 'ASSIGNMENT',
+      payload: {'courseId': 2, 'assignmentId': 3},
+    )..['skill'] = 'WRITING';
+    expect(
+      fixturePlan(activities: [json]).activities.single.skill,
+      LearnerSkillType.writing,
     );
   });
   test('malformed calendar date and duplicate identity are rejected', () {

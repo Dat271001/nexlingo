@@ -22,6 +22,7 @@ import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_loader.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 
 void _leave(BuildContext context) {
   if (context.canPop()) {
@@ -848,8 +849,8 @@ final class _AssessmentScaffold extends StatelessWidget {
               );
               return onRefresh == null
                   ? scroll
-                  : RefreshIndicator(
-                      key: const Key('finalAssessmentReportRefresh'),
+                  : NexLingoRefreshIndicator(
+                      indicatorKey: const Key('finalAssessmentReportRefresh'),
                       onRefresh: onRefresh!,
                       child: scroll,
                     );

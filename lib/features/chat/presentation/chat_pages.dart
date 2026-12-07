@@ -9,6 +9,7 @@ import 'package:nexlingo/design_system/foundations/app_motion.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/shared/notifications/notifications.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import '../domain/chat.dart';
 import 'chat_detail_cubit.dart';
@@ -328,7 +329,7 @@ class _ChatConversationsPageState extends State<ChatConversationsPage> {
         final threads = state.loading && !state.loaded
             ? <ChatThread>[]
             : state.threads;
-        return RefreshIndicator(
+        return NexLingoRefreshIndicator(
           onRefresh: _refresh,
           child: NotificationListener<ScrollNotification>(
             onNotification: (n) {

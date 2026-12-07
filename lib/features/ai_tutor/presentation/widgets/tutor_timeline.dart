@@ -239,7 +239,7 @@ class TutorMessageRow extends StatelessWidget {
   final int? position;
   @override
   Widget build(BuildContext context) =>
-      BlocSelector<TutorChatCubit, TutorChatState, (TutorMessage?, bool)>(
+      BlocSelector<TutorChatCubit, TutorChatState, (TutorMessage?, bool, bool)>(
         bloc: cubit,
         selector: (state) {
           final index = position;
@@ -252,12 +252,14 @@ class TutorMessageRow extends StatelessWidget {
           return (
             message,
             message?.status == TutorMessageStatus.failed && state.canSend,
+            message?.status == TutorMessageStatus.streaming && state.waiting,
           );
         },
         builder: (context, selected) => selected.$1 == null
             ? const SizedBox.shrink()
             : TutorMessageView(
                 message: selected.$1!,
+                waiting: selected.$3,
                 onRetry: selected.$2
                     ? () => cubit.retryAnswer(selected.$1!)
                     : null,

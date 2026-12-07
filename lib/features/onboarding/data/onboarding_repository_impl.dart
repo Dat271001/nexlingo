@@ -32,6 +32,7 @@ final class OnboardingRepositoryImpl implements OnboardingRepository {
           totalWeeks: dto.totalWeeks,
           completedWeeks: dto.completedWeeks,
           currentWeek: dto.currentWeek,
+          currentDay: dto.currentDay,
           totalModules: dto.totalModules,
           completedModules: dto.completedModules,
           percentCompleted: dto.percentCompleted,
@@ -157,6 +158,8 @@ List<OnboardingMilestone> _mapMilestones(List<OnboardingMilestoneDto> values) =>
           isAccessible: week.isAccessible,
           isCompleted: week.isCompleted,
           unlockCondition: _mapUnlockCondition(week.unlockCondition),
+          currentDay: week.currentDay,
+          days: _mapDays(week.days),
           modules: List.unmodifiable(
             week.modules.map(
               (module) => OnboardingRoadmapModule(
@@ -176,9 +179,26 @@ List<OnboardingMilestone> _mapMilestones(List<OnboardingMilestoneDto> values) =>
                 doneCount: module.doneCount,
                 totalCount: module.totalCount,
                 progressPercent: module.progressPercent,
+                days: _mapDays(module.days),
               ),
             ),
           ),
+        ),
+      ),
+    );
+
+List<RoadmapLearningDay> _mapDays(List<RoadmapLearningDayDto> values) =>
+    List.unmodifiable(
+      values.map(
+        (day) => RoadmapLearningDay(
+          dayNumber: day.dayNumber,
+          totalCount: day.totalCount,
+          doneCount: day.doneCount,
+          isCompleted: day.isCompleted,
+          contentItemIds: List.unmodifiable(day.contentItemIds),
+          remainingContentItemIds: day.remainingContentItemIds == null
+              ? null
+              : List.unmodifiable(day.remainingContentItemIds!),
         ),
       ),
     );

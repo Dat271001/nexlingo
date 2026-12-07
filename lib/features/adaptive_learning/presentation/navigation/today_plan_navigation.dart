@@ -12,22 +12,72 @@ String? todayPlanLocation(TodayPlanDestination destination) =>
         exerciseId,
       ),
       VocabularyReviewDestination() => AppRoutes.vocabularyReview,
-      IpaPhonemeDestination(:final phonemeId) =>
-        AppRoutes.pronunciationIpaDetail(phonemeId),
+      IpaPhonemeDestination(:final phonemeId, :final phonemeIds) => Uri(
+        path: AppRoutes.pronunciationIpaDetail(phonemeId),
+        queryParameters: {
+          if (phonemeIds.isNotEmpty) 'phonemeIds': phonemeIds.join(','),
+        },
+      ).toString(),
       SpeakingSessionDestination(:final scenarioId) => Uri(
         path: AppRoutes.speaking,
         queryParameters: {'scenarioId': '$scenarioId'},
       ).toString(),
-      VocabularyTopicDestination(:final topicId) => AppRoutes.vocabularyTopic(
-        topicId,
-      ),
-      RoadmapModuleDestination(:final moduleType, :final topicId) =>
-        learningModuleLocation(
-          LearningModuleType.fromApi(moduleType),
+      VocabularyTopicDestination(:final topicId, :final vocabularyIds) =>
+        topicId == null
+            ? null
+            : Uri(
+                path: AppRoutes.vocabularyTopic(topicId),
+                queryParameters: {
+                  if (vocabularyIds.isNotEmpty)
+                    'vocabularyIds': vocabularyIds.join(','),
+                },
+              ).toString(),
+      RoadmapModuleDestination(
+        :final moduleType,
+        :final topicId,
+        :final week,
+        :final day,
+        :final contentItemIds,
+        :final remainingContentItemIds,
+      ) =>
+        _roadmapModuleLocation(
+          moduleType: moduleType,
           topicId: topicId,
-          allowVocabularyCatalog: false,
+          week: week,
+          day: day,
+          contentItemIds: contentItemIds,
+          remainingContentItemIds: remainingContentItemIds,
         ),
       AssignmentDestination(:final courseId, :final assignmentId) =>
         RoundLocations.assignment(courseId, assignmentId),
       UnsupportedDestination() => null,
     };
+
+String? _roadmapModuleLocation({
+  required String? moduleType,
+  required int? topicId,
+  required int? week,
+  required int? day,
+  required List<int> contentItemIds,
+  required List<int>? remainingContentItemIds,
+}) {
+  final location = learningModuleLocation(
+    LearningModuleType.fromApi(moduleType),
+    topicId: topicId,
+    allowVocabularyCatalog: false,
+  );
+  if (location == null) return null;
+  final ids = remainingContentItemIds ?? contentItemIds;
+  if (week == null && day == null && ids.isEmpty) return location;
+  final uri = Uri.parse(location);
+  return uri
+      .replace(
+        queryParameters: {
+          ...uri.queryParameters,
+          if (week != null) 'week': '$week',
+          if (day != null) 'day': '$day',
+          if (ids.isNotEmpty) 'contentItemIds': ids.join(','),
+        },
+      )
+      .toString();
+}

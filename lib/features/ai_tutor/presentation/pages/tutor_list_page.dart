@@ -8,6 +8,7 @@ import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_dialog.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import '../../domain/tutor.dart';
 import '../bloc/tutor_list_cubit.dart';
@@ -145,7 +146,7 @@ class _TutorListPageState extends State<TutorListPage> {
                 ),
               if (widget.embedded) const Divider(height: 1),
               Expanded(
-                child: RefreshIndicator(
+                child: NexLingoRefreshIndicator(
                   onRefresh: cubit.load,
                   child: ListView.builder(
                     physics: const AlwaysScrollableScrollPhysics(),

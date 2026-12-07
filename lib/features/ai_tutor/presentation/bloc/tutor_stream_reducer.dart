@@ -49,6 +49,7 @@ final class TutorStreamReducer {
         (a, b) => retainOlder ? (a > b ? a : b) : (a < b ? a : b),
       );
       _messages.remove(evicted);
+      _ordered = null;
       _versions.remove(evicted);
       _streams.remove(evicted);
       _reconcile.remove(evicted);
@@ -64,6 +65,13 @@ final class TutorStreamReducer {
       if (m.conversationId != conversationId) continue;
       // A lagging REST replica must not restart a finalized response.
       if (_messages[m.id]?.terminal == true && !m.terminal) continue;
+      final existing = _messages[m.id];
+      if (existing != null &&
+          m.status == TutorMessageStatus.streaming &&
+          existing.content.length > m.content.length &&
+          existing.content.startsWith(m.content)) {
+        continue;
+      }
       if (startedAt != null &&
           (_versions[m.id] ?? 0) != (startedAt[m.id] ?? 0)) {
         continue;

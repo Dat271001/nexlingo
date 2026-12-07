@@ -209,7 +209,7 @@ void main() {
     );
   }
   for (final (status, percent, units, total, visible) in [
-    ('TODO', 0.0, 0, 1, true),
+    ('TODO', 0.0, 0, 1, false),
     ('IN_PROGRESS', 8.33, 1, 12, true),
     ('COMPLETED', 100.0, 2, 2, true),
     ('TODO', null, 0, 1, false),

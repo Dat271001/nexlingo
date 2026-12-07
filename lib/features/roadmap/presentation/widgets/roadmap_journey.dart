@@ -4,6 +4,7 @@ import 'package:flutter_list_view/flutter_list_view.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/onboarding_roadmap.dart';
 import 'package:nexlingo/features/onboarding/domain/entities/roadmap_progress.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'roadmap_final_summit.dart';
 import 'roadmap_path_nodes.dart';
 import 'roadmap_stage_sheet.dart';
@@ -171,7 +172,7 @@ final class _RoadmapJourneyState extends State<RoadmapJourney> {
       final bottom = MediaQuery.paddingOf(context).bottom;
       return Stack(
         children: [
-          RefreshIndicator(
+          NexLingoRefreshIndicator(
             onRefresh: widget.onRefresh,
             child: CustomScrollView(
               key: const PageStorageKey('roadmapScroll'),

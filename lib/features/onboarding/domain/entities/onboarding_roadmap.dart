@@ -33,6 +33,8 @@ final class OnboardingMilestone {
     this.isAccessible,
     this.isCompleted,
     this.unlockCondition,
+    this.currentDay,
+    this.days = const [],
     this.modules = const [],
   });
   final int? weekNumber;
@@ -40,7 +42,36 @@ final class OnboardingMilestone {
   final RoadmapUnlockCondition? unlockCondition;
   final double? progressPercent;
   final bool? isAccessible, isCompleted;
+  final int? currentDay;
+  final List<RoadmapLearningDay> days;
   final List<OnboardingRoadmapModule> modules;
+}
+
+/// A server-owned learning day inside a roadmap stage or module.
+///
+/// `remainingContentItemIds == null` means the backend did not send the
+/// field. An explicitly empty list means the backend sent that day as fully
+/// consumed; the distinction is useful when resuming a recommendation.
+final class RoadmapLearningDay {
+  const RoadmapLearningDay({
+    this.dayNumber,
+    this.totalCount,
+    this.doneCount,
+    this.isCompleted,
+    this.contentItemIds = const [],
+    this.remainingContentItemIds,
+  });
+
+  final int? dayNumber;
+  final int? totalCount, doneCount;
+  final bool? isCompleted;
+  final List<int> contentItemIds;
+  final List<int>? remainingContentItemIds;
+
+  bool get hasContent =>
+      contentItemIds.isNotEmpty ||
+      (remainingContentItemIds?.isNotEmpty ?? false) ||
+      (totalCount ?? 0) > 0;
 }
 
 typedef RoadmapModuleKind = LearningModuleType;
@@ -65,6 +96,7 @@ final class OnboardingRoadmapModule {
     this.isAccessible,
     this.isCompleted,
     this.unlockCondition,
+    this.days = const [],
   });
   final String? type, title, cefrLevel, moduleKey, contentVersion;
   final int? topicId, itemCount, doneCount, totalCount;
@@ -74,6 +106,7 @@ final class OnboardingRoadmapModule {
   final double? progressPercent;
   final bool? isAccessible, isCompleted;
   final RoadmapUnlockCondition? unlockCondition;
+  final List<RoadmapLearningDay> days;
 
   LearningModuleType get learningType =>
       type?.trim().isNotEmpty == true ? LearningModuleType.fromApi(type) : kind;

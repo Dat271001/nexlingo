@@ -18,6 +18,7 @@ enum LearnerSkillType {
   reading,
   listening,
   grammar,
+  writing,
   unknown,
 }
 
@@ -50,17 +51,24 @@ final class RoadmapModuleDestination extends TodayPlanDestination {
   const RoadmapModuleDestination({
     required this.moduleKey,
     this.roadmapVersion,
+    this.week,
+    this.day,
     this.topicId,
     this.moduleType,
+    this.contentItemIds = const [],
+    this.remainingContentItemIds,
   });
-  final int? roadmapVersion, topicId;
+  final int? roadmapVersion, week, day, topicId;
   final String moduleKey;
   final String? moduleType;
+  final List<int> contentItemIds;
+  final List<int>? remainingContentItemIds;
 }
 
 final class IpaPhonemeDestination extends TodayPlanDestination {
-  const IpaPhonemeDestination(this.phonemeId);
+  const IpaPhonemeDestination(this.phonemeId, {this.phonemeIds = const []});
   final int phonemeId;
+  final List<int> phonemeIds;
 }
 
 final class SpeakingSessionDestination extends TodayPlanDestination {
@@ -74,8 +82,12 @@ final class AssignmentDestination extends TodayPlanDestination {
 }
 
 final class VocabularyTopicDestination extends TodayPlanDestination {
-  const VocabularyTopicDestination(this.topicId);
-  final int topicId;
+  const VocabularyTopicDestination(
+    this.topicId, {
+    this.vocabularyIds = const [],
+  });
+  final int? topicId;
+  final List<int> vocabularyIds;
 }
 
 final class UnsupportedDestination extends TodayPlanDestination {
@@ -92,6 +104,8 @@ final class TodayPlanTarget {
     this.mode,
     this.roadmapVersion,
     this.moduleKey,
+    this.week,
+    this.day,
     this.phonemeId,
     this.scenarioId,
     this.courseId,
@@ -100,6 +114,8 @@ final class TodayPlanTarget {
   });
   final String? mode, moduleKey;
   final int? roadmapVersion,
+      week,
+      day,
       phonemeId,
       scenarioId,
       courseId,
@@ -117,8 +133,11 @@ final class PlanReasonParams {
     this.masteryPct,
     this.predictedCorrectPct,
     this.grammarCode,
+    this.week,
+    this.day,
+    this.stalledDay,
   });
-  final int? courseId, phonemeId;
+  final int? courseId, phonemeId, week, day, stalledDay;
   final double? avgScore;
   final double? recallPct, need, masteryPct, predictedCorrectPct;
   final String? grammarCode;

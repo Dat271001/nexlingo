@@ -132,6 +132,8 @@
   "leaderboardTopTitle": "Top rankings",
   "leaderboardAroundTitle": "Around you",
   "leaderboardPreviousWeek": "Previous week",
+  "leagueResultTitle": "League results",
+  "leagueNoResultYet": "No weekly league result yet.",
   "leaderboardVisibilityLabel": "Show my ranking publicly",
   "leaderboardHiddenTitle": "You are hidden from leaderboards",
   "leaderboardHiddenBody": "Turn on visibility in settings to participate and view your rank.",
@@ -2066,6 +2068,8 @@
     }
   },
   "roadmapOverallProgress": "Overall progress",
+  "roadmapDay": "Day {day}",
+  "@roadmapDay": {"placeholders": {"day": {"type": "int"}}},
   "roadmapWeek": "Stage {week}",
   "roadmapUpcoming": "Upcoming",
   "roadmapUpcomingWeek": "Stage {week} · Upcoming",
@@ -2134,7 +2138,7 @@
     }
   },
   "roadmapExpeditionBadge": "LEARNING EXPEDITION",
-  "roadmapNextObjective": "Next checkpoint: {title}",
+  "roadmapNextObjective": "Next step: {title}",
   "@roadmapNextObjective": {
     "placeholders": {
       "title": {
@@ -2222,6 +2226,22 @@
   "todayPlanDone": "Done",
   "todayPlanAssignment": "Assignment",
   "todayPlanActivity": "Learning activity",
+  "todayPlanSkillVocabulary": "Vocabulary",
+  "todayPlanSkillGrammar": "Grammar",
+  "todayPlanSkillPronunciation": "Pronunciation",
+  "todayPlanSkillCommunication": "Communication",
+  "todayPlanSkillListening": "Listening",
+  "todayPlanSkillReading": "Reading",
+  "todayPlanSkillWriting": "Writing",
+  "todayPlanSkillUnknown": "Practice",
+  "todayPlanSkillVocabularyDescription": "Review and use useful words.",
+  "todayPlanSkillGrammarDescription": "Practise clear, correct sentences.",
+  "todayPlanSkillPronunciationDescription": "Practise clear and accurate sounds.",
+  "todayPlanSkillCommunicationDescription": "Practise communication in real-life situations.",
+  "todayPlanSkillListeningDescription": "Listen for meaning and key ideas.",
+  "todayPlanSkillReadingDescription": "Read and understand the main ideas.",
+  "todayPlanSkillWritingDescription": "Practise writing clear sentences.",
+  "todayPlanSkillUnknownDescription": "Strengthen your English skills.",
   "todayPlanMinutes": "{minutes} min",
   "todayPlanMinutesProgress": "{done} / {budget} min",
   "@todayPlanMinutesProgress": {

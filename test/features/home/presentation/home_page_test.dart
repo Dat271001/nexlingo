@@ -39,6 +39,7 @@ import 'package:nexlingo/features/home/presentation/seasonal/home_season_cubit.d
 import 'package:nexlingo/features/home/presentation/seasonal/seasonal_artwork.dart';
 import 'package:nexlingo/features/home/presentation/seasonal/seasonal_home_header.dart';
 import 'package:nexlingo/features/home/presentation/widgets/home_quick_actions.dart';
+import 'package:nexlingo/features/notifications/domain/notification_item.dart';
 import 'package:nexlingo/features/notifications/presentation/notification_cubit.dart';
 import 'package:nexlingo/features/progress/domain/learning_progress.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
@@ -132,7 +133,7 @@ void main() {
   ) async {
     final pending = Completer<Result<TodayPlan>>();
     final adaptive = AdaptiveFakeRepository()..onLoad = () => pending.future;
-    final notifications = FakeNotificationRepository();
+    final notifications = FakeNotificationRepository()..count = 0;
     final badge = NotificationCubit(notifications)
       ..bindAccount('u1', deferInitialCount: true);
     addTearDown(badge.close);
@@ -166,6 +167,31 @@ void main() {
     expect(notifications.calls, ['count:u1']);
     expect(adaptive.calls, 1);
     expect(tester.takeException(), isNull);
+  });
+  testWidgets('Home never opens or consumes a backend league result', (
+    tester,
+  ) async {
+    const item = NotificationItem(
+      id: 42,
+      title: 'Weekly result',
+      message: 'Rank 3, 120 XP',
+      read: false,
+      type: 'LEAGUE_RESULT',
+    );
+    final repo = FakeNotificationRepository()
+      ..items = [item]
+      ..count = 1;
+    final badge = NotificationCubit(repo)
+      ..bindAccount('u1', deferInitialCount: true);
+    addTearDown(badge.close);
+    await _pump(tester, notifications: badge);
+    await pumpHomeTransitions(tester);
+    expect(find.text(item.message), findsNothing);
+    expect(repo.calls, ['count:u1']);
+    final seen = (await SharedPreferences.getInstance()).getInt(
+      'league.notice.u1',
+    );
+    expect(seen, isNull);
   });
   testWidgets(
     'Home keeps artwork and actions visible with field-only loading',
@@ -495,7 +521,7 @@ void main() {
       'VOCABULARY_TOPIC',
       'VOCABULARY_TOPIC',
       <String, dynamic>{'topicId': 1},
-      LearningArtwork.vocabulary,
+      LearningArtwork.flashcards,
     ),
     (
       'PRONUNCIATION',
@@ -533,7 +559,18 @@ void main() {
             ..result = Result.success(
               fixturePlan(
                 activities: [
-                  activityJson(type: type, route: route, payload: payload),
+                  activityJson(
+                    type: type,
+                    route: route,
+                    payload: payload,
+                    skill: switch (type) {
+                      'VOCABULARY_REVIEW' || 'VOCABULARY_TOPIC' => 'VOCABULARY',
+                      'SPEAKING' => 'SPEAKING',
+                      'ASSIGNMENT' => 'WRITING',
+                      'ROADMAP_MODULE' => 'UNKNOWN',
+                      _ => 'PRONUNCIATION',
+                    },
+                  ),
                 ],
               ),
             );

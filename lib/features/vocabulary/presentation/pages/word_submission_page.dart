@@ -9,6 +9,7 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playba
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 
 import '../../domain/entities/word_assignment.dart';
 import '../../domain/repositories/minigame_repository.dart';
@@ -83,7 +84,7 @@ final class _WordSubmissionPageState extends State<WordSubmissionPage> {
                       ? null
                       : roundErrorMessage(context, state.failure),
                   errorIdentity: state.failure,
-                  child: RefreshIndicator(
+                  child: NexLingoRefreshIndicator(
                     onRefresh: cubit.load,
                     child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),

@@ -824,6 +824,18 @@ abstract class AppLocalizations {
   /// **'Previous week'**
   String get leaderboardPreviousWeek;
 
+  /// No description provided for @leagueResultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'League results'**
+  String get leagueResultTitle;
+
+  /// No description provided for @leagueNoResultYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No weekly league result yet.'**
+  String get leagueNoResultYet;
+
   /// No description provided for @leaderboardVisibilityLabel.
   ///
   /// In en, this message translates to:
@@ -10424,6 +10436,12 @@ abstract class AppLocalizations {
   /// **'Overall progress'**
   String get roadmapOverallProgress;
 
+  /// No description provided for @roadmapDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day}'**
+  String roadmapDay(int day);
+
   /// No description provided for @roadmapWeek.
   ///
   /// In en, this message translates to:
@@ -10547,7 +10565,7 @@ abstract class AppLocalizations {
   /// No description provided for @roadmapNextObjective.
   ///
   /// In en, this message translates to:
-  /// **'Next checkpoint: {title}'**
+  /// **'Next step: {title}'**
   String roadmapNextObjective(String title);
 
   /// No description provided for @roadmapModulesProgress.
@@ -10885,6 +10903,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Learning activity'**
   String get todayPlanActivity;
+
+  /// No description provided for @todayPlanSkillVocabulary.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocabulary'**
+  String get todayPlanSkillVocabulary;
+
+  /// No description provided for @todayPlanSkillGrammar.
+  ///
+  /// In en, this message translates to:
+  /// **'Grammar'**
+  String get todayPlanSkillGrammar;
+
+  /// No description provided for @todayPlanSkillPronunciation.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation'**
+  String get todayPlanSkillPronunciation;
+
+  /// No description provided for @todayPlanSkillCommunication.
+  ///
+  /// In en, this message translates to:
+  /// **'Communication'**
+  String get todayPlanSkillCommunication;
+
+  /// No description provided for @todayPlanSkillListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening'**
+  String get todayPlanSkillListening;
+
+  /// No description provided for @todayPlanSkillReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading'**
+  String get todayPlanSkillReading;
+
+  /// No description provided for @todayPlanSkillWriting.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing'**
+  String get todayPlanSkillWriting;
+
+  /// No description provided for @todayPlanSkillUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice'**
+  String get todayPlanSkillUnknown;
+
+  /// No description provided for @todayPlanSkillVocabularyDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Review and use useful words.'**
+  String get todayPlanSkillVocabularyDescription;
+
+  /// No description provided for @todayPlanSkillGrammarDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Practise clear, correct sentences.'**
+  String get todayPlanSkillGrammarDescription;
+
+  /// No description provided for @todayPlanSkillPronunciationDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Practise clear and accurate sounds.'**
+  String get todayPlanSkillPronunciationDescription;
+
+  /// No description provided for @todayPlanSkillCommunicationDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Practise communication in real-life situations.'**
+  String get todayPlanSkillCommunicationDescription;
+
+  /// No description provided for @todayPlanSkillListeningDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen for meaning and key ideas.'**
+  String get todayPlanSkillListeningDescription;
+
+  /// No description provided for @todayPlanSkillReadingDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Read and understand the main ideas.'**
+  String get todayPlanSkillReadingDescription;
+
+  /// No description provided for @todayPlanSkillWritingDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Practise writing clear sentences.'**
+  String get todayPlanSkillWritingDescription;
+
+  /// No description provided for @todayPlanSkillUnknownDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Strengthen your English skills.'**
+  String get todayPlanSkillUnknownDescription;
 
   /// No description provided for @todayPlanMinutes.
   ///

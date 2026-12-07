@@ -4,6 +4,7 @@ import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_loader.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import 'speaking_error_feedback.dart';
 
@@ -95,8 +96,8 @@ final class SpeakingEvaluationPending extends StatelessWidget {
           ),
           child: onRefresh == null
               ? content
-              : RefreshIndicator(
-                  key: const Key('speakingReportRefresh'),
+              : NexLingoRefreshIndicator(
+                  indicatorKey: const Key('speakingReportRefresh'),
                   onRefresh: () async {
                     if (!refreshing && !ending && !checking) {
                       await onRefresh?.call();

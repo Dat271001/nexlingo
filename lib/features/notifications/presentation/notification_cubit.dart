@@ -49,6 +49,7 @@ final class NotificationCubit extends Cubit<NotificationState> {
   NotificationCubit(this._repository) : super(const NotificationState());
   final NotificationRepository _repository;
   String? _account;
+  String? get accountId => _account;
   int _generation = 0, _page = 0, _mutation = 0;
   bool _countBusy = false, _countAgain = false, _refreshAgain = false;
   bool inboxVisible = false;
@@ -75,6 +76,27 @@ final class NotificationCubit extends Cubit<NotificationState> {
   }
 
   bool _current(int generation) => !isClosed && _generation == generation;
+
+  /// Look only as far back as the newest unseen league result. Inbox paging
+  /// and badge state must not change underneath a user opening notifications.
+  Future<NotificationItem?> unreadLeagueResult(int seenId) async {
+    final account = _account, generation = _generation;
+    var unread = state.unreadCount;
+    if (account == null || unread == 0 || isClosed) return null;
+    for (var page = 0; unread > 0; page++) {
+      final response = await _repository.load(account, page: page);
+      if (!_current(generation)) return null;
+      final data = response.dataOrNull;
+      if (data == null || data.currentPage != page || data.items.isEmpty) break;
+      for (final item in data.items) {
+        if (item.id <= seenId) return null;
+        if (item.type == 'LEAGUE_RESULT') return item.read ? null : item;
+        if (!item.read) unread--;
+      }
+      if (!data.hasMore) break;
+    }
+    return null;
+  }
 
   Future<void> refreshCount() async {
     final account = _account;

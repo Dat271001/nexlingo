@@ -408,6 +408,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get leaderboardPreviousWeek => 'Previous week';
 
   @override
+  String get leagueResultTitle => 'League results';
+
+  @override
+  String get leagueNoResultYet => 'No weekly league result yet.';
+
+  @override
   String get leaderboardVisibilityLabel => 'Show my ranking publicly';
 
   @override
@@ -5752,6 +5758,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roadmapOverallProgress => 'Overall progress';
 
   @override
+  String roadmapDay(int day) {
+    return 'Day $day';
+  }
+
+  @override
   String roadmapWeek(int week) {
     return 'Stage $week';
   }
@@ -5828,7 +5839,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String roadmapNextObjective(String title) {
-    return 'Next checkpoint: $title';
+    return 'Next step: $title';
   }
 
   @override
@@ -6013,6 +6024,62 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get todayPlanActivity => 'Learning activity';
+
+  @override
+  String get todayPlanSkillVocabulary => 'Vocabulary';
+
+  @override
+  String get todayPlanSkillGrammar => 'Grammar';
+
+  @override
+  String get todayPlanSkillPronunciation => 'Pronunciation';
+
+  @override
+  String get todayPlanSkillCommunication => 'Communication';
+
+  @override
+  String get todayPlanSkillListening => 'Listening';
+
+  @override
+  String get todayPlanSkillReading => 'Reading';
+
+  @override
+  String get todayPlanSkillWriting => 'Writing';
+
+  @override
+  String get todayPlanSkillUnknown => 'Practice';
+
+  @override
+  String get todayPlanSkillVocabularyDescription =>
+      'Review and use useful words.';
+
+  @override
+  String get todayPlanSkillGrammarDescription =>
+      'Practise clear, correct sentences.';
+
+  @override
+  String get todayPlanSkillPronunciationDescription =>
+      'Practise clear and accurate sounds.';
+
+  @override
+  String get todayPlanSkillCommunicationDescription =>
+      'Practise communication in real-life situations.';
+
+  @override
+  String get todayPlanSkillListeningDescription =>
+      'Listen for meaning and key ideas.';
+
+  @override
+  String get todayPlanSkillReadingDescription =>
+      'Read and understand the main ideas.';
+
+  @override
+  String get todayPlanSkillWritingDescription =>
+      'Practise writing clear sentences.';
+
+  @override
+  String get todayPlanSkillUnknownDescription =>
+      'Strengthen your English skills.';
 
   @override
   String todayPlanMinutes(int minutes) {

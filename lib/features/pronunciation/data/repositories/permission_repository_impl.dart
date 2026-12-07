@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
 import 'package:nexlingo/core/error/app_failure_extensions.dart';
 import 'package:nexlingo/core/error/exception_mapper.dart';
@@ -8,6 +9,7 @@ import 'package:permission_handler/permission_handler.dart'
     as permission_handler;
 import 'package:permission_handler/permission_handler.dart'
     show Permission, PermissionStatus;
+import 'package:record/record.dart';
 
 abstract interface class MicrophonePermissionGateway {
   Future<PermissionStatus> checkStatus();
@@ -20,11 +22,25 @@ abstract interface class MicrophonePermissionGateway {
 @LazySingleton(as: MicrophonePermissionGateway)
 final class PermissionHandlerMicrophonePermissionGateway
     implements MicrophonePermissionGateway {
-  @override
-  Future<PermissionStatus> checkStatus() => Permission.microphone.status;
+  PermissionHandlerMicrophonePermissionGateway(this._recorder);
+  final AudioRecorder _recorder;
+  bool get _ios => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
   @override
-  Future<PermissionStatus> request() => Permission.microphone.request();
+  Future<PermissionStatus> checkStatus() async {
+    if (_ios && await _recorder.hasPermission(request: false)) {
+      return PermissionStatus.granted;
+    }
+    return Permission.microphone.status;
+  }
+
+  @override
+  Future<PermissionStatus> request() async {
+    if (!_ios) return Permission.microphone.request();
+    return await _recorder.hasPermission()
+        ? PermissionStatus.granted
+        : PermissionStatus.permanentlyDenied;
+  }
 
   @override
   Future<bool> openSettings() => permission_handler.openAppSettings();

@@ -8,6 +8,7 @@ import 'package:nexlingo/design_system/motion/motion_widgets.dart';
 
 import '../bloc/speaking_recorder_cubit.dart';
 import '../bloc/speaking_session_cubit.dart';
+import 'speaking_chat_primitives.dart';
 
 final class SpeakingVoiceComposer extends StatelessWidget {
   const SpeakingVoiceComposer({
@@ -145,7 +146,13 @@ final class SpeakingVoiceComposer extends StatelessWidget {
                                   ? 'busy'
                                   : 'idle',
                               child: recording
-                                  ? const _RecordingBars()
+                                  ? Theme.of(context).platform ==
+                                            TargetPlatform.iOS
+                                        ? SpeakingTypingDots(
+                                            label: l.speakingMic,
+                                            color: colors.onPrimary,
+                                          )
+                                        : const _RecordingBars()
                                   : preparing ||
                                         session.phase == SpeakingPhase.uploading
                                   ? TickerMode(

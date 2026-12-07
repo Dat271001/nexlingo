@@ -7,6 +7,7 @@ import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
@@ -172,7 +173,7 @@ final class ClassroomListView<T> extends StatelessWidget {
           ? null
           : classroomError(context, state.failure!),
       errorIdentity: state.failure,
-      child: RefreshIndicator(
+      child: NexLingoRefreshIndicator(
         onRefresh: cubit.load,
         child: ListView.builder(
           physics: const AlwaysScrollableScrollPhysics(),

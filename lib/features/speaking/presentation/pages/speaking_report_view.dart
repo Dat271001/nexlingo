@@ -3,6 +3,7 @@ import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_notice.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 import '../../domain/entities/speaking_feedback.dart';
@@ -144,8 +145,8 @@ final class SpeakingReportView extends StatelessWidget {
     ];
     return SpeakingErrorFeedback(
       message: failureMessage,
-      child: RefreshIndicator(
-        key: const Key('speakingReportRefresh'),
+      child: NexLingoRefreshIndicator(
+        indicatorKey: const Key('speakingReportRefresh'),
         onRefresh: () async {
           if (!refreshing) await onRefresh();
         },

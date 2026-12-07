@@ -153,7 +153,10 @@ final class _SpeakingPageState extends State<SpeakingPage>
   }
 
   Future<void> _initialize() async {
-    await Future.wait([_home.load(), _session.initialize()]);
+    await Future.wait([
+      widget.initialScenarioId == null ? _home.loadCatalog() : _home.load(),
+      _session.initialize(),
+    ]);
     final id = widget.initialScenarioId;
     if (!mounted || id == null) return;
     if (widget.customScenario && _custom != null) {
@@ -188,12 +191,14 @@ final class _SpeakingPageState extends State<SpeakingPage>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (_leaving || _reportsOpening) return;
     if (state == AppLifecycleState.resumed) {
+      if (_foreground) return;
       _foreground = true;
       unawaited(_audio.prepare());
       unawaited(_session.foreground());
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden ||
         state == AppLifecycleState.detached) {
+      if (!_foreground) return;
       _foreground = false;
       _dismissBanner();
       unawaited(_session.suspend());

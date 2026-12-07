@@ -39,8 +39,8 @@ Firebase app: `1:644463890163:ios:fbadaf0391e72df654f186`.
 6. Verify archive signatures contain production aps-environment for distribution;
    the source entitlement is development for local signing, and Xcode's export
    provisioning determines distribution signing.
-7. On iPhone, test allow/deny permission, APNs/FCM registration, foreground silent
-   refresh, background/cold tap, logout and account changes. Backend FCM sends must
+7. On iPhone, test allow/deny permission, APNs/FCM registration, foreground
+   system alert (data-only updates stay silent), background/cold tap, logout and account changes. Backend FCM sends must
    include an Apple-compatible notification/APNs payload, not Android-only config.
 8. With privacy approval, trigger a controlled test crash outside the debugger,
    relaunch and verify the Firebase dashboard and dSYMs. No crash trigger is added

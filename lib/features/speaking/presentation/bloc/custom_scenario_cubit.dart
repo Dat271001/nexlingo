@@ -25,6 +25,17 @@ final class CustomScenarioCubit extends Cubit<CustomScenarioState> {
     : _repository = repository.scoped(),
       super(const CustomScenarioState());
   final CustomScenarioRepository _repository;
+  Future<void> loadCatalog({bool more = false}) async {
+    if (state.loading || isClosed) return;
+    var previous = more ? state.page : -1;
+    do {
+      await load(more: more);
+      more = true;
+      if (isClosed || state.failure != null || state.page <= previous) return;
+      previous = state.page;
+    } while (state.hasMore);
+  }
+
   Future<void> load({bool more = false}) async {
     if (state.loading || (more && !state.hasMore)) return;
     final page = more ? state.page + 1 : 0;

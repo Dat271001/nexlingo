@@ -12,6 +12,38 @@ import '../../app/router/navigation_capture.dart';
 
 void main() {
   setUpAll(loadNavigationCaptureFonts);
+  testWidgets(
+    'iOS pill edge approaches indicator without moving hit targets into inset',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: TargetPlatform.iOS),
+          home: MediaQuery(
+            data: const MediaQueryData(padding: EdgeInsets.only(bottom: 34)),
+            child: Scaffold(
+              bottomNavigationBar: AppBottomNavigationBar(
+                items: const [
+                  AppBottomNavigationItem(label: 'Home', icon: Icons.home),
+                  AppBottomNavigationItem(label: 'Profile', icon: Icons.person),
+                ],
+                selectedIndex: 0,
+                onSelected: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      final bottom = tester.getRect(find.byType(Scaffold)).bottom;
+      expect(
+        tester.getRect(find.byKey(const Key('appShellNavSurface'))).bottom,
+        greaterThan(bottom - 34),
+      );
+      expect(
+        tester.getRect(find.byKey(const Key('appShellNavItem-0'))).bottom,
+        lessThanOrEqualTo(bottom - 34),
+      );
+    },
+  );
   for (final direction in TextDirection.values) {
     testWidgets('one indicator glides and retargets, $direction', (
       tester,

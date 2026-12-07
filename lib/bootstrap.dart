@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -47,6 +48,7 @@ import 'package:nexlingo/features/onboarding/data/data_sources/onboarding_remote
 import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart';
 import 'package:nexlingo/features/placement_test/data/placement_test_repository_impl.dart';
 import 'package:nexlingo/features/placement_test/domain/repositories/placement_test_repository.dart';
+import 'package:nexlingo/features/premium/data/apple_billing_store.dart';
 import 'package:nexlingo/features/premium/data/billing_repository_impl.dart';
 import 'package:nexlingo/features/premium/data/google_billing_store.dart';
 import 'package:nexlingo/features/premium/presentation/billing_cubit.dart';
@@ -163,6 +165,7 @@ Future<Widget> _prepareApp(
       getIt<Dio>(instanceName: BackendDioQualifiers.authenticatedBackendDio),
       getIt<TokenManager>(),
       refreshCoordinator: getIt<TokenRefreshCoordinator>(),
+      useAppleEndpoints: !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS,
     );
     final dependencies = AppDependencies(
       sessionBloc: sessionBloc,
@@ -188,7 +191,9 @@ Future<Widget> _prepareApp(
       billingRepository: billingRepository,
       billingCubit: BillingCubit(
         repository: billingRepository,
-        store: GoogleBillingStore(),
+        store: !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
+            ? AppleBillingStore()
+            : GoogleBillingStore(),
       ),
     );
     cleanup.add(dependencies.billingCubit!.close);

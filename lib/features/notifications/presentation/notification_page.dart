@@ -10,6 +10,7 @@ import 'package:nexlingo/shared/notifications/notifications.dart';
 import 'package:nexlingo/shared/widgets/app_filter_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_button_content.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 
 import '../domain/notification_item.dart';
 import 'notification_cubit.dart';
@@ -151,7 +152,7 @@ final class _NotificationPageState extends State<NotificationPage> {
           ),
           body: SafeArea(
             top: false,
-            child: RefreshIndicator(
+            child: NexLingoRefreshIndicator(
               onRefresh: () async {
                 await widget.cubit.refresh();
                 await widget.cubit.refreshCount();

@@ -8,6 +8,7 @@ import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_dialog.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import '../../domain/entities/custom_scenario.dart';
 import '../../domain/repositories/custom_scenario_repository.dart';
@@ -141,7 +142,7 @@ final class _CustomScenarioDetailPageState
               bloc: _cubit,
               listener: (context, state) =>
                   showScenarioFailure(context, state.failure),
-              builder: (context, state) => RefreshIndicator(
+              builder: (context, state) => NexLingoRefreshIndicator(
                 onRefresh: () async {
                   if (!_preparing) await _cubit.load(widget.id);
                 },

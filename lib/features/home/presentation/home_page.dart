@@ -19,6 +19,7 @@ import 'package:nexlingo/features/progress/domain/learning_progress.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
 import 'package:nexlingo/shared/system_ui/system_ui.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 
 import 'home_overview_cubit.dart';
 import 'seasonal/home_season_cubit.dart';
@@ -51,7 +52,6 @@ final class _HomePageState extends State<HomePage> {
   bool _personalizing = false;
   bool _skipPersonalizationReturn = false;
   TodayPlanState? _planOnLeave;
-
   @override
   void initState() {
     super.initState();
@@ -123,7 +123,7 @@ final class _HomePageState extends State<HomePage> {
             ? Brightness.light
             : Brightness.dark,
         child: Scaffold(
-          body: RefreshIndicator(
+          body: NexLingoRefreshIndicator(
             edgeOffset: MediaQuery.paddingOf(context).top,
             onRefresh: () => _refresh(force: true),
             child: SizedBox.expand(

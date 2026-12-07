@@ -408,6 +408,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get leaderboardPreviousWeek => 'Kết quả tuần trước';
 
   @override
+  String get leagueResultTitle => 'Kết quả giải đấu';
+
+  @override
+  String get leagueNoResultYet => 'Bạn chưa có kết quả giải đấu tuần.';
+
+  @override
   String get leaderboardVisibilityLabel => 'Cho phép hiển thị thứ hạng của tôi';
 
   @override
@@ -5700,6 +5706,11 @@ class AppLocalizationsVi extends AppLocalizations {
   String get roadmapOverallProgress => 'Tổng tiến độ';
 
   @override
+  String roadmapDay(int day) {
+    return 'Ngày $day';
+  }
+
+  @override
   String roadmapWeek(int week) {
     return 'Chặng $week';
   }
@@ -5961,6 +5972,57 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get todayPlanActivity => 'Hoạt động học tập';
+
+  @override
+  String get todayPlanSkillVocabulary => 'Từ vựng';
+
+  @override
+  String get todayPlanSkillGrammar => 'Ngữ pháp';
+
+  @override
+  String get todayPlanSkillPronunciation => 'Phát âm';
+
+  @override
+  String get todayPlanSkillCommunication => 'Giao tiếp';
+
+  @override
+  String get todayPlanSkillListening => 'Luyện nghe';
+
+  @override
+  String get todayPlanSkillReading => 'Luyện đọc';
+
+  @override
+  String get todayPlanSkillWriting => 'Luyện viết';
+
+  @override
+  String get todayPlanSkillUnknown => 'Luyện tập';
+
+  @override
+  String get todayPlanSkillVocabularyDescription => 'Ôn và mở rộng vốn từ.';
+
+  @override
+  String get todayPlanSkillGrammarDescription =>
+      'Thực hành cấu trúc câu và ngữ pháp.';
+
+  @override
+  String get todayPlanSkillPronunciationDescription =>
+      'Luyện âm và độ rõ khi phát âm.';
+
+  @override
+  String get todayPlanSkillCommunicationDescription =>
+      'Thực hành giao tiếp trong tình huống thực tế.';
+
+  @override
+  String get todayPlanSkillListeningDescription => 'Luyện nghe và nắm ý chính.';
+
+  @override
+  String get todayPlanSkillReadingDescription => 'Luyện đọc và hiểu nội dung.';
+
+  @override
+  String get todayPlanSkillWritingDescription => 'Luyện viết câu rõ ràng.';
+
+  @override
+  String get todayPlanSkillUnknownDescription => 'Củng cố kỹ năng tiếng Anh.';
 
   @override
   String todayPlanMinutes(int minutes) {

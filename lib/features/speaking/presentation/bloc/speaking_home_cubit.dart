@@ -31,7 +31,24 @@ final class SpeakingHomeCubit extends Cubit<SpeakingHomeState> {
     _generation++;
     _repository.cancelPendingRequests();
     emit(SpeakingHomeState(selected: state.selected));
-    await load();
+    await loadCatalog();
+  }
+
+  Future<void> loadCatalog({bool more = false}) async {
+    if (state.loading || isClosed) return;
+    final generation = _generation;
+    var previous = more ? state.page : -1;
+    do {
+      await load(more: more);
+      more = true;
+      if (isClosed ||
+          generation != _generation ||
+          state.failure != null ||
+          state.page <= previous) {
+        return;
+      }
+      previous = state.page;
+    } while (state.hasMore);
   }
 
   Future<void> load({bool more = false}) async {

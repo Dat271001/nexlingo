@@ -657,6 +657,60 @@ void main() {
   );
 
   testWidgets(
+    'owned CEFR filter includes later pages and omits failed evaluations',
+    (tester) async {
+      final repo = CustomScenarioFakeRepository();
+      for (var page = 0; page < 2; page++) {
+        repo.pages[page] = Result.success(
+          CustomScenarioPage(
+            items: [
+              page == 0
+                  ? customScenario
+                  : const CustomScenario(
+                      id: 132,
+                      draft: ScenarioDraft(
+                        title: 'Airport',
+                        situation: 'Travel',
+                        aiRole: 'Agent',
+                        goals: ['Depart'],
+                        cefrLevel: 'A1',
+                      ),
+                    ),
+            ],
+            currentPage: page,
+            pageSize: 1,
+            totalPages: 2,
+            totalElements: 2,
+          ),
+        );
+      }
+      await _open(
+        tester,
+        repo,
+        AppRoutes.speakingScenarios,
+        session: const SpeakingSessionState(
+          activeSessions: [
+            SpeakingSession(
+              id: 43,
+              scenarioId: 131,
+              studentTurnLimit: 10,
+              status: SpeakingSessionStatus.evaluationFailed,
+              turns: [],
+            ),
+          ],
+        ),
+      );
+      expect(repo.requests, [0, 1]);
+      expect(find.byKey(const Key('speakingOpenReport-43')), findsNothing);
+      await _tap(tester, 'speakingCefr-A1');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('customScenario-132')), findsOneWidget);
+      expect(find.byKey(const Key('customScenario-131')), findsNothing);
+      expect(repo.requests, [0, 1]);
+    },
+  );
+
+  testWidgets(
     'owned tabs retain loaded list and filter ongoing without quota calls',
     (tester) async {
       final repo = CustomScenarioFakeRepository();
