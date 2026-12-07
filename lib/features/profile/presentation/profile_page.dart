@@ -133,89 +133,64 @@ final class _ProfilePageState extends State<ProfilePage> {
                       constraints: const BoxConstraints(
                         maxWidth: ContentConstraints.formMaxWidth,
                       ),
-                      child: LayoutBuilder(
-                        builder: (context, bounds) => Column(
-                          children: [
-                            ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxHeight: bounds.maxHeight * .64,
-                              ),
-                              child: SingleChildScrollView(
-                                primary: false,
-                                physics: const ClampingScrollPhysics(),
-                                child: ProfileHeader(
-                                  name: name,
-                                  email: email,
-                                  avatarUrl: user?.avatarUrl,
+                      child: Column(
+                        children: [
+                          ProfileHeader(
+                            name: name,
+                            email: email,
+                            avatarUrl: user?.avatarUrl,
+                          ),
+                          Expanded(
+                            child: NexLingoRefreshIndicator(
+                              onRefresh: () => _refresh(force: true),
+                              child: ListView(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                padding: EdgeInsets.only(
+                                  bottom: MediaQuery.paddingOf(context).bottom,
                                 ),
-                              ),
-                            ),
-                            Expanded(
-                              child: NexLingoRefreshIndicator(
-                                onRefresh: () => _refresh(force: true),
-                                child: ListView(
-                                  physics:
-                                      const AlwaysScrollableScrollPhysics(),
-                                  padding: EdgeInsets.only(
-                                    bottom: MediaQuery.paddingOf(
-                                      context,
-                                    ).bottom,
-                                  ),
-                                  children: [
-                                    if (_learningCubit case final cubit?) ...[
-                                      const SizedBox(height: AppSpacing.space3),
-                                      BlocBuilder<
-                                        LearningProgressCubit,
-                                        LearningProgressState
-                                      >(
-                                        bloc: cubit,
-                                        builder: (context, learning) => Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: AppSpacing.space5,
-                                          ),
-                                          child: ProfileLearningOverview(
-                                            state: learning,
-                                            onRetry: () =>
-                                                _refresh(force: true),
-                                            onPlacementRequired:
-                                                widget.onPlacementRequired,
-                                          ),
+                                children: [
+                                  if (_learningCubit case final cubit?) ...[
+                                    const SizedBox(height: AppSpacing.space3),
+                                    BlocBuilder<
+                                      LearningProgressCubit,
+                                      LearningProgressState
+                                    >(
+                                      bloc: cubit,
+                                      builder: (context, learning) => Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: AppSpacing.space5,
+                                        ),
+                                        child: ProfileLearningOverview(
+                                          state: learning,
+                                          onRetry: () => _refresh(force: true),
+                                          onPlacementRequired:
+                                              widget.onPlacementRequired,
                                         ),
                                       ),
-                                    ],
-                                    const Padding(
-                                      padding: EdgeInsets.fromLTRB(
-                                        16,
-                                        12,
-                                        16,
-                                        0,
-                                      ),
-                                      child: ProfileLeaderboardCard(),
-                                    ),
-                                    const Padding(
-                                      padding: EdgeInsets.fromLTRB(
-                                        16,
-                                        12,
-                                        16,
-                                        20,
-                                      ),
-                                      child: ProfileRoadmapCard(),
-                                    ),
-                                    const Padding(
-                                      padding: EdgeInsets.fromLTRB(
-                                        16,
-                                        0,
-                                        16,
-                                        24,
-                                      ),
-                                      child: ProfilePremiumCard(),
                                     ),
                                   ],
-                                ),
+                                  const Padding(
+                                    padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+                                    child: ProfileLeaderboardCard(),
+                                  ),
+                                  const Padding(
+                                    padding: EdgeInsets.fromLTRB(
+                                      16,
+                                      12,
+                                      16,
+                                      20,
+                                    ),
+                                    child: ProfileRoadmapCard(),
+                                  ),
+                                  const Padding(
+                                    padding: EdgeInsets.fromLTRB(16, 0, 16, 24),
+                                    child: ProfilePremiumCard(),
+                                  ),
+                                ],
                               ),
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                   );
