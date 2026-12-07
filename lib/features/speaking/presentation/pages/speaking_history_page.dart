@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/router/app_router.dart';
@@ -40,6 +41,7 @@ final class _SpeakingHistoryPageState extends State<SpeakingHistoryPage> {
 
   void _nearEnd() {
     if (_scroll.position.extentAfter < AppSpacing.space20 * 3 &&
+        _scroll.position.userScrollDirection == ScrollDirection.reverse &&
         _cubit.state.failure == null &&
         _cubit.state.phase == SpeakingHistoryPhase.loaded) {
       unawaited(_cubit.loadMore());

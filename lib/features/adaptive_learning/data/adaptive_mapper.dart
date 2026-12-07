@@ -108,11 +108,11 @@ TodayPlanDestination mapPlanDestination(
       destination.isNotEmpty || type == PlanActivityType.unknown
       ? _navigationTypes[route] ?? type
       : type;
-  final exerciseId = id('exerciseId');
+  final exerciseId = identityId('exerciseId');
   return switch ((effectiveType, route)) {
     (PlanActivityType.skillExercise, 'SKILL_EXERCISE')
-        when id('exerciseId') != null =>
-      SkillExerciseDestination(id('exerciseId')!),
+        when exerciseId != null =>
+      SkillExerciseDestination(exerciseId),
     (PlanActivityType.vocabularyReview, 'VOCABULARY_REVIEW')
         when text('mode') != null =>
       VocabularyReviewDestination(text('mode')!),
