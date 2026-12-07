@@ -521,7 +521,7 @@ void main() {
       'VOCABULARY_TOPIC',
       'VOCABULARY_TOPIC',
       <String, dynamic>{'topicId': 1},
-      LearningArtwork.vocabulary,
+      LearningArtwork.flashcards,
     ),
     (
       'PRONUNCIATION',
@@ -559,7 +559,18 @@ void main() {
             ..result = Result.success(
               fixturePlan(
                 activities: [
-                  activityJson(type: type, route: route, payload: payload),
+                  activityJson(
+                    type: type,
+                    route: route,
+                    payload: payload,
+                    skill: switch (type) {
+                      'VOCABULARY_REVIEW' || 'VOCABULARY_TOPIC' => 'VOCABULARY',
+                      'SPEAKING' => 'SPEAKING',
+                      'ASSIGNMENT' => 'WRITING',
+                      'ROADMAP_MODULE' => 'UNKNOWN',
+                      _ => 'PRONUNCIATION',
+                    },
+                  ),
                 ],
               ),
             );
