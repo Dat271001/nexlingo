@@ -982,12 +982,27 @@ void main() {
       final identityBefore = tester.getTopLeft(
         find.byKey(const Key('profileIdentity')),
       );
+      final ability = find.byKey(const Key('profileAbilityCard'));
+      final abilityBefore = tester.getTopLeft(ability);
+      final pull = await tester.startGesture(
+        abilityBefore + const Offset(24, 12),
+      );
+      await pull.moveBy(const Offset(0, 25));
+      await pull.moveBy(const Offset(0, 50));
+      await tester.pump();
+      expect(tester.getTopLeft(ability).dy, greaterThan(abilityBefore.dy));
+      expect(
+        tester.getTopLeft(find.byKey(const Key('profileIdentity'))),
+        identityBefore,
+      );
+      await pull.up();
+      await tester.pumpAndSettle();
       await tester.drag(find.byType(ListView).first, const Offset(0, -300));
       await tester.pumpAndSettle();
       expect(tester.getRect(toolbar), before);
       expect(
         tester.getTopLeft(find.byKey(const Key('profileIdentity'))).dy,
-        lessThan(identityBefore.dy),
+        identityBefore.dy,
       );
       expect(gear.hitTestable(), findsOneWidget);
       _expectTextFits(tester);

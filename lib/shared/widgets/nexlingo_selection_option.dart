@@ -86,10 +86,12 @@ final class NexLingoSelectionOption extends StatelessWidget {
                     ),
                     const SizedBox(width: AppSpacing.space3),
                     Icon(
-                      selected
-                          ? Icons.check_circle_rounded
-                          : multiple
-                          ? Icons.check_box_outline_blank
+                      multiple
+                          ? selected
+                                ? Icons.check_box_rounded
+                                : Icons.check_box_outline_blank
+                          : selected
+                          ? Icons.radio_button_checked
                           : Icons.radio_button_unchecked,
                       key: indicatorKey,
                       size: AppMetrics.iconSmall,

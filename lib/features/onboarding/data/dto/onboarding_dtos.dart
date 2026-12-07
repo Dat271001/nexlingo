@@ -14,13 +14,18 @@ final class RoadmapProgressDto {
     this.totalWeeks,
     this.completedWeeks,
     this.currentWeek,
+    this.currentDay,
     this.totalModules,
     this.completedModules,
     this.percentCompleted,
     this.nextSuggestedModule,
     this.milestones = const [],
   });
-  final int? roadmapVersion, totalWeeks, completedWeeks, currentWeek;
+  final int? roadmapVersion,
+      totalWeeks,
+      completedWeeks,
+      currentWeek,
+      currentDay;
   final int? totalModules, completedModules;
   final String? cefrLevel,
       currentCefrLevel,
@@ -70,6 +75,8 @@ final class OnboardingMilestoneDto {
     this.isAccessible,
     this.isCompleted,
     this.unlockCondition,
+    this.currentDay,
+    this.days = const [],
     this.modules = const [],
   });
   final int? weekNumber;
@@ -77,6 +84,8 @@ final class OnboardingMilestoneDto {
   final RoadmapUnlockConditionDto? unlockCondition;
   final double? progressPercent;
   final bool? isAccessible, isCompleted;
+  final int? currentDay;
+  final List<RoadmapLearningDayDto> days;
   final List<OnboardingRoadmapModuleDto> modules;
   factory OnboardingMilestoneDto.fromJson(Map<String, dynamic> json) =>
       _$OnboardingMilestoneDtoFromJson(json);
@@ -91,6 +100,28 @@ final class RoadmapUnlockConditionDto {
   factory RoadmapUnlockConditionDto.fromJson(Map<String, dynamic> json) =>
       _$RoadmapUnlockConditionDtoFromJson(json);
   Map<String, dynamic> toJson() => _$RoadmapUnlockConditionDtoToJson(this);
+}
+
+@JsonSerializable()
+final class RoadmapLearningDayDto {
+  const RoadmapLearningDayDto({
+    this.dayNumber,
+    this.totalCount,
+    this.doneCount,
+    this.isCompleted,
+    this.contentItemIds = const [],
+    this.remainingContentItemIds,
+  });
+
+  final int? dayNumber;
+  final int? totalCount, doneCount;
+  final bool? isCompleted;
+  final List<int> contentItemIds;
+  final List<int>? remainingContentItemIds;
+
+  factory RoadmapLearningDayDto.fromJson(Map<String, dynamic> json) =>
+      _$RoadmapLearningDayDtoFromJson(json);
+  Map<String, dynamic> toJson() => _$RoadmapLearningDayDtoToJson(this);
 }
 
 @JsonSerializable(explicitToJson: true)
@@ -111,6 +142,7 @@ final class OnboardingRoadmapModuleDto {
     this.isAccessible,
     this.isCompleted,
     this.unlockCondition,
+    this.days = const [],
   });
   final String? type, title, cefrLevel, moduleKey, contentVersion, status;
   final int? topicId, itemCount, doneCount, totalCount;
@@ -118,6 +150,7 @@ final class OnboardingRoadmapModuleDto {
   final double? progressPercent;
   final bool? isAccessible, isCompleted;
   final RoadmapUnlockConditionDto? unlockCondition;
+  final List<RoadmapLearningDayDto> days;
   factory OnboardingRoadmapModuleDto.fromJson(Map<String, dynamic> json) =>
       _$OnboardingRoadmapModuleDtoFromJson(json);
   Map<String, dynamic> toJson() => _$OnboardingRoadmapModuleDtoToJson(this);

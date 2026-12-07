@@ -88,6 +88,8 @@ abstract final class LearningProgressMapper {
     'READING' => LearnerSkillType.reading,
     'LISTENING' => LearnerSkillType.listening,
     'GRAMMAR' => LearnerSkillType.grammar,
+    'WRITING' => LearnerSkillType.writing,
+    'COMMUNICATION' => LearnerSkillType.speaking,
     _ => LearnerSkillType.unknown,
   };
   static Map<String, dynamic> _object(Object? v) => v is Map<String, dynamic>

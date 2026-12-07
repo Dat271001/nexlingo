@@ -8,6 +8,7 @@ import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
 import '../../domain/entities/assignment_deadline_range.dart';
@@ -258,7 +259,7 @@ final class _RoundTopicHistoryPageState extends State<RoundTopicHistoryPage> {
                   ? null
                   : roundErrorMessage(context, state.failure),
               errorIdentity: state.failure,
-              child: RefreshIndicator(
+              child: NexLingoRefreshIndicator(
                 onRefresh: cubit.load,
                 child: ListView(
                   padding: const EdgeInsets.all(AppSpacing.space4),

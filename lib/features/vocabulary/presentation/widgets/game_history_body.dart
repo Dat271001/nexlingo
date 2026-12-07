@@ -9,6 +9,7 @@ import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_wid
 import 'package:nexlingo/shared/widgets/app_empty_state.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
 import 'package:nexlingo/shared/widgets/app_loading_indicator.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 
 final class GameHistoryBody extends StatelessWidget {
   const GameHistoryBody({
@@ -23,7 +24,7 @@ final class GameHistoryBody extends StatelessWidget {
   final VoidCallback onPlay;
 
   @override
-  Widget build(BuildContext context) => RefreshIndicator(
+  Widget build(BuildContext context) => NexLingoRefreshIndicator(
     onRefresh: onRefresh,
     child: ListView.builder(
       key: const PageStorageKey('vocabularyPagedList'),

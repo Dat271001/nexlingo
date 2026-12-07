@@ -140,7 +140,7 @@ final class TodayPlanActivityCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l = context.l10n;
-    final accent = planAccent(context, activity.type);
+    final accent = planAccent(context, activity.skill);
     final percent = planPercent(activity.progressPercent);
     final completed =
         activity.isCompleted || activity.status == PlanActivityStatus.completed;
@@ -149,7 +149,9 @@ final class TodayPlanActivityCard extends StatelessWidget {
         !completed &&
         (activity.status == PlanActivityStatus.todo ||
             activity.status == PlanActivityStatus.inProgress);
-    final showProgress = percent != null && (actionable || completed);
+    final multiUnit = activity.totalUnits == null || activity.totalUnits! > 1;
+    final showProgress =
+        multiUnit && percent != null && (actionable || completed);
     final unavailable = todayPlanLocation(activity.navigation) == null;
     final label = completed
         ? l.todayPlanDone
@@ -220,7 +222,8 @@ final class TodayPlanActivityCard extends StatelessWidget {
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               _Tag(
-                                label: planCategory(context, activity.type),
+                                label: planSkillLabel(context, activity.skill),
+                                icon: planIcon(activity.skill),
                                 accent: accent,
                               ),
                               if (activity.estimatedMinutes case final minutes?)
@@ -258,26 +261,18 @@ final class TodayPlanActivityCard extends StatelessWidget {
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          if (!overdue) ...[
-                            const SizedBox(height: AppSpacing.space1),
-                            Text(
-                              planExplanation(context, activity),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
+                          const SizedBox(height: AppSpacing.space1),
+                          Text(
+                            planExplanation(context, activity),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
                             ),
-                          ],
+                          ),
                         ],
                       ),
                     ),
                     const SizedBox(width: AppSpacing.space3),
-                    LearningArt(switch (activity.type) {
-                      PlanActivityType.pronunciation ||
-                      PlanActivityType.speaking =>
-                        LearningArtwork.pronunciation,
-                      PlanActivityType.roadmapModule => LearningArtwork.mastery,
-                      _ => LearningArtwork.flashcards,
-                    }, size: 56),
+                    LearningArt(planArtwork(activity.skill), size: 56),
                   ],
                 ),
                 if (showProgress) ...[
@@ -408,8 +403,9 @@ final class TodayPlanActivityCard extends StatelessWidget {
 }
 
 final class _Tag extends StatelessWidget {
-  const _Tag({required this.label, required this.accent});
+  const _Tag({required this.label, required this.icon, required this.accent});
   final String label;
+  final IconData icon;
   final Color accent;
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -422,9 +418,18 @@ final class _Tag extends StatelessWidget {
         horizontal: AppSpacing.space2,
         vertical: AppSpacing.space1,
       ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(color: accent),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: accent),
+          const SizedBox(width: AppSpacing.space1),
+          Text(
+            label,
+            style: Theme.of(
+              context,
+            ).textTheme.labelSmall?.copyWith(color: accent),
+          ),
+        ],
       ),
     ),
   );

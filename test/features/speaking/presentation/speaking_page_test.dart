@@ -1541,7 +1541,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(repo.order.where((op) => op == 'report'), hasLength(2));
-      expect(find.byType(RefreshProgressIndicator), findsOneWidget);
+      expect(find.byKey(const Key('nexlingoRefreshDots')), findsOneWidget);
       repo.reportPending!.complete(Result.success(repo.snapshot));
       await tester.pumpAndSettle();
       repo.reportPending = null;

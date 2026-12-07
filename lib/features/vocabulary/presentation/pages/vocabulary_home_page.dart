@@ -18,6 +18,7 @@ import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_rou
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_widgets.dart';
 import 'package:nexlingo/shared/system_ui/system_ui.dart';
 import 'package:nexlingo/shared/widgets/learning_artwork.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
 final class VocabularyHomePage extends StatefulWidget {
@@ -74,7 +75,7 @@ final class _VocabularyHomePageState extends State<VocabularyHomePage> {
                 final l = context.l10n;
                 final summary = state.summary.data;
                 final due = summary?.dueTodayCount;
-                return RefreshIndicator(
+                return NexLingoRefreshIndicator(
                   onRefresh: () => _refresh(force: true),
                   child: ListView(
                     key: const PageStorageKey('learnOverview'),

@@ -17,6 +17,7 @@ import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_revisi
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_widgets.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 
 import '../../domain/repositories/review_repository.dart';
 import '../widgets/review_word_history.dart';
@@ -89,7 +90,7 @@ final class _VocabularyDetailPageState extends State<VocabularyDetailPage> {
       body: VocabularyBody(
         child: BlocBuilder<VocabularyDetailCubit, VocabularyDetailState>(
           bloc: cubit,
-          builder: (context, state) => RefreshIndicator(
+          builder: (context, state) => NexLingoRefreshIndicator(
             onRefresh: () => cubit.load(force: true),
             child: ListView(
               key: PageStorageKey('vocabDetail-${widget.wordId}'),

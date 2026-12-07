@@ -16,6 +16,7 @@ import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/system_ui/status_bar_region.dart';
 import 'package:nexlingo/shared/widgets/app_empty_state.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
 final class RoadmapPage extends StatefulWidget {
@@ -218,7 +219,7 @@ final class _RoadmapPageState extends State<RoadmapPage>
                         ),
                         Expanded(
                           child: state.progress == null
-                              ? RefreshIndicator(
+                              ? NexLingoRefreshIndicator(
                                   onRefresh: _refresh,
                                   child: CustomScrollView(
                                     physics:
@@ -253,7 +254,7 @@ final class _RoadmapPageState extends State<RoadmapPage>
                                   ),
                                 )
                               : state.progress!.milestones.isEmpty
-                              ? RefreshIndicator(
+                              ? NexLingoRefreshIndicator(
                                   onRefresh: _refresh,
                                   child: CustomScrollView(
                                     physics:

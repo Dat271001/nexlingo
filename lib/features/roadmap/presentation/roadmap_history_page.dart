@@ -6,6 +6,7 @@ import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import '../domain/roadmap_history.dart';
 import 'bloc/roadmap_history_cubit.dart';
 import 'widgets/roadmap_history_content.dart';
@@ -68,7 +69,7 @@ final class _RoadmapHistoryPageState extends State<RoadmapHistoryPage> {
               builder: (context, state) => AppErrorFeedback(
                 message: state.failure == null ? null : l.roadmapErrorBody,
                 errorIdentity: state.failure,
-                child: RefreshIndicator(
+                child: NexLingoRefreshIndicator(
                   onRefresh: _cubit.load,
                   child: RoadmapHistoryContent(
                     state: state,

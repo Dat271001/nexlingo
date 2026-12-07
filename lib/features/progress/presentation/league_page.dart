@@ -7,6 +7,7 @@ import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/design_system/foundations/app_motion.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/design_system/motion/motion_widgets.dart';
+import 'package:nexlingo/features/notifications/presentation/notification_cubit.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
@@ -15,12 +16,15 @@ import 'package:nexlingo/shared/widgets/app_empty_state.dart';
 import 'package:nexlingo/shared/widgets/leaderboard_rank_badge.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_bottom_sheet.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_dialog.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_filter_menu.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/league.dart';
 import 'leaderboard_cubit.dart';
+import 'widgets/league_result_notice.dart';
 
 part 'widgets/leaderboard_standings.dart';
 part 'widgets/leaderboard_details.dart';
@@ -49,8 +53,8 @@ final class _LeaguePageState extends State<LeaguePage>
   );
   late int _selected = _tabs.index;
   String _metric = 'XP', _period = 'WEEKLY';
-  DateTime? _checkingWeek;
   bool _settingsOpen = false;
+  StreamSubscription<NotificationState>? _waitingForBadge;
 
   @override
   void initState() {
@@ -58,13 +62,53 @@ final class _LeaguePageState extends State<LeaguePage>
     _tabs.addListener(_select);
     unawaited(_load());
     unawaited(_cubit.loadSummary());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final inbox = context.read<NotificationCubit?>();
+      if (inbox == null || inbox.accountId == null) return;
+      if (inbox.state.unreadCount > 0) {
+        unawaited(_showNewResult(inbox));
+      } else {
+        _waitingForBadge = inbox.stream
+            .where((s) => s.unreadCount > 0)
+            .take(1)
+            .listen((_) => unawaited(_showNewResult(inbox)));
+        unawaited(inbox.loadDeferredCount());
+      }
+    });
+  }
+
+  Future<void> _showNewResult(NotificationCubit inbox) async {
+    final account = inbox.accountId;
+    if (account == null ||
+        (widget.accountId != null && widget.accountId != account)) {
+      return;
+    }
+    final key = 'league.notice.$account';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted || account != inbox.accountId) return;
+      final item = await inbox.unreadLeagueResult(prefs.getInt(key) ?? 0);
+      if (!mounted ||
+          item == null ||
+          account != inbox.accountId ||
+          ModalRoute.isCurrentOf(context) != true ||
+          !TickerMode.valuesOf(context).enabled ||
+          (prefs.getInt(key) ?? 0) >= item.id) {
+        return;
+      }
+      final dismissed = showLeagueResultNotice(context, item);
+      await prefs.setInt(key, item.id);
+      await dismissed;
+    } on Exception {
+      // Standings remain usable if the optional notice cannot be retrieved.
+    }
   }
 
   void _select() {
     if (_selected == _tabs.index) return;
     _selected = _tabs.index;
     unawaited(_load());
-    if (_selected == 0) unawaited(_promotion(_cubit.state.league));
   }
 
   Future<void> _load({bool force = false}) => _selected == 0
@@ -78,40 +122,6 @@ final class _LeaguePageState extends State<LeaguePage>
       _period = period;
     });
     unawaited(_load());
-  }
-
-  Future<void> _promotion(LeagueSnapshot? league) async {
-    final result = league?.lastResult, account = widget.accountId;
-    final week = result?.weekStart;
-    if (account == null ||
-        week == null ||
-        _checkingWeek == week ||
-        result?.outcome != 'PROMOTED' ||
-        league?.hidden != false ||
-        _selected != 0 ||
-        !(ModalRoute.isCurrentOf(context) ?? true)) {
-      return;
-    }
-    _checkingWeek = week;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final key = 'league.promotion.$account';
-      final previous = DateTime.tryParse(prefs.getString(key) ?? '');
-      if (!mounted ||
-          _selected != 0 ||
-          (previous != null && !previous.isBefore(week)) ||
-          !(ModalRoute.isCurrentOf(context) ?? true)) {
-        return;
-      }
-      if (await prefs.setString(key, week.toIso8601String()) &&
-          mounted &&
-          _selected == 0 &&
-          (ModalRoute.isCurrentOf(context) ?? true)) {
-        AppNotification.showSuccess(message: context.l10n.leaderboardPromoted);
-      }
-    } on Exception {
-      // A storage failure must not interrupt standings or replay a celebration.
-    }
   }
 
   Future<void> _settings() async {
@@ -139,6 +149,7 @@ final class _LeaguePageState extends State<LeaguePage>
 
   @override
   void dispose() {
+    unawaited(_waitingForBadge?.cancel());
     _tabs.dispose();
     unawaited(_cubit.close());
     super.dispose();
@@ -154,7 +165,6 @@ final class _LeaguePageState extends State<LeaguePage>
         if (failure != null && !_settingsOpen) {
           AppNotification.showError(message: context.l10n.leaderboardLoadError);
         }
-        if (_selected == 0) unawaited(_promotion(s.league));
       },
       child: Scaffold(
         appBar: nexLingoAppBar(

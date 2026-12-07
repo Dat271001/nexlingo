@@ -719,6 +719,7 @@ final class TutorChatCubit extends Cubit<TutorChatState> {
     final wasStreaming =
         eventId != null &&
         _reducer?.message(eventId)?.status == TutorMessageStatus.streaming;
+    final before = _reducer?.revision;
     _reducer?.apply(event);
     if (wasStreaming && event is TutorError) {
       _fail(
@@ -729,7 +730,8 @@ final class TutorChatCubit extends Cubit<TutorChatState> {
         ),
       );
     }
-    if (wasStreaming) {
+    if (wasStreaming && before != _reducer?.revision) {
+      _waiting = false;
       _recovery?.cancel();
       _recovery = null;
       _poll = 0;

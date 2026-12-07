@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
@@ -9,6 +10,8 @@ import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/notifications/data/notification_target_mapper.dart';
+import 'package:nexlingo/features/notifications/domain/notification_item.dart';
+import 'package:nexlingo/features/notifications/presentation/notification_cubit.dart';
 import 'package:nexlingo/features/notifications/presentation/notification_navigation.dart';
 import 'package:nexlingo/features/progress/data/league_repository_impl.dart';
 import 'package:nexlingo/features/progress/domain/league.dart';
@@ -16,8 +19,10 @@ import 'package:nexlingo/features/progress/domain/learning_progress.dart';
 import 'package:nexlingo/features/progress/presentation/leaderboard_cubit.dart';
 import 'package:nexlingo/features/progress/presentation/league_page.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../app/router/navigation_capture.dart';
 import '../../helpers/fakes/fake_token_storage.dart';
+import '../notifications/notification_fakes.dart';
 
 class _Backend implements LeagueRepository, LeaderboardRepository {
   int leagues = 0, summaries = 0;
@@ -86,6 +91,57 @@ class _Backend implements LeagueRepository, LeaderboardRepository {
 
 void main() {
   setUpAll(loadNavigationCaptureFonts);
+  testWidgets(
+    'league opens the unread result once and never on the previous route',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      const item = NotificationItem(
+        id: 42,
+        title: 'Weekly result',
+        message: 'Rank 3, 120 XP',
+        read: false,
+        type: 'LEAGUE_RESULT',
+      );
+      final repo = FakeNotificationRepository()
+        ..items = [item]
+        ..count = 1;
+      final inbox = NotificationCubit(repo)
+        ..bindAccount('u1', deferInitialCount: true);
+      addTearDown(inbox.close);
+      await tester.pumpWidget(
+        BlocProvider.value(
+          value: inbox,
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        LeaguePage(repository: _Backend(), accountId: 'u1'),
+                  ),
+                ),
+                child: const Text('Open rankings'),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text(item.message), findsNothing);
+      await tester.tap(find.text('Open rankings'));
+      await tester.pumpAndSettle();
+      expect(find.text(item.message), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open rankings'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LeaguePage), findsOneWidget);
+      expect(find.text(item.message), findsNothing);
+    },
+  );
   testWidgets(
     'settings opens during prefetch and confirms notification choice',
     (tester) async {
@@ -158,6 +214,10 @@ void main() {
       expect(repo.settingsPayloads, hasLength(2));
       expect(repo.leagues, 1);
       expect(repo.reads, isEmpty);
+      await tester.tap(find.text('League results'));
+      await tester.pumpAndSettle();
+      expect(find.text('No weekly league result yet.'), findsOneWidget);
+      expect(repo.leagues, 1);
     },
   );
   test(

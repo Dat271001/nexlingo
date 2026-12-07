@@ -23,6 +23,7 @@ import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/widgets/app_empty_state.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
 final class IpaHistoryScreen extends StatelessWidget {
@@ -208,7 +209,7 @@ final class _IpaHistoryViewState extends State<_IpaHistoryView> {
                         onSelected: _onFilterSelected,
                       ),
                     Expanded(
-                      child: RefreshIndicator(
+                      child: NexLingoRefreshIndicator(
                         onRefresh: () =>
                             context.read<IpaHistoryCubit>().refresh(),
                         child: const CustomScrollView(
@@ -390,7 +391,7 @@ final class _LoadedHistory extends StatelessWidget {
             constraints: const BoxConstraints(
               maxWidth: ContentConstraints.pageMaxWidth,
             ),
-            child: RefreshIndicator(
+            child: NexLingoRefreshIndicator(
               onRefresh: () => context.read<IpaHistoryCubit>().refresh(),
               child: ListView.separated(
                 key: const Key('ipaHistoryLoaded'),

@@ -94,6 +94,10 @@ final class _NexlingoAppState extends State<NexlingoApp> {
                   return BlocBuilder<LocaleCubit, LocaleState>(
                     builder: (context, localeState) {
                       return MaterialApp.router(
+                        scrollBehavior: const MaterialScrollBehavior().copyWith(
+                          physics: const ClampingScrollPhysics(),
+                          overscroll: false,
+                        ),
                         title: 'Nexlingo',
                         debugShowCheckedModeBanner: false,
                         scaffoldMessengerKey:

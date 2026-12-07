@@ -17,6 +17,7 @@ import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/system_ui/status_bar_region.dart';
 import 'package:nexlingo/shared/widgets/app_empty_state.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
 import '../../domain/entities/today_plan.dart';
@@ -137,7 +138,7 @@ final class _TodayPlanPageState extends State<TodayPlanPage> {
                 children: [
                   _PlanHeader(plan: plan),
                   Expanded(
-                    child: RefreshIndicator(
+                    child: NexLingoRefreshIndicator(
                       onRefresh: widget.cubit.refresh,
                       child: CustomScrollView(
                         physics: const AlwaysScrollableScrollPhysics(),

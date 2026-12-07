@@ -30,6 +30,7 @@ class ProgressSkillLink extends StatelessWidget {
       LearnerSkillType.reading => CupertinoIcons.doc_text,
       LearnerSkillType.listening => CupertinoIcons.headphones,
       LearnerSkillType.grammar => CupertinoIcons.textformat_abc,
+      LearnerSkillType.writing => CupertinoIcons.pencil,
       LearnerSkillType.unknown => CupertinoIcons.question_circle,
     };
     return Material(

@@ -64,11 +64,11 @@ void main() {
     },
   );
   test(
-    'foreground chat refreshes chat only, not the announcement inbox',
+    'foreground chat notifies chat state and the presentation listener once',
     () async {
       var chats = 0, announcements = 0;
       service.onChatForeground = (_) => chats++;
-      service.onForeground = () => announcements++;
+      service.onForeground = (_) => announcements++;
       await service.start();
       service.bindAccount('learner');
       final notice = parsePushNotice({
@@ -78,7 +78,7 @@ void main() {
       gateway.messages.add(notice);
       await pumpEventQueue();
       expect(chats, 1);
-      expect(announcements, 0);
+      expect(announcements, 1);
     },
   );
   for (final allowed in [true, false]) {
@@ -138,6 +138,19 @@ void main() {
     expect(gateway.permissionRequests, 0);
     expect(repo.calls, isEmpty);
   });
+  test(
+    'next start registers the device after Firebase was unavailable',
+    () async {
+      gateway.available = false;
+      service.bindAccount('a');
+      await service.start();
+      expect(repo.calls, isEmpty);
+      gateway.available = true;
+      await service.start();
+      expect(repo.calls, ['register:a:device-1']);
+      expect(gateway.initializations, 2);
+    },
+  );
   test(
     'failed permission request can be retried without blocking Login',
     () async {
@@ -211,7 +224,7 @@ void main() {
       expect(repo.calls, ['register:a:device-1']);
       expect(gateway.initializations, 1);
       var messages = 0;
-      service.onForeground = () => messages++;
+      service.onForeground = (_) => messages++;
       gateway.messages.add(const PushNotice(id: 'one'));
       gateway.messages.add(const PushNotice(id: 'one'));
       expect(messages, 1);
@@ -360,7 +373,7 @@ void main() {
       final taps = <PushNotice>[];
       var foreground = 0;
       service.onTap = taps.add;
-      service.onForeground = () => foreground++;
+      service.onForeground = (_) => foreground++;
       service.bindAccount('a');
       await service.start();
       expect(taps, isEmpty);

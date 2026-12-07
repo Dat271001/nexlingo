@@ -25,6 +25,7 @@ String progressSkillName(BuildContext context, LearnerSkillType skill) {
     LearnerSkillType.reading => l.goalSurveyFocusSkillReading,
     LearnerSkillType.listening => l.goalSurveyFocusSkillListening,
     LearnerSkillType.grammar => l.goalSurveyFocusSkillGrammar,
+    LearnerSkillType.writing => l.goalSurveyFocusSkillWriting,
     LearnerSkillType.unknown => l.progressSkillDetail,
   };
 }
@@ -60,6 +61,8 @@ String progressMilestoneName(
         'READING' => LearnerSkillType.reading,
         'LISTENING' => LearnerSkillType.listening,
         'GRAMMAR' => LearnerSkillType.grammar,
+        'WRITING' => LearnerSkillType.writing,
+        'COMMUNICATION' => LearnerSkillType.speaking,
         _ => LearnerSkillType.unknown,
       };
       final target =

@@ -28,6 +28,7 @@ IconData progressSkillIcon(LearnerSkillType skill) => switch (skill) {
   LearnerSkillType.reading => CupertinoIcons.doc_text,
   LearnerSkillType.listening => CupertinoIcons.headphones,
   LearnerSkillType.grammar => CupertinoIcons.textformat_abc,
+  LearnerSkillType.writing => CupertinoIcons.pencil,
   LearnerSkillType.unknown => CupertinoIcons.question_circle,
 };
 
@@ -35,6 +36,7 @@ String? progressSkillRoute(LearnerSkillType skill) => switch (skill) {
   LearnerSkillType.vocabulary => AppRoutes.progressVocabulary,
   LearnerSkillType.pronunciation => AppRoutes.progressPronunciation,
   LearnerSkillType.speaking => AppRoutes.speakingHistory,
+  LearnerSkillType.writing => null,
   _ => null,
 };
 

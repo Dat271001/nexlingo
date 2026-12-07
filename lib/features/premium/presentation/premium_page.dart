@@ -7,6 +7,7 @@ import 'package:nexlingo/core/navigation/app_external_links.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import '../domain/billing_models.dart';
 import 'billing_copy.dart';
@@ -162,7 +163,7 @@ final class _PremiumPageState extends State<PremiumPage>
                 ],
               ),
               Expanded(
-                child: RefreshIndicator(
+                child: NexLingoRefreshIndicator(
                   onRefresh: () async {
                     if (!busy) {
                       await widget.cubit?.load();

@@ -1753,6 +1753,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     _busy = true;
     try {
       await _disconnect();
+      if (!_alive || _entry?.sessionId == null) return;
       await _endRequest();
     } finally {
       _finishOperation();
@@ -1770,7 +1771,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
       _entry!.sessionId!,
       withoutStudentTurns: withoutStudentTurns,
     );
-    if (!_alive) return;
+    if (!_alive || _entry == null) return;
     if (result.isFailure) {
       if (_httpStatus(result.failureOrNull) == 404) {
         await _forgetMissingSession(_entry!.sessionId!);

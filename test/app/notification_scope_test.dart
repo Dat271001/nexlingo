@@ -66,47 +66,56 @@ void main() {
     expect(tester.takeException(), isNull);
   });
   for (final inboxVisible in [false, true]) {
-    testWidgets('foreground push updates silently, inbox=$inboxVisible', (
-      tester,
-    ) async {
-      final gateway = FakePushGateway();
-      final repo = FakeNotificationRepository();
-      final (router, session) = await _pump(tester, gateway, repo);
-      session.add(
-        const SessionAuthenticatedDetected(
-          AuthenticatedUser(
-            id: 'a',
-            fullName: 'Learner',
-            email: 'learner@example.test',
+    testWidgets(
+      'visible foreground push shows its content without navigating, inbox=$inboxVisible',
+      (tester) async {
+        final gateway = FakePushGateway();
+        final repo = FakeNotificationRepository();
+        final (router, session) = await _pump(tester, gateway, repo);
+        session.add(
+          const SessionAuthenticatedDetected(
+            AuthenticatedUser(
+              id: 'a',
+              fullName: 'Learner',
+              email: 'learner@example.test',
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final cubit = tester
-          .element(find.byType(Scaffold))
-          .read<NotificationCubit>();
-      cubit.inboxVisible = inboxVisible;
-      repo.calls.clear();
-      repo.count = 9;
-      gateway.messages.add(
-        parsePushNotice({'eventId': 'new'}, fallbackId: 'new'),
-      );
-      await tester.pumpAndSettle();
-      expect(repo.calls, contains('count:a'));
-      expect(cubit.state.unreadCount, 9);
-      expect(repo.calls.contains('load:a:0'), inboxVisible);
-      expect(AppNotification.listenable.value, isNull);
-      expect(router.state.uri.path, AppRoutes.appIntro);
-      AppNotification.showSuccess(message: 'Saved');
-      final existing = AppNotification.listenable.value;
-      gateway.messages.add(
-        parsePushNotice({'eventId': 'next'}, fallbackId: 'next'),
-      );
-      await tester.pumpAndSettle();
-      expect(AppNotification.listenable.value, same(existing));
-      AppNotification.removeCurrent();
-      expect(tester.takeException(), isNull);
-    });
+        );
+        await tester.pumpAndSettle();
+        final cubit = tester
+            .element(find.byType(Scaffold))
+            .read<NotificationCubit>();
+        cubit.inboxVisible = inboxVisible;
+        repo.calls.clear();
+        repo.count = 9;
+        gateway.messages.add(
+          parsePushNotice(
+            {'eventId': 'new'},
+            fallbackId: 'new',
+            title: 'Course update',
+            body: 'Your schedule is ready.',
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(repo.calls, contains('count:a'));
+        expect(cubit.state.unreadCount, 9);
+        expect(repo.calls.contains('load:a:0'), inboxVisible);
+        expect(AppNotification.listenable.value, isNull);
+        expect(gateway.presented.single.title, 'Course update');
+        expect(gateway.presented.single.body, 'Your schedule is ready.');
+        expect(router.state.uri.path, AppRoutes.appIntro);
+        AppNotification.showSuccess(message: 'Saved');
+        final existing = AppNotification.listenable.value;
+        gateway.messages.add(
+          parsePushNotice({'eventId': 'next'}, fallbackId: 'next'),
+        );
+        await tester.pumpAndSettle();
+        expect(AppNotification.listenable.value, same(existing));
+        expect(gateway.presented, hasLength(1));
+        AppNotification.removeCurrent();
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
   testWidgets(
     'push target opens once and refreshes inbox and badge in background',

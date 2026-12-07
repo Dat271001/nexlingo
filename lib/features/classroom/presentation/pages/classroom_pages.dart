@@ -17,6 +17,7 @@ import 'package:nexlingo/features/vocabulary/presentation/pages/round_words_page
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -464,7 +465,7 @@ final class _ClassroomsPageState extends State<ClassroomsPage> {
                           )
                           .take(3)
                           .toList();
-                      return RefreshIndicator(
+                      return NexLingoRefreshIndicator(
                         onRefresh: _refresh,
                         child: CustomScrollView(
                           key: const PageStorageKey('coursesDashboardScroll'),
@@ -1334,7 +1335,7 @@ final class _ClassroomDetailPageState extends State<ClassroomDetailPage>
         )
         .toList(growable: false);
     if (_weeks.isNotEmpty || _loadedWeeks || _loadingWeeks) {
-      return RefreshIndicator(
+      return NexLingoRefreshIndicator(
         onRefresh: _loadWeeks,
         child: ListView.builder(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -1398,7 +1399,7 @@ final class _ClassroomDetailPageState extends State<ClassroomDetailPage>
   Widget _buildLeaderboardTab(BuildContext context) {
     final l = context.l10n;
     final data = _leaderboard;
-    return RefreshIndicator(
+    return NexLingoRefreshIndicator(
       onRefresh: _loadLeaderboard,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -1462,7 +1463,7 @@ final class _ClassroomDetailPageState extends State<ClassroomDetailPage>
   Widget _buildReviewsTab(BuildContext context) {
     final l = context.l10n;
     final theme = Theme.of(context);
-    return RefreshIndicator(
+    return NexLingoRefreshIndicator(
       onRefresh: _loadReviews,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),

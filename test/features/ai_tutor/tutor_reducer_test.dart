@@ -11,6 +11,18 @@ const request = TutorSendRequest(
 const receipt = TutorSendReceipt(10, 11, TutorMessageStatus.streaming);
 void main() {
   test(
+    'lagging partial snapshot does not erase received text or silence deltas',
+    () {
+      final reducer = TutorStreamReducer(1)..acknowledge(receipt, request);
+      reducer.apply(const TutorDelta(11, 1, 'Question [42]'));
+      reducer.snapshot([tutorMessage(11, content: 'Question')]);
+      reducer.apply(const TutorDelta(11, 2, ' explained'));
+      expect(reducer.message(11)!.content, 'Question [42] explained');
+      reducer.apply(const TutorDone(11, TutorMessageStatus.completed, 'Final'));
+      expect(reducer.message(11)!.terminal, isTrue);
+    },
+  );
+  test(
     'an older REST correction does not reorder or mutate published rows',
     () {
       final r = TutorStreamReducer(1)

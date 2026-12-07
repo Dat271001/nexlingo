@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:nexlingo/core/logging/app_logger.dart';
+
 import '../domain/notification_repository.dart';
 import '../domain/notification_target.dart';
 import '../domain/push_gateway.dart';
@@ -8,7 +10,8 @@ final class FcmService {
   FcmService(this._gateway, this._repository);
   final PushGateway _gateway;
   final NotificationRepository _repository;
-  void Function()? onForeground;
+  static const _log = ConsoleAppLogger();
+  void Function(PushNotice)? onForeground;
   void Function(PushNotice)? onChatForeground;
   void Function(PushNotice)? onTap;
   final List<StreamSubscription<Object?>> _subscriptions = [];
@@ -23,6 +26,19 @@ final class FcmService {
   bool _permissionGranted = false;
   bool _ready = false, _disposed = false, _navigationReady = false;
   PushNotice? _pendingTap;
+
+  Future<void> presentForeground(PushNotice notice) async {
+    if (_disposed ||
+        _account == null ||
+        ((notice.title ?? '').isEmpty && (notice.body ?? '').isEmpty)) {
+      return;
+    }
+    try {
+      await _gateway.presentForeground(notice);
+    } on Exception {
+      _log.warning('[Push] OS notification could not be posted.');
+    }
+  }
 
   Future<void> start() => _starting ??= _start();
 
@@ -45,7 +61,10 @@ final class FcmService {
       .whenComplete(() => _permissionWork = null);
   Future<void> _start() async {
     try {
-      if (!await _gateway.initialize() || _disposed) return;
+      if (!await _gateway.initialize() || _disposed) {
+        _starting = null;
+        return;
+      }
       _ready = true;
       _subscriptions.add(
         _gateway.tokenRefresh.listen((token) {
@@ -60,9 +79,8 @@ final class FcmService {
           if (_account != null && _remember(_seenForeground, notice.id)) {
             if (notice.target?.route == NotificationRoute.chat) {
               onChatForeground?.call(notice);
-            } else {
-              onForeground?.call();
             }
+            onForeground?.call(notice);
           }
         }, onError: (Object _) {}),
       );
@@ -80,6 +98,7 @@ final class FcmService {
       await synchronize();
     } catch (_) {
       // Push is optional; backend notifications remain available.
+      _log.warning('[Push] Firebase initialization or listener setup failed.');
       if (!_ready) _starting = null;
     }
   }
@@ -105,14 +124,19 @@ final class FcmService {
       final permission = await _requestPermission();
       if (!_current(generation)) return;
       _permissionGranted = permission;
-      if (!permission) return;
+      if (!permission) {
+        _log.debug('[Push] Notification permission not granted.');
+        return;
+      }
       final tokenEvent = _tokenEvent;
       final token = await _gateway.getToken();
+      if (token == null) _log.debug('[Push] Device token not ready.');
       if (token != null && _current(generation) && tokenEvent == _tokenEvent) {
         await _queueToken(token);
       }
     } catch (_) {
       // Retry only on an auth/resume/token event, never a polling loop.
+      _log.warning('[Push] Could not synchronize device permission or token.');
     }
   }
 
@@ -127,7 +151,14 @@ final class FcmService {
           _attemptedToken = token;
           _ownedTokens.add(token);
           final result = await _repository.registerToken(account, token);
-          if (!_current(generation) || result.isFailure) return;
+          if (!_current(generation)) return;
+          if (result.isFailure) {
+            _log.warning(
+              '[Push] Device registration failed: ${result.failureOrNull?.code.name}',
+            );
+            return;
+          }
+          _log.debug('[Push] Device registration accepted.');
           _registeredToken = token;
           if (previous != null && previous != token) {
             final removed = await _repository.removeToken(account, previous);

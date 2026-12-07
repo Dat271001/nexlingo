@@ -11,6 +11,7 @@ import 'package:nexlingo/shared/widgets/app_empty_state.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_loader.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
@@ -84,7 +85,7 @@ final class _SpeakingHistoryPageState extends State<SpeakingHistoryPage> {
               final firstLoad =
                   state.phase == SpeakingHistoryPhase.initial ||
                   state.phase == SpeakingHistoryPhase.loading;
-              return RefreshIndicator(
+              return NexLingoRefreshIndicator(
                 onRefresh: _cubit.refresh,
                 child: CustomScrollView(
                   key: const Key('speakingHistoryList'),

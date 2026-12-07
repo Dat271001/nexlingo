@@ -15,6 +15,7 @@ import 'package:nexlingo/features/progress/presentation/learning_progress_cubit.
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/system_ui/status_bar_region.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 
 import 'widgets/profile_destinations.dart';
 import 'widgets/profile_header.dart';
@@ -127,64 +128,95 @@ final class _ProfilePageState extends State<ProfilePage> {
                       : null;
                   final name = user?.fullName.trim() ?? '';
                   final email = user?.email.trim() ?? '';
-                  return RefreshIndicator(
-                    onRefresh: () => _refresh(force: true),
-                    child: ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: EdgeInsets.only(
-                        bottom: MediaQuery.paddingOf(context).bottom,
+                  return Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: ContentConstraints.formMaxWidth,
                       ),
-                      children: [
-                        Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              maxWidth: ContentConstraints.formMaxWidth,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                ProfileHeader(
+                      child: LayoutBuilder(
+                        builder: (context, bounds) => Column(
+                          children: [
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxHeight: bounds.maxHeight * .64,
+                              ),
+                              child: SingleChildScrollView(
+                                primary: false,
+                                physics: const ClampingScrollPhysics(),
+                                child: ProfileHeader(
                                   name: name,
                                   email: email,
                                   avatarUrl: user?.avatarUrl,
                                 ),
-                                if (_learningCubit case final cubit?) ...[
-                                  const SizedBox(height: AppSpacing.space3),
-                                  BlocBuilder<
-                                    LearningProgressCubit,
-                                    LearningProgressState
-                                  >(
-                                    bloc: cubit,
-                                    builder: (context, learning) => Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: AppSpacing.space5,
-                                      ),
-                                      child: ProfileLearningOverview(
-                                        state: learning,
-                                        onRetry: () => _refresh(force: true),
-                                        onPlacementRequired:
-                                            widget.onPlacementRequired,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                                const Padding(
-                                  padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
-                                  child: ProfileLeaderboardCard(),
-                                ),
-                                const Padding(
-                                  padding: EdgeInsets.fromLTRB(16, 12, 16, 20),
-                                  child: ProfileRoadmapCard(),
-                                ),
-                                const Padding(
-                                  padding: EdgeInsets.fromLTRB(16, 0, 16, 24),
-                                  child: ProfilePremiumCard(),
-                                ),
-                              ],
+                              ),
                             ),
-                          ),
+                            Expanded(
+                              child: NexLingoRefreshIndicator(
+                                onRefresh: () => _refresh(force: true),
+                                child: ListView(
+                                  physics:
+                                      const AlwaysScrollableScrollPhysics(),
+                                  padding: EdgeInsets.only(
+                                    bottom: MediaQuery.paddingOf(
+                                      context,
+                                    ).bottom,
+                                  ),
+                                  children: [
+                                    if (_learningCubit case final cubit?) ...[
+                                      const SizedBox(height: AppSpacing.space3),
+                                      BlocBuilder<
+                                        LearningProgressCubit,
+                                        LearningProgressState
+                                      >(
+                                        bloc: cubit,
+                                        builder: (context, learning) => Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: AppSpacing.space5,
+                                          ),
+                                          child: ProfileLearningOverview(
+                                            state: learning,
+                                            onRetry: () =>
+                                                _refresh(force: true),
+                                            onPlacementRequired:
+                                                widget.onPlacementRequired,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                    const Padding(
+                                      padding: EdgeInsets.fromLTRB(
+                                        16,
+                                        12,
+                                        16,
+                                        0,
+                                      ),
+                                      child: ProfileLeaderboardCard(),
+                                    ),
+                                    const Padding(
+                                      padding: EdgeInsets.fromLTRB(
+                                        16,
+                                        12,
+                                        16,
+                                        20,
+                                      ),
+                                      child: ProfileRoadmapCard(),
+                                    ),
+                                    const Padding(
+                                      padding: EdgeInsets.fromLTRB(
+                                        16,
+                                        0,
+                                        16,
+                                        24,
+                                      ),
+                                      child: ProfilePremiumCard(),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   );
                 },

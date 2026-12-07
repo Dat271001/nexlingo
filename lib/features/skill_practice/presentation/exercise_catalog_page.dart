@@ -11,6 +11,7 @@ import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/widgets/app_empty_state.dart';
 import 'package:nexlingo/shared/widgets/app_filter_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
@@ -155,7 +156,7 @@ final class _ExerciseCatalogPageState extends State<ExerciseCatalogPage> {
                       ),
                     ),
                   Expanded(
-                    child: RefreshIndicator(
+                    child: NexLingoRefreshIndicator(
                       onRefresh: () => cubit.load(),
                       child: ListView.builder(
                         physics: const AlwaysScrollableScrollPhysics(),

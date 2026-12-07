@@ -161,6 +161,19 @@ void main() {
     );
   });
 
+  testWidgets('single-choice goals use radio indicators', (tester) async {
+    await tester.pumpGoalSurvey();
+    await tester.tapGoalSurveyOption('learningPurpose', 'work');
+
+    expect(find.byIcon(Icons.radio_button_checked), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
+    expect(find.byIcon(Icons.radio_button_unchecked), findsNWidgets(4));
+
+    await tester.tapGoalSurveySubmit();
+    expect(find.byIcon(Icons.check_box_rounded), findsNothing);
+    expect(find.byIcon(Icons.check_box_outline_blank), findsNWidgets(6));
+  });
+
   testWidgets('focusSkills enforces max three and supports deselection', (
     tester,
   ) async {

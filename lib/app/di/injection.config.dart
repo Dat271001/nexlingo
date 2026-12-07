@@ -136,9 +136,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i242.PronunciationTtsTempFileStore>(
       () => const _i242.PronunciationTtsTempFileStore(),
     );
-    gh.lazySingleton<_i816.MicrophonePermissionGateway>(
-      () => _i816.PermissionHandlerMicrophonePermissionGateway(),
-    );
     gh.lazySingleton<_i646.ClientIdStore>(
       () => storageModule.clientIdStore(gh<_i558.FlutterSecureStorage>()),
     );
@@ -156,6 +153,11 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i593.AudioRecordingRepository>(
       () => _i809.AudioRecordingRepositoryImpl(gh<_i1039.AudioRecorder>()),
+    );
+    gh.lazySingleton<_i816.MicrophonePermissionGateway>(
+      () => _i816.PermissionHandlerMicrophonePermissionGateway(
+        gh<_i1039.AudioRecorder>(),
+      ),
     );
     gh.lazySingleton<_i663.AudioPlaybackRepository>(
       () => _i148.AudioPlaybackRepositoryImpl(gh<_i501.AudioPlayer>()),

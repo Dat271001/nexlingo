@@ -6,6 +6,7 @@ import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import '../../domain/entities/word_round.dart';
 import '../bloc/round_read_cubit.dart';
@@ -172,7 +173,7 @@ final class RoundPagedView<T> extends StatelessWidget {
             ? null
             : roundErrorMessage(context, state.failure),
         errorIdentity: state.failure,
-        child: RefreshIndicator(
+        child: NexLingoRefreshIndicator(
           onRefresh: () => cubit.load(refresh: true),
           child: ListView.builder(
             padding: const EdgeInsets.all(AppSpacing.space4),

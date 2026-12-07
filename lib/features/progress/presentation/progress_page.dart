@@ -20,6 +20,7 @@ import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/system_ui/status_bar_region.dart';
 import 'package:nexlingo/shared/widgets/app_section_header.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 import '../domain/learning_progress.dart';
@@ -303,7 +304,7 @@ final class _ProgressPageState extends State<ProgressPage> {
                               }
                               return ProgressShimmerScope(
                                 enabled: _hasActiveSkeleton(state),
-                                child: RefreshIndicator(
+                                child: NexLingoRefreshIndicator(
                                   onRefresh: _load,
                                   child: ListView(
                                     key: PageStorageKey(

@@ -124,8 +124,21 @@ final class _NotificationScopeState extends State<NotificationScope>
     WidgetsBinding.instance.ensureVisualUpdate();
   }
 
-  void _foreground() {
-    _cubit.onForeground();
+  void _foreground(PushNotice notice) {
+    final chat = notice.target?.route == NotificationRoute.chat;
+    if (!chat) _cubit.onForeground();
+    final account = _account;
+    if (!mounted ||
+        account == null ||
+        widget.session.state is! SessionAuthenticated) {
+      return;
+    }
+    if (chat &&
+        widget.router.routerDelegate.currentConfiguration.uri.path ==
+            notificationLocation(notice.refUrl, target: notice.target)) {
+      return;
+    }
+    unawaited(widget.service.presentForeground(notice));
   }
 
   Future<void> _tap(PushNotice notice) async {

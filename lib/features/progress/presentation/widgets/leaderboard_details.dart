@@ -197,6 +197,42 @@ class _Settings extends StatelessWidget {
                     onChanged: (v) =>
                         cubit.saveSettings(notificationsEnabled: v),
                   ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.history_rounded),
+                    title: Text(l.leagueResultTitle),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: s.leagueLoading
+                        ? null
+                        : () async {
+                            await cubit.loadLeague();
+                            if (!context.mounted ||
+                                ModalRoute.isCurrentOf(context) != true) {
+                              return;
+                            }
+                            final state = cubit.state;
+                            final result = state.league?.hidden == false
+                                ? state.league?.lastResult
+                                : null;
+                            await showNexLingoDialog(
+                              context: context,
+                              icon: Icons.emoji_events_outlined,
+                              title: l.leagueResultTitle,
+                              primaryLabel: MaterialLocalizations.of(
+                                context,
+                              ).closeButtonLabel,
+                              body: result != null
+                                  ? _PreviousResult(result)
+                                  : Text(
+                                      state.leagueFailure != null
+                                          ? l.leaderboardLoadError
+                                          : state.leagueUnavailable
+                                          ? l.leagueUnavailable
+                                          : l.leagueNoResultYet,
+                                    ),
+                            );
+                          },
+                  ),
                 ],
               ),
             );

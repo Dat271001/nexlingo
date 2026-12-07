@@ -31,6 +31,7 @@ class ProgressChangesFocus extends StatelessWidget {
     LearnerSkillType.grammar => ExerciseLocations.catalog(
       ExerciseSkill.grammar,
     ),
+    LearnerSkillType.writing => null,
     _ => null,
   };
 

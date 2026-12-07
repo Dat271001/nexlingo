@@ -48,20 +48,24 @@ void main() {
         await tester.pump();
         String displayed() =>
             tester.widget<MarkdownBody>(find.byType(MarkdownBody)).data;
-        final first = displayed();
-        expect(first, chunk);
-        final rendered = tester.widget<MarkdownBody>(find.byType(MarkdownBody));
+        expect(find.text(chunk), findsOneWidget);
+        expect(find.byType(MarkdownBody), findsNothing);
         await tester.pump(const Duration(milliseconds: 32));
-        expect(
-          tester.widget<MarkdownBody>(find.byType(MarkdownBody)),
-          same(rendered),
-        );
+        expect(find.text(chunk), findsOneWidget);
         const finalText =
-            '## Example\n\n**Present perfect**\n\n> I have finished.';
+            '## Example\n\n**Present perfect**\n\n> I have finished [1] [42].';
         message.value = tutorMessage(
           9,
           content: finalText,
           status: TutorMessageStatus.completed,
+          citations: const [
+            TutorCitation(
+              number: 1,
+              sourceType: 'DOCUMENT',
+              sourceId: 3,
+              title: 'Lesson',
+            ),
+          ],
         );
         await tester.pump();
         expect(displayed(), finalText);

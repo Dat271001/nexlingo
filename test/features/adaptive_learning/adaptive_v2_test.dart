@@ -145,18 +145,13 @@ void main() {
             ),
           ),
         );
+        final l = AppLocalizations.of(tester.element(find.byType(Text).first));
         expect(
-          find.text(
-            locale == 'vi'
-                ? 'Theo lịch học của khóa học'
-                : 'Based on your course schedule',
-          ),
-          findsNWidgets(2),
+          find.text(l.todayPlanSkillPronunciationDescription),
+          findsNWidgets(plan.activities.length),
         );
-        expect(
-          find.text(locale == 'vi' ? 'Gợi ý cho bạn' : 'Recommended for you'),
-          findsNWidgets(4),
-        );
+        expect(find.text(l.todayPlanReasonCourse), findsNothing);
+        expect(find.text(l.todayPlanReasonDefault), findsNothing);
       },
     );
     testWidgets('reason text is localized and no internal statistics $locale', (
@@ -190,13 +185,13 @@ void main() {
           ),
         ),
       );
-      expect(find.textContaining('68%'), findsOneWidget);
+      final l = AppLocalizations.of(tester.element(find.byType(Text).first));
       expect(
-        find.text(
-          locale == 'vi' ? 'Giữ phong độ kỹ năng' : 'Keep your skills sharp',
-        ),
+        find.text(l.todayPlanSkillPronunciationDescription),
         findsOneWidget,
       );
+      expect(find.text(l.todayPlanReasonRefresh), findsOneWidget);
+      expect(find.textContaining('68%'), findsNothing);
       expect(find.textContaining('SKILL_REFRESH'), findsNothing);
     });
   }

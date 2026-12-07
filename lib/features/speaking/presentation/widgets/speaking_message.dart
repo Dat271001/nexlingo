@@ -466,7 +466,11 @@ final class _MessageAudio extends StatelessWidget {
                             ),
                     );
                   },
-            icon: phase == SpeakingPlaybackPhase.loading
+            icon:
+                phase == SpeakingPlaybackPhase.playing &&
+                    Theme.of(context).platform == TargetPlatform.iOS
+                ? SpeakingTypingDots(label: context.l10n.speakingStopAudio)
+                : phase == SpeakingPlaybackPhase.loading
                 ? const SizedBox.square(
                     dimension: AppMetrics.iconSmall,
                     child: CircularProgressIndicator(strokeWidth: 2),

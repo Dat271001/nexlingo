@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:nexlingo/features/notifications/data/firebase_push_gateway.dart';
+import 'package:nexlingo/features/notifications/data/push_notice_mapper.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Messaging extends Mock implements FirebaseMessaging {}
@@ -14,6 +15,48 @@ class _Settings extends Mock implements NotificationSettings {}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    test(
+      'foreground system notification is posted by exactly one platform path: $platform',
+      () async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        SharedPreferences.setMockInitialValues({});
+        const channel = MethodChannel('app.nexlingo/push');
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        final calls = <MethodCall>[];
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          return null;
+        });
+        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+        final gateway = FirebasePushGateway(
+          await SharedPreferences.getInstance(),
+        );
+        final notice = parsePushNotice(
+          {'eventId': '12'},
+          fallbackId: 'fallback',
+          messageId: 'fcm-id',
+          title: 'Schedule',
+          body: 'Check your calendar.',
+        );
+        await gateway.presentForeground(notice);
+        if (platform == TargetPlatform.android) {
+          expect(calls.single.method, 'show');
+          expect(calls.single.arguments, {
+            'id': 'event:12',
+            'messageId': 'fcm-id',
+            'title': 'Schedule',
+            'body': 'Check your calendar.',
+          });
+        } else {
+          expect(calls, isEmpty);
+        }
+      },
+    );
+  }
 
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
     test(

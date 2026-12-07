@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/error/result.dart';
 import '../domain/billing_models.dart';
@@ -474,10 +475,12 @@ final class BillingCubit extends Cubit<BillingState> {
     final epoch = _epoch;
     emit(state.copy(managing: true));
     try {
-      final uri = Uri.https('play.google.com', '/store/account/subscriptions', {
-        'sku': subscription.productId,
-        'package': catalog.packageName,
-      });
+      final uri = defaultTargetPlatform == TargetPlatform.iOS
+          ? Uri.parse('https://apps.apple.com/account/subscriptions')
+          : Uri.https('play.google.com', '/store/account/subscriptions', {
+              'sku': subscription.productId,
+              'package': catalog.packageName,
+            });
       if (!await open(uri)) throw const BillingException(BillingProblem.link);
     } on Object {
       if (_active(epoch)) _error(BillingProblem.link, keepAction: true);
