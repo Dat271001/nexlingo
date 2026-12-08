@@ -155,6 +155,7 @@ final class TodayPlanActivity {
     required this.isCompleted,
     this.rawType,
     this.title,
+    this.description,
     this.estimatedMinutes,
     this.reasonParams = const PlanReasonParams(),
     this.priority,
@@ -166,6 +167,7 @@ final class TodayPlanActivity {
   final String recommendationId;
   final String? rawType;
   final String? title;
+  final String? description;
   final PlanActivityType type;
   final PlanActivityStatus status;
   final LearnerSkillType skill;
