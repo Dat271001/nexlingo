@@ -10,9 +10,7 @@ import 'package:nexlingo/shared/mascot/nexlingo_mascot.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_filter_menu.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
-import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 import '../../domain/entities/custom_scenario.dart';
-import '../../domain/entities/speaking_feedback.dart';
 import '../../domain/entities/speaking_models.dart';
 import '../bloc/custom_scenario_cubit.dart';
 import '../bloc/speaking_home_cubit.dart';
@@ -55,7 +53,6 @@ final class SpeakingDiscovery extends StatefulWidget {
 
 final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
   late bool _mine = widget.initialMine;
-  bool _ongoing = false;
   String _level = '';
   final _search = TextEditingController();
   String _systemQuery = '', _ownedQuery = '';
@@ -159,7 +156,7 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
         : home.items;
     final matchingIds = catalog.map((s) => s.id).toSet();
     final searching =
-        !_ongoing && (_mine ? _ownedQuery : _systemQuery).trim().isNotEmpty;
+        (_mine ? _ownedQuery : _systemQuery).trim().isNotEmpty;
     final visibleActive = session.activeSessions
         .where(
           (s) =>
@@ -172,16 +169,9 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
     final ongoingIds = visibleActive.map((a) => a.scenarioId).toSet();
     String? bucket(SpeakingScenario? s) =>
         ScenarioDraft.levels.contains(levelOf(s)) ? levelOf(s) : null;
-    final visible = _ongoing
-        ? const <SpeakingScenario>[]
-        : catalog.where((s) => _level.isEmpty || levelOf(s) == _level);
-    final reports = session.activeSessions.where(
-      (s) =>
-          !_ongoing &&
-          isOwned(s) == _mine &&
-          s.status == SpeakingSessionStatus.evaluating &&
-          (_level.isEmpty || levelOf(metadata[s.scenarioId]) == _level),
-    );
+    final visible = catalog.where(
+        (s) => _level.isEmpty || levelOf(s) == _level,
+      );
     SpeakingScenario? activeMetadata(SpeakingSession active) =>
         metadata[active.scenarioId];
     return NexLingoRefreshIndicator(
@@ -260,21 +250,6 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
           const SizedBox(height: AppSpacing.space2),
           LayoutBuilder(
             builder: (context, constraints) {
-              final stack = constraints.maxWidth < 340 ||
-                  MediaQuery.textScalerOf(context).scale(14) > 18;
-              final status = NexLingoFilterMenu<bool>(
-                key: const Key('speakingFilterStatus'),
-                title: l.scenarioOngoing,
-                selected: _ongoing,
-                options: {false: l.scenarioAll, true: l.scenarioOngoing},
-                optionKey: (value) => Key(
-                  value ? 'speakingFilterOngoing' : 'speakingFilterAll',
-                ),
-                onSelected: (value) {
-                  setState(() => _ongoing = value);
-                  if (value) unawaited(widget.onRefreshActive?.call());
-                },
-              );
               final level = NexLingoFilterMenu<String>(
                 key: const Key('speakingFilterLevel'),
                 title: l.scenarioLevel,
@@ -286,70 +261,41 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
                 optionKey: (value) => ValueKey('speakingCefr-$value'),
                 onSelected: (value) => setState(() => _level = value),
               );
-              final children = [
-                Expanded(child: status),
-                const SizedBox(width: AppSpacing.space2),
-                Expanded(child: level),
-              ];
-              return stack
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        status,
-                        const SizedBox(height: AppSpacing.space2),
-                        level,
-                      ],
-                    )
-                  : Row(children: children);
+              return SizedBox(width: constraints.maxWidth, child: level);
             },
           ),
-          if (!_ongoing) ...[
-            const SizedBox(height: AppSpacing.space3),
-            TextField(
-              key: const Key('speakingSearch'),
-              controller: _search,
-              textInputAction: TextInputAction.search,
-              onChanged:
-                  _mine ? (value) => setState(() => _ownedQuery = value) : null,
-              onSubmitted: locked
-                  ? null
-                  : (query) {
-                      if (!_mine) _searchSystem(query);
-                    },
-              decoration: InputDecoration(
-                isDense: true,
-                hintText: l.scenarioSearch,
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: IconButton(
-                  tooltip: l.scenarioSearch,
-                  icon: const Icon(Icons.arrow_forward),
-                  onPressed: locked
-                      ? null
-                      : () {
-                          if (!_mine) {
-                            _searchSystem(_search.text);
-                          }
-                        },
-                ),
+          const SizedBox(height: AppSpacing.space3),
+          TextField(
+            key: const Key('speakingSearch'),
+            controller: _search,
+            textInputAction: TextInputAction.search,
+            onChanged:
+                _mine ? (value) => setState(() => _ownedQuery = value) : null,
+            onSubmitted: locked
+                ? null
+                : (query) {
+                    if (!_mine) _searchSystem(query);
+                  },
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: l.scenarioSearch,
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: IconButton(
+                tooltip: l.scenarioSearch,
+                icon: const Icon(Icons.arrow_forward),
+                onPressed: locked
+                    ? null
+                    : () {
+                        if (!_mine) {
+                          _searchSystem(_search.text);
+                        }
+                      },
               ),
             ),
-          ],
+          ),
           const SizedBox(height: AppSpacing.space4),
-          for (final report in reports)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.space3),
-              child: NexLingoCard(
-                child: ListTile(
-                  key: ValueKey('speakingOpenReport-${report.id}'),
-                  leading: const Icon(Icons.assessment_outlined),
-                  title: Text(l.speakingEvaluationTitle),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: locked ? null : () => widget.onReport(report.id),
-                ),
-              ),
-            ),
-          if (!_ongoing && loading && catalog.isEmpty) const NexLingoSkeleton(),
-          if (_ongoing && session.activeLoading && visibleActive.isEmpty)
+          if (loading && catalog.isEmpty) const NexLingoSkeleton(),
+          if (session.activeLoading && visibleActive.isEmpty)
             const NexLingoSkeleton(),
           for (final level in <String?>[
             ...(_level.isEmpty ? ScenarioDraft.levels : [_level]),
@@ -365,7 +311,7 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
                     : ValueKey('speakingResume-${active.id}'),
                 session: SpeakingResumeCandidate(active),
                 scenario: activeMetadata(active),
-                loading: busy || session.activeLoading,
+                loading: false,
                 onPressed: locked
                     ? null
                     : () => _preview(
@@ -388,20 +334,19 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
                         : widget.onScenario(scenario),
               ),
           ],
-          if ((!loading || _ongoing) &&
+          if (!loading &&
               !session.activeLoading &&
               visible.isEmpty &&
               visibleActive.isEmpty &&
-              reports.isEmpty)
+              catalog.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.space8),
               child: Text(
-                _ongoing ? l.scenarioNoOngoing : l.speakingEmpty,
+                l.speakingEmpty,
                 textAlign: TextAlign.center,
               ),
             ),
-          if (!_ongoing &&
-              (_mine ? owned.hasMore && owned.page >= 0 : home.hasMore))
+          if (_mine ? owned.hasMore && owned.page >= 0 : home.hasMore)
             TextButton(
               onPressed: loading
                   ? null

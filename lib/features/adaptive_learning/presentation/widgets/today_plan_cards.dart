@@ -140,7 +140,7 @@ final class TodayPlanActivityCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l = context.l10n;
-    final accent = planAccent(context, activity.skill);
+    final accent = theme.colorScheme.primary;
     final percent = planPercent(activity.progressPercent);
     final completed =
         activity.isCompleted || activity.status == PlanActivityStatus.completed;

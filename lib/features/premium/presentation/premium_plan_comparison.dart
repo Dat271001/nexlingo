@@ -24,34 +24,16 @@ final class PremiumPlanComparison extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final features = _features(context, plans, products);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final compact = constraints.maxWidth < 560 ||
-            MediaQuery.textScalerOf(context).scale(14) > 18;
-        return Column(
-          key: const Key('billingPlanDescriptions'),
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (compact)
-              for (final plan in plans)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.space3),
-                  child: _CompactPlanComparison(
-                    key: ValueKey('billingDescription-${plan.name}'),
-                    plan: plan,
-                    selected: selected == plan,
-                    features: features,
-                  ),
-                )
-            else
-              _WidePlanComparison(
-                plans: plans,
-                selected: selected,
-                features: features,
-              ),
-          ],
-        );
-      },
+    return Column(
+      key: const Key('billingPlanDescriptions'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _WidePlanComparison(
+          plans: plans,
+          selected: selected,
+          features: features,
+        ),
+      ],
     );
   }
 }
@@ -126,7 +108,9 @@ List<String> _descriptionLines(String description) {
         .split(',')
         .map((part) => part.trim())
         .where((part) => part.isNotEmpty);
-    result.addAll(commaParts.map(_cleanFeatureLabel));
+    result.addAll(
+      commaParts.map(_cleanFeatureLabel).map(_capitalizeFeatureLabel),
+    );
   }
   return result.where((label) => label.isNotEmpty).toList();
 }
@@ -135,6 +119,13 @@ String _cleanFeatureLabel(String value) => value
     .replaceFirst(RegExp(r'^(?:cộng|plus|and)\s+', caseSensitive: false), '')
     .replaceFirst(RegExp(r'^[•·\-*]\s*'), '')
     .trim();
+
+String _capitalizeFeatureLabel(String value) {
+  final match = RegExp(r'\p{L}', unicode: true).firstMatch(value);
+  if (match == null) return value;
+  final index = match.start;
+  return value.replaceRange(index, index + 1, value[index].toUpperCase());
+}
 
 String _featureKey(String value) => value
     .toLowerCase()
@@ -201,63 +192,6 @@ final class _WidePlanComparison extends StatelessWidget {
                     ),
                 ],
               ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-final class _CompactPlanComparison extends StatelessWidget {
-  const _CompactPlanComparison({
-    required this.plan,
-    required this.selected,
-    required this.features,
-    super.key,
-  });
-  final BillingPlan plan;
-  final bool selected;
-  final List<_BillingFeature> features;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: selected
-            ? Color.alphaBlend(
-                colors.primary.withValues(alpha: .06),
-                colors.surface,
-              )
-            : colors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.large),
-        border: Border.all(
-          color: selected ? colors.primary : colors.outlineVariant,
-          width: selected ? 2 : 1,
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.space4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              billingPlanLabel(context, plan),
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: selected ? colors.primary : colors.onSurface,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.space3),
-            for (final feature in features) ...[
-              _CompactFeatureRow(
-                feature: feature,
-                included: feature.includedIn.contains(plan),
-              ),
-              if (feature != features.last)
-                const SizedBox(height: AppSpacing.space2),
             ],
           ],
         ),
@@ -379,20 +313,4 @@ final class _FeatureMark extends StatelessWidget {
       ),
     );
   }
-}
-
-final class _CompactFeatureRow extends StatelessWidget {
-  const _CompactFeatureRow({required this.feature, required this.included});
-  final _BillingFeature feature;
-  final bool included;
-
-  @override
-  Widget build(BuildContext context) => Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _FeatureMark(included: included, feature: feature.label),
-          const SizedBox(width: AppSpacing.space2),
-          Expanded(child: Text(feature.label)),
-        ],
-      );
 }

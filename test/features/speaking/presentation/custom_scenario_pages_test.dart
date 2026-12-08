@@ -712,7 +712,7 @@ void main() {
   );
 
   testWidgets(
-    'owned tabs retain loaded list and filter ongoing without quota calls',
+    'owned tabs retain loaded list without quota calls',
     (tester) async {
       final repo = CustomScenarioFakeRepository();
       final resumes = <int>[];
@@ -734,9 +734,6 @@ void main() {
         onResume: resumes.add,
       );
       expect(repo.requests, [0]);
-      await _tap(tester, 'speakingFilterStatus');
-      await _tap(tester, 'speakingFilterOngoing');
-      await tester.pumpAndSettle();
       await _tap(tester, 'speakingResume');
       await tester.pumpAndSettle();
       expect(resumes, isEmpty);
@@ -748,8 +745,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('speakingResume')), findsNothing);
       await _tap(tester, 'speakingTabMine');
-      await _tap(tester, 'speakingFilterStatus');
-      await _tap(tester, 'speakingFilterAll');
       await tester.pumpAndSettle();
       expect(repo.requests, [0]);
       expect(repo.usageReads, 0);
@@ -758,7 +753,7 @@ void main() {
   );
 
   testWidgets(
-    'ongoing filter and pull refresh reload backend active sessions',
+    'pull refresh reloads backend active sessions',
     (tester) async {
       var activeReads = 0;
       await _open(
@@ -781,21 +776,15 @@ void main() {
           activeReads++;
         },
       );
-      await _tap(tester, 'speakingFilterStatus');
-      await _tap(tester, 'speakingFilterOngoing');
-      await tester.pumpAndSettle();
-      expect(activeReads, 1);
+      expect(activeReads, 0);
       expect(find.byKey(const Key('speakingResume')), findsNothing);
       expect(find.byKey(const Key('speakingOpenReport-42')), findsNothing);
-      final l = AppLocalizations.of(
-        tester.element(find.byType(SpeakingDiscovery)),
-      );
-      expect(find.text(l.scenarioNoOngoing), findsOneWidget);
+      expect(find.byKey(const Key('customScenario-131')), findsOneWidget);
       await tester
           .widget<RefreshIndicator>(find.byType(RefreshIndicator))
           .onRefresh();
       await tester.pumpAndSettle();
-      expect(activeReads, 2);
+      expect(activeReads, 1);
     },
   );
 
@@ -830,9 +819,6 @@ void main() {
         ),
         onResume: resumes.add,
       );
-      await _tap(tester, 'speakingFilterStatus');
-      await _tap(tester, 'speakingFilterOngoing');
-      await tester.pumpAndSettle();
       expect(find.byKey(const Key('speakingResume-42')), findsOneWidget);
       expect(find.byKey(const Key('speakingResume-43')), findsOneWidget);
       expect(resumes, isEmpty);

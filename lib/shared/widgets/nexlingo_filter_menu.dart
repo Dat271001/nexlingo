@@ -33,6 +33,10 @@ final class NexLingoFilterMenu<T> extends StatelessWidget {
       builder: (context, constraints) => PopupMenuButton<MapEntry<T, String>>(
         tooltip: '$title: ${options[selected] ?? label}',
         enabled: enabled,
+        style: const ButtonStyle(
+          overlayColor: WidgetStatePropertyAll(Colors.transparent),
+          splashFactory: NoSplash.splashFactory,
+        ),
         position: PopupMenuPosition.under,
         offset: const Offset(0, AppSpacing.space1),
         constraints: BoxConstraints(

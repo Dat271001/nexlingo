@@ -3286,7 +3286,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get speakingQuota =>
-      'Your speaking allowance is currently unavailable.';
+      'You have used all speaking attempts. Please come back tomorrow.';
 
   @override
   String get speakingLeaveTitle => 'Are you sure you want to leave?';
@@ -6234,7 +6234,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scenarioQuotaBody =>
-      'You have reached your current plan\'s limit. Explore upgrade options to keep practicing.';
+      'You have reached your current plan\'s limit. Upgrade to keep practicing or come back tomorrow.';
 
   @override
   String get scenarioUpgrade => 'Upgrade now';

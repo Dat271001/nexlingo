@@ -5921,7 +5921,7 @@ abstract class AppLocalizations {
   /// No description provided for @speakingQuota.
   ///
   /// In en, this message translates to:
-  /// **'Your speaking allowance is currently unavailable.'**
+  /// **'You have used all speaking attempts. Please come back tomorrow.'**
   String get speakingQuota;
 
   /// No description provided for @speakingLeaveTitle.
@@ -11273,7 +11273,7 @@ abstract class AppLocalizations {
   /// No description provided for @scenarioQuotaBody.
   ///
   /// In en, this message translates to:
-  /// **'You have reached your current plan\'s limit. Explore upgrade options to keep practicing.'**
+  /// **'You have reached your current plan\'s limit. Upgrade to keep practicing or come back tomorrow.'**
   String get scenarioQuotaBody;
 
   /// No description provided for @scenarioUpgrade.
