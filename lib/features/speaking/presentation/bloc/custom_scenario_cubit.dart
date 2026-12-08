@@ -26,14 +26,52 @@ final class CustomScenarioCubit extends Cubit<CustomScenarioState> {
       super(const CustomScenarioState());
   final CustomScenarioRepository _repository;
   Future<void> loadCatalog({bool more = false}) async {
-    if (state.loading || isClosed) return;
-    var previous = more ? state.page : -1;
-    do {
-      await load(more: more);
-      more = true;
-      if (isClosed || state.failure != null || state.page <= previous) return;
-      previous = state.page;
-    } while (state.hasMore);
+    if (state.loading || isClosed || (more && !state.hasMore)) return;
+    final previous = state;
+    final items = <int, CustomScenario>{
+      if (more)
+        for (final item in previous.items) item.id: item,
+    };
+    var page = more ? previous.page + 1 : 0;
+    var lastPage = more ? previous.page : -1;
+    var hasMore = true;
+    AppFailure? failure;
+
+    emit(
+      CustomScenarioState(
+        items: previous.items,
+        page: more ? previous.page : -1,
+        hasMore: more ? previous.hasMore : true,
+        loading: true,
+      ),
+    );
+
+    while (true) {
+      final result = await _repository.list(page: page);
+      if (isClosed || isSpeakingCancellation(result.failureOrNull)) return;
+      if (result.isFailure) {
+        failure = result.failureOrNull;
+        hasMore = true;
+        break;
+      }
+      final data = result.dataOrNull!;
+      for (final item in data.items) {
+        items[item.id] = item;
+      }
+      lastPage = data.currentPage;
+      hasMore = data.hasMore;
+      if (!hasMore) break;
+      page = data.currentPage + 1;
+    }
+
+    emit(
+      CustomScenarioState(
+        items: List.unmodifiable(items.values),
+        page: lastPage,
+        hasMore: hasMore,
+        failure: failure,
+      ),
+    );
   }
 
   Future<void> load({bool more = false}) async {

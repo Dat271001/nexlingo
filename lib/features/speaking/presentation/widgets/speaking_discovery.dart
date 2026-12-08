@@ -6,6 +6,7 @@ import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/features/speaking/domain/entities/speaking_feedback.dart';
 import 'package:nexlingo/shared/mascot/nexlingo_mascot.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_filter_menu.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
@@ -294,8 +295,7 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
             ),
           ),
           const SizedBox(height: AppSpacing.space4),
-          if (loading && catalog.isEmpty) const NexLingoSkeleton(),
-          if (session.activeLoading && visibleActive.isEmpty)
+          if (catalog.isEmpty && (loading || session.activeLoading))
             const NexLingoSkeleton(),
           for (final level in <String?>[
             ...(_level.isEmpty ? ScenarioDraft.levels : [_level]),
