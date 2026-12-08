@@ -7,7 +7,7 @@ import 'package:nexlingo/design_system/foundations/app_colors.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/mascot/nexlingo_mascot.dart';
-import 'package:nexlingo/shared/widgets/app_filter_bar.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_filter_menu.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
@@ -131,8 +131,7 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
   ) {
     final l = context.l10n;
     final session = widget.session;
-    final busy =
-        session.activeLoading ||
+    final busy = session.activeLoading ||
         session.switching ||
         session.phase == SpeakingPhase.starting ||
         session.phase == SpeakingPhase.recovering;
@@ -150,13 +149,13 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
     final query = _search.text.trim().toLowerCase();
     final catalog = _mine
         ? owned.items
-              .map((s) => s.speakingScenario)
-              .where(
-                (s) =>
-                    query.isEmpty ||
-                    (s.titleVi ?? '').toLowerCase().contains(query),
-              )
-              .toList()
+            .map((s) => s.speakingScenario)
+            .where(
+              (s) =>
+                  query.isEmpty ||
+                  (s.titleVi ?? '').toLowerCase().contains(query),
+            )
+            .toList()
         : home.items;
     final matchingIds = catalog.map((s) => s.id).toSet();
     final searching =
@@ -259,31 +258,50 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
             ),
           ],
           const SizedBox(height: AppSpacing.space2),
-          Wrap(
-            spacing: AppSpacing.space2,
-            children: [
-              for (final ongoing in [false, true])
-                ChoiceChip(
-                  key: Key(
-                    ongoing ? 'speakingFilterOngoing' : 'speakingFilterAll',
-                  ),
-                  label: Text(ongoing ? l.scenarioOngoing : l.scenarioAll),
-                  selected: _ongoing == ongoing,
-                  onSelected: (_) {
-                    setState(() => _ongoing = ongoing);
-                    if (ongoing) unawaited(widget.onRefreshActive?.call());
-                  },
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final stack = constraints.maxWidth < 340 ||
+                  MediaQuery.textScalerOf(context).scale(14) > 18;
+              final status = NexLingoFilterMenu<bool>(
+                key: const Key('speakingFilterStatus'),
+                title: l.scenarioOngoing,
+                selected: _ongoing,
+                options: {false: l.scenarioAll, true: l.scenarioOngoing},
+                optionKey: (value) => Key(
+                  value ? 'speakingFilterOngoing' : 'speakingFilterAll',
                 ),
-            ],
-          ),
-          AppFilterBar<String>(
-            options: {
-              '': l.scenarioAll,
-              for (final level in ScenarioDraft.levels) level: level,
+                onSelected: (value) {
+                  setState(() => _ongoing = value);
+                  if (value) unawaited(widget.onRefreshActive?.call());
+                },
+              );
+              final level = NexLingoFilterMenu<String>(
+                key: const Key('speakingFilterLevel'),
+                title: l.scenarioLevel,
+                selected: _level,
+                options: {
+                  '': l.scenarioAll,
+                  for (final level in ScenarioDraft.levels) level: level,
+                },
+                optionKey: (value) => ValueKey('speakingCefr-$value'),
+                onSelected: (value) => setState(() => _level = value),
+              );
+              final children = [
+                Expanded(child: status),
+                const SizedBox(width: AppSpacing.space2),
+                Expanded(child: level),
+              ];
+              return stack
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        status,
+                        const SizedBox(height: AppSpacing.space2),
+                        level,
+                      ],
+                    )
+                  : Row(children: children);
             },
-            selected: _level,
-            optionKey: (level) => ValueKey('speakingCefr-$level'),
-            onSelected: (level) => setState(() => _level = level),
           ),
           if (!_ongoing) ...[
             const SizedBox(height: AppSpacing.space3),
@@ -291,9 +309,8 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
               key: const Key('speakingSearch'),
               controller: _search,
               textInputAction: TextInputAction.search,
-              onChanged: _mine
-                  ? (value) => setState(() => _ownedQuery = value)
-                  : null,
+              onChanged:
+                  _mine ? (value) => setState(() => _ownedQuery = value) : null,
               onSubmitted: locked
                   ? null
                   : (query) {
@@ -352,24 +369,23 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
                 onPressed: locked
                     ? null
                     : () => _preview(
-                        activeMetadata(active),
-                        sessionId: active.id,
-                      ),
+                          activeMetadata(active),
+                          sessionId: active.id,
+                        ),
               ),
             for (final scenario in visible.where(
               (s) => bucket(s) == level && !ongoingIds.contains(s.id),
             ))
               SpeakingScenarioCard(
                 scenario: scenario,
-                actionKey: _mine
-                    ? ValueKey('customScenario-${scenario.id}')
-                    : null,
+                actionKey:
+                    _mine ? ValueKey('customScenario-${scenario.id}') : null,
                 loading: busy && home.selected?.id == scenario.id,
                 onPressed: locked
                     ? null
                     : () => _mine
-                          ? widget.onDetail(scenario.id)
-                          : widget.onScenario(scenario),
+                        ? widget.onDetail(scenario.id)
+                        : widget.onScenario(scenario),
               ),
           ],
           if ((!loading || _ongoing) &&
@@ -390,8 +406,8 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
               onPressed: loading
                   ? null
                   : () => _mine
-                        ? widget.owned!.loadCatalog(more: true)
-                        : widget.home.loadCatalog(more: true),
+                      ? widget.owned!.loadCatalog(more: true)
+                      : widget.home.loadCatalog(more: true),
               child: loading && catalog.isNotEmpty
                   ? const SizedBox.square(
                       dimension: 20,
@@ -410,63 +426,62 @@ final class _CreateScenarioCard extends StatelessWidget {
   final VoidCallback? onPressed;
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(AppRadius.large),
-      gradient: const LinearGradient(
-        colors: [AppColors.blue90, AppColors.blue70],
-      ),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.all(AppSpacing.space4),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final small =
-              constraints.maxWidth < 300 ||
-              MediaQuery.textScalerOf(context).scale(16) > 22;
-          final content = Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                context.l10n.scenarioCreateTitle,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleLarge?.copyWith(color: AppColors.white),
-              ),
-              const SizedBox(height: AppSpacing.space2),
-              Text(
-                context.l10n.scenarioCreateSubtitle,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: AppColors.white),
-              ),
-              const SizedBox(height: AppSpacing.space3),
-              FilledButton(
-                key: const Key('scenarioCreate'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.white,
-                  foregroundColor: AppColors.blue80,
-                  minimumSize: const Size(0, 32),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.space3,
-                    vertical: AppSpacing.space1,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppRadius.large),
+          gradient: const LinearGradient(
+            colors: [AppColors.blue90, AppColors.blue70],
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.space4),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final small = constraints.maxWidth < 300 ||
+                  MediaQuery.textScalerOf(context).scale(16) > 22;
+              final content = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.l10n.scenarioCreateTitle,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.titleLarge?.copyWith(color: AppColors.white),
                   ),
-                  tapTargetSize: MaterialTapTargetSize.padded,
-                ),
-                onPressed: onPressed,
-                child: Text(context.l10n.scenarioCreate),
-              ),
-            ],
-          );
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(child: content),
-              const SizedBox(width: AppSpacing.space2),
-              NexLingoMascot(size: small ? 64 : 104, animate: false),
-            ],
-          );
-        },
-      ),
-    ),
-  );
+                  const SizedBox(height: AppSpacing.space2),
+                  Text(
+                    context.l10n.scenarioCreateSubtitle,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: AppColors.white),
+                  ),
+                  const SizedBox(height: AppSpacing.space3),
+                  FilledButton(
+                    key: const Key('scenarioCreate'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.white,
+                      foregroundColor: AppColors.blue80,
+                      minimumSize: const Size(0, 32),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.space3,
+                        vertical: AppSpacing.space1,
+                      ),
+                      tapTargetSize: MaterialTapTargetSize.padded,
+                    ),
+                    onPressed: onPressed,
+                    child: Text(context.l10n.scenarioCreate),
+                  ),
+                ],
+              );
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(child: content),
+                  const SizedBox(width: AppSpacing.space2),
+                  NexLingoMascot(size: small ? 64 : 104, animate: false),
+                ],
+              );
+            },
+          ),
+        ),
+      );
 }

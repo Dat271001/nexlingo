@@ -65,10 +65,11 @@ final class _TodayPlanPageState extends State<TodayPlanPage> {
     });
     try {
       WordAssignment? assignment;
-      if (activity.navigation case AssignmentDestination(
-        :final courseId,
-        :final assignmentId,
-      )) {
+      if (activity.navigation
+          case AssignmentDestination(
+            :final courseId,
+            :final assignmentId,
+          )) {
         final repository = widget.assignmentRepository;
         if (repository != null) {
           var page = 0;
@@ -110,9 +111,15 @@ final class _TodayPlanPageState extends State<TodayPlanPage> {
       }
       if (!mounted) return;
       await context.push<void>(location, extra: assignment);
-      if (mounted) await widget.cubit.refresh();
-    } finally {
       if (mounted) {
+        setState(() {
+          _opening = false;
+          _openingId = null;
+        });
+        unawaited(widget.cubit.refresh());
+      }
+    } finally {
+      if (mounted && _opening) {
         setState(() {
           _opening = false;
           _openingId = null;
@@ -165,8 +172,8 @@ final class _TodayPlanPageState extends State<TodayPlanPage> {
                                         message: state.failure == null
                                             ? null
                                             : plan == null
-                                            ? l.todayPlanError
-                                            : l.todayPlanRefreshError,
+                                                ? l.todayPlanError
+                                                : l.todayPlanRefreshError,
                                         errorIdentity: state.failure,
                                       ),
                                       if (plan == null && state.failure == null)
@@ -249,11 +256,9 @@ final class _TodayPlanPageState extends State<TodayPlanPage> {
                                       child: TodayPlanActivityCard(
                                         activity: activity,
                                         busy: _opening,
-                                        opening:
-                                            _openingId ==
+                                        opening: _openingId ==
                                             activity.recommendationId,
-                                        next:
-                                            activity.recommendationId ==
+                                        next: activity.recommendationId ==
                                             plan.nextRecommendationId,
                                         onOpen: () => _open(activity),
                                       ),
@@ -295,48 +300,52 @@ final class _PlanHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(
-        maxWidth: ContentConstraints.readableMaxWidth,
-      ),
-      child: Padding(
-        key: const Key('todayPlanPinnedHeader'),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.space4,
-          vertical: AppSpacing.space3,
-        ),
-        child: Row(
-          children: [
-            IconButton(
-              onPressed: () =>
-                  context.canPop() ? context.pop() : context.go(AppRoutes.home),
-              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-              icon: const Icon(Icons.arrow_back),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: ContentConstraints.readableMaxWidth,
+          ),
+          child: Padding(
+            key: const Key('todayPlanPinnedHeader'),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.space4,
+              vertical: AppSpacing.space3,
             ),
-            const SizedBox(width: AppSpacing.space2),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    context.l10n.todayPlanTitle,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  if (plan != null) ...[
-                    const SizedBox(height: AppSpacing.space1),
-                    Text(
-                      planDate(context, plan!.date),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+            child: Row(
+              children: [
+                IconButton(
+                  onPressed: () => context.canPop()
+                      ? context.pop()
+                      : context.go(AppRoutes.home),
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                  icon: const Icon(Icons.arrow_back),
+                ),
+                const SizedBox(width: AppSpacing.space2),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        context.l10n.todayPlanTitle,
+                        style: Theme.of(context).textTheme.titleLarge,
                       ),
-                    ),
-                  ],
-                ],
-              ),
+                      if (plan != null) ...[
+                        const SizedBox(height: AppSpacing.space1),
+                        Text(
+                          planDate(context, plan!.date),
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
-      ),
-    ),
-  );
+      );
 }

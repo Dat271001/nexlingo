@@ -39,9 +39,9 @@ final class RoadmapSummary extends StatelessWidget {
       context.l10n.roadmapYourGoal,
       style: (compact ? theme.textTheme.bodySmall : theme.textTheme.bodyMedium)
           ?.copyWith(
-            fontWeight: FontWeight.w600,
-            color: colors.onSurfaceVariant,
-          ),
+        fontWeight: FontWeight.w600,
+        color: colors.onSurfaceVariant,
+      ),
     );
     final badges = Wrap(
       spacing: AppSpacing.space2,
@@ -207,9 +207,7 @@ final class RoadmapSummary extends StatelessWidget {
                     ),
                   ),
                 ],
-                if (percent != null ||
-                    hasCounts ||
-                    progress.currentDay != null) ...[
+                if (percent != null || hasCounts) ...[
                   const SizedBox(height: AppSpacing.space2),
                   Wrap(
                     key: const Key('roadmapSummaryFooter'),
@@ -233,8 +231,6 @@ final class RoadmapSummary extends StatelessWidget {
                           context.l10n.roadmapSummaryModules(completed, total),
                           style: footerStyle,
                         ),
-                      if (progress.currentDay case final day?)
-                        Text(context.l10n.roadmapDay(day), style: footerStyle),
                     ],
                   ),
                 ],

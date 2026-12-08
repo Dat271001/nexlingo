@@ -36,6 +36,7 @@ final class BillingState {
     this.purchaseSupported = true,
     this.preparing = false,
     this.storeCheckoutFailure = false,
+    this.suppressProblemFeedback = false,
   });
   final BillingLoad load;
   final BillingAction action;
@@ -49,6 +50,7 @@ final class BillingState {
   final int noticeId;
   final bool recoveryRequired, managing, purchaseSupported, preparing;
   final bool storeCheckoutFailure;
+  final bool suppressProblemFeedback;
   bool get busy =>
       preparing ||
       action != BillingAction.idle && action != BillingAction.pending;
@@ -96,6 +98,7 @@ final class BillingState {
     bool? purchaseSupported,
     bool? preparing,
     bool storeCheckoutFailure = false,
+    bool suppressProblemFeedback = false,
   }) => BillingState(
     load: load ?? this.load,
     action: action ?? this.action,
@@ -112,6 +115,7 @@ final class BillingState {
     purchaseSupported: purchaseSupported ?? this.purchaseSupported,
     preparing: preparing ?? this.preparing,
     storeCheckoutFailure: storeCheckoutFailure,
+    suppressProblemFeedback: suppressProblemFeedback,
   );
 }
 
@@ -130,6 +134,7 @@ final class BillingCubit extends Cubit<BillingState> {
   String? _account;
   int _epoch = 0, _planRead = 0, _received = 0;
   bool _restoring = false, _loading = false, _restoreSucceeded = false;
+  bool _backgroundRestore = false;
   final _queued = <String>{}, _failed = <String>{};
   final _verifiedPurchases = <String, StorePurchase>{};
   bool _active(int epoch) => !isClosed && _account != null && epoch == _epoch;
@@ -179,7 +184,12 @@ final class BillingCubit extends Cubit<BillingState> {
           }
         },
       );
-      await _restore(epoch, silent: true);
+      _backgroundRestore = true;
+      try {
+        await _restore(epoch, silent: true);
+      } finally {
+        _backgroundRestore = false;
+      }
     } on Object catch (error) {
       if (_active(epoch)) _error(_problem(error), recovery: true);
     }
@@ -221,6 +231,7 @@ final class BillingCubit extends Cubit<BillingState> {
           purchase.problem ?? BillingProblem.storeUnavailable,
           recovery: purchase.problem == BillingProblem.alreadyOwned,
           storeCheckoutFailure: true,
+          suppressFeedback: _backgroundRestore,
         );
         return;
       case StorePurchaseStatus.purchased:
@@ -274,7 +285,11 @@ final class BillingCubit extends Cubit<BillingState> {
     } on Object catch (error) {
       if (_active(epoch)) {
         _failed.add(key);
-        _error(_problem(error), recovery: true);
+        _error(
+          _problem(error),
+          recovery: true,
+          suppressFeedback: _backgroundRestore,
+        );
       }
     }
   }
@@ -379,9 +394,21 @@ final class BillingCubit extends Cubit<BillingState> {
       } else if (state.action == BillingAction.restoring) {
         emit(state.copy(action: BillingAction.idle));
       }
-      emit(state.copy(recoveryRequired: _failed.isNotEmpty));
+      emit(
+        state.copy(
+          recoveryRequired: _failed.isNotEmpty,
+          problem: state.problem,
+          suppressProblemFeedback: state.suppressProblemFeedback,
+        ),
+      );
     } on Object catch (error) {
-      if (_active(epoch)) _error(_problem(error), recovery: true);
+      if (_active(epoch)) {
+        _error(
+          _problem(error),
+          recovery: true,
+          suppressFeedback: _backgroundRestore,
+        );
+      }
     } finally {
       if (_active(epoch)) _restoring = false;
     }
@@ -519,6 +546,7 @@ final class BillingCubit extends Cubit<BillingState> {
     bool recovery = false,
     bool keepAction = false,
     bool storeCheckoutFailure = false,
+    bool suppressFeedback = false,
   }) => emit(
     state.copy(
       action: keepAction ? state.action : BillingAction.idle,
@@ -526,6 +554,7 @@ final class BillingCubit extends Cubit<BillingState> {
       noticeId: state.noticeId + 1,
       recoveryRequired: recovery || state.recoveryRequired,
       storeCheckoutFailure: storeCheckoutFailure,
+      suppressProblemFeedback: suppressFeedback,
     ),
   );
 

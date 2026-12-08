@@ -19,7 +19,7 @@ class _WeeklyStandings extends StatelessWidget {
         if (state.leagueUnavailable)
           SliverFillRemaining(
             hasScrollBody: false,
-            child: AppEmptyState(
+            child: _LeaderboardEmptyCard(
               icon: Icons.emoji_events_outlined,
               title: l.leagueUnavailable,
               message: l.leaderboardNoResultsBody,
@@ -51,7 +51,7 @@ class _WeeklyStandings extends StatelessWidget {
             SliverToBoxAdapter(child: _LeagueRules(data: data)),
             if (data.standings.isEmpty)
               SliverToBoxAdapter(
-                child: AppEmptyState(
+                child: _LeaderboardEmptyCard(
                   icon: Icons.groups_2_outlined,
                   title: l.leaderboardNoResults,
                   message: l.leaderboardNoResultsBody,
@@ -64,8 +64,7 @@ class _WeeklyStandings extends StatelessWidget {
                   final e = data.standings[i];
                   // Slot boundaries and the learner's XP-qualified zone can differ.
                   final demote = data.demoteSlots;
-                  final boundary =
-                      i > 0 &&
+                  final boundary = i > 0 &&
                       (i == data.promoteSlots ||
                           (demote != null &&
                               i == data.standings.length - demote));
@@ -248,9 +247,82 @@ class _GlobalStandings extends StatelessWidget {
               ),
             ],
           if (data.top.isEmpty && data.around.isEmpty)
-            SliverToBoxAdapter(child: _Heading(l.leaderboardNoResults)),
+            SliverToBoxAdapter(
+              child: _LeaderboardEmptyCard(
+                icon: Icons.emoji_events_outlined,
+                title: l.leaderboardNoResults,
+                message: l.leaderboardNoResultsBody,
+              ),
+            ),
         ],
       ],
+    );
+  }
+}
+
+final class _LeaderboardEmptyCard extends StatelessWidget {
+  const _LeaderboardEmptyCard({
+    required this.icon,
+    required this.title,
+    required this.message,
+  });
+  final IconData icon;
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.space4),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.primaryContainer.withValues(alpha: .42),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: colors.primary.withValues(alpha: .14)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.space5),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  shape: BoxShape.circle,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.space3),
+                  child: Icon(icon, color: colors.primary, size: 28),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.space3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.space1),
+                    Text(
+                      message,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -266,18 +338,18 @@ class _RankingScroll extends StatelessWidget {
   final List<Widget> slivers;
   @override
   Widget build(BuildContext context) => NexLingoRefreshIndicator(
-    onRefresh: refresh,
-    child: CustomScrollView(
-      key: PageStorageKey(id),
-      physics: const AlwaysScrollableScrollPhysics(),
-      slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.all(AppSpacing.space4),
-          sliver: SliverMainAxisGroup(slivers: slivers),
+        onRefresh: refresh,
+        child: CustomScrollView(
+          key: PageStorageKey(id),
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.all(AppSpacing.space4),
+              sliver: SliverMainAxisGroup(slivers: slivers),
+            ),
+          ],
         ),
-      ],
-    ),
-  );
+      );
 }
 
 Widget _placeholder(BuildContext context, bool failed, VoidCallback retry) =>
@@ -296,12 +368,12 @@ class _Heading extends StatelessWidget {
   final String title;
   @override
   Widget build(BuildContext context) => Semantics(
-    header: true,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.space3),
-      child: Text(title, style: Theme.of(context).textTheme.titleMedium),
-    ),
-  );
+        header: true,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.space3),
+          child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+        ),
+      );
 }
 
 class _Hidden extends StatelessWidget {
@@ -309,13 +381,13 @@ class _Hidden extends StatelessWidget {
   final VoidCallback settings;
   @override
   Widget build(BuildContext context) => ListTile(
-    contentPadding: EdgeInsets.zero,
-    leading: const Icon(Icons.visibility_off_outlined),
-    title: Text(context.l10n.leaderboardHiddenTitle),
-    subtitle: Text(context.l10n.leaderboardHiddenBody),
-    trailing: const Icon(Icons.chevron_right),
-    onTap: settings,
-  );
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.visibility_off_outlined),
+        title: Text(context.l10n.leaderboardHiddenTitle),
+        subtitle: Text(context.l10n.leaderboardHiddenBody),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: settings,
+      );
 }
 
 class _RankingRow extends StatelessWidget {
@@ -425,18 +497,18 @@ class _Score extends StatelessWidget {
   final String metric;
   @override
   Widget build(BuildContext context) => Semantics(
-    label: _score(context.l10n, value, metric),
-    child: ExcludeSemantics(
-      child: MotionProgress(
-        value: value.toDouble(),
-        builder: (context, painted) => Text(
-          _score(context.l10n, painted.round(), metric),
-          textAlign: TextAlign.end,
-          style: Theme.of(context).textTheme.labelLarge,
+        label: _score(context.l10n, value, metric),
+        child: ExcludeSemantics(
+          child: MotionProgress(
+            value: value.toDouble(),
+            builder: (context, painted) => Text(
+              _score(context.l10n, painted.round(), metric),
+              textAlign: TextAlign.end,
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+          ),
         ),
-      ),
-    ),
-  );
+      );
 }
 
 final class _LeagueRules extends StatelessWidget {
@@ -486,20 +558,20 @@ final class _LeagueRules extends StatelessWidget {
 }
 
 String _tierLabel(AppLocalizations l, String? tier) => switch (tier) {
-  'DIAMOND' => l.leaderboardTierDiamond,
-  'SAPPHIRE' => l.leaderboardTierSapphire,
-  'GOLD' => l.leaderboardTierGold,
-  'SILVER' => l.leaderboardTierSilver,
-  'BRONZE' => l.leaderboardTierBronze,
-  _ => l.leaderboardUnknownTier,
-};
+      'DIAMOND' => l.leaderboardTierDiamond,
+      'SAPPHIRE' => l.leaderboardTierSapphire,
+      'GOLD' => l.leaderboardTierGold,
+      'SILVER' => l.leaderboardTierSilver,
+      'BRONZE' => l.leaderboardTierBronze,
+      _ => l.leaderboardUnknownTier,
+    };
 
 String _zoneLabel(AppLocalizations l, String zone) => switch (zone) {
-  'PROMOTION' => l.leaguePromotion,
-  'DEMOTION' => l.leagueDemotion,
-  'SAFE' => l.leagueSafe,
-  _ => l.leaderboardUnknownZone,
-};
+      'PROMOTION' => l.leaguePromotion,
+      'DEMOTION' => l.leagueDemotion,
+      'SAFE' => l.leagueSafe,
+      _ => l.leaderboardUnknownZone,
+    };
 
 String _initials(String name) {
   final words = name.trim().split(RegExp(r'\s+'));

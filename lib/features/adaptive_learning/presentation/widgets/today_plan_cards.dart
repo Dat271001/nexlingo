@@ -113,15 +113,15 @@ final class PlanProgress extends StatelessWidget {
   final Color? color;
   @override
   Widget build(BuildContext context) => LinearProgressIndicator(
-    value: value / 100,
-    color: color,
-    minHeight: AppSpacing.space2,
-    borderRadius: BorderRadius.circular(AppRadius.pill),
-    backgroundColor: Theme.of(
-      context,
-    ).colorScheme.primary.withValues(alpha: .10),
-    semanticsLabel: context.l10n.todayPlanPercent(value.round()),
-  );
+        value: value / 100,
+        color: color,
+        minHeight: AppSpacing.space2,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        backgroundColor: Theme.of(
+          context,
+        ).colorScheme.primary.withValues(alpha: .10),
+        semanticsLabel: context.l10n.todayPlanPercent(value.round()),
+      );
 }
 
 final class TodayPlanActivityCard extends StatelessWidget {
@@ -145,8 +145,7 @@ final class TodayPlanActivityCard extends StatelessWidget {
     final completed =
         activity.isCompleted || activity.status == PlanActivityStatus.completed;
     final overdue = activity.reasonCode == PlanReason.assignmentOverdue;
-    final actionable =
-        !completed &&
+    final actionable = !completed &&
         (activity.status == PlanActivityStatus.todo ||
             activity.status == PlanActivityStatus.inProgress);
     final multiUnit = activity.totalUnits == null || activity.totalUnits! > 1;
@@ -156,16 +155,17 @@ final class TodayPlanActivityCard extends StatelessWidget {
     final label = completed
         ? l.todayPlanDone
         : unavailable && actionable
-        ? l.todayPlanUnavailableLabel
-        : switch (activity.status) {
-            PlanActivityStatus.todo => l.homeBegin,
-            PlanActivityStatus.inProgress => l.continueToNext,
-            PlanActivityStatus.completed => l.todayPlanDone,
-            PlanActivityStatus.removed => l.todayPlanRemoved,
-            PlanActivityStatus.unknown => l.todayPlanUnavailableLabel,
-          };
+            ? l.todayPlanUnavailableLabel
+            : switch (activity.status) {
+                PlanActivityStatus.todo => l.homeBegin,
+                PlanActivityStatus.inProgress => l.continueToNext,
+                PlanActivityStatus.completed => l.todayPlanDone,
+                PlanActivityStatus.removed => l.todayPlanRemoved,
+                PlanActivityStatus.unknown => l.todayPlanUnavailableLabel,
+              };
     final radius = BorderRadius.circular(AppRadius.xLarge);
-    final cardAccent = completed ? context.appColors.success : accent;
+    final cardAccent =
+        completed ? context.appColors.success : theme.colorScheme.primary;
     return NexLingoCard(
       borderRadius: radius,
       color: Color.alphaBlend(
@@ -175,8 +175,9 @@ final class TodayPlanActivityCard extends StatelessWidget {
       border: completed
           ? BorderSide(color: context.appColors.success.withValues(alpha: .6))
           : next
-          ? BorderSide(color: theme.colorScheme.primary.withValues(alpha: .45))
-          : BorderSide(color: accent.withValues(alpha: .16)),
+              ? BorderSide(
+                  color: theme.colorScheme.primary.withValues(alpha: .45))
+              : BorderSide(color: cardAccent.withValues(alpha: .16)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -239,12 +240,11 @@ final class TodayPlanActivityCard extends StatelessWidget {
                                     Flexible(
                                       child: Text(
                                         l.todayPlanMinutes(minutes),
-                                        style: theme.textTheme.bodySmall
-                                            ?.copyWith(
-                                              color: theme
-                                                  .colorScheme
-                                                  .onSurfaceVariant,
-                                            ),
+                                        style:
+                                            theme.textTheme.bodySmall?.copyWith(
+                                          color: theme
+                                              .colorScheme.onSurfaceVariant,
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -316,11 +316,11 @@ final class TodayPlanActivityCard extends StatelessWidget {
                         disabledBackgroundColor: opening
                             ? theme.colorScheme.primary
                             : completed
-                            ? context.appColors.success.withValues(alpha: .1)
-                            : null,
-                        disabledForegroundColor: completed
-                            ? context.appColors.success
-                            : null,
+                                ? context.appColors.success
+                                    .withValues(alpha: .1)
+                                : null,
+                        disabledForegroundColor:
+                            completed ? context.appColors.success : null,
                         backgroundColor: unavailable
                             ? theme.colorScheme.primary.withValues(alpha: .08)
                             : theme.colorScheme.primary,
@@ -409,28 +409,28 @@ final class _Tag extends StatelessWidget {
   final Color accent;
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: accent.withValues(alpha: .1),
-      borderRadius: BorderRadius.circular(AppRadius.medium),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.space2,
-        vertical: AppSpacing.space1,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 15, color: accent),
-          const SizedBox(width: AppSpacing.space1),
-          Text(
-            label,
-            style: Theme.of(
-              context,
-            ).textTheme.labelSmall?.copyWith(color: accent),
+        decoration: BoxDecoration(
+          color: accent.withValues(alpha: .1),
+          borderRadius: BorderRadius.circular(AppRadius.medium),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.space2,
+            vertical: AppSpacing.space1,
           ),
-        ],
-      ),
-    ),
-  );
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 15, color: accent),
+              const SizedBox(width: AppSpacing.space1),
+              Text(
+                label,
+                style: Theme.of(
+                  context,
+                ).textTheme.labelSmall?.copyWith(color: accent),
+              ),
+            ],
+          ),
+        ),
+      );
 }

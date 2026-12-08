@@ -10,6 +10,7 @@ final class NexLingoFilterMenu<T> extends StatelessWidget {
     required this.options,
     required this.onSelected,
     this.enabled = true,
+    this.optionKey,
     super.key,
   });
 
@@ -18,6 +19,7 @@ final class NexLingoFilterMenu<T> extends StatelessWidget {
   final Map<T, String> options;
   final ValueChanged<T> onSelected;
   final bool enabled;
+  final Key Function(T)? optionKey;
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +59,8 @@ final class NexLingoFilterMenu<T> extends StatelessWidget {
               value: entry,
               padding: EdgeInsets.zero,
               child: Container(
-                key: ValueKey('$title-option-${entry.key}'),
+                key: optionKey?.call(entry.key) ??
+                    ValueKey('$title-option-${entry.key}'),
                 constraints: const BoxConstraints(
                   minHeight: AppMetrics.touchTarget,
                 ),

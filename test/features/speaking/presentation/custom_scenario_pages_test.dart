@@ -702,6 +702,7 @@ void main() {
       );
       expect(repo.requests, [0, 1]);
       expect(find.byKey(const Key('speakingOpenReport-43')), findsNothing);
+      await _tap(tester, 'speakingFilterLevel');
       await _tap(tester, 'speakingCefr-A1');
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('customScenario-132')), findsOneWidget);
@@ -733,6 +734,7 @@ void main() {
         onResume: resumes.add,
       );
       expect(repo.requests, [0]);
+      await _tap(tester, 'speakingFilterStatus');
       await _tap(tester, 'speakingFilterOngoing');
       await tester.pumpAndSettle();
       await _tap(tester, 'speakingResume');
@@ -746,6 +748,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('speakingResume')), findsNothing);
       await _tap(tester, 'speakingTabMine');
+      await _tap(tester, 'speakingFilterStatus');
       await _tap(tester, 'speakingFilterAll');
       await tester.pumpAndSettle();
       expect(repo.requests, [0]);
@@ -778,6 +781,7 @@ void main() {
           activeReads++;
         },
       );
+      await _tap(tester, 'speakingFilterStatus');
       await _tap(tester, 'speakingFilterOngoing');
       await tester.pumpAndSettle();
       expect(activeReads, 1);
@@ -826,6 +830,7 @@ void main() {
         ),
         onResume: resumes.add,
       );
+      await _tap(tester, 'speakingFilterStatus');
       await _tap(tester, 'speakingFilterOngoing');
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('speakingResume-42')), findsOneWidget);

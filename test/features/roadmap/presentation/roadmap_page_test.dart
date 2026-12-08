@@ -922,7 +922,7 @@ void main() {
   }
 
   testWidgets(
-    'locked lessons omit prerequisites while accessible peers still navigate',
+    'locked lessons omit prerequisites and stage modules stay informational',
     (tester) async {
       final opened = <String>[];
       const stage = OnboardingMilestone(
@@ -999,8 +999,10 @@ void main() {
       await tester.ensureVisible(peer);
       await tester.tap(peer);
       await tester.pumpAndSettle();
-      expect(opened, ['/practice/exercises/reading']);
-      expect(_byKey(const Key('roadmapStageSheet')), findsNothing);
+      expect(opened, isEmpty);
+      expect(_byKey(const Key('roadmapStageSheet')), findsOneWidget);
+      await tester.tap(_byIcon(Icons.close_rounded));
+      await tester.pumpAndSettle();
       await tester.tap(_byKey(const ValueKey('roadmapWeek-8')));
       await tester.pumpAndSettle();
       expect(
@@ -1178,7 +1180,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(_byIcon(Icons.check_rounded), findsOneWidget);
       expect(_byIcon(Icons.play_arrow_rounded), findsOneWidget);
-      expect(_byIcon(Icons.arrow_forward_rounded), findsOneWidget);
+      expect(_byIcon(Icons.school_outlined), findsOneWidget);
       expect(_text('Chưa mở'), findsOneWidget);
     },
   );
@@ -1225,7 +1227,7 @@ void main() {
   );
 
   testWidgets(
-    'module tap refreshes existing route on return without moving position',
+    'today plan footer refreshes existing route on return without moving position',
     (tester) async {
       final repo = FakeOnboardingRepository(
         progressLoader: () async => Result.success(
@@ -1248,6 +1250,10 @@ void main() {
             path: AppRoutes.vocabularyTopic(9),
             builder: (_, _) => const Scaffold(body: Text('Existing topic')),
           ),
+          GoRoute(
+            path: AppRoutes.todayPlan,
+            builder: (_, _) => const Scaffold(body: Text('Today plan')),
+          ),
         ],
       );
       addTearDown(router.dispose);
@@ -1262,9 +1268,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(_byKey(const ValueKey('roadmapWeek-1')));
       await tester.pumpAndSettle();
-      await tester.tap(_byKey(const ValueKey('roadmapSheetModule-vocab')));
+      await tester.tap(_byKey(const Key('roadmapTodayPlan')));
       await tester.pumpAndSettle();
-      expect(_text('Existing topic'), findsOneWidget);
+      expect(_text('Today plan'), findsOneWidget);
       router.pop();
       await tester.pumpAndSettle();
       expect(repo.progressCallCount, 2);

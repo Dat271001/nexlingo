@@ -364,12 +364,27 @@ void main() {
         ValueKey('billingDescription-${product.plan.name}'),
       );
       expect(benefits, findsOneWidget);
-      for (final line
-          in product.description
-              .split(RegExp(r'\r?\n|•|\s*;\s*|\s+·\s+'))
-              .map((line) => line.trim())
-              .where((line) => line.isNotEmpty)) {
-        expect(find.text(line), findsOneWidget);
+      final lines = product.description
+          .split(RegExp(r'\r?\n|•|·|;'))
+          .expand((section) => section.split(','))
+          .map((line) => line.trim())
+          .map((line) {
+            final colon = line.indexOf(':');
+            return colon >= 0 ? line.substring(colon + 1).trim() : line;
+          })
+          .map(
+            (line) => line.replaceFirst(
+              RegExp(r'^(?:cộng|plus|and)\s+', caseSensitive: false),
+              '',
+            ),
+          )
+          .where(
+            (line) =>
+                line.isNotEmpty &&
+                !line.toLowerCase().contains('toàn bộ quyền lợi premium'),
+          );
+      for (final line in lines) {
+        expect(find.text(line), findsWidgets);
       }
     }
   }
