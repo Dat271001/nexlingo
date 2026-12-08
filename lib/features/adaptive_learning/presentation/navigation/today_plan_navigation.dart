@@ -22,16 +22,8 @@ String? todayPlanLocation(TodayPlanDestination destination) =>
         path: AppRoutes.speaking,
         queryParameters: {'scenarioId': '$scenarioId'},
       ).toString(),
-      VocabularyTopicDestination(:final topicId, :final vocabularyIds) =>
-        topicId == null
-            ? null
-            : Uri(
-                path: AppRoutes.vocabularyTopic(topicId),
-                queryParameters: {
-                  if (vocabularyIds.isNotEmpty)
-                    'vocabularyIds': vocabularyIds.join(','),
-                },
-              ).toString(),
+      VocabularyTopicDestination(:final topicId) =>
+        topicId == null ? null : RoundLocations.words(topicId),
       RoadmapModuleDestination(
         :final moduleType,
         :final topicId,
