@@ -111,7 +111,17 @@ Future<void> openTutorSource(
 }) async {
   final target = tutorTarget(type, id, courseId: courseId, citation: citation);
   if (target != null) {
-    await context.push<void>(target);
+    final currentPath = GoRouterState.of(context).uri.path;
+    final fromTutorOverlay =
+        currentPath == TutorLocations.root ||
+        currentPath.startsWith('${TutorLocations.root}/');
+    if (fromTutorOverlay) {
+      // The tutor is a root-level overlay. Replace it before entering a
+      // shell route so GoRouter does not mount the shell Navigator twice.
+      await context.pushReplacement<void>(target);
+    } else {
+      await context.push<void>(target);
+    }
     return;
   }
   await showModalBottomSheet<void>(
