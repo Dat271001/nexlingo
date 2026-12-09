@@ -7,6 +7,7 @@ import 'package:nexlingo/app/app_config.dart';
 import 'package:nexlingo/app/app_dependencies.dart';
 import 'package:nexlingo/app/authentication_flow.dart';
 import 'package:nexlingo/app/billing_scope.dart';
+import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/app/notification_scope.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/app/seasonal_home_scope.dart';
@@ -18,7 +19,12 @@ import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/adaptive_learning_scope.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/login/login_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
+import 'package:nexlingo/features/chat/domain/chat.dart';
+import 'package:nexlingo/features/chat/presentation/chat_scope.dart';
+import 'package:nexlingo/features/final_assessment/domain/final_assessment.dart';
+import 'package:nexlingo/features/final_assessment/presentation/final_assessment_scope.dart';
 import 'package:nexlingo/features/premium/presentation/billing_copy.dart';
+import 'package:nexlingo/features/vocabulary/domain/repositories/minigame_repository.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/notifications/notifications.dart';
 
@@ -75,38 +81,48 @@ final class _NexlingoAppState extends State<NexlingoApp> {
             value: widget.dependencies.localeCubit,
           ),
         ],
-        child: SeasonalHomeScope(
-          child: AdaptiveLearningScope(
-            repository: widget.dependencies.adaptiveLearningRepository,
-            child: BlocBuilder<ThemeCubit, ThemeState>(
-              builder: (context, themeState) {
-                return BlocBuilder<LocaleCubit, LocaleState>(
-                  builder: (context, localeState) {
-                    return MaterialApp.router(
-                      title: 'Nexlingo',
-                      debugShowCheckedModeBanner: false,
-                      scaffoldMessengerKey:
-                          AppNotification.scaffoldMessengerKey,
-                      routerConfig: _router,
-                      builder: (context, child) => AppNotificationHost(
-                        child: widget.dependencies.billingCubit == null
-                            ? child ?? const SizedBox()
-                            : BillingFeedback(
-                                cubit: widget.dependencies.billingCubit!,
-                                child: child ?? const SizedBox(),
-                              ),
-                      ),
-                      theme: AppTheme.light(),
-                      darkTheme: AppTheme.dark(),
-                      themeMode: themeState.themeMode,
-                      locale: localeState.locale,
-                      localizationsDelegates:
-                          AppLocalizations.localizationsDelegates,
-                      supportedLocales: AppLocalizations.supportedLocales,
-                    );
-                  },
-                );
-              },
+        child: FinalAssessmentScope(
+          repository: getIt.isRegistered<FinalAssessmentRepository>()
+              ? getIt<FinalAssessmentRepository>()
+              : null,
+          onboarding: widget.dependencies.onboardingRepository,
+          child: SeasonalHomeScope(
+            child: AdaptiveLearningScope(
+              repository: widget.dependencies.adaptiveLearningRepository,
+              child: BlocBuilder<ThemeCubit, ThemeState>(
+                builder: (context, themeState) {
+                  return BlocBuilder<LocaleCubit, LocaleState>(
+                    builder: (context, localeState) {
+                      return MaterialApp.router(
+                        scrollBehavior: const MaterialScrollBehavior().copyWith(
+                          physics: const ClampingScrollPhysics(),
+                          overscroll: false,
+                        ),
+                        title: 'Nexlingo',
+                        debugShowCheckedModeBanner: false,
+                        scaffoldMessengerKey:
+                            AppNotification.scaffoldMessengerKey,
+                        routerConfig: _router,
+                        builder: (context, child) => AppNotificationHost(
+                          child: widget.dependencies.billingCubit == null
+                              ? child ?? const SizedBox()
+                              : BillingFeedback(
+                                  cubit: widget.dependencies.billingCubit!,
+                                  child: child ?? const SizedBox(),
+                                ),
+                        ),
+                        theme: AppTheme.light(),
+                        darkTheme: AppTheme.dark(),
+                        themeMode: themeState.themeMode,
+                        locale: localeState.locale,
+                        localizationsDelegates:
+                            AppLocalizations.localizationsDelegates,
+                        supportedLocales: AppLocalizations.supportedLocales,
+                      );
+                    },
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -121,10 +137,22 @@ final class _NexlingoAppState extends State<NexlingoApp> {
       );
     }
     final service = widget.dependencies.fcmService;
+    if (getIt.isRegistered<ChatRepository>() &&
+        getIt.isRegistered<ChatRealtime>()) {
+      app = ChatScope(
+        repository: getIt<ChatRepository>(),
+        realtime: getIt<ChatRealtime>(),
+        session: widget.dependencies.sessionBloc,
+        fcm: service,
+        billing: widget.dependencies.billingRepository,
+        child: app,
+      );
+    }
     return repository == null || service == null
         ? app
         : NotificationScope(
             repository: repository,
+            assignmentRepository: getIt<MinigameRepository>(),
             service: service,
             session: widget.dependencies.sessionBloc,
             router: _router,

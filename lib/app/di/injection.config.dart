@@ -24,6 +24,7 @@ import 'package:nexlingo/core/auth/token_manager.dart' as _i920;
 import 'package:nexlingo/core/auth/token_refresh_coordinator.dart' as _i590;
 import 'package:nexlingo/core/cache/swr_cache.dart' as _i519;
 import 'package:nexlingo/core/logging/app_logger.dart' as _i989;
+import 'package:nexlingo/core/network/backend_connectivity.dart' as _i814;
 import 'package:nexlingo/core/network/dio_factory.dart' as _i987;
 import 'package:nexlingo/core/network/interceptors/request_id_interceptor.dart'
     as _i275;
@@ -33,6 +34,7 @@ import 'package:nexlingo/core/network/network_config.dart' as _i301;
 import 'package:nexlingo/core/storage/client_id_store.dart' as _i646;
 import 'package:nexlingo/features/adaptive_learning/domain/repositories/adaptive_learning_repository.dart'
     as _i386;
+import 'package:nexlingo/features/ai_tutor/domain/tutor.dart' as _i1009;
 import 'package:nexlingo/features/authentication/data/api/authentication_api.dart'
     as _i753;
 import 'package:nexlingo/features/authentication/data/data_sources/authentication_remote_data_source.dart'
@@ -41,6 +43,11 @@ import 'package:nexlingo/features/authentication/data/data_sources/backend_refre
     as _i559;
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart'
     as _i820;
+import 'package:nexlingo/features/chat/domain/chat.dart' as _i220;
+import 'package:nexlingo/features/classroom/domain/repositories/classroom_repository.dart'
+    as _i708;
+import 'package:nexlingo/features/final_assessment/domain/final_assessment.dart'
+    as _i610;
 import 'package:nexlingo/features/onboarding/data/api/onboarding_api.dart'
     as _i828;
 import 'package:nexlingo/features/onboarding/data/data_sources/onboarding_remote_data_source.dart'
@@ -49,6 +56,7 @@ import 'package:nexlingo/features/onboarding/domain/onboarding_repository.dart'
     as _i230;
 import 'package:nexlingo/features/profile/domain/profile_repository.dart'
     as _i719;
+import 'package:nexlingo/features/progress/domain/league.dart' as _i498;
 import 'package:nexlingo/features/progress/domain/learning_progress.dart'
     as _i943;
 import 'package:nexlingo/features/pronunciation/data/api/pronunciation_learning_api.dart'
@@ -73,16 +81,28 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/permission_r
     as _i204;
 import 'package:nexlingo/features/pronunciation/domain/repositories/pronunciation_learning_repository.dart'
     as _i1067;
+import 'package:nexlingo/features/roadmap/domain/roadmap_history.dart' as _i675;
+import 'package:nexlingo/features/skill_practice/domain/skill_exercise_repository.dart'
+    as _i969;
+import 'package:nexlingo/features/speaking/data/storage/speaking_recovery_storage.dart'
+    as _i500;
 import 'package:nexlingo/features/speaking/domain/repositories/custom_scenario_repository.dart'
     as _i525;
 import 'package:nexlingo/features/speaking/domain/repositories/speaking_repository.dart'
     as _i234;
+import 'package:nexlingo/features/vocabulary/data/api/review_api.dart' as _i942;
 import 'package:nexlingo/features/vocabulary/data/api/vocabulary_api.dart'
     as _i802;
 import 'package:nexlingo/features/vocabulary/data/data_sources/vocabulary_remote_data_source.dart'
     as _i621;
+import 'package:nexlingo/features/vocabulary/data/repositories/game_feedback_repository_impl.dart'
+    as _i362;
+import 'package:nexlingo/features/vocabulary/domain/repositories/game_feedback_repository.dart'
+    as _i877;
 import 'package:nexlingo/features/vocabulary/domain/repositories/minigame_repository.dart'
     as _i1044;
+import 'package:nexlingo/features/vocabulary/domain/repositories/review_repository.dart'
+    as _i896;
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart'
     as _i618;
 import 'package:record/record.dart' as _i1039;
@@ -94,13 +114,15 @@ extension GetItInjectableX on _i174.GetIt {
     _i526.EnvironmentFilter? environmentFilter,
   }) {
     final gh = _i526.GetItHelper(this, environment, environmentFilter);
-    final networkModule = _$NetworkModule();
     final storageModule = _$StorageModule();
+    final networkModule = _$NetworkModule();
     final pronunciationModule = _$PronunciationModule();
     final serviceModule = _$ServiceModule();
-    gh.factory<_i987.DioFactory>(() => networkModule.dioFactory);
     gh.factory<_i558.FlutterSecureStorage>(() => storageModule.secureStorage);
     gh.lazySingleton<_i519.SwrCache>(() => networkModule.swrCache);
+    gh.lazySingleton<_i814.BackendConnectivity>(
+      () => networkModule.backendConnectivity,
+    );
     gh.lazySingleton<_i275.RequestIdInterceptor>(
       () => networkModule.requestIdInterceptor,
     );
@@ -114,17 +136,11 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i242.PronunciationTtsTempFileStore>(
       () => const _i242.PronunciationTtsTempFileStore(),
     );
-    gh.lazySingleton<_i816.MicrophonePermissionGateway>(
-      () => _i816.PermissionHandlerMicrophonePermissionGateway(),
-    );
     gh.lazySingleton<_i646.ClientIdStore>(
       () => storageModule.clientIdStore(gh<_i558.FlutterSecureStorage>()),
     );
-    gh.lazySingleton<_i920.TokenManager>(
-      () => networkModule.tokenManager(
-        gh<_i558.FlutterSecureStorage>(),
-        gh<_i519.SwrCache>(),
-      ),
+    gh.factory<_i877.GameFeedbackRepository>(
+      () => _i362.GameFeedbackRepositoryImpl(),
     );
     gh.lazySingleton<_i301.NetworkConfig>(
       () => networkModule.networkConfig(gh<_i405.AppConfig>()),
@@ -132,8 +148,16 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i989.AppLogger>(
       () => networkModule.appLogger(gh<_i405.AppConfig>()),
     );
+    gh.factory<_i987.DioFactory>(
+      () => networkModule.dioFactory(gh<_i814.BackendConnectivity>()),
+    );
     gh.lazySingleton<_i593.AudioRecordingRepository>(
       () => _i809.AudioRecordingRepositoryImpl(gh<_i1039.AudioRecorder>()),
+    );
+    gh.lazySingleton<_i816.MicrophonePermissionGateway>(
+      () => _i816.PermissionHandlerMicrophonePermissionGateway(
+        gh<_i1039.AudioRecorder>(),
+      ),
     );
     gh.lazySingleton<_i663.AudioPlaybackRepository>(
       () => _i148.AudioPlaybackRepositoryImpl(gh<_i501.AudioPlayer>()),
@@ -145,6 +169,16 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i414.SafeLoggingInterceptor>(
       () => networkModule.safeLoggingInterceptor(gh<_i989.AppLogger>()),
+    );
+    gh.lazySingleton<_i500.SpeakingRecoveryStorage>(
+      () => networkModule.speakingRecoveryStorage(gh<_i989.AppLogger>()),
+    );
+    gh.lazySingleton<_i920.TokenManager>(
+      () => networkModule.tokenManager(
+        gh<_i558.FlutterSecureStorage>(),
+        gh<_i519.SwrCache>(),
+        gh<_i500.SpeakingRecoveryStorage>(),
+      ),
     );
     gh.lazySingleton<_i361.Dio>(
       () => networkModule.publicBackendDio(
@@ -184,17 +218,55 @@ extension GetItInjectableX on _i174.GetIt {
       ),
       instanceName: 'AuthenticatedBackendDio',
     );
+    gh.lazySingleton<_i234.SpeakingRepository>(
+      () => networkModule.speakingRepository(
+        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
+        gh<_i920.TokenManager>(),
+        gh<_i590.TokenRefreshCoordinator>(),
+        gh<_i989.AppLogger>(),
+        gh<_i519.SwrCache>(),
+      ),
+    );
+    gh.lazySingleton<_i220.ChatRepository>(
+      () => networkModule.chatRepository(
+        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
+        gh<_i920.TokenManager>(),
+      ),
+    );
+    gh.lazySingleton<_i610.FinalAssessmentRepository>(
+      () => networkModule.finalAssessmentRepository(
+        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
+        gh<_i920.TokenManager>(),
+      ),
+    );
+    gh.lazySingleton<_i708.ClassroomRepository>(
+      () => networkModule.classroomRepository(
+        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
+        gh<_i920.TokenManager>(),
+      ),
+    );
+    gh.lazySingleton<_i498.LeagueRepository>(
+      () => networkModule.leagueRepository(
+        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
+        gh<_i920.TokenManager>(),
+      ),
+    );
+    gh.lazySingleton<_i675.RoadmapHistoryRepository>(
+      () => networkModule.roadmapHistoryRepository(
+        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
+        gh<_i920.TokenManager>(),
+      ),
+    );
     gh.lazySingleton<_i525.CustomScenarioRepository>(
       () => networkModule.customScenarioRepository(
         gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
         gh<_i920.TokenManager>(),
       ),
     );
-    gh.lazySingleton<_i234.SpeakingRepository>(
-      () => networkModule.speakingRepository(
-        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
-        gh<_i920.TokenManager>(),
-        gh<_i590.TokenRefreshCoordinator>(),
+    gh.lazySingleton<_i220.ChatRealtime>(
+      () => networkModule.chatRealtime(
+        gh<_i220.ChatRepository>(),
+        gh<_i301.NetworkConfig>(),
         gh<_i989.AppLogger>(),
       ),
     );
@@ -237,17 +309,16 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
       ),
     );
+    gh.lazySingleton<_i942.ReviewApi>(
+      () => networkModule.reviewApi(
+        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
+      ),
+    );
     gh.lazySingleton<_i1044.MinigameRepository>(
       () => networkModule.minigameRepository(
         gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
         gh<_i920.TokenManager>(),
         gh<_i590.TokenRefreshCoordinator>(),
-        gh<_i519.SwrCache>(),
-      ),
-    );
-    gh.lazySingleton<_i719.ProfileRepository>(
-      () => networkModule.profileRepository(
-        gh<_i276.AuthenticationRemoteDataSource>(),
         gh<_i519.SwrCache>(),
       ),
     );
@@ -269,12 +340,39 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i958.OnboardingRemoteDataSource>(
       () => networkModule.onboardingRemoteDataSource(gh<_i828.OnboardingApi>()),
     );
+    gh.lazySingleton<_i1009.TutorRealtime>(
+      () => networkModule.tutorRealtime(gh<_i220.ChatRealtime>()),
+    );
+    gh.lazySingleton<_i1009.TutorRepository>(
+      () => networkModule.tutorRepository(
+        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
+        gh<_i920.TokenManager>(),
+        gh<_i590.TokenRefreshCoordinator>(),
+      ),
+    );
     gh.lazySingleton<_i820.AuthenticationRepository>(
       () => networkModule.authenticationRepository(
         gh<_i276.AuthenticationRemoteDataSource>(),
         gh<_i920.TokenManager>(),
         gh<_i519.SwrCache>(),
         gh<_i590.TokenRefreshCoordinator>(),
+      ),
+    );
+    gh.lazySingleton<_i969.SkillExerciseRepository>(
+      () => networkModule.skillExerciseRepository(
+        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
+        gh<_i920.TokenManager>(),
+        gh<_i1044.MinigameRepository>(),
+        gh<_i590.TokenRefreshCoordinator>(),
+        gh<_i519.SwrCache>(),
+      ),
+    );
+    gh.lazySingleton<_i896.ReviewRepository>(
+      () => networkModule.reviewRepository(
+        gh<_i942.ReviewApi>(),
+        gh<_i920.TokenManager>(),
+        gh<_i590.TokenRefreshCoordinator>(),
+        gh<_i519.SwrCache>(),
       ),
     );
     gh.lazySingleton<_i949.PronunciationLearningRemoteDataSource>(
@@ -287,6 +385,17 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i958.OnboardingRemoteDataSource>(),
       ),
     );
+    gh.lazySingleton<_i719.ProfileRepository>(
+      () => networkModule.profileRepository(
+        gh<_i276.AuthenticationRemoteDataSource>(),
+        gh<_i519.SwrCache>(),
+        gh<_i753.AuthenticationApi>(
+          instanceName: 'AuthenticatedAuthenticationApi',
+        ),
+        gh<_i920.TokenManager>(),
+        gh<_i361.Dio>(instanceName: 'AuthenticatedBackendDio'),
+      ),
+    );
     gh.lazySingleton<_i618.VocabularyRepository>(
       () => networkModule.vocabularyRepository(
         gh<_i621.VocabularyRemoteDataSource>(),
@@ -296,6 +405,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i1067.PronunciationLearningRepository>(
       () => _i52.PronunciationLearningRepositoryImpl(
         remoteDataSource: gh<_i949.PronunciationLearningRemoteDataSource>(),
+        tokenManager: gh<_i920.TokenManager>(),
+        cache: gh<_i519.SwrCache>(),
+        networkConfig: gh<_i301.NetworkConfig>(),
         ttsTempFileStore: gh<_i242.PronunciationTtsTempFileStore>(),
       ),
     );
@@ -303,9 +415,9 @@ extension GetItInjectableX on _i174.GetIt {
   }
 }
 
-class _$NetworkModule extends _i997.NetworkModule {}
-
 class _$StorageModule extends _i862.StorageModule {}
+
+class _$NetworkModule extends _i997.NetworkModule {}
 
 class _$PronunciationModule extends _i0.PronunciationModule {}
 

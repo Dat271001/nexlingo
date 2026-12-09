@@ -10,6 +10,94 @@ import 'package:nexlingo/core/network/network_log_formatter.dart';
 
 void main() {
   test(
+    'private chat payloads never appear in debug request, response or error logs',
+    () async {
+      for (final status in [200, 403]) {
+        final logger = _RecordingLogger();
+        final dio = _dio(
+          logger,
+          statusCode: status,
+          responseData: {
+            'content': 'PRIVATE_CHAT_RESPONSE',
+            'attachmentUrl': 'https://images.example.com/private.png',
+            'ticket': 'PRIVATE_TICKET',
+          },
+        );
+        try {
+          await dio.post<void>(
+            '/api/v1/chat/conversations/1/messages',
+            data: {
+              'content': 'PRIVATE_CHAT_REQUEST',
+              'attachmentUrl': 'https://images.example.com/draft.png',
+            },
+            options: Options(extra: {'privatePayload': true}),
+          );
+        } on DioException {
+          expect(status, 403);
+        }
+        final output = logger.messages.join();
+        expect(output, isNot(contains('PRIVATE_CHAT')));
+        expect(output, isNot(contains('PRIVATE_TICKET')));
+        expect(output, isNot(contains('images.example.com')));
+        expect(output, contains('[REDACTED]'));
+        dio.close();
+      }
+      expect(
+        const NetworkLogFormatter().body({'ticket': 'SECRET_WS_TICKET'}),
+        isNot(contains('SECRET_WS_TICKET')),
+      );
+    },
+  );
+  for (final endpoint in [
+    'register',
+    'register/verify',
+    'register/resend-otp',
+    'verify-reset-otp',
+    'forgot-password',
+    'reset-password',
+  ]) {
+    for (final status in [200, 429]) {
+      test(
+        '$endpoint $status shows diagnostics but hides credentials and echoes',
+        () async {
+          const secret = 'private-credential';
+          const email = 'learner@example.test';
+          final logger = _RecordingLogger();
+          final dio = _dio(
+            logger,
+            statusCode: status,
+            responseData: {
+              'code': 4001,
+              'message': 'Request rejected: $secret',
+              'email': email,
+            },
+          );
+          try {
+            await dio.post<void>(
+              '/api/v1/auth/$endpoint',
+              queryParameters: {'email': email},
+              data: {
+                'token': secret,
+                'password': secret,
+                'otp': '012345',
+                'email': email,
+              },
+            );
+          } on DioException {
+            expect(status, 429);
+          }
+          expect(logger.messages.join(), isNot(contains(secret)));
+          expect(logger.messages.join(), contains('[REDACTED]'));
+          expect(logger.messages.join(), contains(email));
+          expect(logger.messages.join(), contains('Request rejected:'));
+          expect(logger.messages.join(), contains('4001'));
+          expect(logger.messages.join(), isNot(contains('012345')));
+          dio.close();
+        },
+      );
+    }
+  }
+  test(
     'notification token endpoints suppress token body/query and response echo',
     () async {
       final logger = _RecordingLogger();
@@ -31,6 +119,41 @@ void main() {
       dio.close();
     },
   );
+  for (final status in [200, 401, 500]) {
+    test(
+      'logout JSON and captured bearer stay redacted for status $status',
+      () async {
+        final logger = _RecordingLogger();
+        final dio = _dio(
+          logger,
+          statusCode: status,
+          responseData: {'message': 'synthetic-refresh-secret'},
+        );
+        try {
+          await dio.post<void>(
+            '/api/v1/auth/logout',
+            data: {'refreshToken': 'synthetic-refresh-secret'},
+            options: Options(
+              headers: {'authorization': 'Bearer synthetic-access-secret'},
+            ),
+          );
+        } on DioException {
+          // Include backend failure diagnostics in the redaction check.
+        }
+        expect(logger.messages, isNotEmpty);
+        expect(
+          logger.messages.join(),
+          isNot(contains('synthetic-refresh-secret')),
+        );
+        expect(
+          logger.messages.join(),
+          isNot(contains('synthetic-access-secret')),
+        );
+        dio.close();
+      },
+    );
+  }
+
   test('disabled logging never starts timing or inspects data', () {
     final logger = _RecordingLogger();
     final interceptor = SafeLoggingInterceptor(
@@ -49,6 +172,48 @@ void main() {
       _ErrorHandler(),
     );
     expect(logger.messages, isEmpty);
+  });
+
+  test(
+    'default logs preserve long JSON, all rows and ordinary integer lists',
+    () async {
+      final logger = _RecordingLogger();
+      final description = List.filled(1500, 'Readable sentence. ').join();
+      final dio = _dio(
+        logger,
+        responseData: {
+          'description': description,
+          'content': List.generate(500, (i) => {'id': i, 'title': 'Lesson $i'}),
+          'scores': [10, 20, 30],
+          'resetToken': 'private-reset-grant',
+          'message': 'Invalid grant private-reset-grant',
+        },
+      );
+      await dio.get<void>('/api/v1/catalog');
+      final output = logger.messages.join();
+      expect(output, contains(description));
+      expect(output, contains('Lesson 499'));
+      expect(output, contains('30'));
+      expect(output, isNot(contains('TRUNCATED')));
+      expect(output, isNot(contains('private-reset-grant')));
+      expect(output, contains('Invalid grant [REDACTED]'));
+      dio.close();
+    },
+  );
+
+  test('long serialized JSON still redacts nested secrets before logging', () {
+    const formatter = NetworkLogFormatter();
+    final source = jsonEncode({
+      'items': List.generate(100, (i) => {'name': 'Item $i'}),
+      'nested': {'password': 'private-password', 'otp': '098765'},
+      'message': 'OTP 098765 is invalid',
+    });
+    final result = formatter.body(source);
+    expect(result, contains('Item 99'));
+    expect(result, isNot(contains('private-password')));
+    expect(result, isNot(contains('098765')));
+    expect(result, contains('OTP [REDACTED] is invalid'));
+    expect(result, isNot(contains('TRUNCATED')));
   });
 
   for (final status in [200, 302, 400, 500]) {

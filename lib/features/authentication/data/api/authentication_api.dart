@@ -22,26 +22,62 @@ abstract class AuthenticationApi {
   );
 
   @POST('/api/v1/auth/register')
-  Future<ApiResponseUserResponseDto> register(
+  Future<ApiResponseRegisterOtpDto> register(
     @Body() RegisterRequestDto request,
+    @Extras() Map<String, dynamic> extras,
+  );
+
+  @POST('/api/v1/auth/register/resend-otp')
+  Future<ApiResponseRegisterOtpDto> resendRegistrationOtp(
+    @Query('email') String email,
+    @Extras() Map<String, dynamic> extras,
+  );
+
+  @POST('/api/v1/auth/register/verify')
+  Future<ApiResponseAuthResponseDto> verifyRegistration(
+    @Body() Map<String, String> request,
+    @Extras() Map<String, dynamic> extras,
+  );
+
+  @POST('/api/v1/auth/verify-reset-otp')
+  Future<ApiResponseResetOtpDto> verifyResetOtp(
+    @Body() Map<String, String> request,
+    @Extras() Map<String, dynamic> extras,
+  );
+
+  @POST('/api/v1/auth/reset-password')
+  Future<ApiResponseVoidDto> resetPassword(
+    @Body() Map<String, String> request,
     @Extras() Map<String, dynamic> extras,
   );
 
   @POST('/api/v1/auth/refresh-token')
   Future<ApiResponseAuthResponseDto> refreshToken(
-    @Query('refreshToken') String refreshToken,
+    @Body() Map<String, String> request,
+    @Extras() Map<String, dynamic> extras,
+  );
+
+  @POST('/api/v1/auth/forgot-password')
+  Future<ApiResponseVoidDto> forgotPassword(
+    @Query('email') String email,
     @Extras() Map<String, dynamic> extras,
   );
 
   @POST('/api/v1/auth/logout')
   Future<ApiResponseVoidDto> logout(
-    @Query('refreshToken') String refreshToken,
+    @Body() Map<String, String> request,
     @Extras() Map<String, dynamic> extras, {
     @Header('authorization') String? authorization,
   });
 
   @GET('/api/v1/users/me')
   Future<ApiResponseUserResponseDto> me();
+
+  @PUT('/api/v1/users/me')
+  Future<ApiResponseUserResponseDto> updateProfile(
+    @Body() Map<String, dynamic> request,
+    @Extras() Map<String, dynamic> extras,
+  );
 
   @POST('/api/v1/users/me/deletion-request')
   Future<ApiResponseVoidDto> deleteAccount(
@@ -50,7 +86,7 @@ abstract class AuthenticationApi {
   );
 
   @POST('/api/v1/auth/change-password')
-  Future<ApiResponseVoidDto> changePassword(
+  Future<ApiResponseTokenPairDto> changePassword(
     @Body() ChangePasswordRequestDto request,
   );
 }

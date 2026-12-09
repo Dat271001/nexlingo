@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:nexlingo/design_system/foundations/app_motion.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/notifications/app_notification_banner.dart';
 import 'package:nexlingo/shared/notifications/app_notification_data.dart';
@@ -48,13 +49,13 @@ final class _AppNotificationHostState extends State<AppNotificationHost> {
               ignoring: !_visible,
               child: AnimatedSlide(
                 offset: _visible ? Offset.zero : const Offset(0, -0.18),
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
+                duration: AppMotion.duration(context, AppMotion.progress),
+                curve: AppMotion.curve,
                 onEnd: _clearHiddenData,
                 child: AnimatedOpacity(
                   opacity: _visible ? 1 : 0,
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOutCubic,
+                  duration: AppMotion.duration(context, AppMotion.component),
+                  curve: AppMotion.curve,
                   child: SafeArea(
                     bottom: false,
                     child: AppNotificationBanner(
@@ -101,6 +102,11 @@ final class _AppNotificationHostState extends State<AppNotificationHost> {
   }
 
   void _clearHiddenData() {
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _clearHiddenData());
+      return;
+    }
     if (!_visible && mounted) {
       setState(() => _data = null);
     }

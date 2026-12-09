@@ -62,6 +62,7 @@ final class GoogleBillingStore implements BillingStore {
           token: token,
           status: status,
           needsCompletion: item.pendingCompletePurchase,
+          problem: item.error == null ? null : _problem(item.error!),
         );
       }).toList();
     });
@@ -70,12 +71,13 @@ final class GoogleBillingStore implements BillingStore {
   @override
   Future<List<StoreOffer>> query(List<BillingProduct> products) async {
     final generation = _generation;
+    _details.clear();
     final response = await _client.queryProductDetails(
       products.map((p) => p.id).toSet(),
     );
     if (generation != _generation) return [];
     if (response.error != null) {
-      throw const BillingException(BillingProblem.storeUnavailable);
+      throw BillingException(_problem(response.error!));
     }
     _details.clear();
     final offers = <StoreOffer>[];
@@ -88,6 +90,7 @@ final class GoogleBillingStore implements BillingStore {
                 .productDetails
                 .subscriptionOfferDetails![p.subscriptionIndex!];
             return offer.offerId == null &&
+                offer.offerIdToken.isNotEmpty &&
                 offer.installmentPlanDetails == null &&
                 offer.pricingPhases.length == 1 &&
                 RegExp(
@@ -111,6 +114,10 @@ final class GoogleBillingStore implements BillingStore {
           productId: item.id,
           price: item.price,
           period: phase.billingPeriod,
+          basePlanId: item
+              .productDetails
+              .subscriptionOfferDetails![item.subscriptionIndex!]
+              .basePlanId,
         ),
       );
     }
@@ -154,5 +161,24 @@ final class GoogleBillingStore implements BillingStore {
       throw const BillingException(BillingProblem.completion);
     }
     await _client.completePurchase(details);
+  }
+
+  static BillingProblem _problem(IAPError error) {
+    // This plugin reports BillingResponse.toString() in IAPError.message.
+    // Never display/debug-log raw payloads or purchase tokens.
+    final response = BillingResponse.values
+        .where((value) => value.toString() == error.message)
+        .firstOrNull;
+    final problem = switch (response) {
+      BillingResponse.itemUnavailable => BillingProblem.unavailable,
+      BillingResponse.itemAlreadyOwned => BillingProblem.alreadyOwned,
+      BillingResponse.developerError => BillingProblem.configuration,
+      BillingResponse.networkError => BillingProblem.network,
+      _ => BillingProblem.storeUnavailable,
+    };
+    if (kDebugMode) {
+      debugPrint('[Billing] store response=$response problem=${problem.name}');
+    }
+    return problem;
   }
 }

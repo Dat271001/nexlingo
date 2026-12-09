@@ -4,6 +4,7 @@ import 'package:nexlingo/features/authentication/data/api/authentication_api.dar
 import 'package:nexlingo/features/authentication/data/api/authentication_api_envelopes.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/dto/authentication_dtos.dart';
+import 'package:nexlingo/features/authentication/data/dto/email_otp_dtos.dart';
 import 'package:nexlingo/features/authentication/domain/entities/oauth_failure.dart';
 
 final class ApiAuthenticationRemoteDataSource
@@ -50,9 +51,9 @@ final class ApiAuthenticationRemoteDataSource
   }
 
   @override
-  Future<void> changePassword(ChangePasswordRequestDto request) async {
+  Future<TokenPairDto> changePassword(ChangePasswordRequestDto request) async {
     final response = await _authenticatedApi.changePassword(request);
-    response.requireSuccess();
+    return response.requireData();
   }
 
   @override
@@ -73,7 +74,7 @@ final class ApiAuthenticationRemoteDataSource
   @override
   Future<void> logout(String refreshToken, {String? accessToken}) async {
     final response = await _authenticatedApi.logout(
-      refreshToken,
+      {'refreshToken': refreshToken},
       {
         ...AuthenticationRequestExtras.logout,
         // Use the captured session, never credentials from a subsequent login.
@@ -87,12 +88,68 @@ final class ApiAuthenticationRemoteDataSource
   }
 
   @override
-  Future<void> register(RegisterRequestDto request) async {
+  Future<RegisterOtpResponseDto> register(RegisterRequestDto request) async {
     final response = await _publicApi.register(
       request,
       AuthenticationRequestExtras.publicAuth,
     );
-    response.requireData();
+    final challenge = response.requireData();
+    _checkEmail(request.email, challenge.email);
+    return challenge;
+  }
+
+  @override
+  Future<RegisterOtpResponseDto> resendRegistrationOtp(String email) async {
+    final response = await _publicApi.resendRegistrationOtp(
+      email,
+      AuthenticationRequestExtras.publicAuth,
+    );
+    final challenge = response.requireData();
+    _checkEmail(email, challenge.email);
+    return challenge;
+  }
+
+  @override
+  Future<AuthSessionDto> verifyRegistration(String email, String otp) async {
+    final response = await _publicApi.verifyRegistration({
+      'email': email,
+      'otp': otp,
+    }, AuthenticationRequestExtras.publicAuth);
+    final data = response.requireData();
+    _checkEmail(email, data.email);
+    return _toAuthSession(data);
+  }
+
+  @override
+  Future<VerifyResetOtpResponseDto> verifyResetOtp(
+    String email,
+    String otp,
+  ) async => (await _publicApi.verifyResetOtp({
+    'email': email,
+    'otp': otp,
+  }, AuthenticationRequestExtras.publicAuth)).requireData();
+
+  @override
+  Future<void> resetPassword(String token, String newPassword) async {
+    (await _publicApi.resetPassword({
+      'token': token,
+      'newPassword': newPassword,
+    }, AuthenticationRequestExtras.publicAuth)).requireSuccess();
+  }
+
+  @override
+  Future<void> forgotPassword(String email) async {
+    final response = await _publicApi.forgotPassword(
+      email,
+      AuthenticationRequestExtras.publicAuth,
+    );
+    response.requireSuccess();
+  }
+}
+
+void _checkEmail(String expected, String actual) {
+  if (expected.trim().toLowerCase() != actual.trim().toLowerCase()) {
+    throw const ApiResponseContractException('Challenge identity mismatch');
   }
 }
 

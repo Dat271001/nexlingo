@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
+import 'package:nexlingo/design_system/foundations/app_motion.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
 import '../../domain/entities/word_round.dart';
@@ -22,7 +24,19 @@ abstract final class RoundLocations {
   static const assignments = '/learning/assignments';
   static String words(int topic) => '$games/topic/$topic';
   static String play(int word) => '$games/word/$word';
-  static String round(int id) => '$games/round/$id';
+  static String round(
+    int id, {
+    bool showGreeting = true,
+    bool resultEntry = false,
+  }) => Uri(
+    path: '$games/round/$id',
+    queryParameters: showGreeting && !resultEntry
+        ? null
+        : {
+            if (!showGreeting) 'showGreeting': 'false',
+            if (resultEntry) 'view': 'result',
+          },
+  ).toString();
   static String assignment(int course, int id) => '$assignments/$course/$id';
   static String submission(int course, int id) =>
       '${assignment(course, id)}/submission';
@@ -118,9 +132,7 @@ final class _RoundWordsPageState extends State<RoundWordsPage> {
             Scrollable.ensureVisible(
               target,
               alignment: .15,
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : const Duration(milliseconds: 180),
+              duration: AppMotion.duration(context, AppMotion.component),
             ),
           );
         }
@@ -216,7 +228,7 @@ final class _RoundWordsPageState extends State<RoundWordsPage> {
                 ? null
                 : roundErrorMessage(context, state.failure),
             errorIdentity: state.failure,
-            child: RefreshIndicator(
+            child: NexLingoRefreshIndicator(
               onRefresh: cubit.load,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),

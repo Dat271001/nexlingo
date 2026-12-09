@@ -10,6 +10,7 @@ import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_rou
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_widgets.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_dialog.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 
 final class VocabularySessionFrame extends StatefulWidget {
   const VocabularySessionFrame({
@@ -154,7 +155,7 @@ final class _VocabularySessionFrameState extends State<VocabularySessionFrame>
                     children: [
                       ?widget.header,
                       Expanded(
-                        child: RefreshIndicator(
+                        child: NexLingoRefreshIndicator(
                           onRefresh: widget.onRefresh ?? () async {},
                           notificationPredicate: (notification) =>
                               widget.onRefresh != null &&

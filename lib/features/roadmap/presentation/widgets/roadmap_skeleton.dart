@@ -1,51 +1,70 @@
 import 'package:flutter/material.dart';
-import 'package:nexlingo/design_system/foundations/app_radius.dart';
-import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
-import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
+import 'roadmap_path_nodes.dart';
 
 final class RoadmapSkeleton extends StatelessWidget {
   const RoadmapSkeleton({super.key});
 
   @override
-  Widget build(BuildContext context) => NexLingoSkeleton(
-    child: Column(
+  Widget build(BuildContext context) {
+    final compact = MediaQuery.textScalerOf(context).scale(14) > 20;
+    final extent = compact ? 64.0 : 80.0;
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SkeletonBox(height: 160),
-        for (var week = 0; week < 3; week++) ...[
-          const SizedBox(height: AppSpacing.space6),
-          const SkeletonLine(fraction: .4),
-          const SizedBox(height: AppSpacing.space3),
-          NexLingoCard(
-            borderRadius: BorderRadius.circular(AppRadius.x2Large),
-            child: const Padding(
-              padding: EdgeInsets.all(AppSpacing.space4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SkeletonLine(fraction: .25),
-                        SizedBox(height: AppSpacing.space2),
-                        SkeletonBox(height: AppSpacing.space5),
-                        SizedBox(height: AppSpacing.space2),
-                        SkeletonLine(fraction: .7),
-                      ],
-                    ),
+        for (var i = 0; i < 3; i++)
+          Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: LayoutBuilder(
+                  builder: (_, constraints) => Row(
+                    textDirection: i.isEven
+                        ? TextDirection.ltr
+                        : TextDirection.rtl,
+                    children: [
+                      SizedBox(
+                        width: (constraints.maxWidth * .18 - extent / 2).clamp(
+                          0,
+                          double.infinity,
+                        ),
+                      ),
+                      ClipOval(
+                        child: SkeletonBox(width: extent, height: extent),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: i.isEven
+                              ? CrossAxisAlignment.start
+                              : CrossAxisAlignment.end,
+                          children: const [
+                            SkeletonBox(width: 56, height: 10),
+                            SizedBox(height: 6),
+                            SkeletonLine(fraction: .7),
+                            SizedBox(height: 6),
+                            SkeletonBox(width: 76, height: 10),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  SizedBox(width: AppSpacing.space3),
-                  SkeletonBox(
-                    width: AppSpacing.space20,
-                    height: AppSpacing.space8,
-                  ),
-                ],
+                ),
               ),
-            ),
+              SizedBox(
+                width: double.infinity,
+                height: compact ? 80 : 104,
+                child: CustomPaint(
+                  painter: RoadmapStageCurvePainter(
+                    from: i.isEven ? .18 : .82,
+                    to: i.isEven ? .82 : .18,
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
       ],
-    ),
-  );
+    );
+  }
 }

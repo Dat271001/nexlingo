@@ -91,6 +91,7 @@ final class _SpeakingReportPageState extends State<SpeakingReportPage>
                     : context.l10n.speakingReportLoadError,
               )
             : SpeakingEvaluationPending(
+                pollingPaused: state.pollingPaused,
                 checking: state.session == null && state.failure == null,
                 failed:
                     state.phase == SpeakingReportPhase.failed ||
@@ -102,9 +103,6 @@ final class _SpeakingReportPageState extends State<SpeakingReportPage>
                 onRefresh: _cubit.refresh,
                 onRetry: state.phase == SpeakingReportPhase.failed
                     ? _cubit.retryEvaluation
-                    : state.failure != null ||
-                          state.phase == SpeakingReportPhase.unavailable
-                    ? _cubit.refresh
                     : null,
               ),
       ),

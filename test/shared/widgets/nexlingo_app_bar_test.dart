@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_artistic_app_bar_background.dart';
 
 void main() {
   for (final theme in [AppTheme.light(), AppTheme.dark()]) {
@@ -36,6 +37,7 @@ void main() {
         );
         final appBar = tester.widget<AppBar>(find.byType(AppBar));
         expect(appBar.automaticallyImplyLeading, isFalse);
+        expect(find.byType(NexLingoArtisticAppBarBackground), findsNothing);
         expect(appBar.titleTextStyle?.color, theme.colorScheme.onSurface);
         expect(appBar.titleTextStyle?.fontSize, 18);
         expect(find.byType(BackButton), findsNothing);
@@ -89,6 +91,7 @@ void main() {
           .first,
     );
     expect(material.color, theme.colorScheme.primary);
+    expect(find.byType(NexLingoArtisticAppBarBackground), findsOneWidget);
     expect(find.byType(BackButton), findsOneWidget);
     expect(
       DefaultTextStyle.of(tester.element(find.text('Detail'))).style.color,

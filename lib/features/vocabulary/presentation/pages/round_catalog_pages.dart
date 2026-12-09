@@ -7,17 +7,21 @@ import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
-import 'package:nexlingo/shared/widgets/app_filter_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
+import '../../domain/entities/assignment_deadline_range.dart';
 import '../../domain/entities/vocabulary_models.dart';
 import '../../domain/entities/word_assignment.dart';
 import '../../domain/entities/word_round.dart';
 import '../../domain/repositories/minigame_repository.dart';
 import '../../domain/repositories/vocabulary_repository.dart';
+import '../../domain/use_cases/read_assignment_page.dart';
 import '../bloc/round_read_cubit.dart';
 import '../bloc/vocabulary_list_cubit.dart';
+import '../widgets/assignment_date_filter.dart';
+import '../widgets/assignment_status_filter.dart';
 import '../widgets/assignment_summary.dart';
 import '../widgets/vocabulary_widgets.dart';
 import '../widgets/word_round_widgets.dart';
@@ -255,7 +259,7 @@ final class _RoundTopicHistoryPageState extends State<RoundTopicHistoryPage> {
                   ? null
                   : roundErrorMessage(context, state.failure),
               errorIdentity: state.failure,
-              child: RefreshIndicator(
+              child: NexLingoRefreshIndicator(
                 onRefresh: cubit.load,
                 child: ListView(
                   padding: const EdgeInsets.all(AppSpacing.space4),
@@ -315,16 +319,31 @@ final class _RoundTopicHistoryPageState extends State<RoundTopicHistoryPage> {
 }
 
 final class WordAssignmentsPage extends StatefulWidget {
-  const WordAssignmentsPage({required this.repository, super.key});
+  const WordAssignmentsPage({
+    required this.repository,
+    this.courseId,
+    this.embedded = false,
+    this.onRequestExtension,
+    super.key,
+  });
   final MinigameRepository repository;
+  final int? courseId;
+  final bool embedded;
+  final Future<bool> Function(BuildContext, WordAssignment)? onRequestExtension;
   @override
   State<WordAssignmentsPage> createState() => _WordAssignmentsPageState();
 }
 
 final class _WordAssignmentsPageState extends State<WordAssignmentsPage> {
-  String filter = 'ALL';
+  AssignmentStatusFilter filter = AssignmentStatusFilter.all;
+  AssignmentDeadlineRange? deadlineRange;
   late final cubit = RoundPageCubit<WordAssignment>(
-    (page) => widget.repository.assignments(page: page, status: filter),
+    (page) => ReadAssignmentPage(widget.repository)(
+      page: page,
+      filter: filter,
+      courseId: widget.courseId,
+      deadlineRange: deadlineRange,
+    ),
   )..load();
   @override
   void dispose() {
@@ -335,34 +354,62 @@ final class _WordAssignmentsPageState extends State<WordAssignmentsPage> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final statusFilter = AssignmentStatusDropdown(
+      key: const Key('assignmentStatusFilter'),
+      compact: widget.embedded,
+      selected: filter,
+      onSelected: (selected) {
+        if (filter == selected) return;
+        setState(() => filter = selected);
+        unawaited(cubit.reset());
+      },
+    );
     return Scaffold(
-      appBar: nexLingoAppBar(context, title: Text(l.roundAssignments)),
+      appBar: widget.embedded
+          ? null
+          : nexLingoAppBar(context, title: Text(l.roundAssignments)),
+      backgroundColor: widget.embedded ? Colors.transparent : null,
       body: RoundPagedView(
         cubit: cubit,
-        empty: l.roundNoAssignments,
+        empty: deadlineRange == null
+            ? l.roundNoAssignments
+            : l.assignmentNoDateMatches,
         header: Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.space4),
-          child: AppFilterBar<String>(
-            key: const Key('assignmentStatusFilter'),
-            options: {
-              'ALL': l.roundAll,
-              'TODO': l.roundTodo,
-              'SUBMITTED': l.roundSubmitted,
-              'GRADED': l.roundGraded,
-            },
-            selected: filter,
-            onSelected: (selected) {
-              if (filter == selected) return;
-              setState(() => filter = selected);
-              unawaited(cubit.reset());
-            },
-          ),
+          padding: const EdgeInsets.only(bottom: AppSpacing.space3),
+          child: widget.courseId == null
+              ? statusFilter
+              : SingleChildScrollView(
+                  key: const Key('assignmentFiltersRow'),
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      statusFilter,
+                      const SizedBox(width: AppSpacing.space2),
+                      AssignmentDateFilter(
+                        selected: deadlineRange,
+                        onChanged: (value) {
+                          setState(() => deadlineRange = value);
+                          unawaited(cubit.reset());
+                        },
+                      ),
+                    ],
+                  ),
+                ),
         ),
         itemBuilder: (context, a) => AssignmentCard(
           assignment: a,
+          compact: widget.embedded,
+          onRequestExtension: widget.onRequestExtension == null
+              ? null
+              : () async {
+                  final ok = await widget.onRequestExtension!(context, a);
+                  if (ok && mounted) await cubit.load(refresh: true);
+                },
           onTap: () async {
             await context.push(
-              RoundLocations.assignment(a.courseId, a.id),
+              a.submissionStatus == 'GRADED'
+                  ? RoundLocations.submission(a.courseId, a.id)
+                  : RoundLocations.assignment(a.courseId, a.id),
               extra: a,
             );
             if (mounted) await cubit.load(refresh: true);

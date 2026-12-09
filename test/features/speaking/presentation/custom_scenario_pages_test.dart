@@ -25,6 +25,7 @@ import 'package:nexlingo/features/speaking/presentation/widgets/speaking_discove
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/notifications/app_notification_data.dart';
+import 'package:nexlingo/shared/notifications/app_notification_host.dart';
 import '../../../helpers/flutter_sdk_fonts.dart';
 import '../custom_scenario_fakes.dart';
 import '../speaking_fakes.dart';
@@ -77,6 +78,7 @@ Future<GoRouter> _open(
   AdaptiveLearningRepository? profile,
   SpeakingSessionState session = const SpeakingSessionState(),
   ValueChanged<int>? onResume,
+  Future<void> Function()? onRefreshActive,
 }) async {
   tester.view.physicalSize = Size(width, 844);
   tester.view.devicePixelRatio = 1;
@@ -112,6 +114,7 @@ Future<GoRouter> _open(
             onCreate: () => context.push(AppRoutes.speakingScenarioCreate),
             onDetail: (id) => context.push(AppRoutes.speakingScenario(id)),
             onResume: onResume ?? (_) {},
+            onRefreshActive: onRefreshActive,
             onReport: (_) {},
             onScenario: (_) {},
           ),
@@ -204,7 +207,7 @@ Future<GoRouter> _open(
             textScaler: TextScaler.linear(scale),
             disableAnimations: true,
           ),
-          child: child!,
+          child: AppNotificationHost(child: child!),
         ),
       ),
     ),
@@ -251,6 +254,44 @@ Future<void> _enter(WidgetTester tester, String field, String value) async {
 
 void main() {
   tearDown(AppNotification.removeCurrent);
+  testWidgets(
+    'fresh saved metadata renders without GET and refresh updates it',
+    (tester) async {
+      final repo = CustomScenarioFakeRepository();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CustomScenarioDetailPage(
+            repository: repo,
+            id: customScenario.id,
+            initialScenario: customScenario,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(scenarioDraft.title), findsOneWidget);
+      expect(repo.detailRequests, isEmpty);
+      repo.detailResult = const Result.success(
+        CustomScenario(
+          id: 131,
+          draft: ScenarioDraft(
+            title: 'Updated by the server',
+            goals: ['New goal'],
+          ),
+        ),
+      );
+      await tester
+          .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+          .onRefresh();
+      await tester.pumpAndSettle();
+      expect(repo.detailRequests, [131]);
+      expect(find.text('Updated by the server'), findsOneWidget);
+      expect(find.text(scenarioDraft.title), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
   setUpAll(() async {
     if (!_captureEnabled) return;
     final configFile = File('.dart_tool/package_config.json');
@@ -472,13 +513,11 @@ void main() {
       await _enter(tester, 'description', 'A learning idea');
       await _tap(tester, 'scenarioSuggest');
       await tester.pumpAndSettle();
-      expect(
-        AppNotification.listenable.value?.message,
-        'Please choose a learning situation.',
-      );
+      expect(find.text('Please choose a learning situation.'), findsOneWidget);
       expect(repo.saves, isEmpty);
       expect(find.byKey(const Key('scenarioApply')), findsNothing);
       AppNotification.removeCurrent();
+      await tester.pumpAndSettle();
       final l = AppLocalizations.of(
         tester.element(find.byType(ScenarioEditorPage)),
       );
@@ -618,10 +657,33 @@ void main() {
   );
 
   testWidgets(
-    'owned tabs retain loaded list and filter ongoing without quota calls',
+    'owned CEFR filter includes later pages and omits failed evaluations',
     (tester) async {
       final repo = CustomScenarioFakeRepository();
-      final resumes = <int>[];
+      for (var page = 0; page < 2; page++) {
+        repo.pages[page] = Result.success(
+          CustomScenarioPage(
+            items: [
+              page == 0
+                  ? customScenario
+                  : const CustomScenario(
+                      id: 132,
+                      draft: ScenarioDraft(
+                        title: 'Airport',
+                        situation: 'Travel',
+                        aiRole: 'Agent',
+                        goals: ['Depart'],
+                        cefrLevel: 'A1',
+                      ),
+                    ),
+            ],
+            currentPage: page,
+            pageSize: 1,
+            totalPages: 2,
+            totalElements: 2,
+          ),
+        );
+      }
       await _open(
         tester,
         repo,
@@ -629,34 +691,138 @@ void main() {
         session: const SpeakingSessionState(
           activeSessions: [
             SpeakingSession(
+              id: 43,
+              scenarioId: 131,
+              studentTurnLimit: 10,
+              status: SpeakingSessionStatus.evaluationFailed,
+              turns: [],
+            ),
+          ],
+        ),
+      );
+      expect(repo.requests, [0, 1]);
+      expect(find.byKey(const Key('speakingOpenReport-43')), findsNothing);
+      await _tap(tester, 'speakingFilterLevel');
+      await _tap(tester, 'speakingCefr-A1');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('customScenario-132')), findsOneWidget);
+      expect(find.byKey(const Key('customScenario-131')), findsNothing);
+      expect(repo.requests, [0, 1]);
+    },
+  );
+
+  testWidgets('owned tabs retain loaded list without quota calls', (
+    tester,
+  ) async {
+    final repo = CustomScenarioFakeRepository();
+    final resumes = <int>[];
+    await _open(
+      tester,
+      repo,
+      AppRoutes.speakingScenarios,
+      session: const SpeakingSessionState(
+        activeSessions: [
+          SpeakingSession(
+            id: 42,
+            scenarioId: 131,
+            status: SpeakingSessionStatus.ongoing,
+            turns: [],
+            studentTurnLimit: 10,
+          ),
+        ],
+      ),
+      onResume: resumes.add,
+    );
+    expect(repo.requests, [0]);
+    await _tap(tester, 'speakingResume');
+    await tester.pumpAndSettle();
+    expect(resumes, isEmpty);
+    expect(find.byKey(const Key('speakingScenarioDetail')), findsOneWidget);
+    await _tap(tester, 'speakingDetailStart');
+    await tester.pumpAndSettle();
+    expect(resumes, [42]);
+    await _tap(tester, 'speakingTabSystem');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('speakingResume')), findsNothing);
+    await _tap(tester, 'speakingTabMine');
+    await tester.pumpAndSettle();
+    expect(repo.requests, [0]);
+    expect(repo.usageReads, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('pull refresh reloads backend active sessions', (tester) async {
+    var activeReads = 0;
+    await _open(
+      tester,
+      CustomScenarioFakeRepository(),
+      AppRoutes.speakingScenarios,
+      session: const SpeakingSessionState(
+        activeLoaded: true,
+        activeSessions: [
+          SpeakingSession(
+            id: 42,
+            scenarioId: 131,
+            studentTurnLimit: 10,
+            status: SpeakingSessionStatus.evaluating,
+            turns: [],
+          ),
+        ],
+      ),
+      onRefreshActive: () async {
+        activeReads++;
+      },
+    );
+    expect(activeReads, 0);
+    expect(find.byKey(const Key('speakingResume')), findsNothing);
+    expect(find.byKey(const Key('speakingOpenReport-42')), findsNothing);
+    expect(find.byKey(const Key('customScenario-131')), findsOneWidget);
+    await tester
+        .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+        .onRefresh();
+    await tester.pumpAndSettle();
+    expect(activeReads, 1);
+  });
+
+  testWidgets(
+    'multiple ongoing sessions have distinct explicit resume actions',
+    (tester) async {
+      final resumes = <int>[];
+      await _open(
+        tester,
+        CustomScenarioFakeRepository(),
+        AppRoutes.speakingScenarios,
+        session: const SpeakingSessionState(
+          activeLoaded: true,
+          activeSessions: [
+            SpeakingSession(
               id: 42,
               scenarioId: 131,
+              studentTurnLimit: 10,
               status: SpeakingSessionStatus.ongoing,
               turns: [],
+              startedAt: '2026-11-24T09:00:00',
+            ),
+            SpeakingSession(
+              id: 43,
+              scenarioId: 131,
               studentTurnLimit: 10,
+              status: SpeakingSessionStatus.ongoing,
+              turns: [],
+              startedAt: '2026-11-24T08:00:00',
             ),
           ],
         ),
         onResume: resumes.add,
       );
-      expect(repo.requests, [0]);
-      await _tap(tester, 'speakingFilterOngoing');
-      await tester.pumpAndSettle();
-      await _tap(tester, 'speakingResume');
-      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('speakingResume-42')), findsOneWidget);
+      expect(find.byKey(const Key('speakingResume-43')), findsOneWidget);
       expect(resumes, isEmpty);
-      expect(find.byKey(const Key('speakingScenarioDetail')), findsOneWidget);
+      await _tap(tester, 'speakingResume-43');
+      await tester.pumpAndSettle();
       await _tap(tester, 'speakingDetailStart');
       await tester.pumpAndSettle();
-      expect(resumes, [42]);
-      await _tap(tester, 'speakingTabSystem');
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('speakingResume')), findsNothing);
-      await _tap(tester, 'speakingTabMine');
-      await _tap(tester, 'speakingFilterAll');
-      await tester.pumpAndSettle();
-      expect(repo.requests, [0]);
-      expect(repo.usageReads, 0);
+      expect(resumes, [43]);
       expect(tester.takeException(), isNull);
     },
   );

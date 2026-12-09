@@ -3,6 +3,7 @@ import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/design_system/foundations/app_typography.dart';
 import 'package:nexlingo/shared/system_ui/app_system_ui_overlay.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_artistic_app_bar_background.dart';
 
 /// Detail destinations inherit the branded AppBar theme.
 AppBar nexLingoAppBar(
@@ -17,11 +18,32 @@ AppBar nexLingoAppBar(
   double? titleSpacing,
   EdgeInsetsGeometry? actionsPadding,
 }) {
+  final theme = Theme.of(context);
+  final branded =
+      (theme.appBarTheme.backgroundColor ?? theme.colorScheme.primary) ==
+      theme.colorScheme.primary;
   final hasBack =
       leading != null ||
       (automaticallyImplyLeading &&
           (ModalRoute.of(context)?.impliesAppBarDismissal ?? false));
   return AppBar(
+    flexibleSpace: branded ? const NexLingoArtisticAppBarBackground() : null,
+    foregroundColor: branded ? Colors.white : null,
+    iconTheme: branded ? const IconThemeData(color: Colors.white) : null,
+    actionsIconTheme: branded ? const IconThemeData(color: Colors.white) : null,
+    titleTextStyle: branded
+        ? (theme.appBarTheme.titleTextStyle ??
+                  AppTypography.appBarTitle(Colors.white))
+              .copyWith(color: Colors.white)
+        : null,
+    systemOverlayStyle: branded
+        ? (theme.appBarTheme.systemOverlayStyle ??
+                  AppSystemUiOverlay.statusBar())
+              .copyWith(
+                statusBarIconBrightness: Brightness.light,
+                statusBarBrightness: Brightness.dark,
+              )
+        : null,
     leading: leading,
     automaticallyImplyLeading: automaticallyImplyLeading,
     actions:
@@ -49,11 +71,13 @@ AppBar nexLingoAppBar(
 AppBar nexLingoTabAppBar(
   BuildContext context, {
   required Widget title,
+  List<Widget>? actions,
   double toolbarHeight = AppMetrics.appBarHeight,
 }) {
   final colors = Theme.of(context).colorScheme;
   return AppBar(
     automaticallyImplyLeading: false,
+    actions: actions,
     centerTitle: false,
     backgroundColor: colors.surface,
     foregroundColor: colors.onSurface,

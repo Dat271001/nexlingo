@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nexlingo/design_system/foundations/app_motion.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 
 /// Equal-width options with one moving selection surface.
@@ -41,9 +42,7 @@ final class ProgressSegmentedControl<T> extends StatelessWidget {
             if (index >= 0)
               Positioned.fill(
                 child: AnimatedAlign(
-                  duration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : const Duration(milliseconds: 180),
+                  duration: AppMotion.duration(context, AppMotion.component),
                   curve: Curves.easeOutCubic,
                   alignment: AlignmentDirectional(
                     entries.length == 1

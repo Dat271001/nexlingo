@@ -1,5 +1,9 @@
 # Shared Mascot Reactions And Placement
 
+Live WordRoundPage feedback is superseded by
+[nonblocking mini-game feedback](2026-11-01-minigame-feedback.md).
+Placement and unrouted legacy adapters retain the contract below.
+
 ## Approved Scope
 
 User requests a reusable mascot overlay and its use during initial placement,

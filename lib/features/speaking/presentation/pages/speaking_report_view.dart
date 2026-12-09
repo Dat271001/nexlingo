@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
-import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_notice.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 import '../../domain/entities/speaking_feedback.dart';
 import '../../domain/entities/speaking_models.dart';
+import '../widgets/speaking_error_feedback.dart';
 import '../widgets/speaking_evaluation_pending.dart';
 
 final class SpeakingReportView extends StatelessWidget {
@@ -18,13 +19,14 @@ final class SpeakingReportView extends StatelessWidget {
     this.onRetryEnd,
     this.refreshing = false,
     this.ending = false,
+    this.pollingPaused = false,
     this.failureMessage,
     super.key,
   });
   final SpeakingSession session;
   final Future<void> Function() onRefresh;
   final VoidCallback? onRetry, onRetryEnd;
-  final bool refreshing, ending;
+  final bool refreshing, ending, pollingPaused;
   final String? failureMessage;
 
   @override
@@ -39,6 +41,7 @@ final class SpeakingReportView extends StatelessWidget {
             session.status == SpeakingSessionStatus.evaluationFailed ||
             (session.status != SpeakingSessionStatus.evaluating && !ending),
         ending: ending,
+        pollingPaused: pollingPaused,
         refreshing: refreshing,
         failureMessage: failureMessage,
       );
@@ -140,10 +143,10 @@ final class SpeakingReportView extends StatelessWidget {
           NexLingoNotice(message: l.speakingNotAssessed),
       ],
     ];
-    return AppErrorFeedback(
+    return SpeakingErrorFeedback(
       message: failureMessage,
-      child: RefreshIndicator(
-        key: const Key('speakingReportRefresh'),
+      child: NexLingoRefreshIndicator(
+        indicatorKey: const Key('speakingReportRefresh'),
         onRefresh: () async {
           if (!refreshing) await onRefresh();
         },
@@ -219,6 +222,18 @@ final class _ScoreCard extends StatelessWidget {
                   ? theme.textTheme.bodyMedium
                   : theme.textTheme.headlineSmall?.copyWith(color: accent),
             ),
+            if (value != null && icon != Icons.star_outline_rounded) ...[
+              const SizedBox(height: AppSpacing.space2),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppSpacing.space1),
+                child: LinearProgressIndicator(
+                  value: (value!.clamp(0, 100) / 100).toDouble(),
+                  minHeight: AppSpacing.space1,
+                  color: accent,
+                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -239,7 +254,12 @@ final class _ReportCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return NexLingoCard(
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(color: theme.colorScheme.outlineVariant),
+        ),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.space4),
         child: Column(

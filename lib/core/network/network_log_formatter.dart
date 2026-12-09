@@ -1,12 +1,13 @@
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
-/// Bounded, non-mutating console projection. Never reads streams or calls toJson.
+/// Non-mutating console projection. Never reads streams or calls toJson.
 final class NetworkLogFormatter {
-  const NetworkLogFormatter({this.maxLength = 8000});
-  final int maxLength;
+  const NetworkLogFormatter({this.maxLength});
+  final int? maxLength;
   static const redacted = '[REDACTED]';
   static const _sensitive = {
     'authorization',
@@ -44,6 +45,13 @@ final class NetworkLogFormatter {
     'obfuscatedaccountid',
     'serververificationdata',
     'localverificationdata',
+    'receipt',
+    'receiptdata',
+    'cvv',
+    'cvc',
+    'cardnumber',
+    'privatekey',
+    'ticket',
   };
   static final _separators = RegExp(r'[^a-z0-9]');
   static final _controls = RegExp(r'[\x00-\x1f\x7f-\x9f]');
@@ -55,7 +63,7 @@ final class NetworkLogFormatter {
     caseSensitive: false,
   );
   static final _assignment = RegExp(
-    r'\b(?:authorization|(?:access|refresh|id)[_-]?token|(?:new|old|confirm)?password|(?:client)?secret|api[_-]?key|cookie|vnp_(?:SecureHash|TxnRef))\s*[:=]',
+    r'\b(?:authorization|(?:access|refresh|reset|id|fcm)?[_-]?token|otp|verification[_-]?code|(?:new|old|confirm)?password|(?:client)?secret|api[_-]?key|cookie|vnp_(?:SecureHash|TxnRef))\s*[:=]',
     caseSensitive: false,
   );
   static final _url = RegExp(r'[a-zA-Z][a-zA-Z0-9+.-]*://[^\s"<>]+');
@@ -76,8 +84,10 @@ final class NetworkLogFormatter {
       .replaceAll(_jwt, redacted)
       .replaceAll(_bearer, 'Bearer $redacted');
 
-  String text(String value) {
-    if (value.length > 2000) return '<TRUNCATED: ${value.length} chars>';
+  String text(String value, {Iterable<String> secrets = const []}) {
+    for (final secret in secrets) {
+      if (secret.isNotEmpty) value = value.replaceAll(secret, redacted);
+    }
     if (_assignment.hasMatch(value)) return redacted;
     return _plainText(value).replaceAllMapped(_url, (match) {
       final uri = Uri.tryParse(match[0]!);
@@ -103,11 +113,74 @@ final class NetworkLogFormatter {
     return '$origin/${path.join('/')}';
   }
 
-  String body(Object? value, {bool private = false}) {
+  Set<String> secretValues(Object? value) {
+    final result = <String>{};
+    final visited = HashSet<Object>.identity();
+    void collect(Object? current, {bool sensitive = false, int depth = 0}) {
+      if (current == null || depth > 64) return;
+      if (current is String) {
+        if (sensitive) {
+          if (current.isNotEmpty) result.add(current);
+          if (current.startsWith('Bearer ')) result.add(current.substring(7));
+        } else if (current.trimLeft().startsWith('{') ||
+            current.trimLeft().startsWith('[')) {
+          try {
+            collect(jsonDecode(current), depth: depth + 1);
+          } on FormatException {
+            // Unparsed JSON is omitted by body().
+          }
+        }
+        return;
+      }
+      if (current is num) {
+        if (sensitive) result.add(current.toString());
+        return;
+      }
+      if (!visited.add(current)) return;
+      if (current is FormData) {
+        for (final field in current.fields) {
+          collect(
+            field.value,
+            sensitive: _secret(field.key, field.value),
+            depth: depth + 1,
+          );
+        }
+      } else if (current is Map) {
+        for (final entry in current.entries) {
+          collect(
+            entry.value,
+            sensitive:
+                sensitive ||
+                (entry.key is String &&
+                    _secret(entry.key as String, entry.value)),
+            depth: depth + 1,
+          );
+        }
+      } else if (current is Iterable && current is! TypedData) {
+        for (final item in current) {
+          collect(item, sensitive: sensitive, depth: depth + 1);
+        }
+      }
+    }
+
+    collect(value);
+    return result;
+  }
+
+  String body(
+    Object? value, {
+    bool private = false,
+    Iterable<String> secrets = const [],
+  }) {
     if (private) return redacted;
-    var budget = 300;
+    final hidden = {...secrets, ...secretValues(value)}.toList()
+      ..sort((a, b) => b.length.compareTo(a.length));
+    final active = HashSet<Object>.identity();
     Object? project(Object? current, int depth) {
-      if (--budget < 0 || depth > 8) return '<TRUNCATED: structure limit>';
+      if (depth > 64) return '<TRUNCATED: recursive structure>';
+      if (current is num && hidden.contains(current.toString())) {
+        return redacted;
+      }
       if (current == null || current is num || current is bool) return current;
       if (current is TypedData) {
         return '<Binary: ${current.lengthInBytes} bytes>';
@@ -132,23 +205,16 @@ final class NetworkLogFormatter {
         return {
           'type': 'FormData',
           'fields': [
-            for (final field in current.fields.take(40))
+            for (final field in current.fields)
               project({field.key: field.value}, depth + 1),
-            if (current.fields.length > 40)
-              '<TRUNCATED: ${current.fields.length} fields>',
           ],
           'files': [
-            for (final file in current.files.take(20))
+            for (final file in current.files)
               project({file.key: file.value}, depth + 1),
-            if (current.files.length > 20)
-              '<TRUNCATED: ${current.files.length} files>',
           ],
         };
       }
       if (current is String) {
-        if (current.length > 2000) {
-          return '<TRUNCATED: ${current.length} chars>';
-        }
         final trimmed = current.trimLeft();
         if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
           try {
@@ -161,56 +227,43 @@ final class NetworkLogFormatter {
             RegExp(r'^[A-Za-z0-9+/=_-]{160,}$').hasMatch(trimmed)) {
           return '<Encoded payload: ${current.length} chars>';
         }
-        return text(current);
+        return text(current, secrets: hidden);
       }
       if (current is Map) {
+        if (!active.add(current)) return '<TRUNCATED: cyclic structure>';
         final result = <String, Object?>{};
-        for (final entry in current.entries.take(40)) {
-          if (budget < 0) break;
+        for (final entry in current.entries) {
           final key = entry.key is String
               ? entry.key as String
               : '<non-string key>';
-          final safeKey = text(key);
-          result[safeKey.substring(
-            0,
-            safeKey.length.clamp(0, 100),
-          )] = _secret(key, entry.value)
+          final safeKey = text(key, secrets: hidden);
+          result[safeKey] = _secret(key, entry.value)
               ? redacted
               : project(entry.value, depth + 1);
         }
-        if (current.length > 40 || budget < 0) {
-          result['<TRUNCATED>'] = '${current.length} entries';
-        }
+        active.remove(current);
         return result;
       }
-      if (current is List<int>) return '<Binary: ${current.length} values>';
       if (current is Iterable) {
+        if (!active.add(current)) return '<TRUNCATED: cyclic structure>';
         final result = <Object?>[];
-        for (final item in current.take(40)) {
-          if (budget < 0) break;
+        for (final item in current) {
           result.add(project(item, depth + 1));
         }
-        if (current is List && current.length > result.length) {
-          result.add('<TRUNCATED: ${current.length} items>');
-        }
+        active.remove(current);
         return result;
       }
       return '<${current.runtimeType}: payload omitted>';
     }
 
     try {
-      if (value is String &&
-          !value.trimLeft().startsWith('{') &&
-          !value.trimLeft().startsWith('[')) {
-        return '<Text: ${value.length} chars>';
-      }
       final rendered = const JsonEncoder.withIndent(
         '  ',
       ).convert(project(value, 0));
-      final limit = maxLength.clamp(256, 64000);
-      return rendered.length <= limit
+      final limit = maxLength;
+      return limit == null || rendered.length <= limit
           ? rendered
-          : '${rendered.substring(0, limit)}\n<TRUNCATED: ${rendered.length} formatted chars>';
+          : '${rendered.substring(0, limit.clamp(0, rendered.length))}\n<TRUNCATED: ${rendered.length} formatted chars>';
     } on Object {
       return '<Payload omitted: unavailable safe representation>';
     }

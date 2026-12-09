@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
+import 'package:nexlingo/design_system/foundations/app_motion.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_button_content.dart';
@@ -16,6 +17,7 @@ Future<NexLingoDialogResult?> showNexLingoDialog({
   Widget? body,
   String? secondaryLabel,
   IconData? icon,
+  Widget? leading,
   bool destructive = false,
   bool primaryOutlined = false,
   bool barrierDismissible = true,
@@ -25,6 +27,7 @@ Future<NexLingoDialogResult?> showNexLingoDialog({
   Future<bool> Function()? onPrimary,
 }) => showDialog<NexLingoDialogResult>(
   context: context,
+  animationStyle: AppMotion.sheetStyle(context),
   barrierDismissible: barrierDismissible,
   builder: (_) => NexLingoDialog(
     key: dialogKey,
@@ -32,6 +35,7 @@ Future<NexLingoDialogResult?> showNexLingoDialog({
     message: message,
     body: body,
     icon: icon,
+    leading: leading,
     primaryLabel: primaryLabel,
     secondaryLabel: secondaryLabel,
     destructive: destructive,
@@ -50,6 +54,7 @@ final class NexLingoDialog extends StatefulWidget {
     this.body,
     this.secondaryLabel,
     this.icon,
+    this.leading,
     this.destructive = false,
     this.primaryOutlined = false,
     this.primaryKey,
@@ -64,6 +69,7 @@ final class NexLingoDialog extends StatefulWidget {
   final Widget? body;
   final String? secondaryLabel;
   final IconData? icon;
+  final Widget? leading;
   final bool destructive;
   final bool primaryOutlined;
   final Key? primaryKey;
@@ -144,10 +150,12 @@ final class _NexLingoDialogState extends State<NexLingoDialog> {
               ExcludeSemantics(
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: Icon(
-                    icon,
-                    color: destructive ? colors.error : colors.primary,
-                  ),
+                  child:
+                      widget.leading ??
+                      Icon(
+                        icon,
+                        color: destructive ? colors.error : colors.primary,
+                      ),
                 ),
               ),
               const SizedBox(height: AppSpacing.space3),

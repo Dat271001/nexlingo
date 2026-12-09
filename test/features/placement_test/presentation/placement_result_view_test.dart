@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
+import 'package:nexlingo/features/onboarding/data/dto/onboarding_dtos.dart';
+import 'package:nexlingo/features/placement_test/data/placement_test_repository_impl.dart';
 import 'package:nexlingo/features/placement_test/domain/entities/placement_result.dart';
 import 'package:nexlingo/features/placement_test/presentation/placement_result_view.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
@@ -10,6 +12,99 @@ import '../../../app/router/navigation_capture.dart';
 
 void main() {
   setUpAll(loadNavigationCaptureFonts);
+  for (final language in ['vi', 'en']) {
+    for (final (width, scale) in [(320.0, 1.6), (390.0, 1.0), (800.0, 2.0)]) {
+      testWidgets('Bayesian result semantics $language/$width/$scale', (
+        tester,
+      ) async {
+        final result = mapPlacementQuestion(
+          PlacementQuestionResponseDto.fromJson({
+            'testCompleted': true,
+            'placementResult': {
+              'cefrLevel': 'B1',
+              'assessmentModel': 'BAYES_1PL_V1',
+              'correctAnswers': 10,
+              'totalQuestions': 20,
+              'pronunciationScore': 83,
+              'skills': {
+                'VOCABULARY': {
+                  'cefr': 'B1',
+                  'score': 62,
+                  'cefrProbabilities': {'A2': .7, 'B1': .21},
+                },
+                'GRAMMAR': {
+                  'cefr': 'A2',
+                  'score': 43,
+                  'cefrProbabilities': {'A2': 1.2},
+                },
+              },
+            },
+          }),
+        ).result!;
+        final capture = GlobalKey();
+        var continues = 0;
+        await _pump(
+          tester,
+          result: result,
+          language: language,
+          width: width,
+          scale: scale,
+          capture: capture,
+          onContinue: () => continues++,
+        );
+        final l = AppLocalizations.of(
+          tester.element(find.byType(PlacementResultView)),
+        );
+        expect(find.text('62/100'), findsOneWidget);
+        expect(find.text('83/100'), findsOneWidget);
+        expect(find.text('10/20'), findsOneWidget);
+        expect(find.text('62%'), findsNothing);
+        expect(find.text(l.assessmentEstimatedProficiency), findsOneWidget);
+        final probability = find.text(l.assessmentEstimatedProbability(21));
+        expect(probability, findsOneWidget);
+        expect(find.textContaining('70%'), findsNothing);
+        expect(find.textContaining('0%'), findsNothing);
+        expect(find.textContaining('BAYES_1PL_V1'), findsNothing);
+        expect(find.text(l.assessmentEstimateDisclaimer), findsOneWidget);
+        // Evidence must remain inside the vocabulary tile, never overall CEFR.
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('placementSkill-0')),
+            matching: probability,
+          ),
+          findsOneWidget,
+        );
+        await tester.ensureVisible(probability);
+        await tester.pumpAndSettle();
+        await captureNavigation(
+          tester,
+          capture,
+          'bayesian-result-$language-$width-$scale',
+        );
+        expect(tester.takeException(), isNull);
+        await tester.tap(
+          find.byKey(const Key('placementContinueToGoalButton')),
+        );
+        expect(continues, 1);
+      });
+    }
+  }
+  testWidgets('backend disclaimer is preserved for legacy results', (
+    tester,
+  ) async {
+    final result = mapPlacementQuestion(
+      PlacementQuestionResponseDto.fromJson({
+        'testCompleted': true,
+        'placementResult': {
+          'cefrLevel': 'A2',
+          'assessmentDisclaimer': 'Backend wording',
+        },
+      }),
+    ).result!;
+    await _pump(tester, result: result, onContinue: () {});
+    expect(find.text('Backend wording'), findsOneWidget);
+    expect(find.textContaining('0%'), findsNothing);
+  });
   for (final language in ['vi', 'en']) {
     for (final (width, scale) in [
       (320.0, 1.0),

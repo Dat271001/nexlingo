@@ -1,18 +1,28 @@
 import 'dart:async';
+
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
+import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/design_system/motion/motion_widgets.dart';
+import 'package:nexlingo/design_system/theme/app_theme_extensions.dart';
 import 'package:nexlingo/features/adaptive_learning/domain/entities/learner_profile.dart';
 import 'package:nexlingo/features/adaptive_learning/domain/entities/today_plan.dart';
+import 'package:nexlingo/features/skill_practice/domain/skill_exercise.dart';
+import 'package:nexlingo/features/skill_practice/presentation/exercise_presentation.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/system_ui/status_bar_region.dart';
 import 'package:nexlingo/shared/widgets/app_section_header.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
+
 import '../domain/learning_progress.dart';
 import 'learning_progress_cubit.dart';
 import 'widgets/progress_changes_focus.dart';
@@ -109,6 +119,21 @@ final class _ProgressPageState extends State<ProgressPage> {
     ),
   );
 
+  bool _sectionShowsSkeleton<T>(ProgressSection<T> section) =>
+      section.data == null && (section.loading || section.failure == null);
+
+  bool _hasActiveSkeleton(LearningProgressState state) => switch (widget.view) {
+    ProgressView.overview =>
+      _sectionShowsSkeleton(state.summary) ||
+          _sectionShowsSkeleton(state.history) ||
+          _sectionShowsSkeleton(state.profile),
+    ProgressView.activity => _sectionShowsSkeleton(state.history),
+    ProgressView.skills =>
+      _sectionShowsSkeleton(state.summary) ||
+          _sectionShowsSkeleton(state.profile),
+    ProgressView.milestones => _sectionShowsSkeleton(state.milestones),
+  };
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n, theme = Theme.of(context);
@@ -168,6 +193,7 @@ final class _ProgressPageState extends State<ProgressPage> {
                 )
               : null,
           body: SafeArea(
+            bottom: !overview,
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(
@@ -177,24 +203,20 @@ final class _ProgressPageState extends State<ProgressPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (overview)
-                      Padding(
-                        key: const Key('progressPinnedHeader'),
-                        padding: const EdgeInsets.all(AppSpacing.space4),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l.progressTab,
-                              style: theme.textTheme.headlineMedium,
-                            ),
-                            const SizedBox(height: AppSpacing.space1),
-                            Text(
-                              l.progressSubtitle,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
+                      BlocSelector<
+                        LearningProgressCubit,
+                        LearningProgressState,
+                        LearningProgressSummary?
+                      >(
+                        bloc: _cubit,
+                        selector: (state) => state.summary.data,
+                        builder: (context, summary) => MotionReveal(
+                          key: const ValueKey('progressHeaderReveal'),
+                          child: ProgressEditorialHeader(
+                            key: const Key('progressPinnedHeader'),
+                            summary: summary,
+                            onLeague: () => context.push(AppRoutes.league),
+                          ),
                         ),
                       ),
                     Expanded(
@@ -207,197 +229,287 @@ final class _ProgressPageState extends State<ProgressPage> {
                             builder: (context, state) {
                               if (state.needsPlacement) {
                                 return Center(
-                                  child: Padding(
+                                  child: SingleChildScrollView(
                                     padding: const EdgeInsets.all(
                                       AppSpacing.space5,
                                     ),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          l.progressPlacementRequired,
-                                          textAlign: TextAlign.center,
+                                    child: NexLingoCard(
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadius.xLarge,
+                                      ),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(
+                                          AppSpacing.space5,
                                         ),
-                                        const SizedBox(
-                                          height: AppSpacing.space4,
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            ExcludeSemantics(
+                                              child: DecoratedBox(
+                                                decoration: BoxDecoration(
+                                                  color: theme
+                                                      .colorScheme
+                                                      .primary
+                                                      .withValues(alpha: .08),
+                                                  shape: BoxShape.circle,
+                                                ),
+                                                child: Padding(
+                                                  padding: const EdgeInsets.all(
+                                                    AppSpacing.space3,
+                                                  ),
+                                                  child: Icon(
+                                                    CupertinoIcons.compass,
+                                                    size: 28,
+                                                    color: theme
+                                                        .colorScheme
+                                                        .primary,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(
+                                              height: AppSpacing.space4,
+                                            ),
+                                            Text(
+                                              l.progressPlacementRequired,
+                                              textAlign: TextAlign.center,
+                                              style: theme.textTheme.bodyLarge
+                                                  ?.copyWith(
+                                                    color:
+                                                        context.appColors.title,
+                                                    fontWeight: FontWeight.w500,
+                                                  ),
+                                            ),
+                                            const SizedBox(
+                                              height: AppSpacing.space4,
+                                            ),
+                                            FilledButton(
+                                              onPressed:
+                                                  widget.onPlacementRequired,
+                                              child: Text(l.placementStartTest),
+                                            ),
+                                            const SizedBox(
+                                              height: AppSpacing.space1,
+                                            ),
+                                            TextButton(
+                                              onPressed: _refresh,
+                                              child: Text(l.tryAgain),
+                                            ),
+                                          ],
                                         ),
-                                        FilledButton(
-                                          onPressed: widget.onPlacementRequired,
-                                          child: Text(l.placementStartTest),
-                                        ),
-                                        TextButton(
-                                          onPressed: _refresh,
-                                          child: Text(l.tryAgain),
-                                        ),
-                                      ],
+                                      ),
                                     ),
                                   ),
                                 );
                               }
-                              return RefreshIndicator(
-                                onRefresh: _load,
-                                child: ListView(
-                                  key: PageStorageKey(
-                                    'progress-${widget.view.name}',
-                                  ),
-                                  physics:
-                                      const AlwaysScrollableScrollPhysics(),
-                                  padding: const EdgeInsets.fromLTRB(
-                                    AppSpacing.space4,
-                                    0,
-                                    AppSpacing.space4,
-                                    AppSpacing.space6,
-                                  ),
-                                  children: [
-                                    if (overview ||
-                                        widget.view == ProgressView.skills)
-                                      _Section(
-                                        state: state.summary,
-                                        skeleton: overview
-                                            ? ProgressSkeletonKind.ability
-                                            : ProgressSkeletonKind
-                                                  .abilityDetail,
-                                        retry: _cubit.loadSummary,
-                                        builder: (summary) => overview
-                                            ? ProgressAbilityPreview(
-                                                summary: summary,
-                                              )
-                                            : _Overview(summary: summary),
-                                      ),
-                                    if (overview) ...[
-                                      _Section(
-                                        state: state.history,
-                                        skeleton: ProgressSkeletonKind.activity,
-                                        retry: () => _cubit.loadHistory(
-                                          ProgressRange.week,
+                              return ProgressShimmerScope(
+                                enabled: _hasActiveSkeleton(state),
+                                child: NexLingoRefreshIndicator(
+                                  onRefresh: _load,
+                                  child: ListView(
+                                    key: PageStorageKey(
+                                      'progress-${widget.view.name}',
+                                    ),
+                                    physics:
+                                        const AlwaysScrollableScrollPhysics(),
+                                    padding: EdgeInsets.fromLTRB(
+                                      AppSpacing.space4,
+                                      0,
+                                      AppSpacing.space4,
+                                      AppSpacing.space6 +
+                                          (overview
+                                              ? MediaQuery.paddingOf(
+                                                  context,
+                                                ).bottom
+                                              : 0),
+                                    ),
+                                    children: [
+                                      if (overview)
+                                        const SizedBox(
+                                          height: AppSpacing.space3,
                                         ),
-                                        builder: (history) =>
-                                            ProgressActivityPreview(
-                                              history: history,
-                                              summary: state.summary.data,
-                                              onTap: () => _open(
-                                                AppRoutes.progressActivity,
+                                      if (widget.view == ProgressView.skills ||
+                                          (overview &&
+                                              state.summary.failure != null))
+                                        _Section(
+                                          state: state.summary,
+                                          skeleton: ProgressSkeletonKind
+                                              .abilityDetail,
+                                          retry: _cubit.loadSummary,
+                                          builder: (summary) => overview
+                                              ? const SizedBox.shrink()
+                                              : _Overview(summary: summary),
+                                        ),
+                                      if (overview) ...[
+                                        _Section(
+                                          state: state.history,
+                                          skeleton:
+                                              ProgressSkeletonKind.activity,
+                                          retry: () => _cubit.loadHistory(
+                                            ProgressRange.week,
+                                          ),
+                                          builder: (history) =>
+                                              ProgressActivityPreview(
+                                                history: history,
+                                                summary: state.summary.data,
+                                                onTap: () => _open(
+                                                  AppRoutes.progressActivity,
+                                                ),
                                               ),
-                                            ),
-                                      ),
-                                      _Section(
-                                        state: state.profile,
-                                        skeleton: ProgressSkeletonKind.skills,
-                                        retry: _cubit.loadProfile,
-                                        builder: (profile) =>
-                                            ProgressSkillsPreview(
-                                              profile: profile,
-                                              summary: state.summary.data,
-                                              onTap: () => _open(
-                                                AppRoutes.progressSkills,
+                                        ),
+                                        _Section(
+                                          state: state.profile,
+                                          skeleton: ProgressSkeletonKind.skills,
+                                          retry: _cubit.loadProfile,
+                                          builder: (profile) =>
+                                              ProgressSkillsPreview(
+                                                profile: profile,
+                                                summary: state.summary.data,
+                                                onTap: () => _open(
+                                                  AppRoutes.progressSkills,
+                                                ),
                                               ),
+                                        ),
+                                        if (state.summary.data == null &&
+                                            state.summary.failure == null)
+                                          const ProgressSkeleton(
+                                            kind:
+                                                ProgressSkeletonKind.milestones,
+                                          )
+                                        else
+                                          ProgressMilestonePreview(
+                                            next: state
+                                                .summary
+                                                .data
+                                                ?.nextMilestone,
+                                            onTap: () => _open(
+                                              AppRoutes.progressMilestones,
                                             ),
-                                      ),
-                                      if (state.summary.data == null &&
-                                          state.summary.failure == null)
-                                        const ProgressSkeleton(
-                                          kind: ProgressSkeletonKind.milestones,
-                                        )
-                                      else
-                                        ProgressMilestonePreview(
-                                          next:
-                                              state.summary.data?.nextMilestone,
-                                          onTap: () => _open(
-                                            AppRoutes.progressMilestones,
+                                          ),
+                                      ],
+                                      if (widget.view ==
+                                          ProgressView.activity) ...[
+                                        const SizedBox(
+                                          height: AppSpacing.space4,
+                                        ),
+                                        ProgressSegmentedControl<ProgressRange>(
+                                          options: {
+                                            for (final range
+                                                in ProgressRange.values)
+                                              range: l.progressRange(
+                                                range.days,
+                                              ),
+                                          },
+                                          selected: state.range,
+                                          onSelected: _cubit.selectRange,
+                                          optionKey: (range) => Key(
+                                            'progressRange-${range.apiValue}',
                                           ),
                                         ),
-                                    ],
-                                    if (widget.view ==
-                                        ProgressView.activity) ...[
-                                      const SizedBox(height: AppSpacing.space4),
-                                      ProgressSegmentedControl<ProgressRange>(
-                                        options: {
-                                          for (final range
-                                              in ProgressRange.values)
-                                            range: l.progressRange(range.days),
-                                        },
-                                        selected: state.range,
-                                        onSelected: _cubit.selectRange,
-                                        optionKey: (range) => Key(
-                                          'progressRange-${range.apiValue}',
+                                        const SizedBox(
+                                          height: AppSpacing.space3,
                                         ),
-                                      ),
-                                      const SizedBox(height: AppSpacing.space3),
-                                      _Section(
-                                        state: state.history,
-                                        skeleton: ProgressSkeletonKind.chart,
-                                        retry: () =>
-                                            _cubit.loadHistory(state.range),
-                                        builder: (history) =>
-                                            ProgressHistoryChart(
-                                              history: history,
-                                              showMinutes: _showMinutes,
-                                              onMetricChanged: (value) =>
-                                                  setState(
-                                                    () => _showMinutes = value,
-                                                  ),
-                                            ),
-                                      ),
+                                        _Section(
+                                          state: state.history,
+                                          skeleton: ProgressSkeletonKind.chart,
+                                          retry: () =>
+                                              _cubit.loadHistory(state.range),
+                                          builder: (history) =>
+                                              ProgressHistoryChart(
+                                                history: history,
+                                                showMinutes: _showMinutes,
+                                                onMetricChanged: (value) =>
+                                                    setState(
+                                                      () =>
+                                                          _showMinutes = value,
+                                                    ),
+                                              ),
+                                        ),
+                                      ],
+                                      if (widget.view ==
+                                          ProgressView.skills) ...[
+                                        _heading(l.setupSkillOverview),
+                                        _Section(
+                                          state: state.profile,
+                                          skeleton:
+                                              ProgressSkeletonKind.skillGrid,
+                                          retry: _cubit.loadProfile,
+                                          builder: (profile) =>
+                                              ProgressSkills(profile: profile),
+                                        ),
+                                        if (state.summary.data
+                                            case final summary?)
+                                          ProgressChangesFocus(
+                                            summary: summary,
+                                          ),
+                                      ],
+                                      if (widget.view ==
+                                          ProgressView.milestones) ...[
+                                        const SizedBox(
+                                          height: AppSpacing.space4,
+                                        ),
+                                        _Section(
+                                          state: state.milestones,
+                                          skeleton: ProgressSkeletonKind
+                                              .milestoneDetail,
+                                          retry: _cubit.loadMilestones,
+                                          builder: (milestones) =>
+                                              ProgressMilestones(
+                                                data: milestones,
+                                                next: state
+                                                    .summary
+                                                    .data
+                                                    ?.nextMilestone,
+                                              ),
+                                        ),
+                                      ],
+                                      if (widget.view ==
+                                          ProgressView.skills) ...[
+                                        _heading(l.progressDetailsSection),
+                                        _link(
+                                          context,
+                                          'progressVocabulary',
+                                          l.vocabTitle,
+                                          LearnerSkillType.vocabulary,
+                                          AppRoutes.progressVocabulary,
+                                        ),
+                                        const Divider(height: 1),
+                                        _link(
+                                          context,
+                                          'progressPronunciation',
+                                          l.goalSurveyFocusSkillPronunciation,
+                                          LearnerSkillType.pronunciation,
+                                          AppRoutes.progressPronunciation,
+                                        ),
+                                        const Divider(height: 1),
+                                        _link(
+                                          context,
+                                          'progressSpeaking',
+                                          l.speakingTitle,
+                                          LearnerSkillType.speaking,
+                                          AppRoutes.speakingHistory,
+                                        ),
+                                        for (final skill
+                                            in ExerciseSkill.values) ...[
+                                          const Divider(height: 1),
+                                          _link(
+                                            context,
+                                            'progress-${skill.name}',
+                                            exerciseSkillLabel(context, skill),
+                                            switch (skill) {
+                                              ExerciseSkill.reading =>
+                                                LearnerSkillType.reading,
+                                              ExerciseSkill.listening =>
+                                                LearnerSkillType.listening,
+                                              ExerciseSkill.grammar =>
+                                                LearnerSkillType.grammar,
+                                            },
+                                            ExerciseLocations.history(skill),
+                                          ),
+                                        ],
+                                      ],
                                     ],
-                                    if (widget.view == ProgressView.skills) ...[
-                                      _heading(l.setupSkillOverview),
-                                      _Section(
-                                        state: state.profile,
-                                        skeleton:
-                                            ProgressSkeletonKind.skillGrid,
-                                        retry: _cubit.loadProfile,
-                                        builder: (profile) =>
-                                            ProgressSkills(profile: profile),
-                                      ),
-                                      if (state.summary.data
-                                          case final summary?)
-                                        ProgressChangesFocus(summary: summary),
-                                    ],
-                                    if (widget.view ==
-                                        ProgressView.milestones) ...[
-                                      const SizedBox(height: AppSpacing.space4),
-                                      _Section(
-                                        state: state.milestones,
-                                        skeleton: ProgressSkeletonKind
-                                            .milestoneDetail,
-                                        retry: _cubit.loadMilestones,
-                                        builder: (milestones) =>
-                                            ProgressMilestones(
-                                              data: milestones,
-                                              next: state
-                                                  .summary
-                                                  .data
-                                                  ?.nextMilestone,
-                                            ),
-                                      ),
-                                    ],
-                                    if (widget.view == ProgressView.skills) ...[
-                                      _heading(l.progressDetailsSection),
-                                      _link(
-                                        context,
-                                        'progressVocabulary',
-                                        l.vocabTitle,
-                                        LearnerSkillType.vocabulary,
-                                        AppRoutes.progressVocabulary,
-                                      ),
-                                      const Divider(height: 1),
-                                      _link(
-                                        context,
-                                        'progressPronunciation',
-                                        l.goalSurveyFocusSkillPronunciation,
-                                        LearnerSkillType.pronunciation,
-                                        AppRoutes.progressPronunciation,
-                                      ),
-                                      const Divider(height: 1),
-                                      _link(
-                                        context,
-                                        'progressSpeaking',
-                                        l.speakingTitle,
-                                        LearnerSkillType.speaking,
-                                        AppRoutes.speakingHistory,
-                                      ),
-                                    ],
-                                  ],
+                                  ),
                                 ),
                               );
                             },
@@ -454,8 +566,6 @@ final class _Section<T> extends StatelessWidget {
             ? null
             : context.l10n.progressLoadFailure,
         errorIdentity: state.failure,
-        onRetry: retry,
-        retryLabel: context.l10n.tryAgain,
       ),
       if (state.data case final data?)
         builder(data)

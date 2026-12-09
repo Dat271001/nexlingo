@@ -79,6 +79,7 @@ TodayPlanActivityDto _$TodayPlanActivityDtoFromJson(
     recommendationId: $checkedConvert('recommendationId', (v) => v as String?),
     type: $checkedConvert('type', (v) => v as String?),
     title: $checkedConvert('title', (v) => v as String?),
+    description: $checkedConvert('description', (v) => v as String?),
     skill: $checkedConvert('skill', (v) => v as String?),
     estimatedMinutes: $checkedConvert(
       'estimatedMinutes',
@@ -86,7 +87,7 @@ TodayPlanActivityDto _$TodayPlanActivityDtoFromJson(
     ),
     target: $checkedConvert('target', (v) => v),
     navigation: $checkedConvert('navigation', (v) => v),
-    reasonCode: $checkedConvert('reasonCode', (v) => v as String?),
+    reasonCode: $checkedConvert('reasonCode', (v) => v),
     reasonParams: $checkedConvert('reasonParams', (v) => v),
     priority: $checkedConvert('priority', (v) => v as String?),
     status: $checkedConvert('status', (v) => v as String?),

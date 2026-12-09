@@ -6,6 +6,8 @@ import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/design_system/theme/app_theme_extensions.dart';
 import 'package:nexlingo/features/adaptive_learning/domain/entities/today_plan.dart';
+import 'package:nexlingo/features/skill_practice/domain/skill_exercise.dart';
+import 'package:nexlingo/features/skill_practice/presentation/exercise_presentation.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 import '../../domain/learning_progress.dart';
 import '../progress_presentation.dart';
@@ -20,6 +22,16 @@ class ProgressChangesFocus extends StatelessWidget {
     LearnerSkillType.pronunciation => AppRoutes.pronunciationList,
     LearnerSkillType.vocabulary => AppRoutes.vocabulary,
     LearnerSkillType.speaking => AppRoutes.speaking,
+    LearnerSkillType.reading => ExerciseLocations.catalog(
+      ExerciseSkill.reading,
+    ),
+    LearnerSkillType.listening => ExerciseLocations.catalog(
+      ExerciseSkill.listening,
+    ),
+    LearnerSkillType.grammar => ExerciseLocations.catalog(
+      ExerciseSkill.grammar,
+    ),
+    LearnerSkillType.writing => null,
     _ => null,
   };
 
@@ -65,11 +77,14 @@ class ProgressChangesFocus extends StatelessWidget {
           DecoratedBox(
             key: const Key('progressChangesSurface'),
             decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
+              color: context.appColors.surfaceMuted,
               borderRadius: BorderRadius.circular(AppRadius.large),
+              border: Border.all(
+                color: theme.colorScheme.outlineVariant.withValues(alpha: .7),
+              ),
             ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.space2),
+              padding: const EdgeInsets.all(AppSpacing.space4),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

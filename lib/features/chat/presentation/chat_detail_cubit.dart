@@ -1,0 +1,522 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
+import 'package:nexlingo/core/error/app_failure.dart';
+import 'package:uuid/uuid.dart';
+
+import '../domain/chat.dart';
+
+enum ChatChange { none, initial, older, newer, send, status }
+
+final class ChatDetailState {
+  const ChatDetailState({
+    this.conversation,
+    this.messages = const [],
+    this.loading = false,
+    this.loadingOlder = false,
+    this.hasOlder = true,
+    this.connected = false,
+    this.counterpartReadId = 0,
+    this.failure,
+    this.change = ChatChange.none,
+    this.changeId = 0,
+  });
+  final ChatConversation? conversation;
+  final List<ChatMessage> messages;
+  final bool loading, loadingOlder, hasOlder, connected;
+  final int counterpartReadId, changeId;
+  final AppFailure? failure;
+  final ChatChange change;
+  ChatDetailState copy({
+    ChatConversation? conversation,
+    List<ChatMessage>? messages,
+    bool? loading,
+    bool? loadingOlder,
+    bool? hasOlder,
+    bool? connected,
+    int? counterpartReadId,
+    AppFailure? failure,
+    ChatChange change = ChatChange.none,
+  }) => ChatDetailState(
+    conversation: conversation ?? this.conversation,
+    messages: messages ?? this.messages,
+    loading: loading ?? this.loading,
+    loadingOlder: loadingOlder ?? this.loadingOlder,
+    hasOlder: hasOlder ?? this.hasOlder,
+    connected: connected ?? this.connected,
+    counterpartReadId: counterpartReadId ?? this.counterpartReadId,
+    failure: failure,
+    change: change,
+    changeId: change == ChatChange.none ? changeId : changeId + 1,
+  );
+}
+
+final class ChatDetailCubit extends Cubit<ChatDetailState> {
+  ChatDetailCubit(
+    ChatRepository repository,
+    this.realtime,
+    this.conversationId,
+    this.userId, {
+    required this.onChanged,
+    String Function()? uuid,
+    ChatConversation? initialConversation,
+  }) : repository = repository.createScope(),
+       _uuid = uuid ?? const Uuid().v4,
+       super(
+         ChatDetailState(
+           conversation: initialConversation?.id == conversationId
+               ? initialConversation
+               : null,
+         ),
+       ) {
+    _subscription = realtime.events.listen(_event);
+  }
+  final ChatRepository repository;
+  final ChatRealtime realtime;
+  final int conversationId, userId;
+  final void Function() onChanged;
+  final String Function() _uuid;
+  late final StreamSubscription<ChatEvent> _subscription;
+  final _sending = <String>{};
+  final _uploads = <String, ChatUpload>{};
+  int? _recoveryCursor;
+  int? _restCursor;
+  int _generation = 0, _localOrder = 0, _readSent = 0, _readWanted = 0;
+  bool _backfilling = false, _backfillAgain = false, _reading = false;
+  Timer? _readTimer;
+  bool _sessionActive = true;
+  bool _refreshing = false;
+  bool _refreshAgain = false;
+  bool _current(int generation) =>
+      !isClosed && _sessionActive && generation == _generation;
+  int? get latestServerId => state.messages
+      .where((m) => m.id != null)
+      .map((m) => m.id!)
+      .fold<int?>(null, (a, b) => a == null ? b : max(a, b));
+  Future<void> load() async {
+    if (state.loading || isClosed || !_sessionActive) return;
+    final generation = _generation;
+    emit(state.copy(loading: true));
+    if (state.conversation == null) {
+      final conversation = await repository.conversation(conversationId);
+      if (!_current(generation)) return;
+      if (conversation.isFailure) {
+        if (_conversationUnavailable(conversation.failureOrNull!)) return;
+        emit(state.copy(loading: false, failure: conversation.failureOrNull));
+        return;
+      }
+      emit(state.copy(conversation: conversation.dataOrNull));
+    }
+    final result = await repository.messages(conversationId);
+    if (!_current(generation)) return;
+    if (result.isFailure && _conversationUnavailable(result.failureOrNull!)) {
+      return;
+    }
+    emit(
+      state.copy(
+        loading: false,
+        failure: result.failureOrNull,
+        hasOlder: result.isSuccess
+            ? result.dataOrNull!.length == 30
+            : state.hasOlder,
+      ),
+    );
+    if (result.isSuccess) {
+      _merge(result.dataOrNull!, ChatChange.initial);
+      _advanceRestCursor(result.dataOrNull!);
+    }
+  }
+
+  Future<void> refresh() async {
+    if (isClosed || !_sessionActive) return;
+    if (_refreshing) {
+      _refreshAgain = true;
+      return;
+    }
+    _refreshing = true;
+    final cursor = _recoveryCursor ?? _restCursor;
+    final generation = _generation;
+    try {
+      final result = await repository.conversation(conversationId);
+      if (!_current(generation)) return;
+      if (result.isSuccess) {
+        emit(state.copy(conversation: result.dataOrNull));
+      } else {
+        if (_conversationUnavailable(result.failureOrNull!)) return;
+        emit(state.copy(failure: result.failureOrNull));
+      }
+      await backfill(afterId: cursor);
+    } finally {
+      _refreshing = false;
+      if (_refreshAgain && _current(generation)) {
+        _refreshAgain = false;
+        unawaited(refresh());
+      }
+    }
+  }
+
+  Future<void> older() async {
+    if (state.loadingOlder || !state.hasOlder || state.loading) return;
+    final first = state.messages
+        .where((m) => m.id != null)
+        .map((m) => m.id!)
+        .firstOrNull;
+    if (first == null) return;
+    final generation = _generation;
+    emit(state.copy(loadingOlder: true));
+    final result = await repository.messages(conversationId, before: first);
+    if (!_current(generation)) return;
+    if (result.isFailure && _conversationUnavailable(result.failureOrNull!)) {
+      return;
+    }
+    emit(
+      state.copy(
+        loadingOlder: false,
+        failure: result.failureOrNull,
+        hasOlder: result.isSuccess
+            ? result.dataOrNull!.length == 30
+            : state.hasOlder,
+      ),
+    );
+    if (result.isSuccess) _merge(result.dataOrNull!, ChatChange.older);
+  }
+
+  Future<void> backfill({int? afterId}) async {
+    if (isClosed || !_sessionActive) return;
+    if (_backfilling) {
+      _backfillAgain = true;
+      return;
+    }
+    _backfilling = true;
+    final generation = _generation;
+    // Capture before any awaits, not after live events move the last ID forward.
+    var after = afterId ?? _recoveryCursor ?? _restCursor;
+    try {
+      while (_current(generation)) {
+        final result = await repository.messages(conversationId, after: after);
+        if (!_current(generation)) return;
+        if (result.isFailure) {
+          if (_conversationUnavailable(result.failureOrNull!)) return;
+          emit(state.copy(failure: result.failureOrNull));
+          return;
+        }
+        final batch = result.dataOrNull!;
+        _merge(batch, ChatChange.newer);
+        _advanceRestCursor(batch);
+        final next = batch
+            .where((m) => m.id != null)
+            .map((m) => m.id!)
+            .fold<int?>(null, (a, b) => a == null ? b : max(a, b));
+        if (batch.length < 30 ||
+            next == null ||
+            after != null && next <= after) {
+          break;
+        }
+        after = next;
+      }
+      if (_current(generation)) _recoveryCursor = null;
+    } finally {
+      _backfilling = false;
+      if (_backfillAgain && _current(generation)) {
+        _backfillAgain = false;
+        unawaited(backfill());
+      }
+    }
+  }
+
+  void _advanceRestCursor(List<ChatMessage> batch) {
+    for (final message in batch) {
+      if (message.id != null) _restCursor = max(_restCursor ?? 0, message.id!);
+    }
+  }
+
+  void _merge(List<ChatMessage> incoming, ChatChange change) {
+    final values = [...state.messages];
+    var modified = false;
+    for (final message in incoming) {
+      if (message.conversationId != conversationId || message.id == null) {
+        continue;
+      }
+      final matches = values
+          .where(
+            (m) =>
+                m.id == message.id ||
+                message.clientMessageId != null &&
+                    m.clientMessageId == message.clientMessageId,
+          )
+          .toList();
+      if (matches.isEmpty) {
+        values.add(message);
+        modified = true;
+      } else if (matches.length > 1 ||
+          matches.single.id == null ||
+          matches.single.delivery != ChatDelivery.sent ||
+          matches.single.clientMessageId == null &&
+              message.clientMessageId != null) {
+        final clientId = matches
+            .map((m) => m.clientMessageId)
+            .whereType<String>()
+            .firstOrNull;
+        values.removeWhere(matches.contains);
+        values.add(message.withClientMessageId(clientId));
+        modified = true;
+      }
+    }
+    if (!modified) return;
+    values.sort(
+      (a, b) => a.id != null && b.id != null
+          ? a.id!.compareTo(b.id!)
+          : a.id != null
+          ? -1
+          : b.id != null
+          ? 1
+          : a.localOrder.compareTo(b.localOrder),
+    );
+    emit(state.copy(messages: List.unmodifiable(values), change: change));
+  }
+
+  void _replace(String clientId, ChatMessage Function(ChatMessage) update) {
+    final index = state.messages.indexWhere(
+      (m) => m.clientMessageId == clientId,
+    );
+    if (index < 0 || state.messages[index].id != null) return;
+    final messages = [...state.messages];
+    messages[index] = update(messages[index]);
+    emit(
+      state.copy(
+        messages: List.unmodifiable(messages),
+        change: ChatChange.status,
+      ),
+    );
+  }
+
+  bool send(String text, {ChatImage? image}) {
+    if (isClosed ||
+        state.conversation?.canSend != true ||
+        !validChatContent(text, hasImage: image != null)) {
+      return false;
+    }
+    final id = _uuid();
+    final message = ChatMessage(
+      conversationId: conversationId,
+      senderId: userId,
+      clientMessageId: id,
+      content: text.trim().isEmpty ? null : text.trim(),
+      mine: true,
+      createdAt: DateTime.now(),
+      localImage: image,
+      delivery: ChatDelivery.sending,
+      localOrder: ++_localOrder,
+    );
+    emit(
+      state.copy(
+        messages: List.unmodifiable([...state.messages, message]),
+        change: ChatChange.send,
+      ),
+    );
+    unawaited(_send(message));
+    return true;
+  }
+
+  Future<void> retry(String clientId) async {
+    if (_sending.contains(clientId) || state.conversation?.canSend != true) {
+      return;
+    }
+    var message = state.messages
+        .where((m) => m.clientMessageId == clientId)
+        .firstOrNull;
+    if (message == null ||
+        message.id != null ||
+        message.delivery != ChatDelivery.failed) {
+      return;
+    }
+    if (message.uncertain) {
+      await backfill();
+      message = state.messages
+          .where((m) => m.clientMessageId == clientId)
+          .firstOrNull;
+      if (message == null || message.id != null) return;
+    }
+    _replace(clientId, (m) => m.pending(delivery: ChatDelivery.sending));
+    await _send(message);
+  }
+
+  Future<void> _send(ChatMessage message) async {
+    final clientId = message.clientMessageId!;
+    if (!_sending.add(clientId)) return;
+    final generation = _generation;
+    try {
+      var attachment = message.attachmentUrl;
+      if (attachment == null && message.localImage != null) {
+        final operation = ChatUpload();
+        _uploads[clientId] = operation;
+        final upload = await repository.upload(
+          message.localImage!,
+          operation: operation,
+          onProgress: (progress) {
+            if (_current(generation)) {
+              _replace(clientId, (m) => m.pending(progress: progress));
+            }
+          },
+        );
+        if (!_current(generation)) return;
+        _uploads.remove(clientId);
+        if (operation.cancelled) return;
+        if (upload.isFailure) {
+          _failed(clientId, upload.failureOrNull!);
+          return;
+        }
+        attachment = upload.dataOrNull;
+        _replace(clientId, (m) => m.pending(attachmentUrl: attachment));
+      }
+      final result = await repository.send(
+        conversationId,
+        clientMessageId: clientId,
+        content: message.content,
+        attachmentUrl: attachment,
+      );
+      if (!_current(generation)) return;
+      if (result.isSuccess) {
+        _merge([result.dataOrNull!], ChatChange.status);
+        onChanged();
+      } else {
+        _failed(clientId, result.failureOrNull!);
+        if (result.failureOrNull?.code == AppErrorCode.timeout) {
+          await backfill();
+        }
+      }
+    } finally {
+      _sending.remove(clientId);
+      _uploads.remove(clientId);
+    }
+  }
+
+  void cancelUpload(String clientId) {
+    _uploads[clientId]?.cancel();
+    _replace(clientId, (m) => m.pending(delivery: ChatDelivery.failed));
+  }
+
+  void _failed(String clientId, AppFailure failure) {
+    if (_conversationUnavailable(failure)) return;
+    if (state.messages.any(
+      (m) => m.clientMessageId == clientId && m.id != null,
+    )) {
+      return;
+    }
+    _replace(
+      clientId,
+      (m) => m.pending(
+        delivery: ChatDelivery.failed,
+        failure: failure,
+        uncertain:
+            failure.code == AppErrorCode.timeout ||
+            failure.code == AppErrorCode.networkUnavailable,
+      ),
+    );
+    if (failure.cause case ChatIssue(code: 9457)) {
+      emit(
+        state.copy(
+          conversation: state.conversation?.readOnly(),
+          failure: failure,
+        ),
+      );
+    } else if (failure.cause case ChatIssue(code: 9451 || 9452)) {
+      emit(
+        state.copy(
+          conversation: state.conversation?.readOnly(),
+          failure: failure,
+        ),
+      );
+    } else {
+      emit(state.copy(failure: failure));
+    }
+  }
+
+  bool _conversationUnavailable(AppFailure failure) {
+    if (failure.cause case ChatIssue(code: 9453)) {
+      _generation++;
+      repository.clearSession();
+      _readTimer?.cancel();
+      emit(ChatDetailState(failure: failure, changeId: state.changeId + 1));
+      return true;
+    }
+    if (failure.cause case ChatIssue(code: 9451 || 9452 || 9457)) {
+      emit(
+        state.copy(
+          conversation: state.conversation?.readOnly(),
+          failure: failure,
+        ),
+      );
+    }
+    return false;
+  }
+
+  void viewed(int messageId) {
+    if (isClosed || messageId <= _readSent) return;
+    if (!state.messages.any((m) => m.id == messageId && !m.mine)) return;
+    _readWanted = max(_readWanted, messageId);
+    _readTimer?.cancel();
+    _readTimer = Timer(const Duration(milliseconds: 350), _flushRead);
+  }
+
+  Future<void> _flushRead() async {
+    if (_reading || _readWanted <= _readSent || isClosed) return;
+    _reading = true;
+    final target = _readWanted, generation = _generation;
+    final result = await repository.read(conversationId, target);
+    if (!_current(generation)) return;
+    _reading = false;
+    if (result.isSuccess) {
+      _readSent = max(_readSent, target);
+      onChanged();
+      if (_readWanted > _readSent) unawaited(_flushRead());
+    }
+  }
+
+  void _event(ChatEvent event) {
+    if (isClosed) return;
+    if (event is ChatSessionEnded) {
+      _sessionActive = false;
+      _generation++;
+      repository.clearSession();
+      _readTimer?.cancel();
+      emit(const ChatDetailState());
+      return;
+    }
+    if (!_sessionActive) return;
+    if (event is ChatMessageEvent) {
+      _merge([event.message], ChatChange.newer);
+    } else if (event is ChatReadEvent &&
+        event.conversationId == conversationId &&
+        event.userId == state.conversation?.counterpartId &&
+        event.userId != userId) {
+      emit(
+        state.copy(
+          counterpartReadId: max(
+            state.counterpartReadId,
+            event.lastReadMessageId,
+          ),
+        ),
+      );
+    } else if (event is ChatConnectionEvent) {
+      if (!event.connected) _recoveryCursor ??= _restCursor;
+      emit(state.copy(connected: event.connected));
+      if (event.connected && !state.loading) unawaited(refresh());
+    } else if (event is ChatRefreshEvent &&
+        (event.conversationId == null ||
+            event.conversationId == conversationId)) {
+      unawaited(refresh());
+    }
+  }
+
+  @override
+  Future<void> close() async {
+    _generation++;
+    _readTimer?.cancel();
+    repository.clearSession();
+    await _subscription.cancel();
+    await super.close();
+  }
+}

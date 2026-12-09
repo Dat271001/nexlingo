@@ -35,7 +35,9 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
         return;
       }
       if (playbackState == PlaybackState.completed &&
-          state.status == IpaPracticeStatus.playingRecording) {
+          (state.status == IpaPracticeStatus.playingRecording ||
+              (state.status == IpaPracticeStatus.result &&
+                  state.isPlayingResultRecording))) {
         add(const IpaPracticeRecordingPlaybackCompleted());
       }
     });
@@ -253,9 +255,40 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
 
   Future<void> _onPlayRecordingPressed(Emitter<IpaPracticeState> emit) async {
     final recordedAudio = state.recordedAudio;
-    if (recordedAudio == null ||
-        (state.status != IpaPracticeStatus.recorded &&
-            state.status != IpaPracticeStatus.playingRecording)) {
+    if (recordedAudio == null) {
+      return;
+    }
+    if (state.status == IpaPracticeStatus.result) {
+      if (state.isPlayingResultRecording) {
+        await _playbackRepository.stop();
+        if (!_isClosingOrClosed) {
+          emit(state.copyWith(isPlayingResultRecording: false));
+        }
+        return;
+      }
+      await _playbackRepository.stop();
+      final result = await _playbackRepository.playFromFile(
+        recordedAudio.filePath,
+      );
+      if (_isClosingOrClosed) {
+        return;
+      }
+      final failure = result.failureOrNull;
+      if (failure != null) {
+        emit(state.copyWith(isPlayingResultRecording: false, failure: failure));
+        return;
+      }
+      emit(
+        state.copyWith(
+          isPlayingResultRecording: true,
+          clearFailure: true,
+          clearFailureReason: true,
+        ),
+      );
+      return;
+    }
+    if (state.status != IpaPracticeStatus.recorded &&
+        state.status != IpaPracticeStatus.playingRecording) {
       return;
     }
     if (state.status == IpaPracticeStatus.playingRecording) {
@@ -366,6 +399,7 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
         status: IpaPracticeStatus.result,
         recordedAudio: recordedAudio,
         result: practiceResult,
+        isPlayingResultRecording: false,
         clearFailure: true,
         clearFailureReason: true,
       ),
@@ -375,6 +409,12 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
   Future<void> _onTryAgainPressed(Emitter<IpaPracticeState> emit) async {
     if (state.status != IpaPracticeStatus.result) {
       return;
+    }
+    if (state.isPlayingResultRecording) {
+      await _playbackRepository.stop();
+      if (_isClosingOrClosed) {
+        return;
+      }
     }
     final recordedAudio = state.recordedAudio;
     if (recordedAudio != null) {
@@ -386,6 +426,7 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
     emit(
       state.copyWith(
         status: IpaPracticeStatus.ready,
+        isPlayingResultRecording: false,
         clearRecordedAudio: true,
         clearRecordingDuration: true,
         clearAmplitude: true,
@@ -496,10 +537,14 @@ final class IpaPracticeBloc extends Bloc<IpaPracticeEvent, IpaPracticeState> {
   }
 
   void _onRecordingPlaybackCompleted(Emitter<IpaPracticeState> emit) {
-    if (state.status != IpaPracticeStatus.playingRecording) {
+    if (state.status == IpaPracticeStatus.playingRecording) {
+      emit(state.copyWith(status: IpaPracticeStatus.recorded));
       return;
     }
-    emit(state.copyWith(status: IpaPracticeStatus.recorded));
+    if (state.status == IpaPracticeStatus.result &&
+        state.isPlayingResultRecording) {
+      emit(state.copyWith(isPlayingResultRecording: false));
+    }
   }
 
   Future<MicrophonePermissionStatus?> _resolvePermissionForRecording(

@@ -1,11 +1,60 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
+import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/notifications/notifications.dart';
 
 void main() {
   tearDown(AppNotification.removeCurrent);
+
+  testWidgets(
+    'parallel offline sections show one network message, not API errors',
+    (tester) async {
+      var notifications = 0;
+      void changed() => notifications++;
+      AppNotification.listenable.addListener(changed);
+      addTearDown(() => AppNotification.listenable.removeListener(changed));
+      await _pump(
+        tester,
+        Column(
+          children: [
+            for (final section in ['plan', 'statistics', 'classrooms'])
+              AppErrorFeedback(
+                message: 'API failure: $section',
+                title: 'API error',
+                errorIdentity: AppFailure(
+                  code: AppErrorCode.networkUnavailable,
+                  message: section,
+                ),
+              ),
+          ],
+        ),
+      );
+      expect(notifications, 1);
+      expect(
+        AppNotification.listenable.value!.message,
+        'No internet connection. Please check your network.',
+      );
+      expect(AppNotification.listenable.value!.title, isNull);
+      expect(find.textContaining('API failure'), findsNothing);
+      expect(find.byType(AppNotificationBanner), findsOneWidget);
+    },
+  );
+
+  testWidgets('server failures keep their feature-specific message', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      const AppErrorFeedback(
+        message: 'Could not load plan',
+        errorIdentity: AppFailure(code: AppErrorCode.server, message: '503'),
+      ),
+    );
+    expect(AppNotification.listenable.value!.message, 'Could not load plan');
+  });
 
   testWidgets('overlays once, expires, and never moves page content', (
     tester,
@@ -44,7 +93,7 @@ void main() {
     expect(find.byType(AppNotificationBanner), findsOneWidget);
   });
 
-  testWidgets('retry runs once and a new attempt can report the same error', (
+  testWidgets('page retry remains available without a banner action', (
     tester,
   ) async {
     var retries = 0;
@@ -57,15 +106,21 @@ void main() {
         builder: (_, value, _) => AppErrorFeedback(
           message: 'Offline',
           errorIdentity: value,
-          retryLabel: 'Try again',
-          onRetry: () => retries++,
+          child: Center(
+            child: TextButton(
+              onPressed: () => retries++,
+              child: const Text('Try again'),
+            ),
+          ),
         ),
       ),
     );
-    await tester.tap(find.byKey(const Key('appNotificationActionButton')));
+    expect(find.byKey(const Key('appNotificationActionButton')), findsNothing);
+    expect(AppNotification.listenable.value!.onAction, isNull);
+    await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(retries, 1);
-    expect(AppNotification.listenable.value, isNull);
+    AppNotification.dismissCurrent();
     attempt.value++;
     await tester.pumpAndSettle();
     expect(find.text('Offline'), findsOneWidget);
@@ -98,19 +153,11 @@ void main() {
     expect(AppNotification.listenable.value, isNull);
   });
 
-  testWidgets('leaving route removes its banner and disables stale retry', (
+  testWidgets('leaving route removes its non-actionable error banner', (
     tester,
   ) async {
-    var retries = 0;
-    await _pump(
-      tester,
-      AppErrorFeedback(
-        message: 'Route failure',
-        retryLabel: 'Retry',
-        onRetry: () => retries++,
-      ),
-    );
-    final staleAction = AppNotification.listenable.value!.onAction!;
+    await _pump(tester, const AppErrorFeedback(message: 'Route failure'));
+    expect(AppNotification.listenable.value!.onAction, isNull);
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
     final route = MaterialPageRoute<void>(
       builder: (_) => const Scaffold(body: Text('Next page')),
@@ -118,8 +165,6 @@ void main() {
     final popped = navigator.push<void>(route);
     await tester.pumpAndSettle();
     expect(AppNotification.listenable.value, isNull);
-    staleAction();
-    expect(retries, 0);
     navigator.pop();
     await tester.pumpAndSettle();
     await popped;
@@ -127,7 +172,6 @@ void main() {
   });
 
   testWidgets('disposal never dismisses a newer notification', (tester) async {
-    var retries = 0;
     final visible = ValueNotifier<bool>(true);
     addTearDown(visible.dispose);
     await _pump(
@@ -135,20 +179,13 @@ void main() {
       ValueListenableBuilder<bool>(
         valueListenable: visible,
         builder: (_, show, _) => show
-            ? AppErrorFeedback(
-                message: 'Old failure',
-                retryLabel: 'Retry',
-                onRetry: () => retries++,
-              )
+            ? const AppErrorFeedback(message: 'Old failure')
             : const SizedBox.shrink(),
       ),
     );
-    final staleAction = AppNotification.listenable.value!.onAction!;
     AppNotification.showSuccess(message: 'New notification');
     visible.value = false;
     await tester.pumpAndSettle();
-    staleAction();
-    expect(retries, 0);
     expect(find.text('New notification'), findsOneWidget);
     expect(find.byType(AppNotificationBanner), findsOneWidget);
   });

@@ -125,6 +125,60 @@ void main() {
     expect(result.dataOrNull!.products.single.plan, BillingPlan.premium);
     expect(adapter.requests.single.path, '/api/v1/iap/google/products');
   });
+  test('Apple catalog and verification use App Store contract', () async {
+    final appleRepository = BillingRepositoryImpl(
+      dio,
+      tokens,
+      refreshCoordinator: TokenRefreshCoordinator(
+        tokenManager: tokens,
+        sessionExpirationNotifier: expiration,
+        refresh: (_) async => refreshedTokens,
+      ),
+      useAppleEndpoints: true,
+    );
+    adapter.data = {
+      'bundleId': 'app.nexlingo',
+      'appAccountToken': '00000000-0000-0000-0000-000000000000',
+      'products': [
+        {
+          'plan': 'PREMIUM',
+          'productId': 'premium.apple',
+          'durationDays': 30,
+          'description': 'App Store product',
+        },
+      ],
+    };
+    final catalog = await appleRepository.products();
+    expect(catalog.dataOrNull!.packageName, 'app.nexlingo');
+    expect(
+      catalog.dataOrNull!.accountId,
+      '00000000-0000-0000-0000-000000000000',
+    );
+    expect(adapter.requests.last.path, '/api/v1/iap/apple/products');
+
+    adapter.data = {
+      'productId': 'premium.apple',
+      'store': 'APPLE',
+      'state': 'ACTIVE',
+      'plan': 'PREMIUM',
+      'entitled': true,
+      'autoRenewing': true,
+      'expiresAt': '2026-11-14T10:00:00',
+    };
+    final result = await appleRepository.verify(
+      const StorePurchase(
+        productId: 'premium.apple',
+        token: 'signed-jws',
+        status: StorePurchaseStatus.purchased,
+      ),
+    );
+    expect(adapter.requests.last.path, '/api/v1/iap/apple/verify');
+    expect(adapter.requests.last.data, {
+      'productId': 'premium.apple',
+      'signedTransaction': 'signed-jws',
+    });
+    expect(result.dataOrNull!.plan, BillingPlan.premium);
+  });
   test('verify sends only productId and server verification token', () async {
     adapter.data = entitlementJson;
     final result = await repository.verify(purchasedPremium);

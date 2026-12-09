@@ -13,6 +13,7 @@ import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
+import 'package:nexlingo/features/authentication/domain/entities/otp_challenge.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/delete_account_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/login_use_case.dart';
@@ -206,7 +207,7 @@ void main() {
     tester,
   ) async {
     final repository = _AuthenticationRepository();
-    final pending = Completer<Result<void>>();
+    final pending = Completer<Result<OtpChallenge>>();
     when(
       () => repository.register(
         fullName: any(named: 'fullName'),
@@ -529,7 +530,6 @@ Future<void> _pumpAuth(
           builder: (context, setState) => showRegister
               ? RegisterPage(
                   registerBloc: register,
-                  onRegistrationSucceeded: () {},
                   onLoginPressed: () => setState(() => showRegister = false),
                 )
               : LoginPage(

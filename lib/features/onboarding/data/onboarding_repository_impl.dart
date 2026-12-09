@@ -27,9 +27,12 @@ final class OnboardingRepositoryImpl implements OnboardingRepository {
         return RoadmapProgress(
           roadmapVersion: dto.roadmapVersion,
           cefrLevel: dto.cefrLevel,
+          currentCefrLevel: dto.currentCefrLevel,
+          targetCefrLevel: dto.targetCefrLevel,
           totalWeeks: dto.totalWeeks,
           completedWeeks: dto.completedWeeks,
           currentWeek: dto.currentWeek,
+          currentDay: dto.currentDay,
           totalModules: dto.totalModules,
           completedModules: dto.completedModules,
           percentCompleted: dto.percentCompleted,
@@ -84,7 +87,7 @@ final class OnboardingRepositoryImpl implements OnboardingRepository {
 
   @override
   Future<Result<void>> saveSettings(OnboardingSettingsSubmission submission) {
-    if (!const {10, 20, 30, 50}.contains(submission.dailyGoalXp)) {
+    if (submission.dailyGoalXp <= 0) {
       return Future.value(
         const Result.failure(
           AppFailure(
@@ -133,6 +136,9 @@ OnboardingStatus _mapOnboardingStatus(OnboardingStatusResponseDto dto) {
     userName: dto.userName,
     placementCefrLevel: dto.placementCefrLevel,
     dailyGoalXp: dto.dailyGoalXp,
+    dailyGoalOptions: List.unmodifiable(
+      dto.dailyGoalOptions.where((value) => value > 0).toSet(),
+    ),
     roadmapGenerated: dto.roadmapGenerated ?? false,
     roadmapStatus: dto.roadmapStatus,
     roadmapRetryAfterMs: dto.roadmapRetryAfterMs,
@@ -147,6 +153,13 @@ List<OnboardingMilestone> _mapMilestones(List<OnboardingMilestoneDto> values) =>
           weekNumber: week.weekNumber,
           title: week.title,
           description: week.description,
+          status: week.status,
+          progressPercent: week.progressPercent,
+          isAccessible: week.isAccessible,
+          isCompleted: week.isCompleted,
+          unlockCondition: _mapUnlockCondition(week.unlockCondition),
+          currentDay: week.currentDay,
+          days: _mapDays(week.days),
           modules: List.unmodifiable(
             week.modules.map(
               (module) => OnboardingRoadmapModule(
@@ -158,22 +171,45 @@ List<OnboardingMilestone> _mapMilestones(List<OnboardingMilestoneDto> values) =>
                 moduleKey: module.moduleKey,
                 contentVersion: module.contentVersion,
                 contentItemIds: List.unmodifiable(module.contentItemIds),
-                kind: switch (module.type?.trim().toUpperCase()) {
-                  'VOCABULARY' => RoadmapModuleKind.vocabulary,
-                  'PRONUNCIATION' => RoadmapModuleKind.pronunciation,
-                  'SPEAKING' => RoadmapModuleKind.speaking,
-                  _ => RoadmapModuleKind.unknown,
-                },
+                kind: RoadmapModuleKind.fromApi(module.type),
+                isAccessible: module.isAccessible,
+                isCompleted: module.isCompleted,
+                unlockCondition: _mapUnlockCondition(module.unlockCondition),
                 status: _moduleStatus(module.status),
                 doneCount: module.doneCount,
                 totalCount: module.totalCount,
                 progressPercent: module.progressPercent,
+                days: _mapDays(module.days),
               ),
             ),
           ),
         ),
       ),
     );
+
+List<RoadmapLearningDay> _mapDays(List<RoadmapLearningDayDto> values) =>
+    List.unmodifiable(
+      values.map(
+        (day) => RoadmapLearningDay(
+          dayNumber: day.dayNumber,
+          totalCount: day.totalCount,
+          doneCount: day.doneCount,
+          isCompleted: day.isCompleted,
+          contentItemIds: List.unmodifiable(day.contentItemIds),
+          remainingContentItemIds: day.remainingContentItemIds == null
+              ? null
+              : List.unmodifiable(day.remainingContentItemIds!),
+        ),
+      ),
+    );
+
+RoadmapUnlockCondition? _mapUnlockCondition(RoadmapUnlockConditionDto? dto) =>
+    dto == null
+    ? null
+    : RoadmapUnlockCondition(
+        reasonCode: dto.reasonCode,
+        prerequisiteWeek: dto.prerequisiteWeek,
+      );
 
 RoadmapModuleStatus _moduleStatus(String? raw) {
   final value = switch (raw?.trim().toUpperCase()) {

@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
-import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/design_system/motion/audio_level_meter.dart';
+import 'package:nexlingo/design_system/motion/motion_widgets.dart';
+
 import '../bloc/speaking_recorder_cubit.dart';
 import '../bloc/speaking_session_cubit.dart';
+import 'speaking_chat_primitives.dart';
 
 final class SpeakingVoiceComposer extends StatelessWidget {
   const SpeakingVoiceComposer({
@@ -14,13 +17,14 @@ final class SpeakingVoiceComposer extends StatelessWidget {
     required this.onToggleHints,
     this.hintsAvailable = true,
     this.onEnd,
+    this.onRetry,
     super.key,
   });
   final SpeakingSessionState session;
   final bool hintsVisible;
   final VoidCallback onToggleHints;
   final bool hintsAvailable;
-  final VoidCallback? onEnd;
+  final VoidCallback? onEnd, onRetry;
   @override
   Widget build(
     BuildContext context,
@@ -78,11 +82,6 @@ final class SpeakingVoiceComposer extends StatelessWidget {
                     speakingDuration(record.duration),
                     style: Theme.of(context).textTheme.labelSmall,
                   ),
-                if (record.permanentlyDenied)
-                  TextButton(
-                    onPressed: recorder.openSettings,
-                    child: Text(l.speakingSettings),
-                  ),
                 const SizedBox(height: AppSpacing.space2),
                 Row(
                   key: const Key('speakingVoiceControls'),
@@ -94,6 +93,19 @@ final class SpeakingVoiceComposer extends StatelessWidget {
                               tooltip: l.speakingCancel,
                               onPressed: recorder.cancel,
                               icon: const Icon(Icons.close),
+                            )
+                          : onRetry != null
+                          ? IconButton(
+                              key: const Key('speakingRecover'),
+                              tooltip: l.speakingRetry,
+                              onPressed: onRetry,
+                              icon: const Icon(Icons.refresh_rounded),
+                            )
+                          : record.permanentlyDenied
+                          ? IconButton(
+                              tooltip: l.speakingSettings,
+                              onPressed: recorder.openSettings,
+                              icon: const Icon(Icons.settings_outlined),
                             )
                           : null,
                     ),
@@ -126,25 +138,39 @@ final class SpeakingVoiceComposer extends StatelessWidget {
                                 : session.canRecord
                                 ? recorder.start
                                 : null,
-                            icon: recording
-                                ? const _RecordingBars()
-                                : preparing ||
-                                      session.phase == SpeakingPhase.uploading
-                                ? TickerMode(
-                                    enabled: !MediaQuery.disableAnimationsOf(
-                                      context,
-                                    ),
-                                    child: const SizedBox.square(
-                                      dimension: AppMetrics.icon,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
+                            icon: MotionGlyph(
+                              state: recording
+                                  ? 'recording'
+                                  : preparing ||
+                                        session.phase == SpeakingPhase.uploading
+                                  ? 'busy'
+                                  : 'idle',
+                              child: recording
+                                  ? Theme.of(context).platform ==
+                                            TargetPlatform.iOS
+                                        ? SpeakingTypingDots(
+                                            label: l.speakingMic,
+                                            color: colors.onPrimary,
+                                          )
+                                        : const _RecordingBars()
+                                  : preparing ||
+                                        session.phase == SpeakingPhase.uploading
+                                  ? TickerMode(
+                                      enabled: !MediaQuery.disableAnimationsOf(
+                                        context,
                                       ),
+                                      child: const SizedBox.square(
+                                        dimension: AppMetrics.icon,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      ),
+                                    )
+                                  : const Icon(
+                                      Icons.mic_rounded,
+                                      size: AppSpacing.space8,
                                     ),
-                                  )
-                                : const Icon(
-                                    Icons.mic_rounded,
-                                    size: AppSpacing.space8,
-                                  ),
+                            ),
                           ),
                         ),
                       ),
@@ -195,33 +221,19 @@ final class _RecordingBars extends StatelessWidget {
       BlocSelector<SpeakingRecorderCubit, SpeakingRecorderState, List<double>>(
         selector: (state) => state.amplitudes,
         builder: (context, values) => ExcludeSemantics(
-          child: RepaintBoundary(
-            child: SizedBox(
-              key: const Key('speakingWaveform'),
-              width: AppSpacing.space16,
-              height: AppSpacing.space8,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: List.generate(7, (i) {
-                  final index = values.length - 7 + i;
-                  final amplitude = index >= 0 ? values[index] : 0.0;
-                  return AnimatedContainer(
-                    duration: MediaQuery.disableAnimationsOf(context)
-                        ? Duration.zero
-                        : AppMetrics.stateChange,
-                    curve: Curves.easeOut,
-                    width: AppSpacing.space1,
-                    height:
-                        AppSpacing.space1 +
-                        amplitude * (AppSpacing.space8 - AppSpacing.space1),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.onPrimary,
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                    ),
-                  );
-                }),
-              ),
-            ),
+          child: AudioLevelMeter(
+            key: const Key('speakingWaveform'),
+            width: AppSpacing.space16,
+            height: AppSpacing.space8,
+            color: Theme.of(context).colorScheme.onPrimary,
+            barWidth: AppSpacing.space1,
+            levels: List.generate(7, (i) {
+              final index = values.length - 7 + i;
+              final amplitude = index >= 0 ? values[index] : 0.0;
+              return (AppSpacing.space1 +
+                      amplitude * (AppSpacing.space8 - AppSpacing.space1)) /
+                  AppSpacing.space8;
+            }),
           ),
         ),
       );

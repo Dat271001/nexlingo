@@ -12,6 +12,7 @@ import '../../domain/entities/speaking_models.dart';
 import '../../domain/repositories/speaking_journal.dart';
 import '../../domain/repositories/speaking_repository.dart';
 import 'speaking_cleanup.dart';
+import 'speaking_performance.dart';
 
 enum SpeakingPhase {
   initial,
@@ -73,6 +74,7 @@ final class SpeakingSessionState {
     this.endingWithoutStudentTurns = false,
     this.restoring = false,
     this.turnLimitReached = false,
+    this.processingPaused = false,
   });
   final SpeakingPhase phase;
   final SpeakingSession? session;
@@ -90,12 +92,14 @@ final class SpeakingSessionState {
   final bool reportPollingPaused;
   final bool endingWithoutStudentTurns;
   final bool restoring, turnLimitReached;
+  final bool processingPaused;
   bool get awaitingStudentTranscript =>
       (localMessage != null && (localMessage!.text?.trim().isEmpty ?? true)) ||
       (session?.turns.any(
             (turn) =>
                 turn.speaker == SpeakingRole.student &&
                 turn.status == SpeakingTurnStatus.pending &&
+                !session!.hasCompletedStudentReply(turn) &&
                 turn.transcriptText.trim().isEmpty,
           ) ??
           false);
@@ -106,6 +110,7 @@ final class SpeakingSessionState {
       (phase == SpeakingPhase.report ||
           phase == SpeakingPhase.ending ||
           endRequested ||
+          pendingEnd ||
           session!.hasReport);
   SpeakingResumeCandidate? get resumeCandidate {
     final ongoing = activeSessions.where(
@@ -132,9 +137,9 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     AppLogger logger = const ConsoleAppLogger(),
     this.reconnectDelay = const Duration(seconds: 1),
     this.streamWaitTimeout = const Duration(seconds: 30),
-    this.processingTimeout = const Duration(seconds: 90),
-    this.reportPollInterval = const Duration(seconds: 3),
-    this.maxReportPolls = 5,
+    this.processingTimeout = const Duration(seconds: 130),
+    this.reportPollInterval = const Duration(seconds: 2),
+    this.maxReportPolls = 1,
     this.recoveryReadTimeout = const Duration(seconds: 15),
   }) : _repository = repository.scoped(),
        _journal = journal,
@@ -166,8 +171,16 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
   List<SpeakingReportReference> _reports = const [];
   Future<void> _reportWrites = Future.value();
   bool _processingExpired = false;
+  bool _processingPaused = false;
   AppFailure? _streamFailure;
   int? _processingTargetId;
+  final Set<int> _exhaustedSessions = {};
+  bool get _retryExhausted =>
+      _exhaustedSessions.contains(state.session?.id) ||
+      state.session?.turns.any(
+            (t) => t.errorCode == 'SPEAKING_RETRY_LIMIT_REACHED',
+          ) ==
+          true;
   int? _resumeSessionId;
   int? _startedHereSessionId;
   int? _emptyEndSessionId;
@@ -184,8 +197,12 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
   final Map<int, String> _inputMessageKeys = {};
 
   String messageKey(int turnId) => _inputMessageKeys[turnId] ?? 'turn-$turnId';
+
+  bool hasUnconfirmedStartFor(int scenarioId) =>
+      _entry?.scenarioId == scenarioId && _entry?.sessionId == null;
   Future<void>? _closeFuture;
   Future<void>? _activeRequest;
+  SpeakingPerformance? _inputPerformance;
   bool get _alive => !_closing && !isClosed;
   bool _current(int gen) => _alive && !_suspended && gen == _generation;
 
@@ -215,6 +232,36 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     });
   }
 
+  SpeakingTurn _withKnownTranscript(SpeakingTurn turn) {
+    if (turn.speaker != SpeakingRole.student ||
+        turn.transcriptText.trim().isNotEmpty ||
+        turn.hasNoSpeech ||
+        turn.skipped ||
+        turn.status == SpeakingTurnStatus.failed) {
+      return turn;
+    }
+    final local = _localMessage;
+    if (local?.turnId == turn.id && local?.text?.trim().isNotEmpty == true) {
+      return turn.withTranscript(local!.text!);
+    }
+    final previous = state.session?.turns
+        .where((t) => t.id == turn.id && t.speaker == turn.speaker)
+        .firstOrNull;
+    return previous?.transcriptText.trim().isNotEmpty == true
+        ? turn.withTranscript(previous!.transcriptText)
+        : turn;
+  }
+
+  SpeakingSession _withKnownSessionTranscripts(SpeakingSession session) {
+    if (session.id != state.session?.id) return session;
+    final turns = session.turns
+        .map(_withKnownTranscript)
+        .toList(growable: false);
+    return listEquals(turns, session.turns)
+        ? session
+        : session.replace(turns: turns);
+  }
+
   void _emit(
     SpeakingPhase phase, {
     SpeakingSession? session,
@@ -239,6 +286,9 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
         isSpeakingCancellation(activeFailure)) {
       return;
     }
+    if (session != null) {
+      session = _withKnownSessionTranscripts(session);
+    }
     if (phase == SpeakingPhase.ready ||
         phase == SpeakingPhase.failure ||
         phase == SpeakingPhase.report ||
@@ -246,8 +296,31 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
       _processingTimer?.cancel();
       _processingTimer = null;
     }
-    final sessions = activeSessions ?? state.activeSessions;
+    if (_inputPerformance != null &&
+        (phase == SpeakingPhase.ready || phase == SpeakingPhase.report)) {
+      _inputPerformance!.mark('response_ready');
+      _inputPerformance = null;
+    }
+    var sessions = activeSessions ?? state.activeSessions;
     final visibleSession = session ?? state.session;
+    // End/report responses are authoritative even before /active refreshes.
+    if (visibleSession != null &&
+        (visibleSession.hasReport ||
+            visibleSession.status == SpeakingSessionStatus.cancelled) &&
+        sessions.any(
+          (s) => s.id == visibleSession.id && s.status != visibleSession.status,
+        )) {
+      sessions = [
+        for (final candidate in sessions)
+          if (candidate.id == visibleSession.id)
+            candidate.replace(status: visibleSession.status)
+          else
+            candidate,
+      ];
+    }
+    if (failure?.cause case SpeakingError(code: 8119)) {
+      if (visibleSession != null) _exhaustedSessions.add(visibleSession.id);
+    }
     final recoveryHasReport =
         _entry?.sessionId != null &&
         ((visibleSession?.id == _entry!.sessionId &&
@@ -301,6 +374,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
         activeFailure: activeFailure,
         localMessage: _localMessage,
         restoring: _restoring,
+        processingPaused: _processingPaused,
         turnLimitReached:
             visibleSession != null &&
             (_turnLimitSessionId == visibleSession.id ||
@@ -463,13 +537,13 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
         _emit(SpeakingPhase.failure, failure: _unconfirmed);
         return;
       }
-      await _beginStart(scenarioId);
+      await _beginStart(scenarioId, activeChecked: true);
     } finally {
       _finishOperation();
     }
   }
 
-  Future<void> _beginStart(int scenarioId) async {
+  Future<void> _beginStart(int scenarioId, {bool activeChecked = false}) async {
     _resumeSessionId = null;
     _emit(SpeakingPhase.starting);
     final retainedPath = _entry?.audioPath ?? _entry?.textPath;
@@ -489,13 +563,14 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     if (retainedPath != null) {
       unawaited(speakingCleanup(() => _journal.releaseRecording(retainedPath)));
     }
-    await _startRequest();
+    await _startRequest(refreshActive: !activeChecked);
   }
 
-  Future<void> _startRequest() async {
+  Future<void> _startRequest({bool refreshActive = true}) async {
     if (!_alive || _suspended) return;
-    // Every POST, including same-key retries, passes the same backend guard.
-    await loadActive();
+    // A fresh Start already checked active in this operation; retries must
+    // recheck. The POST remains authoritative for cross-device conflicts.
+    if (refreshActive) await loadActive();
     if (!_alive || _suspended) return;
     if (!state.activeLoaded ||
         state.activeFailure != null ||
@@ -562,6 +637,27 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     if (session.hasReport) {
       await _rememberReport(session);
       _emit(SpeakingPhase.report, session: session);
+      return;
+    }
+    if (session.responseComplete) {
+      _emit(
+        SpeakingPhase.ready,
+        session: session,
+        pendingInput: false,
+        finals: Set.unmodifiable(session.turns.map((turn) => turn.id)),
+        audio: Set.unmodifiable(
+          session.turns
+              .where((turn) => turn.audioStatus == SpeakingAudioStatus.ready)
+              .map((turn) => turn.id),
+        ),
+      );
+      if (session.turns.any(
+        (turn) =>
+            turn.speaker == SpeakingRole.ai &&
+            turn.audioStatus == SpeakingAudioStatus.pending,
+      )) {
+        await _connect();
+      }
       return;
     }
     _emit(SpeakingPhase.waiting, session: session);
@@ -699,7 +795,8 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
   bool get canRetryGreeting {
     final session = state.session;
     final greeting = targetAi;
-    return _alive &&
+    return !_retryExhausted &&
+        _alive &&
         !_busy &&
         !_reconciling &&
         !_suspended &&
@@ -759,7 +856,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
         _entry == null) {
       return;
     }
-    if (duration != null && duration < const Duration(milliseconds: 500)) {
+    if (duration != null && duration <= Duration.zero) {
       _emit(
         SpeakingPhase.ready,
         failure: const AppFailure(
@@ -772,6 +869,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     }
     _busy = true;
     final key = _newKey();
+    _inputPerformance = SpeakingPerformance('audio_send');
     _inputPreview = SpeakingPendingMessage(key: key, duration: duration);
     _localMessage = _inputPreview;
     _emit(SpeakingPhase.uploading, pendingInput: true);
@@ -831,6 +929,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     _resetProcessingWait();
     _processingTargetId = null;
     _emit(SpeakingPhase.uploading, pendingInput: true);
+    _inputPerformance?.mark('request_start');
     final Result<SpeakingInputAccepted> result;
     if (entry.textPath != null) {
       final text = await _journal.readText(entry.textPath!);
@@ -852,6 +951,9 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
       );
     }
     if (!_alive) return;
+    _inputPerformance?.mark(
+      result.isSuccess ? 'input_accepted' : 'input_failed',
+    );
     if (result.isFailure) {
       if (result.failureOrNull?.cause case SpeakingError(code: 8116)) {
         _turnLimitSessionId = entry.sessionId;
@@ -896,6 +998,9 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
         (_inputPreview ?? SpeakingPendingMessage(key: entry.inputKey!))
             .accepted(result.dataOrNull!.turnId, result.dataOrNull!.transcript);
     _inputPreview = null;
+    if (result.dataOrNull!.transcript.trim().isNotEmpty) {
+      _inputPerformance?.mark('transcript_available');
+    }
     _emit(SpeakingPhase.waiting, pendingInput: true);
     final stored = await _journal.write(accepted);
     if (stored.isFailure) {
@@ -984,6 +1089,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     _processingTimer?.cancel();
     _processingTimer = null;
     _processingExpired = false;
+    _processingPaused = false;
     _streamFailure = null;
     _retries = 0;
   }
@@ -1008,9 +1114,14 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
       _processingExpired = true;
       unawaited(reconcile());
     });
-    _timer = Timer(streamWaitTimeout, () {
-      if (_current(gen)) unawaited(reconcile());
-    });
+    void markActivity() {
+      _timer?.cancel();
+      _timer = Timer(streamWaitTimeout, () {
+        if (_current(gen)) unawaited(reconcile());
+      });
+    }
+
+    markActivity();
     var terminal = false;
     _stream = _repository
         .watch(state.session!.id)
@@ -1022,14 +1133,21 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
               _streamFailure = _uncertain(result.failureOrNull)
                   ? null
                   : result.failureOrNull;
-              _emit(SpeakingPhase.recovering, failure: result.failureOrNull);
+              _emit(SpeakingPhase.recovering);
               unawaited(reconcile());
               return;
             }
             final event = result.dataOrNull!;
+            markActivity();
+            if (event is SpeakingHeartbeatEvent) return;
             final session = state.session!;
             if (event is SpeakingSessionEvent) {
               if (event.sessionId != session.id) return;
+              if (event.status == session.status &&
+                  (!event.turnLimitIncluded ||
+                      event.studentTurnLimit == session.studentTurnLimit)) {
+                return;
+              }
               _emit(
                 state.phase,
                 session: session.replace(
@@ -1038,49 +1156,110 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
                   replaceTurnLimit: event.turnLimitIncluded,
                 ),
               );
-              if (state.session!.hasReport) {
+              if (state.session!.endedWithoutStudentTurns) {
+                terminal = true;
+                unawaited(_forgetMissingSession(session.id));
+              } else if (state.session!.hasReport) {
                 terminal = true;
                 unawaited(_disconnect());
                 _emit(SpeakingPhase.report, pendingInput: false);
                 unawaited(reconcile());
               }
             } else if (event is SpeakingTurnEvent) {
+              final receivedTurn = _withKnownTranscript(event.turn);
+              final turns = upsertSpeakingTurns(
+                session.turns,
+                [receivedTurn],
+                fromStream: true,
+                finalizedIds: event.textFinal ? const {} : state.finalTextIds,
+              );
+              final isFinal =
+                  event.textFinal ||
+                  event.turn.status == SpeakingTurnStatus.completed ||
+                  event.turn.skipped;
+              if (identical(turns, session.turns) &&
+                  (!isFinal || state.finalTextIds.contains(event.turn.id)) &&
+                  _localMessage?.turnId != event.turn.id &&
+                  !(state.pendingInput &&
+                      event.turn.id == _entry?.studentTurnId)) {
+                return;
+              }
               if (_localMessage?.turnId == event.turn.id &&
-                  (event.turn.transcriptText.isNotEmpty ||
-                      event.turn.status == SpeakingTurnStatus.completed ||
-                      event.turn.status == SpeakingTurnStatus.failed)) {
+                  (receivedTurn.transcriptText.isNotEmpty ||
+                      event.turn.terminal)) {
                 _localMessage = null;
               }
               final finals = {...state.finalTextIds};
-              if (event.textFinal ||
-                  event.turn.status == SpeakingTurnStatus.completed) {
+              if (isFinal) {
                 finals.add(event.turn.id);
               }
               _emit(
-                SpeakingPhase.waiting,
-                session: session.replace(
-                  turns: upsertSpeakingTurns(
-                    session.turns,
-                    [event.turn],
-                    fromStream: true,
-                    finalizedIds: event.textFinal
-                        ? const {}
-                        : state.finalTextIds,
-                  ),
-                ),
+                state.phase == SpeakingPhase.ready &&
+                        session.replace(turns: turns).responseComplete
+                    ? SpeakingPhase.ready
+                    : SpeakingPhase.waiting,
+                session: session.replace(turns: turns),
                 finals: Set.unmodifiable(finals),
                 pendingInput:
                     state.pendingInput &&
                     event.turn.id != _entry?.studentTurnId,
               );
-              if (event.turn.status == SpeakingTurnStatus.failed) {
+              if (event.turn.skipped &&
+                  state.session!.responseComplete &&
+                  _entry?.pendingEnd != true) {
+                terminal = true;
+                _streamFailure = null;
+                unawaited(_disconnect());
+                _emit(SpeakingPhase.ready, pendingInput: false);
+              } else if (event.turn.status == SpeakingTurnStatus.failed) {
                 terminal = true;
                 unawaited(_disconnect());
                 _streamFailure = _failedTurn(event.turn);
-                _emit(SpeakingPhase.failure, failure: _streamFailure);
+                if (_entry?.pendingEnd == true) {
+                  unawaited(reconcile());
+                } else {
+                  _emit(SpeakingPhase.failure, failure: _streamFailure);
+                }
               } else if (targetAi?.id == event.turn.id &&
                   event.turn.status == SpeakingTurnStatus.completed &&
-                  event.turn.audioStatus != SpeakingAudioStatus.pending) {
+                  state.session!.responseComplete &&
+                  !_entry!.pendingEnd &&
+                  state.session!.turns.any(
+                    (turn) =>
+                        turn.speaker == SpeakingRole.student &&
+                        turn.turnIndex + 1 == event.turn.turnIndex &&
+                        turn.transcriptText.trim().isEmpty &&
+                        !turn.hasNoSpeech &&
+                        !turn.skipped,
+                  )) {
+                // AI text can arrive before the learner transcript. Keep the
+                // stream until done/timeout, without locking the next recording.
+                _localMessage = null;
+                _emit(SpeakingPhase.ready, pendingInput: false);
+              } else if (targetAi?.id == event.turn.id &&
+                  event.turn.status == SpeakingTurnStatus.completed &&
+                  state.session!.responseComplete &&
+                  !_entry!.pendingEnd) {
+                // Keep this stream alive for TTS; text readiness need not wait
+                // for audio, and a report read here would drop late audio events.
+                _localMessage = null;
+                _emit(
+                  SpeakingPhase.ready,
+                  pendingInput: false,
+                  audio: event.turn.audioStatus == SpeakingAudioStatus.ready
+                      ? Set.unmodifiable({
+                          ...state.audioReadyIds,
+                          event.turn.id,
+                        })
+                      : null,
+                );
+                if (event.turn.audioStatus != SpeakingAudioStatus.pending &&
+                    event.turn.audioStatus != SpeakingAudioStatus.unknown) {
+                  terminal = true;
+                  unawaited(_disconnect());
+                }
+              } else if (state.session!.responseComplete &&
+                  _entry?.pendingEnd == true) {
                 terminal = true;
                 unawaited(reconcile());
               }
@@ -1088,6 +1267,12 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
               final matches = session.turns.where(
                 (t) => t.id == event.turnId && t.speaker == SpeakingRole.ai,
               );
+              if (state.audioReadyIds.contains(event.turnId) &&
+                  (matches.isEmpty ||
+                      (matches.first.audioStatus == SpeakingAudioStatus.ready &&
+                          matches.first.audioUrl == event.audioUrl))) {
+                return;
+              }
               _emit(
                 state.phase,
                 session: matches.isEmpty
@@ -1122,12 +1307,8 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
           onError: (Object _) {
             if (_current(gen) && !terminal) {
               terminal = true;
-              const failure = AppFailure(
-                code: AppErrorCode.networkUnavailable,
-                message: 'Speaking stream interrupted.',
-              );
               _streamFailure = null;
-              _emit(SpeakingPhase.recovering, failure: failure);
+              _emit(SpeakingPhase.recovering);
               unawaited(reconcile());
             }
           },
@@ -1180,8 +1361,11 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     final report = await _repository
         .report(requestedId)
         .timeout(
-          recoveryReadTimeout,
-          onTimeout: () => const Result.failure(_unconfirmed),
+          reportVisible ? const Duration(seconds: 10) : recoveryReadTimeout,
+          onTimeout: () {
+            if (_current(gen)) _repository.cancelPendingRequests();
+            return const Result.failure(_unconfirmed);
+          },
         );
     if (!_current(gen)) return;
     if (report.isFailure) {
@@ -1190,12 +1374,13 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
         return;
       }
       if (!reportVisible &&
+          !continuing &&
           state.session != null &&
           _uncertain(report.failureOrNull) &&
           _streamFailure == null &&
           !_processingExpired &&
           _retries < 5) {
-        _emit(SpeakingPhase.recovering, failure: report.failureOrNull);
+        _emit(SpeakingPhase.recovering);
         _scheduleRecovery(gen, reconcile);
         return;
       }
@@ -1205,12 +1390,13 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
       );
       return;
     }
-    final session = report.dataOrNull!;
+    var session = report.dataOrNull!;
     if (session.id != requestedId) {
       _logIdentity('report ID mismatch', session.id);
       _emit(SpeakingPhase.failure, failure: _unsupported);
       return;
     }
+    session = _withKnownSessionTranscripts(session);
     if (continuing &&
         session.status == SpeakingSessionStatus.ongoing &&
         _entry!.endRequested) {
@@ -1235,8 +1421,8 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
       (turn) =>
           turn.id == _localMessage?.turnId &&
           (turn.transcriptText.isNotEmpty ||
-              turn.status == SpeakingTurnStatus.completed ||
-              turn.status == SpeakingTurnStatus.failed),
+              turn.terminal ||
+              session.hasCompletedStudentReply(turn)),
     )) {
       _localMessage = null;
     }
@@ -1270,6 +1456,16 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
       }
       return;
     }
+    if (_entry!.pendingEnd && !_responsePending(session)) {
+      final wasBusy = _busy;
+      _busy = true;
+      try {
+        await _endRequest();
+      } finally {
+        if (!wasBusy) _finishOperation();
+      }
+      return;
+    }
     final failedTurns = session.turns.where(
       (t) => t.status == SpeakingTurnStatus.failed,
     );
@@ -1287,45 +1483,40 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
       return;
     }
     final target = targetAi;
-    if (target?.status == SpeakingTurnStatus.completed &&
+    if (session.responseComplete &&
+        session.turns.lastOrNull?.skipped == true &&
+        !_entry!.pendingEnd) {
+      _streamFailure = null;
+      _emit(SpeakingPhase.ready, pendingInput: false);
+      return;
+    }
+    if ((target?.status == SpeakingTurnStatus.completed ||
+            session.turns.lastOrNull?.skipped == true) &&
         session.responseComplete) {
       _streamFailure = null;
-      if (_entry!.pendingEnd) {
-        final wasBusy = _busy;
-        _busy = true;
-        try {
-          await _endRequest();
-        } finally {
-          if (!wasBusy) _finishOperation();
-        }
-        return;
-      }
       _emit(
         SpeakingPhase.ready,
         pendingInput: false,
-        audio: target!.audioStatus == SpeakingAudioStatus.ready
-            ? Set.unmodifiable({...state.audioReadyIds, target.id})
+        audio: target?.audioStatus == SpeakingAudioStatus.ready
+            ? Set.unmodifiable({...state.audioReadyIds, target!.id})
             : null,
       );
-      // Text completion does not imply TTS completion. Read bounded snapshots
-      // without regenerating speech or reopening a completed SSE target.
-      if (target.audioStatus == SpeakingAudioStatus.pending &&
-          !_processingExpired &&
-          _retries < 5) {
-        _scheduleRecovery(gen, reconcile);
-      }
       return;
     }
-    if (_streamFailure != null || _processingExpired) {
-      _emit(SpeakingPhase.failure, failure: _streamFailure ?? _unconfirmed);
+    if (_streamFailure != null) {
+      _emit(SpeakingPhase.failure, failure: _streamFailure);
       return;
     }
     if (session.status != SpeakingSessionStatus.ongoing) {
       _emit(SpeakingPhase.failure, failure: _unsupported);
       return;
     }
-    if (_retries >= 5) {
-      _emit(SpeakingPhase.failure, failure: _unconfirmed);
+    if (_processingExpired || _retries >= 5) {
+      // An authoritative PENDING snapshot is not a processing failure.
+      _processingTimer?.cancel();
+      _processingTimer = null;
+      _processingPaused = true;
+      _emit(SpeakingPhase.waiting);
       return;
     }
     if (continuing) {
@@ -1485,6 +1676,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
   }
 
   bool canRetryTurn(int turnId) =>
+      !_retryExhausted &&
       !_busy &&
       !_reconciling &&
       _alive &&
@@ -1495,6 +1687,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
       state.session?.turns.any(
             (t) =>
                 t.id == turnId &&
+                !t.skipped &&
                 (t.status == SpeakingTurnStatus.failed ||
                     t.audioStatus == SpeakingAudioStatus.failed ||
                     t.evaluationStatus == SpeakingEvaluationStatus.failed),
@@ -1502,6 +1695,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
           true;
 
   bool get canRetrySession =>
+      !_retryExhausted &&
       !_busy &&
       !_reconciling &&
       _alive &&
@@ -1559,6 +1753,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     _busy = true;
     try {
       await _disconnect();
+      if (!_alive || _entry?.sessionId == null) return;
       await _endRequest();
     } finally {
       _finishOperation();
@@ -1569,16 +1764,14 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     final withoutStudentTurns = _canEndWithoutStudentTurns;
     _emptyEndSessionId = withoutStudentTurns ? _entry!.sessionId : null;
     _emit(
-      state.session != null && _responsePending(state.session!)
-          ? SpeakingPhase.waiting
-          : SpeakingPhase.ending,
+      SpeakingPhase.ending,
       failure: withoutStudentTurns ? state.failure : null,
     );
     final result = await _evaluateAndEndSession(
       _entry!.sessionId!,
       withoutStudentTurns: withoutStudentTurns,
     );
-    if (!_alive) return;
+    if (!_alive || _entry == null) return;
     if (result.isFailure) {
       if (_httpStatus(result.failureOrNull) == 404) {
         await _forgetMissingSession(_entry!.sessionId!);
@@ -1664,9 +1857,17 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     int sessionId, {
     bool withoutStudentTurns = false,
   }) async {
+    final generation = _generation;
+    Result<SpeakingSession> timedOut() {
+      if (_current(generation)) _repository.cancelPendingRequests();
+      return const Result.failure(_unconfirmed);
+    }
+
     final report = withoutStudentTurns
         ? Result.success(state.session!)
-        : await _repository.report(sessionId);
+        : await _repository
+              .report(sessionId)
+              .timeout(recoveryReadTimeout, onTimeout: timedOut);
     if (report.isFailure) return report;
     if (!_alive || _suspended) return const Result.failure(_unconfirmed);
     final current = report.dataOrNull!;
@@ -1707,7 +1908,9 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
         failure: withoutStudentTurns ? state.failure : null,
       );
     }
-    final ended = await _repository.end(sessionId);
+    final ended = await _repository
+        .end(sessionId)
+        .timeout(recoveryReadTimeout, onTimeout: timedOut);
     if (ended.isSuccess && ended.dataOrNull!.id != sessionId) {
       return const Result.failure(_unsupported);
     }
@@ -1724,11 +1927,12 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     );
     if (students.isEmpty) return _entry?.studentTurnId != null;
     final last = students.reduce((a, b) => a.turnIndex > b.turnIndex ? a : b);
-    if (last.status == SpeakingTurnStatus.failed) return false;
+    if (last.status == SpeakingTurnStatus.failed || last.skipped) return false;
     final replies = session.turns.where(
       (t) => t.speaker == SpeakingRole.ai && t.turnIndex > last.turnIndex,
     );
-    return last.status == SpeakingTurnStatus.pending ||
+    return (last.status == SpeakingTurnStatus.pending &&
+            !session.hasCompletedStudentReply(last)) ||
         replies.isEmpty ||
         replies.any((t) => t.status == SpeakingTurnStatus.pending);
   }
@@ -1777,6 +1981,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
   Future<void> refreshReport() async {
     if (_busy || _reconciling || !_alive || _suspended) return;
     _reportPolls = 0;
+    _resetProcessingWait();
     await reconcile();
   }
 
@@ -1796,14 +2001,14 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
       _emit(state.phase, activeLoading: false);
       return;
     }
-    var candidates = result.dataOrNull;
+    final candidates = result.dataOrNull;
     if (candidates != null) {
       final ongoingCount = candidates
           .where((s) => s.status == SpeakingSessionStatus.ongoing)
           .length;
       if (ongoingCount > 1) {
         _logger.debug(
-          'Speaking active: $ongoingCount ongoing sessions; newest first.',
+          'Speaking active: $ongoingCount ongoing sessions available.',
         );
       }
       final entry = _entry;
@@ -1827,7 +2032,12 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
           )) {
         // /active is capped at 20. Absence alone cannot discard an accepted
         // input or forget a just-completed report after process death.
-        final checked = await _repository.report(entry!.sessionId!);
+        final checked = await _repository
+            .report(entry!.sessionId!)
+            .timeout(
+              recoveryReadTimeout,
+              onTimeout: () => const Result.failure(_unconfirmed),
+            );
         if (!_alive || _suspended) return;
         final restored = checked.dataOrNull?.replace(
           scenarioId: entry.scenarioId,
@@ -1850,9 +2060,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
           );
           return;
         }
-        if (restored != null && !restored.hasReport) {
-          candidates = [...candidates, restored];
-        } else {
+        if (restored == null || restored.hasReport) {
           final saved = restored != null
               ? await _rememberReport(restored)
               : await _updateReports(null, removeId: entry.sessionId);
@@ -1954,10 +2162,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
       }
       if (!_alive || _suspended) return;
       final matches = state.activeSessions.where((s) => s.id == sessionId);
-      if (!state.activeLoaded ||
-          matches.isEmpty ||
-          (matches.first.status == SpeakingSessionStatus.ongoing &&
-              state.resumeCandidate?.sessionId != sessionId)) {
+      if (!state.activeLoaded || matches.isEmpty) {
         _logIdentity('resume rejected; active changed', sessionId);
         _emit(
           SpeakingPhase.failure,
@@ -1971,9 +2176,10 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
         _emit(SpeakingPhase.failure, failure: _unsupported);
         return;
       }
-      if (candidate.hasReport &&
-          _entry?.sessionId != candidate.id &&
-          (_entry?.unresolvedInput == true || _entry?.pendingEnd == true)) {
+      if (_entry?.sessionId != candidate.id &&
+          (_entry?.unresolvedInput == true ||
+              _entry?.pendingEnd == true ||
+              _entry?.endRequested == true)) {
         // Opening an older report must not discard a pending upload/End owned
         // by the current conversation. Resolve that conversation first.
         _emit(SpeakingPhase.failure, failure: _unconfirmed);

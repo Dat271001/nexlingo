@@ -9,9 +9,8 @@ import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playba
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
-import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 
-import '../../domain/entities/vocabulary_models.dart';
 import '../../domain/entities/word_assignment.dart';
 import '../../domain/repositories/minigame_repository.dart';
 import '../bloc/round_read_cubit.dart';
@@ -19,6 +18,7 @@ import '../bloc/vocabulary_audio_cubit.dart';
 import '../widgets/vocabulary_route_scope.dart';
 import '../widgets/vocabulary_widgets.dart';
 import '../widgets/word_round_widgets.dart';
+import '../widgets/word_submission_report.dart';
 import 'round_words_page.dart';
 
 final class WordSubmissionPage extends StatefulWidget {
@@ -84,13 +84,14 @@ final class _WordSubmissionPageState extends State<WordSubmissionPage> {
                       ? null
                       : roundErrorMessage(context, state.failure),
                   errorIdentity: state.failure,
-                  child: RefreshIndicator(
+                  child: NexLingoRefreshIndicator(
                     onRefresh: cubit.load,
                     child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.all(AppSpacing.space4),
                       children: [
                         if (state.data == null && state.loading)
-                          const NexLingoSkeleton(rows: 4),
+                          const WordSubmissionSkeleton(),
                         if (code == 9006) Text(l.roundNotSubmitted),
                         if (code == 9013)
                           TextButton(
@@ -104,86 +105,18 @@ final class _WordSubmissionPageState extends State<WordSubmissionPage> {
                             onPressed: cubit.load,
                             child: Text(l.vocabRetry),
                           ),
-                        if (state.data case final s?) ...[
-                          Text(
-                            roundSubmissionStatus(context, s.status),
-                            style: Theme.of(context).textTheme.titleLarge,
+                        if (state.data case final s?)
+                          WordSubmissionReport(
+                            submission: s,
+                            audio: audio,
+                            onOpenRound: (id) => context.push(
+                              RoundLocations.round(
+                                id,
+                                showGreeting: false,
+                                resultEntry: true,
+                              ),
+                            ),
                           ),
-                          if (s.submittedAt != null)
-                            Text(roundDate(context, s.submittedAt!)),
-                          if (s.averageScore ?? s.overallScore
-                              case final score?)
-                            Text('${l.roundAverageScore}: $score/100'),
-                          if (s.durationSeconds != null)
-                            Text('${l.vocabDuration}: ${s.durationSeconds}s'),
-                          if (s.wordCount != null)
-                            Text(l.vocabWordCount(s.wordCount!)),
-                          if (s.status == 'GRADED') ...[
-                            const SizedBox(height: AppSpacing.space5),
-                            Text(
-                              l.roundTeacherFeedback,
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            if (s.teacherScore != null)
-                              Text('${s.teacherScore}/100'),
-                            if (s.teacherComment != null)
-                              Text(s.teacherComment!),
-                            if (s.commentedAt != null)
-                              Text(roundDate(context, s.commentedAt!)),
-                            if (s.teacherAudioUrl != null)
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: VocabularyAudioButton(
-                                  audio: audio,
-                                  actionKey: 'teacherAudio',
-                                  label: l.vocabPlay,
-                                  url: s.teacherAudioUrl,
-                                ),
-                              ),
-                          ],
-                          const SizedBox(height: AppSpacing.space4),
-                          for (final word in s.words ?? <SubmittedWord>[])
-                            Card(
-                              child: ListTile(
-                                title: Text(word.word),
-                                subtitle: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      '${l.roundAttempts}: ${word.attempts}',
-                                    ),
-                                    if (word.completedAt != null)
-                                      Text(
-                                        roundDate(context, word.completedAt!),
-                                      ),
-                                    if (word.wrongGameTypes.isNotEmpty)
-                                      Text(
-                                        word.wrongGameTypes
-                                            .map((type) {
-                                              final game = MiniGameType.values
-                                                  .where(
-                                                    (g) =>
-                                                        g.backendValue == type,
-                                                  )
-                                                  .firstOrNull;
-                                              return game == null
-                                                  ? type
-                                                  : vocabularyGameLabel(
-                                                      context,
-                                                      game,
-                                                    );
-                                            })
-                                            .join(', '),
-                                      ),
-                                  ],
-                                ),
-                                trailing: Text('${word.score}/100'),
-                                onTap: () => context.push(
-                                  RoundLocations.round(word.roundId),
-                                ),
-                              ),
-                            ),
-                        ],
                         VocabularyAudioFailure(audio: audio),
                       ],
                     ),

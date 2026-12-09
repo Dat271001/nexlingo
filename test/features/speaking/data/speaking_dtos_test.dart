@@ -6,6 +6,33 @@ import '../speaking_fixtures.dart';
 
 void main() {
   test(
+    'history maps backend status without inventing scores or completion',
+    () {
+      for (final (raw, expected) in [
+        ('COMPLETED', SpeakingSessionStatus.completed),
+        ('EVALUATING', SpeakingSessionStatus.evaluating),
+        ('EVALUATION_FAILED', SpeakingSessionStatus.evaluationFailed),
+        ('FUTURE_STATUS', SpeakingSessionStatus.unknown),
+        (null, SpeakingSessionStatus.unknown),
+      ]) {
+        final report = SpeakingReportSummaryDto.fromJson({
+          'sessionId': 42,
+          'status': ?raw,
+          'taskCompletionScore': null,
+          'fluencyScore': null,
+          'intonationScore': null,
+          'xpEarned': null,
+        }).toDomain();
+        expect(report.status, expected);
+        expect(report.taskCompletionScore, isNull);
+        expect(report.fluencyScore, isNull);
+        expect(report.intonationScore, isNull);
+        expect(report.xpEarned, isNull);
+      }
+    },
+  );
+
+  test(
     'start keeps server hint count, never defaults unknown count to zero',
     () {
       final json = {

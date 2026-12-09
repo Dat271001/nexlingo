@@ -3,12 +3,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
-import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 
 import '../../domain/entities/speaking_feedback.dart';
 import '../../domain/entities/speaking_models.dart';
 import '../bloc/speaking_session_cubit.dart';
 import 'speaking_chat_primitives.dart';
+import 'speaking_error_feedback.dart';
 
 String speakingScenarioTitle(BuildContext context, SpeakingScenario? value) =>
     (Localizations.localeOf(context).languageCode == 'vi'
@@ -21,10 +21,12 @@ final class SpeakingSessionCard extends StatelessWidget {
     required this.session,
     required this.scenario,
     required this.onPressed,
+    this.actionKey = const Key('speakingResume'),
     this.loading = false,
     super.key,
   });
   final SpeakingResumeCandidate session;
+  final Key actionKey;
   final SpeakingScenario? scenario;
   final VoidCallback? onPressed;
   final bool loading;
@@ -32,10 +34,20 @@ final class SpeakingSessionCard extends StatelessWidget {
   Widget build(BuildContext context) => SpeakingScenarioCard(
     scenario: scenario,
     ongoing: true,
-    actionKey: const Key('speakingResume'),
+    actionKey: actionKey,
+    metadata: _sessionMetadata(context),
     loading: loading,
     onPressed: loading ? null : onPressed,
   );
+
+  String _sessionMetadata(BuildContext context) {
+    final date = DateTime.tryParse(session.startedAt ?? '')?.toLocal();
+    final count = context.l10n.speakingTurnCount(session.studentTurnCount);
+    if (date == null) return '#${session.sessionId} · $count';
+    final l = MaterialLocalizations.of(context);
+    return '${l.formatCompactDate(date)} '
+        '${l.formatTimeOfDay(TimeOfDay.fromDateTime(date))} · $count';
+  }
 }
 
 final class SpeakingScenarioCard extends StatelessWidget {
@@ -45,6 +57,7 @@ final class SpeakingScenarioCard extends StatelessWidget {
     this.loading = false,
     this.ongoing = false,
     this.actionKey,
+    this.metadata,
     super.key,
   });
   final SpeakingScenario? scenario;
@@ -52,6 +65,7 @@ final class SpeakingScenarioCard extends StatelessWidget {
   final bool loading;
   final bool ongoing;
   final Key? actionKey;
+  final String? metadata;
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: AppSpacing.space3),
@@ -127,6 +141,8 @@ final class SpeakingScenarioCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
+                    if (metadata case final value?)
+                      Text(value, style: Theme.of(context).textTheme.bodySmall),
                   ],
                 ),
               ),
@@ -145,7 +161,7 @@ final class SpeakingScenarioCard extends StatelessWidget {
   );
 }
 
-enum SpeakingConflictAction { started }
+enum SpeakingConflictAction { started, resume }
 
 typedef SpeakingConflictChoice = ({
   SpeakingConflictAction action,
@@ -158,12 +174,14 @@ final class SpeakingConflictSheet extends StatefulWidget {
     required this.current,
     required this.scenarios,
     required this.nextScenarioId,
+    this.resumeNotice,
     super.key,
   });
   final SpeakingSessionCubit cubit;
   final SpeakingResumeCandidate current;
   final List<SpeakingScenario> scenarios;
   final int nextScenarioId;
+  final String? resumeNotice;
   @override
   State<SpeakingConflictSheet> createState() => _SpeakingConflictSheetState();
 }
@@ -207,6 +225,10 @@ final class _SpeakingConflictSheetState extends State<SpeakingConflictSheet> {
                 ),
                 const SizedBox(height: AppSpacing.space2),
                 Text(context.l10n.speakingUnfinishedMessage),
+                if (widget.resumeNotice case final notice?) ...[
+                  const SizedBox(height: AppSpacing.space2),
+                  Text(notice),
+                ],
                 const SizedBox(height: AppSpacing.space4),
                 Text(
                   speakingScenarioTitle(context, scenario),
@@ -215,11 +237,23 @@ final class _SpeakingConflictSheetState extends State<SpeakingConflictSheet> {
                 if (scenario?.cefrLevel case final level?) Text(level),
                 Text(context.l10n.speakingTurnCount(active.studentTurnCount)),
                 if (state.failure != null)
-                  AppErrorFeedback(
+                  SpeakingErrorFeedback(
                     message: context.l10n.speakingSwitchFailed,
                     errorIdentity: state.failure,
                   ),
                 const SizedBox(height: AppSpacing.space5),
+                FilledButton.icon(
+                  key: const Key('speakingConflictResume'),
+                  onPressed: state.switching || state.activeLoading
+                      ? null
+                      : () => _choose(
+                          SpeakingConflictAction.resume,
+                          active.sessionId,
+                        ),
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: Text(context.l10n.speakingResume),
+                ),
+                const SizedBox(height: AppSpacing.space2),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

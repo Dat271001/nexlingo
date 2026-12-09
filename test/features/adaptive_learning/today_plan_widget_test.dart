@@ -22,17 +22,194 @@ import 'package:nexlingo/features/adaptive_learning/presentation/bloc/today_plan
 import 'package:nexlingo/features/adaptive_learning/presentation/pages/today_plan_page.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/widgets/today_plan_cards.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/widgets/today_plan_home_card.dart';
+import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
+import 'package:nexlingo/features/vocabulary/domain/entities/word_assignment.dart';
+import 'package:nexlingo/features/vocabulary/domain/repositories/minigame_repository.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/widgets/learning_artwork.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
+import '../../app/router/navigation_capture.dart';
 import '../../helpers/notification_test_support.dart';
 import 'adaptive_fixtures.dart';
 
 void main() {
   setUpNotificationTests();
+  setUpAll(loadNavigationCaptureFonts);
+  for (final module in [
+    'VOCABULARY',
+    'PRONUNCIATION',
+    'SPEAKING',
+    'READING',
+    'LISTENING',
+    'GRAMMAR',
+    'FUTURE',
+  ]) {
+    testWidgets(
+      'plan resolves $module before navigating without vocabulary interstitial',
+      (tester) async {
+        final assignments = _PlanAssignments()..paginate = module == 'READING';
+        final repo = AdaptiveFakeRepository()
+          ..result = Result.success(
+            fixturePlan(
+              activities: [
+                activityJson(
+                  type: 'ASSIGNMENT',
+                  route: 'ASSIGNMENT',
+                  payload: {'courseId': 2, 'assignmentId': 3},
+                ),
+              ],
+            ),
+          );
+        final boundary = GlobalKey();
+        final (router, _) = await pumpPlan(
+          tester,
+          repo,
+          assignmentRepository: assignments,
+          boundary: boundary,
+        );
+        final action = find.byKey(const Key('activityAction-ipa-17'));
+        await tester.ensureVisible(action);
+        await tester.pumpAndSettle();
+        final size = tester.getSize(action);
+        await tester.tap(action);
+        await tester.pump();
+        await tester.tap(action, warnIfMissed: false);
+        await tester.pump();
+        expect(assignments.calls, assignments.paginate ? [0, 1] : [0]);
+        expect(router.state.uri.path, AppRoutes.todayPlan);
+        expect(tester.getSize(action), size);
+        expect(
+          find.descendant(
+            of: action,
+            matching: find.byType(CircularProgressIndicator),
+          ),
+          findsOneWidget,
+        );
+        if (module == 'READING') {
+          await captureNavigation(
+            tester,
+            boundary,
+            'today-plan-resolving-assignment',
+          );
+        }
+        final createdAt = DateTime(2026, 10, 19, 9);
+        assignments.pending.complete(
+          Result.success(
+            VocabPage(
+              items: [
+                WordAssignment(
+                  id: 3,
+                  courseId: 2,
+                  title: 'Assigned lesson',
+                  moduleType: module,
+                  refId: 81,
+                  createdAt: createdAt,
+                ),
+              ],
+              page: assignments.paginate ? 1 : 0,
+              totalPages: 1,
+              totalElements: 1,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, switch (module) {
+          'PRONUNCIATION' => '/practice/pronunciation/assignment/81',
+          'SPEAKING' => '/practice/speaking',
+          'READING' ||
+          'LISTENING' ||
+          'GRAMMAR' => '/practice/exercises/start/81',
+          _ => '/learning/assignments/2/3',
+        });
+        if ({
+          'PRONUNCIATION',
+          'SPEAKING',
+          'READING',
+          'LISTENING',
+          'GRAMMAR',
+        }.contains(module)) {
+          expect(router.state.uri.queryParameters['courseId'], '2');
+          expect(router.state.uri.queryParameters['assignmentId'], '3');
+        }
+        if ({'READING', 'LISTENING', 'GRAMMAR'}.contains(module)) {
+          expect(
+            router.state.uri.queryParameters['skill'],
+            module.toLowerCase(),
+          );
+          expect(
+            router.state.uri.queryParameters['createdAt'],
+            createdAt.toIso8601String(),
+          );
+        }
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, AppRoutes.todayPlan);
+        expect(router.canPop(), isFalse);
+        expect(repo.calls, 2);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+  for (final missing in [false, true]) {
+    testWidgets(
+      'assignment resolution failure remains on plan and releases CTA: missing=$missing',
+      (tester) async {
+        final assignments = _PlanAssignments();
+        final repo = AdaptiveFakeRepository()
+          ..result = Result.success(
+            fixturePlan(
+              activities: [
+                activityJson(
+                  type: 'ASSIGNMENT',
+                  route: 'ASSIGNMENT',
+                  payload: {'courseId': 2, 'assignmentId': 3},
+                ),
+              ],
+            ),
+          );
+        final (router, _) = await pumpPlan(
+          tester,
+          repo,
+          assignmentRepository: assignments,
+        );
+        final action = find.byKey(const Key('activityAction-ipa-17'));
+        await tester.ensureVisible(action);
+        await tester.tap(action);
+        await tester.pump();
+        assignments.pending.complete(
+          missing
+              ? const Result.success(
+                  VocabPage(
+                    items: <WordAssignment>[],
+                    page: 0,
+                    totalPages: 1,
+                    totalElements: 0,
+                  ),
+                )
+              : const Result.failure(
+                  AppFailure(
+                    code: AppErrorCode.networkUnavailable,
+                    message: 'offline',
+                  ),
+                ),
+        );
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, AppRoutes.todayPlan);
+        expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
+        expect(tester.widget<FilledButton>(action).onPressed, isNotNull);
+        expect(
+          find.descendant(
+            of: action,
+            matching: find.byType(CircularProgressIndicator),
+          ),
+          findsNothing,
+        );
+      },
+    );
+  }
   for (final (status, percent, units, total, visible) in [
-    ('TODO', 0.0, 0, 1, true),
+    ('TODO', 0.0, 0, 1, false),
     ('IN_PROGRESS', 8.33, 1, 12, true),
     ('COMPLETED', 100.0, 2, 2, true),
     ('TODO', null, 0, 1, false),
@@ -168,11 +345,11 @@ void main() {
     });
   }
   testWidgets(
-    'Home first-load failure keeps the card and retry recovers once',
+    'Home first-load failure shows placeholders and disables Start until refreshed',
     (tester) async {
       final pending = Completer<Result<TodayPlan>>();
       final repo = AdaptiveFakeRepository()..onLoad = () => pending.future;
-      await pumpPlan(tester, repo, home: true);
+      final (_, cubit) = await pumpPlan(tester, repo, home: true);
       final card = find.byKey(const Key('homeHeroSurface'));
       final action = find.byKey(const Key('homePlanAction'));
       expect(card, findsOneWidget);
@@ -189,13 +366,30 @@ void main() {
       expect(find.byKey(const Key('appNotificationBanner')), findsOneWidget);
       expect(
         find.descendant(of: action, matching: find.text('Thử lại')),
+        findsNothing,
+      );
+      final l = AppLocalizations.of(tester.element(card));
+      expect(
+        find.descendant(of: action, matching: find.text(l.homeBegin)),
         findsOneWidget,
       );
-      expect(tester.widget<FilledButton>(action).onPressed, isNotNull);
+      expect(tester.widget<FilledButton>(action).onPressed, isNull);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('homePlanDescription'))).data,
+        '--',
+      );
+      expect(
+        tester.widget<Text>(find.byKey(const Key('homePlanMinutes'))).data,
+        '--',
+      );
+      expect(find.text(l.errorNetworkConnection), findsOneWidget);
+      expect(find.text(l.todayPlanError), findsNothing);
+      await tester.tap(action);
+      expect(repo.calls, 1);
       repo.onLoad = null;
       await tester.tap(find.byKey(const Key('appNotificationCloseButton')));
       await tester.pumpAndSettle();
-      await tester.tap(action);
+      await cubit.refresh();
       await tester.pumpAndSettle();
       expect(repo.calls, 2);
       expect(find.byKey(const Key('homePlanProgress')), findsOneWidget);
@@ -304,21 +498,26 @@ void main() {
         expect(find.textContaining('2 / 3'), findsNothing);
         expect(find.textContaining('XP'), findsNothing);
         expect(find.byKey(const ValueKey('ipa-17')), findsOneWidget);
-        expect(find.byType(TodayPlanActivityCard), findsNWidgets(3));
-        expect(find.text('Bắt đầu'), findsOneWidget);
-        expect(find.text('Tiếp tục'), findsOneWidget);
-        expect(find.text('Đã xong'), findsOneWidget);
         expect(find.text('Phát âm'), findsWidgets);
         final header = find.byKey(const Key('todayPlanPinnedHeader'));
         final headerRect = tester.getRect(header);
-        for (final key in ['ipa-17', 'progress', 'done']) {
+        for (final (key, label) in [
+          ('ipa-17', 'Bắt đầu'),
+          ('progress', 'Tiếp tục'),
+          ('done', 'Đã xong'),
+        ]) {
           final card = find.byKey(ValueKey(key));
           final cardSurface = find.descendant(
             of: card,
             matching: find.byType(TodayPlanActivityCard),
           );
-          await tester.ensureVisible(card);
+          await tester.scrollUntilVisible(card, 250);
           await tester.pumpAndSettle();
+          expect(cardSurface, findsOneWidget);
+          expect(
+            find.descendant(of: card, matching: find.text(label)),
+            findsOneWidget,
+          );
           expect(tester.getRect(header), headerRect);
           expect(header.hitTestable(), findsOneWidget);
           final action = find.descendant(
@@ -655,6 +854,7 @@ Future<(GoRouter, TodayPlanCubit)> pumpPlan(
   double scale = 1,
   bool home = false,
   GlobalKey? boundary,
+  MinigameRepository? assignmentRepository,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -678,7 +878,10 @@ Future<(GoRouter, TodayPlanCubit)> pumpPlan(
       ),
       GoRoute(
         path: AppRoutes.todayPlan,
-        builder: (_, _) => TodayPlanPage(cubit: cubit),
+        builder: (_, _) => TodayPlanPage(
+          cubit: cubit,
+          assignmentRepository: assignmentRepository,
+        ),
       ),
       GoRoute(
         path: AppRoutes.pronunciationIpaDetail(17),
@@ -688,10 +891,20 @@ Future<(GoRouter, TodayPlanCubit)> pumpPlan(
         path: '/learning/assignments/2/3',
         builder: (_, _) => const Scaffold(body: Text('Assignment destination')),
       ),
+      for (final path in [
+        '/practice/pronunciation/ipa/81',
+        '/practice/speaking',
+        '/practice/exercises/start/81',
+      ])
+        GoRoute(
+          path: path,
+          builder: (_, _) =>
+              const Scaffold(body: Text('Direct practice destination')),
+        ),
     ],
   );
   addTearDown(router.dispose);
-  var theme = AppTheme.light();
+  var theme = navigationCaptureTheme(AppTheme.light());
   if (const bool.fromEnvironment('PLAN_CAPTURE')) {
     final texts = theme.textTheme.apply(fontFamily: 'Roboto');
     theme = theme.copyWith(
@@ -735,4 +948,30 @@ Future<(GoRouter, TodayPlanCubit)> pumpPlan(
   );
   await tester.pumpAndSettle();
   return (router, cubit);
+}
+
+final class _PlanAssignments extends Fake implements MinigameRepository {
+  final pending = Completer<Result<VocabPage<WordAssignment>>>();
+  final calls = <int>[];
+  bool paginate = false;
+  @override
+  Future<Result<VocabPage<WordAssignment>>> courseAssignments(
+    int courseId, {
+    int page = 0,
+  }) {
+    calls.add(page);
+    if (paginate && page == 0) {
+      return Future.value(
+        const Result.success(
+          VocabPage(
+            items: <WordAssignment>[],
+            page: 0,
+            totalPages: 2,
+            totalElements: 1,
+          ),
+        ),
+      );
+    }
+    return pending.future;
+  }
 }

@@ -1,3 +1,5 @@
+import 'app_motion.dart';
+
 abstract final class AppMetrics {
   static const double iconSmall = 20;
   static const double icon = 24;
@@ -9,6 +11,8 @@ abstract final class AppMetrics {
   static const double setupMascot = 112;
   static const double coachMascot = 64;
   static const double speakingAvatar = 36;
+  static const double speakingMessageWidthFraction = .78;
+  static const double speakingBubbleMaxWidth = 480;
   static const double speakingMicrophone = 72;
   static const double speakingWaveformWidth = 132;
   static const double loaderSize = 46;
@@ -28,8 +32,9 @@ abstract final class AppMetrics {
   static const double homeInlineActionsMinWidth = 300;
   static const double homeCompactButtonHeight = 36;
   static const double raisedCardShadowOpacity = .2;
-  static const Duration questionChange = Duration(milliseconds: 220);
+  static const Duration questionChange = AppMotion.progress;
   static const Duration stateChange = Duration(milliseconds: 160);
+  static const Duration navigationChange = AppMotion.screen;
   static const double gameCardPressedScale = .985;
   static const Duration skeletonPulse = Duration(milliseconds: 1600);
 }

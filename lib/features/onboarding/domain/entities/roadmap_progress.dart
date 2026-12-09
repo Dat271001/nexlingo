@@ -4,9 +4,12 @@ final class RoadmapProgress {
   RoadmapProgress({
     this.roadmapVersion,
     this.cefrLevel,
+    this.currentCefrLevel,
+    this.targetCefrLevel,
     this.totalWeeks,
     this.completedWeeks,
     this.currentWeek,
+    this.currentDay,
     this.totalModules,
     this.completedModules,
     this.percentCompleted,
@@ -14,9 +17,16 @@ final class RoadmapProgress {
     List<OnboardingMilestone> milestones = const [],
   }) : milestones = List.unmodifiable(milestones);
 
-  final int? roadmapVersion, totalWeeks, completedWeeks, currentWeek;
+  final int? roadmapVersion,
+      totalWeeks,
+      completedWeeks,
+      currentWeek,
+      currentDay;
   final int? totalModules, completedModules;
-  final String? cefrLevel, nextSuggestedModule;
+  final String? cefrLevel,
+      currentCefrLevel,
+      targetCefrLevel,
+      nextSuggestedModule;
   final double? percentCompleted;
   final List<OnboardingMilestone> milestones;
 }

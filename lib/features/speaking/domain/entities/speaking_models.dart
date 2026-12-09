@@ -6,10 +6,11 @@ enum SpeakingSessionStatus {
   evaluating,
   evaluationFailed,
   completed,
+  cancelled,
   unknown,
 }
 
-enum SpeakingTurnStatus { pending, completed, failed, unknown }
+enum SpeakingTurnStatus { pending, completed, failed, skipped, unknown }
 
 enum SpeakingEvaluationStatus {
   pending,
@@ -123,6 +124,31 @@ final class SpeakingTurn {
   bool get hasNoSpeech =>
       errorCode == 'SPEAKING_AUDIO_NO_SPEECH' ||
       audioAnalysisStatus == SpeakingAnalysisStatus.noSpeech;
+  bool get skipped => status == SpeakingTurnStatus.skipped;
+  bool get terminal =>
+      status == SpeakingTurnStatus.completed ||
+      status == SpeakingTurnStatus.failed ||
+      skipped;
+
+  SpeakingTurn withTranscript(String text) => SpeakingTurn(
+    id: id,
+    turnIndex: turnIndex,
+    speaker: speaker,
+    status: status,
+    audioStatus: audioStatus,
+    evaluationStatus: evaluationStatus,
+    audioAnalysisStatus: audioAnalysisStatus,
+    transcriptText: text,
+    audioUrl: audioUrl,
+    errorCode: errorCode,
+    audioErrorCode: audioErrorCode,
+    audioMetrics: audioMetrics,
+    durationSeconds: durationSeconds,
+    createdAt: createdAt,
+    grammarErrors: grammarErrors,
+    vocabularySuggestions: vocabularySuggestions,
+    unsupportedContent: unsupportedContent,
+  );
 
   SpeakingTurn withAudio(String url) => SpeakingTurn(
     id: id,
@@ -179,7 +205,7 @@ final class SpeakingSession {
   final bool unsupportedContent;
   final bool turnsIncluded;
   int get studentTurnCount => turns
-      .where((turn) => turn.speaker == SpeakingRole.student)
+      .where((turn) => turn.speaker == SpeakingRole.student && !turn.skipped)
       .map((t) => t.id)
       .toSet()
       .length;
@@ -201,11 +227,12 @@ final class SpeakingSession {
           intonationScore != null ||
           xpEarned != null);
   bool get endedWithoutStudentTurns =>
-      status == SpeakingSessionStatus.completed &&
-      turnsIncluded &&
-      studentTurnCount == 0 &&
-      turns.every((turn) => turn.speaker == SpeakingRole.ai) &&
-      !hasGeneratedReport;
+      status == SpeakingSessionStatus.cancelled ||
+      (status == SpeakingSessionStatus.completed &&
+          turnsIncluded &&
+          studentTurnCount == 0 &&
+          turns.every((turn) => turn.speaker == SpeakingRole.ai) &&
+          !hasGeneratedReport);
   bool get canSubmit => remainingStudentTurns != 0 && responseComplete;
   bool get responseComplete =>
       status == SpeakingSessionStatus.ongoing &&
@@ -213,8 +240,23 @@ final class SpeakingSession {
       turns.length < 201 &&
       turns.every(
         (t) =>
-            t.status == SpeakingTurnStatus.completed &&
+            (t.status == SpeakingTurnStatus.completed ||
+                t.skipped ||
+                hasCompletedStudentReply(t)) &&
             t.speaker != SpeakingRole.unknown,
+      );
+
+  // The following completed reply proves the input was processed. Evaluation
+  // runs independently and must not hold the next speaking turn hostage.
+  bool hasCompletedStudentReply(SpeakingTurn turn) =>
+      turn.speaker == SpeakingRole.student &&
+      turn.status == SpeakingTurnStatus.pending &&
+      !turn.hasNoSpeech &&
+      turns.any(
+        (reply) =>
+            reply.speaker == SpeakingRole.ai &&
+            reply.turnIndex == turn.turnIndex + 1 &&
+            reply.status == SpeakingTurnStatus.completed,
       );
   SpeakingSession replace({
     SpeakingSessionStatus? status,

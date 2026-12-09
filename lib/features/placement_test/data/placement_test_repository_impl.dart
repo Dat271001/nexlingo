@@ -43,7 +43,7 @@ final class PlacementTestRepositoryImpl implements PlacementTestRepository {
   Future<Result<PlacementQuestion>> startPlacementTest() {
     return _mapPlacementCall(() async {
       final dto = await _remoteDataSource.startPlacementTest();
-      return _mapPlacementQuestion(dto);
+      return mapPlacementQuestion(dto);
     });
   }
 
@@ -61,7 +61,7 @@ final class PlacementTestRepositoryImpl implements PlacementTestRepository {
           timeSpentMs: submission.timeSpentMs,
         ),
       );
-      return _mapPlacementQuestion(dto);
+      return mapPlacementQuestion(dto);
     });
   }
 
@@ -82,7 +82,7 @@ final class PlacementTestRepositoryImpl implements PlacementTestRepository {
         questionId: submission.questionId,
         audioFile: multipartFile,
       );
-      return _mapPlacementQuestion(dto);
+      return mapPlacementQuestion(dto);
     });
   }
 }
@@ -103,11 +103,15 @@ Future<Result<T>> _mapPlacementCall<T>(Future<T> Function() action) async {
   }
 }
 
-PlacementQuestion _mapPlacementQuestion(PlacementQuestionResponseDto dto) {
+PlacementQuestion mapPlacementQuestion(
+  PlacementQuestionResponseDto dto, {
+  bool requiresPlacementResult = true,
+  bool includeAnswerFeedback = true,
+}) {
   final resultDto = dto.placementResult ?? dto.nextQuestion?.placementResult;
   final result = resultDto == null ? null : _mapPlacementResult(resultDto);
   final isCompleted = (dto.isTestCompleted ?? dto.testCompleted) == true;
-  if (isCompleted && result == null) {
+  if (isCompleted && result == null && requiresPlacementResult) {
     throw const OnboardingApiResponseContractException(
       'Completed placement omitted result.',
     );
@@ -165,10 +169,12 @@ PlacementQuestion _mapPlacementQuestion(PlacementQuestionResponseDto dto) {
     content: content,
     answers: _mapAnswers(contentJson ?? const <String, dynamic>{}),
     progress: PlacementProgress(current: progressCurrent, total: progressTotal),
-    previousAnswerCorrect:
-        dto.previousAnswerCorrect ?? question.previousAnswerCorrect,
-    previousExplanation:
-        dto.previousExplanation ?? question.previousExplanation,
+    previousAnswerCorrect: includeAnswerFeedback
+        ? dto.previousAnswerCorrect ?? question.previousAnswerCorrect
+        : null,
+    previousExplanation: includeAnswerFeedback
+        ? dto.previousExplanation ?? question.previousExplanation
+        : null,
     isCompleted: isCompleted,
     result: result,
   );
@@ -232,6 +238,12 @@ int? _intValue(Object? value) {
 
 PlacementResult _mapPlacementResult(PlacementResultResponseDto dto) {
   return PlacementResult(
+    assessmentModel: dto.assessmentModel,
+    assessmentType: dto.assessmentType,
+    assessmentDisclaimer: dto.assessmentDisclaimer,
+    skills: Map.unmodifiable(
+      dto.skills.map((key, value) => MapEntry(key, value.toDomain())),
+    ),
     cefrLevel: dto.cefrLevel,
     totalQuestions: dto.totalQuestions,
     correctAnswers: dto.correctAnswers,

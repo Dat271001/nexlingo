@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/auth/token_refresh_coordinator.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
@@ -11,6 +12,7 @@ import 'package:nexlingo/core/network/request_options_extension.dart';
 
 import '../domain/notification_item.dart';
 import '../domain/notification_repository.dart';
+import 'notification_target_mapper.dart';
 
 final class NotificationRepositoryImpl implements NotificationRepository {
   NotificationRepositoryImpl(this._dio, this._tokens, this._refresh);
@@ -25,7 +27,12 @@ final class NotificationRepositoryImpl implements NotificationRepository {
     'POST',
     '/token',
     (_) {},
-    data: {'token': token, 'deviceType': 'ANDROID'},
+    data: {
+      'token': token,
+      'deviceType': defaultTargetPlatform == TargetPlatform.iOS
+          ? 'IOS'
+          : 'ANDROID',
+    },
     short: true,
   );
 
@@ -54,11 +61,12 @@ final class NotificationRepositoryImpl implements NotificationRepository {
                   title: _string(item['title']) ?? '',
                   message: _string(item['message']) ?? '',
                   read: item['read'] == true,
-                  createdAt: DateTime.tryParse(
-                    _string(item['createdAt']) ?? '',
-                  ),
+                  createdAt: _createdAt(item['createdAt']),
                   type: _string(item['type']),
-                  refUrl: _string(item['refUrl']),
+                  refUrl: item.containsKey('target')
+                      ? null
+                      : _string(item['refUrl']),
+                  target: parseNotificationTarget(item['target']),
                 );
               })
               .toList(growable: false),
@@ -151,6 +159,13 @@ final class NotificationRepositoryImpl implements NotificationRepository {
   }
 
   static String? _string(Object? value) => value is String ? value : null;
+  static DateTime? _createdAt(Object? value) {
+    if (value is! String || value.isEmpty) return null;
+    // Offset-free backend timestamps are Vietnam time, not device-local time.
+    final hasOffset = RegExp(r'(Z|[+-]\d{2}:?\d{2})$').hasMatch(value);
+    return DateTime.tryParse(hasOffset ? value : '$value+07:00');
+  }
+
   static int _integer(Object? value) {
     if (value is int && value >= 0) return value;
     throw const FormatException('Invalid notification number.');

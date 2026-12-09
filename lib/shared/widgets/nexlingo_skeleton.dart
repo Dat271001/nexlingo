@@ -5,7 +5,14 @@ import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 
 /// One subtle color pulse per region. No shader, opacity layer or per-row ticker.
 final class NexLingoSkeleton extends StatefulWidget {
-  const NexLingoSkeleton({this.label, this.rows = 3, this.child, super.key});
+  const NexLingoSkeleton({
+    this.label,
+    this.rows = 3,
+    this.child,
+    this.enabled = true,
+    super.key,
+  });
+  final bool enabled;
   final String? label;
   final int rows;
 
@@ -36,11 +43,18 @@ final class _NexLingoSkeletonState extends State<NexLingoSkeleton>
   }
 
   @override
+  void didUpdateWidget(NexLingoSkeleton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.enabled != widget.enabled) _sync();
+  }
+
+  @override
   void didChangeAppLifecycleState(AppLifecycleState state) => _sync();
 
   void _sync() {
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     final animate =
+        widget.enabled &&
         !MediaQuery.disableAnimationsOf(context) &&
         TickerMode.valuesOf(context).enabled &&
         (ModalRoute.isCurrentOf(context) ?? true) &&
@@ -61,6 +75,7 @@ final class _NexLingoSkeletonState extends State<NexLingoSkeleton>
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.enabled && widget.child != null) return widget.child!;
     final colors = Theme.of(context).colorScheme;
     return Semantics(
       label:

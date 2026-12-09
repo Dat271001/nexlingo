@@ -13,6 +13,7 @@ import 'package:nexlingo/core/localization/locale_storage.dart';
 import 'package:nexlingo/core/theme/theme_cubit.dart';
 import 'package:nexlingo/core/theme/theme_mode_storage.dart';
 import 'package:nexlingo/features/authentication/domain/entities/auth_session.dart';
+import 'package:nexlingo/features/authentication/domain/entities/otp_challenge.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/change_password_use_case.dart';
 import 'package:nexlingo/features/authentication/domain/use_cases/delete_account_use_case.dart';
@@ -455,6 +456,13 @@ final class _ChangePasswordPageFixture {
 final class _PendingChangePasswordRepository
     implements AuthenticationRepository {
   @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('Unexpected OTP fixture call');
+  @override
+  Future<Result<void>> forgotPassword(String email) =>
+      throw UnimplementedError();
+
+  @override
   Future<Result<void>> deleteAccount() => throw UnimplementedError();
 
   @override
@@ -493,7 +501,7 @@ final class _PendingChangePasswordRepository
   }
 
   @override
-  Future<Result<void>> register({
+  Future<Result<OtpChallenge>> register({
     required String fullName,
     required String email,
     required String password,

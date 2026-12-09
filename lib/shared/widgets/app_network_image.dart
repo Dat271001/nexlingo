@@ -32,6 +32,21 @@ final class AppNetworkImage extends StatelessWidget {
   /// Otherwise derive only the width from layout/DPR to preserve source ratio.
   final int? cacheWidth, cacheHeight;
 
+  /// For screens that reveal remote artwork together with their loaded content.
+  /// Uses the same URL validation and default cache as the shared widget.
+  static ImageProvider? precacheProvider(
+    String? url, {
+    required int cacheWidth,
+  }) {
+    assert(cacheWidth > 0);
+    final normalized = _normalize(url);
+    if (normalized == null) return null;
+    return ResizeImage(
+      CachedNetworkImageProvider(normalized),
+      width: cacheWidth,
+    );
+  }
+
   static final _whitespace = RegExp(r'\s');
 
   static String? _normalize(String? value) {

@@ -6,6 +6,34 @@ import 'package:nexlingo/features/vocabulary/domain/entities/word_round.dart';
 import '../round_fixtures.dart';
 
 void main() {
+  test(
+    'answer awards come from answered.xpEarned, never cumulative total deltas',
+    () {
+      final answer = WordRoundMapper.answer({
+        'answered': {...questionJson(1, answered: true), 'xpEarned': 37},
+        'speedBonus': true,
+        'totalXp': 8000,
+        'currentStreak': 2,
+        'nextQuestion': questionJson(2),
+        'xpEarned': 999,
+      });
+      expect(answer.answered.xpEarned, 37);
+      expect(answer.totalXp, 8000);
+      expect(answer.speedBonus, true);
+      final noAward = {...questionJson(1, answered: true)}..remove('xpEarned');
+      expect(
+        WordRoundMapper.question(noAward, answered: true).xpEarned,
+        isNull,
+      );
+      expect(
+        WordRoundMapper.round({
+          ...roundJson(completed: true),
+          'xpEarned': 123,
+        }).xpEarned,
+        123,
+      );
+    },
+  );
   test('start payload preserves server identity and missing optional data', () {
     final r = WordRoundMapper.round(roundJson());
     expect(r.id, 41);
@@ -63,9 +91,9 @@ void main() {
     expect(r.answered.first.correctAnswerText, 'Option B');
     expect(r.nextReviewAt!.hour, 10);
   });
-  test('history response page one maps to request page zero', () {
+  test('history response keeps zero-based request page', () {
     final j = {
-      'currentPage': 1,
+      'currentPage': 0,
       'pageSize': 20,
       'totalPages': 2,
       'totalElements': 21,
@@ -76,7 +104,7 @@ void main() {
     expect(p.hasMore, isTrue);
     expect(p.items.first.score, isNull);
     expect(
-      () => WordRoundMapper.history({...j, 'currentPage': 0}),
+      () => WordRoundMapper.history({...j, 'currentPage': -1}),
       throwsFormatException,
     );
   });

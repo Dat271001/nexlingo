@@ -16,6 +16,29 @@ void main() {
   });
   tearDown(() => cubit.close());
 
+  test('deferred badge starts once and never loads the inbox', () async {
+    cubit.bindAccount('b', deferInitialCount: true);
+    expect(repo.calls, isNot(contains('count:b')));
+    await cubit.loadDeferredCount();
+    await cubit.loadDeferredCount();
+    expect(repo.calls.where((c) => c == 'count:b'), hasLength(1));
+    expect(repo.calls.where((c) => c.startsWith('load:')), isEmpty);
+  });
+
+  test(
+    'explicit badge refresh consumes deferral and logout cancels it',
+    () async {
+      cubit.bindAccount('b', deferInitialCount: true);
+      await cubit.refreshCount();
+      await cubit.loadDeferredCount();
+      expect(repo.calls.where((c) => c == 'count:b'), hasLength(1));
+      cubit.bindAccount('c', deferInitialCount: true);
+      cubit.bindAccount(null);
+      await cubit.loadDeferredCount();
+      expect(repo.calls, isNot(contains('count:c')));
+    },
+  );
+
   test(
     'loads backend items and global count, not partial-list count',
     () async {

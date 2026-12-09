@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/router/app_router.dart';
@@ -20,10 +21,22 @@ const progressSkills = [
   LearnerSkillType.grammar,
 ];
 
+IconData progressSkillIcon(LearnerSkillType skill) => switch (skill) {
+  LearnerSkillType.vocabulary => CupertinoIcons.square_stack,
+  LearnerSkillType.pronunciation => CupertinoIcons.mic,
+  LearnerSkillType.speaking => CupertinoIcons.chat_bubble,
+  LearnerSkillType.reading => CupertinoIcons.doc_text,
+  LearnerSkillType.listening => CupertinoIcons.headphones,
+  LearnerSkillType.grammar => CupertinoIcons.textformat_abc,
+  LearnerSkillType.writing => CupertinoIcons.pencil,
+  LearnerSkillType.unknown => CupertinoIcons.question_circle,
+};
+
 String? progressSkillRoute(LearnerSkillType skill) => switch (skill) {
   LearnerSkillType.vocabulary => AppRoutes.progressVocabulary,
   LearnerSkillType.pronunciation => AppRoutes.progressPronunciation,
   LearnerSkillType.speaking => AppRoutes.speakingHistory,
+  LearnerSkillType.writing => null,
   _ => null,
 };
 
@@ -79,19 +92,23 @@ final class _SkillTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n, theme = Theme.of(context);
+    final appColors = context.appColors;
     final score = progressScore(skill?.mastery);
     final practiced = skill?.source == LearnerEvidenceSource.practice;
     final accent = theme.colorScheme.primary;
     final trendColor = switch (skill?.trend) {
-      LearnerTrend.up => context.appColors.success,
+      LearnerTrend.up => appColors.success,
       LearnerTrend.down => theme.colorScheme.error,
       _ => accent,
     };
     return NexLingoCard(
       key: Key('progressSkill-${type.name}'),
       color: Color.alphaBlend(
-        accent.withValues(alpha: .04),
+        accent.withValues(alpha: .035),
         theme.colorScheme.surface,
+      ),
+      border: BorderSide(
+        color: theme.colorScheme.outlineVariant.withValues(alpha: .75),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.large),
@@ -113,32 +130,86 @@ final class _SkillTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                progressSkillName(context, type),
-                style: theme.textTheme.titleSmall,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: ExcludeSemantics(
+                      child: Icon(
+                        progressSkillIcon(type),
+                        size: 17,
+                        color: accent,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.space2),
+                  Expanded(
+                    child: Text(
+                      progressSkillName(context, type),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: appColors.title,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  if (skill?.cefrLevel case final level?) ...[
+                    const SizedBox(width: 6),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: .10),
+                        borderRadius: BorderRadius.circular(AppRadius.small),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        child: Text(
+                          level,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: accent,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
               const SizedBox(height: AppSpacing.space3),
               if (score != null) ...[
                 Text(
                   '${progressNumber(context, score)} / 100',
-                  style: theme.textTheme.titleLarge?.copyWith(color: accent),
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    color: appColors.title,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.space2),
                 LinearProgressIndicator(
                   value: score / 100,
-                  minHeight: 4,
+                  minHeight: 5,
                   color: accent,
+                  backgroundColor: appColors.progressSoft.withValues(
+                    alpha: .45,
+                  ),
                   borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
               ] else
-                Text(l.progressNoData, style: theme.textTheme.bodySmall),
+                Text(
+                  l.progressNoData,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: appColors.muted,
+                  ),
+                ),
               const SizedBox(height: AppSpacing.space3),
-              if (skill?.cefrLevel case final level?)
-                Text(level, style: theme.textTheme.labelLarge),
               if (skill != null)
                 Text(
                   _source(context, skill!),
-                  style: theme.textTheme.bodySmall,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: appColors.muted,
+                  ),
                 ),
               if (practiced && skill!.trend != LearnerTrend.unknown) ...[
                 const SizedBox(height: AppSpacing.space2),
@@ -163,6 +234,7 @@ final class _SkillTile extends StatelessWidget {
                         },
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: trendColor,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),

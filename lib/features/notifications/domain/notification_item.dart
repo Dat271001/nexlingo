@@ -1,3 +1,5 @@
+import 'notification_target.dart';
+
 final class NotificationItem {
   const NotificationItem({
     required this.id,
@@ -7,6 +9,7 @@ final class NotificationItem {
     this.createdAt,
     this.type,
     this.refUrl,
+    this.target,
   });
 
   final int id;
@@ -14,6 +17,7 @@ final class NotificationItem {
   final bool read;
   final DateTime? createdAt;
   final String? type, refUrl;
+  final NotificationTarget? target;
 
   NotificationItem asRead() => NotificationItem(
     id: id,
@@ -23,6 +27,7 @@ final class NotificationItem {
     createdAt: createdAt,
     type: type,
     refUrl: refUrl,
+    target: target,
   );
 }
 

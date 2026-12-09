@@ -4,13 +4,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
+import 'package:nexlingo/features/classroom/presentation/pages/classroom_pages.dart';
 import 'package:nexlingo/features/practice/presentation/practice_page.dart';
+import 'package:nexlingo/features/skill_practice/domain/skill_exercise.dart';
+import 'package:nexlingo/features/skill_practice/presentation/exercise_presentation.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 
 import '../../../app/router/navigation_capture.dart';
 
 void main() {
-  setUpAll(loadNavigationCaptureFonts);
+  setUpAll(() => loadNavigationCaptureFonts(force: true));
 
   for (final (width, scale, language, dark) in [
     (320.0, 1.0, 'vi', false),
@@ -35,6 +38,7 @@ void main() {
         MaterialApp(
           theme: navigationCaptureTheme(
             dark ? AppTheme.dark() : AppTheme.light(),
+            force: true,
           ),
           locale: Locale(language),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -85,7 +89,25 @@ void main() {
           .getRect(find.byKey(const Key('practiceSpeaking')))
           .bottom;
       final feature = tester.getSize(find.byKey(const Key('practiceSpeaking')));
-      expect(feature.height, greaterThanOrEqualTo(feature.width / 2));
+      final speakingTitle = tester.getRect(
+        find.byKey(const Key('practiceSpeakingTitle')),
+      );
+      final speakingDescription = tester.getRect(
+        find.byKey(const Key('practiceSpeakingDescription')),
+      );
+      expect(speakingTitle.left, speakingDescription.left);
+      expect(cta.left, speakingTitle.left);
+      expect(cta.right, lessThanOrEqualTo(speakingTitle.right));
+      expect(
+        speakingDescription.right,
+        lessThanOrEqualTo(
+          tester.getRect(find.byKey(const Key('practiceSpeakingArtwork'))).left,
+        ),
+      );
+      if (scale == 1) {
+        expect(feature.height, lessThanOrEqualTo(200));
+        expect(speakingTitle.height, lessThanOrEqualTo(24));
+      }
       await tester.scrollUntilVisible(
         find.byKey(const Key('practiceVocabulary')),
         200,
@@ -96,7 +118,14 @@ void main() {
           .position
           .pixels;
       await tester.runAsync(() async {
-        for (final name in ['speaking', 'vocabulary', 'pronunciation']) {
+        for (final name in [
+          'speaking',
+          'vocabulary_wide',
+          'pronunciation_wide',
+          'reading_wide',
+          'listening_wide',
+          'grammar_wide',
+        ]) {
           await precacheImage(
             AssetImage('assets/images/practice_$name.png'),
             tester.element(find.byType(PracticePage)),
@@ -140,22 +169,76 @@ void main() {
       await tester.scrollUntilVisible(find.text(l.practiceSkillsSection), 200);
       await tester.pumpAndSettle();
       expect(find.text(l.practiceSkillsSection), findsOneWidget);
+      await captureNavigation(
+        tester,
+        boundary,
+        'practice-skills-$width-$scale-$language-$dark',
+      );
+      if (scale == 1) {
+        final reading = tester.getRect(
+          find.byKey(const Key('practice-reading')),
+        );
+        final listening = tester.getRect(
+          find.byKey(const Key('practice-listening')),
+        );
+        final grammar = tester.getRect(
+          find.byKey(const Key('practice-grammar')),
+        );
+        expect(reading.top, listening.top);
+        expect(reading.size, listening.size);
+        expect(grammar.top, greaterThan(reading.bottom));
+        expect(grammar.height, lessThan(reading.height));
+        expect(
+          grammar.width,
+          closeTo(reading.width + listening.width + 12, .1),
+        );
+        expect(reading.width, greaterThan(reading.height));
+      }
       await tester.scrollUntilVisible(
         find.text(l.practiceOtherActivities),
         200,
       );
       await tester.pumpAndSettle();
       expect(find.text(l.practiceOtherActivities), findsOneWidget);
+      expect(find.byKey(const Key('practiceAssignments')), findsNothing);
+      expect(
+        tester.getTopLeft(find.byKey(const Key('practiceClassrooms'))).dy,
+        greaterThan(
+          tester.getBottomLeft(find.text(l.practiceOtherActivities)).dy,
+        ),
+      );
       await tester.scrollUntilVisible(
-        find.byKey(const Key('practiceTopics')),
+        find.byKey(const Key('practiceFlashcards')),
         300,
       );
       // Apply the final ensureVisible scroll offset before hit testing.
       await tester.pumpAndSettle();
       expect(
-        find.byKey(const Key('practiceTopics')).hitTestable(),
+        find.byKey(const Key('practiceFlashcards')).hitTestable(),
         findsOneWidget,
       );
+      expect(find.byKey(const Key('practiceTopics')), findsNothing);
+      expect(find.byKey(const Key('practiceReview')), findsNothing);
+      for (final id in [
+        'practiceClassrooms',
+        'practiceWords',
+        'practiceFlashcards',
+      ]) {
+        final tile = tester.widget<ListTile>(
+          find.descendant(
+            of: find.byKey(Key(id)),
+            matching: find.byType(ListTile),
+          ),
+        );
+        expect((tile.leading! as ExcludeSemantics).child, isA<Icon>());
+        final icon = (tile.leading! as ExcludeSemantics).child as Icon;
+        expect(
+          icon.color,
+          Theme.of(
+            tester.element(find.byType(PracticePage)),
+          ).colorScheme.primary,
+        );
+      }
       expect(
         tester.getRect(find.byKey(const Key('practicePinnedTitle'))),
         header,
@@ -172,13 +255,13 @@ void main() {
   for (final (key, route) in [
     ('practiceVocabulary', AppRoutes.learning),
     ('practiceWords', AppRoutes.vocabularyWords),
-    ('practiceTopics', AppRoutes.vocabularyTopics),
     ('practiceFlashcards', AppRoutes.vocabularyFlashcards),
-    ('practiceReview', AppRoutes.vocabularyReview),
     ('practicePronunciation', AppRoutes.pronunciationList),
     ('practiceSpeaking', AppRoutes.speaking),
     ('practiceSpeakingCta', AppRoutes.speaking),
-    ('practiceAssignments', '/learning/assignments'),
+    ('practiceClassrooms', ClassroomLocations.classes),
+    for (final skill in ExerciseSkill.values)
+      ('practice-${skill.name}', ExerciseLocations.catalog(skill)),
   ]) {
     testWidgets('practice hub preserves $key destination', (tester) async {
       tester.view.physicalSize = const Size(360, 780);

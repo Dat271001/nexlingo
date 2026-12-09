@@ -1,22 +1,24 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
-import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/widgets/app_empty_state.dart';
 import 'package:nexlingo/shared/widgets/app_error_state.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_loader.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 import '../../domain/repositories/speaking_repository.dart';
 import '../bloc/speaking_history_cubit.dart';
+import '../widgets/speaking_error_feedback.dart';
 import '../widgets/speaking_history_card.dart';
 
 final class SpeakingHistoryPage extends StatefulWidget {
@@ -39,6 +41,7 @@ final class _SpeakingHistoryPageState extends State<SpeakingHistoryPage> {
 
   void _nearEnd() {
     if (_scroll.position.extentAfter < AppSpacing.space20 * 3 &&
+        _scroll.position.userScrollDirection == ScrollDirection.reverse &&
         _cubit.state.failure == null &&
         _cubit.state.phase == SpeakingHistoryPhase.loaded) {
       unawaited(_cubit.loadMore());
@@ -84,7 +87,7 @@ final class _SpeakingHistoryPageState extends State<SpeakingHistoryPage> {
               final firstLoad =
                   state.phase == SpeakingHistoryPhase.initial ||
                   state.phase == SpeakingHistoryPhase.loading;
-              return RefreshIndicator(
+              return NexLingoRefreshIndicator(
                 onRefresh: _cubit.refresh,
                 child: CustomScrollView(
                   key: const Key('speakingHistoryList'),
@@ -172,13 +175,9 @@ final class _SpeakingHistoryPageState extends State<SpeakingHistoryPage> {
                       SliverToBoxAdapter(
                         child: Padding(
                           padding: const EdgeInsets.all(AppSpacing.space4),
-                          child: AppErrorFeedback(
+                          child: SpeakingErrorFeedback(
                             message: l.speakingHistoryErrorBody,
                             errorIdentity: state.failure,
-                            retryLabel: l.speakingRetry,
-                            onRetry: state.failedMore
-                                ? _cubit.loadMore
-                                : _cubit.refresh,
                             child: TextButton.icon(
                               key: const Key('speakingHistoryPageRetry'),
                               onPressed: state.failedMore

@@ -52,7 +52,11 @@ void main() {
                       'totalCount': 15,
                       'progressPercent': 64.0,
                     },
-                  {'type': 'NEW_TYPE', 'status': 'AVAILABLE'},
+                  {
+                    'type': 'NEW_TYPE',
+                    'status': 'AVAILABLE',
+                    'isAccessible': true,
+                  },
                   {'type': 'PRONUNCIATION', 'status': 'AVAILABLE'},
                   {'type': 'SPEAKING', 'status': 'AVAILABLE'},
                 ],
@@ -90,7 +94,9 @@ void main() {
         expect(modules.first.doneCount, 2);
         expect(modules.first.totalCount, 15);
         expect(modules.first.progressPercent, 64);
-        expect(modules[5].kind, RoadmapModuleKind.unknown);
+        expect(modules[5].kind.code, 'NEW_TYPE');
+        expect(modules[5].kind.supported, isFalse);
+        expect(modules[5].isAccessible, isTrue);
         expect(modules[5].itemCount, isNull);
         expect(modules[6].kind, RoadmapModuleKind.pronunciation);
         expect(modules[7].kind, RoadmapModuleKind.speaking);
@@ -442,13 +448,13 @@ void main() {
         fixture.singleRequest.path,
         '/api/v1/onboarding/placement-test/pronunciation/submit-answer',
       );
-      expect(fixture.singleRequest.queryParameters, isEmpty);
-      final formData = fixture.singleRequest.data as FormData;
-      expect(Map<String, String>.fromEntries(formData.fields), {
+      expect(fixture.singleRequest.queryParameters, {
         'submissionId': '550e8400-e29b-41d4-a716-446655440002',
-        'sessionId': '91',
-        'questionId': '13',
+        'sessionId': 91,
+        'questionId': 13,
       });
+      final formData = fixture.singleRequest.data as FormData;
+      expect(formData.fields, isEmpty);
       expect(formData.files.single.key, 'audioFile');
       expect(formData.files.single.value.filename, 'placement.wav');
       expect(response.requireData().nextQuestion?.questionId, 14);

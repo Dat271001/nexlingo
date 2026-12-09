@@ -92,11 +92,15 @@ IpaPracticeHistoryResponseDto _$IpaPracticeHistoryResponseDtoFromJson(
   Map<String, dynamic> json,
 ) => IpaPracticeHistoryResponseDto(
   id: (json['id'] as num?)?.toInt(),
+  exampleWordId: (json['exampleWordId'] as num?)?.toInt(),
+  phonemeId: (json['phonemeId'] as num?)?.toInt(),
   word: json['word'] as String?,
   ipaTranscription: json['ipaTranscription'] as String?,
-  overallScore: (json['overallScore'] as num?)?.toInt(),
-  fluencyScore: (json['fluencyScore'] as num?)?.toInt(),
-  completenessScore: (json['completenessScore'] as num?)?.toInt(),
+  meaningVi: json['meaningVi'] as String?,
+  overallScore: json['overallScore'] as num?,
+  scoreLevel: json['scoreLevel'] as String?,
+  fluencyScore: json['fluencyScore'] as num?,
+  completenessScore: json['completenessScore'] as num?,
   stressCorrect: json['stressCorrect'] as bool?,
   scoreColor: json['scoreColor'] as String?,
   practicedAt: json['practicedAt'] as String?,
@@ -106,14 +110,93 @@ Map<String, dynamic> _$IpaPracticeHistoryResponseDtoToJson(
   IpaPracticeHistoryResponseDto instance,
 ) => <String, dynamic>{
   'id': instance.id,
+  'exampleWordId': instance.exampleWordId,
+  'phonemeId': instance.phonemeId,
   'word': instance.word,
   'ipaTranscription': instance.ipaTranscription,
+  'meaningVi': instance.meaningVi,
   'overallScore': instance.overallScore,
+  'scoreLevel': instance.scoreLevel,
   'fluencyScore': instance.fluencyScore,
   'completenessScore': instance.completenessScore,
   'stressCorrect': instance.stressCorrect,
   'scoreColor': instance.scoreColor,
   'practicedAt': instance.practicedAt,
+};
+
+IpaPracticeHistoryPageDto _$IpaPracticeHistoryPageDtoFromJson(
+  Map<String, dynamic> json,
+) => IpaPracticeHistoryPageDto(
+  currentPage: (json['currentPage'] as num?)?.toInt(),
+  pageSize: (json['pageSize'] as num?)?.toInt(),
+  totalPages: (json['totalPages'] as num?)?.toInt(),
+  totalElements: (json['totalElements'] as num?)?.toInt(),
+  content: (json['content'] as List<dynamic>?)
+      ?.map(
+        (e) =>
+            IpaPracticeHistoryResponseDto.fromJson(e as Map<String, dynamic>),
+      )
+      .toList(),
+);
+
+Map<String, dynamic> _$IpaPracticeHistoryPageDtoToJson(
+  IpaPracticeHistoryPageDto instance,
+) => <String, dynamic>{
+  'currentPage': instance.currentPage,
+  'pageSize': instance.pageSize,
+  'totalPages': instance.totalPages,
+  'totalElements': instance.totalElements,
+  'content': instance.content,
+};
+
+IpaPracticeHistoryDetailResponseDto
+_$IpaPracticeHistoryDetailResponseDtoFromJson(Map<String, dynamic> json) =>
+    IpaPracticeHistoryDetailResponseDto(
+      practiceId: (json['practiceId'] as num?)?.toInt(),
+      exampleWordId: (json['exampleWordId'] as num?)?.toInt(),
+      phonemeId: (json['phonemeId'] as num?)?.toInt(),
+      phonemeSymbol: json['phonemeSymbol'] as String?,
+      word: json['word'] as String?,
+      ipaTranscription: json['ipaTranscription'] as String?,
+      meaningVi: json['meaningVi'] as String?,
+      wordAudioUrl: json['wordAudioUrl'] as String?,
+      ttsUrl: json['ttsUrl'] as String?,
+      overallScore: json['overallScore'] as num?,
+      scoreLevel: json['scoreLevel'] as String?,
+      scoreColor: json['scoreColor'] as String?,
+      fluencyScore: json['fluencyScore'] as num?,
+      completenessScore: json['completenessScore'] as num?,
+      stressCorrect: json['stressCorrect'] as bool?,
+      practicedAt: json['practicedAt'] as String?,
+      phonemes: (json['phonemes'] as List<dynamic>?)
+          ?.map((e) => PhonemeScoreDto.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      syllables: (json['syllables'] as List<dynamic>?)
+          ?.map((e) => SyllableScoreDto.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+
+Map<String, dynamic> _$IpaPracticeHistoryDetailResponseDtoToJson(
+  IpaPracticeHistoryDetailResponseDto instance,
+) => <String, dynamic>{
+  'practiceId': instance.practiceId,
+  'exampleWordId': instance.exampleWordId,
+  'phonemeId': instance.phonemeId,
+  'phonemeSymbol': instance.phonemeSymbol,
+  'word': instance.word,
+  'ipaTranscription': instance.ipaTranscription,
+  'meaningVi': instance.meaningVi,
+  'wordAudioUrl': instance.wordAudioUrl,
+  'ttsUrl': instance.ttsUrl,
+  'overallScore': instance.overallScore,
+  'scoreLevel': instance.scoreLevel,
+  'scoreColor': instance.scoreColor,
+  'fluencyScore': instance.fluencyScore,
+  'completenessScore': instance.completenessScore,
+  'stressCorrect': instance.stressCorrect,
+  'practicedAt': instance.practicedAt,
+  'phonemes': instance.phonemes,
+  'syllables': instance.syllables,
 };
 
 IpaPhonemeBookmarkResponseDto _$IpaPhonemeBookmarkResponseDtoFromJson(
@@ -240,38 +323,74 @@ PronunciationResultResponseDto _$PronunciationResultResponseDtoFromJson(
   Map<String, dynamic> json,
 ) => PronunciationResultResponseDto(
   practiceId: (json['practiceId'] as num?)?.toInt(),
-  overallScore: (json['overallScore'] as num?)?.toInt(),
-  fluencyScore: (json['fluencyScore'] as num?)?.toInt(),
-  completenessScore: (json['completenessScore'] as num?)?.toInt(),
+  exampleWordId: (json['exampleWordId'] as num?)?.toInt(),
+  phonemeId: (json['phonemeId'] as num?)?.toInt(),
+  overallScore: json['overallScore'] as num?,
+  fluencyScore: json['fluencyScore'] as num?,
+  completenessScore: json['completenessScore'] as num?,
   stressCorrect: json['stressCorrect'] as bool?,
   phonemes: (json['phonemes'] as List<dynamic>?)
       ?.map((e) => PhonemeScoreDto.fromJson(e as Map<String, dynamic>))
       .toList(),
+  syllables: (json['syllables'] as List<dynamic>?)
+      ?.map((e) => SyllableScoreDto.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  scoreLevel: json['scoreLevel'] as String?,
 );
 
 Map<String, dynamic> _$PronunciationResultResponseDtoToJson(
   PronunciationResultResponseDto instance,
 ) => <String, dynamic>{
   'practiceId': instance.practiceId,
+  'exampleWordId': instance.exampleWordId,
+  'phonemeId': instance.phonemeId,
   'overallScore': instance.overallScore,
   'fluencyScore': instance.fluencyScore,
   'completenessScore': instance.completenessScore,
   'stressCorrect': instance.stressCorrect,
   'phonemes': instance.phonemes,
+  'syllables': instance.syllables,
+  'scoreLevel': instance.scoreLevel,
 };
 
 PhonemeScoreDto _$PhonemeScoreDtoFromJson(Map<String, dynamic> json) =>
     PhonemeScoreDto(
       phoneme: json['phoneme'] as String?,
-      accuracyScore: (json['accuracyScore'] as num?)?.toInt(),
+      accuracyScore: json['accuracyScore'] as num?,
       color: json['color'] as String?,
+      expectedPhoneme: json['expectedPhoneme'] as String?,
+      recognizedPhoneme: json['recognizedPhoneme'] as String?,
+      errorType: json['errorType'] as String?,
+      correctionHint: json['correctionHint'] as String?,
+      scoreLevel: json['scoreLevel'] as String?,
     );
 
 Map<String, dynamic> _$PhonemeScoreDtoToJson(PhonemeScoreDto instance) =>
     <String, dynamic>{
       'phoneme': instance.phoneme,
+      'expectedPhoneme': instance.expectedPhoneme,
+      'recognizedPhoneme': instance.recognizedPhoneme,
+      'errorType': instance.errorType,
+      'correctionHint': instance.correctionHint,
+      'scoreLevel': instance.scoreLevel,
       'accuracyScore': instance.accuracyScore,
       'color': instance.color,
+    };
+
+SyllableScoreDto _$SyllableScoreDtoFromJson(Map<String, dynamic> json) =>
+    SyllableScoreDto(
+      syllable: json['syllable'] as String?,
+      accuracyScore: json['accuracyScore'] as num?,
+      scoreLevel: json['scoreLevel'] as String?,
+      color: json['color'] as String?,
+    );
+
+Map<String, dynamic> _$SyllableScoreDtoToJson(SyllableScoreDto instance) =>
+    <String, dynamic>{
+      'syllable': instance.syllable,
+      'scoreLevel': instance.scoreLevel,
+      'color': instance.color,
+      'accuracyScore': instance.accuracyScore,
     };
 
 PronunciationRuleResponseDto _$PronunciationRuleResponseDtoFromJson(
@@ -405,17 +524,38 @@ IpaPracticeHistoryEnvelopeDto _$IpaPracticeHistoryEnvelopeDtoFromJson(
 ) => IpaPracticeHistoryEnvelopeDto(
   success: json['success'] as bool?,
   message: json['message'] as String?,
-  data: (json['data'] as List<dynamic>?)
-      ?.map(
-        (e) =>
-            IpaPracticeHistoryResponseDto.fromJson(e as Map<String, dynamic>),
-      )
-      .toList(),
+  data: json['data'] == null
+      ? null
+      : IpaPracticeHistoryPageDto.fromJson(
+          json['data'] as Map<String, dynamic>,
+        ),
   timestamp: json['timestamp'] as String?,
 );
 
 Map<String, dynamic> _$IpaPracticeHistoryEnvelopeDtoToJson(
   IpaPracticeHistoryEnvelopeDto instance,
+) => <String, dynamic>{
+  'success': instance.success,
+  'message': instance.message,
+  'data': instance.data,
+  'timestamp': instance.timestamp,
+};
+
+IpaPracticeHistoryDetailEnvelopeDto
+_$IpaPracticeHistoryDetailEnvelopeDtoFromJson(Map<String, dynamic> json) =>
+    IpaPracticeHistoryDetailEnvelopeDto(
+      success: json['success'] as bool?,
+      message: json['message'] as String?,
+      data: json['data'] == null
+          ? null
+          : IpaPracticeHistoryDetailResponseDto.fromJson(
+              json['data'] as Map<String, dynamic>,
+            ),
+      timestamp: json['timestamp'] as String?,
+    );
+
+Map<String, dynamic> _$IpaPracticeHistoryDetailEnvelopeDtoToJson(
+  IpaPracticeHistoryDetailEnvelopeDto instance,
 ) => <String, dynamic>{
   'success': instance.success,
   'message': instance.message,

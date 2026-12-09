@@ -23,6 +23,10 @@ abstract interface class MinigameRepository {
     int size = 20,
   });
   Future<Result<RoundWordList>> assignmentWords(int courseId, int assignmentId);
+  Future<Result<VocabPage<WordAssignment>>> courseAssignments(
+    int courseId, {
+    int page = 0,
+  });
   Future<Result<WordSubmission>> submitAssignment(
     int courseId,
     int assignmentId, [

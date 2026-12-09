@@ -59,7 +59,8 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
 
 - The current runtime uses real backend endpoints for Login, Register, refresh-token, profile `/me` refresh, Change Password, and logout. Session restoration uses the identity bound to tokens in secure storage; `/me` is not a boot dependency.
 - Login submits through `LoginBloc` -> `LoginUseCase` -> repository -> token/session pipeline. Successful Login establishes the authenticated session, and router/session redirect moves the user into the protected shell.
-- Register success is a non-authenticating `Result<void>` flow: localized success feedback, then Login. Production Register has no OTP transition.
+- Register first requests a pending six-digit email OTP, not an account. `/api/v1/auth/register/verify` creates the account; Mobile discards its returned credentials and shows Registration successful. The user explicitly returns to Login and signs in before the existing session/onboarding resolver runs. Resend uses `/api/v1/auth/register/resend-otp?email=...` and backend expiry/cooldown. See [Registration success and OTP cells](../superpowers/specs/2026-10-28-registration-success-otp-cells.md).
+- Forgot Password sends an OTP through `/api/v1/auth/forgot-password?email=...` with neutral guidance. `/api/v1/auth/verify-reset-otp` exchanges email/otp for a short-lived resetToken; `/api/v1/auth/reset-password` accepts token/newPassword. Only accepted reset returns to Login; recovery never authenticates. Resend reuses forgot-password. Codes/grants stay in route memory only, requests lock against duplicates and honor Retry-After, and server-side anti-spam remains authoritative.
 - App Onboarding is local installation-level state. The app stores only `hasSeenAppIntro` in SharedPreferences and shows the public intro before authentication when the flag is missing or false.
 - Login and restored sessions share AccountSetupResolver. AuthResponse has only nullable `onboardingCompleted`: true goes Home without a status GET, false resolves `/api/v1/onboarding/status`, and explicit null preserves existing authenticated access. Stored detailed route hints are never authoritative.
 - Legacy Account Setup Cache is retained only for migration cleanup on logout/deletion. It is never read or written by active route resolution and cannot override backend state.
@@ -76,7 +77,7 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
 - Timeout/network/server refresh errors retain credentials. Only rejected refresh credentials expire the session. Legacy tokens without securely bound identity require one refresh recovery before local routing is possible.
 - Placement-test results are backend-scored. The client renders server-returned questions, submits answers, and displays the server-returned CEFR/result data; it does not calculate placement locally.
 - Logout attempts the verified remote logout when applicable, and local token/session cleanup is mandatory regardless of the remote outcome.
-- Account deletion is explicitly confirmed from Profile and uses the supplied
+- Account deletion is explicitly confirmed from Profile -> Settings and uses the supplied
   POST `/api/v1/users/me/deletion-request` with authenticated JSON containing
   `confirmation: "DELETE"` and the current `refreshToken` (no query parameters).
   An accepted request, including `PENDING`, clears the local session and returns
@@ -84,8 +85,9 @@ Evidence: `README.md`, `lib/app/router/app_router.dart`, `lib/features/authentic
   unconfirmed requests retain Profile. The POST is never automatically replayed.
 - Demo authentication remains isolated test/development fixture behavior only, not production runtime or permanent product policy.
 - Google login uses the approved backend browser/code-exchange contract, then the
-  same secure session snapshot and routing as password login. Password recovery,
-  other social providers, and production OTP/email verification remain unsupported.
+  same secure session snapshot and routing as password login. Other social
+  providers and native email-link callbacks remain unsupported. Registration and
+  password recovery use the separately verified email-OTP contract above.
 
 ## Unknown / Unresolved Business Decisions
 

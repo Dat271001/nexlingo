@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_gradient_button.dart';
@@ -9,6 +10,44 @@ import 'package:nexlingo/shared/widgets/nexlingo_button_action.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
 
 void main() {
+  testWidgets(
+    'primary feedback fires once per accepted action and respects reduced motion',
+    (tester) async {
+      final messenger = tester.binding.defaultBinaryMessenger;
+      var pulses = 0;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'HapticFeedback.vibrate') pulses++;
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      final pending = Completer<void>();
+      Widget view(bool reduced) => _app(
+        MediaQuery(
+          data: MediaQueryData(disableAnimations: reduced),
+          child: NexLingoPrimaryButton(
+            label: 'Save',
+            onPressed: () => pending.future,
+          ),
+        ),
+      );
+      await tester.pumpWidget(view(false));
+      final action = tester
+          .widget<FilledButton>(find.byType(FilledButton))
+          .onPressed!;
+      action();
+      action();
+      await tester.pump();
+      expect(pulses, 1);
+      pending.complete();
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(view(true));
+      await tester.tap(find.byType(FilledButton));
+      await tester.pumpAndSettle();
+      expect(pulses, 1);
+    },
+  );
   final variants = <String, Widget Function(VoidCallback)>{
     'primary': (action) =>
         NexLingoPrimaryButton(label: 'Save', onPressed: action),

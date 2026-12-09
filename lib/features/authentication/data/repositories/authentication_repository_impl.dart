@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
+import 'package:nexlingo/core/auth/token_pair.dart';
 import 'package:nexlingo/core/auth/token_refresh_coordinator.dart';
 import 'package:nexlingo/core/cache/cache_key.dart';
 import 'package:nexlingo/core/cache/swr_cache.dart';
@@ -18,7 +20,9 @@ import 'package:nexlingo/features/authentication/data/data_sources/demo_authenti
 import 'package:nexlingo/features/authentication/data/dto/authentication_dtos.dart';
 import 'package:nexlingo/features/authentication/domain/entities/auth_session.dart';
 import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
+import 'package:nexlingo/features/authentication/domain/entities/email_request_limit.dart';
 import 'package:nexlingo/features/authentication/domain/entities/oauth_failure.dart';
+import 'package:nexlingo/features/authentication/domain/entities/otp_challenge.dart';
 import 'package:nexlingo/features/authentication/domain/repositories/authentication_repository.dart';
 
 final class AuthenticationRepositoryImpl implements AuthenticationRepository {
@@ -164,20 +168,95 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
   }
 
   @override
-  Future<Result<void>> register({
+  Future<Result<OtpChallenge>> register({
     required String fullName,
     required String email,
     required String password,
   }) {
-    return _mapAuthCall<void>(() async {
-      await _remoteDataSource.register(
+    return _mapEmailCall(() async {
+      final response = await _remoteDataSource.register(
         RegisterRequestDto(
           fullName: fullName,
           email: email,
           password: password,
         ),
       );
+      return response.toDomain();
     });
+  }
+
+  @override
+  Future<Result<void>> forgotPassword(String email) =>
+      _mapEmailCall(() => _remoteDataSource.forgotPassword(email));
+
+  @override
+  Future<Result<OtpChallenge>> resendRegistrationOtp(String email) =>
+      _mapEmailCall(
+        () async =>
+            (await _remoteDataSource.resendRegistrationOtp(email)).toDomain(),
+      );
+
+  @override
+  Future<Result<AuthSession>> verifyRegistration(String email, String otp) =>
+      _authenticate(
+        () => _emailRequest(
+          () => _remoteDataSource.verifyRegistration(email, otp),
+        ),
+      );
+
+  @override
+  Future<Result<PasswordResetGrant>> verifyResetOtp(String email, String otp) =>
+      _mapEmailCall(
+        () async =>
+            (await _remoteDataSource.verifyResetOtp(email, otp)).toDomain(),
+      );
+
+  @override
+  Future<Result<void>> resetPassword(String token, String newPassword) =>
+      _mapEmailCall(() => _remoteDataSource.resetPassword(token, newPassword));
+
+  Future<Result<T>> _mapEmailCall<T>(Future<T> Function() request) =>
+      _mapAuthCall(() => _emailRequest(request));
+
+  Future<T> _emailRequest<T>(Future<T> Function() request) async {
+    try {
+      return await request();
+    } on DioException catch (error) {
+      final body = error.response?.data;
+      final code = body is Map
+          ? int.tryParse('${body['code'] ?? body['errorCode']}')
+          : null;
+      if (error.response?.statusCode != 429 && code != 1015 && code != 1016) {
+        if (const {1006, 1012, 1013, 1014, 1017, 2002, 2003}.contains(code)) {
+          throw EmailAuthError(code!);
+        }
+        rethrow;
+      }
+      final header = error.response?.headers.value('retry-after');
+      final data = body is Map ? body['data'] : null;
+      final seconds =
+          int.tryParse(header ?? '') ??
+          (data is Map ? int.tryParse('${data['retryAfterSeconds']}') : null);
+      DateTime? retryAt;
+      if (seconds != null && seconds >= 0) {
+        // Reject unrepresentable server values instead of overflowing DateTime.
+        final nowMillis = DateTime.now().millisecondsSinceEpoch;
+        if (seconds <= (8640000000000000 - nowMillis) ~/ 1000) {
+          retryAt = DateTime.fromMillisecondsSinceEpoch(
+            nowMillis + seconds * 1000,
+          );
+        }
+      } else if (header != null) {
+        try {
+          retryAt = HttpDate.parse(header);
+        } on FormatException {
+          // Missing/invalid Retry-After never invents a local quota.
+        } on HttpException {
+          // HttpDate reports malformed dates using HttpException.
+        }
+      }
+      throw EmailRequestLimit(retryAt: retryAt, code: code);
+    }
   }
 
   @override
@@ -186,14 +265,27 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
     required String newPassword,
     required String confirmPassword,
   }) {
-    return _mapAuthCall(() {
-      return _remoteDataSource.changePassword(
+    final generation = _authenticationGeneration;
+    final revision = _tokenManager.sessionRevision;
+    final previous = _tokenManager.currentTokenPair;
+    return _mapAuthCall(() async {
+      final tokens = await _remoteDataSource.changePassword(
         ChangePasswordRequestDto(
           oldPassword: oldPassword,
           newPassword: newPassword,
           confirmPassword: confirmPassword,
         ),
       );
+      _checkAuthentication(generation, revision);
+      // Invalidate old in-flight refreshes while retaining the current identity.
+      final storedRevision = await _tokenManager.establishSession(
+        TokenPair(
+          accessToken: tokens.accessToken,
+          refreshToken: tokens.refreshToken,
+          snapshot: previous?.snapshot,
+        ),
+      );
+      _checkAuthentication(generation, storedRevision);
     });
   }
 
@@ -250,6 +342,22 @@ final class AuthenticationRepositoryImpl implements AuthenticationRepository {
   Future<Result<T>> _mapAuthCall<T>(Future<T> Function() action) async {
     try {
       return Result<T>.success(await action());
+    } on EmailAuthError catch (error) {
+      return Result.failure(
+        AppFailure(
+          code: AppErrorCode.validation,
+          message: 'Email authentication could not be completed',
+          cause: error,
+        ),
+      );
+    } on EmailRequestLimit catch (error) {
+      return Result<T>.failure(
+        AppFailure(
+          code: AppErrorCode.server,
+          message: 'Too many email requests',
+          cause: error,
+        ),
+      );
     } on OAuthFailure catch (error) {
       return Result<T>.failure(
         AppFailure(

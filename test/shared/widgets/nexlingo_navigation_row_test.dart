@@ -4,6 +4,28 @@ import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 void main() {
+  testWidgets('navigation row allows a scoped plain icon color', (
+    tester,
+  ) async {
+    final theme = AppTheme.light();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        home: Scaffold(
+          body: NexLingoNavigationRow(
+            icon: Icons.palette_outlined,
+            title: 'Appearance',
+            iconColor: theme.colorScheme.primary,
+            onTap: () {},
+          ),
+        ),
+      ),
+    );
+    expect(
+      tester.widget<Icon>(find.byIcon(Icons.palette_outlined)).color,
+      theme.colorScheme.primary,
+    );
+  });
   for (final tonal in [false, true]) {
     testWidgets(
       'navigation row tonal=$tonal preserves label, target and callback',

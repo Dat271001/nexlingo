@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/features/pronunciation/data/repositories/permission_repository_impl.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/microphone_permission_status.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:record/record.dart';
 
 void main() {
   late FakeMicrophonePermissionGateway gateway;
@@ -13,6 +15,20 @@ void main() {
   });
 
   group('PermissionRepositoryImpl', () {
+    test(
+      'iOS checks silently and requests through the recording plugin',
+      () async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final recorder = _Recorder();
+        final gateway = PermissionHandlerMicrophonePermissionGateway(recorder);
+        expect(await gateway.checkStatus(), PermissionStatus.granted);
+        expect(await gateway.request(), PermissionStatus.granted);
+        recorder.allowed = false;
+        expect(await gateway.request(), PermissionStatus.permanentlyDenied);
+        expect(recorder.requests, [false, true, true]);
+      },
+    );
     test('checkMicrophonePermission maps granted status', () async {
       gateway.checkStatusResult = PermissionStatus.granted;
 
@@ -77,6 +93,16 @@ void main() {
       },
     );
   });
+}
+
+class _Recorder extends Fake implements AudioRecorder {
+  bool allowed = true;
+  final requests = <bool>[];
+  @override
+  Future<bool> hasPermission({bool request = true}) async {
+    requests.add(request);
+    return allowed;
+  }
 }
 
 final class FakeMicrophonePermissionGateway

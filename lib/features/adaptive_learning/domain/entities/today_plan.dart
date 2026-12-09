@@ -5,6 +5,7 @@ enum PlanActivityType {
   speaking,
   assignment,
   vocabularyTopic,
+  skillExercise,
   unknown,
 }
 
@@ -17,6 +18,7 @@ enum LearnerSkillType {
   reading,
   listening,
   grammar,
+  writing,
   unknown,
 }
 
@@ -28,8 +30,9 @@ enum PlanReason {
   goalFocus,
   assignmentOverdue,
   assignmentDue,
-  classSyllabus,
+  courseSyllabus,
   keepStreak,
+  skillRefresh,
   unknown,
 }
 
@@ -48,17 +51,24 @@ final class RoadmapModuleDestination extends TodayPlanDestination {
   const RoadmapModuleDestination({
     required this.moduleKey,
     this.roadmapVersion,
+    this.week,
+    this.day,
     this.topicId,
     this.moduleType,
+    this.contentItemIds = const [],
+    this.remainingContentItemIds,
   });
-  final int? roadmapVersion, topicId;
+  final int? roadmapVersion, week, day, topicId;
   final String moduleKey;
   final String? moduleType;
+  final List<int> contentItemIds;
+  final List<int>? remainingContentItemIds;
 }
 
 final class IpaPhonemeDestination extends TodayPlanDestination {
-  const IpaPhonemeDestination(this.phonemeId);
+  const IpaPhonemeDestination(this.phonemeId, {this.phonemeIds = const []});
   final int phonemeId;
+  final List<int> phonemeIds;
 }
 
 final class SpeakingSessionDestination extends TodayPlanDestination {
@@ -72,12 +82,21 @@ final class AssignmentDestination extends TodayPlanDestination {
 }
 
 final class VocabularyTopicDestination extends TodayPlanDestination {
-  const VocabularyTopicDestination(this.topicId);
-  final int topicId;
+  const VocabularyTopicDestination(
+    this.topicId, {
+    this.vocabularyIds = const [],
+  });
+  final int? topicId;
+  final List<int> vocabularyIds;
 }
 
 final class UnsupportedDestination extends TodayPlanDestination {
   const UnsupportedDestination();
+}
+
+final class SkillExerciseDestination extends TodayPlanDestination {
+  const SkillExerciseDestination(this.exerciseId);
+  final int exerciseId;
 }
 
 final class TodayPlanTarget {
@@ -85,6 +104,8 @@ final class TodayPlanTarget {
     this.mode,
     this.roadmapVersion,
     this.moduleKey,
+    this.week,
+    this.day,
     this.phonemeId,
     this.scenarioId,
     this.courseId,
@@ -93,6 +114,8 @@ final class TodayPlanTarget {
   });
   final String? mode, moduleKey;
   final int? roadmapVersion,
+      week,
+      day,
       phonemeId,
       scenarioId,
       courseId,
@@ -101,9 +124,23 @@ final class TodayPlanTarget {
 }
 
 final class PlanReasonParams {
-  const PlanReasonParams({this.phonemeId, this.avgScore});
-  final int? phonemeId;
+  const PlanReasonParams({
+    this.courseId,
+    this.phonemeId,
+    this.avgScore,
+    this.recallPct,
+    this.need,
+    this.masteryPct,
+    this.predictedCorrectPct,
+    this.grammarCode,
+    this.week,
+    this.day,
+    this.stalledDay,
+  });
+  final int? courseId, phonemeId, week, day, stalledDay;
   final double? avgScore;
+  final double? recallPct, need, masteryPct, predictedCorrectPct;
+  final String? grammarCode;
 }
 
 final class TodayPlanActivity {
@@ -116,7 +153,9 @@ final class TodayPlanActivity {
     required this.navigation,
     required this.target,
     required this.isCompleted,
+    this.rawType,
     this.title,
+    this.description,
     this.estimatedMinutes,
     this.reasonParams = const PlanReasonParams(),
     this.priority,
@@ -126,7 +165,9 @@ final class TodayPlanActivity {
     this.completedAt,
   });
   final String recommendationId;
+  final String? rawType;
   final String? title;
+  final String? description;
   final PlanActivityType type;
   final PlanActivityStatus status;
   final LearnerSkillType skill;

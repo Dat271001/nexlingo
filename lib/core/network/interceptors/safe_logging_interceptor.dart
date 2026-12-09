@@ -13,18 +13,19 @@ final class SafeLoggingInterceptor extends Interceptor {
     this._logger, {
     this.enabled = true,
     this.useColors,
-    this.maxBodyLength = 8000,
+    this.maxBodyLength,
     Stopwatch Function()? clock,
   }) : _clock = clock ?? Stopwatch.new;
 
   final AppLogger _logger;
   final bool enabled;
   final bool? useColors;
-  final int maxBodyLength;
+  final int? maxBodyLength;
   final Stopwatch Function() _clock;
   final _timers = Expando<Stopwatch>();
+  final _secrets = Expando<Set<String>>();
   late final _formatter = NetworkLogFormatter(maxLength: maxBodyLength);
-  bool get _active => kDebugMode && enabled;
+  bool get _active => !kReleaseMode && enabled;
   late final bool _colors =
       useColors ??
       (const bool.hasEnvironment('NETWORK_LOG_COLORS')
@@ -44,15 +45,19 @@ final class SafeLoggingInterceptor extends Interceptor {
     if (_active) {
       _safe(() {
         _timers[options] = _clock()..start();
-        final private = _private(options);
+        _remember(options, [
+          options.uri.queryParametersAll,
+          options.headers,
+          options.data,
+        ]);
         _write(_Kind.request, [
           '-> REQUEST ${_endpoint(options)}',
           'Request ID: ${_requestId(options)}',
           'Time: ${DateTime.now().toIso8601String()}',
           'Content-Type: ${_formatter.text(options.contentType ?? 'unspecified')}',
-          'Query:\n${_formatter.body(options.uri.queryParametersAll, private: private)}',
-          'Headers:\n${_formatter.body(options.headers, private: private)}',
-          'Body:\n${_formatter.body(options.data, private: private)}',
+          'Query:\n${_body(options, options.uri.queryParametersAll)}',
+          'Headers:\n${_body(options, options.headers)}',
+          'Body:\n${_body(options, options.data)}',
         ]);
       });
     }
@@ -73,6 +78,10 @@ final class SafeLoggingInterceptor extends Interceptor {
             ? _Kind.warning
             : _Kind.error;
         final options = response.requestOptions;
+        _remember(options, [
+          response.headers.map,
+          if (options.responseType != ResponseType.bytes) response.data,
+        ]);
         _write(kind, [
           '${kind == _Kind.success
               ? 'OK SUCCESS'
@@ -83,8 +92,8 @@ final class SafeLoggingInterceptor extends Interceptor {
           'Request ID: ${_requestId(options)}',
           if (options.responseType == ResponseType.stream)
             'Timing: response headers only; stream not consumed',
-          'Headers:\n${_formatter.body(response.headers.map, private: _private(options))}',
-          'Response:\n${_formatter.body(response.data, private: _private(options))}',
+          'Headers:\n${_body(options, response.headers.map)}',
+          'Response:\n${options.responseType == ResponseType.bytes ? '<Binary response>' : _body(options, response.data)}',
         ]);
       });
     }
@@ -97,18 +106,28 @@ final class SafeLoggingInterceptor extends Interceptor {
       _safe(() {
         final options = err.requestOptions;
         final cancelled = isExpectedCancellation(err);
+        if (!cancelled) {
+          _remember(options, [
+            options.uri.queryParametersAll,
+            options.headers,
+            options.data,
+            err.response?.headers.map,
+            if (options.responseType != ResponseType.bytes) err.response?.data,
+          ]);
+        }
         _write(cancelled ? _Kind.cancelled : _Kind.error, [
           cancelled
               ? '~ Request cancelled intentionally'
               : 'X API ERROR ${err.response?.statusCode ?? 'N/A'}',
           _endpoint(options),
           'Type: ${err.type.name}',
-          if (!cancelled) 'Message: ${_reason(err.type)}',
+          if (!cancelled && options.extra['privatePayload'] != true)
+            'Message: ${_formatter.text(err.message ?? _reason(err.type), secrets: _secrets[options] ?? const <String>{})}',
           'Duration: ${_duration(options)}',
           'Request ID: ${_requestId(options)}',
           if (!cancelled) ...[
-            'Headers:\n${_formatter.body(err.response?.headers.map, private: _private(options))}',
-            'Response:\n${_formatter.body(err.response?.data, private: _private(options))}',
+            'Headers:\n${_body(options, err.response?.headers.map)}',
+            'Response:\n${options.responseType == ResponseType.bytes ? '<Binary response>' : _body(options, err.response?.data)}',
           ],
         ]);
       });
@@ -116,9 +135,18 @@ final class SafeLoggingInterceptor extends Interceptor {
     handler.next(err);
   }
 
-  bool _private(RequestOptions options) =>
-      options.uri.path.startsWith('/api/v1/auth/oauth2/') ||
-      options.uri.path == '/api/v1/notifications/token';
+  void _remember(RequestOptions options, List<Object?> values) {
+    final secrets = _secrets[options] ??= <String>{};
+    for (final value in values) {
+      secrets.addAll(_formatter.secretValues(value));
+    }
+  }
+
+  String _body(RequestOptions options, Object? value) => _formatter.body(
+    value,
+    private: options.extra['privatePayload'] == true,
+    secrets: _secrets[options] ?? const <String>{},
+  );
 
   String _reason(DioExceptionType type) => switch (type) {
     DioExceptionType.connectionTimeout => 'Connection timed out',

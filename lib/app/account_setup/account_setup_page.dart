@@ -94,6 +94,7 @@ final class _AccountSetupPageState extends State<AccountSetupPage> {
         repository: widget.onboardingRepository,
         initialRoadmap: destination.roadmap,
         initialDailyGoalXp: destination.status?.dailyGoalXp,
+        initialDailyGoalOptions: destination.status?.dailyGoalOptions,
         onSaved: widget.onRetry,
         isRefreshing: destination.isBusy,
       ),
@@ -150,8 +151,6 @@ final class _AccountSetupPageState extends State<AccountSetupPage> {
                   AppErrorFeedback(
                     message: l10n.onboardingRecoveryNetworkBody,
                     errorIdentity: destination.failure,
-                    onRetry: destination.isBusy ? null : widget.onRetry,
-                    retryLabel: l10n.onboardingRecoveryCheckAgain,
                   ),
                 Expanded(
                   key: const ValueKey('setupContent'),

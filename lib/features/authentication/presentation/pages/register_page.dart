@@ -1,31 +1,35 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/navigation/app_external_links.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/features/authentication/domain/entities/auth_session.dart';
 import 'package:nexlingo/features/authentication/domain/validators/email_validator.dart';
 import 'package:nexlingo/features/authentication/domain/validators/password_validator.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/register/register_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_card.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_gradient_button.dart';
+import 'package:nexlingo/features/authentication/presentation/widgets/auth_otp_card.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_scaffold.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_secondary_button.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/auth_text_field.dart';
 import 'package:nexlingo/features/authentication/presentation/widgets/registration_legal_notice.dart';
-import 'package:nexlingo/shared/notifications/notifications.dart';
+import 'package:nexlingo/shared/notifications/app_notification.dart';
+import 'package:nexlingo/shared/notifications/app_notification_data.dart';
 
 final class RegisterPage extends StatefulWidget {
   const RegisterPage({
     required this.registerBloc,
-    required this.onRegistrationSucceeded,
     this.onLoginPressed,
+    this.onAuthenticated,
     this.openExternalLink = openAppExternalLink,
     super.key,
   });
 
   final RegisterBloc registerBloc;
-  final VoidCallback onRegistrationSucceeded;
+  final ValueChanged<AuthSession>? onAuthenticated;
   final VoidCallback? onLoginPressed;
   final Future<bool> Function(Uri) openExternalLink;
 
@@ -34,6 +38,16 @@ final class RegisterPage extends StatefulWidget {
 }
 
 final class _RegisterPageState extends State<RegisterPage> {
+  AppNotificationData? _errorBanner;
+
+  void _dismissError() {
+    if (_errorBanner != null &&
+        identical(AppNotification.listenable.value, _errorBanner)) {
+      AppNotification.dismissCurrent();
+    }
+    _errorBanner = null;
+  }
+
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
@@ -54,6 +68,7 @@ final class _RegisterPageState extends State<RegisterPage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _dismissError());
     _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
@@ -67,65 +82,115 @@ final class _RegisterPageState extends State<RegisterPage> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
-
     return BlocProvider<RegisterBloc>.value(
       value: widget.registerBloc,
       child: BlocListener<RegisterBloc, RegisterState>(
         listenWhen: (previous, current) => previous.status != current.status,
         listener: (context, state) {
-          if (state.status == RegisterStatus.success) {
-            AppNotification.showSuccess(message: l10n.registerSuccessMessage);
-            widget.onRegistrationSucceeded();
+          if (state.isBusy || state.status == RegisterStatus.accepted) {
+            _dismissError();
+          }
+          if (state.status == RegisterStatus.failure &&
+              state.failure != null &&
+              (ModalRoute.isCurrentOf(context) ?? true) &&
+              TickerMode.valuesOf(context).enabled) {
+            final l = context.l10n;
+            AppNotification.showError(
+              message: authOtpFailure(
+                context,
+                state.failure!,
+                state.otp == null
+                    ? l.registerFailed
+                    : state.resendFailed
+                    ? l.authOtpResendFailed
+                    : l.authOtpFailed,
+              ),
+            );
+            _errorBanner = AppNotification.listenable.value;
+          }
+          if (state.status == RegisterStatus.accepted) {
+            FocusScope.of(context).unfocus();
+            _passwordController.clear();
+            _confirmController.clear();
+          } else if (state.status == RegisterStatus.success) {
+            FocusScope.of(context).unfocus();
+            TextInput.finishAutofillContext(shouldSave: false);
+            final session = state.session!;
+            widget.onAuthenticated?.call(session);
           }
         },
-        child: Builder(
-          builder: (context) => ListenableBuilder(
-            listenable: _fieldFocus,
-            builder: (context, child) => AuthScaffold(
-              backgroundKey: const Key('registerBackground'),
-              keyboardCardLift:
-                  [
-                    _nameFocus,
-                    _emailFocus,
-                    _passwordFocus,
-                    _confirmFocus,
-                  ].any((node) => node.hasFocus)
-                  ? AppSpacing.space16
-                  : 0,
-              child: child!,
-            ),
-            child: _RegisterCard(
-              nameFocus: _nameFocus,
-              emailFocus: _emailFocus,
-              passwordFocus: _passwordFocus,
-              confirmFocus: _confirmFocus,
-              nameController: _nameController,
-              emailController: _emailController,
-              passwordController: _passwordController,
-              confirmController: _confirmController,
-              obscurePassword: _obscurePassword,
-              obscureConfirmPassword: _obscureConfirmPassword,
-              onTogglePassword: () {
-                setState(() {
-                  _obscurePassword = !_obscurePassword;
-                });
-              },
-              onToggleConfirmPassword: () {
-                setState(() {
-                  _obscureConfirmPassword = !_obscureConfirmPassword;
-                });
-              },
-              onFieldEdited: () {
-                if (widget.registerBloc.state.wasSubmitted) {
-                  setState(() {});
-                }
-              },
-              onSubmit: () => _submit(context),
-              onLoginPressed: widget.onLoginPressed,
-              openExternalLink: widget.openExternalLink,
-            ),
-          ),
+        child: BlocBuilder<RegisterBloc, RegisterState>(
+          builder: (context, state) => state.otp != null
+              ? PopScope(
+                  canPop: false,
+                  onPopInvokedWithResult: (didPop, result) {
+                    if (!didPop && !state.isBusy) {
+                      widget.registerBloc.add(const RegisterOtpCancelled());
+                    }
+                  },
+                  child: AuthScaffold(
+                    backgroundKey: const Key('registerOtpBackground'),
+                    child: AuthOtpCard(
+                      status: state.otp!,
+                      busy: state.isBusy,
+                      invalidOtp: state.invalidOtp,
+                      verifying: state.status == RegisterStatus.verifying,
+                      resending: state.status == RegisterStatus.resending,
+                      onVerify: (code) =>
+                          widget.registerBloc.add(RegisterOtpSubmitted(code)),
+                      onResend: () =>
+                          widget.registerBloc.add(const RegisterOtpResent()),
+                      onEditEmail: () =>
+                          widget.registerBloc.add(const RegisterOtpCancelled()),
+                    ),
+                  ),
+                )
+              : ListenableBuilder(
+                  listenable: _fieldFocus,
+                  builder: (context, child) => AuthScaffold(
+                    backgroundKey: const Key('registerBackground'),
+                    keyboardCardLift:
+                        [
+                          _nameFocus,
+                          _emailFocus,
+                          _passwordFocus,
+                          _confirmFocus,
+                        ].any((node) => node.hasFocus)
+                        ? AppSpacing.space16
+                        : 0,
+                    child: child!,
+                  ),
+                  child: _RegisterCard(
+                    nameFocus: _nameFocus,
+                    emailFocus: _emailFocus,
+                    passwordFocus: _passwordFocus,
+                    confirmFocus: _confirmFocus,
+                    nameController: _nameController,
+                    emailController: _emailController,
+                    passwordController: _passwordController,
+                    confirmController: _confirmController,
+                    obscurePassword: _obscurePassword,
+                    obscureConfirmPassword: _obscureConfirmPassword,
+                    onTogglePassword: () {
+                      setState(() {
+                        _obscurePassword = !_obscurePassword;
+                      });
+                    },
+                    onToggleConfirmPassword: () {
+                      setState(() {
+                        _obscureConfirmPassword = !_obscureConfirmPassword;
+                      });
+                    },
+                    onFieldEdited: () {
+                      if (widget.registerBloc.state.wasSubmitted) {
+                        setState(() {});
+                      }
+                    },
+                    onSubmit: () => _submit(context),
+                    onLoginPressed: widget.onLoginPressed,
+                    openExternalLink: widget.openExternalLink,
+                  ),
+                ),
         ),
       ),
     );
@@ -186,13 +251,18 @@ final class _RegisterCard extends StatelessWidget {
         final l10n = context.l10n;
 
         final nameError =
-            state.wasSubmitted && nameController.text.trim().isEmpty
-            ? l10n.requiredField
+            state.wasSubmitted &&
+                (nameController.text.trim().length < 2 ||
+                    nameController.text.trim().length > 100)
+            ? (nameController.text.trim().isEmpty
+                  ? l10n.requiredField
+                  : l10n.registerNameLength)
             : null;
 
         final emailError =
             state.wasSubmitted &&
-                EmailValidator.validate(emailController.text) != null
+                (EmailValidator.validate(emailController.text) != null ||
+                    emailController.text.trim().length > 100)
             ? l10n.invalidEmail
             : null;
 
@@ -208,18 +278,8 @@ final class _RegisterCard extends StatelessWidget {
             ? l10n.passwordMismatch
             : null;
 
-        final hasLocalValidationErrors =
-            nameError != null ||
-            emailError != null ||
-            passwordError != null ||
-            confirmError != null;
-
-        final showRegisterFailure =
-            state.status == RegisterStatus.failure &&
-            state.failure != null &&
-            !hasLocalValidationErrors;
-
         final isLoading = state.status == RegisterStatus.loading;
+        final isBusy = isLoading || state.status == RegisterStatus.accepted;
 
         final theme = Theme.of(context);
         return PopScope(
@@ -335,17 +395,14 @@ final class _RegisterCard extends StatelessWidget {
                     ),
                     onChanged: (_) => onFieldEdited(),
                   ),
-                  if (showRegisterFailure)
-                    AppErrorFeedback(
-                      message: l10n.registerFailed,
-                      errorIdentity: state.failure,
-                    ),
                   const SizedBox(height: AppSpacing.space4),
                   AuthGradientButton(
                     buttonKey: const Key('registerSubmitButton'),
-                    label: l10n.registerButton,
+                    label: state.retryBlocked
+                        ? l10n.authEmailWait
+                        : l10n.registerButton,
                     loading: isLoading,
-                    onPressed: isLoading ? null : onSubmit,
+                    onPressed: isBusy || state.retryBlocked ? null : onSubmit,
                   ),
                   const SizedBox(height: AppSpacing.space3),
                   AuthSecondaryButton(

@@ -1,11 +1,16 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
+import 'package:nexlingo/core/auth/token_manager.dart';
+import 'package:nexlingo/core/cache/cache_key.dart';
+import 'package:nexlingo/core/cache/swr_cache.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/exception_mapper.dart';
 import 'package:nexlingo/core/error/result.dart';
+import 'package:nexlingo/core/network/network_config.dart';
 import 'package:nexlingo/features/pronunciation/data/data_sources/pronunciation_learning_remote_data_source.dart';
 import 'package:nexlingo/features/pronunciation/data/dto/pronunciation_learning_dtos.dart';
 import 'package:nexlingo/features/pronunciation/data/media/pronunciation_tts_temp_file_store.dart';
@@ -28,15 +33,31 @@ final class PronunciationLearningRepositoryImpl
     implements PronunciationLearningRepository {
   PronunciationLearningRepositoryImpl({
     required PronunciationLearningRemoteDataSource remoteDataSource,
+    required TokenManager tokenManager,
+    SwrCache? cache,
+    NetworkConfig? networkConfig,
     PronunciationTtsTempFileStore ttsTempFileStore =
         const PronunciationTtsTempFileStore(),
   }) : _remoteDataSource = remoteDataSource,
+       _tokens = tokenManager,
+       _cache = cache,
+       _networkConfig = networkConfig,
        _ttsTempFileStore = ttsTempFileStore;
 
+  static const Duration minPracticeRecordingDuration = Duration(
+    milliseconds: 500,
+  );
+  static const int defaultHistoryPageSize = 20;
+  static const int maxHistoryPageSize = 50;
+
+  final TokenManager _tokens;
+  final SwrCache? _cache;
+  final NetworkConfig? _networkConfig;
+  int? _personalRevision;
   final PronunciationLearningRemoteDataSource _remoteDataSource;
   final PronunciationTtsTempFileStore _ttsTempFileStore;
   final Map<int, IpaPhonemeDetail> _detailCache = {};
-  final Map<int, List<IpaPracticeHistoryItem>> _historyCache = {};
+  final Map<int, IpaPracticeHistoryPage> _historyCache = {};
   List<IpaBookmark>? _bookmarksCache;
   IpaMasterySummary? _masteryCache;
 
@@ -86,74 +107,182 @@ final class PronunciationLearningRepositoryImpl
   }
 
   @override
-  Future<Result<IpaBookmarkState>> toggleBookmark(int phonemeId) => _mapCall(
-    () async {
-      final value = await _remoteDataSource.toggleBookmark(phonemeId);
-      if (value.success != true) throw _contract(value.message);
-      final data = value.data;
-      if (data == null) {
-        throw _contract('Bookmark response shape is not verified.');
-      }
-      final isBookmarked = data['isBookmarked'];
-      if (isBookmarked is! bool ||
-          (data['bookmarked'] != null && data['bookmarked'] != isBookmarked)) {
-        throw _contract('Bookmark response semantics are not verified.');
-      }
-      if (data['phonemeId'] != null && data['phonemeId'] != phonemeId) {
-        throw _contract('Bookmark response belongs to a different phoneme.');
-      }
-      return IpaBookmarkState(phonemeId: phonemeId, isBookmarked: isBookmarked);
-    },
-  );
+  Future<Result<IpaBookmarkState>> toggleBookmark(
+    int phonemeId,
+  ) => _personalCall((revision) async {
+    final value = await _remoteDataSource.toggleBookmark(phonemeId);
+    _requireSession(revision);
+    if (value.success != true) throw _contract(value.message);
+    final data = value.data;
+    if (data == null) {
+      throw _contract('Bookmark response shape is not verified.');
+    }
+    final isBookmarked = data['isBookmarked'];
+    if (isBookmarked is! bool ||
+        (data['bookmarked'] != null && data['bookmarked'] != isBookmarked)) {
+      throw _contract('Bookmark response semantics are not verified.');
+    }
+    if (data['phonemeId'] != null && data['phonemeId'] != phonemeId) {
+      throw _contract('Bookmark response belongs to a different phoneme.');
+    }
+    return IpaBookmarkState(phonemeId: phonemeId, isBookmarked: isBookmarked);
+  });
 
   @override
   Future<Result<List<IpaPracticeHistoryItem>>> getPhonemeHistory(
     int phonemeId,
-  ) {
-    final cached = _historyCache[phonemeId];
-    if (cached != null) return Future.value(Result.success(cached));
-    return _mapCall(() async {
-      final value = await _remoteDataSource.getPhonemeHistory(phonemeId);
-      final result = _list(value.success, value.data, value.message, _history);
-      _historyCache[phonemeId] = result;
-      return result;
-    });
+  ) async {
+    final pageResult = await getPhonemeHistoryPage(phonemeId);
+    return pageResult.fold(
+      onSuccess: (page) => Result.success(page.items),
+      onFailure: Result.failure,
+    );
   }
 
   @override
-  Future<Result<List<IpaBookmark>>> getBookmarks() {
-    final cached = _bookmarksCache;
-    if (cached != null) return Future.value(Result.success(cached));
-    return _mapCall(() async {
-      final value = await _remoteDataSource.getBookmarks();
-      final result = _list(value.success, value.data, value.message, _bookmark);
-      _bookmarksCache = result;
-      return result;
-    });
-  }
-
-  @override
-  Future<Result<IpaMasterySummary>> getMastery() {
-    final cached = _masteryCache;
-    if (cached != null) return Future.value(Result.success(cached));
-    return _mapCall(() async {
-      final value = await _remoteDataSource.getMastery();
-      final dto = _data(value.success, value.data, value.message);
-      final result = IpaMasterySummary(
-        totalPhonemes: dto.totalPhonemes,
-        masteredCount: dto.masteredCount,
-        learningCount: dto.learningCount,
-        needsPracticeCount: dto.needsPracticeCount,
-        unlearnedCount: dto.unlearnedCount,
-        overallMasteryPercent: dto.overallMasteryPercent,
-        phonemes: (dto.phonemes ?? const <IpaPhonemeMasteryDto>[])
-            .map(_mastery)
-            .toList(growable: false),
+  Future<Result<IpaPracticeHistoryPage>> getPhonemeHistoryPage(
+    int phonemeId, {
+    int page = 0,
+    int size = defaultHistoryPageSize,
+    int? exampleWordId,
+    bool forceRefresh = false,
+  }) {
+    if (phonemeId <= 0) {
+      return Future.value(
+        Result.failure(_validation('A valid phoneme ID is required.')),
       );
-      _masteryCache = result;
+    }
+    final normalizedPage = page < 0 ? 0 : page;
+    final normalizedSize = size.clamp(1, maxHistoryPageSize);
+    final normalizedExampleWordId = exampleWordId != null && exampleWordId > 0
+        ? exampleWordId
+        : null;
+    final canUseDefaultFirstPageCache =
+        normalizedPage == 0 &&
+        normalizedSize == defaultHistoryPageSize &&
+        normalizedExampleWordId == null;
+
+    return _personalCall((revision) async {
+      if (forceRefresh) {
+        _historyCache.remove(phonemeId);
+      } else if (canUseDefaultFirstPageCache) {
+        final cached = _historyCache[phonemeId];
+        if (cached != null) return cached;
+      }
+
+      final value = await _remoteDataSource.getPhonemeHistory(
+        phonemeId,
+        page: normalizedPage,
+        size: normalizedSize,
+        exampleWordId: normalizedExampleWordId,
+      );
+      _requireSession(revision);
+      final dto = _data(value.success, value.data, value.message);
+      final items = (dto.content ?? const <IpaPracticeHistoryResponseDto>[])
+          .map(_history)
+          .toList(growable: false);
+      final resolvedCurrentPage = dto.currentPage ?? normalizedPage;
+      final resolvedPageSize = dto.pageSize ?? normalizedSize;
+      final resolvedTotalPages =
+          dto.totalPages ?? (items.isEmpty ? 0 : resolvedCurrentPage + 1);
+      final resolvedTotalElements = dto.totalElements ?? items.length;
+      final result = IpaPracticeHistoryPage(
+        currentPage: resolvedCurrentPage,
+        pageSize: resolvedPageSize,
+        totalPages: resolvedTotalPages,
+        totalElements: resolvedTotalElements,
+        items: items,
+      );
+      if (canUseDefaultFirstPageCache) {
+        _historyCache[phonemeId] = result;
+      }
       return result;
     });
   }
+
+  @override
+  Future<Result<IpaPracticeHistoryDetail>> getPracticeHistoryDetail(
+    int practiceId,
+  ) {
+    if (practiceId <= 0) {
+      return Future.value(
+        Result.failure(_validation('A valid practice ID is required.')),
+      );
+    }
+    return _personalCall((revision) async {
+      final value = await _remoteDataSource.getPracticeHistoryDetail(
+        practiceId,
+      );
+      _requireSession(revision);
+      final dto = _data(value.success, value.data, value.message);
+      final resolvedId = _id(
+        dto.practiceId ?? practiceId,
+        'practice history detail',
+      );
+      final result = IpaPracticeResult(
+        practiceId: resolvedId,
+        exampleWordId: dto.exampleWordId,
+        phonemeId: dto.phonemeId,
+        overallScore: dto.overallScore,
+        scoreLevel: dto.scoreLevel,
+        fluencyScore: dto.fluencyScore,
+        completenessScore: dto.completenessScore,
+        stressCorrect: dto.stressCorrect,
+        syllableScores: _syllableScores(dto.syllables),
+        phonemeScores: _phonemeScores(dto.phonemes),
+      );
+      return IpaPracticeHistoryDetail(
+        practiceId: resolvedId,
+        exampleWordId: dto.exampleWordId,
+        phonemeId: dto.phonemeId,
+        phonemeSymbol: dto.phonemeSymbol,
+        word: dto.word,
+        ipaTranscription: dto.ipaTranscription,
+        meaningVi: dto.meaningVi,
+        wordAudioUrl: dto.wordAudioUrl,
+        ttsUrl: dto.ttsUrl,
+        scoreColor: dto.scoreColor,
+        practicedAt: _date(dto.practicedAt),
+        result: result,
+      );
+    });
+  }
+
+  @override
+  Future<Result<List<IpaBookmark>>> getBookmarks() => _personalCall((
+    revision,
+  ) async {
+    final cached = _bookmarksCache;
+    if (cached != null) return cached;
+    final value = await _remoteDataSource.getBookmarks();
+    _requireSession(revision);
+    final result = _list(value.success, value.data, value.message, _bookmark);
+    _bookmarksCache = result;
+    return result;
+  });
+
+  @override
+  Future<Result<IpaMasterySummary>> getMastery() =>
+      _personalCall((revision) async {
+        final cached = _masteryCache;
+        if (cached != null) return cached;
+        final value = await _remoteDataSource.getMastery();
+        _requireSession(revision);
+        final dto = _data(value.success, value.data, value.message);
+        final result = IpaMasterySummary(
+          totalPhonemes: dto.totalPhonemes,
+          masteredCount: dto.masteredCount,
+          learningCount: dto.learningCount,
+          needsPracticeCount: dto.needsPracticeCount,
+          unlearnedCount: dto.unlearnedCount,
+          overallMasteryPercent: dto.overallMasteryPercent,
+          phonemes: (dto.phonemes ?? const <IpaPhonemeMasteryDto>[])
+              .map(_mastery)
+              .toList(growable: false),
+        );
+        _masteryCache = result;
+        return result;
+      });
 
   @override
   Future<Result<List<IpaMinimalPair>>> getMinimalPairs() => _mapCall(() async {
@@ -171,32 +300,84 @@ final class PronunciationLearningRepositoryImpl
         Result.failure(_validation('A valid example word is required.')),
       );
     }
-    return _mapCall(() async {
+    return _personalCall((revision) async {
       final file = File(audio.filePath);
       if (audio.filePath.trim().isEmpty || !await file.exists()) {
         throw _validation('A valid recorded audio file is required.');
+      }
+      if (!const {
+        'audio/wav',
+        'audio/webm',
+        'audio/ogg',
+      }.contains(audio.format.mimeType)) {
+        throw const AppFailure(
+          code: AppErrorCode.validation,
+          message: 'Recording must be WAV, WEBM or OGG, at most 5 MB.',
+          cause: IpaApiError(httpStatus: 415, code: 5010),
+        );
+      }
+      if (audio.duration < minPracticeRecordingDuration) {
+        throw const AppFailure(
+          code: AppErrorCode.validation,
+          message: 'Recording must be at least 0.5 seconds.',
+          cause: IpaApiError(
+            httpStatus: 400,
+            code: 5012,
+            symbolicCode: 'SPEAKING_AUDIO_EMPTY_OR_CORRUPTED',
+          ),
+        );
+      }
+      final size = await file.length();
+      if (size == 0) {
+        throw const AppFailure(
+          code: AppErrorCode.validation,
+          message: 'Recording must be WAV, WEBM or OGG, at most 5 MB.',
+          cause: IpaApiError(
+            httpStatus: 400,
+            code: 5012,
+            symbolicCode: 'SPEAKING_AUDIO_EMPTY_OR_CORRUPTED',
+          ),
+        );
+      }
+      if (size > 5 * 1024 * 1024) {
+        throw _validation('Recording must be WAV, WEBM or OGG, at most 5 MB.');
       }
       final multipart = await MultipartFile.fromFile(
         audio.filePath,
         filename: file.uri.pathSegments.last,
         contentType: DioMediaType.parse(audio.format.mimeType),
       );
+      _requireSession(revision);
       final value = await _remoteDataSource.submitPractice(
         exampleWordId: exampleWordId,
         audio: multipart,
       );
+      _requireSession(revision);
       final dto = _data(value.success, value.data, value.message);
-      return IpaPracticeResult(
+      final result = IpaPracticeResult(
         practiceId: dto.practiceId,
+        exampleWordId: dto.exampleWordId,
+        phonemeId: dto.phonemeId,
         overallScore: dto.overallScore,
         fluencyScore: dto.fluencyScore,
         completenessScore: dto.completenessScore,
         stressCorrect: dto.stressCorrect,
-        phonemeScores: (dto.phonemes ?? const <PhonemeScoreDto>[])
-            .map(_score)
-            .whereType<IpaPhonemeScore>()
-            .toList(growable: false),
+        scoreLevel: dto.scoreLevel,
+        syllableScores: _syllableScores(dto.syllables),
+        phonemeScores: _phonemeScores(dto.phonemes),
       );
+      try {
+        await _cache?.invalidateWhere(
+          (resource, _) => const {
+            CacheResource.stats,
+            CacheResource.summary,
+            CacheResource.learningProgress,
+          }.contains(resource),
+        );
+      } on Object {
+        // Accepted practice is never turned into a failed submission by caching.
+      }
+      return result;
     });
   }
 
@@ -241,31 +422,59 @@ final class PronunciationLearningRepositoryImpl
   Future<Result<PlayableAudioSource>> prepareAudioSource(
     PronunciationAudioRequest request,
   ) async {
-    final directUrl = _usableUrl(request.directUrl);
-    if (directUrl != null) {
-      return Result.success(PlayableAudioSource.url(directUrl));
+    final rawDirectUrl = _usableUrl(request.directUrl);
+    if (rawDirectUrl != null && !_isProtectedTts(rawDirectUrl)) {
+      final resolvedDirect = _resolveBackendUrl(rawDirectUrl);
+      if (resolvedDirect != null) {
+        return Result.success(PlayableAudioSource.url(resolvedDirect));
+      }
     }
 
-    final ttsUrl = _usableUrl(request.ttsUrl);
-    if (ttsUrl != null) return Result.success(PlayableAudioSource.url(ttsUrl));
+    final rawTtsUrl = _usableUrl(request.ttsUrl);
+    if (rawTtsUrl != null && !_isProtectedTts(rawTtsUrl)) {
+      final resolvedTts = _resolveBackendUrl(rawTtsUrl);
+      if (resolvedTts != null) {
+        return Result.success(PlayableAudioSource.url(resolvedTts));
+      }
+    }
 
-    final text = request.text?.trim();
-    if (text == null || text.isEmpty) {
+    final protectedCandidate = _isProtectedTts(rawDirectUrl)
+        ? rawDirectUrl
+        : (_isProtectedTts(rawTtsUrl) ? rawTtsUrl : null);
+    final ttsUri = protectedCandidate == null
+        ? null
+        : Uri.tryParse(
+            protectedCandidate.startsWith('/') ||
+                    protectedCandidate.contains('://')
+                ? protectedCandidate
+                : '/$protectedCandidate',
+          );
+    final queryText = _usableUrl(ttsUri?.queryParameters['text']);
+    final text = queryText ?? _usableUrl(request.text);
+    if (text == null) {
       return const Result.success(PlayableAudioSource.unavailable());
     }
+    final queryType = _usableUrl(ttsUri?.queryParameters['type']);
+    final queryVoice = _usableUrl(ttsUri?.queryParameters['voice']);
+    final resolvedVoice =
+        queryVoice?.toUpperCase() ??
+        (request.voice == PronunciationAudioVoice.male ? 'MALE' : 'FEMALE');
 
-    return _mapCall(() async {
+    return _personalCall((revision) async {
       final bytes = await _remoteDataSource.getTtsStream(
         text: text,
-        type: 'WORD',
-        voice: request.voice == PronunciationAudioVoice.male
-            ? 'MALE'
-            : 'FEMALE',
+        type: queryType ?? 'WORD',
+        voice: resolvedVoice,
       );
+      _requireSession(revision);
       final result = await _ttsTempFileStore.writeMpegBytes(
-        cacheKey: '${request.targetType.name}-${request.voice.name}-$text',
+        cacheKey: '$revision-${request.targetType.name}-$resolvedVoice-$text',
         bytes: bytes,
       );
+      if (_tokens.sessionRevision != revision && result.dataOrNull != null) {
+        await releaseTemporaryAudio(result.dataOrNull!);
+        _requireSession(revision);
+      }
       return result.fold(
         onSuccess: (source) => source,
         onFailure: (failure) => throw failure,
@@ -292,6 +501,32 @@ final class PronunciationLearningRepositoryImpl
     _detailCache.remove(phonemeId);
   }
 
+  Future<Result<T>> _personalCall<T>(Future<T> Function(int) action) {
+    final revision = _tokens.sessionRevision;
+    if (_personalRevision != revision) {
+      _historyCache.clear();
+      _bookmarksCache = null;
+      _masteryCache = null;
+      _personalRevision = revision;
+    }
+    return _mapCall(() async {
+      _requireSession(revision);
+      final value = await action(revision);
+      _requireSession(revision);
+      return value;
+    });
+  }
+
+  void _requireSession(int revision) {
+    if (_tokens.sessionRevision != revision ||
+        _tokens.currentTokenPair == null) {
+      throw const AppFailure(
+        code: AppErrorCode.unauthorized,
+        message: 'The originating session is no longer active.',
+      );
+    }
+  }
+
   Future<Result<T>> _mapCall<T>(Future<T> Function() action) async {
     try {
       return Result.success(await action());
@@ -299,6 +534,27 @@ final class PronunciationLearningRepositoryImpl
       return Result.failure(failure);
     } on DioException catch (error) {
       final statusCode = error.response?.statusCode;
+      final body = _parseErrorBody(error.response?.data);
+      final apiError = _extractIpaApiError(statusCode: statusCode, body: body);
+      if (statusCode == 429 || apiError?.code == 4029) {
+        final data = body?['data'];
+        final seconds =
+            int.tryParse(error.response?.headers.value('retry-after') ?? '') ??
+            (data is Map ? int.tryParse('${data['retryAfterSeconds']}') : null);
+        return Result.failure(
+          AppFailure(
+            code: AppErrorCode.server,
+            message: 'Pronunciation temporarily rate limited',
+            cause: IpaRateLimit(
+              code: apiError?.code,
+              message: apiError?.message,
+              retryAfterSeconds: seconds != null && seconds >= 0
+                  ? seconds
+                  : null,
+            ),
+          ),
+        );
+      }
       if (statusCode == 400 ||
           statusCode == 413 ||
           statusCode == 415 ||
@@ -307,14 +563,80 @@ final class PronunciationLearningRepositoryImpl
           AppFailure(
             code: AppErrorCode.validation,
             message: 'The request could not be validated.',
-            cause: error,
+            cause: apiError ?? error,
           ),
         );
       }
-      return Result.failure(ExceptionMapper.toFailure(error));
+      final mapped = ExceptionMapper.toFailure(error);
+      if (apiError != null) {
+        return Result.failure(
+          AppFailure(
+            code: mapped.code,
+            message: mapped.message,
+            cause: apiError,
+          ),
+        );
+      }
+      return Result.failure(mapped);
     } catch (error) {
       return Result.failure(ExceptionMapper.toFailure(error));
     }
+  }
+
+  Map<String, dynamic>? _parseErrorBody(Object? rawData) {
+    try {
+      var body = rawData;
+      if (body is List<int> && body.isNotEmpty) {
+        body = jsonDecode(utf8.decode(body));
+      } else if (body is String && body.trim().isNotEmpty) {
+        body = jsonDecode(body);
+      }
+      if (body is Map<String, dynamic>) return body;
+      if (body is Map) {
+        return body.map((key, value) => MapEntry('$key', value));
+      }
+    } on Object {
+      // Proxy and binary error bodies need not be application JSON.
+    }
+    return null;
+  }
+
+  IpaApiError? _extractIpaApiError({
+    required int? statusCode,
+    required Map<String, dynamic>? body,
+  }) {
+    int? code;
+    String? symbolicCode;
+    String? message;
+    if (body != null) {
+      final rawCode = body['code'];
+      if (rawCode is int) {
+        code = rawCode;
+      } else if (rawCode != null) {
+        code = int.tryParse('$rawCode');
+      }
+      final rawSymbolic = body['errorCode'] ?? body['code'];
+      if (rawSymbolic is String &&
+          RegExp(r'^[A-Z0-9_]{1,100}$').hasMatch(rawSymbolic.trim())) {
+        symbolicCode = rawSymbolic.trim();
+      }
+      if (body['message'] is String) {
+        final trimmed = (body['message'] as String).trim();
+        if (trimmed.isNotEmpty) message = trimmed;
+      }
+    }
+    if (code == null &&
+        symbolicCode == null &&
+        message == null &&
+        statusCode == null) {
+      return null;
+    }
+    return IpaApiError(
+      httpStatus: statusCode,
+      code: code,
+      symbolicCode: symbolicCode,
+      message: message,
+    );
   }
 
   T _data<T>(bool? success, T? data, String? message) {
@@ -356,9 +678,13 @@ final class PronunciationLearningRepositoryImpl
   IpaPracticeHistoryItem _history(IpaPracticeHistoryResponseDto dto) =>
       IpaPracticeHistoryItem(
         id: _id(dto.id, 'practice history'),
+        exampleWordId: dto.exampleWordId,
+        phonemeId: dto.phonemeId,
         word: dto.word,
         ipaTranscription: dto.ipaTranscription,
+        meaningVi: dto.meaningVi,
         overallScore: dto.overallScore,
+        scoreLevel: dto.scoreLevel,
         fluencyScore: dto.fluencyScore,
         completenessScore: dto.completenessScore,
         stressCorrect: dto.stressCorrect,
@@ -415,6 +741,23 @@ final class PronunciationLearningRepositoryImpl
     audio2Url: dto.audio2Url,
   );
 
+  List<IpaSyllableScore> _syllableScores(List<SyllableScoreDto>? dtos) => [
+    for (final syllable in dtos ?? const <SyllableScoreDto>[])
+      if (syllable.syllable?.trim().isNotEmpty ?? false)
+        IpaSyllableScore(
+          syllable: syllable.syllable!,
+          accuracyScore: syllable.accuracyScore,
+          scoreLevel: syllable.scoreLevel,
+          color: syllable.color,
+        ),
+  ];
+
+  List<IpaPhonemeScore> _phonemeScores(List<PhonemeScoreDto>? dtos) =>
+      (dtos ?? const <PhonemeScoreDto>[])
+          .map(_score)
+          .whereType<IpaPhonemeScore>()
+          .toList(growable: false);
+
   IpaPhonemeScore? _score(PhonemeScoreDto dto) {
     final phoneme = dto.phoneme;
     if (phoneme == null || phoneme.trim().isEmpty) {
@@ -424,6 +767,11 @@ final class PronunciationLearningRepositoryImpl
       phoneme: phoneme,
       accuracyScore: dto.accuracyScore,
       color: dto.color,
+      expectedPhoneme: dto.expectedPhoneme,
+      recognizedPhoneme: dto.recognizedPhoneme,
+      errorType: dto.errorType,
+      correctionHint: dto.correctionHint,
+      scoreLevel: dto.scoreLevel,
     );
   }
 
@@ -450,8 +798,10 @@ final class PronunciationLearningRepositoryImpl
     return value;
   }
 
-  DateTime? _date(String? value) =>
-      value == null ? null : DateTime.tryParse(value);
+  DateTime? _date(String? value) {
+    final trimmed = _usableUrl(value);
+    return trimmed == null ? null : DateTime.tryParse(trimmed);
+  }
 
   AppFailure _validation(String message) =>
       AppFailure(code: AppErrorCode.validation, message: message);
@@ -464,5 +814,41 @@ final class PronunciationLearningRepositoryImpl
   String? _usableUrl(String? value) {
     final trimmed = value?.trim();
     return trimmed == null || trimmed.isEmpty ? null : trimmed;
+  }
+
+  bool _isProtectedTts(String? raw) {
+    final usable = _usableUrl(raw);
+    if (usable == null) return false;
+    final normalized = usable.startsWith('/') || usable.contains('://')
+        ? usable
+        : '/$usable';
+    return Uri.tryParse(normalized)?.path == '/api/v1/ipa/phonemes/tts/stream';
+  }
+
+  String? _resolveBackendUrl(String? raw) {
+    final usable = _usableUrl(raw);
+    if (usable == null) return null;
+    final uri = Uri.tryParse(usable);
+    if (uri == null) return null;
+    if (uri.hasScheme) {
+      final scheme = uri.scheme.toLowerCase();
+      return scheme == 'http' || scheme == 'https' ? usable : null;
+    }
+    final baseRaw = _usableUrl(_networkConfig?.baseUrl);
+    if (baseRaw == null) return null;
+    final baseUri = Uri.tryParse(baseRaw);
+    if (baseUri == null || !baseUri.hasScheme || baseUri.host.isEmpty) {
+      return null;
+    }
+    final origin = Uri(
+      scheme: baseUri.scheme,
+      userInfo: baseUri.userInfo.isEmpty ? null : baseUri.userInfo,
+      host: baseUri.host,
+      port: baseUri.hasPort ? baseUri.port : null,
+    );
+    final normalizedRelative = usable.startsWith('/') ? usable : '/$usable';
+    final relativeUri = Uri.tryParse(normalizedRelative);
+    if (relativeUri == null) return null;
+    return origin.resolveUri(relativeUri).toString();
   }
 }

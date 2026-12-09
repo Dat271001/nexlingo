@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexlingo/core/auth/session_expiration_notifier.dart';
 import 'package:nexlingo/core/auth/session_snapshot.dart';
@@ -13,13 +15,68 @@ import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/features/authentication/data/api/authentication_api_envelopes.dart';
 import 'package:nexlingo/features/authentication/data/data_sources/authentication_remote_data_source.dart';
 import 'package:nexlingo/features/authentication/data/dto/authentication_dtos.dart';
+import 'package:nexlingo/features/authentication/data/dto/email_otp_dtos.dart';
 import 'package:nexlingo/features/authentication/data/repositories/authentication_repository_impl.dart';
 import 'package:nexlingo/features/authentication/domain/entities/authenticated_user.dart';
+import 'package:nexlingo/features/authentication/domain/entities/email_request_limit.dart';
 
 import '../../../../helpers/fakes/fake_token_storage.dart';
 
 void main() {
   group('AuthenticationRepositoryImpl', () {
+    test('recovery does not write tokens or load the account', () async {
+      final remote = _FakeAuthenticationRemoteDataSource();
+      final storage = FakeTokenStorage();
+      final repository = AuthenticationRepositoryImpl(
+        remoteDataSource: remote,
+        tokenManager: TokenManager(storage),
+      );
+      expect(
+        (await repository.forgotPassword('learner@example.test')).isSuccess,
+        isTrue,
+      );
+      expect(remote.forgotPasswordEmail, 'learner@example.test');
+      expect(remote.meCallCount, 0);
+      expect(storage.writeCount, 0);
+      expect(storage.clearCount, 0);
+    });
+
+    for (final header in [
+      '60',
+      HttpDate.format(DateTime.now().add(const Duration(minutes: 5))),
+      'invalid',
+      '9223372036854775807',
+      '-1',
+      null,
+    ]) {
+      test('maps recovery Retry-After $header without replay', () async {
+        final request = RequestOptions(path: '/api/v1/auth/forgot-password');
+        final remote = _FakeAuthenticationRemoteDataSource()
+          ..forgotPasswordError = DioException(
+            requestOptions: request,
+            response: Response<void>(
+              requestOptions: request,
+              statusCode: 429,
+              headers: Headers.fromMap({
+                if (header != null) 'retry-after': [header],
+              }),
+            ),
+          );
+        final repository = AuthenticationRepositoryImpl(
+          remoteDataSource: remote,
+          tokenManager: TokenManager(FakeTokenStorage()),
+        );
+        final result = await repository.forgotPassword('learner@example.test');
+        final limit = result.failureOrNull?.cause;
+        expect(limit, isA<EmailRequestLimit>());
+        final retryAt = (limit! as EmailRequestLimit).retryAt;
+        if (header == '60' || (header?.contains('GMT') ?? false)) {
+          expect(retryAt?.isAfter(DateTime.now()), isTrue);
+        } else {
+          expect(retryAt, isNull);
+        }
+      });
+    }
     test(
       'persists login tokens only after the remote session succeeds',
       () async {
@@ -127,23 +184,97 @@ void main() {
       expect(remoteDataSource.registerRequest?.phone, isNull);
     });
 
-    test('maps a change password remote success to Result<void>', () async {
-      final remoteDataSource = _FakeAuthenticationRemoteDataSource();
-      final repository = AuthenticationRepositoryImpl(
-        remoteDataSource: remoteDataSource,
-        tokenManager: TokenManager(FakeTokenStorage()),
-      );
+    test(
+      'change password rotates tokens while preserving account identity',
+      () async {
+        final remoteDataSource = _FakeAuthenticationRemoteDataSource();
+        final manager = TokenManager(FakeTokenStorage());
+        final repository = AuthenticationRepositoryImpl(
+          remoteDataSource: remoteDataSource,
+          tokenManager: manager,
+        );
+        await repository.login(
+          email: 'learner@example.test',
+          password: 'ExistingPassword',
+        );
+        final snapshot = manager.currentTokenPair!.snapshot;
+        final revision = manager.sessionRevision;
 
-      final result = await repository.changePassword(
+        final result = await repository.changePassword(
+          oldPassword: 'ExistingPassword',
+          newPassword: 'Password2!',
+          confirmPassword: 'Password2!',
+        );
+
+        expect(result.isSuccess, isTrue);
+        expect(
+          remoteDataSource.changePasswordRequest?.newPassword,
+          'Password2!',
+        );
+        expect(manager.accessToken, 'changed-access');
+        expect(manager.currentTokenPair!.refreshToken, 'changed-refresh');
+        expect(manager.currentTokenPair!.snapshot, same(snapshot));
+        expect(manager.sessionRevision, greaterThan(revision));
+      },
+    );
+
+    test(
+      'late password response cannot restore a logged-out session',
+      () async {
+        final remote = _FakeAuthenticationRemoteDataSource()
+          ..changePasswordPending = Completer<TokenPairDto>();
+        final manager = TokenManager(FakeTokenStorage());
+        final repository = AuthenticationRepositoryImpl(
+          remoteDataSource: remote,
+          tokenManager: manager,
+        );
+        await repository.login(
+          email: 'learner@example.test',
+          password: 'ExistingPassword',
+        );
+        final change = repository.changePassword(
+          oldPassword: 'ExistingPassword',
+          newPassword: 'Password2!',
+          confirmPassword: 'Password2!',
+        );
+        await repository.logout();
+        remote.changePasswordPending!.complete(
+          const TokenPairDto(
+            accessToken: 'late-access',
+            refreshToken: 'late-refresh',
+          ),
+        );
+        expect((await change).isFailure, isTrue);
+        expect(manager.currentTokenPair, isNull);
+      },
+    );
+
+    test('old refresh cannot overwrite password rotation', () async {
+      final manager = TokenManager(FakeTokenStorage());
+      final repo = AuthenticationRepositoryImpl(
+        remoteDataSource: _FakeAuthenticationRemoteDataSource(),
+        tokenManager: manager,
+      );
+      await repo.login(
+        email: 'learner@example.test',
+        password: 'ExistingPassword',
+      );
+      final oldRevision = manager.sessionRevision;
+      await repo.changePassword(
         oldPassword: 'ExistingPassword',
         newPassword: 'Password2!',
         confirmPassword: 'Password2!',
       );
-
-      expect(result.isSuccess, isTrue);
-      expect(remoteDataSource.changePasswordRequest?.newPassword, 'Password2!');
+      final accepted = await manager.writeTokenPairFromRefresh(
+        const TokenPair(
+          accessToken: 'stale-access',
+          refreshToken: 'stale-refresh',
+        ),
+        expectedRevision: oldRevision,
+      );
+      expect(accepted, isFalse);
+      expect(manager.accessToken, 'changed-access');
     });
-
     test(
       'maps remote change password contract failures to parsing failures',
       () async {
@@ -375,6 +506,21 @@ void main() {
 final class _FakeAuthenticationRemoteDataSource
     implements AuthenticationRemoteDataSource {
   @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('Unexpected OTP fixture call');
+  Object? forgotPasswordError;
+  String? forgotPasswordEmail;
+
+  @override
+  Future<void> forgotPassword(String email) async {
+    forgotPasswordEmail = email;
+    final error = forgotPasswordError;
+    if (error != null) {
+      throw error;
+    }
+  }
+
+  @override
   Future<void> deleteAccount(String refreshToken) => throw UnimplementedError();
 
   @override
@@ -383,18 +529,24 @@ final class _FakeAuthenticationRemoteDataSource
   RegisterRequestDto? registerRequest;
   ChangePasswordRequestDto? changePasswordRequest;
   Object? changePasswordError;
+  Completer<TokenPairDto>? changePasswordPending;
   int meCallCount = 0;
   int logoutCallCount = 0;
   String? logoutRefreshToken;
   Object? logoutError;
 
   @override
-  Future<void> changePassword(ChangePasswordRequestDto request) async {
+  Future<TokenPairDto> changePassword(ChangePasswordRequestDto request) async {
     changePasswordRequest = request;
     final error = changePasswordError;
     if (error != null) {
       throw error;
     }
+    return changePasswordPending?.future ??
+        const TokenPairDto(
+          accessToken: 'changed-access',
+          refreshToken: 'changed-refresh',
+        );
   }
 
   @override
@@ -429,8 +581,13 @@ final class _FakeAuthenticationRemoteDataSource
   }
 
   @override
-  Future<void> register(RegisterRequestDto request) async {
+  Future<RegisterOtpResponseDto> register(RegisterRequestDto request) async {
     registerRequest = request;
+    return RegisterOtpResponseDto(
+      email: request.email,
+      expiresInSeconds: 600,
+      resendAfterSeconds: 30,
+    );
   }
 }
 

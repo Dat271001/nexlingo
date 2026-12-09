@@ -37,6 +37,8 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   flutter_bloc: ^9.1.1
+  flutter_animate: ^4.5.2
+  animations: ^2.1.1
   bloc_concurrency: ^0.3.0
   freezed_annotation: ^3.1.0
   json_annotation: ^4.12.0
@@ -50,6 +52,7 @@ dependencies:
   go_router_builder: ^4.3.0
   intl: ^0.20.2
   collection: ^1.19.1
+  flutter_list_view: ^1.1.29
   uuid: ^4.5.3
   record: ^7.1.1
   just_audio: ^0.9.36
@@ -58,14 +61,24 @@ dependencies:
   rive: ^0.14.11
   flutter_svg: ^2.3.0
   flutter_markdown_plus: ^1.0.12
+  markdown: ^7.3.0
+  file_selector: ^1.1.0
   cached_network_image: ^3.4.1
   google_mlkit_translation: ^0.15.1
   url_launcher: ^6.3.3
   firebase_core: ^4.15.0
+  firebase_crashlytics: 5.4.0
   firebase_messaging: ^16.7.0
   in_app_purchase: ^3.3.1
   in_app_purchase_android: ^0.5.4
   package_info_plus: ^10.2.2
+  pinput: 6.0.2
+  open_file: ^4.0.0
+  connectivity_plus: ^7.3.2
+  image_picker: ^1.2.1
+  image_picker_android: ^0.8.13+25
+  image_picker_platform_interface: ^2.11.2
+  mime: ^2.0.0
 
 dev_dependencies:
   flutter_test:
@@ -96,21 +109,62 @@ dev_dependencies:
   file: any
   flutter_cache_manager: any
 flutter:
-  default-flavor: development
   generate: true
   uses-material-design: true
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/roboto/roboto-regular.ttf
+        - asset: assets/fonts/roboto/roboto-medium.ttf
+          weight: 500
+        - asset: assets/fonts/roboto/roboto-bold.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   assets:
-    - assets/images/
-    - assets/images/seasons/
+    - assets/fonts/roboto/roboto_license.txt
+    - assets/audio/
+    # Explicit runtime list: keep retired artwork in the repo, not in the app.
+    - assets/images/background_login.png
+    - assets/images/home_banner_pronunciation.png
+    - assets/images/home_banner_speaking.png
+    - assets/images/home_banner_vocabulary.png
+    - assets/images/home_classroom_london.png
+    - assets/images/home_study_nook.png
+    - assets/images/learning_assignment.png
+    - assets/images/learning_books.png
+    - assets/images/learning_conversation.png
+    - assets/images/learning_roadmap.png
+    - assets/images/learning_vocabulary.png
+    - assets/images/onboarding_feedback.png
+    - assets/images/onboarding_personalized.png
+    - assets/images/onboarding_practice.png
+    - assets/images/practice_grammar_wide.png
+    - assets/images/practice_listening_wide.png
+    - assets/images/practice_pronunciation_wide.png
+    - assets/images/practice_reading_wide.png
+    - assets/images/practice_speaking.png
+    - assets/images/practice_vocabulary_wide.png
+    - assets/images/profile_information_landscape.png
+    - assets/images/progress_card_background.png
+    - assets/images/pronunciation_headphones.png
+    - assets/images/roadmap_mountains.png
+    - assets/images/streak_flame.png
+    - assets/images/study_stopwatch.png
+    - assets/images/vocabulary_flashcards.png
+    - assets/images/vocabulary_mastery.png
+    - assets/images/vocabulary_xp.png
+    - assets/images/courses/
+    - assets/images/seasons/spring.jpg
+    - assets/images/seasons/summer.jpg
+    - assets/images/seasons/autumn.jpg
+    - assets/images/seasons/winter.jpg
     - assets/svg/ic_google.svg
     - assets/svg/ic_crown.svg
     - assets/svg/LICENSE.lucide.txt
     - assets/rive/
-    - assets/logo/
-    - android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-    - assets/logo/generated/
+    # Also used by Flutter onboarding/chat, unlike the other branding inputs.
+    - assets/logo/generated/nexlingo_splash_logo.png
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

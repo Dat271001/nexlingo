@@ -7,16 +7,18 @@ import 'package:go_router/go_router.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_playback_repository.dart';
-import 'package:nexlingo/shared/mascot/mascot_reaction_overlay.dart';
-import 'package:nexlingo/shared/mascot/nexlingo_mascot.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
 import '../../domain/entities/word_round.dart';
+import '../../domain/repositories/game_feedback_repository.dart';
 import '../../domain/repositories/minigame_repository.dart';
+import '../bloc/game_feedback_cubit.dart';
 import '../bloc/vocabulary_audio_cubit.dart';
 import '../bloc/word_round_cubit.dart';
+import '../widgets/game_feedback_widgets.dart';
+import '../widgets/mini_game_controls.dart';
 import '../widgets/vocabulary_session_frame.dart';
 import '../widgets/vocabulary_widgets.dart';
 import '../widgets/word_round_report.dart';
@@ -26,13 +28,19 @@ final class WordRoundPage extends StatefulWidget {
   const WordRoundPage({
     required this.repository,
     required this.playbackRepository,
+    required this.feedbackRepository,
     this.vocabularyId,
     this.roundId,
+    this.showGreeting = true,
+    this.resultEntry = false,
     super.key,
   });
   final MinigameRepository repository;
   final AudioPlaybackRepository playbackRepository;
+  final GameFeedbackRepository feedbackRepository;
   final int? vocabularyId, roundId;
+  final bool showGreeting;
+  final bool resultEntry;
   @override
   State<WordRoundPage> createState() => _WordRoundPageState();
 }
@@ -46,36 +54,52 @@ final class _WordRoundPageState extends State<WordRoundPage> {
   late final audio = VocabularyAudioCubit(
     playbackRepository: widget.playbackRepository,
   );
-  final reaction = MascotReactionController();
+  late final feedback = GameFeedbackCubit(widget.feedbackRepository)..load();
+  StreamSubscription<VocabularyAudioState>? _audioSubscription;
   final input = TextEditingController();
+  void _backspace() {
+    if (!cubit.state.canEdit || input.text.isEmpty) return;
+    final value = input.value, selection = value.selection;
+    final end = selection.isValid ? selection.end : value.text.length;
+    final start = selection.isValid && !selection.isCollapsed
+        ? selection.start
+        : end - 1;
+    if (start < 0) return;
+    final range = CharacterRange.at(value.text, start, end);
+    setState(() {
+      input.value = TextEditingValue(
+        text: range.stringBefore + range.stringAfter,
+        selection: TextSelection.collapsed(offset: range.stringBeforeLength),
+      );
+    });
+  }
+
   final tiles = <int>[];
   final played = <int>{};
   int? selectedQuestion;
   bool greeted = false;
   bool routeActive = false;
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!greeted) {
-      greeted = true;
-      reaction.value = MascotReaction(
-        state: NexLingoMascotState.idle,
-        message: context.l10n.miniGameReady,
-      );
-    }
+  void initState() {
+    super.initState();
+    _audioSubscription = audio.stream.listen((state) {
+      if (state.status == VocabularyAudioStatus.loading) feedback.clear();
+    });
   }
 
   @override
   void dispose() {
     unawaited(cubit.close());
     unawaited(audio.close());
-    reaction.dispose();
+    unawaited(_audioSubscription?.cancel());
+    unawaited(feedback.close());
     input.dispose();
     super.dispose();
   }
 
   void _listen(BuildContext context, WordRoundState state) {
     if (state.phase == WordRoundPhase.invalid) {
+      feedback.clear();
       AppNotification.showError(
         message: roundErrorMessage(context, state.failure),
       );
@@ -88,28 +112,34 @@ final class _WordRoundPageState extends State<WordRoundPage> {
     }
     final q = state.question;
     if (q?.id != selectedQuestion) {
+      feedback.clear();
       selectedQuestion = q?.id;
       tiles.clear();
       input.clear();
       unawaited(audio.stop());
     }
     _autoPlay(state);
-    if (state.phase == WordRoundPhase.feedback && state.feedback != null) {
-      unawaited(audio.stop());
-      if (state.correctStreak == 3 || state.wrongStreak == 2) {
-        reaction.show(
-          MascotReaction(
-            state: state.correctStreak == 3
-                ? NexLingoMascotState.celebrating
-                : NexLingoMascotState.encouraging,
-            message: state.correctStreak == 3
-                ? context.l10n.miniGameGreat
-                : context.l10n.miniGameKeepGoing,
-          ),
-        );
-      }
+    if (!greeted &&
+        routeActive &&
+        state.phase == WordRoundPhase.ready &&
+        widget.showGreeting &&
+        !widget.resultEntry) {
+      greeted = true;
+      feedback.greet();
     }
-    if (state.failure != null) reaction.dismiss();
+    if (state.phase == WordRoundPhase.feedback && state.feedback != null) {
+      unawaited(
+        feedback.answer(
+          roundId: state.round!.id,
+          questionId: state.feedback!.answered.id,
+          correct: state.feedback!.answered.correct,
+          correctStreak: state.correctStreak,
+          wrongStreak: state.wrongStreak,
+          stopLessonAudio: audio.stop,
+        ),
+      );
+    }
+    if (state.failure != null) feedback.clear();
   }
 
   void _autoPlay(WordRoundState state) {
@@ -148,30 +178,28 @@ final class _WordRoundPageState extends State<WordRoundPage> {
           state.round?.completed == true &&
           (state.phase == WordRoundPhase.completed ||
               state.phase == WordRoundPhase.loading);
+      final awaitingResult = widget.resultEntry && state.round == null;
       return VocabularySessionFrame(
-        title: finished ? l.vocabResultTitle : l.roundWords,
+        title: finished || awaitingResult ? l.vocabResultTitle : l.roundWords,
         useBackButton: true,
-        active: !finished,
+        active: !finished && !awaitingResult,
         pending: state.pending != null,
         audio: audio,
         onPause: () {
           routeActive = false;
           cubit.pause();
-          reaction.dismiss();
+          feedback.setActive(false);
           unawaited(audio.stop());
         },
         onResume: () {
           routeActive = true;
+          feedback.setActive(true);
           cubit.resume();
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) _autoPlay(cubit.state);
           });
         },
-        scrollResetKey: finished ? 'result' : q?.id,
-        overlay: MascotReactionOverlay(
-          controller: reaction,
-          keyPrefix: 'wordRound',
-        ),
+        scrollResetKey: finished || awaitingResult ? 'result' : q?.id,
         header: q == null
             ? null
             : Padding(
@@ -187,6 +215,7 @@ final class _WordRoundPageState extends State<WordRoundPage> {
                           ),
                         ),
                         Text('${q.position}/4'),
+                        GameSoundButton(feedback: feedback),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.space2),
@@ -194,16 +223,18 @@ final class _WordRoundPageState extends State<WordRoundPage> {
                       value:
                           (q.position - (state.feedback == null ? 1 : 0)) / 4,
                     ),
+                    GameFeedbackNotice(feedback: feedback),
                   ],
                 ),
               ),
         footer:
-            q != null &&
-                q.options.isNotEmpty &&
-                state.feedback == null &&
-                state.failure == null &&
-                (state.phase == WordRoundPhase.ready ||
-                    state.phase == WordRoundPhase.sending)
+            (awaitingResult && state.busy) ||
+                q != null &&
+                    q.options.isNotEmpty &&
+                    state.feedback == null &&
+                    state.failure == null &&
+                    (state.phase == WordRoundPhase.ready ||
+                        state.phase == WordRoundPhase.sending)
             ? null
             : RoundFooter(
                 child: Column(
@@ -275,7 +306,9 @@ final class _WordRoundPageState extends State<WordRoundPage> {
               ? _result(context, state.round!)
               : q == null
               ? state.busy
-                    ? const NexLingoSkeleton(rows: 4)
+                    ? awaitingResult
+                          ? const WordRoundReportSkeleton()
+                          : const NexLingoSkeleton(rows: 4)
                     : const SizedBox.shrink()
               : _question(context, state, q),
         ),
@@ -317,118 +350,132 @@ final class _WordRoundPageState extends State<WordRoundPage> {
             :final letters,
             :final wordLengths,
           ) =>
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  definition,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: AppSpacing.space4),
-                Wrap(
-                  spacing: AppSpacing.space3,
-                  runSpacing: AppSpacing.space2,
-                  children: [
-                    for (var group = 0; group < wordLengths.length; group++)
-                      Wrap(
-                        spacing: AppSpacing.space1,
-                        runSpacing: AppSpacing.space1,
-                        children: [
-                          for (
-                            var local = 0;
-                            local < wordLengths[group];
-                            local++
-                          )
-                            Builder(
-                              builder: (context) {
-                                final index =
-                                    wordLengths
-                                        .take(group)
-                                        .fold(0, (a, b) => a + b) +
-                                    local;
-                                return SizedBox.square(
-                                  dimension: 48,
-                                  child: OutlinedButton(
-                                    key: ValueKey('roundSlot-$index'),
-                                    style: OutlinedButton.styleFrom(
-                                      padding: EdgeInsets.zero,
-                                      backgroundColor:
-                                          feedbackBackground ??
-                                          Theme.of(
-                                            context,
-                                          ).colorScheme.surfaceContainerLow,
-                                      disabledBackgroundColor:
-                                          feedbackBackground ??
-                                          Theme.of(
-                                            context,
-                                          ).colorScheme.surfaceContainerLow,
-                                      side: BorderSide(
-                                        color:
-                                            feedbackColor ??
+            Semantics(
+              liveRegion: correct != null,
+              label: correct == null
+                  ? null
+                  : (correct ? l.vocabCorrect : l.vocabIncorrect),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    definition,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: AppSpacing.space4),
+                  Wrap(
+                    spacing: AppSpacing.space3,
+                    runSpacing: AppSpacing.space2,
+                    children: [
+                      for (var group = 0; group < wordLengths.length; group++)
+                        Wrap(
+                          spacing: AppSpacing.space1,
+                          runSpacing: AppSpacing.space1,
+                          children: [
+                            for (
+                              var local = 0;
+                              local < wordLengths[group];
+                              local++
+                            )
+                              Builder(
+                                builder: (context) {
+                                  final index =
+                                      wordLengths
+                                          .take(group)
+                                          .fold(0, (a, b) => a + b) +
+                                      local;
+                                  return SizedBox.square(
+                                    dimension: 48,
+                                    child: OutlinedButton(
+                                      key: ValueKey('roundSlot-$index'),
+                                      style: OutlinedButton.styleFrom(
+                                        padding: EdgeInsets.zero,
+                                        backgroundColor:
+                                            feedbackBackground ??
                                             Theme.of(
                                               context,
-                                            ).colorScheme.outline,
+                                            ).colorScheme.surfaceContainerLow,
+                                        disabledBackgroundColor:
+                                            feedbackBackground ??
+                                            Theme.of(
+                                              context,
+                                            ).colorScheme.surfaceContainerLow,
+                                        side: BorderSide(
+                                          color:
+                                              feedbackColor ??
+                                              Theme.of(
+                                                context,
+                                              ).colorScheme.outline,
+                                        ),
+                                      ),
+                                      onPressed:
+                                          !state.canEdit ||
+                                              index >= tiles.length
+                                          ? null
+                                          : () => setState(
+                                              () => tiles.removeAt(index),
+                                            ),
+                                      child: Text(
+                                        index < tiles.length
+                                            ? letters[tiles[index]]
+                                            : '_',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleLarge
+                                            ?.copyWith(
+                                              color: Theme.of(
+                                                context,
+                                              ).colorScheme.onSurface,
+                                            ),
                                       ),
                                     ),
-                                    onPressed:
-                                        !state.canEdit || index >= tiles.length
-                                        ? null
-                                        : () => setState(
-                                            () => tiles.removeAt(index),
-                                          ),
-                                    child: Text(
-                                      index < tiles.length
-                                          ? letters[tiles[index]]
-                                          : '_',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleLarge
-                                          ?.copyWith(
-                                            color: Theme.of(
-                                              context,
-                                            ).colorScheme.onSurface,
-                                          ),
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                        ],
-                      ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.space4),
-                Wrap(
-                  spacing: AppSpacing.space2,
-                  runSpacing: AppSpacing.space2,
-                  children: [
-                    for (var i = 0; i < letters.length; i++)
-                      SizedBox.square(
-                        dimension: 48,
-                        child: OutlinedButton(
-                          key: ValueKey('roundTile-$i'),
-                          style: OutlinedButton.styleFrom(
-                            padding: EdgeInsets.zero,
-                          ),
-                          onPressed: !state.canEdit || tiles.contains(i)
-                              ? null
-                              : () => setState(() => tiles.add(i)),
-                          child: Text(letters[i]),
+                                  );
+                                },
+                              ),
+                          ],
                         ),
-                      ),
-                  ],
-                ),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: IconButton(
-                    tooltip: l.vocabReset,
-                    icon: const Icon(Icons.restart_alt),
-                    onPressed: state.canEdit && tiles.isNotEmpty
-                        ? () => setState(tiles.clear)
-                        : null,
+                    ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: AppSpacing.space4),
+                  Wrap(
+                    spacing: AppSpacing.space2,
+                    runSpacing: AppSpacing.space2,
+                    children: [
+                      for (var i = 0; i < letters.length; i++)
+                        SizedBox.square(
+                          dimension: 48,
+                          child: OutlinedButton(
+                            key: ValueKey('roundTile-$i'),
+                            style: OutlinedButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                            ),
+                            onPressed: !state.canEdit || tiles.contains(i)
+                                ? null
+                                : () => setState(() => tiles.add(i)),
+                            child: Text(letters[i]),
+                          ),
+                        ),
+                    ],
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      MiniGameBackspace(
+                        onPressed: state.canEdit && tiles.isNotEmpty
+                            ? () => setState(tiles.removeLast)
+                            : null,
+                      ),
+                      IconButton(
+                        tooltip: l.vocabReset,
+                        icon: const Icon(Icons.restart_alt),
+                        onPressed: state.canEdit && tiles.isNotEmpty
+                            ? () => setState(tiles.clear)
+                            : null,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ContextPrompt(:final sentence, :final translation) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -460,7 +507,7 @@ final class _WordRoundPageState extends State<WordRoundPage> {
                 onChanged: (_) => setState(() {}),
                 inputFormatters: [LengthLimitingTextInputFormatter(255)],
                 decoration: InputDecoration(
-                  labelText: l.roundTypeAnswer,
+                  hintText: l.roundTypeAnswer,
                   filled: correct != null,
                   fillColor: feedbackBackground,
                   disabledBorder: correct == null
@@ -473,7 +520,11 @@ final class _WordRoundPageState extends State<WordRoundPage> {
                           ),
                         ),
                   suffixIcon: correct == null
-                      ? null
+                      ? MiniGameBackspace(
+                          onPressed: state.canEdit && input.text.isNotEmpty
+                              ? _backspace
+                              : null,
+                        )
                       : Icon(
                           correct
                               ? Icons.check_circle_outline
@@ -541,15 +592,6 @@ final class _WordRoundPageState extends State<WordRoundPage> {
               ),
             ),
         ],
-        if (q.prompt is ScramblePrompt && correct != null)
-          Align(
-            alignment: Alignment.centerRight,
-            child: Icon(
-              correct ? Icons.check_circle_outline : Icons.cancel_outlined,
-              color: feedbackColor,
-              semanticLabel: correct ? l.vocabCorrect : l.vocabIncorrect,
-            ),
-          ),
         if (q.prompt case ListeningPrompt(:final audioUrl))
           Align(
             alignment: Alignment.center,

@@ -99,9 +99,14 @@ final class TokenRefreshCoordinator {
     if (_tokenManager.currentTokenPair != null) {
       final clearing = _tokenManager.clear();
       revision = _tokenManager.sessionRevision;
-      await clearing;
-    }
-    if (revision == _tokenManager.sessionRevision) {
+      try {
+        await clearing;
+      } finally {
+        if (revision == _tokenManager.sessionRevision) {
+          _sessionExpirationNotifier.notifyExpired();
+        }
+      }
+    } else if (revision == _tokenManager.sessionRevision) {
       _sessionExpirationNotifier.notifyExpired();
     }
   }

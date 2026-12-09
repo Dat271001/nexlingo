@@ -31,7 +31,66 @@ final class SpeakingHomeCubit extends Cubit<SpeakingHomeState> {
     _generation++;
     _repository.cancelPendingRequests();
     emit(SpeakingHomeState(selected: state.selected));
-    await load();
+    await loadCatalog();
+  }
+
+  Future<void> loadCatalog({bool more = false}) async {
+    if (state.loading || isClosed || (more && !state.hasMore)) return;
+    final generation = _generation;
+    final previous = state;
+    final items = <int, SpeakingScenario>{
+      if (more)
+        for (final item in previous.items) item.id: item,
+    };
+    var page = more ? previous.page + 1 : 0;
+    var lastPage = more ? previous.page : -1;
+    var hasMore = true;
+    AppFailure? failure;
+
+    emit(
+      SpeakingHomeState(
+        items: previous.items,
+        loading: true,
+        page: more ? previous.page : -1,
+        hasMore: more ? previous.hasMore : true,
+        selected: previous.selected,
+      ),
+    );
+
+    while (true) {
+      final result = await _repository.scenarios(
+        page: page,
+        title: _query.isEmpty ? null : _query,
+      );
+      if (isClosed ||
+          generation != _generation ||
+          isSpeakingCancellation(result.failureOrNull)) {
+        return;
+      }
+      if (result.isFailure) {
+        failure = result.failureOrNull;
+        hasMore = true;
+        break;
+      }
+      final data = result.dataOrNull!;
+      for (final item in data.items) {
+        items[item.id] = item;
+      }
+      lastPage = data.page;
+      hasMore = data.page + 1 < data.totalPages;
+      if (!hasMore) break;
+      page = data.page + 1;
+    }
+
+    emit(
+      SpeakingHomeState(
+        items: List.unmodifiable(items.values),
+        page: lastPage,
+        hasMore: hasMore,
+        selected: state.selected,
+        failure: failure,
+      ),
+    );
   }
 
   Future<void> load({bool more = false}) async {

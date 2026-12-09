@@ -43,7 +43,7 @@ void main() {
       await tester.tap(find.byKey(const Key('roadmapRetry')));
       await tester.pumpAndSettle();
       expect(find.text('B2'), findsOneWidget);
-      expect(find.text('12 weeks'), findsOneWidget);
+      expect(find.text('12 stages'), findsOneWidget);
       await _advance(tester);
       await tester.ensureVisible(find.byKey(const Key('dailyGoalChip-30')));
       await tester.tap(find.byKey(const Key('dailyGoalChip-30')));
@@ -195,7 +195,7 @@ void main() {
         capture,
         'roadmap-settings-$language-$width-$scale',
       );
-      await tester.ensureVisible(find.text('Daily routines'));
+      await tester.ensureVisible(find.textContaining('Daily routines'));
       await tester.pumpAndSettle();
       expect(find.text('At home'), findsOneWidget);
       expect(find.text('VOCABULARY'), findsNothing);
@@ -204,8 +204,10 @@ void main() {
         capture,
         'roadmap-milestone-$language-$width-$scale',
       );
-      await tester.ensureVisible(find.text('Speaking with confidence'));
-      await tester.tap(find.text('Speaking with confidence'));
+      await tester.ensureVisible(
+        find.textContaining('Speaking with confidence'),
+      );
+      await tester.tap(find.textContaining('Speaking with confidence'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('A conversation at work'));
       expect(find.text('A conversation at work'), findsOneWidget);

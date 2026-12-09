@@ -21,16 +21,20 @@ final class SeasonalHomeHeader extends StatelessWidget {
     required this.onPersonalize,
     required this.onUpgrade,
     required this.onNotifications,
+    this.onChat,
     this.bottomOverlap = 0,
     this.transitionColor,
     this.ambientEnabled = true,
+    this.fadeEdges = true,
     super.key,
   });
   final String? artwork;
   final double bottomOverlap;
   final Color? transitionColor;
   final bool ambientEnabled;
+  final bool fadeEdges;
   final VoidCallback onPersonalize, onUpgrade, onNotifications;
+  final VoidCallback? onChat;
 
   @override
   Widget build(BuildContext context) {
@@ -113,7 +117,7 @@ final class SeasonalHomeHeader extends StatelessWidget {
                             return artwork == null
                                 ? scrim
                                 : SeasonalArtwork(
-                                    overlay: scrim,
+                                    overlay: fadeEdges ? scrim : null,
                                     artwork: artwork!,
                                     ambientEnabled: ambientEnabled,
                                     // Exclude the naturally sized identity and
@@ -170,6 +174,7 @@ final class SeasonalHomeHeader extends StatelessWidget {
                       _HomeHeader(
                         onUpgrade: onUpgrade,
                         onNotifications: onNotifications,
+                        onChat: onChat,
                       ),
                       SizedBox(
                         height: (constraints.maxWidth * .18).clamp(64, 104),
@@ -209,8 +214,13 @@ final class SeasonalHomeHeader extends StatelessWidget {
 }
 
 final class _HomeHeader extends StatelessWidget {
-  const _HomeHeader({required this.onUpgrade, required this.onNotifications});
+  const _HomeHeader({
+    required this.onUpgrade,
+    required this.onNotifications,
+    this.onChat,
+  });
   final VoidCallback onUpgrade, onNotifications;
+  final VoidCallback? onChat;
 
   @override
   Widget build(BuildContext context) {
@@ -317,7 +327,26 @@ final class _HomeHeader extends StatelessWidget {
               shape: const CircleBorder(),
             ),
           ),
-          child: NotificationBell(onPressed: onNotifications),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (onChat != null)
+                IconButton(
+                  key: const Key('homeTutorAction'),
+                  tooltip: l.tutorTitle,
+                  onPressed: onChat,
+                  padding: const EdgeInsets.all(AppSpacing.space1),
+                  icon: Image.asset(
+                    'assets/rive/image.png',
+                    width: 28,
+                    height: 28,
+                    cacheWidth: 96,
+                    excludeFromSemantics: true,
+                  ),
+                ),
+              NotificationBell(onPressed: onNotifications),
+            ],
+          ),
         ),
       ],
     );

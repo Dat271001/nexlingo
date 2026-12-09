@@ -87,8 +87,21 @@ final class MiniGameQuestionView extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.space6),
-          Text(context.l10n.miniGameYourWord, style: text.labelLarge),
-          const SizedBox(height: AppSpacing.space3),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  context.l10n.miniGameYourWord,
+                  style: text.labelLarge,
+                ),
+              ),
+              MiniGameBackspace(
+                onPressed: !locked && selectedTileIndices.isNotEmpty
+                    ? () => onRemoveTile(selectedTileIndices.length - 1)
+                    : null,
+              ),
+            ],
+          ),
           Wrap(
             spacing: AppSpacing.space2,
             runSpacing: AppSpacing.space2,

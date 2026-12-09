@@ -38,6 +38,34 @@ Use these before hardcoded visual values.
 
 ## Shared State Widgets
 
+### `NexLingoArtisticAppBarBackground`
+
+Static clipped blue waves and a faint book illustration for existing branded
+detail AppBars, wired through `nexLingoAppBar.flexibleSpace`. White foreground
+and light status icons apply only to these bars; neutral local themes and
+`nexLingoTabAppBar` are unchanged. Class details explicitly uses this variant.
+The painter also fits a SliverAppBar without owning height, insets or scrolling.
+No animation, blur, image decoding or global AppBarTheme override. See
+[scope and verification](../superpowers/specs/2026-11-01-artistic-app-bars.md).
+
+### `AppBottomNavigationBar`
+
+Five shell destinations share one bounded floating surface with rounded corners
+and transparent margins. `AppShell.extendBody` exposes the page behind it while
+inherited bottom padding keeps final content reachable. A tonal capsule contains
+the selected filled icon and small label; inactive icons are outlined. Height
+adapts to measured localized labels (navigation-only scale cap 1.5x), retaining
+48dp targets, focus order, selected semantics and reduced-motion behavior.
+Existing route ownership, same-tab no-op and focused-learning hiding are unchanged.
+Icons are 20dp with 11sp labels; Home uses bundled Material home outline/rounded
+fill icons without a chimney. The outer surface is a full pill with a soft shadow.
+Root scroll viewports reach the screen bottom; bottom navigation clearance belongs
+inside scroll content, not an outer SafeArea. Detail pages keep their own insets.
+One shared capsule glides between destinations. `AppBranchTransition` preserves
+branch Navigators while sliding directly between selected pages over 320ms,
+retargets interrupted motion and disables inactive focus/semantics/tickers.
+Reduced motion bypasses both transitions.
+
 ### Full-Bleed Seasonal Home Header
 
 `SeasonalHomeHeader` is the shared Home/personalization composition. Artwork
@@ -64,12 +92,13 @@ on hidden routes/tabs and in the background; reduced motion and memory pressure
 fall back to static artwork. No blur, shaders or whole-page animation ticks.
 
 `TodayPlanHomeCard` renders the primary Home action from the shared TodayPlanCubit.
-On Home, `HomeOverviewCubit` starts plan/rhythm/review reads together and supplies
-one committed snapshot to `TodayPlanHomeCard`, `HomeLearningRhythm` and
-`HomeLearningFocus`. First reads keep skeletons until a complete usable snapshot
-or settled batch exists; warm refreshes retain the previous snapshot. Return,
-resume, pull and retry join the same refresh. Cards outside Home retain their
-standalone live-state behavior. No new persistent cache or auth wait is added.
+On Home, `HomeOverviewCubit` starts plan/rhythm/review reads together. Each
+section renders its own result or failure without waiting for the other two.
+During refresh each section keeps its last available values. Concurrent
+refreshes share one request batch. Returning from a learning screen that
+already refreshed the shared plan updates the summaries without fetching that
+plan again. Pull-to-refresh still explicitly requests fresh data. Cards outside
+Home retain their standalone behavior. No persistent cache or auth wait is added.
 Its `TodayPlanSummary` is a compact 24 dp rounded interactive card floating over
 the header's lower fade, with state-specific supporting copy, backend minutes, a slim progress
 bar and a compact tonal Start/Continue CTA beside progress (stacked at narrow
@@ -240,9 +269,19 @@ Without this callback, confirmation/navigation behavior remains immediate.
 Use the shared overlay notification presenter for global operation feedback from presentation listeners. Supported variants are error, success, warning and information. Keep field validation inline, keep data/domain layers unaware of UI notifications, and route operation feedback through `AppNotification` instead of feature-local SnackBars. Opaque semantic surfaces and icons support light/dark themes.
 
 Errors expire after 4.5 seconds by default. Do not also insert an error card/text
-into page content. `AppErrorFeedback` bridges render-state failures to this
+into page content. Purchase errors follow this same rule, with no additional
+app-owned bottom sheet. Exception: native store-checkout errors suppress the app
+banner to avoid repeating Google Play's own UI; preflight/restore/backend errors
+remain visible. Google Play's payment sheet is not app-themeable.
+`AppErrorFeedback` bridges render-state failures to this
 presenter without taking layout space, reports each visible failure once, and
-guards dismissal/retry on route or tab changes. Prefer existing Bloc listeners
+guards dismissal on route or tab changes. An `AppFailure` identity with code
+`networkUnavailable` uses the localized Internet
+connection message. Simultaneous offline sections share the current banner
+without restarting its animation or expiry. Other errors retain feature copy.
+See [Home offline handling](../superpowers/specs/2026-11-04-home-offline.md).
+Error banners have no action and must never offer Retry. Keep retry/refresh/restore on the page.
+Non-error navigation actions such as Open remain supported. Prefer Bloc listeners
 where they already own the notification. Preserve domain/learning status content
 and field validation; those are not transient operation errors.
 
@@ -302,6 +341,19 @@ Inspect before pronunciation-related UI changes:
 
 These are feature-local references unless a future approved plan extracts shared patterns.
 
+IPA practice uses a prominent IPA target, a compact tonal recorder and a result ring
+beside metric bars. `IpaPracticeWave` paints static section separators;
+`IpaPracticeResultPanel` groups syllable and phoneme feedback into soft rounded
+rows with read-only assessment icons and returned scores/correction details.
+Error-type labels align with the trailing assessment edge. `RecordingControls`
+groups ready instructions/start and active duration/waveform/stop/discard in the
+same rounded surface, retaining accessible targets and reduced-motion support.
+`ipa_assessment_presentation.dart` localizes open-ended backend
+codes and resolves semantic colors without numeric scoring thresholds; unknown
+values retain readable identity with a neutral fallback. The existing score
+chip shares that color resolver. See the
+[compact practice contract](../superpowers/specs/2026-11-04-ipa-compact-practice.md).
+
 ### Vocabulary UI Family
 
 `lib/features/vocabulary/presentation/widgets/` owns catalog tiles, media
@@ -333,6 +385,41 @@ items during refresh and uses localized empty/banner/skeleton presentation.
 `WordSubmissionPage` renders immutable submission snapshots and graded teacher
 feedback. The previous local-game widgets remain unrouted compatibility code.
 
+### Home Suggestion Carousel
+
+`HomeQuickActions` owns a full-viewport `PageView`, outside Home's padded content
+column. Three illustrated banners reuse existing vocabulary, speaking and IPA
+routes. Copy stays localized, image assets are bundled, and shared measured text
+slots align content across cards. A shared measured
+height prevents layout shifts. Circular paging rebases only after settling;
+side previews scale vertically with scroll position and compact indicators select
+the nearest equivalent page. It preserves selection across data refresh and
+navigation, supports reduced motion and large text, and prevents duplicate pushes.
+See the [carousel contract](../superpowers/specs/2026-11-04-home-banner-carousel.md).
+
+Home keeps its artwork, headings, metric labels and suggestions visible during
+initial loads. Only data-dependent fields use small shared skeleton shapes.
+The course discovery banner is static and opens the catalog; it does not
+request enrollment data. Carousel indicators are equal round
+dots with color-only selection and compact 24x48dp targets.
+
+### Personal information
+
+`PersonalInformationPage` retains the shared app bar and read-only summary,
+then enables Edit after loading the authenticated profile. The optional
+repository supports legacy read-only fixtures; production injects the profile
+repository. `PersonalInformationCubit` owns loading/saving and prevents duplicate
+updates. Name and phone use existing form/button components; email stays
+read-only. Shared notifications report API failures/success, and the shared
+dialog protects unsaved drafts. Server responses update account-scoped cache
+and session identity. See the [API update contract](../superpowers/specs/2026-11-04-personal-information-update.md).
+
+The AppBar now owns the edit icon, and the avatar owns the photo action. A single
+information frame distinguishes editable white fields from gray locked email.
+iOS requests native Photos access when needed; Android uses selected-file access
+through the system picker, without broad storage permissions. See the
+[control and permission follow-up](../superpowers/specs/2026-11-04-personal-information-polish.md).
+
 ### Contextual Mascot Reactions
 
 `shared/mascot/mascot_reaction_overlay.dart` provides `MascotReaction`,
@@ -342,10 +429,16 @@ supplies localized copy and a verified event. The shared widget owns transient
 display, early dismissal, pointer/semantics isolation, SafeArea, lifecycle and
 reduced motion. One retained mascot receives bounded local motion accents.
 
-Mini-games and Placement Test use feature-local adapters. Correctness, streak
+Placement Test and unrouted legacy mini-games use feature-local adapters. Correctness, streak
 thresholds and event deduplication stay in those adapters, never in the shared
 component. Placement uses backend feedback only; unknown correctness is neutral.
 See the [shared mascot contract](../superpowers/specs/2026-10-12-shared-mascot-placement.md).
+
+Live server-owned mini-games use `GameFeedbackNotice` in a reserved header area,
+not the blocking mascot overlay. `GameSoundButton` controls device-local optional
+sound effects via `GameFeedbackCubit`; confirmed answer IDs are deduplicated and
+instructional audio takes precedence. The result retains its existing mascot.
+See [nonblocking game feedback](../superpowers/specs/2026-11-01-minigame-feedback.md).
 
 The overlay supplies `NexLingoMascot.reactionId` only for new reactions, replaying
 the authored expression without replacing the artboard. Normal rebuilds retain

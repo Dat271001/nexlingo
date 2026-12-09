@@ -59,10 +59,10 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyBKyQMR_PrBC994JkOR-SmfA5E3OmAZF5Y',
-    appId: '1:644463890163:ios:79f77a8717e5675454f186',
+    appId: '1:644463890163:ios:fbadaf0391e72df654f186',
     messagingSenderId: '644463890163',
     projectId: 'englishapp-97a3e',
     storageBucket: 'englishapp-97a3e.firebasestorage.app',
-    iosBundleId: 'com.example.nexlingo',
+    iosBundleId: 'app.nexlingo',
   );
 }

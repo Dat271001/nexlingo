@@ -6,6 +6,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/auth/token_refresh_coordinator.dart';
+import 'package:nexlingo/core/cache/cache_key.dart';
+import 'package:nexlingo/core/cache/swr_cache.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/exception_mapper.dart';
@@ -30,18 +32,24 @@ final class SpeakingRepositoryImpl
     required TokenRefreshCoordinator refreshCoordinator,
     AppLogger logger = const NoopAppLogger(),
     Future<Directory> Function()? temporaryDirectory,
+    SwrCache? cache,
+    Set<(int, int)>? observedReportAwards,
   }) : _dio = dio,
        _api = SpeakingApi(dio),
        _tokens = tokenManager,
        _refresh = refreshCoordinator,
        _logger = logger,
-       _temporaryDirectory = temporaryDirectory ?? getTemporaryDirectory;
+       _temporaryDirectory = temporaryDirectory ?? getTemporaryDirectory,
+       _cache = cache,
+       _observedReportAwards = observedReportAwards ?? {};
   final Dio _dio;
   final SpeakingApi _api;
   final TokenManager _tokens;
   final TokenRefreshCoordinator _refresh;
   final AppLogger _logger;
   final Future<Directory> Function() _temporaryDirectory;
+  final SwrCache? _cache;
+  final Set<(int, int)> _observedReportAwards;
   final Set<String> _ownedMedia = {};
   final Set<CancelToken> _requests = {};
 
@@ -52,6 +60,8 @@ final class SpeakingRepositoryImpl
     refreshCoordinator: _refresh,
     logger: _logger,
     temporaryDirectory: _temporaryDirectory,
+    cache: _cache,
+    observedReportAwards: _observedReportAwards,
   );
 
   @override
@@ -90,6 +100,18 @@ final class SpeakingRepositoryImpl
       if (revision != _tokens.sessionRevision) {
         if (data is SpeakingMedia) await releaseAudio(data);
         return Result.failure(_expired);
+      }
+      if (data is SpeakingSession &&
+          data.hasGeneratedReport &&
+          data.xpEarned != null &&
+          _observedReportAwards.add((revision, data.id))) {
+        await _cache?.invalidateWhere(
+          (resource, _) => const {
+            CacheResource.stats,
+            CacheResource.summary,
+            CacheResource.learningProgress,
+          }.contains(resource),
+        );
       }
       return Result.success(data);
     } on Object catch (error) {
@@ -410,6 +432,8 @@ final class SpeakingRepositoryImpl
                 controller.add(Result.success(event));
                 if (kDebugMode) {
                   switch (event) {
+                    case SpeakingHeartbeatEvent():
+                      break;
                     case SpeakingTurnEvent():
                       _traceTurn(
                         sessionId,

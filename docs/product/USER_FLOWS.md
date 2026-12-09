@@ -18,6 +18,75 @@ Business decisions future agents must not invent. Unknown behavior must be recor
 
 ## Known / Verified
 
+### Student Classrooms
+
+Practice -> Learning tools -> My classes -> Class detail -> Assignments / Syllabus / Materials.
+The standalone Assignments shortcut is removed from Practice. Existing direct
+assignment routes remain available. Class assignments share the compact status
+dropdown and assignment cards; filtering preserves backend pagination and access.
+Home provides a course discovery banner. Opening the catalog, not rendering
+Home, requests its contents.
+Class detail calls `GET /api/v1/student/courses/{courseId}`; membership,
+inactive-class and plan errors remain distinct and hide protected content.
+After authorized detail loads, online lessons appear below course information,
+above the tabs, with a localized empty state when none exist. They share the
+existing published-week read; the roadmap tab shows non-live activities only.
+Each week starts expanded and can be collapsed without another request.
+Explicit Join retains backend LIVE_NOW eligibility and the existing join-live
+POST/external meeting URL handoff. See
+[Course Live Sessions](../superpowers/specs/2026-11-16-course-live-sessions.md).
+COURSE and MATERIAL notifications open class detail directly and preserve Back
+to the inbox. Materials require an explicit authenticated open; temporary files
+are passed to the native viewer without credentials and purged on session
+teardown/restoration. No self-enrollment, teacher tooling or inferred syllabus
+completion is added. See [Student Classrooms](../superpowers/specs/2026-10-31-classroom.md).
+
+Courses uses one scrollable overview: active enrolled courses and real course
+discovery. Requests/recent decisions open from the AppBar request-history icon;
+its badge represents pending/waitlisted requests, not approved history.
+The compact introduction and three navigable summary values remain visible.
+Enrolled previews use a horizontal carousel; discovery uses horizontal tiles.
+Each compact enrolled card opens its own existing detail when tapped. Multiple
+active enrollments retain backend order; See all opens the paginated collection.
+Large text switches these previews to a readable vertical layout.
+See-all entries open paginated collections; accepted enrollment/cancellation
+invalidate only related sections on return. Catalog actions remain server-owned.
+The legacy explore entry opens the unified overview; `view=catalog` opens
+the dedicated paginated discovery collection without tabs. See
+[Courses Dashboard](../superpowers/specs/2026-11-15-courses-dashboard.md).
+
+Courses has a draggable Messages control; Course Detail has a top-right header
+action opening its exact responsible teacher directly, not the shared inbox.
+This course entry checks the actual current plan inside its destination;
+non-Pro-Max/9451 opens Premium, while unknown/network errors keep retry there.
+The conversation header/composer appear immediately; pair resolution and history
+load in that same route, without a second chat-page navigation.
+See [Direct Course Teacher Chat](../superpowers/specs/2026-11-16-course-teacher-chat.md).
+An identified Pro Max introduction uses the existing upgrade
+flow when access is denied, without a red error banner. Courses also preserves
+backend-returned read-only history independently of new-send access.
+From Courses, authorized learners open a full-page teacher inbox, merging contacts and
+existing conversations into one thread per teacher across all classes. Selecting
+a row opens immediately; new pairs resolve inside the destination screen.
+Messages entry also opens immediately, with access checks and retry there.
+Returning updates cached inbox rows quietly in backend order, preserving scroll;
+only loading another page displays a footer spinner. Incoming bubbles include
+the teacher's avatar, name and timestamp. There is no contact-selection sheet.
+  Outgoing bubbles omit name/avatar; only the latest outgoing bubble shows its
+  timestamp and successful delivery/read status. Older pending/failed messages
+  retain status and retry. The rounded outlined composer contains Send, which
+  requires non-whitespace text and current permission, including with attachments.
+Backend contact/send eligibility, CHAT push routes and permitted read-only history
+remain authoritative. Unknown/network errors are not treated as upgrade needs. See
+[Pro Max Chat](../superpowers/specs/2026-11-12-pro-max-chat.md).
+
+The shared socket activates only while a course/messages route is visible, not
+at app startup. Leaving the area/backgrounding disconnects without ending the
+authenticated chat session; returning reconnects and backfills. Known inbox rows
+open with their account-bound header immediately, while authorized REST loads
+history. Inbox order comes from backend; recovery remains automatic or pull-to-
+refresh, without a top-right refresh action.
+
 ### Learning Progress
 
 Home answers what to study today; Roadmap what comes next; Practice what to
@@ -41,6 +110,19 @@ Flow:
 App launch -> local App Onboarding when `hasSeenAppIntro` is missing/false -> Start persists the flag -> three slides -> Skip/finish -> Login immediately. Intro completion does not restore a session or resolve account setup, and any remaining flag write does not block Login. Stored credentials are not cleared. On subsequent normal startup, restored secure identity uses the same aggregate/status resolver as Login; detailed route hints are ignored. Missing credentials or authoritative refresh rejection opens Login; a transient refresh failure does not revoke credentials.
 
 Fresh Login -> one POST login -> atomic secure tokens/identity/aggregate snapshot -> central resolver. Auth aggregate true or explicit null needs no onboarding status or profile GET; false reads status once. Unknown status opens the recoverable setup hub. Login never parses nextStep.
+
+Register -> validated form -> pending six-digit email OTP (not an account)
+-> accepted verification -> AuthResponse -> existing session/onboarding resolver.
+Resend uses the email-query endpoint and server timing. Failures retain the
+current step. No polling, sensitive URL parameters or automatic POST replay.
+
+Login -> Forgot Password (preserves typed email) -> public POST with query email
+-> neutral six-digit OTP verification -> backend resetToken -> new password and
+local confirmation -> accepted reset -> Login. Recovery never authenticates.
+Resend reuses forgot-password. Forms lock during requests and honor Retry-After;
+OTP expiry is ten minutes per user, registration timing and reset-grant expiry
+come from backend metadata. No sensitive data persistence or automatic POST retry.
+See [Email OTP auth](../superpowers/specs/2026-10-28-auth-email-otp.md).
 
 Login entry requests notification permission after the first frame without
 blocking navigation or form input. Intro/Register do not trigger this prompt;
@@ -89,7 +171,12 @@ Goal Survey limitations:
 The typed catalog submits learningGoal and 1-3 focusSkills using backend enum codes. Optional dailyStudyMinutes is 5-120 and otherGoalText supports at most 200 characters; no new free-text editor is introduced. Locked survey responses trigger status resolution, not another mutation.
 
 Register flow:
-Unauthenticated Register -> local validation -> `RegisterBloc` / `RegisterUseCase` submission -> Register success -> localized feedback -> Login. Register success does not authenticate the session and does not navigate to OTP.
+Unauthenticated Register -> local validation -> `RegisterBloc` / `RegisterUseCase`
+request -> pending OTP -> Registration successful -> explicit Login -> credential
+login -> authenticated session/setup resolver. Registration verification does not
+persist or activate its returned credentials on Mobile.
+Only verify creates the account; sending a code does not. The app starts its
+session only after the user signs in from Login.
 The October 4 presentation removes the local terms checkbox/gate. A notice below
 the Register and Login buttons links to the same public Terms and Privacy pages
 as Profile. Backend registration fields and other validation remain unchanged.
@@ -158,7 +245,7 @@ Due review -> bounded server queue -> optional tap/Check reveal -> AGAIN/HARD/FA
 
 Mini-games -> topic -> playable words in server order -> start/resume one word -> Match the meaning, Listen & Choose, Word Scramble, Fill in Context -> server feedback after each answer -> Continue -> server completion/result. Each answer sends only answer + UUID; an ambiguous failure retains the exact payload for explicit retry. Cross-device conflicts reload the round snapshot. No locally generated questions, scoring, best-effort dropping, or calls to removed game endpoints occur in live routes. Returning refreshes the word list. Matching chooses one meaning; Fill uses text input; multi-word Scramble preserves server grouping.
 
-Practice -> separate Assignments entry (All/To do/Submitted/Graded) -> vocabulary assignment word list -> complete all required words -> Submit/Resubmit with an empty body -> immutable submitted snapshot and teacher feedback when graded. Assignments use `/learning/assignments`; old nested game links redirect there. Server available/canSubmit/status control actions without requiring a local round ID; 9014 refreshes and highlights missing words. Speaking and Pronunciation details open the existing practice routes and submit their server result reference. Unknown modules remain unavailable. Pro Max access classification is deferred. No class-management or teacher authoring surface is introduced.
+Practice -> Learning tools -> My classes -> Class detail -> Assignments (All/To do/Submitted/Graded) -> vocabulary assignment word list -> complete all required words -> Submit/Resubmit with an empty body -> immutable submitted snapshot and teacher feedback when graded. The existing `/learning/assignments` direct route remains supported; old nested game links redirect there. Server available/canSubmit/status control actions without requiring a local round ID; 9014 refreshes and highlights missing words. Speaking and Pronunciation details open the existing practice routes and submit their server result reference. Unknown modules remain unavailable. Pro Max access classification is deferred. No class-management or teacher authoring surface is introduced.
 
 Completed round -> Done -> retained word list, or Play again -> a new server round.
 Word list/catalog Back -> actual caller (Home, Learn or topic). Completed flashcard/review
@@ -201,7 +288,15 @@ Applicable alternatives: loading, empty, blocking error, optional media unavaila
 Evidence: `SettingsPage`, `ThemeCubit`, `LocaleCubit`, storage tests, `lib/l10n/arb/`.
 
 Flow:
-Profile -> Settings -> choose theme mode or language -> preference persists -> app rebuilds with selected mode/locale.
+Profile -> Settings -> Appearance or Language -> select an option -> preference
+persists and app rebuilds -> Back returns to Settings with the current selection.
+The Settings index uses Account, System settings, Support and Account management
+sections with navigation rows, not inline preference controls.
+
+Profile itself is a compact learner capability overview. Gear -> Settings also
+owns personal information, learning plan, password, legal/support and confirmed
+logout/deletion. Pushed account details return to Settings, then Back to Profile.
+Skills open existing Progress details and return to Profile without changing tabs.
 
 Applicable alternatives: system theme, system locale, logout action.
 
@@ -210,7 +305,7 @@ Applicable alternatives: system theme, system locale, logout action.
 Evidence: `features/premium/`, `app/billing_scope.dart`, and the
 [approved billing contract](../superpowers/specs/2026-10-16-google-play-billing.md).
 
-Home/Profile/AI quota prompt -> existing Premium route -> backend products and
+Home/Profile Settings/AI quota prompt -> existing Premium route -> backend products and
 current plan -> Google price -> explicit purchase -> backend verify -> complete
 eligible purchase -> refresh ai-usage. Back keeps the account-owned listener alive.
 Login starts one listener and restores; logout discards account-specific state.
@@ -223,9 +318,19 @@ empty restore have localized feedback and recovery without duplicate purchases.
 
 ## Inferred From Current Implementation
 
+### End-of-Roadmap Assessment
+
+Backend eligibility exposes a shared Home/Roadmap entry. Explicit Start opens the
+final assessment using the shared Placement controls; an active server session
+resumes with its current unanswered question. Completion opens the server report,
+including pending feedback. Creating the next roadmap requires another explicit
+action and confirmed generation/version before navigation. Logout disposes the
+account-owned state. See [assessment spec](../superpowers/specs/2026-11-02-final-assessment.md)
+for recovery boundaries and nullable/dynamic response handling.
+
 - Home quick actions suggest pronunciation practice is currently one of the strongest product entry points.
 - Home and Progress display available backend-provided XP/streak/vocabulary metrics; they do not establish app-wide course progression rules.
-- Profile exposes authenticated identity, Settings, password change and logout; profile editing and entitlement are not invented.
+- Profile exposes authenticated identity and a compact capability summary; its Settings gear owns account actions. Profile editing and entitlement are not invented.
 - Roadmap displays backend progression; Mobile does not infer curriculum or unlock rules.
 - Demo authentication remains available as test/development fixture behavior only; it is not production runtime behavior.
 
@@ -238,6 +343,6 @@ empty restore have localized feedback and recovery without duplicate purchases.
   offers/multiple base plans and PRO_MAX teacher/class placement.
 - Offline learning or cache semantics.
 - Analytics/audit events.
-- Production password recovery, social providers other than Google, and OTP/email verification policy.
+- Social providers other than Google and native email-link callback behavior.
 - New AI capabilities beyond current pronunciation assessment behavior.
 - Dialogue Pronunciation Practice is temporarily unavailable in the migrated Pronunciation Learning module because the current IPA OpenAPI exposes no verified dialogue contract.

@@ -378,61 +378,129 @@ final class _HistoryPainter extends CustomPainter {
   final Color primary, muted, grid;
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
+    final gridPaint = Paint()
       ..color = grid
       ..strokeWidth = 1;
     for (var i = 0; i <= 4; i++) {
       final y = 6 + (size.height - 12) * i / 4;
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
     }
     final step = size.width / values.length;
     final bottom = size.height - 6;
-    Offset? previous;
-    for (var i = 0; i < values.length; i++) {
-      final value = values[i];
-      if (value == null) {
-        previous = null;
-        continue;
-      }
-      final x = step * (i + .5);
-      final y = bottom - (value / maximum).clamp(0, 1) * (size.height - 12);
-      paint
-        ..color = i == selected ? primary : muted
-        ..strokeWidth = 2.5;
-      if (bars) {
+
+    if (bars) {
+      final paint = Paint();
+      for (var i = 0; i < values.length; i++) {
+        final value = values[i];
+        if (value == null) continue;
+        final x = step * (i + .5);
+        final y = bottom - (value / maximum).clamp(0, 1) * (size.height - 12);
+        final halfWidth = math.min(13.0, step * .32);
         final rect = Rect.fromLTRB(
-          x - math.min(14, step * .32),
-          math.min(y, bottom - 4),
-          x + math.min(14, step * .32),
+          x - halfWidth,
+          math.min(y, bottom - 5),
+          x + halfWidth,
           bottom,
         );
         if (i == selected) {
           canvas.drawRRect(
-            RRect.fromRectAndRadius(rect.inflate(2), const Radius.circular(8)),
-            Paint()..color = primary.withValues(alpha: .2),
+            RRect.fromRectAndRadius(
+              rect.inflate(2.5),
+              const Radius.circular(9),
+            ),
+            Paint()..color = primary.withValues(alpha: .16),
           );
         }
         paint.shader = value > 0
             ? LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [muted, primary],
+                colors: i == selected
+                    ? [primary, primary]
+                    : [muted, primary.withValues(alpha: .72)],
               ).createShader(rect)
             : null;
         if (value == 0) paint.color = i == selected ? primary : grid;
         canvas.drawRRect(
-          RRect.fromRectAndRadius(rect, const Radius.circular(6)),
+          RRect.fromRectAndRadius(rect, const Radius.circular(7)),
           paint,
         );
         paint.shader = null;
-      } else {
-        paint.color = primary;
-        final point = Offset(x, y);
-        if (previous != null) canvas.drawLine(previous, point, paint);
-        if (i == selected || values.length <= 7) {
-          canvas.drawCircle(point, i == selected ? 5 : 3, paint);
+      }
+      return;
+    }
+
+    // Mastery line mode: render continuous non-null segments with subtle area fill.
+    final segment = <Offset>[];
+    void flushSegment() {
+      if (segment.length >= 2) {
+        final fillPath = Path()..moveTo(segment.first.dx, bottom);
+        for (final pt in segment) {
+          fillPath.lineTo(pt.dx, pt.dy);
         }
-        previous = point;
+        fillPath
+          ..lineTo(segment.last.dx, bottom)
+          ..close();
+        canvas.drawPath(
+          fillPath,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                primary.withValues(alpha: .15),
+                primary.withValues(alpha: .0),
+              ],
+            ).createShader(Rect.fromLTWH(0, 0, size.width, bottom)),
+        );
+
+        final strokePath = Path()..moveTo(segment.first.dx, segment.first.dy);
+        for (var k = 1; k < segment.length; k++) {
+          strokePath.lineTo(segment[k].dx, segment[k].dy);
+        }
+        canvas.drawPath(
+          strokePath,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.5
+            ..strokeCap = StrokeCap.round
+            ..strokeJoin = StrokeJoin.round
+            ..color = primary,
+        );
+      }
+      segment.clear();
+    }
+
+    for (var i = 0; i < values.length; i++) {
+      final value = values[i];
+      if (value == null) {
+        flushSegment();
+        continue;
+      }
+      final x = step * (i + .5);
+      final y = bottom - (value / maximum).clamp(0, 1) * (size.height - 12);
+      segment.add(Offset(x, y));
+    }
+    flushSegment();
+
+    for (var i = 0; i < values.length; i++) {
+      final value = values[i];
+      if (value == null) continue;
+      if (i != selected && values.length > 7) continue;
+      final point = Offset(
+        step * (i + .5),
+        bottom - (value / maximum).clamp(0, 1) * (size.height - 12),
+      );
+      if (i == selected) {
+        canvas.drawCircle(
+          point,
+          9,
+          Paint()..color = primary.withValues(alpha: .16),
+        );
+        canvas.drawCircle(point, 5, Paint()..color = primary);
+        canvas.drawCircle(point, 2.2, Paint()..color = Colors.white);
+      } else {
+        canvas.drawCircle(point, 3.2, Paint()..color = primary);
       }
     }
   }

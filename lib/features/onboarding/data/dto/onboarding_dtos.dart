@@ -1,5 +1,6 @@
 import 'package:json_annotation/json_annotation.dart';
 import 'package:nexlingo/features/goal_survey/domain/entities/goal_survey_submission.dart';
+import 'package:nexlingo/features/onboarding/data/dto/assessment_skill_result_dto.dart';
 
 part 'onboarding_dtos.g.dart';
 
@@ -8,18 +9,28 @@ final class RoadmapProgressDto {
   const RoadmapProgressDto({
     this.roadmapVersion,
     this.cefrLevel,
+    this.currentCefrLevel,
+    this.targetCefrLevel,
     this.totalWeeks,
     this.completedWeeks,
     this.currentWeek,
+    this.currentDay,
     this.totalModules,
     this.completedModules,
     this.percentCompleted,
     this.nextSuggestedModule,
     this.milestones = const [],
   });
-  final int? roadmapVersion, totalWeeks, completedWeeks, currentWeek;
+  final int? roadmapVersion,
+      totalWeeks,
+      completedWeeks,
+      currentWeek,
+      currentDay;
   final int? totalModules, completedModules;
-  final String? cefrLevel, nextSuggestedModule;
+  final String? cefrLevel,
+      currentCefrLevel,
+      targetCefrLevel,
+      nextSuggestedModule;
   final double? percentCompleted;
   final List<OnboardingMilestoneDto> milestones;
   factory RoadmapProgressDto.fromJson(Map<String, dynamic> json) =>
@@ -59,10 +70,22 @@ final class OnboardingMilestoneDto {
     this.weekNumber,
     this.title,
     this.description,
+    this.status,
+    this.progressPercent,
+    this.isAccessible,
+    this.isCompleted,
+    this.unlockCondition,
+    this.currentDay,
+    this.days = const [],
     this.modules = const [],
   });
   final int? weekNumber;
-  final String? title, description;
+  final String? title, description, status;
+  final RoadmapUnlockConditionDto? unlockCondition;
+  final double? progressPercent;
+  final bool? isAccessible, isCompleted;
+  final int? currentDay;
+  final List<RoadmapLearningDayDto> days;
   final List<OnboardingRoadmapModuleDto> modules;
   factory OnboardingMilestoneDto.fromJson(Map<String, dynamic> json) =>
       _$OnboardingMilestoneDtoFromJson(json);
@@ -70,6 +93,38 @@ final class OnboardingMilestoneDto {
 }
 
 @JsonSerializable()
+final class RoadmapUnlockConditionDto {
+  const RoadmapUnlockConditionDto({this.reasonCode, this.prerequisiteWeek});
+  final String? reasonCode;
+  final int? prerequisiteWeek;
+  factory RoadmapUnlockConditionDto.fromJson(Map<String, dynamic> json) =>
+      _$RoadmapUnlockConditionDtoFromJson(json);
+  Map<String, dynamic> toJson() => _$RoadmapUnlockConditionDtoToJson(this);
+}
+
+@JsonSerializable()
+final class RoadmapLearningDayDto {
+  const RoadmapLearningDayDto({
+    this.dayNumber,
+    this.totalCount,
+    this.doneCount,
+    this.isCompleted,
+    this.contentItemIds = const [],
+    this.remainingContentItemIds,
+  });
+
+  final int? dayNumber;
+  final int? totalCount, doneCount;
+  final bool? isCompleted;
+  final List<int> contentItemIds;
+  final List<int>? remainingContentItemIds;
+
+  factory RoadmapLearningDayDto.fromJson(Map<String, dynamic> json) =>
+      _$RoadmapLearningDayDtoFromJson(json);
+  Map<String, dynamic> toJson() => _$RoadmapLearningDayDtoToJson(this);
+}
+
+@JsonSerializable(explicitToJson: true)
 final class OnboardingRoadmapModuleDto {
   const OnboardingRoadmapModuleDto({
     this.type,
@@ -84,11 +139,18 @@ final class OnboardingRoadmapModuleDto {
     this.doneCount,
     this.totalCount,
     this.progressPercent,
+    this.isAccessible,
+    this.isCompleted,
+    this.unlockCondition,
+    this.days = const [],
   });
   final String? type, title, cefrLevel, moduleKey, contentVersion, status;
   final int? topicId, itemCount, doneCount, totalCount;
   final List<int> contentItemIds;
   final double? progressPercent;
+  final bool? isAccessible, isCompleted;
+  final RoadmapUnlockConditionDto? unlockCondition;
+  final List<RoadmapLearningDayDto> days;
   factory OnboardingRoadmapModuleDto.fromJson(Map<String, dynamic> json) =>
       _$OnboardingRoadmapModuleDtoFromJson(json);
   Map<String, dynamic> toJson() => _$OnboardingRoadmapModuleDtoToJson(this);
@@ -111,6 +173,7 @@ final class OnboardingStatusResponseDto {
     this.roadmapStatus,
     this.roadmapRetryAfterMs,
     this.activePlacementSessionId,
+    this.dailyGoalOptions = const [],
   });
 
   final bool goalSurveyCompleted;
@@ -127,6 +190,7 @@ final class OnboardingStatusResponseDto {
   final String? roadmapStatus;
   final int? roadmapRetryAfterMs;
   final int? activePlacementSessionId;
+  final List<int> dailyGoalOptions;
 
   factory OnboardingStatusResponseDto.fromJson(Map<String, dynamic> json) =>
       _$OnboardingStatusResponseDtoFromJson(json);
@@ -154,6 +218,7 @@ final class PlacementQuestionResponseDto {
     this.previousExplanation,
     this.testCompleted,
     this.isTestCompleted,
+    this.pronunciationResult,
   });
 
   final int? sessionId;
@@ -173,6 +238,7 @@ final class PlacementQuestionResponseDto {
   final String? previousExplanation;
   final bool? testCompleted;
   final bool? isTestCompleted;
+  final PronunciationScoreResultDto? pronunciationResult;
 
   factory PlacementQuestionResponseDto.fromJson(Map<String, dynamic> json) =>
       _$PlacementQuestionResponseDtoFromJson(json);
@@ -205,6 +271,10 @@ final class PlacementAnswerRequestDto {
 @JsonSerializable()
 final class PlacementResultResponseDto {
   const PlacementResultResponseDto({
+    this.assessmentModel,
+    this.assessmentType,
+    this.assessmentDisclaimer,
+    this.skills = const {},
     this.cefrLevel,
     this.totalQuestions,
     this.correctAnswers,
@@ -223,6 +293,14 @@ final class PlacementResultResponseDto {
     this.diagnosticTips,
   });
 
+  @JsonKey(fromJson: assessmentText)
+  final String? assessmentModel;
+  @JsonKey(fromJson: assessmentText)
+  final String? assessmentType;
+  @JsonKey(fromJson: assessmentText)
+  final String? assessmentDisclaimer;
+  @JsonKey(fromJson: assessmentSkillsFromJson, toJson: assessmentSkillsToJson)
+  final Map<String, AssessmentSkillResultDto> skills;
   final String? cefrLevel;
   final int? totalQuestions;
   final int? correctAnswers;
@@ -256,6 +334,9 @@ final class PronunciationScoreResultDto {
     this.completenessScore,
     this.scoreColor,
     this.status,
+    this.scoreLevel,
+    this.phonemes,
+    this.syllables,
   });
 
   final String? word;
@@ -265,11 +346,38 @@ final class PronunciationScoreResultDto {
   final int? completenessScore;
   final String? scoreColor;
   final String? status;
+  final String? scoreLevel;
+  final List<PhonemeDetailResultDto>? phonemes;
+  final List<SyllableDetailResultDto>? syllables;
 
   factory PronunciationScoreResultDto.fromJson(Map<String, dynamic> json) =>
       _$PronunciationScoreResultDtoFromJson(json);
 
   Map<String, dynamic> toJson() => _$PronunciationScoreResultDtoToJson(this);
+}
+
+@JsonSerializable()
+final class PhonemeDetailResultDto {
+  const PhonemeDetailResultDto({
+    this.phoneme,
+    this.accuracyScore,
+    this.errorType,
+  });
+  final String? phoneme, errorType;
+  final int? accuracyScore;
+  factory PhonemeDetailResultDto.fromJson(Map<String, dynamic> json) =>
+      _$PhonemeDetailResultDtoFromJson(json);
+  Map<String, dynamic> toJson() => _$PhonemeDetailResultDtoToJson(this);
+}
+
+@JsonSerializable()
+final class SyllableDetailResultDto {
+  const SyllableDetailResultDto({this.syllable, this.accuracyScore});
+  final String? syllable;
+  final int? accuracyScore;
+  factory SyllableDetailResultDto.fromJson(Map<String, dynamic> json) =>
+      _$SyllableDetailResultDtoFromJson(json);
+  Map<String, dynamic> toJson() => _$SyllableDetailResultDtoToJson(this);
 }
 
 @JsonSerializable(includeIfNull: false)

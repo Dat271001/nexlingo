@@ -19,17 +19,36 @@ import 'package:nexlingo/features/authentication/presentation/widgets/auth_text_
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 
 final class LoginPage extends StatefulWidget {
-  const LoginPage({required this.loginBloc, this.onRegisterPressed, super.key});
+  const LoginPage({
+    required this.loginBloc,
+    this.onRegisterPressed,
+    this.initialEmail = '',
+    this.onForgotPasswordPressed,
+    super.key,
+  });
 
   final LoginBloc loginBloc;
+  final String initialEmail;
   final VoidCallback? onRegisterPressed;
+  final ValueChanged<String>? onForgotPasswordPressed;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
 
 final class _LoginPageState extends State<LoginPage> {
-  final TextEditingController _emailController = TextEditingController();
+  late final TextEditingController _emailController = TextEditingController(
+    text: widget.initialEmail,
+  );
+
+  @override
+  void didUpdateWidget(LoginPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialEmail != widget.initialEmail) {
+      _emailController.text = widget.initialEmail;
+    }
+  }
+
   final TextEditingController _passwordController = TextEditingController();
   final FocusNode _emailFocusNode = FocusNode();
   final FocusNode _passwordFocusNode = FocusNode();
@@ -68,6 +87,7 @@ final class _LoginPageState extends State<LoginPage> {
             passwordController: _passwordController,
             passwordFocusNode: _passwordFocusNode,
             onRegisterPressed: widget.onRegisterPressed,
+            onForgotPasswordPressed: widget.onForgotPasswordPressed,
           ),
         ),
       ),
@@ -82,6 +102,7 @@ final class _LoginCard extends StatefulWidget {
     required this.passwordController,
     required this.passwordFocusNode,
     required this.onRegisterPressed,
+    required this.onForgotPasswordPressed,
   });
 
   final TextEditingController emailController;
@@ -89,6 +110,7 @@ final class _LoginCard extends StatefulWidget {
   final TextEditingController passwordController;
   final FocusNode passwordFocusNode;
   final VoidCallback? onRegisterPressed;
+  final ValueChanged<String>? onForgotPasswordPressed;
 
   @override
   State<_LoginCard> createState() => _LoginCardState();
@@ -186,6 +208,41 @@ final class _LoginCardState extends State<_LoginCard> {
                   ),
                   onChanged: (_) => _onCredentialEdited(context),
                 ),
+                if (widget.onForgotPasswordPressed != null)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      key: const Key('loginForgotPasswordButton'),
+                      style: const ButtonStyle(
+                        backgroundColor: WidgetStatePropertyAll(
+                          Colors.transparent,
+                        ),
+                        side: WidgetStatePropertyAll(BorderSide.none),
+                        shape: WidgetStatePropertyAll(RoundedRectangleBorder()),
+                        overlayColor: WidgetStatePropertyAll(
+                          Colors.transparent,
+                        ),
+                        surfaceTintColor: WidgetStatePropertyAll(
+                          Colors.transparent,
+                        ),
+                        splashFactory: NoSplash.splashFactory,
+                        padding: WidgetStatePropertyAll(
+                          EdgeInsets.symmetric(vertical: AppSpacing.space3),
+                        ),
+                        elevation: WidgetStatePropertyAll(0),
+                        shadowColor: WidgetStatePropertyAll(Colors.transparent),
+                      ),
+                      onPressed: isLoading
+                          ? null
+                          : () {
+                              FocusScope.of(context).unfocus();
+                              widget.onForgotPasswordPressed?.call(
+                                widget.emailController.text.trim(),
+                              );
+                            },
+                      child: Text(l10n.forgotPasswordTitle),
+                    ),
+                  ),
                 const SizedBox(height: AppSpacing.space5),
                 if (state.failure != null)
                   AppErrorFeedback(

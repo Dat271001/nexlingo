@@ -8,10 +8,16 @@ import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/core/logging/app_logger.dart';
 import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/design_system/motion/motion_widgets.dart';
+import 'package:nexlingo/features/learning/domain/learning_module_type.dart';
+import 'package:nexlingo/features/vocabulary/domain/entities/word_assignment.dart';
+import 'package:nexlingo/features/vocabulary/domain/repositories/minigame_repository.dart';
+import 'package:nexlingo/features/vocabulary/presentation/navigation/assignment_navigation.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/system_ui/status_bar_region.dart';
 import 'package:nexlingo/shared/widgets/app_empty_state.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 
 import '../../domain/entities/today_plan.dart';
@@ -24,16 +30,19 @@ final class TodayPlanPage extends StatefulWidget {
   const TodayPlanPage({
     required this.cubit,
     this.logger = const NoopAppLogger(),
+    this.assignmentRepository,
     super.key,
   });
   final TodayPlanCubit cubit;
   final AppLogger logger;
+  final MinigameRepository? assignmentRepository;
   @override
   State<TodayPlanPage> createState() => _TodayPlanPageState();
 }
 
 final class _TodayPlanPageState extends State<TodayPlanPage> {
   bool _opening = false;
+  String? _openingId;
   @override
   void initState() {
     super.initState();
@@ -42,7 +51,7 @@ final class _TodayPlanPageState extends State<TodayPlanPage> {
 
   Future<void> _open(TodayPlanActivity activity) async {
     if (_opening) return;
-    final location = todayPlanLocation(activity.navigation);
+    var location = todayPlanLocation(activity.navigation);
     if (location == null) {
       widget.logger.warning(
         'Today Plan destination unavailable; no navigation performed.',
@@ -50,12 +59,71 @@ final class _TodayPlanPageState extends State<TodayPlanPage> {
       AppNotification.showError(message: context.l10n.todayPlanUnavailable);
       return;
     }
-    setState(() => _opening = true);
+    setState(() {
+      _opening = true;
+      _openingId = activity.recommendationId;
+    });
     try {
-      await context.push<void>(location);
-      if (mounted) await widget.cubit.refresh();
+      WordAssignment? assignment;
+      if (activity.navigation case AssignmentDestination(
+        :final courseId,
+        :final assignmentId,
+      )) {
+        final repository = widget.assignmentRepository;
+        if (repository != null) {
+          var page = 0;
+          while (mounted) {
+            final result = await repository.courseAssignments(
+              courseId,
+              page: page,
+            );
+            if (!mounted) return;
+            if (result.isFailure) {
+              AppNotification.showError(
+                message: context.l10n.todayPlanUnavailable,
+              );
+              return;
+            }
+            final data = result.dataOrNull!;
+            assignment = data.items
+                .where(
+                  (item) =>
+                      item.courseId == courseId && item.id == assignmentId,
+                )
+                .firstOrNull;
+            if (assignment != null || !data.hasMore || data.page != page) break;
+            page++;
+          }
+          if (!mounted) return;
+          if (assignment == null) {
+            AppNotification.showError(
+              message: context.l10n.todayPlanUnavailable,
+            );
+            return;
+          }
+          final skillExercise =
+              assignment.learningType.engine == LearningEngine.exercise;
+          if (!skillExercise || assignment.submissionStatus == null) {
+            location = assignmentPracticeLocation(assignment) ?? location;
+          }
+        }
+      }
+      if (!mounted) return;
+      await context.push<void>(location, extra: assignment);
+      if (mounted) {
+        setState(() {
+          _opening = false;
+          _openingId = null;
+        });
+        unawaited(widget.cubit.refresh());
+      }
     } finally {
-      if (mounted) setState(() => _opening = false);
+      if (mounted && _opening) {
+        setState(() {
+          _opening = false;
+          _openingId = null;
+        });
+      }
     }
   }
 
@@ -76,13 +144,18 @@ final class _TodayPlanPageState extends State<TodayPlanPage> {
                 children: [
                   _PlanHeader(plan: plan),
                   Expanded(
-                    child: RefreshIndicator(
+                    child: NexLingoRefreshIndicator(
                       onRefresh: widget.cubit.refresh,
                       child: CustomScrollView(
                         physics: const AlwaysScrollableScrollPhysics(),
                         slivers: [
                           SliverPadding(
-                            padding: const EdgeInsets.all(AppSpacing.space5),
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.space5,
+                              AppSpacing.space5,
+                              AppSpacing.space5,
+                              0,
+                            ),
                             sliver: SliverToBoxAdapter(
                               child: Center(
                                 child: ConstrainedBox(
@@ -114,45 +187,27 @@ final class _TodayPlanPageState extends State<TodayPlanPage> {
                                           label: Text(l.tryAgain),
                                         ),
                                       if (plan != null) ...[
-                                        TodayPlanSummaryCard(plan: plan),
+                                        MotionReveal(
+                                          child: TodayPlanSummaryCard(
+                                            plan: plan,
+                                          ),
+                                        ),
                                         const SizedBox(
                                           height: AppSpacing.space6,
                                         ),
                                         if (plan.activities.isNotEmpty) ...[
-                                          Text(
-                                            l.todayPlanActivities,
-                                            style: theme.textTheme.titleSmall,
+                                          Semantics(
+                                            header: true,
+                                            child: Text(
+                                              l.todayPlanActivities,
+                                              style: theme.textTheme.titleSmall,
+                                            ),
                                           ),
                                           const SizedBox(
                                             height: AppSpacing.space4,
                                           ),
-                                          for (final activity
-                                              in plan.activities)
-                                            Padding(
-                                              key: ValueKey(
-                                                activity.recommendationId,
-                                              ),
-                                              padding: const EdgeInsets.only(
-                                                bottom: AppSpacing.space3,
-                                              ),
-                                              child: TodayPlanActivityCard(
-                                                activity: activity,
-                                                busy: _opening,
-                                                next:
-                                                    activity.recommendationId ==
-                                                    plan.nextRecommendationId,
-                                                onOpen: () => _open(activity),
-                                              ),
-                                            ),
                                         ],
-                                        if (plan.isCompleted)
-                                          AppEmptyState(
-                                            title: l.todayPlanCompleted,
-                                            message: l.todayPlanCompletedBody,
-                                            icon: Icons.check_circle_outline,
-                                          ),
-                                        if (!plan.isCompleted &&
-                                            plan.activities.isEmpty) ...[
+                                        if (plan.activities.isEmpty) ...[
                                           AppEmptyState(
                                             title: l.todayPlanEmpty,
                                             message: l.todayPlanEmptyBody,
@@ -177,6 +232,54 @@ final class _TodayPlanPageState extends State<TodayPlanPage> {
                                 ),
                               ),
                             ),
+                          ),
+                          if (plan != null && plan.activities.isNotEmpty)
+                            SliverList.builder(
+                              itemCount: plan.activities.length,
+                              itemBuilder: (context, index) {
+                                final activity = plan.activities[index];
+                                return Padding(
+                                  key: ValueKey(activity.recommendationId),
+                                  padding: const EdgeInsets.fromLTRB(
+                                    AppSpacing.space5,
+                                    0,
+                                    AppSpacing.space5,
+                                    AppSpacing.space3,
+                                  ),
+                                  child: Center(
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        maxWidth:
+                                            ContentConstraints.readableMaxWidth,
+                                      ),
+                                      child: TodayPlanActivityCard(
+                                        activity: activity,
+                                        busy: _opening,
+                                        opening:
+                                            _openingId ==
+                                            activity.recommendationId,
+                                        next:
+                                            activity.recommendationId ==
+                                            plan.nextRecommendationId,
+                                        onOpen: () => _open(activity),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          if (plan != null &&
+                              plan.isCompleted &&
+                              plan.activities.isNotEmpty)
+                            SliverToBoxAdapter(
+                              child: AppEmptyState(
+                                title: l.todayPlanCompleted,
+                                message: l.todayPlanCompletedBody,
+                                icon: Icons.check_circle_outline,
+                              ),
+                            ),
+                          const SliverToBoxAdapter(
+                            child: SizedBox(height: AppSpacing.space5),
                           ),
                         ],
                       ),

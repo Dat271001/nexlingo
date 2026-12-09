@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:nexlingo/core/error/result.dart';
 import '../domain/billing_models.dart';
@@ -34,6 +35,8 @@ final class BillingState {
     this.managing = false,
     this.purchaseSupported = true,
     this.preparing = false,
+    this.storeCheckoutFailure = false,
+    this.suppressProblemFeedback = false,
   });
   final BillingLoad load;
   final BillingAction action;
@@ -46,6 +49,8 @@ final class BillingState {
   final BillingNotice? notice;
   final int noticeId;
   final bool recoveryRequired, managing, purchaseSupported, preparing;
+  final bool storeCheckoutFailure;
+  final bool suppressProblemFeedback;
   bool get busy =>
       preparing ||
       action != BillingAction.idle && action != BillingAction.pending;
@@ -92,6 +97,8 @@ final class BillingState {
     bool? managing,
     bool? purchaseSupported,
     bool? preparing,
+    bool storeCheckoutFailure = false,
+    bool suppressProblemFeedback = false,
   }) => BillingState(
     load: load ?? this.load,
     action: action ?? this.action,
@@ -107,6 +114,8 @@ final class BillingState {
     managing: managing ?? this.managing,
     purchaseSupported: purchaseSupported ?? this.purchaseSupported,
     preparing: preparing ?? this.preparing,
+    storeCheckoutFailure: storeCheckoutFailure,
+    suppressProblemFeedback: suppressProblemFeedback,
   );
 }
 
@@ -125,6 +134,7 @@ final class BillingCubit extends Cubit<BillingState> {
   String? _account;
   int _epoch = 0, _planRead = 0, _received = 0;
   bool _restoring = false, _loading = false, _restoreSucceeded = false;
+  bool _backgroundRestore = false;
   final _queued = <String>{}, _failed = <String>{};
   final _verifiedPurchases = <String, StorePurchase>{};
   bool _active(int epoch) => !isClosed && _account != null && epoch == _epoch;
@@ -174,7 +184,12 @@ final class BillingCubit extends Cubit<BillingState> {
           }
         },
       );
-      await _restore(epoch, silent: true);
+      _backgroundRestore = true;
+      try {
+        await _restore(epoch, silent: true);
+      } finally {
+        _backgroundRestore = false;
+      }
     } on Object catch (error) {
       if (_active(epoch)) _error(_problem(error), recovery: true);
     }
@@ -212,7 +227,12 @@ final class BillingCubit extends Cubit<BillingState> {
         _notify(BillingNotice.canceled);
         return;
       case StorePurchaseStatus.error:
-        _error(BillingProblem.storeUnavailable);
+        _error(
+          purchase.problem ?? BillingProblem.storeUnavailable,
+          recovery: purchase.problem == BillingProblem.alreadyOwned,
+          storeCheckoutFailure: true,
+          suppressFeedback: _backgroundRestore,
+        );
         return;
       case StorePurchaseStatus.purchased:
       case StorePurchaseStatus.restored:
@@ -265,7 +285,11 @@ final class BillingCubit extends Cubit<BillingState> {
     } on Object catch (error) {
       if (_active(epoch)) {
         _failed.add(key);
-        _error(_problem(error), recovery: true);
+        _error(
+          _problem(error),
+          recovery: true,
+          suppressFeedback: _backgroundRestore,
+        );
       }
     }
   }
@@ -370,9 +394,21 @@ final class BillingCubit extends Cubit<BillingState> {
       } else if (state.action == BillingAction.restoring) {
         emit(state.copy(action: BillingAction.idle));
       }
-      emit(state.copy(recoveryRequired: _failed.isNotEmpty));
+      emit(
+        state.copy(
+          recoveryRequired: _failed.isNotEmpty,
+          problem: state.problem,
+          suppressProblemFeedback: state.suppressProblemFeedback,
+        ),
+      );
     } on Object catch (error) {
-      if (_active(epoch)) _error(_problem(error), recovery: true);
+      if (_active(epoch)) {
+        _error(
+          _problem(error),
+          recovery: true,
+          suppressFeedback: _backgroundRestore,
+        );
+      }
     } finally {
       if (_active(epoch)) _restoring = false;
     }
@@ -427,15 +463,35 @@ final class BillingCubit extends Cubit<BillingState> {
       }
     }
     emit(state.copy(action: BillingAction.launching, productId: product.id));
+    var storeCheckoutStarted = false;
     try {
-      final launched = await _store.buy(offer, accountId, replacing: previous);
+      // Prices can remain visible while Play's ProductDetails/offer token ages.
+      // Refresh under the same purchase lock, then require the displayed terms.
+      final offers = await _store.query(state.catalog!.products);
+      if (!_active(epoch) || received != _received) return;
+      emit(state.copy(offers: offers));
+      final fresh = offers
+          .where((item) => item.productId == product.id)
+          .firstOrNull;
+      if (fresh == null) {
+        throw const BillingException(BillingProblem.unavailable);
+      }
+      if (fresh.price != offer.price ||
+          fresh.period != offer.period ||
+          fresh.basePlanId != offer.basePlanId) {
+        throw const BillingException(BillingProblem.offerChanged);
+      }
+      storeCheckoutStarted = true;
+      final launched = await _store.buy(fresh, accountId, replacing: previous);
       if (!_active(epoch) || received != _received) return;
       if (!launched) {
         throw const BillingException(BillingProblem.storeUnavailable);
       }
       emit(state.copy(action: BillingAction.waiting));
     } on Object catch (error) {
-      if (_active(epoch)) _error(_problem(error));
+      if (_active(epoch) && received == _received) {
+        _error(_problem(error), storeCheckoutFailure: storeCheckoutStarted);
+      }
     }
   }
 
@@ -446,10 +502,12 @@ final class BillingCubit extends Cubit<BillingState> {
     final epoch = _epoch;
     emit(state.copy(managing: true));
     try {
-      final uri = Uri.https('play.google.com', '/store/account/subscriptions', {
-        'sku': subscription.productId,
-        'package': catalog.packageName,
-      });
+      final uri = defaultTargetPlatform == TargetPlatform.iOS
+          ? Uri.parse('https://apps.apple.com/account/subscriptions')
+          : Uri.https('play.google.com', '/store/account/subscriptions', {
+              'sku': subscription.productId,
+              'package': catalog.packageName,
+            });
       if (!await open(uri)) throw const BillingException(BillingProblem.link);
     } on Object {
       if (_active(epoch)) _error(BillingProblem.link, keepAction: true);
@@ -487,12 +545,16 @@ final class BillingCubit extends Cubit<BillingState> {
     BillingProblem problem, {
     bool recovery = false,
     bool keepAction = false,
+    bool storeCheckoutFailure = false,
+    bool suppressFeedback = false,
   }) => emit(
     state.copy(
       action: keepAction ? state.action : BillingAction.idle,
       problem: problem,
       noticeId: state.noticeId + 1,
       recoveryRequired: recovery || state.recoveryRequired,
+      storeCheckoutFailure: storeCheckoutFailure,
+      suppressProblemFeedback: suppressFeedback,
     ),
   );
 

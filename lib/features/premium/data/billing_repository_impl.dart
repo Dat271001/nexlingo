@@ -14,10 +14,20 @@ final class BillingRepositoryImpl implements BillingRepository {
     this._dio,
     this._tokens, {
     TokenRefreshCoordinator? refreshCoordinator,
+    this.useAppleEndpoints = false,
   }) : _refreshCoordinator = refreshCoordinator;
   final Dio _dio;
   final TokenManager _tokens;
   final TokenRefreshCoordinator? _refreshCoordinator;
+  final bool useAppleEndpoints;
+
+  String get _storeName => useAppleEndpoints ? 'APPLE' : 'GOOGLE';
+  String get _productsPath => useAppleEndpoints
+      ? '/api/v1/iap/apple/products'
+      : '/api/v1/iap/google/products';
+  String get _verifyPath => useAppleEndpoints
+      ? '/api/v1/iap/apple/verify'
+      : '/api/v1/iap/google/verify';
 
   Future<Result<T>> _call<T>(
     String path,
@@ -79,12 +89,15 @@ final class BillingRepositoryImpl implements BillingRepository {
         7001 => BillingProblem.planNotFound,
         7004 => BillingProblem.invalidPurchase,
         7005 => BillingProblem.otherAccount,
-        7006 => BillingProblem.storeUnavailable,
+        7006 || 'IAP_STORE_UNAVAILABLE' => BillingProblem.storeUnavailable,
         _ => switch (mapped.code) {
           AppErrorCode.networkUnavailable ||
           AppErrorCode.timeout ||
           AppErrorCode.server => BillingProblem.network,
-          _ => BillingProblem.unknown,
+          _ =>
+            error is DioException && error.response?.statusCode == 503
+                ? BillingProblem.storeUnavailable
+                : BillingProblem.unknown,
         },
       };
       // Never retain a DioException containing a purchase token in UI state.
@@ -99,46 +112,51 @@ final class BillingRepositoryImpl implements BillingRepository {
   }
 
   @override
-  Future<Result<BillingCatalog>> products() =>
-      _call('/api/v1/iap/google/products', (json) {
-        final packageName = json['packageName']! as String;
-        final accountId = json['obfuscatedAccountId']! as String;
-        if (packageName.trim().isEmpty ||
-            !RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(accountId)) {
-          throw const FormatException('Invalid Google account configuration');
-        }
-        final products = (json['products']! as List).map((value) {
-          final item = value as Map<String, dynamic>;
-          final id = item['productId']! as String;
-          final days = item['durationDays']! as int;
-          final plan = BillingPlan.parse(item['plan']! as String);
-          if (id.isEmpty || days <= 0 || plan == BillingPlan.basic) {
-            throw const FormatException('Invalid product');
-          }
-          return BillingProduct(
-            id: id,
-            plan: plan,
-            durationDays: days,
-            description: item['description'] as String? ?? '',
-          );
-        }).toList();
-        if (products.map((p) => p.id).toSet().length != products.length ||
-            products.map((p) => p.plan).toSet().length != products.length) {
-          throw const FormatException('Ambiguous catalog');
-        }
-        return BillingCatalog(
-          packageName: packageName,
-          accountId: accountId,
-          products: List.unmodifiable(products),
-        );
-      });
+  Future<Result<BillingCatalog>> products() => _call(_productsPath, (json) {
+    final packageName =
+        (json[useAppleEndpoints ? 'bundleId' : 'packageName']) as String?;
+    final accountId =
+        (json[useAppleEndpoints ? 'appAccountToken' : 'obfuscatedAccountId'])
+            as String?;
+    final accountValid = useAppleEndpoints
+        ? accountId != null && accountId.trim().isNotEmpty
+        : accountId != null && RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(accountId);
+    if (packageName == null || packageName.trim().isEmpty || !accountValid) {
+      throw const FormatException('Invalid billing account configuration');
+    }
+    final products = (json['products']! as List).map((value) {
+      final item = value as Map<String, dynamic>;
+      final id = item['productId']! as String;
+      final days = item['durationDays']! as int;
+      final plan = BillingPlan.parse(item['plan']! as String);
+      if (id.isEmpty || days <= 0 || plan == BillingPlan.basic) {
+        throw const FormatException('Invalid product');
+      }
+      return BillingProduct(
+        id: id,
+        plan: plan,
+        durationDays: days,
+        description: item['description'] as String? ?? '',
+        tutorDailyLimit: item['tutorDailyLimit'] as int?,
+      );
+    }).toList();
+    if (products.map((p) => p.id).toSet().length != products.length ||
+        products.map((p) => p.plan).toSet().length != products.length) {
+      throw const FormatException('Ambiguous catalog');
+    }
+    return BillingCatalog(
+      packageName: packageName,
+      accountId: accountId,
+      products: List.unmodifiable(products),
+    );
+  });
 
   @override
   Future<Result<BillingEntitlement>> verify(StorePurchase purchase) => _call(
-    '/api/v1/iap/google/verify',
+    _verifyPath,
     (json) {
       if (json['productId'] != purchase.productId ||
-          json['store'] != 'GOOGLE') {
+          json['store'] != _storeName) {
         throw const FormatException('Mismatched purchase');
       }
       const states = {
@@ -167,7 +185,11 @@ final class BillingRepositoryImpl implements BillingRepository {
             : DateTime.parse(json['expiresAt']! as String),
       );
     },
-    body: {'productId': purchase.productId, 'purchaseToken': purchase.token},
+    body: {
+      'productId': purchase.productId,
+      if (useAppleEndpoints) 'signedTransaction': purchase.token,
+      if (!useAppleEndpoints) 'purchaseToken': purchase.token,
+    },
   );
 
   @override

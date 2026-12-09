@@ -6,13 +6,17 @@ import 'package:nexlingo/app/di/injection.dart';
 import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_bloc.dart';
 import 'package:nexlingo/features/authentication/presentation/bloc/session/session_state.dart';
+import 'package:nexlingo/features/vocabulary/data/repositories/review_recovery_store.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/vocabulary_models.dart';
 import 'package:nexlingo/features/vocabulary/domain/entities/word_assignment.dart';
+import 'package:nexlingo/features/vocabulary/domain/repositories/game_feedback_repository.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/minigame_repository.dart';
+import 'package:nexlingo/features/vocabulary/domain/repositories/review_repository.dart';
 import 'package:nexlingo/features/vocabulary/domain/repositories/vocabulary_repository.dart';
 import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_revision.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/assignment_entry_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/flashcard_page.dart';
+import 'package:nexlingo/features/vocabulary/presentation/pages/review_session_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/round_catalog_pages.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/round_words_page.dart';
 import 'package:nexlingo/features/vocabulary/presentation/pages/vocabulary_detail_page.dart';
@@ -84,6 +88,7 @@ List<RouteBase> vocabularyRoutes(AppDependencies dependencies) => [
               : VocabularyEntry(
                   builder: (repo) => VocabularyDetailPage(
                     repository: repo,
+                    reviewRepository: getIt<ReviewRepository>(),
                     playbackRepository: dependencies.audioPlaybackRepository,
                     wordId: id,
                   ),
@@ -124,11 +129,17 @@ List<RouteBase> vocabularyRoutes(AppDependencies dependencies) => [
       state,
       (topic, word) => VocabularyEntry(
         builder: (repo) => FocusedLearningSurface(
-          child: FlashcardPage(
-            repository: repo,
+          child: ReviewSessionPage(
+            repository: getIt<ReviewRepository>(),
             playbackRepository: dependencies.audioPlaybackRepository,
             topicId: topic,
-            review: true,
+            knownWordId: word,
+            store: PreferencesReviewRecoveryStore(
+              (context.read<SessionBloc>().state as SessionAuthenticated)
+                  .user
+                  .id,
+              knownWordId: word,
+            ),
           ),
         ),
       ),
@@ -196,6 +207,7 @@ List<RouteBase> vocabularyRoutes(AppDependencies dependencies) => [
                       repository: getIt<MinigameRepository>(),
                       playbackRepository: dependencies.audioPlaybackRepository,
                       vocabularyId: id,
+                      feedbackRepository: getIt<GameFeedbackRepository>(),
                     ),
                   ),
                 );
@@ -213,6 +225,11 @@ List<RouteBase> vocabularyRoutes(AppDependencies dependencies) => [
                       repository: getIt<MinigameRepository>(),
                       playbackRepository: dependencies.audioPlaybackRepository,
                       roundId: id,
+                      feedbackRepository: getIt<GameFeedbackRepository>(),
+                      resultEntry:
+                          state.uri.queryParameters['view'] == 'result',
+                      showGreeting:
+                          state.uri.queryParameters['showGreeting'] != 'false',
                     ),
                   ),
                 );
@@ -272,8 +289,10 @@ GoRoute _assignmentRoute(AppDependencies dependencies, {bool legacy = false}) =>
                 .toString()
           : null,
       builder: (context, state) => VocabularyEntry(
-        builder: (_) =>
-            WordAssignmentsPage(repository: getIt<MinigameRepository>()),
+        builder: (_) => WordAssignmentsPage(
+          repository: getIt<MinigameRepository>(),
+          courseId: _id(state.uri.queryParameters['courseId']),
+        ),
       ),
       routes: [
         GoRoute(

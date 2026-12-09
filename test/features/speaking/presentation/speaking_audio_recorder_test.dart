@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/microphone_permission_status.dart';
@@ -83,6 +84,183 @@ void main() {
   tearDown(() async {
     await audio.close();
     await player.states.close();
+  });
+  group('recording finalization safety', () {
+    late _Recorder recorder;
+    late _Permission permission;
+    late StreamController<double> levels;
+    late SpeakingRecorderCubit cubit;
+    late RecordedAudio recording;
+    setUp(() {
+      recorder = _Recorder();
+      permission = _Permission();
+      levels = StreamController<double>.broadcast(sync: true);
+      recording = RecordedAudio(
+        filePath: 'voice.wav',
+        duration: const Duration(seconds: 2),
+        format: AudioFormat.standard(),
+      );
+      when(
+        () => recorder.recordingDuration,
+      ).thenAnswer((_) => const Stream.empty());
+      when(() => recorder.amplitude).thenAnswer((_) => levels.stream);
+      when(() => permission.requestMicrophonePermission()).thenAnswer(
+        (_) async => const Result.success(MicrophonePermissionStatus.granted),
+      );
+      when(
+        () => recorder.startRecording(),
+      ).thenAnswer((_) async => const Result.success(null));
+      when(
+        () => recorder.stopRecording(),
+      ).thenAnswer((_) async => Result.success(recording));
+      when(
+        () => recorder.cancelRecording(),
+      ).thenAnswer((_) async => const Result.success(null));
+      when(
+        () => recorder.deleteRecording(any()),
+      ).thenAnswer((_) async => const Result.success(null));
+      cubit = SpeakingRecorderCubit(
+        recorder: recorder,
+        permissions: permission,
+        audio: audio,
+        operationTimeout: const Duration(milliseconds: 30),
+        permissionTimeout: const Duration(milliseconds: 30),
+      );
+    });
+    tearDown(() async {
+      await cubit.close();
+      await levels.close();
+    });
+    test(
+      'zero-duration audio leaves stopping before slow file cleanup; retry works',
+      () async {
+        recording = RecordedAudio(
+          filePath: 'voice.wav',
+          duration: Duration.zero,
+          format: AudioFormat.standard(),
+        );
+        final deletion = Completer<Result<void>>();
+        when(
+          () => recorder.deleteRecording(any()),
+        ).thenAnswer((_) => deletion.future);
+        await cubit.start();
+        levels.add(0);
+        levels.add(0);
+        await cubit.stop();
+        expect(cubit.state.phase, SpeakingRecordPhase.failure);
+        expect(cubit.takeReady(), isNull);
+        expect(deletion.isCompleted, isFalse);
+        await cubit.start();
+        expect(cubit.state.phase, SpeakingRecordPhase.recording);
+        deletion.complete(const Result.success(null));
+      },
+    );
+    test(
+      'quiet speech and missing amplitude are preserved for backend STT',
+      () async {
+        await cubit.start();
+        levels.add(0);
+        levels.add(0);
+        await cubit.stop();
+        expect(cubit.takeReady(), same(recording));
+        await cubit.start();
+        await cubit.stop();
+        expect(cubit.takeReady(), same(recording));
+        verifyNever(() => recorder.deleteRecording(any()));
+      },
+    );
+    test('native stop exception cancels capture and clears spinner', () async {
+      when(
+        () => recorder.stopRecording(),
+      ).thenThrow(StateError('native stop failed'));
+      await cubit.start();
+      await cubit.stop();
+      expect(cubit.state.phase, SpeakingRecordPhase.failure);
+      await Future<void>.delayed(Duration.zero);
+      verify(() => recorder.cancelRecording()).called(1);
+    });
+    test(
+      'timeout rejects late recording, locks duplicate send and allows later retry',
+      () async {
+        final stopped = Completer<Result<RecordedAudio>>();
+        when(() => recorder.stopRecording()).thenAnswer((_) => stopped.future);
+        await cubit.start();
+        final first = cubit.stop();
+        await cubit.stop();
+        await first;
+        expect(cubit.state.phase, SpeakingRecordPhase.failure);
+        expect(cubit.state.failure!.code, AppErrorCode.timeout);
+        await cubit.start();
+        verify(() => recorder.startRecording()).called(1);
+        stopped.complete(Result.success(recording));
+        await Future<void>.delayed(Duration.zero);
+        expect(cubit.takeReady(), isNull);
+        verify(() => recorder.stopRecording()).called(1);
+        verify(() => recorder.deleteRecording('voice.wav')).called(1);
+        await cubit.start();
+        expect(cubit.state.phase, SpeakingRecordPhase.recording);
+      },
+    );
+    test('permission deadline cannot start a late microphone', () async {
+      final permissionResult = Completer<Result<MicrophonePermissionStatus>>();
+      when(
+        () => permission.requestMicrophonePermission(),
+      ).thenAnswer((_) => permissionResult.future);
+      await cubit.start();
+      expect(cubit.state.phase, SpeakingRecordPhase.failure);
+      permissionResult.complete(
+        const Result.success(MicrophonePermissionStatus.granted),
+      );
+      await Future<void>.delayed(Duration.zero);
+      verifyNever(() => recorder.startRecording());
+    });
+    test(
+      'timed-out start is cancelled when native completion arrives',
+      () async {
+        final started = Completer<Result<void>>();
+        when(() => recorder.startRecording()).thenAnswer((_) => started.future);
+        await cubit.start();
+        expect(cubit.state.phase, SpeakingRecordPhase.failure);
+        expect(cubit.state.failure!.code, AppErrorCode.timeout);
+        await cubit.start();
+        verify(() => recorder.startRecording()).called(1);
+        started.complete(const Result.success(null));
+        await Future<void>.delayed(Duration.zero);
+        verify(() => recorder.cancelRecording()).called(1);
+        expect(cubit.state.phase, SpeakingRecordPhase.failure);
+      },
+    );
+    test(
+      'empty-file cleanup exception cannot replace the validation state',
+      () async {
+        recording = RecordedAudio(
+          filePath: 'voice.wav',
+          duration: Duration.zero,
+          format: AudioFormat.standard(),
+        );
+        when(
+          () => recorder.deleteRecording(any()),
+        ).thenThrow(StateError('cleanup'));
+        await cubit.start();
+        levels.add(0);
+        levels.add(0);
+        await cubit.stop();
+        expect(cubit.state.phase, SpeakingRecordPhase.failure);
+        expect(cubit.state.failure!.code, AppErrorCode.validation);
+        expect(cubit.takeReady(), isNull);
+      },
+    );
+    test(
+      'non-finite levels do not break waveform or reject valid audio',
+      () async {
+        await cubit.start();
+        levels.add(double.nan);
+        levels.add(double.negativeInfinity);
+        expect(cubit.state.amplitudes, isEmpty);
+        await cubit.stop();
+        expect(cubit.takeReady(), same(recording));
+      },
+    );
   });
   test(
     'download overlaps native stop, duplicate taps do not refetch',
@@ -330,7 +508,7 @@ void main() {
         (_) async => Result.success(
           RecordedAudio(
             filePath: 'short.wav',
-            duration: const Duration(milliseconds: 700),
+            duration: const Duration(milliseconds: 200),
             format: AudioFormat.standard(),
           ),
         ),

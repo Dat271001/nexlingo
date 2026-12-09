@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,11 +11,14 @@ import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/design_system/theme/app_theme_extensions.dart';
+import 'package:nexlingo/features/adaptive_learning/domain/entities/learner_profile.dart';
 import 'package:nexlingo/features/progress/domain/learning_progress.dart';
 import 'package:nexlingo/features/progress/presentation/progress_page.dart';
 import 'package:nexlingo/features/progress/presentation/widgets/progress_comparison_date.dart';
 import 'package:nexlingo/features/progress/presentation/widgets/progress_history_chart.dart';
+import 'package:nexlingo/features/progress/presentation/widgets/progress_mastery_dial.dart';
 import 'package:nexlingo/features/progress/presentation/widgets/progress_segmented_control.dart';
+import 'package:nexlingo/features/progress/presentation/widgets/progress_skeleton.dart';
 import 'package:nexlingo/features/progress/presentation/widgets/progress_skill_link.dart';
 import 'package:nexlingo/l10n/generated/app_localizations.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
@@ -121,18 +125,82 @@ Future<void> reveal(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
+  for (final (width, scale, dark) in [
+    (390.0, 1.0, false),
+    (320.0, 1.6, false),
+    (320.0, 1.6, true),
+  ]) {
+    testWidgets('day detail shimmer matches content $width/$scale/$dark', (
+      tester,
+    ) async {
+      final repo = ProgressFake();
+      final history = await repo.history(ProgressRange.week);
+      final pending = Completer<Result<LearningProgressHistory>>();
+      repo.pendingHistory[ProgressRange.week] = pending;
+      final boundary = GlobalKey();
+      await pumpProgress(
+        tester,
+        repo,
+        view: ProgressView.activity,
+        width: width,
+        scale: scale,
+        dark: dark,
+        locale: 'vi',
+        boundary: boundary,
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      final placeholder = find.byKey(const Key('progressDayDetailsSkeleton'));
+      await tester.ensureVisible(placeholder);
+      await tester.pump();
+      final placeholderSize = tester.getSize(placeholder);
+      for (final key in [
+        'progressPreviousDaySkeleton',
+        'progressNextDaySkeleton',
+        'progressStudyTodaySkeleton',
+      ]) {
+        expect(find.byKey(Key(key)), findsOneWidget);
+      }
+      final card = tester.widget<NexLingoCard>(placeholder);
+      expect(card.borderRadius, BorderRadius.circular(AppRadius.xLarge));
+      expect(tester.takeException(), isNull);
+      await captureNavigation(
+        tester,
+        boundary,
+        'rhythm-detail-loading-$width-$scale-$dark',
+      );
+      pending.complete(history);
+      await tester.pumpAndSettle();
+      expect(placeholder, findsNothing);
+      final details = find.byKey(const Key('progressDayDetails'));
+      await reveal(tester, details);
+      expect(tester.getSize(details).width, placeholderSize.width);
+      if (scale == 1) {
+        expect(
+          tester.getSize(details).height,
+          closeTo(placeholderSize.height, 24),
+        );
+      }
+      expect(tester.takeException(), isNull);
+      await captureNavigation(
+        tester,
+        boundary,
+        'rhythm-detail-loaded-$width-$scale-$dark',
+      );
+    });
+  }
+
   for (final (key, icon, route) in [
     (
       'progressVocabulary',
-      Icons.menu_book_rounded,
+      CupertinoIcons.square_stack,
       AppRoutes.progressVocabulary,
     ),
     (
       'progressPronunciation',
-      Icons.mic_rounded,
+      CupertinoIcons.mic,
       AppRoutes.progressPronunciation,
     ),
-    ('progressSpeaking', Icons.forum_rounded, AppRoutes.speakingHistory),
+    ('progressSpeaking', CupertinoIcons.chat_bubble, AppRoutes.speakingHistory),
   ]) {
     testWidgets('compact report $key has a distinct icon and keeps its route', (
       tester,
@@ -153,6 +221,15 @@ void main() {
         find.descendant(of: link, matching: find.byIcon(icon)),
         findsOneWidget,
       );
+      for (final item in tester.widgetList<Icon>(
+        find.descendant(of: link, matching: find.byType(Icon)),
+      )) {
+        expect(item.color, Theme.of(tester.element(link)).colorScheme.primary);
+      }
+      expect(
+        find.descendant(of: link, matching: find.byType(Container)),
+        findsNothing,
+      );
       expect(tester.getSize(link).height, greaterThanOrEqualTo(56));
       expect(tester.getRect(link).right, lessThanOrEqualTo(320));
       expect(
@@ -167,6 +244,41 @@ void main() {
   }
   setUpAll(loadNavigationCaptureFonts);
   tearDown(AppNotification.removeCurrent);
+  testWidgets('six study links use distinct simple blue icons', (tester) async {
+    final boundary = GlobalKey();
+    await pumpProgress(
+      tester,
+      ProgressFake(),
+      view: ProgressView.skills,
+      locale: 'vi',
+      boundary: boundary,
+    );
+    await tester.pumpAndSettle();
+    const icons = {
+      'progressVocabulary': CupertinoIcons.square_stack,
+      'progressPronunciation': CupertinoIcons.mic,
+      'progressSpeaking': CupertinoIcons.chat_bubble,
+      'progress-reading': CupertinoIcons.doc_text,
+      'progress-listening': CupertinoIcons.headphones,
+      'progress-grammar': CupertinoIcons.textformat_abc,
+    };
+    expect(icons.values.toSet(), hasLength(6));
+    for (final entry in icons.entries) {
+      final link = find.byKey(Key(entry.key));
+      await reveal(tester, link);
+      final icon = tester.widget<Icon>(
+        find.descendant(of: link, matching: find.byIcon(entry.value)),
+      );
+      expect(icon.size, 22);
+      expect(icon.color, Theme.of(tester.element(link)).colorScheme.primary);
+      expect(
+        find.descendant(of: link, matching: find.byType(Container)),
+        findsNothing,
+      );
+    }
+    await captureNavigation(tester, boundary, 'simple-study-icons');
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('rhythm uses equal range tabs and a pill metric switch', (
     tester,
   ) async {
@@ -454,7 +566,7 @@ void main() {
         final icon = tester.widget<Icon>(
           find.descendant(
             of: report,
-            matching: find.byIcon(Icons.menu_book_rounded),
+            matching: find.byIcon(CupertinoIcons.square_stack),
           ),
         );
         expect(
@@ -463,6 +575,10 @@ void main() {
         );
         expect(
           find.descendant(of: report, matching: find.byType(NexLingoCard)),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: report, matching: find.byType(Container)),
           findsNothing,
         );
         expect(tester.takeException(), isNull);
@@ -523,37 +639,41 @@ void main() {
   });
   for (final view in [ProgressView.overview, ProgressView.skills]) {
     testWidgets(
-      '${view.name} uses mountain artwork and a calendar comparison',
+      '${view.name} renders radial mastery dial, asymmetric hero, and calendar comparison',
       (tester) async {
         await pumpProgress(tester, ProgressFake(), view: view);
         await tester.pumpAndSettle();
-        final image = tester.widget<Image>(
-          find.descendant(
-            of: find.byKey(const Key('progressOverviewCard')),
-            matching: find.byType(Image),
-          ),
-        );
-        final provider = image.image as ResizeImage;
+        final hero = find.byKey(const Key('progressOverviewCard'));
+        if (view == ProgressView.overview) {
+          expect(hero, findsNothing);
+          expect(find.byKey(const Key('progressLeague')), findsOneWidget);
+          return;
+        }
         expect(
-          (provider.imageProvider as AssetImage).assetName,
-          'assets/images/roadmap_mountains.png',
+          find.descendant(of: hero, matching: find.byType(Image)),
+          findsNothing,
         );
-        expect(image.fit, BoxFit.fill);
-        expect(find.byKey(const Key('progressPreviewSparkline')), findsNothing);
-        final content = tester.getRect(
+        final dialFinder = find.descendant(
+          of: hero,
+          matching: find.byKey(const Key('progressMasteryDial')),
+        );
+        expect(dialFinder, findsOneWidget);
+        final dial = tester.widget<ProgressMasteryDial>(dialFinder);
+        expect(dial.cefr, 'A2');
+        expect(dial.mastery, 54.51);
+        final dialRect = tester.getRect(dialFinder);
+        final contentRect = tester.getRect(
           find.byKey(const Key('progressAbilityContent')),
         );
-        final card = tester.getRect(
-          find.byKey(const Key('progressOverviewCard')),
-        );
-        expect(content.right, lessThan(card.left + card.width * .75));
+        expect(dialRect.right, lessThanOrEqualTo(contentRect.left));
         final level = tester.widget<Text>(
-          find.descendant(
-            of: find.byKey(const Key('progressOverviewCard')),
-            matching: find.text('A2'),
-          ),
+          find.descendant(of: hero, matching: find.text('A2')),
         );
-        expect(level.style!.fontSize, 40);
+        expect(level.style!.fontSize, view == ProgressView.overview ? 36 : 30);
+        expect(
+          find.descendant(of: hero, matching: find.text('54.51 / 100')),
+          findsOneWidget,
+        );
         final comparison = find.byType(ProgressComparisonDate);
         await reveal(tester, comparison);
         expect(
@@ -567,6 +687,151 @@ void main() {
       },
     );
   }
+  testWidgets(
+    'overview renders all six supported skills, proportional 7-day bars, and live header status',
+    (tester) async {
+      final repo = ProgressFake()
+        ..overview = const LearningProgressSummary(
+          cefr: 'B1',
+          overallMastery: 62.4,
+          streak: 5,
+          studiedToday: true,
+          todayMinutes: 18,
+        );
+      await pumpProgress(tester, repo);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('progressPinnedHeader')),
+          matching: find.text('Studied'),
+        ),
+        findsNothing,
+      );
+      expect(find.text('5 day streak'), findsOneWidget);
+      expect(find.text('18 min'), findsOneWidget);
+      expect(find.text('Minutes today'), findsOneWidget);
+
+      final peakBar = tester.getSize(
+        find.byKey(const Key('progressDay-2026-10-17')),
+      );
+      final shortBar = tester.getSize(
+        find.byKey(const Key('progressDay-2026-10-18')),
+      );
+      final unstudiedBar = tester.getSize(
+        find.byKey(const Key('progressDay-2026-10-19')),
+      );
+      expect(peakBar.height, greaterThan(shortBar.height));
+      expect(shortBar.height, greaterThan(unstudiedBar.height));
+
+      for (final skill in const [
+        'vocabulary',
+        'pronunciation',
+        'speaking',
+        'listening',
+        'reading',
+        'grammar',
+      ]) {
+        final row = find.byKey(Key('progressPreviewSkill-$skill'));
+        await reveal(tester, row);
+        expect(row, findsOneWidget);
+      }
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('progressPreviewSkill-grammar')),
+          matching: find.text('75 / 100'),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'synchronized shimmer scope coordinates cold load and respects reduced motion',
+    (tester) async {
+      final repo = ProgressFake()
+        ..pendingSummary = Completer()
+        ..pendingProfile = Completer()
+        ..pendingHistory[ProgressRange.week] = Completer();
+      await pumpProgress(tester, repo);
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.byType(ProgressShimmerScope), findsOneWidget);
+      final scope = tester.widget<ProgressShimmerScope>(
+        find.byType(ProgressShimmerScope),
+      );
+      expect(scope.enabled, isTrue);
+      for (final skeleton in tester.elementList(
+        find.byType(NexLingoSkeleton),
+      )) {
+        expect(TickerMode.valuesOf(skeleton).enabled, isFalse);
+      }
+
+      repo.pendingSummary!.complete(Result.success(repo.overview));
+      repo.pendingProfile!.complete(Result.success(repo.learner));
+      repo.pendingHistory[ProgressRange.week]!.complete(
+        const Result.success(
+          LearningProgressHistory(
+            range: ProgressRange.week,
+            timezone: 'Asia/Ho_Chi_Minh',
+            days: [],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<ProgressShimmerScope>(find.byType(ProgressShimmerScope))
+            .enabled,
+        isFalse,
+      );
+
+      // Verify reduced-motion accessibility renders cleanly without exceptions.
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: ProgressShimmerScope(
+                child: ListView(
+                  children: const [
+                    ProgressSkeleton(kind: ProgressSkeletonKind.ability),
+                    ProgressSkeleton(kind: ProgressSkeletonKind.activity),
+                    ProgressSkeleton(kind: ProgressSkeletonKind.skills),
+                    ProgressSkeleton(kind: ProgressSkeletonKind.milestones),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'empty and missing optional fields render truthful placeholders without fake zeros',
+    (tester) async {
+      final repo = ProgressFake()
+        ..overview = const LearningProgressSummary()
+        ..learner = LearnerProfile(
+          cefrSource: LearnerEvidenceSource.unknown,
+          skills: const [],
+        );
+      await pumpProgress(tester, repo);
+      await tester.pumpAndSettle();
+      expect(find.text('0 / 100'), findsNothing);
+      expect(find.byKey(const Key('progressMasteryDial')), findsNothing);
+      await reveal(tester, find.byKey(const Key('progressMilestonesEntry')));
+      expect(
+        find.text('Your milestones will appear as you learn.'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
   for (final view in ProgressView.values) {
     testWidgets('${view.name} uses shaped placeholders only on cold load', (
       tester,
@@ -622,7 +887,7 @@ void main() {
       final repo = ProgressFake();
       await pumpProgress(tester, repo);
       await tester.pumpAndSettle();
-      expect(find.text('54.51 / 100'), findsOneWidget);
+      expect(find.byKey(const Key('progressOverviewCard')), findsNothing);
       expect(find.text('2 day streak'), findsOneWidget);
       final top = tester.getTopLeft(
         find.byKey(const Key('progressPinnedHeader')),
@@ -775,7 +1040,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(AppNotification.listenable.value, isNotNull);
       repo.historyFailure = null;
-      AppNotification.listenable.value!.onAction!();
+      expect(AppNotification.listenable.value!.onAction, isNull);
+      await tester.tap(find.byKey(const Key('appNotificationCloseButton')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Try Again'));
       await tester.pumpAndSettle();
       expect(repo.historyCalls, [ProgressRange.week, ProgressRange.week]);
       expect(repo.summaryCalls, 0);
@@ -843,9 +1111,12 @@ void main() {
       expect(find.byKey(const Key('progressSkillsEntry')), findsOneWidget);
       expect(AppNotification.listenable.value, isNotNull);
       repo.summaryFailure = null;
-      AppNotification.listenable.value!.onAction!();
+      expect(AppNotification.listenable.value!.onAction, isNull);
+      await tester.tap(find.byKey(const Key('appNotificationCloseButton')));
       await tester.pumpAndSettle();
-      expect(find.text('54.51 / 100'), findsOneWidget);
+      await tester.tap(find.text('Try Again'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 day streak'), findsOneWidget);
       expect(repo.summaryCalls, 2);
       expect(repo.profileCalls, 1);
     },
@@ -861,7 +1132,7 @@ void main() {
         .widget<RefreshIndicator>(find.byType(RefreshIndicator))
         .onRefresh();
     await tester.pump();
-    expect(find.text('54.51 / 100'), findsOneWidget);
+    expect(find.text('2 day streak'), findsOneWidget);
     expect(find.byType(NexLingoSkeleton), findsNothing);
     expect(
       tester

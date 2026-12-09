@@ -26,6 +26,24 @@ void main() {
   }
 
   test(
+    'background restore keeps ownership conflict recoverable without feedback',
+    () async {
+      store.restored = [restoredPremium];
+      repository.verification = billingFailure(BillingProblem.otherAccount);
+
+      await cubit.setAccount('1');
+
+      expect(cubit.state.problem, BillingProblem.otherAccount);
+      expect(cubit.state.recoveryRequired, true);
+      expect(cubit.state.suppressProblemFeedback, true);
+
+      await cubit.restore();
+
+      expect(cubit.state.suppressProblemFeedback, false);
+    },
+  );
+
+  test(
     'login subscribes once, restores, paywall loads backend then Google',
     () async {
       await ready();
@@ -63,6 +81,123 @@ void main() {
     expect(cubit.state.action, BillingAction.waiting);
     expect(cubit.state.canBuy(proProduct), false);
   });
+  test(
+    'buy refreshes Play details even when prices are already visible',
+    () async {
+      await ready();
+      events.clear();
+      store.queryGate = Completer();
+      final purchase = cubit.buy(premiumProduct);
+      expect(store.buyCount, 0);
+      expect(cubit.state.busy, isTrue);
+      await cubit.buy(proProduct);
+      store.queryGate!.complete(billingOffers);
+      await purchase;
+      expect(events, ['query', 'buy']);
+      expect(store.buyCount, 1);
+    },
+  );
+  for (final offer in [
+    const StoreOffer(productId: 'premium', price: '109.000 ₫', period: 'P1M'),
+    const StoreOffer(productId: 'premium', price: '99.000 ₫', period: 'P1Y'),
+    const StoreOffer(
+      productId: 'premium',
+      price: '99.000 ₫',
+      period: 'P1M',
+      basePlanId: 'new-base',
+    ),
+  ]) {
+    test(
+      'changed offer requires another confirmation: ${offer.price}/${offer.period}/${offer.basePlanId}',
+      () async {
+        await ready();
+        store.offers = [offer];
+        await cubit.buy(premiumProduct);
+        expect(store.buyCount, 0);
+        expect(cubit.state.problem, BillingProblem.offerChanged);
+        expect(cubit.state.storeCheckoutFailure, isFalse);
+        expect(cubit.state.offers.single, same(offer));
+        expect(cubit.state.busy, isFalse);
+        await cubit.checkout(premiumProduct);
+        expect(store.buyCount, 1);
+      },
+    );
+  }
+  test('disappeared product never launches a stale offer', () async {
+    await ready();
+    store.offers = [];
+    await cubit.buy(premiumProduct);
+    expect(store.buyCount, 0);
+    expect(cubit.state.problem, BillingProblem.unavailable);
+    expect(cubit.state.storeCheckoutFailure, isFalse);
+    expect(cubit.state.offers, isEmpty);
+  });
+  test(
+    'account change during final Play query cannot launch purchase',
+    () async {
+      await ready();
+      store.queryGate = Completer();
+      final purchase = cubit.buy(premiumProduct);
+      await cubit.setAccount(null);
+      store.queryGate!.complete(billingOffers);
+      await purchase;
+      expect(store.buyCount, 0);
+      expect(cubit.state.offers, isEmpty);
+    },
+  );
+  for (final problem in [
+    BillingProblem.unavailable,
+    BillingProblem.alreadyOwned,
+    BillingProblem.network,
+  ]) {
+    test('store failure preserves $problem without granting access', () async {
+      await ready();
+      await cubit.buy(premiumProduct);
+      final handled = cubit.stream.firstWhere(
+        (s) => s.action == BillingAction.idle,
+      );
+      store.controller.add([
+        StorePurchase(
+          productId: '',
+          token: '',
+          status: StorePurchaseStatus.error,
+          problem: problem,
+        ),
+      ]);
+      final state = await handled;
+      expect(state.problem, problem);
+      expect(state.storeCheckoutFailure, isTrue);
+      expect(state.copy().storeCheckoutFailure, isFalse);
+      expect(state.recoveryRequired, problem == BillingProblem.alreadyOwned);
+      expect(state.plan, BillingPlan.basic);
+      expect(repository.verified, isEmpty);
+      expect(store.completed, isEmpty);
+    });
+  }
+  for (final throwsError in [false, true]) {
+    test(
+      'failed native launch releases checkout, throws=$throwsError',
+      () async {
+        await ready();
+        store.launched = false;
+        if (throwsError) {
+          store.buyError = const BillingException(
+            BillingProblem.storeUnavailable,
+          );
+        }
+        await cubit.checkout(premiumProduct);
+        expect(cubit.state.problem, BillingProblem.storeUnavailable);
+        expect(cubit.state.storeCheckoutFailure, isTrue);
+        expect(cubit.state.busy, isFalse);
+        expect(store.buyCount, 1);
+        expect(repository.verified, isEmpty);
+        await cubit.load();
+        expect(cubit.state.problem, isNull);
+        expect(cubit.state.storeCheckoutFailure, isFalse);
+        expect(store.buyCount, 1);
+      },
+    );
+  }
   test(
     'checkout refreshes missing prices before launching exactly once',
     () async {

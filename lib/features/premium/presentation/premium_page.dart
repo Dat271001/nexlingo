@@ -7,6 +7,7 @@ import 'package:nexlingo/core/navigation/app_external_links.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import '../domain/billing_models.dart';
 import 'billing_copy.dart';
@@ -31,6 +32,26 @@ final class PremiumPage extends StatefulWidget {
 final class _PremiumPageState extends State<PremiumPage>
     with WidgetsBindingObserver {
   BillingPlan? _selected;
+  bool _startingCheckout = false;
+
+  Future<void> _checkout(BillingProduct product) async {
+    if (_startingCheckout) {
+      return;
+    }
+    setState(() => _startingCheckout = true);
+    try {
+      // Paint the locked button before Play can cover the Flutter surface.
+      await WidgetsBinding.instance.endOfFrame;
+      if (mounted) {
+        await widget.cubit?.checkout(product);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _startingCheckout = false);
+      }
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -41,6 +62,7 @@ final class _PremiumPageState extends State<PremiumPage>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed &&
+        !_startingCheckout &&
         !(widget.cubit?.state.busy ?? true)) {
       unawaited(widget.cubit?.load());
     }
@@ -70,16 +92,10 @@ final class _PremiumPageState extends State<PremiumPage>
     final l = context.l10n;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final busy = _startingCheckout || state.busy;
     final products = state.catalog?.products ?? const <BillingProduct>[];
     final coldLoading = state.loading && products.isEmpty;
-    final plans = [
-      for (final plan in BillingPlan.values)
-        if (plan.index >= (state.plan?.index ?? 0) &&
-            (plan == BillingPlan.basic ||
-                plan == state.plan ||
-                products.any((p) => p.plan == plan)))
-          plan,
-    ];
+    const plans = BillingPlan.values;
     final selected =
         (plans.contains(_selected) ? _selected : null) ??
         products.where(state.offered).firstOrNull?.plan ??
@@ -98,10 +114,20 @@ final class _PremiumPageState extends State<PremiumPage>
         hasPrice &&
         state.load == BillingLoad.ready &&
         state.purchaseSupported &&
-        !state.busy &&
+        !busy &&
         !state.managing &&
         state.action != BillingAction.pending &&
         state.subscription?.productId == product.id;
+    final canManageLowerPlan =
+        state.plan != null &&
+        selected.index < state.plan!.index &&
+        state.subscription != null &&
+        state.catalog != null &&
+        state.purchaseSupported &&
+        state.load == BillingLoad.ready &&
+        !busy &&
+        !state.managing &&
+        state.action != BillingAction.pending;
     return Scaffold(
       backgroundColor: colors.surface,
       body: DecoratedBox(
@@ -112,7 +138,7 @@ final class _PremiumPageState extends State<PremiumPage>
             end: Alignment.bottomRight,
             colors: [
               Color.alphaBlend(
-                colors.primary.withValues(alpha: .12),
+                colors.primary.withValues(alpha: .04),
                 colors.surface,
               ),
               colors.surface,
@@ -122,20 +148,26 @@ final class _PremiumPageState extends State<PremiumPage>
         child: SafeArea(
           child: Column(
             children: [
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: IconButton(
-                  key: const Key('billingClose'),
-                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed:
-                      widget.onClose ?? () => Navigator.of(context).maybePop(),
-                ),
+              Row(
+                children: [
+                  IconButton(
+                    key: const Key('billingClose'),
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).closeButtonTooltip,
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed:
+                        widget.onClose ??
+                        () => Navigator.of(context).maybePop(),
+                  ),
+                ],
               ),
               Expanded(
-                child: RefreshIndicator(
+                child: NexLingoRefreshIndicator(
                   onRefresh: () async {
-                    if (!state.busy) await widget.cubit?.load();
+                    if (!busy) {
+                      await widget.cubit?.load();
+                    }
                   },
                   child: SingleChildScrollView(
                     key: const Key('premiumScroll'),
@@ -207,7 +239,7 @@ final class _PremiumPageState extends State<PremiumPage>
                                 ),
                                 TextButton(
                                   key: const Key('billingManage'),
-                                  onPressed: state.busy || state.managing
+                                  onPressed: busy || state.managing
                                       ? null
                                       : () => widget.cubit?.manage(
                                           widget.openLink,
@@ -225,11 +257,9 @@ final class _PremiumPageState extends State<PremiumPage>
                               const SizedBox(height: AppSpacing.space5),
                               if (coldLoading)
                                 PremiumLoading(
-                                  planCount:
-                                      BillingPlan.values.length -
-                                      (state.plan?.index ?? 0),
+                                  planCount: BillingPlan.values.length,
                                 )
-                              else if (products.isNotEmpty) ...[
+                              else ...[
                                 LayoutBuilder(
                                   builder: (context, constraints) {
                                     final stacked =
@@ -249,7 +279,7 @@ final class _PremiumPageState extends State<PremiumPage>
                                           state: state,
                                           selected: selected == plan,
                                           horizontal: stacked,
-                                          onTap: state.busy
+                                          onTap: busy
                                               ? null
                                               : () => setState(
                                                   () => _selected = plan,
@@ -305,8 +335,10 @@ final class _PremiumPageState extends State<PremiumPage>
                                 PremiumPlanComparison(
                                   plans: plans,
                                   selected: selected,
+                                  products: products,
                                 ),
-                              ] else
+                              ],
+                              if (!coldLoading && products.isEmpty)
                                 Padding(
                                   padding: const EdgeInsets.symmetric(
                                     vertical: AppSpacing.space10,
@@ -379,10 +411,12 @@ final class _PremiumPageState extends State<PremiumPage>
                         icon: renewal
                             ? Icons.autorenew_rounded
                             : Icons.arrow_upward_rounded,
-                        loading: state.busy || state.managing,
+                        loading: busy || state.managing,
                         loadingLabel: state.managing
                             ? l.billingRenew
-                            : state.preparing
+                            : state.preparing ||
+                                  (_startingCheckout &&
+                                      state.action == BillingAction.idle)
                             ? l.billingQuerying
                             : billingActionText(l, state.action),
                         onPressed: renewal
@@ -392,11 +426,31 @@ final class _PremiumPageState extends State<PremiumPage>
                             : (hasPrice &&
                                       state.load == BillingLoad.ready &&
                                       !state.managing &&
+                                      !_startingCheckout &&
                                       state.canRequest(product)
-                                  ? () => widget.cubit?.checkout(product)
+                                  ? () => _checkout(product)
                                   : null),
                       ),
                     ),
+                  ),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.space4),
+                  child: NexLingoPrimaryButton(
+                    buttonKey: const Key('billingPlanStatus'),
+                    label: state.action == BillingAction.pending
+                        ? billingActionText(l, state.action)
+                        : state.plan != null &&
+                              selected.index < state.plan!.index &&
+                              state.subscription != null
+                        ? l.billingManage
+                        : selected == state.plan
+                        ? l.billingYourPlan
+                        : l.billingUnavailable,
+                    onPressed: canManageLowerPlan
+                        ? () => widget.cubit?.manage(widget.openLink)
+                        : null,
                   ),
                 ),
             ],
@@ -450,6 +504,11 @@ final class _PlanOption extends StatelessWidget {
         .where((o) => o.productId == product?.id && o.price.trim().isNotEmpty)
         .firstOrNull;
     final accent = plan == BillingPlan.proMax ? c.tertiary : c.primary;
+    final planSurface = switch (plan) {
+      BillingPlan.basic => c.surface,
+      BillingPlan.premium => c.primaryContainer.withValues(alpha: .55),
+      BillingPlan.proMax => c.tertiaryContainer.withValues(alpha: .65),
+    };
     final name = Text(
       billingPlanLabel(context, plan),
       style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800),
@@ -504,13 +563,17 @@ final class _PlanOption extends StatelessWidget {
               vertical: AppSpacing.space1,
             ),
             decoration: BoxDecoration(
-              color: c.primaryContainer,
+              color: plan == BillingPlan.proMax
+                  ? c.tertiaryContainer
+                  : c.primaryContainer,
               borderRadius: BorderRadius.circular(AppRadius.small),
             ),
             child: Text(
               l.billingYourPlan,
               style: theme.textTheme.labelSmall?.copyWith(
-                color: c.onPrimaryContainer,
+                color: plan == BillingPlan.proMax
+                    ? c.onTertiaryContainer
+                    : c.onPrimaryContainer,
               ),
               textAlign: TextAlign.center,
             ),
@@ -521,11 +584,11 @@ final class _PlanOption extends StatelessWidget {
       selected: selected,
       child: Material(
         key: ValueKey('billingPlan-${plan.name}'),
-        color: c.surface,
+        color: planSurface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.large),
           side: BorderSide(
-            color: selected ? c.primary : c.outlineVariant,
+            color: selected ? accent : c.outlineVariant,
             width: selected ? 2 : 1,
           ),
         ),

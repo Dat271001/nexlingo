@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:nexlingo/core/auth/token_manager.dart';
 import 'package:nexlingo/core/auth/token_refresh_coordinator.dart';
+import 'package:nexlingo/core/network/interceptors/auth_interceptor.dart';
 import 'package:nexlingo/core/network/request_options_extension.dart';
 
 final class TokenRefreshInterceptor extends Interceptor {
@@ -23,6 +24,10 @@ final class TokenRefreshInterceptor extends Interceptor {
   ) async {
     final response = err.response;
     final requestOptions = err.requestOptions;
+    if (AuthInterceptor.isStale(requestOptions, _tokenManager)) {
+      handler.reject(AuthInterceptor.staleSession(requestOptions));
+      return;
+    }
     final shouldAttemptRefresh =
         response?.statusCode == 401 &&
         requestOptions.extra[RequestExtraKeys.skipAuthentication] != true &&
@@ -36,18 +41,20 @@ final class TokenRefreshInterceptor extends Interceptor {
     }
 
     try {
-      final tokenPair = await _refreshCoordinator.refreshOnce();
-      requestOptions.extra[RequestExtraKeys.hasBeenRetried] = true;
-      requestOptions.headers['authorization'] =
-          'Bearer ${tokenPair.accessToken}';
-      final latestAccessToken = _tokenManager.accessToken;
-      if (latestAccessToken != null) {
-        requestOptions.headers['authorization'] = 'Bearer $latestAccessToken';
+      await _refreshCoordinator.refreshOnce();
+      if (AuthInterceptor.isStale(requestOptions, _tokenManager)) {
+        handler.reject(AuthInterceptor.staleSession(requestOptions));
+        return;
       }
+      requestOptions.extra[RequestExtraKeys.hasBeenRetried] = true;
       final retryResponse = await _dio.fetch<dynamic>(requestOptions);
       handler.resolve(retryResponse);
     } catch (_) {
-      handler.next(err);
+      if (AuthInterceptor.isStale(requestOptions, _tokenManager)) {
+        handler.reject(AuthInterceptor.staleSession(requestOptions));
+      } else {
+        handler.next(err);
+      }
     }
   }
 

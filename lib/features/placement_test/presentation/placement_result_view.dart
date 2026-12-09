@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/features/placement_test/domain/entities/assessment_skill_result.dart';
 import 'package:nexlingo/features/placement_test/domain/entities/placement_result.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_layered_content.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_primary_button.dart';
@@ -27,26 +28,36 @@ final class PlacementResultView extends StatelessWidget {
     final skills = [
       (
         l10n.goalSurveyFocusSkillVocabulary,
-        value?.vocabScore,
+        value?.skills['VOCABULARY']?.score ?? value?.vocabScore,
         Icons.menu_book_outlined,
+        value?.skills['VOCABULARY'],
       ),
-      (l10n.goalSurveyFocusSkillGrammar, value?.grammarScore, Icons.spellcheck),
+      (
+        l10n.goalSurveyFocusSkillGrammar,
+        value?.skills['GRAMMAR']?.score ?? value?.grammarScore,
+        Icons.spellcheck,
+        value?.skills['GRAMMAR'],
+      ),
       (
         l10n.goalSurveyFocusSkillReading,
-        value?.readingScore,
+        value?.skills['READING']?.score ?? value?.readingScore,
         Icons.article_outlined,
+        value?.skills['READING'],
       ),
       (
         l10n.goalSurveyFocusSkillListening,
-        value?.listeningScore,
+        value?.skills['LISTENING']?.score ?? value?.listeningScore,
         Icons.headphones_outlined,
+        value?.skills['LISTENING'],
       ),
       (
         l10n.goalSurveyFocusSkillPronunciation,
-        value?.pronunciationScore,
+        value?.skills['PRONUNCIATION']?.score ?? value?.pronunciationScore,
         Icons.mic_none,
+        value?.skills['PRONUNCIATION'],
       ),
-    ].where((skill) => skill.$2 != null).toList();
+    ].where((skill) => skill.$2 != null || skill.$4?.cefr != null).toList();
+    final disclaimer = value?.assessmentDisclaimer?.trim();
     return SetupStage(
       header: const OnboardingStepHeader(step: 2),
       footer: NexLingoPrimaryButton(
@@ -79,7 +90,9 @@ final class PlacementResultView extends StatelessWidget {
             SetupMetricGrid(
               children: [
                 SetupMetricCard(
-                  label: l10n.setupStartingLevel,
+                  label: value?.isBayesian == true
+                      ? l10n.assessmentEstimatedProficiency
+                      : l10n.setupStartingLevel,
                   value: value?.cefrLevel ?? l10n.statusUnknown,
                   icon: Icons.flag_outlined,
                   valueKey: const Key('placementCefrLevelText'),
@@ -120,8 +133,22 @@ final class PlacementResultView extends StatelessWidget {
             if (skills.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.space6),
               Text(l10n.setupSkillOverview, style: theme.textTheme.titleMedium),
+              Text(l10n.assessmentSkillScore, style: theme.textTheme.bodySmall),
               const SizedBox(height: AppSpacing.space3),
               _SkillOverview(skills: skills),
+            ],
+            if ((disclaimer?.isNotEmpty ?? false) ||
+                value?.isBayesian == true) ...[
+              const SizedBox(height: AppSpacing.space4),
+              Text(
+                disclaimer?.isNotEmpty == true
+                    ? disclaimer!
+                    : l10n.assessmentEstimateDisclaimer,
+                key: const Key('assessmentDisclaimer'),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
             ],
             if (value != null &&
                 (value.strengths.isNotEmpty ||
@@ -146,7 +173,7 @@ final class PlacementResultView extends StatelessWidget {
 
 final class _SkillOverview extends StatelessWidget {
   const _SkillOverview({required this.skills});
-  final List<(String, int?, IconData)> skills;
+  final List<(String, int?, IconData, AssessmentSkillResult?)> skills;
 
   @override
   Widget build(BuildContext context) {
@@ -154,7 +181,10 @@ final class _SkillOverview extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final scaledLabel = MediaQuery.textScalerOf(context).scale(12);
-        final columns = constraints.maxWidth / scaledLabel < 20 ? 2 : 3;
+        final detailed = skills.any((skill) => skill.$4?.cefr != null);
+        final columns = detailed
+            ? (constraints.maxWidth / scaledLabel < 24 ? 1 : 2)
+            : (constraints.maxWidth / scaledLabel < 20 ? 2 : 3);
         return Column(
           key: const Key('placementSkillOverview'),
           children: [
@@ -193,16 +223,39 @@ final class _SkillOverview extends StatelessWidget {
                                       color: theme.colorScheme.primary,
                                     ),
                                     const SizedBox(height: AppSpacing.space2),
-                                    Text(
-                                      '${skills[start + column].$2}',
-                                      style: theme.textTheme.titleLarge,
-                                    ),
+                                    if (skills[start + column].$2 != null)
+                                      Text(
+                                        '${skills[start + column].$2}/100',
+                                        style: theme.textTheme.titleLarge,
+                                      ),
                                     const SizedBox(height: AppSpacing.space1),
                                     Text(
                                       skills[start + column].$1,
                                       textAlign: TextAlign.center,
                                       style: theme.textTheme.bodySmall,
                                     ),
+                                    if (skills[start + column].$4?.cefr
+                                        case final cefr?) ...[
+                                      const SizedBox(height: AppSpacing.space2),
+                                      Text(
+                                        cefr,
+                                        style: theme.textTheme.labelLarge,
+                                      ),
+                                    ],
+                                    if (skills[start + column]
+                                            .$4
+                                            ?.estimatedProbability
+                                        case final probability?) ...[
+                                      const SizedBox(height: AppSpacing.space1),
+                                      Text(
+                                        context.l10n
+                                            .assessmentEstimatedProbability(
+                                              (probability * 100).round(),
+                                            ),
+                                        textAlign: TextAlign.center,
+                                        style: theme.textTheme.bodySmall,
+                                      ),
+                                    ],
                                   ],
                                 ),
                               ),

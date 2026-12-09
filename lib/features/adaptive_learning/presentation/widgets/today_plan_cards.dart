@@ -130,16 +130,17 @@ final class TodayPlanActivityCard extends StatelessWidget {
     required this.onOpen,
     this.next = false,
     this.busy = false,
+    this.opening = false,
     super.key,
   });
   final TodayPlanActivity activity;
   final VoidCallback onOpen;
-  final bool next, busy;
+  final bool next, busy, opening;
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l = context.l10n;
-    final accent = planAccent(context, activity.type);
+    final accent = theme.colorScheme.primary;
     final percent = planPercent(activity.progressPercent);
     final completed =
         activity.isCompleted || activity.status == PlanActivityStatus.completed;
@@ -148,7 +149,9 @@ final class TodayPlanActivityCard extends StatelessWidget {
         !completed &&
         (activity.status == PlanActivityStatus.todo ||
             activity.status == PlanActivityStatus.inProgress);
-    final showProgress = percent != null && (actionable || completed);
+    final multiUnit = activity.totalUnits == null || activity.totalUnits! > 1;
+    final showProgress =
+        multiUnit && percent != null && (actionable || completed);
     final unavailable = todayPlanLocation(activity.navigation) == null;
     final label = completed
         ? l.todayPlanDone
@@ -162,7 +165,9 @@ final class TodayPlanActivityCard extends StatelessWidget {
             PlanActivityStatus.unknown => l.todayPlanUnavailableLabel,
           };
     final radius = BorderRadius.circular(AppRadius.xLarge);
-    final cardAccent = completed ? context.appColors.success : accent;
+    final cardAccent = completed
+        ? context.appColors.success
+        : theme.colorScheme.primary;
     return NexLingoCard(
       borderRadius: radius,
       color: Color.alphaBlend(
@@ -173,7 +178,7 @@ final class TodayPlanActivityCard extends StatelessWidget {
           ? BorderSide(color: context.appColors.success.withValues(alpha: .6))
           : next
           ? BorderSide(color: theme.colorScheme.primary.withValues(alpha: .45))
-          : BorderSide(color: accent.withValues(alpha: .16)),
+          : BorderSide(color: cardAccent.withValues(alpha: .16)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -219,7 +224,8 @@ final class TodayPlanActivityCard extends StatelessWidget {
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               _Tag(
-                                label: planCategory(context, activity.type),
+                                label: planSkillLabel(context, activity.skill),
+                                icon: planIcon(activity.skill),
                                 accent: accent,
                               ),
                               if (activity.estimatedMinutes case final minutes?)
@@ -257,26 +263,18 @@ final class TodayPlanActivityCard extends StatelessWidget {
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          if (!overdue) ...[
-                            const SizedBox(height: AppSpacing.space1),
-                            Text(
-                              planReason(context, activity.reasonCode),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
+                          const SizedBox(height: AppSpacing.space1),
+                          Text(
+                            planExplanation(context, activity),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
                             ),
-                          ],
+                          ),
                         ],
                       ),
                     ),
                     const SizedBox(width: AppSpacing.space3),
-                    LearningArt(switch (activity.type) {
-                      PlanActivityType.pronunciation ||
-                      PlanActivityType.speaking =>
-                        LearningArtwork.pronunciation,
-                      PlanActivityType.roadmapModule => LearningArtwork.mastery,
-                      _ => LearningArtwork.flashcards,
-                    }, size: 56),
+                    LearningArt(planArtwork(activity.skill), size: 56),
                   ],
                 ),
                 if (showProgress) ...[
@@ -317,7 +315,9 @@ final class TodayPlanActivityCard extends StatelessWidget {
                       ),
                       onPressed: actionable && !busy ? onOpen : null,
                       style: FilledButton.styleFrom(
-                        disabledBackgroundColor: completed
+                        disabledBackgroundColor: opening
+                            ? theme.colorScheme.primary
+                            : completed
                             ? context.appColors.success.withValues(alpha: .1)
                             : null,
                         disabledForegroundColor: completed
@@ -341,7 +341,26 @@ final class TodayPlanActivityCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(AppRadius.pill),
                         ),
                       ),
-                      child: Text(label, textAlign: TextAlign.center),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Visibility(
+                            visible: !opening,
+                            maintainSize: true,
+                            maintainAnimation: true,
+                            maintainState: true,
+                            child: Text(label, textAlign: TextAlign.center),
+                          ),
+                          if (opening)
+                            SizedBox.square(
+                              dimension: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: theme.colorScheme.onPrimary,
+                              ),
+                            ),
+                        ],
+                      ),
                     );
                     if (progress == null) {
                       return Align(
@@ -386,8 +405,9 @@ final class TodayPlanActivityCard extends StatelessWidget {
 }
 
 final class _Tag extends StatelessWidget {
-  const _Tag({required this.label, required this.accent});
+  const _Tag({required this.label, required this.icon, required this.accent});
   final String label;
+  final IconData icon;
   final Color accent;
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -400,9 +420,18 @@ final class _Tag extends StatelessWidget {
         horizontal: AppSpacing.space2,
         vertical: AppSpacing.space1,
       ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(color: accent),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: accent),
+          const SizedBox(width: AppSpacing.space1),
+          Text(
+            label,
+            style: Theme.of(
+              context,
+            ).textTheme.labelSmall?.copyWith(color: accent),
+          ),
+        ],
       ),
     ),
   );

@@ -254,6 +254,7 @@ final class UserResponseDto {
       role: role,
       provider: provider,
       avatarUrl: avatarUrl,
+      phone: phone,
     );
   }
 }
@@ -357,9 +358,9 @@ final class OtpChallengeDto {
 
   OtpChallenge toDomain() {
     return OtpChallenge(
-      challengeId: challengeId,
       email: email,
-      cooldownSeconds: cooldownSeconds,
+      expiresInSeconds: 600,
+      resendAfterSeconds: cooldownSeconds,
     );
   }
 }

@@ -8,6 +8,7 @@ import 'package:nexlingo/app/router/app_router.dart';
 import 'package:nexlingo/core/localization/localization_extension.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/design_system/motion/motion_widgets.dart';
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
@@ -17,11 +18,10 @@ import '../bloc/today_plan_cubit.dart';
 import '../today_plan_presentation.dart';
 
 final class TodayPlanHomeCard extends StatefulWidget {
-  const TodayPlanHomeCard({this.snapshot, this.onRetry, super.key});
+  const TodayPlanHomeCard({this.snapshot, super.key});
 
   /// Home supplies a coordinated snapshot; standalone users retain live reads.
   final TodayPlanState? snapshot;
-  final VoidCallback? onRetry;
 
   @override
   State<TodayPlanHomeCard> createState() => _TodayPlanHomeCardState();
@@ -42,7 +42,6 @@ final class _TodayPlanHomeCardState extends State<TodayPlanHomeCard> {
     Widget summary(TodayPlanState state) => TodayPlanSummary(
       state: state,
       onOpen: () => context.push(AppRoutes.todayPlan),
-      onRetry: widget.onRetry ?? _cubit?.refresh,
     );
     Widget content(TodayPlanState state) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -70,14 +69,9 @@ final class _TodayPlanHomeCardState extends State<TodayPlanHomeCard> {
 
 /// Learning data stays independent of the decorative seasonal header.
 final class TodayPlanSummary extends StatelessWidget {
-  const TodayPlanSummary({
-    required this.state,
-    this.onOpen,
-    this.onRetry,
-    super.key,
-  });
+  const TodayPlanSummary({required this.state, this.onOpen, super.key});
   final TodayPlanState state;
-  final VoidCallback? onOpen, onRetry;
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +85,8 @@ final class TodayPlanSummary extends StatelessWidget {
         (state.status == TodayPlanStatus.initial ||
             state.status == TodayPlanStatus.loading);
     final percent = planPercent(plan?.progressPercent);
-    final minutes = planMinutesLabel(context, plan);
+    final unavailable = plan == null && !loading;
+    final minutes = unavailable ? '--' : planMinutesLabel(context, plan);
     final remaining = plan?.activities.where(
       (activity) =>
           !activity.isCompleted &&
@@ -109,19 +104,23 @@ final class TodayPlanSummary extends StatelessWidget {
     final topics = plan?.isCompleted == true
         ? <String>[]
         : (remaining ?? const <TodayPlanActivity>[])
-              .where((activity) => activity.type != PlanActivityType.unknown)
-              .map((activity) => planCategory(context, activity.type))
+              .where(
+                (activity) => activity.navigation is! UnsupportedDestination,
+              )
+              .map((activity) => planSkillLabel(context, activity.skill))
               .toSet()
               .take(3)
               .toList();
     final actionLabel = plan == null
-        ? (loading ? l.homeBegin : l.tryAgain)
+        ? l.homeBegin
         : plan.isCompleted
         ? l.todayPlanReview
         : plan.activities.isEmpty
         ? l.todayPlanView
         : l.homeBegin;
-    final description = plan?.isCompleted == true
+    final description = unavailable
+        ? '--'
+        : plan?.isCompleted == true
         ? l.todayPlanCompletedBody
         : state.status == TodayPlanStatus.empty ||
               plan?.activities.isEmpty == true
@@ -157,13 +156,9 @@ final class TodayPlanSummary extends StatelessWidget {
               ),
             )
           else
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: percent! / 100, end: percent / 100),
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : const Duration(milliseconds: 220),
-              curve: Curves.easeOut,
-              builder: (context, value, _) => LinearProgressIndicator(
+            MotionProgress(
+              value: percent! / 100,
+              builder: (context, value) => LinearProgressIndicator(
                 key: const Key('homePlanProgress'),
                 value: value,
                 minHeight: 6,
@@ -179,11 +174,7 @@ final class TodayPlanSummary extends StatelessWidget {
     );
     final action = FilledButton(
       key: const Key('homePlanAction'),
-      onPressed: loading
-          ? null
-          : plan == null
-          ? onRetry
-          : onOpen,
+      onPressed: plan == null ? null : onOpen,
       style: FilledButton.styleFrom(
         backgroundColor: colors.primary,
         foregroundColor: colors.onPrimary,

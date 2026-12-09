@@ -6,11 +6,15 @@ import 'package:nexlingo/core/responsive/content_constraints.dart';
 import 'package:nexlingo/design_system/foundations/app_metrics.dart';
 import 'package:nexlingo/design_system/foundations/app_radius.dart';
 import 'package:nexlingo/design_system/foundations/app_spacing.dart';
+import 'package:nexlingo/features/classroom/presentation/pages/classroom_pages.dart';
+import 'package:nexlingo/features/skill_practice/domain/skill_exercise.dart';
+import 'package:nexlingo/features/skill_practice/presentation/exercise_presentation.dart';
 import 'package:nexlingo/shared/system_ui/status_bar_region.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
 
 final class PracticePage extends StatelessWidget {
   const PracticePage({super.key});
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -25,6 +29,7 @@ final class PracticePage extends StatelessWidget {
               maxWidth: ContentConstraints.readableMaxWidth,
             ),
             child: SafeArea(
+              bottom: false,
               child: Column(
                 children: [
                   Padding(
@@ -53,11 +58,12 @@ final class PracticePage extends StatelessWidget {
                   Expanded(
                     child: ListView(
                       key: const PageStorageKey('practiceOverview'),
-                      padding: const EdgeInsets.fromLTRB(
+                      padding: EdgeInsets.fromLTRB(
                         AppSpacing.space4,
                         AppSpacing.space4,
                         AppSpacing.space4,
-                        AppSpacing.space6,
+                        AppSpacing.space6 +
+                            MediaQuery.paddingOf(context).bottom,
                       ),
                       children: [
                         _SectionTitle(
@@ -74,7 +80,8 @@ final class PracticePage extends StatelessWidget {
                           children: [
                             _SkillCard(
                               key: const Key('practiceVocabulary'),
-                              artwork: 'assets/images/practice_vocabulary.png',
+                              artwork:
+                                  'assets/images/practice_vocabulary_wide.png',
                               background: const Color(0xFFE6F5FF),
                               title: l.vocabTitle,
                               subtitle: l.practiceVocabularyCardDescription,
@@ -83,11 +90,45 @@ final class PracticePage extends StatelessWidget {
                             _SkillCard(
                               key: const Key('practicePronunciation'),
                               artwork:
-                                  'assets/images/practice_pronunciation.png',
+                                  'assets/images/practice_pronunciation_wide.png',
                               background: const Color(0xFFFFF3E9),
                               title: l.pronunciationTitle,
                               subtitle: l.practicePronunciationCardDescription,
                               route: AppRoutes.pronunciationList,
+                            ),
+                            _SkillCard(
+                              key: const Key('practice-reading'),
+                              artwork:
+                                  'assets/images/practice_reading_wide.png',
+                              background: const Color(0xFFEDF8F2),
+                              title: l.rlgReading,
+                              subtitle: l.practiceReadingDescription,
+                              route: ExerciseLocations.catalog(
+                                ExerciseSkill.reading,
+                              ),
+                            ),
+                            _SkillCard(
+                              key: const Key('practice-listening'),
+                              artwork:
+                                  'assets/images/practice_listening_wide.png',
+                              background: const Color(0xFFF0F3FF),
+                              title: l.rlgListening,
+                              subtitle: l.practiceListeningDescription,
+                              route: ExerciseLocations.catalog(
+                                ExerciseSkill.listening,
+                              ),
+                            ),
+                            _SkillCard(
+                              key: const Key('practice-grammar'),
+                              artwork:
+                                  'assets/images/practice_grammar_wide.png',
+                              background: const Color(0xFFFFF8EB),
+                              title: l.rlgGrammar,
+                              subtitle: l.practiceGrammarDescription,
+                              route: ExerciseLocations.catalog(
+                                ExerciseSkill.grammar,
+                              ),
+                              wide: true,
                             ),
                           ],
                         ),
@@ -97,11 +138,11 @@ final class PracticePage extends StatelessWidget {
                           Icons.work_rounded,
                         ),
                         _Destination(
-                          key: const Key('practiceAssignments'),
-                          icon: Icons.assignment_outlined,
-                          title: l.roundAssignments,
-                          subtitle: l.practiceAssignmentsSubtitle,
-                          route: '/learning/assignments',
+                          key: const Key('practiceClassrooms'),
+                          icon: Icons.school_outlined,
+                          title: l.classroomTitle,
+                          subtitle: l.classroomSubtitle,
+                          route: ClassroomLocations.classes,
                         ),
                         const SizedBox(height: AppSpacing.space2),
                         _Destination(
@@ -117,22 +158,7 @@ final class PracticePage extends StatelessWidget {
                           icon: Icons.style_outlined,
                           title: l.vocabFlashcards,
                           subtitle: l.practiceFlashcardsSubtitle,
-                          accent: theme.colorScheme.secondary,
                           route: AppRoutes.vocabularyFlashcards,
-                        ),
-                        const SizedBox(height: AppSpacing.space2),
-                        _Destination(
-                          key: const Key('practiceTopics'),
-                          icon: Icons.layers_outlined,
-                          title: l.vocabLearnByTopic,
-                          route: AppRoutes.vocabularyTopics,
-                        ),
-                        const SizedBox(height: AppSpacing.space2),
-                        _Destination(
-                          key: const Key('practiceReview'),
-                          icon: Icons.replay_rounded,
-                          title: l.vocabReviewTitle,
-                          route: AppRoutes.vocabularyReview,
                         ),
                       ],
                     ),
@@ -158,20 +184,20 @@ final class _SkillGrid extends StatelessWidget {
       final scale = MediaQuery.textScalerOf(context).scale(fontSize) / fontSize;
       final columns =
           constraints.maxWidth >=
-              AppMetrics.practiceSkillMinWidth * scale * 2 + AppSpacing.space4
+              AppMetrics.practiceSkillMinWidth * scale * 2 + AppSpacing.space3
           ? 2
           : 1;
       return Column(
         children: [
           for (var i = 0; i < children.length; i += columns) ...[
-            if (i != 0) const SizedBox(height: AppSpacing.space4),
+            if (i != 0) const SizedBox(height: AppSpacing.space3),
             IntrinsicHeight(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(child: children[i]),
                   if (columns == 2 && i + 1 < children.length) ...[
-                    const SizedBox(width: AppSpacing.space4),
+                    const SizedBox(width: AppSpacing.space3),
                     Expanded(child: children[i + 1]),
                   ],
                 ],
@@ -191,64 +217,90 @@ final class _SkillCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.route,
+    this.wide = false,
     super.key,
   });
   final String artwork;
   final Color background;
   final String title, subtitle, route;
+  final bool wide;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Semantics(
-      button: true,
-      child: _IllustratedCard(
-        artwork: artwork,
-        background: background,
-        onTap: () => context.push(route),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final dark = theme.brightness == Brightness.dark;
+    final base = dark ? theme.colorScheme.surfaceContainer : background;
+    final radius = BorderRadius.circular(AppRadius.large);
+    return NexLingoCard(
+      color: base,
+      border: BorderSide.none,
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Stack(
           children: [
-            const AspectRatio(aspectRatio: 1 / .55, child: SizedBox()),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.space4,
-                  AppSpacing.space1,
-                  AppSpacing.space4,
-                  AppSpacing.space3,
+            Positioned.fill(
+              child: FractionallySizedBox(
+                widthFactor: wide ? .65 : 1,
+                alignment: Alignment.centerRight,
+                child: Image.asset(
+                  artwork,
+                  fit: BoxFit.cover,
+                  alignment: Alignment.centerRight,
+                  cacheWidth: 600,
+                  excludeFromSemantics: true,
+                  color: dark ? base.withValues(alpha: .65) : null,
+                  colorBlendMode: dark ? BlendMode.srcATop : null,
+                  errorBuilder: (_, _, _) => const SizedBox.expand(),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: theme.textTheme.titleMedium),
-                    const SizedBox(height: AppSpacing.space1),
-                    Text(
-                      subtitle,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const Spacer(),
-                    const SizedBox(height: AppSpacing.space2),
-                    ExcludeSemantics(
-                      child: SizedBox.square(
-                        dimension: AppMetrics.touchTarget,
-                        child: Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: CircleAvatar(
-                            radius: AppSpacing.space4,
-                            backgroundColor: theme.colorScheme.surface,
-                            child: Icon(
-                              Icons.arrow_forward_rounded,
-                              size: AppMetrics.iconSmall,
-                              color: theme.colorScheme.primary,
+              ),
+            ),
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [base, base.withValues(alpha: 0)],
+                    stops: const [.45, .8],
+                  ),
+                ),
+              ),
+            ),
+            Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: () => context.push(route),
+                borderRadius: radius,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: wide ? 88 : 128),
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.space3),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: theme.textTheme.titleSmall),
+                        const SizedBox(height: AppSpacing.space1),
+                        FractionallySizedBox(
+                          widthFactor: .68,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            subtitle,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ),
-                      ),
+                        SizedBox(
+                          height: wide ? AppSpacing.space2 : AppSpacing.space3,
+                        ),
+                        ExcludeSemantics(
+                          child: Icon(
+                            Icons.arrow_forward_rounded,
+                            size: AppMetrics.iconSmall,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -293,37 +345,36 @@ final class _Destination extends StatelessWidget {
     required this.icon,
     required this.route,
     this.subtitle,
-    this.accent,
     super.key,
   });
   final String title, route;
   final String? subtitle;
   final IconData icon;
-  final Color? accent;
 
   @override
   Widget build(BuildContext context) => NexLingoCard(
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space3),
-      child: Theme(
-        data: Theme.of(context).copyWith(
-          textTheme: Theme.of(context).textTheme.copyWith(
-            bodySmall: Theme.of(context).textTheme.bodyMedium,
-          ),
-          colorScheme: Theme.of(context).colorScheme.copyWith(
-            primaryContainer: (accent ?? Theme.of(context).colorScheme.primary)
-                .withValues(alpha: .10),
-            onPrimaryContainer: accent ?? Theme.of(context).colorScheme.primary,
-          ),
+      child: ListTile(
+        contentPadding: EdgeInsets.zero,
+        horizontalTitleGap: AppSpacing.space3,
+        leading: ExcludeSemantics(
+          child: Icon(icon, color: Theme.of(context).colorScheme.primary),
         ),
-        child: NexLingoNavigationRow(
-          title: title,
-          subtitle: subtitle,
-          icon: icon,
-          tonalIcon: true,
-          compact: true,
-          onTap: () => context.push(route),
+        title: Text(title, style: Theme.of(context).textTheme.titleSmall),
+        subtitle: subtitle == null
+            ? null
+            : Text(
+                subtitle!,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+        trailing: const Icon(
+          Icons.chevron_right_rounded,
+          size: AppMetrics.iconSmall,
         ),
+        onTap: () => context.push(route),
       ),
     ),
   );
@@ -341,65 +392,59 @@ final class _SpeakingFeature extends StatelessWidget {
       button: true,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final stacked = MediaQuery.textScalerOf(context).scale(14) > 18;
           return _IllustratedCard(
             artwork: 'assets/images/practice_speaking.png',
             background: const Color(0xFFE8F4FF),
-            aspectRatio: 2,
-            featured: true,
             onTap: open,
             child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxWidth / 2),
+              constraints: const BoxConstraints(minHeight: 144),
               child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.space5),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (stacked) SizedBox(height: constraints.maxWidth / 2),
-                    SizedBox(
-                      width: stacked
-                          ? null
-                          : (constraints.maxWidth - AppSpacing.space5 * 2) *
-                                .52,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l.practiceSpeakingCardTitle,
-                            style: theme.textTheme.headlineMedium,
-                          ),
-                          const SizedBox(height: AppSpacing.space2),
-                          Text(
-                            l.practiceSpeakingCardDescription,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.space2),
-                    FilledButton.icon(
-                      key: const Key('practiceSpeakingCta'),
-                      onPressed: open,
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 36),
-                        tapTargetSize: MaterialTapTargetSize.padded,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.space4,
+                padding: const EdgeInsets.all(AppSpacing.space4),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  heightFactor: 1,
+                  child: SizedBox(
+                    width: (constraints.maxWidth - AppSpacing.space4 * 2) * .62,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l.practiceSpeakingCardTitle,
+                          key: const Key('practiceSpeakingTitle'),
+                          style: theme.textTheme.titleMedium,
                         ),
-                        shape: const StadiumBorder(),
-                        textStyle: theme.textTheme.labelMedium,
-                      ),
-                      iconAlignment: IconAlignment.end,
-                      icon: const Icon(
-                        Icons.arrow_forward_rounded,
-                        size: AppMetrics.iconSmall,
-                      ),
-                      label: Text(l.practiceStartSpeaking),
+                        const SizedBox(height: AppSpacing.space1),
+                        Text(
+                          l.practiceSpeakingCardDescription,
+                          key: const Key('practiceSpeakingDescription'),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.space2),
+                        FilledButton.icon(
+                          key: const Key('practiceSpeakingCta'),
+                          onPressed: open,
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 36),
+                            tapTargetSize: MaterialTapTargetSize.padded,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.space4,
+                            ),
+                            shape: const StadiumBorder(),
+                            textStyle: theme.textTheme.labelMedium,
+                          ),
+                          iconAlignment: IconAlignment.end,
+                          icon: const Icon(
+                            Icons.arrow_forward_rounded,
+                            size: AppMetrics.iconSmall,
+                          ),
+                          label: Text(l.practiceStartSpeaking),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -417,16 +462,12 @@ final class _IllustratedCard extends StatelessWidget {
     required this.background,
     required this.onTap,
     required this.child,
-    this.aspectRatio = 1 / .55,
-    this.featured = false,
   });
 
   final String artwork;
   final Color background;
   final VoidCallback onTap;
   final Widget child;
-  final double aspectRatio;
-  final bool featured;
 
   @override
   Widget build(BuildContext context) {
@@ -435,7 +476,7 @@ final class _IllustratedCard extends StatelessWidget {
     final radius = BorderRadius.circular(AppRadius.large);
     final base = dark ? theme.colorScheme.surfaceContainer : background;
     return NexLingoCard(
-      level: featured ? NexLingoCardLevel.featured : NexLingoCardLevel.standard,
+      level: NexLingoCardLevel.featured,
       color: base,
       border: BorderSide.none,
       borderRadius: radius,
@@ -443,53 +484,54 @@ final class _IllustratedCard extends StatelessWidget {
         borderRadius: radius,
         child: Stack(
           children: [
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: AspectRatio(
-                aspectRatio: aspectRatio,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Image.asset(
-                      artwork,
-                      fit: BoxFit.fitWidth,
-                      alignment: Alignment.topCenter,
-                      cacheWidth: featured ? 1200 : 700,
-                      excludeFromSemantics: true,
-                      color: dark ? base.withValues(alpha: .35) : null,
-                      colorBlendMode: dark ? BlendMode.srcATop : null,
-                      errorBuilder: (_, _, _) => const SizedBox.expand(),
-                    ),
-                    if (featured)
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [base, base.withValues(alpha: 0)],
-                            stops: const [.38, .65],
+            Positioned.fill(
+              child: FractionallySizedBox(
+                widthFactor: .38,
+                alignment: Alignment.centerRight,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: AspectRatio(
+                    key: const Key('practiceSpeakingArtwork'),
+                    aspectRatio: .9,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image.asset(
+                          artwork,
+                          fit: BoxFit.cover,
+                          alignment: Alignment.centerRight,
+                          cacheWidth: 900,
+                          excludeFromSemantics: true,
+                          color: dark ? base.withValues(alpha: .35) : null,
+                          colorBlendMode: dark ? BlendMode.srcATop : null,
+                          errorBuilder: (_, _, _) => const SizedBox.expand(),
+                        ),
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [base, base.withValues(alpha: 0)],
+                              stops: const [0, .18],
+                            ),
                           ),
                         ),
-                      ),
-                    Align(
-                      alignment: Alignment.bottomCenter,
-                      child: SizedBox(
-                        height: featured
-                            ? AppSpacing.space6
-                            : AppSpacing.space3,
-                        width: double.infinity,
-                        child: DecoratedBox(
+                        DecoratedBox(
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
-                              colors: [base.withValues(alpha: 0), base],
+                              colors: [
+                                base,
+                                base.withValues(alpha: 0),
+                                base.withValues(alpha: 0),
+                                base,
+                              ],
+                              stops: const [0, .08, .92, 1],
                             ),
                           ),
                         ),
-                      ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),

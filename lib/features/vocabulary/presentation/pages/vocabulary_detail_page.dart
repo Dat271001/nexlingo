@@ -17,22 +17,44 @@ import 'package:nexlingo/features/vocabulary/presentation/bloc/vocabulary_revisi
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_route_scope.dart';
 import 'package:nexlingo/features/vocabulary/presentation/widgets/vocabulary_widgets.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
+
+import '../../domain/repositories/review_repository.dart';
+import '../widgets/review_word_history.dart';
 
 final class VocabularyDetailPage extends StatefulWidget {
   const VocabularyDetailPage({
     required this.repository,
     required this.playbackRepository,
     required this.wordId,
+    this.reviewRepository,
     super.key,
   });
   final VocabularyRepository repository;
   final AudioPlaybackRepository playbackRepository;
   final int wordId;
+  final ReviewRepository? reviewRepository;
   @override
   State<VocabularyDetailPage> createState() => _VocabularyDetailPageState();
 }
 
 final class _VocabularyDetailPageState extends State<VocabularyDetailPage> {
+  bool _openingKnown = false;
+  Future<void> _known() async {
+    if (_openingKnown) return;
+    setState(() => _openingKnown = true);
+    try {
+      await context.push(
+        '${AppRoutes.vocabularyReview}?wordId=${widget.wordId}',
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _openingKnown = false);
+        _onReturn();
+      }
+    }
+  }
+
   late final cubit = VocabularyDetailCubit(
     repository: widget.repository,
     wordId: widget.wordId,
@@ -44,7 +66,7 @@ final class _VocabularyDetailPageState extends State<VocabularyDetailPage> {
   void _onReturn() {
     if (revision != VocabularyRevision.shared.state) {
       revision = VocabularyRevision.shared.state;
-      unawaited(cubit.load());
+      unawaited(cubit.load(force: true));
     }
   }
 
@@ -68,7 +90,7 @@ final class _VocabularyDetailPageState extends State<VocabularyDetailPage> {
       body: VocabularyBody(
         child: BlocBuilder<VocabularyDetailCubit, VocabularyDetailState>(
           bloc: cubit,
-          builder: (context, state) => RefreshIndicator(
+          builder: (context, state) => NexLingoRefreshIndicator(
             onRefresh: () => cubit.load(force: true),
             child: ListView(
               key: PageStorageKey('vocabDetail-${widget.wordId}'),
@@ -96,6 +118,21 @@ final class _VocabularyDetailPageState extends State<VocabularyDetailPage> {
                     label: Text(context.l10n.vocabPracticeWord),
                   ),
                   const SizedBox(height: AppSpacing.space6),
+                  if (widget.reviewRepository != null &&
+                      (word.progress == null ||
+                          word.progress?.status == VocabularyStatus.newWord))
+                    TextButton.icon(
+                      key: const Key('review-known-word'),
+                      onPressed: _openingKnown ? null : _known,
+                      icon: const Icon(Icons.task_alt),
+                      label: Text(context.l10n.reviewV2Known),
+                    ),
+                  if (widget.reviewRepository != null)
+                    ReviewWordHistoryView(
+                      key: ValueKey((word.id, revision)),
+                      repository: widget.reviewRepository!,
+                      wordId: word.id,
+                    ),
                   _DetailContext(key: ValueKey(word.id), word: word),
                 ],
               ],

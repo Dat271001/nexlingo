@@ -5,9 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:nexlingo/core/error/app_error_code.dart';
 import 'package:nexlingo/core/error/app_exception.dart';
 import 'package:nexlingo/core/error/app_failure.dart';
+import 'package:nexlingo/core/logging/crash_reporting.dart';
 
 abstract final class ExceptionMapper {
   static AppFailure toFailure(Object error) {
+    CrashReporting.instance.record(error, null, origin: CrashOrigin.repository);
     return switch (error) {
       AppException() => AppFailure(
         code: error.code,
@@ -39,6 +41,9 @@ abstract final class ExceptionMapper {
   }
 
   static AppFailure _mapDioException(DioException error) {
+    if (error.type == DioExceptionType.cancel && error.error is AppException) {
+      return toFailure(error.error!);
+    }
     final statusCode = error.response?.statusCode;
     if (_isTimeout(error.type)) {
       return AppFailure(

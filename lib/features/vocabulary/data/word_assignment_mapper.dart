@@ -5,16 +5,16 @@ import 'word_round_mapper.dart';
 abstract final class WordAssignmentMapper {
   static VocabPage<WordAssignment> assignments(Object? value) {
     final j = WordRoundMapper.object(value);
-    final page = WordRoundMapper.integer(j['currentPage'], min: 1);
+    final page = WordRoundMapper.integer(j['currentPage']);
     final pages = WordRoundMapper.integer(j['totalPages']);
     final total = WordRoundMapper.integer(j['totalElements']);
     WordRoundMapper.integer(j['pageSize'], min: 1);
-    if ((pages == 0 && (total != 0 || page != 1)) ||
-        (pages > 0 && page > pages)) {
+    if ((pages == 0 && (total != 0 || page != 0)) ||
+        (pages > 0 && page >= pages)) {
       throw const FormatException('Invalid assignment pagination');
     }
     return VocabPage(
-      page: page - 1,
+      page: page,
       totalPages: pages,
       totalElements: total,
       items: List.unmodifiable(
@@ -23,6 +23,13 @@ abstract final class WordAssignmentMapper {
           final submitted = a['mySubmission'] == null
               ? null
               : WordRoundMapper.object(a['mySubmission']);
+          final ext = a['extension'] is Map<String, dynamic>
+              ? a['extension'] as Map<String, dynamic>
+              : null;
+          final effectiveDeadline = WordRoundMapper.date(
+            a['effectiveDeadlineAt'],
+          );
+          final originalDeadline = WordRoundMapper.date(a['deadlineAt']);
           return WordAssignment(
             id: WordRoundMapper.integer(a['id'], min: 1),
             courseId: WordRoundMapper.integer(a['courseId'], min: 1),
@@ -36,10 +43,19 @@ abstract final class WordAssignmentMapper {
             wordCount: a['wordCount'] == null
                 ? null
                 : WordRoundMapper.integer(a['wordCount']),
-            deadlineAt: WordRoundMapper.date(a['deadlineAt']),
+            deadlineAt: effectiveDeadline ?? originalDeadline,
+            effectiveDeadlineAt: effectiveDeadline,
+            createdAt: WordRoundMapper.date(a['createdAt']),
             submissionStatus: WordRoundMapper.optionalText(
               submitted?['status'],
             ),
+            submissionLate:
+                submitted?['late'] == true || submitted?['isLate'] == true,
+            extensionStatus: WordRoundMapper.optionalText(ext?['status']),
+            extensionRequestedDeadline: WordRoundMapper.date(
+              ext?['requestedDeadline'],
+            ),
+            extensionReason: WordRoundMapper.optionalText(ext?['reason']),
           );
         }),
       ),
@@ -63,6 +79,7 @@ abstract final class WordAssignmentMapper {
       id: WordRoundMapper.integer(s['id'], min: 1),
       assignmentId: WordRoundMapper.integer(s['assignmentId'], min: 1),
       status: status,
+      late: s['late'] == true || s['isLate'] == true || status == 'LATE',
       teacherScore: status == 'GRADED' ? _score(s['score']) : null,
       teacherComment: status == 'GRADED'
           ? _optional(s['teacherCommentText'])
