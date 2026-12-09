@@ -3686,6 +3686,54 @@ abstract class AppLocalizations {
   /// **'Teacher assignments and feedback'**
   String get billingBenefitFeedback;
 
+  /// No description provided for @billingBenefitAiDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'AI uses / day'**
+  String get billingBenefitAiDaily;
+
+  /// No description provided for @billingBenefitScenariosShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom scenarios'**
+  String get billingBenefitScenariosShort;
+
+  /// No description provided for @billingBenefitTurnsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaking turns / session'**
+  String get billingBenefitTurnsShort;
+
+  /// No description provided for @billingBenefitConversations.
+  ///
+  /// In en, this message translates to:
+  /// **'AI conversations / day'**
+  String get billingBenefitConversations;
+
+  /// No description provided for @billingBenefitRoadmap.
+  ///
+  /// In en, this message translates to:
+  /// **'Personalized roadmap'**
+  String get billingBenefitRoadmap;
+
+  /// No description provided for @billingBenefitBasicContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic learning content'**
+  String get billingBenefitBasicContent;
+
+  /// No description provided for @billingBenefitCourses.
+  ///
+  /// In en, this message translates to:
+  /// **'Course access'**
+  String get billingBenefitCourses;
+
+  /// No description provided for @billingBenefitTeacherCourse.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced teacher-led course'**
+  String get billingBenefitTeacherCourse;
+
   /// No description provided for @billingIncluded.
   ///
   /// In en, this message translates to:

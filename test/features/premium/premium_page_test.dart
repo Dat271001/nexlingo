@@ -359,33 +359,18 @@ void main() {
     expect(tester.widget<FilledButton>(checkout).onPressed, isNotNull);
   });
   void expectBenefits(WidgetTester tester) {
-    for (final product in cubit.state.catalog!.products) {
-      final benefits = find.byKey(
-        ValueKey('billingDescription-${product.plan.name}'),
-      );
-      expect(benefits, findsOneWidget);
-      final lines = product.description
-          .split(RegExp(r'\r?\n|•|·|;'))
-          .expand((section) => section.split(','))
-          .map((line) => line.trim())
-          .map((line) {
-            final colon = line.indexOf(':');
-            return colon >= 0 ? line.substring(colon + 1).trim() : line;
-          })
-          .map(
-            (line) => line.replaceFirst(
-              RegExp(r'^(?:cộng|plus|and)\s+', caseSensitive: false),
-              '',
-            ),
-          )
-          .where(
-            (line) =>
-                line.isNotEmpty &&
-                !line.toLowerCase().contains('toàn bộ quyền lợi premium'),
-          );
-      for (final line in lines) {
-        expect(find.text(line), findsWidgets);
-      }
+    final l = AppLocalizations.of(tester.element(find.byType(PremiumPage)));
+    for (final label in [
+      l.billingBenefitAiDaily,
+      l.billingBenefitScenariosShort,
+      l.billingBenefitTurnsShort,
+      l.billingBenefitConversations,
+      l.billingBenefitRoadmap,
+      l.billingBenefitBasicContent,
+      l.billingBenefitCourses,
+      l.billingBenefitTeacherCourse,
+    ]) {
+      expect(find.text(label), findsOneWidget);
     }
   }
 
@@ -832,9 +817,9 @@ void main() {
       ),
     );
     await pump(tester, language: 'en');
-    expect(find.text('AI tutor: 7 questions per day'), findsOneWidget);
-    expect(find.textContaining('questions per day'), findsOneWidget);
-    expect(find.text('Backend benefits'), findsOneWidget);
+    final l = AppLocalizations.of(tester.element(find.byType(PremiumPage)));
+    expect(find.text(l.billingBenefitAiDaily), findsOneWidget);
+    expect(find.text('Backend benefits'), findsNothing);
     expect(store.buyCount, 0);
     expect(tester.takeException(), isNull);
   });

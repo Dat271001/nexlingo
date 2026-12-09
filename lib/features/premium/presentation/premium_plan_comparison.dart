@@ -7,8 +7,8 @@ import '../domain/billing_models.dart';
 
 String billingPlanLabel(BuildContext context, BillingPlan plan) =>
     plan == BillingPlan.basic
-        ? context.l10n.billingBasicPlan
-        : plan.value.replaceAll('_', ' ');
+    ? context.l10n.billingBasicPlan
+    : plan.value.replaceAll('_', ' ');
 
 final class PremiumPlanComparison extends StatelessWidget {
   const PremiumPlanComparison({
@@ -43,104 +43,237 @@ List<_BillingFeature> _features(
   List<BillingPlan> plans,
   List<BillingProduct> products,
 ) {
-  final labelsByPlan = <BillingPlan, List<String>>{};
-  final inherited = <BillingPlan>{};
+  final availableByPlan = <BillingPlan, Set<_BenefitKey>>{};
+  final inheritsBasic = <BillingPlan>{};
+  final inheritsPremium = <BillingPlan>{};
   for (final plan in plans) {
     final product = products.where((item) => item.plan == plan).firstOrNull;
-    final backendDescription = product?.description.trim() ?? '';
-    final description = plan == BillingPlan.basic
-        ? context.l10n.billingBasicDescription
-        : backendDescription.isEmpty
-        ? context.l10n.billingUnavailable
-        : backendDescription;
-    final labels = _descriptionLines(description);
-    final tutorLimit = product?.tutorDailyLimit;
-    if (tutorLimit != null && tutorLimit >= 0) {
-      labels.add(context.l10n.billingTutorDailyLimit(tutorLimit));
+    final description = product?.description.trim() ?? '';
+    final keys = _benefitKeys(description);
+    if (product?.tutorDailyLimit != null) {
+      keys.add(_BenefitKey.aiDaily);
     }
-    labelsByPlan[plan] = labels;
-    if (labels.any(_isPremiumInheritanceMarker)) inherited.add(plan);
+    if (plan == BillingPlan.basic && product == null) {
+      keys.addAll(_basicBenefitKeys);
+    }
+    availableByPlan[plan] = keys;
+    if (_containsBasicInheritance(description)) inheritsBasic.add(plan);
+    if (_containsPremiumInheritance(description)) inheritsPremium.add(plan);
   }
 
-  final features = <_BillingFeature>[];
-  final byKey = <String, _BillingFeature>{};
-  for (final plan in plans) {
-    for (final label in labelsByPlan[plan] ?? const <String>[]) {
-      if (_isPremiumInheritanceMarker(label)) continue;
-      final key = _featureKey(label);
-      if (key.isEmpty) continue;
-      final feature = byKey[key];
-      if (feature != null) {
-        feature.includedIn.add(plan);
-      } else {
-        final created = _BillingFeature(label: label, includedIn: {plan});
-        byKey[key] = created;
-        features.add(created);
-      }
-    }
+  for (final plan in inheritsBasic) {
+    availableByPlan[plan]?.addAll(_basicBenefitKeys);
   }
-
-  if (inherited.contains(BillingPlan.proMax)) {
-    for (final feature in features) {
-      if (feature.includedIn.contains(BillingPlan.premium)) {
-        feature.includedIn.add(BillingPlan.proMax);
-      }
-    }
-  }
-  return features;
-}
-
-List<String> _descriptionLines(String description) {
-  final sections = description
-      .split(RegExp(r'\r?\n|•|·|;'))
-      .map((section) => section.trim())
-      .where((section) => section.isNotEmpty);
-  final result = <String>[];
-  for (var section in sections) {
-    final colon = section.indexOf(':');
-    if (colon >= 0 && colon < section.length - 1) {
-      final prefix = section.substring(0, colon).toLowerCase();
-      if (prefix.contains('gói') || prefix.contains('plan')) {
-        section = section.substring(colon + 1).trim();
-      }
-    }
-    final commaParts = section
-        .split(',')
-        .map((part) => part.trim())
-        .where((part) => part.isNotEmpty);
-    result.addAll(
-      commaParts.map(_cleanFeatureLabel).map(_capitalizeFeatureLabel),
+  for (final plan in inheritsPremium) {
+    availableByPlan[plan]?.addAll(
+      availableByPlan[BillingPlan.premium] ?? const <_BenefitKey>{},
     );
   }
-  return result.where((label) => label.isNotEmpty).toList();
+
+  return [
+    for (final definition in _benefitDefinitions(context))
+      _BillingFeature(
+        key: definition.key,
+        label: definition.label,
+        includedIn: {
+          for (final plan in plans)
+            if (availableByPlan[plan]?.contains(definition.key) ?? false) plan,
+        },
+      ),
+  ];
 }
 
-String _cleanFeatureLabel(String value) => value
-    .replaceFirst(RegExp(r'^(?:cộng|plus|and)\s+', caseSensitive: false), '')
-    .replaceFirst(RegExp(r'^[•·\-*]\s*'), '')
-    .trim();
-
-String _capitalizeFeatureLabel(String value) {
-  final match = RegExp(r'\p{L}', unicode: true).firstMatch(value);
-  if (match == null) return value;
-  final index = match.start;
-  return value.replaceRange(index, index + 1, value[index].toUpperCase());
+enum _BenefitKey {
+  aiDaily,
+  scenarios,
+  speakingTurns,
+  aiConversations,
+  personalizedRoadmap,
+  basicContent,
+  courses,
+  teacherCourse,
 }
 
-String _featureKey(String value) => value
-    .toLowerCase()
-    .replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), ' ')
-    .trim();
+const _basicBenefitKeys = <_BenefitKey>{
+  _BenefitKey.aiDaily,
+  _BenefitKey.scenarios,
+  _BenefitKey.speakingTurns,
+  _BenefitKey.aiConversations,
+  _BenefitKey.personalizedRoadmap,
+  _BenefitKey.basicContent,
+};
 
-bool _isPremiumInheritanceMarker(String value) {
-  final normalized = value.toLowerCase();
-  return normalized.contains('toàn bộ quyền lợi premium') ||
-      normalized.contains('everything in premium') ||
-      normalized.contains('all premium benefits');
+final class _BenefitDefinition {
+  const _BenefitDefinition(this.key, this.label);
+  final _BenefitKey key;
+  final String label;
+}
+
+List<_BenefitDefinition> _benefitDefinitions(BuildContext context) => [
+  _BenefitDefinition(_BenefitKey.aiDaily, context.l10n.billingBenefitAiDaily),
+  _BenefitDefinition(
+    _BenefitKey.scenarios,
+    context.l10n.billingBenefitScenariosShort,
+  ),
+  _BenefitDefinition(
+    _BenefitKey.speakingTurns,
+    context.l10n.billingBenefitTurnsShort,
+  ),
+  _BenefitDefinition(
+    _BenefitKey.aiConversations,
+    context.l10n.billingBenefitConversations,
+  ),
+  _BenefitDefinition(
+    _BenefitKey.personalizedRoadmap,
+    context.l10n.billingBenefitRoadmap,
+  ),
+  _BenefitDefinition(
+    _BenefitKey.basicContent,
+    context.l10n.billingBenefitBasicContent,
+  ),
+  _BenefitDefinition(_BenefitKey.courses, context.l10n.billingBenefitCourses),
+  _BenefitDefinition(
+    _BenefitKey.teacherCourse,
+    context.l10n.billingBenefitTeacherCourse,
+  ),
+];
+
+Set<_BenefitKey> _benefitKeys(String description) {
+  final text = description.toLowerCase();
+  final keys = <_BenefitKey>{};
+  final hasDaily =
+      text.contains('mỗi ngày') ||
+      text.contains('moi ngay') ||
+      text.contains('per day') ||
+      text.contains('/ day') ||
+      text.contains('/day');
+
+  if ((text.contains('lượt dùng ai') ||
+          text.contains('lượt ai') ||
+          text.contains('ai uses') ||
+          text.contains('ai requests') ||
+          text.contains('ai / ngày') ||
+          text.contains('ai / day') ||
+          text.contains('hỏi gia sư ai') ||
+          text.contains('ai tutor')) &&
+      (hasDaily ||
+          text.contains('không giới hạn') ||
+          text.contains('khong gioi han') ||
+          text.contains('unlimited'))) {
+    keys.add(_BenefitKey.aiDaily);
+  }
+  if ((text.contains('kịch bản') ||
+          text.contains('kich ban') ||
+          text.contains('custom scenario')) &&
+      (text.contains('tự tạo') ||
+          text.contains('tu tao') ||
+          text.contains('custom scenario'))) {
+    keys.add(_BenefitKey.scenarios);
+  }
+  if ((text.contains('lượt nói') || text.contains('luot noi')) &&
+      (text.contains('mỗi phiên') ||
+          text.contains('moi phien') ||
+          text.contains('/ phiên') ||
+          text.contains('/ phien') ||
+          text.contains('per session') ||
+          text.contains('session'))) {
+    keys.add(_BenefitKey.speakingTurns);
+  }
+  if ((text.contains('luyện nói với ai') ||
+          text.contains('luyen noi voi ai') ||
+          text.contains('hội thoại ai') ||
+          text.contains('hoi thoai ai') ||
+          text.contains('ai speaking') ||
+          text.contains('ai conversation')) &&
+      (hasDaily ||
+          text.contains('không giới hạn') ||
+          text.contains('khong gioi han') ||
+          text.contains('unlimited'))) {
+    keys.add(_BenefitKey.aiConversations);
+  }
+  if ((text.contains('lộ trình') || text.contains('lo trinh')) &&
+      (text.contains('cá nhân') ||
+          text.contains('ca nhan') ||
+          text.contains('personalized') ||
+          text.contains('personalised'))) {
+    keys.add(_BenefitKey.personalizedRoadmap);
+  }
+  if ((text.contains('nội dung') && text.contains('cơ bản')) ||
+      (text.contains('noi dung') && text.contains('co ban')) ||
+      text.contains('basic learning') ||
+      text.contains('core learning')) {
+    keys.add(_BenefitKey.basicContent);
+  }
+
+  final mentionsCourse =
+      text.contains('khóa học') ||
+      text.contains('khoá học') ||
+      text.contains('khoa hoc') ||
+      text.contains('course');
+  final excludesCourse =
+      text.contains('chưa bao gồm khóa học') ||
+      text.contains('chua bao gom khoa hoc') ||
+      text.contains('không tham gia được khóa học') ||
+      text.contains('does not include courses');
+  if (mentionsCourse &&
+      !excludesCourse &&
+      (text.contains('tham gia') ||
+          text.contains('join') ||
+          text.contains('access') ||
+          text.contains('mọi khóa') ||
+          text.contains('moi khoa'))) {
+    keys.add(_BenefitKey.courses);
+  }
+
+  if ((text.contains('giáo viên') ||
+          text.contains('giao vien') ||
+          text.contains('teacher')) &&
+      (text.contains('theo dõi') ||
+          text.contains('theo doi') ||
+          text.contains('giao bài') ||
+          text.contains('giao bai') ||
+          text.contains('nhận xét') ||
+          text.contains('nhan xet') ||
+          text.contains('đồng hành') ||
+          text.contains('dong hanh') ||
+          text.contains('tracking') ||
+          text.contains('assignment') ||
+          text.contains('feedback') ||
+          text.contains('teacher-led') ||
+          text.contains('teacher led') ||
+          text.contains('chuyên sâu') ||
+          text.contains('chuyen sau') ||
+          text.contains('support'))) {
+    keys.add(_BenefitKey.teacherCourse);
+  }
+  return keys;
+}
+
+bool _containsBasicInheritance(String description) {
+  final text = description.toLowerCase();
+  return text.contains('toàn bộ quyền lợi của gói basic') ||
+      text.contains('toàn bộ quyền lợi gói basic') ||
+      text.contains('toàn bộ quyền lợi basic') ||
+      text.contains('all basic benefits') ||
+      text.contains('everything in basic');
+}
+
+bool _containsPremiumInheritance(String description) {
+  final text = description.toLowerCase();
+  return text.contains('toàn bộ quyền lợi của gói premium') ||
+      text.contains('toàn bộ quyền lợi gói premium') ||
+      text.contains('toàn bộ quyền lợi premium') ||
+      text.contains('all premium benefits') ||
+      text.contains('everything in premium');
 }
 
 final class _BillingFeature {
-  _BillingFeature({required this.label, required this.includedIn});
+  _BillingFeature({
+    required this.key,
+    required this.label,
+    required this.includedIn,
+  });
+  final _BenefitKey key;
   final String label;
   final Set<BillingPlan> includedIn;
 }
@@ -181,6 +314,7 @@ final class _WidePlanComparison extends StatelessWidget {
             for (var index = 0; index < features.length; index++) ...[
               const Divider(height: 1),
               _ComparisonRow(
+                featureKey: features[index].key,
                 label: features[index].label,
                 plans: plans,
                 selected: selected,
@@ -189,6 +323,10 @@ final class _WidePlanComparison extends StatelessWidget {
                     _FeatureMark(
                       included: features[index].includedIn.contains(plan),
                       feature: features[index].label,
+                      plan: plan,
+                      key: ValueKey(
+                        'billingBenefit-${features[index].key.name}-${plan.name}',
+                      ),
                     ),
                 ],
               ),
@@ -206,8 +344,10 @@ final class _ComparisonRow extends StatelessWidget {
     required this.plans,
     required this.selected,
     required this.cells,
+    this.featureKey,
     this.header = false,
   });
+  final _BenefitKey? featureKey;
   final String label;
   final List<BillingPlan> plans;
   final BillingPlan selected;
@@ -219,9 +359,12 @@ final class _ComparisonRow extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Padding(
+      key: featureKey == null
+          ? null
+          : ValueKey('billingBenefit-${featureKey!.name}'),
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.space3,
-        vertical: AppSpacing.space3,
+        vertical: AppSpacing.space2,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -230,13 +373,16 @@ final class _ComparisonRow extends StatelessWidget {
             flex: 5,
             child: Text(
               label,
-              style: (header
-                      ? theme.textTheme.labelLarge
-                      : theme.textTheme.bodyMedium)
-                  ?.copyWith(
-                fontWeight: header ? FontWeight.w800 : FontWeight.w500,
-                color: header ? colors.onSurface : colors.onSurfaceVariant,
-              ),
+              style:
+                  (header
+                          ? theme.textTheme.labelMedium
+                          : theme.textTheme.bodySmall)
+                      ?.copyWith(
+                        fontWeight: header ? FontWeight.w800 : FontWeight.w500,
+                        color: header
+                            ? colors.onSurface
+                            : colors.onSurfaceVariant,
+                      ),
             ),
           ),
           for (var index = 0; index < plans.length; index++)
@@ -244,9 +390,11 @@ final class _ComparisonRow extends StatelessWidget {
               flex: 3,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: selected == plans[index] && !header
-                      ? colors.primaryContainer.withValues(alpha: .35)
-                      : Colors.transparent,
+                  color: _planSurface(
+                    colors,
+                    plans[index],
+                    selected: selected == plans[index] && !header,
+                  ),
                   borderRadius: BorderRadius.circular(AppRadius.small),
                 ),
                 child: Padding(
@@ -285,7 +433,7 @@ final class _PlanHeader extends StatelessWidget {
           textAlign: TextAlign.center,
           style: theme.textTheme.labelLarge?.copyWith(
             fontWeight: FontWeight.w800,
-            color: selected ? colors.primary : colors.onSurface,
+            color: selected ? _planAccent(colors, plan) : colors.onSurface,
           ),
         ),
       ],
@@ -294,9 +442,15 @@ final class _PlanHeader extends StatelessWidget {
 }
 
 final class _FeatureMark extends StatelessWidget {
-  const _FeatureMark({required this.included, required this.feature});
+  const _FeatureMark({
+    required this.included,
+    required this.feature,
+    required this.plan,
+    super.key,
+  });
   final bool included;
   final String feature;
+  final BillingPlan plan;
 
   @override
   Widget build(BuildContext context) {
@@ -306,11 +460,33 @@ final class _FeatureMark extends StatelessWidget {
         : '${context.l10n.billingNotIncluded}: $feature';
     return Semantics(
       label: label,
-      child: Icon(
-        included ? Icons.check_circle_rounded : Icons.remove_circle_outline,
-        size: 20,
-        color: included ? colors.primary : colors.outline,
-      ),
+      child: included
+          ? Icon(
+              Icons.check_rounded,
+              size: 22,
+              color: _planAccent(colors, plan),
+            )
+          : const SizedBox(width: 22, height: 22),
     );
   }
+}
+
+Color _planAccent(ColorScheme colors, BillingPlan plan) => switch (plan) {
+  BillingPlan.basic => colors.onSurfaceVariant,
+  BillingPlan.premium => colors.primary,
+  BillingPlan.proMax => colors.tertiary,
+};
+
+Color _planSurface(
+  ColorScheme colors,
+  BillingPlan plan, {
+  bool selected = false,
+}) {
+  final base = switch (plan) {
+    BillingPlan.basic => Colors.transparent,
+    BillingPlan.premium => colors.primaryContainer.withValues(alpha: .52),
+    BillingPlan.proMax => colors.tertiaryContainer.withValues(alpha: .62),
+  };
+  if (!selected) return base;
+  return Color.alphaBlend(colors.primary.withValues(alpha: .10), base);
 }

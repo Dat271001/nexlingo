@@ -2005,6 +2005,31 @@ class AppLocalizationsVi extends AppLocalizations {
   String get billingBenefitFeedback => 'Giáo viên giao bài và nhận xét';
 
   @override
+  String get billingBenefitAiDaily => 'Lượt AI / ngày';
+
+  @override
+  String get billingBenefitScenariosShort => 'Kịch bản tự tạo';
+
+  @override
+  String get billingBenefitTurnsShort => 'Lượt nói / phiên';
+
+  @override
+  String get billingBenefitConversations => 'Hội thoại AI / ngày';
+
+  @override
+  String get billingBenefitRoadmap => 'Lộ trình cá nhân hóa';
+
+  @override
+  String get billingBenefitBasicContent => 'Nội dung học cơ bản';
+
+  @override
+  String get billingBenefitCourses => 'Tham gia khóa học';
+
+  @override
+  String get billingBenefitTeacherCourse =>
+      'Khóa học chuyên sâu cùng giáo viên';
+
+  @override
   String get billingIncluded => 'Đã có gói cao hơn';
 
   @override
