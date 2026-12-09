@@ -8,7 +8,13 @@ import '../domain/billing_models.dart';
 String billingPlanLabel(BuildContext context, BillingPlan plan) =>
     plan == BillingPlan.basic
     ? context.l10n.billingBasicPlan
-    : plan.value.replaceAll('_', ' ');
+    : plan.value
+          .split('_')
+          .map(
+            (part) =>
+                '${part[0].toUpperCase()}${part.substring(1).toLowerCase()}',
+          )
+          .join(' ');
 
 final class PremiumPlanComparison extends StatelessWidget {
   const PremiumPlanComparison({
@@ -304,7 +310,6 @@ final class _WidePlanComparison extends StatelessWidget {
             _ComparisonRow(
               label: context.l10n.billingBenefits,
               plans: plans,
-              selected: selected,
               header: true,
               cells: [
                 for (final plan in plans)
@@ -317,7 +322,6 @@ final class _WidePlanComparison extends StatelessWidget {
                 featureKey: features[index].key,
                 label: features[index].label,
                 plans: plans,
-                selected: selected,
                 cells: [
                   for (final plan in plans)
                     _FeatureMark(
@@ -342,7 +346,6 @@ final class _ComparisonRow extends StatelessWidget {
   const _ComparisonRow({
     required this.label,
     required this.plans,
-    required this.selected,
     required this.cells,
     this.featureKey,
     this.header = false,
@@ -350,7 +353,6 @@ final class _ComparisonRow extends StatelessWidget {
   final _BenefitKey? featureKey;
   final String label;
   final List<BillingPlan> plans;
-  final BillingPlan selected;
   final List<Widget> cells;
   final bool header;
 
@@ -390,11 +392,7 @@ final class _ComparisonRow extends StatelessWidget {
               flex: 3,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: _planSurface(
-                    colors,
-                    plans[index],
-                    selected: selected == plans[index] && !header,
-                  ),
+                  color: Colors.transparent,
                   borderRadius: BorderRadius.circular(AppRadius.small),
                 ),
                 child: Padding(
@@ -428,12 +426,17 @@ final class _PlanHeader extends StatelessWidget {
       key: ValueKey('billingDescription-${plan.name}'),
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          billingPlanLabel(context, plan),
-          textAlign: TextAlign.center,
-          style: theme.textTheme.labelLarge?.copyWith(
-            fontWeight: FontWeight.w800,
-            color: selected ? _planAccent(colors, plan) : colors.onSurface,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            billingPlanLabel(context, plan),
+            maxLines: 1,
+            softWrap: false,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: selected ? _planAccent(colors, plan) : colors.onSurface,
+            ),
           ),
         ),
       ],
@@ -476,17 +479,3 @@ Color _planAccent(ColorScheme colors, BillingPlan plan) => switch (plan) {
   BillingPlan.premium => colors.primary,
   BillingPlan.proMax => colors.tertiary,
 };
-
-Color _planSurface(
-  ColorScheme colors,
-  BillingPlan plan, {
-  bool selected = false,
-}) {
-  final base = switch (plan) {
-    BillingPlan.basic => Colors.transparent,
-    BillingPlan.premium => colors.primaryContainer.withValues(alpha: .52),
-    BillingPlan.proMax => colors.tertiaryContainer.withValues(alpha: .62),
-  };
-  if (!selected) return base;
-  return Color.alphaBlend(colors.primary.withValues(alpha: .10), base);
-}
