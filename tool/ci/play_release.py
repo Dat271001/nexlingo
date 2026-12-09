@@ -47,11 +47,10 @@ def upload_bundle(request):
 
 
 def main(action):
-    import httplib2
     from google_auth_httplib2 import AuthorizedHttp
     from google.oauth2 import service_account
     from googleapiclient.discovery import build
-    from googleapiclient.http import MediaFileUpload
+    from googleapiclient.http import MediaFileUpload, build_http
 
     temp = Path(os.environ["RUNNER_TEMP"])
     plan = temp / "release-plan.json"
@@ -59,7 +58,10 @@ def main(action):
         temp / "play-service-account.json",
         scopes=["https://www.googleapis.com/auth/androidpublisher"])
     # Play can spend several minutes processing the final chunk of a signed bundle.
-    transport = AuthorizedHttp(creds, http=httplib2.Http(timeout=600))
+    # The API client configures HTTP 308 as resumable upload progress.
+    http = build_http()
+    http.timeout = 600
+    transport = AuthorizedHttp(creds, http=http)
     edits = build("androidpublisher", "v3", http=transport, cache_discovery=False).edits()
     track = "internal"
     branch = "staging"
