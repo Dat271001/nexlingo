@@ -1,9 +1,9 @@
 from pathlib import Path
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from impact import select
-from play_release import choose
+from play_release import choose, upload_bundle
 
 
 class ImpactTests(unittest.TestCase):
@@ -46,6 +46,15 @@ class ReleaseTests(unittest.TestCase):
     def test_no_downgrade(self):
         tracks = [track("internal", "abc", 17), track("production", "old", 20)]
         self.assertEqual(choose(tracks, "new", 0), ("build", 21))
+
+    @patch("play_release.time.sleep")
+    def test_resume_upload_after_timeout(self, sleep):
+        request = Mock()
+        bundle = {"versionCode": 32}
+        request.next_chunk.side_effect = [(None, None), TimeoutError(), (None, bundle)]
+        self.assertEqual(upload_bundle(request), bundle)
+        self.assertEqual(request.next_chunk.call_count, 3)
+        sleep.assert_called_once()
 
     def test_uploaded_code_outside_tracks(self):
         self.assertEqual(choose([], "new", 0, [27, 32]), ("build", 33))

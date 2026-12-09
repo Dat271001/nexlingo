@@ -30,7 +30,25 @@ def choose(tracks, marker, now, uploaded_codes=()):
     return "build", code
 
 
+def upload_bundle(request):
+    retries = 0
+    while True:
+        try:
+            _, bundle = request.next_chunk(num_retries=3)
+        except (TimeoutError, ConnectionError):
+            if retries >= 3:
+                raise
+            retries += 1
+            print(f"Play upload interrupted, resuming ({retries}/3)", flush=True)
+            time.sleep(2 ** retries)
+            continue
+        if bundle is not None:
+            return bundle
+
+
 def main(action):
+    import httplib2
+    from google_auth_httplib2 import AuthorizedHttp
     from google.oauth2 import service_account
     from googleapiclient.discovery import build
     from googleapiclient.http import MediaFileUpload
@@ -40,7 +58,9 @@ def main(action):
     creds = service_account.Credentials.from_service_account_file(
         temp / "play-service-account.json",
         scopes=["https://www.googleapis.com/auth/androidpublisher"])
-    edits = build("androidpublisher", "v3", credentials=creds, cache_discovery=False).edits()
+    # Play can spend several minutes processing the final chunk of a signed bundle.
+    transport = AuthorizedHttp(creds, http=httplib2.Http(timeout=600))
+    edits = build("androidpublisher", "v3", http=transport, cache_discovery=False).edits()
     track = "internal"
     branch = "staging"
     if os.environ["GITHUB_REF_NAME"] != branch:
@@ -72,9 +92,10 @@ def main(action):
     edit, mode, code, marker = json.loads(plan.read_text())
     args = dict(packageName=PACKAGE, editId=edit)
     if mode == "build":
-        bundle = edits.bundles().upload(**args, media_body=MediaFileUpload(
+        request = edits.bundles().upload(**args, media_body=MediaFileUpload(
             AAB, mimetype="application/octet-stream", chunksize=8 * 1024 * 1024,
-            resumable=True)).execute(num_retries=3)
+            resumable=True))
+        bundle = upload_bundle(request)
         if int(bundle["versionCode"]) != code:
             raise ValueError("Unexpected bundle versionCode")
     else:
