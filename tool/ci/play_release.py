@@ -11,11 +11,11 @@ PACKAGE = "app.nexlingo"
 AAB = "build/app/outputs/bundle/productionRelease/app-production-release.aab"
 
 
-def choose(tracks, target, marker, now):
+def choose(tracks, marker, now, uploaded_codes=()):
     def releases(track):
         return next((t.get("releases", []) for t in tracks if t["track"] == track), [])
 
-    current = releases(target)
+    current = releases("internal")
     if len(current) > 1 or any(r.get("status") != "completed" or
                                len(r.get("versionCodes", [])) != 1 for r in current):
         raise ValueError("Resolve the existing draft or rollout before replacing it.")
@@ -23,13 +23,7 @@ def choose(tracks, target, marker, now):
         return "done", 0
     highest = max((int(c) for t in tracks for r in t.get("releases", [])
                    for c in r.get("versionCodes", [])), default=0)
-    if target == "production":
-        floor = max((int(c) for r in current for c in r["versionCodes"]), default=0)
-        for r in releases("internal"):
-            codes = r.get("versionCodes", [])
-            if (r.get("status") == "completed" and r.get("name") == marker
-                    and len(codes) == 1 and int(codes[0]) > floor):
-                return "promote", int(codes[0])
+    highest = max(highest, max(uploaded_codes, default=0))
     code = max(highest + 1, now - 1_000_000_000)
     if not 0 < code <= 2_100_000_000:
         raise ValueError("Android versionCode range exhausted")
@@ -47,8 +41,8 @@ def main(action):
         temp / "play-service-account.json",
         scopes=["https://www.googleapis.com/auth/androidpublisher"])
     edits = build("androidpublisher", "v3", credentials=creds, cache_discovery=False).edits()
-    track = os.environ["PLAY_TRACK"]
-    branch = {"internal": "main-staging", "production": "main"}[track]
+    track = "internal"
+    branch = "staging"
     if os.environ["GITHUB_REF_NAME"] != branch:
         raise ValueError("Unexpected deployment branch")
     if action == "plan":
@@ -62,7 +56,12 @@ def main(action):
         edit = edits.insert(packageName=PACKAGE, body={}).execute()["id"]
         args = dict(packageName=PACKAGE, editId=edit)
         tracks = edits.tracks().list(**args).execute().get("tracks", [])
-        mode, code = choose(tracks, track, marker, int(time.time()))
+        uploaded_codes = [
+            int(item["versionCode"])
+            for resource, field in [(edits.bundles(), "bundles"), (edits.apks(), "apks")]
+            for item in resource.list(**args).execute().get(field, [])
+        ]
+        mode, code = choose(tracks, marker, int(time.time()), uploaded_codes)
         if mode == "done":
             edits.delete(**args).execute()
         plan.write_text(json.dumps([edit, mode, code, marker]))
@@ -78,7 +77,7 @@ def main(action):
             resumable=True)).execute(num_retries=3)
         if int(bundle["versionCode"]) != code:
             raise ValueError("Unexpected bundle versionCode")
-    elif mode != "promote" or track != "production":
+    else:
         raise ValueError("Invalid release plan")
     edits.tracks().update(**args, track=track, body={"track": track, "releases": [
         {"name": marker, "status": "completed", "versionCodes": [str(code)]}

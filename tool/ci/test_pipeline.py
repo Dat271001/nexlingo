@@ -40,18 +40,20 @@ def track(name, marker, code, status="completed"):
 class ReleaseTests(unittest.TestCase):
     def test_reuse_exact_candidate(self):
         tracks = [track("internal", "abc", 18), track("production", "old", 17)]
-        self.assertEqual(choose(tracks, "production", "abc", 0), ("promote", 18))
-        self.assertEqual(choose(tracks, "internal", "abc", 0), ("done", 0))
-        self.assertEqual(choose(tracks, "production", "changed", 0), ("build", 19))
+        self.assertEqual(choose(tracks, "abc", 0), ("done", 0))
+        self.assertEqual(choose(tracks, "changed", 0), ("build", 19))
 
     def test_no_downgrade(self):
         tracks = [track("internal", "abc", 17), track("production", "old", 20)]
-        self.assertEqual(choose(tracks, "production", "abc", 0), ("build", 21))
+        self.assertEqual(choose(tracks, "new", 0), ("build", 21))
+
+    def test_uploaded_code_outside_tracks(self):
+        self.assertEqual(choose([], "new", 0, [27, 32]), ("build", 33))
 
     def test_conflicting_rollout(self):
         with self.assertRaises(ValueError):
-            choose([track("production", "old", 17, "inProgress")], "production", "abc", 0)
+            choose([track("internal", "old", 17, "inProgress")], "abc", 0)
 
     def test_code_limit(self):
         with self.assertRaises(ValueError):
-            choose([track("internal", "old", 2100000000)], "internal", "abc", 0)
+            choose([track("internal", "old", 2100000000)], "abc", 0)
