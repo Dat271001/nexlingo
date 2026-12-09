@@ -715,7 +715,7 @@
   "billingBenefitTurns": "20 speaking turns per session",
   "billingBenefitTeacher": "Teacher progress tracking",
   "billingBenefitFeedback": "Teacher assignments and feedback",
-  "billingBenefitAiDaily": "AI uses / day",
+  "billingBenefitAiDaily": "AI tutor questions / day",
   "billingBenefitScenariosShort": "Custom scenarios",
   "billingBenefitTurnsShort": "Speaking turns / session",
   "billingBenefitConversations": "AI conversations / day",

@@ -2018,7 +2018,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get billingBenefitFeedback => 'Teacher assignments and feedback';
 
   @override
-  String get billingBenefitAiDaily => 'AI uses / day';
+  String get billingBenefitAiDaily => 'AI tutor questions / day';
 
   @override
   String get billingBenefitScenariosShort => 'Custom scenarios';

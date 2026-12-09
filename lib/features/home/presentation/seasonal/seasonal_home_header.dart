@@ -22,7 +22,6 @@ final class SeasonalHomeHeader extends StatelessWidget {
     required this.onUpgrade,
     required this.onNotifications,
     this.onChat,
-    this.onLeaderboard,
     this.bottomOverlap = 0,
     this.transitionColor,
     this.ambientEnabled = true,
@@ -35,7 +34,7 @@ final class SeasonalHomeHeader extends StatelessWidget {
   final bool ambientEnabled;
   final bool fadeEdges;
   final VoidCallback onPersonalize, onUpgrade, onNotifications;
-  final VoidCallback? onChat, onLeaderboard;
+  final VoidCallback? onChat;
 
   @override
   Widget build(BuildContext context) {
@@ -176,7 +175,6 @@ final class SeasonalHomeHeader extends StatelessWidget {
                         onUpgrade: onUpgrade,
                         onNotifications: onNotifications,
                         onChat: onChat,
-                        onLeaderboard: onLeaderboard,
                       ),
                       SizedBox(
                         height: (constraints.maxWidth * .18).clamp(64, 104),
@@ -220,10 +218,9 @@ final class _HomeHeader extends StatelessWidget {
     required this.onUpgrade,
     required this.onNotifications,
     this.onChat,
-    this.onLeaderboard,
   });
   final VoidCallback onUpgrade, onNotifications;
-  final VoidCallback? onChat, onLeaderboard;
+  final VoidCallback? onChat;
 
   @override
   Widget build(BuildContext context) {
@@ -346,13 +343,6 @@ final class _HomeHeader extends StatelessWidget {
                     cacheWidth: 96,
                     excludeFromSemantics: true,
                   ),
-                ),
-              if (onLeaderboard != null)
-                IconButton(
-                  key: const Key('homeLeaderboardAction'),
-                  tooltip: l.leaderboardTitle,
-                  onPressed: onLeaderboard,
-                  icon: const Icon(Icons.emoji_events_outlined),
                 ),
               NotificationBell(onPressed: onNotifications),
             ],

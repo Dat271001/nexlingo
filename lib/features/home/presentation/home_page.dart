@@ -133,10 +133,7 @@ final class _HomePageState extends State<HomePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _SeasonalHeader(
-                      onPersonalize: _personalize,
-                      onLeaderboard: () => context.push(AppRoutes.league),
-                    ),
+                    _SeasonalHeader(onPersonalize: _personalize),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -250,11 +247,8 @@ final class _HomePageState extends State<HomePage> {
 }
 
 final class _SeasonalHeader extends StatelessWidget {
-  const _SeasonalHeader({
-    required this.onPersonalize,
-    required this.onLeaderboard,
-  });
-  final VoidCallback onPersonalize, onLeaderboard;
+  const _SeasonalHeader({required this.onPersonalize});
+  final VoidCallback onPersonalize;
 
   @override
   Widget build(BuildContext context) {
@@ -266,7 +260,6 @@ final class _SeasonalHeader extends StatelessWidget {
         onUpgrade: () => context.push(AppRoutes.premium),
         onNotifications: () => context.push(AppRoutes.notifications),
         onChat: () => context.push(TutorLocations.root),
-        onLeaderboard: onLeaderboard,
       ),
     );
     final cubit = context.read<HomeSeasonCubit?>();

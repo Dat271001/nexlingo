@@ -2005,7 +2005,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get billingBenefitFeedback => 'Giáo viên giao bài và nhận xét';
 
   @override
-  String get billingBenefitAiDaily => 'Lượt AI / ngày';
+  String get billingBenefitAiDaily => 'Lượt hỏi gia sư AI / ngày';
 
   @override
   String get billingBenefitScenariosShort => 'Kịch bản tự tạo';

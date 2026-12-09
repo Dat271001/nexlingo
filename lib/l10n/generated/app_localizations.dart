@@ -3689,7 +3689,7 @@ abstract class AppLocalizations {
   /// No description provided for @billingBenefitAiDaily.
   ///
   /// In en, this message translates to:
-  /// **'AI uses / day'**
+  /// **'AI tutor questions / day'**
   String get billingBenefitAiDaily;
 
   /// No description provided for @billingBenefitScenariosShort.
