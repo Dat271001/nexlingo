@@ -13,6 +13,7 @@ import 'package:nexlingo/features/adaptive_learning/data/repositories/adaptive_l
 import 'package:nexlingo/features/adaptive_learning/domain/entities/learner_profile.dart';
 import 'package:nexlingo/features/adaptive_learning/domain/entities/today_plan.dart';
 import 'package:nexlingo/features/adaptive_learning/presentation/navigation/today_plan_navigation.dart';
+import 'package:nexlingo/features/vocabulary/presentation/pages/round_words_page.dart';
 
 import 'adaptive_fixtures.dart';
 
@@ -113,7 +114,7 @@ void main() {
           'VOCABULARY_REVIEW' => AppRoutes.vocabularyReview,
           'IPA_PHONEME' => AppRoutes.pronunciationIpaDetail(17),
           'SPEAKING_SESSION' => AppRoutes.speaking,
-          'VOCABULARY_TOPIC' => AppRoutes.vocabularyTopic(5),
+          'VOCABULARY_TOPIC' => RoundLocations.words(5),
           'ASSIGNMENT' => '/learning/assignments/2/3',
           _ => throw StateError('Unexpected fixture route'),
         });
@@ -179,7 +180,7 @@ void main() {
       expect(destination.moduleType, 'VOCABULARY');
       expect(activity.status, PlanActivityStatus.todo);
       final location = Uri.parse(todayPlanLocation(destination)!);
-      expect(location.path, AppRoutes.vocabularyTopic(1));
+      expect(location.path, RoundLocations.words(1));
       expect(location.queryParameters, isEmpty);
     },
   );
@@ -256,8 +257,8 @@ void main() {
     expect(destination.roadmapVersion, 1);
   });
   for (final (moduleType, topicId, expected) in [
-    ('VOCABULARY', 1, AppRoutes.vocabularyTopic(1)),
-    ('VOCABULARY', 7, AppRoutes.vocabularyTopic(7)),
+    ('VOCABULARY', 1, RoundLocations.words(1)),
+    ('VOCABULARY', 7, RoundLocations.words(7)),
     ('VOCABULARY', null, null),
     ('VOCABULARY', 0, null),
     ('VOCABULARY', -1, null),

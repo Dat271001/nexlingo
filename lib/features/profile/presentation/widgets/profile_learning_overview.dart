@@ -75,13 +75,6 @@ final class ProfileLearningOverview extends StatelessWidget {
                   onPressed: loading ? null : onRetry,
                   icon: const Icon(Icons.refresh_rounded),
                 ),
-              if (profile != null || summary != null)
-                IconButton(
-                  key: const Key('profileSkillsDetails'),
-                  tooltip: l.setupSkillOverview,
-                  onPressed: () => context.push(AppRoutes.progressSkills),
-                  icon: const Icon(Icons.chevron_right_rounded),
-                ),
             ],
           ),
           const SizedBox(height: AppSpacing.space3),

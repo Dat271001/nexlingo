@@ -79,6 +79,7 @@ TodayPlanActivityDto _$TodayPlanActivityDtoFromJson(
     recommendationId: $checkedConvert('recommendationId', (v) => v as String?),
     type: $checkedConvert('type', (v) => v as String?),
     title: $checkedConvert('title', (v) => v as String?),
+    description: $checkedConvert('description', (v) => v as String?),
     skill: $checkedConvert('skill', (v) => v as String?),
     estimatedMinutes: $checkedConvert(
       'estimatedMinutes',

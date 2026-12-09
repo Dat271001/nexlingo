@@ -2018,6 +2018,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get billingBenefitFeedback => 'Teacher assignments and feedback';
 
   @override
+  String get billingBenefitAiDaily => 'AI tutor questions / day';
+
+  @override
+  String get billingBenefitScenariosShort => 'Custom scenarios';
+
+  @override
+  String get billingBenefitTurnsShort => 'Speaking turns / session';
+
+  @override
+  String get billingBenefitConversations => 'AI conversations / day';
+
+  @override
+  String get billingBenefitRoadmap => 'Personalized roadmap';
+
+  @override
+  String get billingBenefitBasicContent => 'Basic learning content';
+
+  @override
+  String get billingBenefitCourses => 'Course access';
+
+  @override
+  String get billingBenefitTeacherCourse => 'Advanced teacher-led course';
+
+  @override
   String get billingIncluded => 'A higher plan is active';
 
   @override
@@ -3286,7 +3310,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get speakingQuota =>
-      'Your speaking allowance is currently unavailable.';
+      'You have used all speaking attempts. Please come back tomorrow.';
 
   @override
   String get speakingLeaveTitle => 'Are you sure you want to leave?';
@@ -6234,7 +6258,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scenarioQuotaBody =>
-      'You have reached your current plan\'s limit. Explore upgrade options to keep practicing.';
+      'You have reached your current plan\'s limit. Upgrade to keep practicing or come back tomorrow.';
 
   @override
   String get scenarioUpgrade => 'Upgrade now';

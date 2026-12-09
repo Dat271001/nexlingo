@@ -153,6 +153,69 @@ final class ClassroomEmpty extends StatelessWidget {
   );
 }
 
+final class ClassroomLeaderboardEmpty extends StatelessWidget {
+  const ClassroomLeaderboardEmpty({
+    required this.title,
+    required this.description,
+    super.key,
+  });
+  final String title;
+  final String description;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 20),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.primaryContainer.withValues(alpha: .28),
+          borderRadius: BorderRadius.circular(AppRadius.large),
+          border: Border.all(color: colors.primary.withValues(alpha: .16)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.space5),
+          child: Column(
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  shape: BoxShape.circle,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.space3),
+                  child: Icon(
+                    Icons.emoji_events_outlined,
+                    size: 36,
+                    color: colors.primary,
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.space3),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.space1),
+              Text(
+                description,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 final class ClassroomListView<T> extends StatelessWidget {
   const ClassroomListView({
     required this.cubit,

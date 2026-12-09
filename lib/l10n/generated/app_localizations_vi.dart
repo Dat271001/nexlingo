@@ -2005,6 +2005,31 @@ class AppLocalizationsVi extends AppLocalizations {
   String get billingBenefitFeedback => 'Giáo viên giao bài và nhận xét';
 
   @override
+  String get billingBenefitAiDaily => 'Lượt hỏi gia sư AI / ngày';
+
+  @override
+  String get billingBenefitScenariosShort => 'Kịch bản tự tạo';
+
+  @override
+  String get billingBenefitTurnsShort => 'Lượt nói / phiên';
+
+  @override
+  String get billingBenefitConversations => 'Hội thoại AI / ngày';
+
+  @override
+  String get billingBenefitRoadmap => 'Lộ trình cá nhân hóa';
+
+  @override
+  String get billingBenefitBasicContent => 'Nội dung học cơ bản';
+
+  @override
+  String get billingBenefitCourses => 'Tham gia khóa học';
+
+  @override
+  String get billingBenefitTeacherCourse =>
+      'Khóa học chuyên sâu cùng giáo viên';
+
+  @override
   String get billingIncluded => 'Đã có gói cao hơn';
 
   @override
@@ -3245,7 +3270,8 @@ class AppLocalizationsVi extends AppLocalizations {
       'Chưa thể xác định câu trả lời an toàn. Hãy khôi phục hội thoại trước khi tiếp tục.';
 
   @override
-  String get speakingQuota => 'Hiện chưa thể sử dụng thêm lượt luyện nói.';
+  String get speakingQuota =>
+      'Bạn đã hết lượt luyện nói. Vui lòng quay lại vào ngày mai.';
 
   @override
   String get speakingLeaveTitle => 'Bạn thực sự muốn thoát ?';
@@ -6177,7 +6203,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get scenarioQuotaBody =>
-      'Bạn đã đạt giới hạn của gói hiện tại. Khám phá gói nâng cấp để tiếp tục luyện tập.';
+      'Bạn đã đạt giới hạn của gói hiện tại. Vui lòng nâng cấp để tiếp tục luyện tập hoặc quay lại vào ngày mai.';
 
   @override
   String get scenarioUpgrade => 'Nâng cấp ngay';

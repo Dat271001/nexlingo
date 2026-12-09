@@ -22,16 +22,8 @@ String? todayPlanLocation(TodayPlanDestination destination) =>
         path: AppRoutes.speaking,
         queryParameters: {'scenarioId': '$scenarioId'},
       ).toString(),
-      VocabularyTopicDestination(:final topicId, :final vocabularyIds) =>
-        topicId == null
-            ? null
-            : Uri(
-                path: AppRoutes.vocabularyTopic(topicId),
-                queryParameters: {
-                  if (vocabularyIds.isNotEmpty)
-                    'vocabularyIds': vocabularyIds.join(','),
-                },
-              ).toString(),
+      VocabularyTopicDestination(:final topicId) =>
+        topicId == null ? null : RoundLocations.words(topicId),
       RoadmapModuleDestination(
         :final moduleType,
         :final topicId,
@@ -61,11 +53,14 @@ String? _roadmapModuleLocation({
   required List<int> contentItemIds,
   required List<int>? remainingContentItemIds,
 }) {
-  final location = learningModuleLocation(
-    LearningModuleType.fromApi(moduleType),
-    topicId: topicId,
-    allowVocabularyCatalog: false,
-  );
+  final type = LearningModuleType.fromApi(moduleType);
+  final String? location;
+  if (type == LearningModuleType.vocabulary) {
+    if (topicId == null || topicId <= 0) return null;
+    location = RoundLocations.words(topicId);
+  } else {
+    location = learningModuleLocation(type, topicId: topicId);
+  }
   if (location == null) return null;
   final ids = remainingContentItemIds ?? contentItemIds;
   if (week == null && day == null && ids.isEmpty) return location;

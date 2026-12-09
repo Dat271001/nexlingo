@@ -78,6 +78,10 @@ final class _BillingFeedbackState extends State<BillingFeedback> {
           }
           final l = context.l10n;
           if (state.problem case final problem?) {
+            if (state.suppressProblemFeedback) {
+              _dismissOwned();
+              return;
+            }
             // Play owns checkout error UI; do not report it a second time.
             if (state.storeCheckoutFailure) {
               _dismissOwned();

@@ -110,9 +110,15 @@ final class _TodayPlanPageState extends State<TodayPlanPage> {
       }
       if (!mounted) return;
       await context.push<void>(location, extra: assignment);
-      if (mounted) await widget.cubit.refresh();
-    } finally {
       if (mounted) {
+        setState(() {
+          _opening = false;
+          _openingId = null;
+        });
+        unawaited(widget.cubit.refresh());
+      }
+    } finally {
+      if (mounted && _opening) {
         setState(() {
           _opening = false;
           _openingId = null;

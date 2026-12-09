@@ -169,7 +169,6 @@ GoRouter createAppRouter(AppDependencies dependencies) {
     errorBuilder: (context, state) => const NotFoundPage(),
     routes: <RouteBase>[
       ...exerciseRoutes(),
-      ...tutorRoutes(),
       GoRoute(
         path: AppRoutes.league,
         builder: (context, state) {
@@ -449,6 +448,9 @@ GoRouter createAppRouter(AppDependencies dependencies) {
                   ),
                 ),
               ),
+              // Keep the Tutor in the shell so source links can push a
+              // learning route and return to the same conversation on Back.
+              ...tutorRoutes(),
             ],
           ),
           StatefulShellBranch(

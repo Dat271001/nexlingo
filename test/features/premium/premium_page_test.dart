@@ -359,18 +359,18 @@ void main() {
     expect(tester.widget<FilledButton>(checkout).onPressed, isNotNull);
   });
   void expectBenefits(WidgetTester tester) {
-    for (final product in cubit.state.catalog!.products) {
-      final benefits = find.byKey(
-        ValueKey('billingDescription-${product.plan.name}'),
-      );
-      expect(benefits, findsOneWidget);
-      for (final line
-          in product.description
-              .split(RegExp(r'\r?\n|•|\s*;\s*|\s+·\s+'))
-              .map((line) => line.trim())
-              .where((line) => line.isNotEmpty)) {
-        expect(find.text(line), findsOneWidget);
-      }
+    final l = AppLocalizations.of(tester.element(find.byType(PremiumPage)));
+    for (final label in [
+      l.billingBenefitAiDaily,
+      l.billingBenefitScenariosShort,
+      l.billingBenefitTurnsShort,
+      l.billingBenefitConversations,
+      l.billingBenefitRoadmap,
+      l.billingBenefitBasicContent,
+      l.billingBenefitCourses,
+      l.billingBenefitTeacherCourse,
+    ]) {
+      expect(find.text(label), findsOneWidget);
     }
   }
 
@@ -458,7 +458,12 @@ void main() {
       );
       expect((selectedSurface.shape! as RoundedRectangleBorder).side.width, 2);
       expect((basicSurface.shape! as RoundedRectangleBorder).side.width, 1);
-      expect(selectedSurface.color, basicSurface.color);
+      expect(
+        selectedSurface.color,
+        Theme.of(
+          tester.element(find.byKey(const ValueKey('billingPlan-premium'))),
+        ).colorScheme.primaryContainer.withValues(alpha: .55),
+      );
       expect(checkout.hitTestable(), findsOneWidget);
       await tester.tap(checkout);
       await tester.pump();
@@ -486,7 +491,8 @@ void main() {
       expect(checkout, findsNothing);
       expect(store.buyCount, 0);
       final l = AppLocalizations.of(tester.element(find.byType(PremiumPage)));
-      expect(find.text(l.billingBasicDescription), findsOneWidget);
+      expect(find.text(l.billingBenefits), findsOneWidget);
+      expect(find.text(l.billingBasicDescription), findsNothing);
       final pro = find.byKey(const ValueKey('billingPlan-proMax'));
       await tester.ensureVisible(pro);
       await tester.tap(pro);
@@ -817,9 +823,9 @@ void main() {
       ),
     );
     await pump(tester, language: 'en');
-    expect(find.text('AI tutor: 7 questions per day'), findsOneWidget);
-    expect(find.textContaining('questions per day'), findsOneWidget);
-    expect(find.text('Backend benefits'), findsOneWidget);
+    final l = AppLocalizations.of(tester.element(find.byType(PremiumPage)));
+    expect(find.text(l.billingBenefitAiDaily), findsOneWidget);
+    expect(find.text('Backend benefits'), findsNothing);
     expect(store.buyCount, 0);
     expect(tester.takeException(), isNull);
   });

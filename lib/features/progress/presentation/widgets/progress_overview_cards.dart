@@ -30,47 +30,6 @@ final class ProgressEditorialHeader extends StatelessWidget {
     final appColors = context.appColors;
     final colors = theme.colorScheme;
     final l = context.l10n;
-    final studiedToday = summary?.studiedToday == true;
-
-    final badge = studiedToday
-        ? DecoratedBox(
-            decoration: BoxDecoration(
-              color: appColors.successSurface,
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-              border: Border.all(
-                color: appColors.success.withValues(alpha: .22),
-              ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.space3,
-                vertical: 6,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: appColors.success,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const SizedBox.square(dimension: 7),
-                  ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      l.progressStudied,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: appColors.success,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          )
-        : null;
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -89,10 +48,7 @@ final class ProgressEditorialHeader extends StatelessWidget {
           AppSpacing.space3,
         ),
         child: LayoutBuilder(
-          builder: (context, constraints) {
-            final stacked =
-                constraints.maxWidth < 320 ||
-                MediaQuery.textScalerOf(context).scale(14) > 19;
+          builder: (context, _) {
             final titleBlock = Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -137,26 +93,7 @@ final class ProgressEditorialHeader extends StatelessWidget {
                 ),
               ],
             );
-
-            if (badge == null) return titleBlock;
-            if (stacked) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  titleBlock,
-                  const SizedBox(height: AppSpacing.space2),
-                  badge,
-                ],
-              );
-            }
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: titleBlock),
-                const SizedBox(width: AppSpacing.space3),
-                badge,
-              ],
-            );
+            return titleBlock;
           },
         ),
       ),

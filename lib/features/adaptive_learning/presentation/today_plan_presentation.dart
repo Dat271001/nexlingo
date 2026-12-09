@@ -78,6 +78,8 @@ String planReason(BuildContext context, PlanReason reason) => switch (reason) {
 };
 
 String planExplanation(BuildContext context, TodayPlanActivity activity) {
+  final description = activity.description?.trim();
+  if (description != null && description.isNotEmpty) return description;
   final l = context.l10n;
   return switch (activity.skill) {
     LearnerSkillType.vocabulary => l.todayPlanSkillVocabularyDescription,

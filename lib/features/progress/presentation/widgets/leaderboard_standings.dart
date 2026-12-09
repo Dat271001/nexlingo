@@ -19,7 +19,7 @@ class _WeeklyStandings extends StatelessWidget {
         if (state.leagueUnavailable)
           SliverFillRemaining(
             hasScrollBody: false,
-            child: AppEmptyState(
+            child: _LeaderboardEmptyCard(
               icon: Icons.emoji_events_outlined,
               title: l.leagueUnavailable,
               message: l.leaderboardNoResultsBody,
@@ -51,7 +51,7 @@ class _WeeklyStandings extends StatelessWidget {
             SliverToBoxAdapter(child: _LeagueRules(data: data)),
             if (data.standings.isEmpty)
               SliverToBoxAdapter(
-                child: AppEmptyState(
+                child: _LeaderboardEmptyCard(
                   icon: Icons.groups_2_outlined,
                   title: l.leaderboardNoResults,
                   message: l.leaderboardNoResultsBody,
@@ -248,9 +248,82 @@ class _GlobalStandings extends StatelessWidget {
               ),
             ],
           if (data.top.isEmpty && data.around.isEmpty)
-            SliverToBoxAdapter(child: _Heading(l.leaderboardNoResults)),
+            SliverToBoxAdapter(
+              child: _LeaderboardEmptyCard(
+                icon: Icons.emoji_events_outlined,
+                title: l.leaderboardNoResults,
+                message: l.leaderboardNoResultsBody,
+              ),
+            ),
         ],
       ],
+    );
+  }
+}
+
+final class _LeaderboardEmptyCard extends StatelessWidget {
+  const _LeaderboardEmptyCard({
+    required this.icon,
+    required this.title,
+    required this.message,
+  });
+  final IconData icon;
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.space4),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.primaryContainer.withValues(alpha: .42),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: colors.primary.withValues(alpha: .14)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.space5),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  shape: BoxShape.circle,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.space3),
+                  child: Icon(icon, color: colors.primary, size: 28),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.space3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.space1),
+                    Text(
+                      message,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

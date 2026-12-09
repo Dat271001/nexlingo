@@ -10,6 +10,7 @@ final class NexLingoFilterMenu<T> extends StatelessWidget {
     required this.options,
     required this.onSelected,
     this.enabled = true,
+    this.optionKey,
     super.key,
   });
 
@@ -18,6 +19,7 @@ final class NexLingoFilterMenu<T> extends StatelessWidget {
   final Map<T, String> options;
   final ValueChanged<T> onSelected;
   final bool enabled;
+  final Key Function(T)? optionKey;
 
   @override
   Widget build(BuildContext context) {
@@ -31,6 +33,10 @@ final class NexLingoFilterMenu<T> extends StatelessWidget {
       builder: (context, constraints) => PopupMenuButton<MapEntry<T, String>>(
         tooltip: '$title: ${options[selected] ?? label}',
         enabled: enabled,
+        style: const ButtonStyle(
+          overlayColor: WidgetStatePropertyAll(Colors.transparent),
+          splashFactory: NoSplash.splashFactory,
+        ),
         position: PopupMenuPosition.under,
         offset: const Offset(0, AppSpacing.space1),
         constraints: BoxConstraints(
@@ -57,7 +63,9 @@ final class NexLingoFilterMenu<T> extends StatelessWidget {
               value: entry,
               padding: EdgeInsets.zero,
               child: Container(
-                key: ValueKey('$title-option-${entry.key}'),
+                key:
+                    optionKey?.call(entry.key) ??
+                    ValueKey('$title-option-${entry.key}'),
                 constraints: const BoxConstraints(
                   minHeight: AppMetrics.touchTarget,
                 ),

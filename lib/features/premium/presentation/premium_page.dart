@@ -504,6 +504,11 @@ final class _PlanOption extends StatelessWidget {
         .where((o) => o.productId == product?.id && o.price.trim().isNotEmpty)
         .firstOrNull;
     final accent = plan == BillingPlan.proMax ? c.tertiary : c.primary;
+    final planSurface = switch (plan) {
+      BillingPlan.basic => c.surface,
+      BillingPlan.premium => c.primaryContainer.withValues(alpha: .55),
+      BillingPlan.proMax => c.tertiaryContainer.withValues(alpha: .65),
+    };
     final name = Text(
       billingPlanLabel(context, plan),
       style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800),
@@ -558,13 +563,17 @@ final class _PlanOption extends StatelessWidget {
               vertical: AppSpacing.space1,
             ),
             decoration: BoxDecoration(
-              color: c.primaryContainer,
+              color: plan == BillingPlan.proMax
+                  ? c.tertiaryContainer
+                  : c.primaryContainer,
               borderRadius: BorderRadius.circular(AppRadius.small),
             ),
             child: Text(
               l.billingYourPlan,
               style: theme.textTheme.labelSmall?.copyWith(
-                color: c.onPrimaryContainer,
+                color: plan == BillingPlan.proMax
+                    ? c.onTertiaryContainer
+                    : c.onPrimaryContainer,
               ),
               textAlign: TextAlign.center,
             ),
@@ -575,11 +584,11 @@ final class _PlanOption extends StatelessWidget {
       selected: selected,
       child: Material(
         key: ValueKey('billingPlan-${plan.name}'),
-        color: c.surface,
+        color: planSurface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.large),
           side: BorderSide(
-            color: selected ? c.primary : c.outlineVariant,
+            color: selected ? accent : c.outlineVariant,
             width: selected ? 2 : 1,
           ),
         ),

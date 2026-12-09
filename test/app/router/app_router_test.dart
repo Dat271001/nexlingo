@@ -3025,7 +3025,8 @@ void _navigationTests() {
         await tester.tap(action);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        expect(router.state.uri.path, AppRoutes.vocabularyTopic(1));
+        expect(router.state.uri.path, RoundLocations.words(1));
+        expect(find.byType(RoundWordsPage), findsOneWidget);
         expect(find.byType(RoadmapPage), findsNothing);
         expect(onboarding.progressCallCount, 0);
         hidden(tester);
@@ -3831,21 +3832,17 @@ void _navigationTests() {
     },
   );
 
-  testWidgets('Profile skill details return to the same profile tab', (
+  testWidgets('Tapping the ability card keeps the profile tab open', (
     tester,
   ) async {
     final (router, _) = await open(tester);
     await tester.tap(find.byKey(const Key('appShellNavItem-4')));
     await tester.pumpAndSettle();
     final profile = tester.element(find.byType(ProfilePage));
-    final action = find.byKey(const Key('profileSkillsDetails'));
-    await tester.ensureVisible(action);
+    final score = find.byKey(const Key('profileMastery'));
+    await tester.ensureVisible(score);
     await tester.pumpAndSettle();
-    await tester.tap(action);
-    await tester.pumpAndSettle();
-    expect(router.state.uri.path, AppRoutes.progressSkills);
-    hidden(tester);
-    await tester.pageBack();
+    await tester.tap(score);
     await tester.pumpAndSettle();
     expect(router.state.uri.path, AppRoutes.profile);
     selected(tester, 4);

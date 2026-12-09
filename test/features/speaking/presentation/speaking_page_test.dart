@@ -25,9 +25,11 @@ import 'package:nexlingo/features/speaking/domain/entities/custom_scenario.dart'
 import 'package:nexlingo/features/speaking/domain/entities/speaking_event.dart';
 import 'package:nexlingo/features/speaking/domain/entities/speaking_feedback.dart';
 import 'package:nexlingo/features/speaking/domain/entities/speaking_models.dart';
+import 'package:nexlingo/features/speaking/domain/entities/speaking_report_summary.dart';
 import 'package:nexlingo/features/speaking/domain/repositories/speaking_journal.dart';
 import 'package:nexlingo/features/speaking/domain/repositories/translation_service.dart';
 import 'package:nexlingo/features/speaking/presentation/bloc/speaking_session_cubit.dart';
+import 'package:nexlingo/features/speaking/presentation/pages/speaking_history_page.dart';
 import 'package:nexlingo/features/speaking/presentation/pages/speaking_page.dart';
 import 'package:nexlingo/features/speaking/presentation/pages/speaking_report_page.dart';
 import 'package:nexlingo/features/speaking/presentation/widgets/speaking_chat_primitives.dart';
@@ -1436,7 +1438,7 @@ void main() {
     );
   }
   testWidgets(
-    'active EVALUATING session opens a visible report with pull refresh',
+    'evaluating report opens from history and supports pull refresh',
     (tester) async {
       final repo = SpeakingFakeRepository();
       repo.snapshot = SpeakingReportDto.fromJson({
@@ -1459,6 +1461,20 @@ void main() {
           'turns': <Object>[],
         }).toDomain(),
       ];
+      repo.historyPages[0] = const Result.success(
+        SpeakingReportPageResult(
+          items: [
+            SpeakingReportSummary(
+              sessionId: 3,
+              status: SpeakingSessionStatus.evaluating,
+            ),
+          ],
+          page: 0,
+          pageSize: 20,
+          totalPages: 1,
+          totalElements: 1,
+        ),
+      );
       final player = TestSpeakingPlayer();
       final recorder = _Recorder();
       final router = GoRouter(
@@ -1475,11 +1491,17 @@ void main() {
             ),
             routes: [
               GoRoute(
-                path: 'reports/:id',
-                builder: (_, state) => SpeakingReportPage(
-                  repository: repo,
-                  sessionId: int.parse(state.pathParameters['id']!),
-                ),
+                path: 'history',
+                builder: (_, _) => SpeakingHistoryPage(repository: repo),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (_, state) => SpeakingReportPage(
+                      repository: repo,
+                      sessionId: int.parse(state.pathParameters['id']!),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -1500,8 +1522,12 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      expect(find.byKey(const Key('speakingSession-3')), findsNothing);
+      await tester.tap(find.byKey(const Key('speakingHistoryAction')));
+      await tester.pumpAndSettle();
+      final historyEntry = find.byKey(const Key('speakingHistory-3'));
       repo.reportPending = Completer();
-      await tester.tap(find.byKey(const Key('speakingOpenReport-3')));
+      await tester.tap(historyEntry);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
       final l = AppLocalizations.of(
@@ -1553,7 +1579,7 @@ void main() {
       expect(repo.ends, isEmpty);
       for (final systemBack in [false, true]) {
         if (systemBack) {
-          await tester.tap(find.byKey(const Key('speakingOpenReport-3')));
+          await tester.tap(historyEntry);
           await tester.pumpAndSettle();
           await tester.binding.handlePopRoute();
         } else {
@@ -1564,7 +1590,7 @@ void main() {
         expect(find.byKey(const Key('speakingKeepPracticing')), findsNothing);
         expect(find.byKey(const Key('speakingConfirmLeave')), findsNothing);
         expect(find.byKey(const Key('speakingConfirmEnd')), findsNothing);
-        expect(find.byKey(const Key('speakingOpenReport-3')), findsOneWidget);
+        expect(historyEntry, findsOneWidget);
         expect(repo.ends, isEmpty);
       }
       expect(tester.takeException(), isNull);

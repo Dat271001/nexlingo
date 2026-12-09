@@ -702,6 +702,7 @@ void main() {
       );
       expect(repo.requests, [0, 1]);
       expect(find.byKey(const Key('speakingOpenReport-43')), findsNothing);
+      await _tap(tester, 'speakingFilterLevel');
       await _tap(tester, 'speakingCefr-A1');
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('customScenario-132')), findsOneWidget);
@@ -710,90 +711,78 @@ void main() {
     },
   );
 
-  testWidgets(
-    'owned tabs retain loaded list and filter ongoing without quota calls',
-    (tester) async {
-      final repo = CustomScenarioFakeRepository();
-      final resumes = <int>[];
-      await _open(
-        tester,
-        repo,
-        AppRoutes.speakingScenarios,
-        session: const SpeakingSessionState(
-          activeSessions: [
-            SpeakingSession(
-              id: 42,
-              scenarioId: 131,
-              status: SpeakingSessionStatus.ongoing,
-              turns: [],
-              studentTurnLimit: 10,
-            ),
-          ],
-        ),
-        onResume: resumes.add,
-      );
-      expect(repo.requests, [0]);
-      await _tap(tester, 'speakingFilterOngoing');
-      await tester.pumpAndSettle();
-      await _tap(tester, 'speakingResume');
-      await tester.pumpAndSettle();
-      expect(resumes, isEmpty);
-      expect(find.byKey(const Key('speakingScenarioDetail')), findsOneWidget);
-      await _tap(tester, 'speakingDetailStart');
-      await tester.pumpAndSettle();
-      expect(resumes, [42]);
-      await _tap(tester, 'speakingTabSystem');
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('speakingResume')), findsNothing);
-      await _tap(tester, 'speakingTabMine');
-      await _tap(tester, 'speakingFilterAll');
-      await tester.pumpAndSettle();
-      expect(repo.requests, [0]);
-      expect(repo.usageReads, 0);
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('owned tabs retain loaded list without quota calls', (
+    tester,
+  ) async {
+    final repo = CustomScenarioFakeRepository();
+    final resumes = <int>[];
+    await _open(
+      tester,
+      repo,
+      AppRoutes.speakingScenarios,
+      session: const SpeakingSessionState(
+        activeSessions: [
+          SpeakingSession(
+            id: 42,
+            scenarioId: 131,
+            status: SpeakingSessionStatus.ongoing,
+            turns: [],
+            studentTurnLimit: 10,
+          ),
+        ],
+      ),
+      onResume: resumes.add,
+    );
+    expect(repo.requests, [0]);
+    await _tap(tester, 'speakingResume');
+    await tester.pumpAndSettle();
+    expect(resumes, isEmpty);
+    expect(find.byKey(const Key('speakingScenarioDetail')), findsOneWidget);
+    await _tap(tester, 'speakingDetailStart');
+    await tester.pumpAndSettle();
+    expect(resumes, [42]);
+    await _tap(tester, 'speakingTabSystem');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('speakingResume')), findsNothing);
+    await _tap(tester, 'speakingTabMine');
+    await tester.pumpAndSettle();
+    expect(repo.requests, [0]);
+    expect(repo.usageReads, 0);
+    expect(tester.takeException(), isNull);
+  });
 
-  testWidgets(
-    'ongoing filter and pull refresh reload backend active sessions',
-    (tester) async {
-      var activeReads = 0;
-      await _open(
-        tester,
-        CustomScenarioFakeRepository(),
-        AppRoutes.speakingScenarios,
-        session: const SpeakingSessionState(
-          activeLoaded: true,
-          activeSessions: [
-            SpeakingSession(
-              id: 42,
-              scenarioId: 131,
-              studentTurnLimit: 10,
-              status: SpeakingSessionStatus.evaluating,
-              turns: [],
-            ),
-          ],
-        ),
-        onRefreshActive: () async {
-          activeReads++;
-        },
-      );
-      await _tap(tester, 'speakingFilterOngoing');
-      await tester.pumpAndSettle();
-      expect(activeReads, 1);
-      expect(find.byKey(const Key('speakingResume')), findsNothing);
-      expect(find.byKey(const Key('speakingOpenReport-42')), findsNothing);
-      final l = AppLocalizations.of(
-        tester.element(find.byType(SpeakingDiscovery)),
-      );
-      expect(find.text(l.scenarioNoOngoing), findsOneWidget);
-      await tester
-          .widget<RefreshIndicator>(find.byType(RefreshIndicator))
-          .onRefresh();
-      await tester.pumpAndSettle();
-      expect(activeReads, 2);
-    },
-  );
+  testWidgets('pull refresh reloads backend active sessions', (tester) async {
+    var activeReads = 0;
+    await _open(
+      tester,
+      CustomScenarioFakeRepository(),
+      AppRoutes.speakingScenarios,
+      session: const SpeakingSessionState(
+        activeLoaded: true,
+        activeSessions: [
+          SpeakingSession(
+            id: 42,
+            scenarioId: 131,
+            studentTurnLimit: 10,
+            status: SpeakingSessionStatus.evaluating,
+            turns: [],
+          ),
+        ],
+      ),
+      onRefreshActive: () async {
+        activeReads++;
+      },
+    );
+    expect(activeReads, 0);
+    expect(find.byKey(const Key('speakingResume')), findsNothing);
+    expect(find.byKey(const Key('speakingOpenReport-42')), findsNothing);
+    expect(find.byKey(const Key('customScenario-131')), findsOneWidget);
+    await tester
+        .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+        .onRefresh();
+    await tester.pumpAndSettle();
+    expect(activeReads, 1);
+  });
 
   testWidgets(
     'multiple ongoing sessions have distinct explicit resume actions',
@@ -826,8 +815,6 @@ void main() {
         ),
         onResume: resumes.add,
       );
-      await _tap(tester, 'speakingFilterOngoing');
-      await tester.pumpAndSettle();
       expect(find.byKey(const Key('speakingResume-42')), findsOneWidget);
       expect(find.byKey(const Key('speakingResume-43')), findsOneWidget);
       expect(resumes, isEmpty);

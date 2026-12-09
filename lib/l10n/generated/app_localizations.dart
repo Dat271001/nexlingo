@@ -3686,6 +3686,54 @@ abstract class AppLocalizations {
   /// **'Teacher assignments and feedback'**
   String get billingBenefitFeedback;
 
+  /// No description provided for @billingBenefitAiDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'AI tutor questions / day'**
+  String get billingBenefitAiDaily;
+
+  /// No description provided for @billingBenefitScenariosShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom scenarios'**
+  String get billingBenefitScenariosShort;
+
+  /// No description provided for @billingBenefitTurnsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaking turns / session'**
+  String get billingBenefitTurnsShort;
+
+  /// No description provided for @billingBenefitConversations.
+  ///
+  /// In en, this message translates to:
+  /// **'AI conversations / day'**
+  String get billingBenefitConversations;
+
+  /// No description provided for @billingBenefitRoadmap.
+  ///
+  /// In en, this message translates to:
+  /// **'Personalized roadmap'**
+  String get billingBenefitRoadmap;
+
+  /// No description provided for @billingBenefitBasicContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic learning content'**
+  String get billingBenefitBasicContent;
+
+  /// No description provided for @billingBenefitCourses.
+  ///
+  /// In en, this message translates to:
+  /// **'Course access'**
+  String get billingBenefitCourses;
+
+  /// No description provided for @billingBenefitTeacherCourse.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced teacher-led course'**
+  String get billingBenefitTeacherCourse;
+
   /// No description provided for @billingIncluded.
   ///
   /// In en, this message translates to:
@@ -5921,7 +5969,7 @@ abstract class AppLocalizations {
   /// No description provided for @speakingQuota.
   ///
   /// In en, this message translates to:
-  /// **'Your speaking allowance is currently unavailable.'**
+  /// **'You have used all speaking attempts. Please come back tomorrow.'**
   String get speakingQuota;
 
   /// No description provided for @speakingLeaveTitle.
@@ -11273,7 +11321,7 @@ abstract class AppLocalizations {
   /// No description provided for @scenarioQuotaBody.
   ///
   /// In en, this message translates to:
-  /// **'You have reached your current plan\'s limit. Explore upgrade options to keep practicing.'**
+  /// **'You have reached your current plan\'s limit. Upgrade to keep practicing or come back tomorrow.'**
   String get scenarioQuotaBody;
 
   /// No description provided for @scenarioUpgrade.

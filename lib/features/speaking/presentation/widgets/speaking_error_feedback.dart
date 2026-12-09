@@ -16,6 +16,11 @@ bool speakingFailureCanRetry(AppFailure? failure) {
   };
 }
 
+bool isSpeakingQuotaFailure(AppFailure? failure) => switch (failure?.cause) {
+  SpeakingError(code: 6001) => true,
+  _ => false,
+};
+
 String speakingFailureMessage(BuildContext context, AppFailure? failure) {
   final cause = failure?.cause;
   if (failure?.code == AppErrorCode.unauthorized ||

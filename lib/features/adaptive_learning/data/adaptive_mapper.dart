@@ -31,6 +31,7 @@ TodayPlan mapTodayPlan(TodayPlanDto dto) {
       target: _target(item.target),
       isCompleted: item.isCompleted == true,
       title: _text(item.title),
+      description: _text(item.description),
       estimatedMinutes: item.estimatedMinutes,
       reasonParams: PlanReasonParams(
         courseId: _id(reason['courseId']),
@@ -88,7 +89,7 @@ TodayPlanDestination mapPlanDestination(
   final t = _object(target);
   final destination = _object(nav['destination']);
   // Target owns identity; navigation supplies the route and optional metadata.
-  int? id(String key) => _id(destination[key]) ?? _id(nav[key]) ?? _id(t[key]);
+  int? id(String key) => _id(t[key]) ?? _id(destination[key]) ?? _id(nav[key]);
   int? identityId(String key) => _id(t[key]) ?? id(key);
   int? aliasId(String key, String alias) =>
       identityId(key) ?? _id(destination[alias]) ?? _id(nav[alias]);

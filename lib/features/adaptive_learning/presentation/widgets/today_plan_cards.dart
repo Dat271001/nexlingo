@@ -140,7 +140,7 @@ final class TodayPlanActivityCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l = context.l10n;
-    final accent = planAccent(context, activity.skill);
+    final accent = theme.colorScheme.primary;
     final percent = planPercent(activity.progressPercent);
     final completed =
         activity.isCompleted || activity.status == PlanActivityStatus.completed;
@@ -165,7 +165,9 @@ final class TodayPlanActivityCard extends StatelessWidget {
             PlanActivityStatus.unknown => l.todayPlanUnavailableLabel,
           };
     final radius = BorderRadius.circular(AppRadius.xLarge);
-    final cardAccent = completed ? context.appColors.success : accent;
+    final cardAccent = completed
+        ? context.appColors.success
+        : theme.colorScheme.primary;
     return NexLingoCard(
       borderRadius: radius,
       color: Color.alphaBlend(
@@ -176,7 +178,7 @@ final class TodayPlanActivityCard extends StatelessWidget {
           ? BorderSide(color: context.appColors.success.withValues(alpha: .6))
           : next
           ? BorderSide(color: theme.colorScheme.primary.withValues(alpha: .45))
-          : BorderSide(color: accent.withValues(alpha: .16)),
+          : BorderSide(color: cardAccent.withValues(alpha: .16)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

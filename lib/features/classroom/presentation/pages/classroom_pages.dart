@@ -1438,7 +1438,10 @@ final class _ClassroomDetailPageState extends State<ClassroomDetailPage>
                     const NexLingoSkeleton(rows: 4)
                   else if (data == null ||
                       (data.topThree.isEmpty && data.rankings.isEmpty))
-                    ClassroomEmpty(title: l.classroomLeaderboardEmpty)
+                    ClassroomLeaderboardEmpty(
+                      title: l.classroomLeaderboardEmpty,
+                      description: l.leaderboardNoResultsBody,
+                    )
                   else ...[
                     for (final entry
                         in data.rankings.isNotEmpty

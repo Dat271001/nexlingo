@@ -26,6 +26,24 @@ void main() {
   }
 
   test(
+    'background restore keeps ownership conflict recoverable without feedback',
+    () async {
+      store.restored = [restoredPremium];
+      repository.verification = billingFailure(BillingProblem.otherAccount);
+
+      await cubit.setAccount('1');
+
+      expect(cubit.state.problem, BillingProblem.otherAccount);
+      expect(cubit.state.recoveryRequired, true);
+      expect(cubit.state.suppressProblemFeedback, true);
+
+      await cubit.restore();
+
+      expect(cubit.state.suppressProblemFeedback, false);
+    },
+  );
+
+  test(
     'login subscribes once, restores, paywall loads backend then Google',
     () async {
       await ready();

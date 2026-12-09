@@ -487,12 +487,20 @@ final class _SpeakingPageState extends State<SpeakingPage>
         (state.failure != previous?.failure ||
             state.phase != previous?.phase ||
             previous?.restoring == true)) {
-      _showBanner('session', _error(context, state.failure));
+      _showBanner(
+        'session',
+        _error(context, state.failure),
+        failure: state.failure,
+      );
     }
     if (state.turnLimitReached &&
         previous?.turnLimitReached != true &&
         state.failure != null) {
-      _showBanner('turnLimit', context.l10n.speakingTurnLimit);
+      _showBanner(
+        'turnLimit',
+        context.l10n.speakingTurnLimit,
+        failure: state.failure,
+      );
     }
     final latest = state.session?.turns.lastOrNull;
     if (latest?.skipped == true &&
@@ -506,16 +514,28 @@ final class _SpeakingPageState extends State<SpeakingPage>
     }
     if (state.hintsFailure != null &&
         state.hintsFailure != previous?.hintsFailure) {
-      _showBanner('hints', _error(context, state.hintsFailure));
+      _showBanner(
+        'hints',
+        _error(context, state.hintsFailure),
+        failure: state.hintsFailure,
+      );
     }
     if (state.activeFailure != null &&
         state.activeFailure != previous?.activeFailure) {
-      _showBanner('active', _error(context, state.activeFailure));
+      _showBanner(
+        'active',
+        _error(context, state.activeFailure),
+        failure: state.activeFailure,
+      );
     }
     if (state.session == null &&
         state.failure != null &&
         state.failure != previous?.failure) {
-      _showBanner('selection', _error(context, state.failure));
+      _showBanner(
+        'selection',
+        _error(context, state.failure),
+        failure: state.failure,
+      );
     }
     final failedAudio = state.session?.turns.where(
       (turn) =>
@@ -658,6 +678,7 @@ final class _SpeakingPageState extends State<SpeakingPage>
             : state.failure?.cause is SpeakingError
             ? _error(context, state.failure)
             : context.l10n.speakingMicrophoneUnavailable,
+        failure: state.failure,
       );
     } else if (state.phase == SpeakingRecordPhase.preparing ||
         state.phase == SpeakingRecordPhase.recording) {
@@ -679,8 +700,14 @@ final class _SpeakingPageState extends State<SpeakingPage>
     }
   }
 
-  void _showBanner(String issue, String message) {
-    if (!mounted || _leaving || !_foreground || _reportsOpening) return;
+  void _showBanner(String issue, String message, {AppFailure? failure}) {
+    if (isSpeakingQuotaFailure(failure)) {
+      _banner.dismiss();
+      return;
+    }
+    if (!mounted || _leaving || !_foreground || _reportsOpening) {
+      return;
+    }
     _banner.show(issue: issue, message: message);
   }
 

@@ -20,6 +20,7 @@ final class SpeakingTaskSheet extends StatelessWidget {
     final role = scenario.aiRoleName?.trim();
     final description = scenario.contextDescription?.trim();
     final goal = scenario.goalDescription?.trim();
+    final goals = goal == null ? const <String>[] : _splitGoals(goal);
     return SafeArea(
       top: false,
       child: ConstrainedBox(
@@ -119,7 +120,7 @@ final class SpeakingTaskSheet extends StatelessWidget {
                       const SizedBox(height: AppSpacing.space2),
                       Text(description!, style: theme.textTheme.bodyMedium),
                     ],
-                    if (goal?.isNotEmpty == true) ...[
+                    if (goals.isNotEmpty) ...[
                       const SizedBox(height: AppSpacing.space5),
                       DecoratedBox(
                         key: const Key('speakingTaskGoal'),
@@ -143,12 +144,38 @@ final class SpeakingTaskSheet extends StatelessWidget {
                                 title: l.scenarioGoals,
                               ),
                               const SizedBox(height: AppSpacing.space2),
-                              Text(
-                                goal!,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: colors.onSurface,
+                              for (var index = 0; index < goals.length; index++)
+                                Padding(
+                                  padding: EdgeInsets.only(
+                                    bottom: index == goals.length - 1
+                                        ? 0
+                                        : AppSpacing.space2,
+                                  ),
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Icon(
+                                        Icons.check_circle_outline_rounded,
+                                        size: AppMetrics.iconSmall,
+                                        color: colors.primary,
+                                      ),
+                                      const SizedBox(width: AppSpacing.space2),
+                                      Expanded(
+                                        child: Text(
+                                          goals[index],
+                                          key: ValueKey(
+                                            'speakingTaskGoalItem-$index',
+                                          ),
+                                          style: theme.textTheme.bodyMedium
+                                              ?.copyWith(
+                                                color: colors.onSurface,
+                                              ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
                             ],
                           ),
                         ),
@@ -164,6 +191,12 @@ final class SpeakingTaskSheet extends StatelessWidget {
     );
   }
 }
+
+List<String> _splitGoals(String value) => value
+    .split(RegExp(r'\s*;\s*|\r?\n'))
+    .map((item) => item.trim())
+    .where((item) => item.isNotEmpty)
+    .toList(growable: false);
 
 final class _TaskSectionTitle extends StatelessWidget {
   const _TaskSectionTitle({required this.icon, required this.title});
