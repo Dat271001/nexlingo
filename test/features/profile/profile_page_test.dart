@@ -889,7 +889,7 @@ void main() {
       ]) {
         expect(find.byKey(Key(key)), findsNothing);
       }
-      expect(find.byKey(const Key('profileSkillsDetails')), findsOneWidget);
+      expect(find.byKey(const Key('profileSkillsDetails')), findsNothing);
       expect(find.text('A2'), findsOneWidget);
       expect(find.textContaining('13/10/2026'), findsOneWidget);
       expect(find.byKey(const Key('profileLearningSkeleton')), findsNothing);
@@ -899,7 +899,7 @@ void main() {
         boundary,
         'learner-profile-$width-$scale-$locale-$dark',
       );
-      await tester.ensureVisible(find.byKey(const Key('profileSkillsDetails')));
+      await tester.ensureVisible(find.byKey(const Key('profileAbilityCard')));
       await tester.pumpAndSettle();
       _expectTextFits(tester);
       await captureNavigation(
@@ -907,14 +907,6 @@ void main() {
         boundary,
         'learner-profile-lower-$width-$scale-$locale-$dark',
       );
-      await _tap(tester, 'profileSkillsDetails');
-      expect(
-        find.text('Destination ${AppRoutes.progressSkills}'),
-        findsOneWidget,
-      );
-      await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('profileAbilityCard')), findsOneWidget);
       await _tap(tester, 'profileSettings');
       expect(find.byType(SettingsPage), findsOneWidget);
       _expectTextFits(tester);

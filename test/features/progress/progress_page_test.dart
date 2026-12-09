@@ -705,7 +705,7 @@ void main() {
           of: find.byKey(const Key('progressPinnedHeader')),
           matching: find.text('Studied'),
         ),
-        findsOneWidget,
+        findsNothing,
       );
       expect(find.text('5 day streak'), findsOneWidget);
       expect(find.text('18 min'), findsOneWidget);

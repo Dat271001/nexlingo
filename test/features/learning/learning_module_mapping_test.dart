@@ -9,8 +9,33 @@ import 'package:nexlingo/features/vocabulary/domain/entities/word_assignment.dar
 import 'package:nexlingo/features/vocabulary/presentation/navigation/assignment_navigation.dart';
 
 void main() {
+  test(
+    'vocabulary opens the topic from Roadmap and the word list from Today Plan',
+    () {
+      const type = ' vocabulary ';
+      expect(
+        roadmapModuleDestination(
+          const OnboardingRoadmapModule(
+            type: type,
+            topicId: 9,
+            status: RoadmapModuleStatus.available,
+          ),
+        ),
+        '/learning/vocabulary/topics/9',
+      );
+      expect(
+        todayPlanLocation(
+          const RoadmapModuleDestination(
+            moduleKey: 'module-1',
+            moduleType: type,
+            topicId: 9,
+          ),
+        ),
+        '/learning/vocabulary/games/topic/9',
+      );
+    },
+  );
   for (final (type, path) in [
-    ('VOCABULARY', '/learning/vocabulary/topics/9'),
     ('PRONUNCIATION', '/practice/pronunciation'),
     ('IPA_PRONUNCIATION', '/practice/pronunciation'),
     ('SPEAKING', '/practice/speaking'),

@@ -182,7 +182,8 @@ final class ProgressAbilityPreview extends StatelessWidget {
                     children: [
                       LayoutBuilder(
                         builder: (context, constraints) {
-                          final stacked = constraints.maxWidth < 310 ||
+                          final stacked =
+                              constraints.maxWidth < 310 ||
                               MediaQuery.textScalerOf(context).scale(14) > 19;
                           final dial = ProgressMasteryDial(
                             key: const Key('progressMasteryDial'),
@@ -215,14 +216,15 @@ final class ProgressAbilityPreview extends StatelessWidget {
                                 textAlign: stacked
                                     ? TextAlign.center
                                     : TextAlign.start,
-                                style: (score == null
-                                        ? theme.textTheme.titleMedium
-                                        : theme.textTheme.headlineSmall)
-                                    ?.copyWith(
-                                  color: appColors.title,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: -0.3,
-                                ),
+                                style:
+                                    (score == null
+                                            ? theme.textTheme.titleMedium
+                                            : theme.textTheme.headlineSmall)
+                                        ?.copyWith(
+                                          color: appColors.title,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: -0.3,
+                                        ),
                               ),
                               const SizedBox(height: 2),
                               Text(
@@ -266,9 +268,9 @@ final class ProgressAbilityPreview extends StatelessWidget {
                                             provenance,
                                             style: theme.textTheme.labelSmall
                                                 ?.copyWith(
-                                              color: colors.primary,
-                                              fontWeight: FontWeight.w600,
-                                            ),
+                                                  color: colors.primary,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
                                           ),
                                         ),
                                       ],
@@ -378,7 +380,8 @@ final class ProgressActivityPreview extends StatelessWidget {
         ? null
         : LayoutBuilder(
             builder: (context, constraints) {
-              final stacked = constraints.maxWidth < 290 ||
+              final stacked =
+                  constraints.maxWidth < 290 ||
                   MediaQuery.textScalerOf(context).scale(14) > 18;
               final streakBlock = streak == null
                   ? null
@@ -425,8 +428,8 @@ final class ProgressActivityPreview extends StatelessWidget {
                       crossAxisAlignment: stacked
                           ? CrossAxisAlignment.start
                           : (streakBlock == null
-                              ? CrossAxisAlignment.start
-                              : CrossAxisAlignment.end),
+                                ? CrossAxisAlignment.start
+                                : CrossAxisAlignment.end),
                       children: [
                         Text(
                           l.progressDayMinutes(todayMinutes),
@@ -556,7 +559,11 @@ final class _RhythmDayColumn extends StatelessWidget {
 
     return Semantics(
       label:
-          '${progressDate(context, day.date)}: ${day.studied == null ? l.progressNoData : studied ? l.progressStudied : l.progressNotStudied}',
+          '${progressDate(context, day.date)}: ${day.studied == null
+              ? l.progressNoData
+              : studied
+              ? l.progressStudied
+              : l.progressNotStudied}',
       child: ExcludeSemantics(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -583,8 +590,8 @@ final class _RhythmDayColumn extends StatelessWidget {
                       color: studied
                           ? colors.primary
                           : day.studied == false
-                              ? colors.primary.withValues(alpha: .16)
-                              : colors.outlineVariant.withValues(alpha: .55),
+                          ? colors.primary.withValues(alpha: .16)
+                          : colors.outlineVariant.withValues(alpha: .55),
                       gradient: studied
                           ? LinearGradient(
                               begin: Alignment.topCenter,
@@ -602,8 +609,8 @@ final class _RhythmDayColumn extends StatelessWidget {
             Text(
               Localizations.localeOf(context).languageCode == 'vi'
                   ? day.date.weekday == 7
-                      ? 'CN'
-                      : 'T${day.date.weekday + 1}'
+                        ? 'CN'
+                        : 'T${day.date.weekday + 1}'
                   : DateFormat(
                       MediaQuery.textScalerOf(context).scale(14) > 18
                           ? 'EEEEE'
@@ -722,17 +729,17 @@ final class _SkillPreviewRow extends StatelessWidget {
     final deltaColor = delta == null
         ? colors.onSurfaceVariant
         : delta > 0
-            ? appColors.success
-            : delta < 0
-                ? colors.error
-                : colors.onSurfaceVariant;
+        ? appColors.success
+        : delta < 0
+        ? colors.error
+        : colors.onSurfaceVariant;
     final deltaSurface = delta == null
         ? Colors.transparent
         : delta > 0
-            ? appColors.successSurface
-            : delta < 0
-                ? colors.error.withValues(alpha: .10)
-                : colors.surfaceContainerHighest;
+        ? appColors.successSurface
+        : delta < 0
+        ? colors.error.withValues(alpha: .10)
+        : colors.surfaceContainerHighest;
 
     final deltaBadge = delta == null
         ? null
@@ -798,20 +805,22 @@ final class _SkillPreviewRow extends StatelessWidget {
         }
 
         final name = progressSkillName(context, type);
-        final requiredTopWidth = 24 +
+        final requiredTopWidth =
+            24 +
             measure(name, theme.textTheme.titleSmall) +
             (cefrLevel == null ? 0 : 38) +
             measure(scoreLabel, theme.textTheme.labelLarge) +
             (delta == null
                 ? 0
                 : measure(
-                      '${delta > 0 ? '+' : ''}${progressNumber(context, delta)}',
-                      theme.textTheme.labelSmall,
-                    ) +
-                    24) +
+                        '${delta > 0 ? '+' : ''}${progressNumber(context, delta)}',
+                        theme.textTheme.labelSmall,
+                      ) +
+                      24) +
             AppSpacing.space4;
 
-        final stacked = box.maxWidth < 310 ||
+        final stacked =
+            box.maxWidth < 310 ||
             requiredTopWidth > box.maxWidth ||
             MediaQuery.textScalerOf(context).scale(14) > 18;
 
@@ -864,7 +873,7 @@ final class _SkillPreviewRow extends StatelessWidget {
                     Text('/ 100', style: theme.textTheme.labelLarge),
                   ] else
                     valueText,
-                  if (deltaBadge != null) deltaBadge,
+                  ?deltaBadge,
                 ],
               ),
               if (bar != null) ...[
@@ -992,7 +1001,8 @@ final class ProgressMilestonePreview extends StatelessWidget {
                             colors.primary,
                           ),
                         ];
-                        final stacked = box.maxWidth < 250 ||
+                        final stacked =
+                            box.maxWidth < 250 ||
                             MediaQuery.textScalerOf(context).scale(14) > 19;
                         if (stacked) {
                           return Column(
@@ -1016,11 +1026,11 @@ final class ProgressMilestonePreview extends StatelessWidget {
                                   children: [
                                     Text(
                                       metrics[i].$2,
-                                      style:
-                                          theme.textTheme.titleMedium?.copyWith(
-                                        color: metrics[i].$3,
-                                        fontWeight: FontWeight.w700,
-                                      ),
+                                      style: theme.textTheme.titleMedium
+                                          ?.copyWith(
+                                            color: metrics[i].$3,
+                                            fontWeight: FontWeight.w700,
+                                          ),
                                     ),
                                     Text(
                                       metrics[i].$1,
@@ -1055,9 +1065,9 @@ final class ProgressMilestonePreview extends StatelessWidget {
                                         metrics[i].$2,
                                         style: theme.textTheme.titleMedium
                                             ?.copyWith(
-                                          color: metrics[i].$3,
-                                          fontWeight: FontWeight.w700,
-                                        ),
+                                              color: metrics[i].$3,
+                                              fontWeight: FontWeight.w700,
+                                            ),
                                       ),
                                       const SizedBox(height: 2),
                                       Text(

@@ -257,8 +257,8 @@ void main() {
     expect(destination.roadmapVersion, 1);
   });
   for (final (moduleType, topicId, expected) in [
-    ('VOCABULARY', 1, AppRoutes.vocabularyTopic(1)),
-    ('VOCABULARY', 7, AppRoutes.vocabularyTopic(7)),
+    ('VOCABULARY', 1, RoundLocations.words(1)),
+    ('VOCABULARY', 7, RoundLocations.words(7)),
     ('VOCABULARY', null, null),
     ('VOCABULARY', 0, null),
     ('VOCABULARY', -1, null),

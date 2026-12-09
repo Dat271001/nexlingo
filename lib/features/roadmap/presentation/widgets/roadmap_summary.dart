@@ -39,9 +39,9 @@ final class RoadmapSummary extends StatelessWidget {
       context.l10n.roadmapYourGoal,
       style: (compact ? theme.textTheme.bodySmall : theme.textTheme.bodyMedium)
           ?.copyWith(
-        fontWeight: FontWeight.w600,
-        color: colors.onSurfaceVariant,
-      ),
+            fontWeight: FontWeight.w600,
+            color: colors.onSurfaceVariant,
+          ),
     );
     final badges = Wrap(
       spacing: AppSpacing.space2,

@@ -105,9 +105,7 @@ List<_BillingFeature> _features(
             if (availableByPlan[plan]?.contains(definition.key) ?? false) plan,
         },
         valueByPlan: {
-          for (final plan in plans)
-            if (valuesByPlan[plan]?[definition.key] case final value?)
-              plan: value,
+          for (final plan in plans) plan: ?valuesByPlan[plan]?[definition.key],
         },
       ),
   ];

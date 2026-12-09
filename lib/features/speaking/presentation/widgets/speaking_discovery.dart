@@ -129,7 +129,8 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
   ) {
     final l = context.l10n;
     final session = widget.session;
-    final busy = session.activeLoading ||
+    final busy =
+        session.activeLoading ||
         session.switching ||
         session.phase == SpeakingPhase.starting ||
         session.phase == SpeakingPhase.recovering;
@@ -147,17 +148,16 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
     final query = _search.text.trim().toLowerCase();
     final catalog = _mine
         ? owned.items
-            .map((s) => s.speakingScenario)
-            .where(
-              (s) =>
-                  query.isEmpty ||
-                  (s.titleVi ?? '').toLowerCase().contains(query),
-            )
-            .toList()
+              .map((s) => s.speakingScenario)
+              .where(
+                (s) =>
+                    query.isEmpty ||
+                    (s.titleVi ?? '').toLowerCase().contains(query),
+              )
+              .toList()
         : home.items;
     final matchingIds = catalog.map((s) => s.id).toSet();
-    final searching =
-        (_mine ? _ownedQuery : _systemQuery).trim().isNotEmpty;
+    final searching = (_mine ? _ownedQuery : _systemQuery).trim().isNotEmpty;
     final visibleActive = session.activeSessions
         .where(
           (s) =>
@@ -171,8 +171,8 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
     String? bucket(SpeakingScenario? s) =>
         ScenarioDraft.levels.contains(levelOf(s)) ? levelOf(s) : null;
     final visible = catalog.where(
-        (s) => _level.isEmpty || levelOf(s) == _level,
-      );
+      (s) => _level.isEmpty || levelOf(s) == _level,
+    );
     SpeakingScenario? activeMetadata(SpeakingSession active) =>
         metadata[active.scenarioId];
     return NexLingoRefreshIndicator(
@@ -270,8 +270,9 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
             key: const Key('speakingSearch'),
             controller: _search,
             textInputAction: TextInputAction.search,
-            onChanged:
-                _mine ? (value) => setState(() => _ownedQuery = value) : null,
+            onChanged: _mine
+                ? (value) => setState(() => _ownedQuery = value)
+                : null,
             onSubmitted: locked
                 ? null
                 : (query) {
@@ -315,23 +316,24 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
                 onPressed: locked
                     ? null
                     : () => _preview(
-                          activeMetadata(active),
-                          sessionId: active.id,
-                        ),
+                        activeMetadata(active),
+                        sessionId: active.id,
+                      ),
               ),
             for (final scenario in visible.where(
               (s) => bucket(s) == level && !ongoingIds.contains(s.id),
             ))
               SpeakingScenarioCard(
                 scenario: scenario,
-                actionKey:
-                    _mine ? ValueKey('customScenario-${scenario.id}') : null,
+                actionKey: _mine
+                    ? ValueKey('customScenario-${scenario.id}')
+                    : null,
                 loading: busy && home.selected?.id == scenario.id,
                 onPressed: locked
                     ? null
                     : () => _mine
-                        ? widget.onDetail(scenario.id)
-                        : widget.onScenario(scenario),
+                          ? widget.onDetail(scenario.id)
+                          : widget.onScenario(scenario),
               ),
           ],
           if (!loading &&
@@ -341,18 +343,15 @@ final class _SpeakingDiscoveryState extends State<SpeakingDiscovery> {
               catalog.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.space8),
-              child: Text(
-                l.speakingEmpty,
-                textAlign: TextAlign.center,
-              ),
+              child: Text(l.speakingEmpty, textAlign: TextAlign.center),
             ),
           if (_mine ? owned.hasMore && owned.page >= 0 : home.hasMore)
             TextButton(
               onPressed: loading
                   ? null
                   : () => _mine
-                      ? widget.owned!.loadCatalog(more: true)
-                      : widget.home.loadCatalog(more: true),
+                        ? widget.owned!.loadCatalog(more: true)
+                        : widget.home.loadCatalog(more: true),
               child: loading && catalog.isNotEmpty
                   ? const SizedBox.square(
                       dimension: 20,
@@ -371,62 +370,63 @@ final class _CreateScenarioCard extends StatelessWidget {
   final VoidCallback? onPressed;
   @override
   Widget build(BuildContext context) => DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadius.large),
-          gradient: const LinearGradient(
-            colors: [AppColors.blue90, AppColors.blue70],
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.space4),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final small = constraints.maxWidth < 300 ||
-                  MediaQuery.textScalerOf(context).scale(16) > 22;
-              final content = Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    context.l10n.scenarioCreateTitle,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.titleLarge?.copyWith(color: AppColors.white),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(AppRadius.large),
+      gradient: const LinearGradient(
+        colors: [AppColors.blue90, AppColors.blue70],
+      ),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(AppSpacing.space4),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final small =
+              constraints.maxWidth < 300 ||
+              MediaQuery.textScalerOf(context).scale(16) > 22;
+          final content = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                context.l10n.scenarioCreateTitle,
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(color: AppColors.white),
+              ),
+              const SizedBox(height: AppSpacing.space2),
+              Text(
+                context.l10n.scenarioCreateSubtitle,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: AppColors.white),
+              ),
+              const SizedBox(height: AppSpacing.space3),
+              FilledButton(
+                key: const Key('scenarioCreate'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.white,
+                  foregroundColor: AppColors.blue80,
+                  minimumSize: const Size(0, 32),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.space3,
+                    vertical: AppSpacing.space1,
                   ),
-                  const SizedBox(height: AppSpacing.space2),
-                  Text(
-                    context.l10n.scenarioCreateSubtitle,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodySmall?.copyWith(color: AppColors.white),
-                  ),
-                  const SizedBox(height: AppSpacing.space3),
-                  FilledButton(
-                    key: const Key('scenarioCreate'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.white,
-                      foregroundColor: AppColors.blue80,
-                      minimumSize: const Size(0, 32),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.space3,
-                        vertical: AppSpacing.space1,
-                      ),
-                      tapTargetSize: MaterialTapTargetSize.padded,
-                    ),
-                    onPressed: onPressed,
-                    child: Text(context.l10n.scenarioCreate),
-                  ),
-                ],
-              );
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(child: content),
-                  const SizedBox(width: AppSpacing.space2),
-                  NexLingoMascot(size: small ? 64 : 104, animate: false),
-                ],
-              );
-            },
-          ),
-        ),
-      );
+                  tapTargetSize: MaterialTapTargetSize.padded,
+                ),
+                onPressed: onPressed,
+                child: Text(context.l10n.scenarioCreate),
+              ),
+            ],
+          );
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(child: content),
+              const SizedBox(width: AppSpacing.space2),
+              NexLingoMascot(size: small ? 64 : 104, animate: false),
+            ],
+          );
+        },
+      ),
+    ),
+  );
 }

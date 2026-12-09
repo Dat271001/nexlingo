@@ -3270,7 +3270,8 @@ class AppLocalizationsVi extends AppLocalizations {
       'Chưa thể xác định câu trả lời an toàn. Hãy khôi phục hội thoại trước khi tiếp tục.';
 
   @override
-  String get speakingQuota => 'Bạn đã hết lượt luyện nói. Vui lòng quay lại vào ngày mai.';
+  String get speakingQuota =>
+      'Bạn đã hết lượt luyện nói. Vui lòng quay lại vào ngày mai.';
 
   @override
   String get speakingLeaveTitle => 'Bạn thực sự muốn thoát ?';

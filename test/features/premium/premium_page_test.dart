@@ -458,7 +458,12 @@ void main() {
       );
       expect((selectedSurface.shape! as RoundedRectangleBorder).side.width, 2);
       expect((basicSurface.shape! as RoundedRectangleBorder).side.width, 1);
-      expect(selectedSurface.color, basicSurface.color);
+      expect(
+        selectedSurface.color,
+        Theme.of(
+          tester.element(find.byKey(const ValueKey('billingPlan-premium'))),
+        ).colorScheme.primaryContainer.withValues(alpha: .55),
+      );
       expect(checkout.hitTestable(), findsOneWidget);
       await tester.tap(checkout);
       await tester.pump();
@@ -486,7 +491,8 @@ void main() {
       expect(checkout, findsNothing);
       expect(store.buyCount, 0);
       final l = AppLocalizations.of(tester.element(find.byType(PremiumPage)));
-      expect(find.text(l.billingBasicDescription), findsOneWidget);
+      expect(find.text(l.billingBenefits), findsOneWidget);
+      expect(find.text(l.billingBasicDescription), findsNothing);
       final pro = find.byKey(const ValueKey('billingPlan-proMax'));
       await tester.ensureVisible(pro);
       await tester.tap(pro);

@@ -705,10 +705,7 @@ final class _SpeakingPageState extends State<SpeakingPage>
       _banner.dismiss();
       return;
     }
-    if (!mounted ||
-        _leaving ||
-        !_foreground ||
-        _reportsOpening) {
+    if (!mounted || _leaving || !_foreground || _reportsOpening) {
       return;
     }
     _banner.show(issue: issue, message: message);

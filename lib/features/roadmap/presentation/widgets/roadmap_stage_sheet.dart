@@ -15,134 +15,134 @@ import 'roadmap_path_nodes.dart';
 Future<String?> showRoadmapStageSheet(
   BuildContext context,
   OnboardingMilestone stage,
-) =>
-    showModalBottomSheet<String>(
-      context: context,
-      useRootNavigator: true,
-      sheetAnimationStyle: AppMotion.sheetStyle(context),
-      isScrollControlled: true,
-      useSafeArea: true,
-      enableDrag: false,
-      showDragHandle: false,
-      builder: (context) {
-        final l = context.l10n;
-        final theme = Theme.of(context);
-        final colors = theme.colorScheme;
-        final modules = stage.modules
-            .where((m) => !isFinalAssessmentModule(m.type))
-            .toList(growable: false);
-        final unlocked = roadmapStageAllows(stage);
-        final percent =
-            unlocked ? roadmapDisplayPercent(stage.progressPercent) : null;
-        final description = stage.description?.trim();
-        final topic = roadmapStageTopic(stage.title);
-        return RoadmapDetailsSheet(
-          key: const Key('roadmapStageSheet'),
-          eyebrow: stage.weekNumber == null
-              ? null
-              : l.roadmapWeek(stage.weekNumber!),
-          title: topic.isEmpty ? l.roadmapMilestone : topic,
-          subtitle: !unlocked
-              ? Row(
-                  children: [
-                    Icon(
-                      Icons.lock_outline_rounded,
-                      size: 16,
-                      color: colors.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      l.roadmapLocked,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                )
-              : percent == null
-                  ? null
-                  : Row(
-                      children: [
-                        Expanded(
-                          child: LinearProgressIndicator(
-                            value: percent / 100,
-                            minHeight: 4,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          '${NumberFormat('0.#', l.localeName).format(percent)}%',
-                          style: theme.textTheme.labelLarge,
-                        ),
-                      ],
-                    ),
-          body: Theme(
-            data: theme.copyWith(
-              splashColor: colors.primary.withValues(alpha: .08),
-              highlightColor: colors.primary.withValues(alpha: .05),
-              hoverColor: colors.primary.withValues(alpha: .04),
-            ),
-            child: CustomScrollView(
-              key: const Key('roadmapStageSheetBody'),
-              slivers: [
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-                  sliver: SliverToBoxAdapter(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (description?.isNotEmpty == true) ...[
-                          Text(
-                            description!,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: colors.onSurfaceVariant,
-                              height: 1.5,
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-                        ],
-                        Text(
-                          l.roadmapStageModulesTitle,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+) => showModalBottomSheet<String>(
+  context: context,
+  useRootNavigator: true,
+  sheetAnimationStyle: AppMotion.sheetStyle(context),
+  isScrollControlled: true,
+  useSafeArea: true,
+  enableDrag: false,
+  showDragHandle: false,
+  builder: (context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final modules = stage.modules
+        .where((m) => !isFinalAssessmentModule(m.type))
+        .toList(growable: false);
+    final unlocked = roadmapStageAllows(stage);
+    final percent = unlocked
+        ? roadmapDisplayPercent(stage.progressPercent)
+        : null;
+    final description = stage.description?.trim();
+    final topic = roadmapStageTopic(stage.title);
+    return RoadmapDetailsSheet(
+      key: const Key('roadmapStageSheet'),
+      eyebrow: stage.weekNumber == null
+          ? null
+          : l.roadmapWeek(stage.weekNumber!),
+      title: topic.isEmpty ? l.roadmapMilestone : topic,
+      subtitle: !unlocked
+          ? Row(
+              children: [
+                Icon(
+                  Icons.lock_outline_rounded,
+                  size: 16,
+                  color: colors.onSurfaceVariant,
                 ),
-                SliverList.builder(
-                  itemCount: modules.length,
-                  itemBuilder: (context, index) {
-                    return _RoadmapSheetModuleRow(
-                      stage: stage,
-                      module: modules[index],
-                      unlocked: unlocked,
-                      first: index == 0,
-                      last: index == modules.length - 1,
-                    );
-                  },
-                ),
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: MediaQuery.paddingOf(context).bottom + 24,
+                const SizedBox(width: 6),
+                Text(
+                  l.roadmapLocked,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
               ],
+            )
+          : percent == null
+          ? null
+          : Row(
+              children: [
+                Expanded(
+                  child: LinearProgressIndicator(
+                    value: percent / 100,
+                    minHeight: 4,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  '${NumberFormat('0.#', l.localeName).format(percent)}%',
+                  style: theme.textTheme.labelLarge,
+                ),
+              ],
             ),
-          ),
-          footer: FilledButton.icon(
-            key: const Key('roadmapTodayPlan'),
-            onPressed: unlocked
-                ? () => Navigator.pop(context, AppRoutes.todayPlan)
-                : null,
-            icon: const Icon(Icons.today_rounded),
-            label: Text(l.todayPlanTitle),
-          ),
-        );
-      },
+      body: Theme(
+        data: theme.copyWith(
+          splashColor: colors.primary.withValues(alpha: .08),
+          highlightColor: colors.primary.withValues(alpha: .05),
+          hoverColor: colors.primary.withValues(alpha: .04),
+        ),
+        child: CustomScrollView(
+          key: const Key('roadmapStageSheetBody'),
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (description?.isNotEmpty == true) ...[
+                      Text(
+                        description!,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
+                          height: 1.5,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                    ],
+                    Text(
+                      l.roadmapStageModulesTitle,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            SliverList.builder(
+              itemCount: modules.length,
+              itemBuilder: (context, index) {
+                return _RoadmapSheetModuleRow(
+                  stage: stage,
+                  module: modules[index],
+                  unlocked: unlocked,
+                  first: index == 0,
+                  last: index == modules.length - 1,
+                );
+              },
+            ),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: MediaQuery.paddingOf(context).bottom + 24,
+              ),
+            ),
+          ],
+        ),
+      ),
+      footer: FilledButton.icon(
+        key: const Key('roadmapTodayPlan'),
+        onPressed: unlocked
+            ? () => Navigator.pop(context, AppRoutes.todayPlan)
+            : null,
+        icon: const Icon(Icons.today_rounded),
+        label: Text(l.todayPlanTitle),
+      ),
     );
+  },
+);
 
 final class _RoadmapSheetModuleRow extends StatelessWidget {
   const _RoadmapSheetModuleRow({
@@ -163,14 +163,16 @@ final class _RoadmapSheetModuleRow extends StatelessWidget {
     final colors = theme.colorScheme;
     final locked = !unlocked || !module.canAccess;
     final completed = roadmapModuleCompleted(module);
-    final active = !locked &&
+    final active =
+        !locked &&
         !completed &&
         module.status == RoadmapModuleStatus.inProgress;
     final accent = locked ? colors.onSurfaceVariant : colors.primary;
     final doneCount = module.doneCount;
     final totalCount = module.totalCount;
-    final progress =
-        !locked ? roadmapDisplayPercent(module.progressPercent) : null;
+    final progress = !locked
+        ? roadmapDisplayPercent(module.progressPercent)
+        : null;
     return CustomPaint(
       painter: _LessonConnection(
         first: first,
@@ -194,10 +196,10 @@ final class _RoadmapSheetModuleRow extends StatelessWidget {
                   locked
                       ? Icons.lock_rounded
                       : completed
-                          ? Icons.check_rounded
-                          : active
-                              ? Icons.play_arrow_rounded
-                              : Icons.school_outlined,
+                      ? Icons.check_rounded
+                      : active
+                      ? Icons.play_arrow_rounded
+                      : Icons.school_outlined,
                   color: accent,
                   size: 16,
                 ),
@@ -241,8 +243,9 @@ final class _RoadmapSheetModuleRow extends StatelessWidget {
                         : l.roadmapModule,
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w600,
-                      color:
-                          locked ? colors.onSurfaceVariant : colors.onSurface,
+                      color: locked
+                          ? colors.onSurfaceVariant
+                          : colors.onSurface,
                     ),
                   ),
                   subtitle: Padding(

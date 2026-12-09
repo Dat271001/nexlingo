@@ -64,7 +64,8 @@ class _WeeklyStandings extends StatelessWidget {
                   final e = data.standings[i];
                   // Slot boundaries and the learner's XP-qualified zone can differ.
                   final demote = data.demoteSlots;
-                  final boundary = i > 0 &&
+                  final boundary =
+                      i > 0 &&
                       (i == data.promoteSlots ||
                           (demote != null &&
                               i == data.standings.length - demote));
@@ -338,18 +339,18 @@ class _RankingScroll extends StatelessWidget {
   final List<Widget> slivers;
   @override
   Widget build(BuildContext context) => NexLingoRefreshIndicator(
-        onRefresh: refresh,
-        child: CustomScrollView(
-          key: PageStorageKey(id),
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.all(AppSpacing.space4),
-              sliver: SliverMainAxisGroup(slivers: slivers),
-            ),
-          ],
+    onRefresh: refresh,
+    child: CustomScrollView(
+      key: PageStorageKey(id),
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.all(AppSpacing.space4),
+          sliver: SliverMainAxisGroup(slivers: slivers),
         ),
-      );
+      ],
+    ),
+  );
 }
 
 Widget _placeholder(BuildContext context, bool failed, VoidCallback retry) =>
@@ -368,12 +369,12 @@ class _Heading extends StatelessWidget {
   final String title;
   @override
   Widget build(BuildContext context) => Semantics(
-        header: true,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.space3),
-          child: Text(title, style: Theme.of(context).textTheme.titleMedium),
-        ),
-      );
+    header: true,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.space3),
+      child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+    ),
+  );
 }
 
 class _Hidden extends StatelessWidget {
@@ -381,13 +382,13 @@ class _Hidden extends StatelessWidget {
   final VoidCallback settings;
   @override
   Widget build(BuildContext context) => ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.visibility_off_outlined),
-        title: Text(context.l10n.leaderboardHiddenTitle),
-        subtitle: Text(context.l10n.leaderboardHiddenBody),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: settings,
-      );
+    contentPadding: EdgeInsets.zero,
+    leading: const Icon(Icons.visibility_off_outlined),
+    title: Text(context.l10n.leaderboardHiddenTitle),
+    subtitle: Text(context.l10n.leaderboardHiddenBody),
+    trailing: const Icon(Icons.chevron_right),
+    onTap: settings,
+  );
 }
 
 class _RankingRow extends StatelessWidget {
@@ -497,18 +498,18 @@ class _Score extends StatelessWidget {
   final String metric;
   @override
   Widget build(BuildContext context) => Semantics(
-        label: _score(context.l10n, value, metric),
-        child: ExcludeSemantics(
-          child: MotionProgress(
-            value: value.toDouble(),
-            builder: (context, painted) => Text(
-              _score(context.l10n, painted.round(), metric),
-              textAlign: TextAlign.end,
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
-          ),
+    label: _score(context.l10n, value, metric),
+    child: ExcludeSemantics(
+      child: MotionProgress(
+        value: value.toDouble(),
+        builder: (context, painted) => Text(
+          _score(context.l10n, painted.round(), metric),
+          textAlign: TextAlign.end,
+          style: Theme.of(context).textTheme.labelLarge,
         ),
-      );
+      ),
+    ),
+  );
 }
 
 final class _LeagueRules extends StatelessWidget {
@@ -558,20 +559,20 @@ final class _LeagueRules extends StatelessWidget {
 }
 
 String _tierLabel(AppLocalizations l, String? tier) => switch (tier) {
-      'DIAMOND' => l.leaderboardTierDiamond,
-      'SAPPHIRE' => l.leaderboardTierSapphire,
-      'GOLD' => l.leaderboardTierGold,
-      'SILVER' => l.leaderboardTierSilver,
-      'BRONZE' => l.leaderboardTierBronze,
-      _ => l.leaderboardUnknownTier,
-    };
+  'DIAMOND' => l.leaderboardTierDiamond,
+  'SAPPHIRE' => l.leaderboardTierSapphire,
+  'GOLD' => l.leaderboardTierGold,
+  'SILVER' => l.leaderboardTierSilver,
+  'BRONZE' => l.leaderboardTierBronze,
+  _ => l.leaderboardUnknownTier,
+};
 
 String _zoneLabel(AppLocalizations l, String zone) => switch (zone) {
-      'PROMOTION' => l.leaguePromotion,
-      'DEMOTION' => l.leagueDemotion,
-      'SAFE' => l.leagueSafe,
-      _ => l.leaderboardUnknownZone,
-    };
+  'PROMOTION' => l.leaguePromotion,
+  'DEMOTION' => l.leagueDemotion,
+  'SAFE' => l.leagueSafe,
+  _ => l.leaderboardUnknownZone,
+};
 
 String _initials(String name) {
   final words = name.trim().split(RegExp(r'\s+'));

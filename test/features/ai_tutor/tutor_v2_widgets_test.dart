@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +8,8 @@ import 'package:nexlingo/core/error/app_failure.dart';
 import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/design_system/theme/app_theme.dart';
 import 'package:nexlingo/features/ai_tutor/domain/tutor.dart';
+import 'package:nexlingo/features/ai_tutor/presentation/navigation/tutor_presentation.dart';
+import 'package:nexlingo/features/ai_tutor/presentation/pages/tutor_chat_page.dart';
 import 'package:nexlingo/features/ai_tutor/presentation/pages/tutor_workspace.dart';
 import 'package:nexlingo/features/ai_tutor/presentation/widgets/tutor_limit_dialog.dart';
 import 'package:nexlingo/features/skill_practice/presentation/exercise_result_view.dart';
@@ -20,6 +24,96 @@ import 'tutor_widgets_test.dart' show mount;
 void main() {
   setUpAll(() => loadNavigationCaptureFonts(force: true));
   tearDown(AppNotification.removeCurrent);
+  testWidgets(
+    'tutor source pushes a lesson and Back returns to the same chat',
+    (tester) async {
+      final repo = FakeTutorRepository();
+      final realtime = FakeTutorRealtime();
+      addTearDown(realtime.close);
+      repo.history = [
+        tutorMessage(
+          11,
+          status: TutorMessageStatus.completed,
+          content: 'Review this grammar point [1].',
+          citations: const [
+            TutorCitation(
+              number: 1,
+              sourceType: 'GRAMMAR_POINT',
+              sourceId: 16,
+              title: 'Present perfect',
+            ),
+          ],
+        ),
+      ];
+      final router = GoRouter(
+        initialLocation: '/home',
+        routes: [
+          StatefulShellRoute.indexedStack(
+            builder: (_, _, shell) => Scaffold(body: shell),
+            branches: [
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: '/home',
+                    builder: (_, _) => const Scaffold(body: Text('Home')),
+                  ),
+                  GoRoute(
+                    path: '${TutorLocations.root}/:id',
+                    builder: (_, _) => TutorChatPage(
+                      repository: repo,
+                      realtime: realtime,
+                      conversationId: 1,
+                    ),
+                  ),
+                ],
+              ),
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: '/practice',
+                    builder: (_, _) => const Scaffold(body: Text('Practice')),
+                    routes: [
+                      GoRoute(
+                        path: 'exercises/grammar',
+                        builder: (_, _) =>
+                            const Scaffold(body: Text('Grammar lesson')),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(
+          routerConfig: router,
+          theme: navigationCaptureTheme(AppTheme.light(), force: true),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      );
+      await tester.pumpAndSettle();
+      unawaited(router.push<void>(TutorLocations.conversation(1)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('[1] Present perfect'));
+      await tester.pumpAndSettle();
+
+      expect(router.state.uri.path, '/practice/exercises/grammar');
+      expect(find.text('Grammar lesson'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, TutorLocations.conversation(1));
+      expect(find.text('[1] Present perfect'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/home');
+      expect(find.text('Home'), findsOneWidget);
+    },
+  );
   testWidgets(
     'submitted question launches Tutor with actual attempt and selected item only',
     (tester) async {

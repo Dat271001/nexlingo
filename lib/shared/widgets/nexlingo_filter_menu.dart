@@ -63,7 +63,8 @@ final class NexLingoFilterMenu<T> extends StatelessWidget {
               value: entry,
               padding: EdgeInsets.zero,
               child: Container(
-                key: optionKey?.call(entry.key) ??
+                key:
+                    optionKey?.call(entry.key) ??
                     ValueKey('$title-option-${entry.key}'),
                 constraints: const BoxConstraints(
                   minHeight: AppMetrics.touchTarget,
