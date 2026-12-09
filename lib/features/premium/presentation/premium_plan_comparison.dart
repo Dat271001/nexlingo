@@ -50,30 +50,49 @@ List<_BillingFeature> _features(
   List<BillingProduct> products,
 ) {
   final availableByPlan = <BillingPlan, Set<_BenefitKey>>{};
+  final valuesByPlan = <BillingPlan, Map<_BenefitKey, String>>{};
   final inheritsBasic = <BillingPlan>{};
   final inheritsPremium = <BillingPlan>{};
   for (final plan in plans) {
     final product = products.where((item) => item.plan == plan).firstOrNull;
     final description = product?.description.trim() ?? '';
     final keys = _benefitKeys(description);
-    if (product?.tutorDailyLimit != null) {
+    final values = _benefitValues(description);
+    final tutorLimit = product?.tutorDailyLimit;
+    if (tutorLimit != null && tutorLimit >= 0) {
       keys.add(_BenefitKey.aiDaily);
+      values[_BenefitKey.aiDaily] = '$tutorLimit';
     }
     if (plan == BillingPlan.basic && product == null) {
       keys.addAll(_basicBenefitKeys);
+      values.addAll(_basicBenefitValues);
     }
     availableByPlan[plan] = keys;
+    valuesByPlan[plan] = values;
     if (_containsBasicInheritance(description)) inheritsBasic.add(plan);
     if (_containsPremiumInheritance(description)) inheritsPremium.add(plan);
   }
 
   for (final plan in inheritsBasic) {
     availableByPlan[plan]?.addAll(_basicBenefitKeys);
+    final values = valuesByPlan[plan];
+    if (values != null) {
+      for (final entry in _basicBenefitValues.entries) {
+        values.putIfAbsent(entry.key, () => entry.value);
+      }
+    }
   }
   for (final plan in inheritsPremium) {
     availableByPlan[plan]?.addAll(
       availableByPlan[BillingPlan.premium] ?? const <_BenefitKey>{},
     );
+    final values = valuesByPlan[plan];
+    final premiumValues = valuesByPlan[BillingPlan.premium];
+    if (values != null && premiumValues != null) {
+      for (final entry in premiumValues.entries) {
+        values.putIfAbsent(entry.key, () => entry.value);
+      }
+    }
   }
 
   return [
@@ -84,6 +103,11 @@ List<_BillingFeature> _features(
         includedIn: {
           for (final plan in plans)
             if (availableByPlan[plan]?.contains(definition.key) ?? false) plan,
+        },
+        valueByPlan: {
+          for (final plan in plans)
+            if (valuesByPlan[plan]?[definition.key] case final value?)
+              plan: value,
         },
       ),
   ];
@@ -107,6 +131,13 @@ const _basicBenefitKeys = <_BenefitKey>{
   _BenefitKey.aiConversations,
   _BenefitKey.personalizedRoadmap,
   _BenefitKey.basicContent,
+};
+
+const _basicBenefitValues = <_BenefitKey, String>{
+  _BenefitKey.aiDaily: '20',
+  _BenefitKey.scenarios: '3',
+  _BenefitKey.speakingTurns: '10',
+  _BenefitKey.aiConversations: '5',
 };
 
 final class _BenefitDefinition {
@@ -255,6 +286,86 @@ Set<_BenefitKey> _benefitKeys(String description) {
   return keys;
 }
 
+Map<_BenefitKey, String> _benefitValues(String description) {
+  final text = description.toLowerCase();
+  final values = <_BenefitKey, String>{};
+  final unlimited = RegExp(r'không\s+giới\s+hạn|khong\s+gioi\s+han|unlimited');
+
+  if (_mentionsAiDaily(text)) {
+    values[_BenefitKey.aiDaily] = unlimited.hasMatch(text) ? '∞' : '';
+    values[_BenefitKey.aiDaily] =
+        _numberBefore(
+          text,
+          RegExp(
+            r'(\d+)\s*(?:lượt\s*(?:dùng\s*)?ai|ai\s*uses?|ai\s*requests?)',
+          ),
+        ) ??
+        _numberBefore(
+          text,
+          RegExp(
+            r'(?:hỏi\s+gia\s+sư\s+ai|ai\s+tutor).{0,30}?(\d+)\s*(?:câu|questions?)',
+          ),
+        ) ??
+        values[_BenefitKey.aiDaily]!;
+  }
+  if (_mentionsScenarios(text)) {
+    values[_BenefitKey.scenarios] =
+        _numberBefore(
+          text,
+          RegExp(r'(\d+)\s*(?:kịch\s*bản|custom\s*scenarios?)'),
+        ) ??
+        (unlimited.hasMatch(text) ? '∞' : '');
+  }
+  if (_mentionsSpeakingTurns(text)) {
+    values[_BenefitKey.speakingTurns] =
+        _numberBefore(
+          text,
+          RegExp(r'(\d+)\s*(?:lượt\s*nói|speaking\s*turns?)'),
+        ) ??
+        (unlimited.hasMatch(text) ? '∞' : '');
+  }
+  if (_mentionsConversations(text)) {
+    values[_BenefitKey.aiConversations] =
+        _numberBefore(
+          text,
+          RegExp(
+            r'(\d+)\s*(?:lượt|conversations?|sessions?)\s*(?:mỗi\s*ngày|per\s*day)?',
+          ),
+        ) ??
+        (unlimited.hasMatch(text) ? '∞' : '');
+  }
+  return values..removeWhere((_, value) => value.isEmpty);
+}
+
+String? _numberBefore(String text, RegExp pattern) =>
+    pattern.firstMatch(text)?.group(1);
+
+bool _mentionsAiDaily(String text) =>
+    text.contains('lượt dùng ai') ||
+    text.contains('lượt ai') ||
+    text.contains('ai uses') ||
+    text.contains('ai requests') ||
+    text.contains('hỏi gia sư ai') ||
+    text.contains('ai tutor');
+
+bool _mentionsScenarios(String text) =>
+    text.contains('kịch bản') ||
+    text.contains('kich ban') ||
+    text.contains('custom scenario');
+
+bool _mentionsSpeakingTurns(String text) =>
+    text.contains('lượt nói') ||
+    text.contains('luot noi') ||
+    text.contains('speaking turn');
+
+bool _mentionsConversations(String text) =>
+    text.contains('luyện nói với ai') ||
+    text.contains('luyen noi voi ai') ||
+    text.contains('hội thoại ai') ||
+    text.contains('hoi thoai ai') ||
+    text.contains('ai speaking') ||
+    text.contains('ai conversation');
+
 bool _containsBasicInheritance(String description) {
   final text = description.toLowerCase();
   return text.contains('toàn bộ quyền lợi của gói basic') ||
@@ -278,10 +389,12 @@ final class _BillingFeature {
     required this.key,
     required this.label,
     required this.includedIn,
+    required this.valueByPlan,
   });
   final _BenefitKey key;
   final String label;
   final Set<BillingPlan> includedIn;
+  final Map<BillingPlan, String> valueByPlan;
 }
 
 final class _WidePlanComparison extends StatelessWidget {
@@ -327,6 +440,7 @@ final class _WidePlanComparison extends StatelessWidget {
                     _FeatureMark(
                       included: features[index].includedIn.contains(plan),
                       feature: features[index].label,
+                      value: features[index].valueByPlan[plan],
                       plan: plan,
                       key: ValueKey(
                         'billingBenefit-${features[index].key.name}-${plan.name}',
@@ -448,27 +562,37 @@ final class _FeatureMark extends StatelessWidget {
   const _FeatureMark({
     required this.included,
     required this.feature,
+    this.value,
     required this.plan,
     super.key,
   });
   final bool included;
   final String feature;
+  final String? value;
   final BillingPlan plan;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final label = included
-        ? '${context.l10n.billingIncluded}: $feature'
+        ? '${context.l10n.billingIncluded}: $feature${value == null ? '' : ' ($value)'}'
         : '${context.l10n.billingNotIncluded}: $feature';
     return Semantics(
       label: label,
       child: included
-          ? Icon(
-              Icons.check_rounded,
-              size: 22,
-              color: _planAccent(colors, plan),
-            )
+          ? value == null
+                ? Icon(
+                    Icons.check_rounded,
+                    size: 22,
+                    color: _planAccent(colors, plan),
+                  )
+                : Text(
+                    value!,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: _planAccent(colors, plan),
+                      fontWeight: FontWeight.w800,
+                    ),
+                  )
           : const SizedBox(width: 22, height: 22),
     );
   }
