@@ -492,6 +492,8 @@ void main() {
   test('PRO_MAX has no buy and unknown current plan cannot buy', () async {
     repository.plan = BillingPlan.proMax;
     await ready();
+    expect(events, contains('query'));
+    expect(cubit.state.offers, billingOffers);
     expect(cubit.state.offered(proProduct), false);
     await cubit.buy(premiumProduct);
     expect(store.buyCount, 0);

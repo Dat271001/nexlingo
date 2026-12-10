@@ -5,11 +5,12 @@ import 'package:injectable/injectable.dart';
 import 'package:nexlingo/core/error/app_failure_extensions.dart';
 import 'package:nexlingo/core/error/exception_mapper.dart';
 import 'package:nexlingo/core/error/result.dart';
-import 'package:nexlingo/features/pronunciation/domain/entities/audio_format.dart';
 import 'package:nexlingo/features/pronunciation/domain/entities/recorded_audio.dart';
 import 'package:nexlingo/features/pronunciation/domain/repositories/audio_recording_repository.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
+
+import 'wav_recording.dart';
 
 @LazySingleton(as: AudioRecordingRepository)
 final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
@@ -25,11 +26,12 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
   StreamSubscription<Amplitude>? _amplitudeSubscription;
   bool _isRecording = false;
   bool _isStartReserved = false;
+  bool _isStopping = false;
   int _startGeneration = 0;
 
   @override
   Future<Result<void>> startRecording() async {
-    if (_isRecording || _isStartReserved) {
+    if (_isRecording || _isStartReserved || _isStopping) {
       return Result.failure(
         AppFailureExtensions.recordingFailed(
           'Recording is already in progress',
@@ -93,15 +95,17 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
 
   @override
   Future<Result<RecordedAudio>> stopRecording() async {
-    if (!_isRecording || _recordingStartTime == null) {
+    if (!_isRecording || _recordingStartTime == null || _isStopping) {
       return Result.failure(
         AppFailureExtensions.recordingFailed('No active recording'),
       );
     }
 
+    _isStopping = true;
+    final startedAt = _recordingStartTime!;
     try {
       final path = await _recorder.stop();
-      final duration = DateTime.now().difference(_recordingStartTime!);
+      final duration = DateTime.now().difference(startedAt);
       _resetRecordingState();
 
       if (path == null) {
@@ -123,18 +127,30 @@ final class AudioRecordingRepositoryImpl implements AudioRecordingRepository {
         );
       }
 
+      final bytes = await recordedFile.readAsBytes();
+      final normalized = normalizeWavRecording(bytes);
+      if (!identical(bytes, normalized.bytes)) {
+        await recordedFile.writeAsBytes(normalized.bytes, flush: true);
+      }
       return Result.success(
         RecordedAudio(
           filePath: path,
           duration: duration,
-          format: AudioFormat.standard(),
+          format: normalized.format,
         ),
       );
     } catch (error) {
       _resetRecordingState();
+      try {
+        await _recorder.cancel();
+      } on Object {
+        // Preserve the original recording failure after native cleanup.
+      }
       return Result.failure(
         AppFailureExtensions.recordingFailed(error.toString()),
       );
+    } finally {
+      _isStopping = false;
     }
   }
 

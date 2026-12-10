@@ -42,7 +42,9 @@ final class SpeakingTurnView extends StatelessWidget {
             state.phase == SpeakingPhase.failure ||
                 state.processingPaused ||
                 state.failure != null ||
-                state.showsReport,
+                state.showsReport ||
+                (turn?.speaker == SpeakingRole.ai &&
+                    state.awaitingStudentTranscript),
             context.read<SpeakingSessionCubit>().targetAi?.id == turnId,
             turn != null &&
                 state.session?.hasCompletedStudentReply(turn) == true,
@@ -199,6 +201,7 @@ final class SpeakingConversationTail extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (waiting &&
+                  !state.awaitingStudentTranscript &&
                   !state.processingPaused &&
                   state.failure == null &&
                   !state.showsReport &&

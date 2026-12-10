@@ -8,6 +8,7 @@ import 'package:nexlingo/core/error/result.dart';
 import 'package:nexlingo/core/network/request_options_extension.dart';
 import '../domain/billing_models.dart';
 import '../domain/billing_repository.dart';
+import 'apple_billing_diagnostics.dart';
 
 final class BillingRepositoryImpl implements BillingRepository {
   BillingRepositoryImpl(
@@ -83,6 +84,12 @@ final class BillingRepositoryImpl implements BillingRepository {
       }
       return Result.success(decode(envelope['data']! as Map<String, dynamic>));
     } on Object catch (error) {
+      if (useAppleEndpoints && path == _productsPath) {
+        logAppleBilling('catalogFailed', {
+          'type': error.runtimeType.toString(),
+          if (error is DioException) 'status': error.response?.statusCode,
+        });
+      }
       final mapped = ExceptionMapper.toFailure(error);
       final data = error is DioException ? error.response?.data : null;
       final problem = switch (data is Map ? data['code'] : null) {
@@ -143,6 +150,16 @@ final class BillingRepositoryImpl implements BillingRepository {
     if (products.map((p) => p.id).toSet().length != products.length ||
         products.map((p) => p.plan).toSet().length != products.length) {
       throw const FormatException('Ambiguous catalog');
+    }
+    if (useAppleEndpoints) {
+      logAppleBilling('catalog', {
+        'host': Uri.tryParse(_dio.options.baseUrl)?.host,
+        'bundleId': packageName,
+        'products': [
+          for (final product in products)
+            {'plan': product.plan.name, 'productId': product.id},
+        ],
+      });
     }
     return BillingCatalog(
       packageName: packageName,

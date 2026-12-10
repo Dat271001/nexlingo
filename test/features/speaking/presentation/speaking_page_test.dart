@@ -1041,7 +1041,11 @@ void main() {
       await sending;
       await tester.pumpAndSettle();
       expect(tester.element(message), same(element));
-      expect(find.byKey(const Key('speakingTyping')), findsOneWidget);
+      expect(find.byKey(const Key('speakingTyping')), findsNothing);
+      expect(
+        find.byKey(const Key('speakingPendingTranscript')),
+        findsOneWidget,
+      );
       repo.send(
         SpeakingTurnEvent(
           testTurn(
@@ -1062,8 +1066,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('speakingTyping-103')), findsOneWidget);
-      expect(find.byType(SpeakingTypingDots), findsNWidgets(2));
+      expect(find.byKey(const Key('speakingTyping-103')), findsNothing);
+      expect(find.byType(SpeakingTypingDots), findsOneWidget);
       expect(
         find.byKey(const Key('speakingPendingTranscript')),
         findsOneWidget,
