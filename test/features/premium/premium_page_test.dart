@@ -650,6 +650,9 @@ void main() {
       expect(find.byKey(const ValueKey('billingPlan-basic')), findsOneWidget);
       expect(find.byKey(const ValueKey('billingPlan-premium')), findsOneWidget);
       expect(find.byKey(const ValueKey('billingPlan-proMax')), findsOneWidget);
+      for (final offer in billingOffers) {
+        expect(find.text(offer.price), findsOneWidget);
+      }
       if (plan == BillingPlan.premium) {
         await tester.tap(checkout);
         await tester.pump();

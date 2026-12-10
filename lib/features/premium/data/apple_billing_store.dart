@@ -4,6 +4,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../domain/billing_models.dart';
 import '../domain/billing_repository.dart';
+import 'apple_billing_diagnostics.dart';
 
 /// App Store implementation of the shared billing contract.
 ///
@@ -30,11 +31,29 @@ final class AppleBillingStore implements BillingStore {
   bool get supported => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
   @override
-  Future<String> packageName() async =>
-      (await PackageInfo.fromPlatform()).packageName;
+  Future<String> packageName() async {
+    final info = await PackageInfo.fromPlatform();
+    logAppleBilling('installedApp', {
+      'bundleId': info.packageName,
+      'version': info.version,
+      'build': info.buildNumber,
+      'release': kReleaseMode,
+    });
+    return info.packageName;
+  }
 
   @override
-  Future<bool> available() => _client.isAvailable();
+  Future<bool> available() async {
+    logAppleBilling('availabilityStarted', {});
+    try {
+      final available = await _client.isAvailable();
+      logAppleBilling('availability', {'available': available});
+      return available;
+    } on Object catch (error) {
+      logAppleBillingException('availabilityFailed', error);
+      rethrow;
+    }
+  }
 
   @override
   Stream<List<StorePurchase>> get purchases {
@@ -68,9 +87,28 @@ final class AppleBillingStore implements BillingStore {
   Future<List<StoreOffer>> query(List<BillingProduct> products) async {
     final generation = _generation;
     _details.clear();
-    final response = await _client.queryProductDetails(
-      products.map((product) => product.id).toSet(),
-    );
+    final ids = products.map((product) => product.id).toSet();
+    logAppleBilling('queryStarted', {'productIds': ids.toList()});
+    final ProductDetailsResponse response;
+    try {
+      response = await _client.queryProductDetails(ids);
+    } on Object catch (error) {
+      logAppleBillingException('queryFailed', error);
+      rethrow;
+    }
+    logAppleBilling('queryResult', {
+      'products': [
+        for (final detail in response.productDetails)
+          {
+            'id': detail.id,
+            'price': detail.price,
+            'currency': detail.currencyCode,
+            'type': detail.runtimeType.toString(),
+          },
+      ],
+      'notFoundIds': response.notFoundIDs,
+      'errorCode': appleBillingErrorCode(response.error?.code),
+    });
     if (generation != _generation) return [];
     if (response.error != null) {
       throw BillingException(_problem(response.error!));
@@ -93,6 +131,9 @@ final class AppleBillingStore implements BillingStore {
         ),
       );
     }
+    logAppleBilling('offersMapped', {
+      'productIds': offers.map((offer) => offer.productId).toList(),
+    });
     return offers;
   }
 
@@ -127,9 +168,7 @@ final class AppleBillingStore implements BillingStore {
   }
 
   static BillingProblem _problem(IAPError error) {
-    if (kDebugMode) {
-      debugPrint('[Billing] App Store purchase failed: ${error.code}');
-    }
+    logAppleBilling('storeError', {'code': appleBillingErrorCode(error.code)});
     return BillingProblem.storeUnavailable;
   }
 }

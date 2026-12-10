@@ -9,6 +9,8 @@ import 'package:nexlingo/features/pronunciation/data/repositories/audio_recordin
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:record/record.dart';
 
+import 'wav_recording_test.dart' show testWav;
+
 class MockAudioRecorder extends Mock implements AudioRecorder {}
 
 class FakeRecordConfig extends Fake implements RecordConfig {}
@@ -143,7 +145,7 @@ void main() {
             }
           });
           for (final file in recordingFiles) {
-            await file.writeAsBytes(<int>[1, 2, 3, 4]);
+            await file.writeAsBytes(testWav());
           }
           final stopPaths = recordingFiles.map((file) => file.path).toList();
 
@@ -219,6 +221,58 @@ void main() {
     });
 
     group('stopRecording', () {
+      test(
+        'does not stop twice or restart before native finalization',
+        () async {
+          final stop = Completer<String?>();
+          when(
+            () => mockRecorder.hasPermission(),
+          ).thenAnswer((_) async => true);
+          when(
+            () => mockRecorder.start(any(), path: any(named: 'path')),
+          ).thenAnswer((_) async {});
+          when(
+            () => mockRecorder.onAmplitudeChanged(any()),
+          ).thenAnswer((_) => const Stream.empty());
+          when(() => mockRecorder.stop()).thenAnswer((_) => stop.future);
+          await repository.startRecording();
+          final first = repository.stopRecording();
+          expect((await repository.stopRecording()).isFailure, isTrue);
+          expect((await repository.startRecording()).isFailure, isTrue);
+          stop.complete(null);
+          expect((await first).isFailure, isTrue);
+          expect((await repository.startRecording()).isSuccess, isTrue);
+          verify(() => mockRecorder.stop()).called(1);
+        },
+      );
+
+      test(
+        'invalid WAV is never returned and the microphone can restart',
+        () async {
+          final directory = await Directory.systemTemp.createTemp(
+            'invalid-wav-',
+          );
+          final file = File('${directory.path}/recording.wav');
+          await file.writeAsBytes([1, 2, 3, 4]);
+          addTearDown(() => directory.delete(recursive: true));
+          when(
+            () => mockRecorder.hasPermission(),
+          ).thenAnswer((_) async => true);
+          when(
+            () => mockRecorder.start(any(), path: any(named: 'path')),
+          ).thenAnswer((_) async {});
+          when(
+            () => mockRecorder.onAmplitudeChanged(any()),
+          ).thenAnswer((_) => const Stream.empty());
+          when(() => mockRecorder.stop()).thenAnswer((_) async => file.path);
+          when(() => mockRecorder.cancel()).thenAnswer((_) async {});
+          await repository.startRecording();
+          expect((await repository.stopRecording()).isFailure, isTrue);
+          verify(() => mockRecorder.cancel()).called(1);
+          expect((await repository.startRecording()).isSuccess, isTrue);
+        },
+      );
+
       test('stop without active recording returns failure', () async {
         final result = await repository.stopRecording();
 
@@ -238,7 +292,7 @@ void main() {
               await recordingFile.delete();
             }
           });
-          await recordingFile.writeAsBytes(<int>[1, 2, 3, 4]);
+          await recordingFile.writeAsBytes(testWav(extraChunks: true));
           final recordingPath = recordingFile.path;
           when(
             () => mockRecorder.hasPermission(),
