@@ -93,7 +93,7 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/google_mlkit_translation/ios"
 
 SPEC CHECKSUMS:
-  Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
+  Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
   google_mlkit_commons: b2c0a76e7ef4ff555e70e5d71f21d66ce3d08a97
   google_mlkit_translation: 8be5aeeee6dc8402b2ee8b64a2987e1163f76a7c
   GoogleDataTransport: a24e58982ab3ba2f64d79613e027fe7f57e88539
@@ -112,4 +112,4 @@ SPEC CHECKSUMS:
 
 PODFILE CHECKSUM: b650c913a7d35106e2d341f733ed0fc75e9aa1e2
 
-COCOAPODS: 1.17.0
+COCOAPODS: 1.16.2
