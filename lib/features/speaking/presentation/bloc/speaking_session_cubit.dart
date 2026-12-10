@@ -955,8 +955,10 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
       result.isSuccess ? 'input_accepted' : 'input_failed',
     );
     if (result.isFailure) {
-      if (result.failureOrNull?.cause case SpeakingError(code: 8116)) {
-        _turnLimitSessionId = entry.sessionId;
+      if (result.failureOrNull?.cause case SpeakingError(
+        code: final code,
+      ) when const {8116, 5010, 5011, 5012, 4009}.contains(code)) {
+        if (code == 8116) _turnLimitSessionId = entry.sessionId;
         final cleared = SpeakingJournalEntry(
           scenarioId: entry.scenarioId,
           startKey: entry.startKey,
@@ -1104,6 +1106,16 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
     ),
   );
 
+  AppFailure? _skippedAudioFailure(SpeakingTurn? turn) =>
+      turn != null &&
+          turn.skipped &&
+          const {
+            'AUDIO_EMPTY_OR_CORRUPT',
+            'UNSUPPORTED_AUDIO_FORMAT',
+          }.contains(turn.errorCode)
+      ? _failedTurn(turn)
+      : null;
+
   Future<void> _connect() async {
     await _disconnect();
     if (!_alive || _suspended || state.session == null) return;
@@ -1210,7 +1222,11 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
                 terminal = true;
                 _streamFailure = null;
                 unawaited(_disconnect());
-                _emit(SpeakingPhase.ready, pendingInput: false);
+                _emit(
+                  SpeakingPhase.ready,
+                  pendingInput: false,
+                  failure: _skippedAudioFailure(event.turn),
+                );
               } else if (event.turn.status == SpeakingTurnStatus.failed) {
                 terminal = true;
                 unawaited(_disconnect());
@@ -1487,7 +1503,11 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
         session.turns.lastOrNull?.skipped == true &&
         !_entry!.pendingEnd) {
       _streamFailure = null;
-      _emit(SpeakingPhase.ready, pendingInput: false);
+      _emit(
+        SpeakingPhase.ready,
+        pendingInput: false,
+        failure: _skippedAudioFailure(session.turns.lastOrNull),
+      );
       return;
     }
     if ((target?.status == SpeakingTurnStatus.completed ||
@@ -1875,7 +1895,7 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
         current.status == SpeakingSessionStatus.unknown) {
       return const Result.failure(_unsupported);
     }
-    if (current.hasReport) return report;
+    if (current.hasReport || current.endedWithoutStudentTurns) return report;
     if (!current.canEvaluateAndEndSession ||
         _entry?.sessionId != sessionId ||
         _entry!.unresolvedInput) {
@@ -2311,7 +2331,8 @@ final class SpeakingSessionCubit extends Cubit<SpeakingSessionState> {
         await _connect();
         return true;
       }
-      if (report.dataOrNull?.hasReport != true) {
+      if (report.dataOrNull?.hasReport != true &&
+          report.dataOrNull?.endedWithoutStudentTurns != true) {
         if (_httpStatus(report.failureOrNull) == 409) {
           final entry = _entry!.actions(
             hintKey: _entry!.hintKey,

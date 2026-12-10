@@ -43,6 +43,8 @@ String speakingFailureMessage(BuildContext context, AppFailure? failure) {
       _ => switch (cause.symbolicCode) {
         'SPEAKING_MIC_PERMISSION' => context.l10n.speakingPermission,
         'SPEAKING_AUDIO_NO_SPEECH' => context.l10n.speakingSilence,
+        'AUDIO_EMPTY_OR_CORRUPT' ||
+        'UNSUPPORTED_AUDIO_FORMAT' => context.l10n.speakingFormat,
         _ => null,
       },
     };
