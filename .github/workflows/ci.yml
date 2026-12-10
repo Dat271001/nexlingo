@@ -2,9 +2,9 @@ name: Flutter CI
 
 on:
   pull_request:
-    branches: [main-dev, main-staging, staging, main]
+    branches: [main-dev, staging, main]
   push:
-    branches: [main-dev, main-staging, staging, main]
+    branches: [main-dev, staging, main]
 
 permissions:
   contents: read
