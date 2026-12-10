@@ -96,6 +96,60 @@ AppLocalizations _l(WidgetTester tester) =>
 void main() {
   setUpAll(() => loadNavigationCaptureFonts(force: true));
 
+  testWidgets('nearest upcoming lesson and separate newest-first history', (
+    tester,
+  ) async {
+    CourseWeekActivity lesson(int id, String status, int day) =>
+        CourseWeekActivity(
+          id: id,
+          dayOfWeek: 1,
+          sortOrder: id,
+          activityType: 'LIVE_SESSION',
+          title: 'Lesson $id',
+          liveStatus: status,
+          exactStartsAt: DateTime.utc(2026, 12, day),
+        );
+    final repository = _ScheduleRepository()
+      ..weeks = [
+        CourseWeekDetail(
+          id: 1,
+          courseId: 10,
+          weekNumber: 1,
+          title: 'Week',
+          activities: [
+            lesson(1, 'UPCOMING', 25),
+            lesson(2, 'COMPLETED', 4),
+            lesson(3, 'UPCOMING', 12),
+            lesson(4, 'CANCELLED', 5),
+          ],
+        ),
+      ];
+    await _mount(tester, repository);
+    await tester.pumpAndSettle();
+    expect(find.text('Lesson 3'), findsOneWidget);
+    for (final id in [1, 2, 4]) {
+      expect(find.text('Lesson $id'), findsNothing);
+    }
+    await tester.tap(find.byKey(const ValueKey('liveSessionsHistory')));
+    await tester.pumpAndSettle();
+    final history = find.byKey(const ValueKey('liveSessionsHistoryList'));
+    expect(
+      find.descendant(of: history, matching: find.text('Lesson 4')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: history, matching: find.text('Lesson 2')),
+      findsOneWidget,
+    );
+    expect(
+      tester.getTopLeft(find.text('Lesson 4')).dy,
+      lessThan(tester.getTopLeft(find.text('Lesson 2')).dy),
+    );
+    expect(repository.weekCalls, 1);
+    expect(repository.joinCalls, 0);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final (width, scale, language, dark, empty) in [
     (390.0, 1.0, 'vi', false, false),
     (390.0, 1.0, 'vi', false, true),
@@ -130,7 +184,7 @@ void main() {
         find.descendant(
           of: find.byKey(const ValueKey('courseLiveSessions')),
           matching: empty
-              ? find.text(l.classroomNoLiveSessions)
+              ? find.text(l.classroomNoUpcomingLiveSessions)
               : find.byKey(const ValueKey('joinLive-90')),
         ),
         findsOneWidget,
@@ -211,7 +265,7 @@ void main() {
         .jumpTo(0);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('joinLive-90')), findsOneWidget);
-    expect(find.byKey(const ValueKey('joinLive-92')), findsOneWidget);
+    expect(find.byKey(const ValueKey('joinLive-92')), findsNothing);
     expect(repository.weekCalls, 1);
     expect(repository.joinCalls, 0);
     expect(tester.takeException(), isNull);
@@ -225,7 +279,7 @@ void main() {
     await _mount(tester, repository);
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.byKey(const ValueKey('liveSessionsLoading')), findsOneWidget);
-    expect(find.text(_l(tester).classroomNoLiveSessions), findsNothing);
+    expect(find.text(_l(tester).classroomNoUpcomingLiveSessions), findsNothing);
     expect(find.text('Assignments content'), findsOneWidget);
     final tab = find.text(_l(tester).classroomSyllabus);
     await tester.ensureVisible(tab);
@@ -240,7 +294,10 @@ void main() {
         .jumpTo(0);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('liveSessionsLoading')), findsNothing);
-    expect(find.text(_l(tester).classroomNoLiveSessions), findsOneWidget);
+    expect(
+      find.text(_l(tester).classroomNoUpcomingLiveSessions),
+      findsOneWidget,
+    );
   });
 
   testWidgets('failed schedule offers retry without claiming it is empty', (
@@ -250,7 +307,7 @@ void main() {
       ..result = const Result.failure(_networkFailure);
     await _mount(tester, repository);
     await tester.pumpAndSettle();
-    expect(find.text(_l(tester).classroomNoLiveSessions), findsNothing);
+    expect(find.text(_l(tester).classroomNoUpcomingLiveSessions), findsNothing);
     expect(find.text('Assignments content'), findsOneWidget);
     repository.result = Result.success(_schedule());
     await tester.tap(find.text(_l(tester).vocabRetry));
@@ -320,6 +377,11 @@ void main() {
       }
       await _mount(tester, repository);
       await tester.pumpAndSettle();
+      if (status == 'COMPLETED' || status == 'CANCELLED') {
+        expect(find.byKey(const ValueKey('joinLive-90')), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('liveSessionsHistory')));
+        await tester.pumpAndSettle();
+      }
       expect(
         tester
             .widget<FilledButton>(find.byKey(const ValueKey('joinLive-90')))

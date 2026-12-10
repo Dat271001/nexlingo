@@ -1,4 +1,7 @@
 {
+  "classroomLiveHistory": "History",
+  "classroomLiveHistoryEmpty": "No past online lessons yet.",
+  "classroomNoUpcomingLiveSessions": "No upcoming online lessons.",
   "vocabProficient": "Proficient",
   "todayPlanReasonRefresh": "Keep your skills sharp",
   "todayPlanRecall": "Word recall is at {percent}%",

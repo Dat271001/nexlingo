@@ -9,6 +9,15 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get classroomLiveHistory => 'History';
+
+  @override
+  String get classroomLiveHistoryEmpty => 'No past online lessons yet.';
+
+  @override
+  String get classroomNoUpcomingLiveSessions => 'No upcoming online lessons.';
+
+  @override
   String get vocabProficient => 'Proficient';
 
   @override

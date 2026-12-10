@@ -1,4 +1,7 @@
 {
+  "classroomLiveHistory": "Lịch sử",
+  "classroomLiveHistoryEmpty": "Chưa có buổi học trực tuyến đã kết thúc.",
+  "classroomNoUpcomingLiveSessions": "Chưa có buổi học trực tuyến sắp tới.",
   "vocabProficient": "Thành thạo",
   "todayPlanReasonRefresh": "Giữ phong độ kỹ năng",
   "todayPlanRecall": "Độ nhớ các từ còn {percent}%",

@@ -17,6 +17,7 @@ import 'package:nexlingo/features/vocabulary/presentation/pages/round_words_page
 import 'package:nexlingo/shared/notifications/app_error_feedback.dart';
 import 'package:nexlingo/shared/notifications/app_notification.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_app_bar.dart';
+import 'package:nexlingo/shared/widgets/nexlingo_bottom_sheet.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_refresh_indicator.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_skeleton.dart';
 import 'package:nexlingo/shared/widgets/nexlingo_surfaces.dart';
@@ -1254,10 +1255,25 @@ final class _ClassroomDetailPageState extends State<ClassroomDetailPage>
     final l = context.l10n;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final activities = [
-      for (final week in _weeks)
-        ...week.activities.where((activity) => activity.isLiveSession),
-    ];
+    final activities =
+        [
+          for (final week in _weeks)
+            ...week.activities.where(
+              (activity) =>
+                  activity.isLiveSession &&
+                  (activity.liveStatus == 'LIVE_NOW' ||
+                      activity.liveStatus == 'UPCOMING'),
+            ),
+        ]..sort((a, b) {
+          final live = (a.liveStatus == 'LIVE_NOW' ? 0 : 1).compareTo(
+            b.liveStatus == 'LIVE_NOW' ? 0 : 1,
+          );
+          if (live != 0) return live;
+          final aTime = a.exactStartsAt, bTime = b.exactStartsAt;
+          if (aTime == null) return bTime == null ? a.id.compareTo(b.id) : 1;
+          if (bTime == null) return -1;
+          return aTime.compareTo(bTime);
+        });
     return Padding(
       key: const ValueKey('courseLiveSessions'),
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -1278,6 +1294,14 @@ final class _ClassroomDetailPageState extends State<ClassroomDetailPage>
                     ),
                   ),
                 ),
+              ),
+              TextButton.icon(
+                key: const ValueKey('liveSessionsHistory'),
+                onPressed: _loadedWeeks && !accessLost
+                    ? _showLiveHistory
+                    : null,
+                icon: const Icon(Icons.history_rounded, size: 18),
+                label: Text(l.classroomLiveHistory),
               ),
             ],
           ),
@@ -1300,14 +1324,14 @@ final class _ClassroomDetailPageState extends State<ClassroomDetailPage>
                 bottom: AppSpacing.space1,
               ),
               child: Text(
-                l.classroomNoLiveSessions,
+                l.classroomNoUpcomingLiveSessions,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: colors.onSurfaceVariant,
                 ),
               ),
             )
           else
-            for (final activity in activities)
+            for (final activity in activities.take(1))
               Padding(
                 key: ValueKey(activity.id),
                 padding: const EdgeInsets.only(bottom: AppSpacing.space2),
@@ -1323,6 +1347,56 @@ final class _ClassroomDetailPageState extends State<ClassroomDetailPage>
                 ),
               ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _showLiveHistory() async {
+    final history =
+        [
+          for (final week in _weeks)
+            ...week.activities.where(
+              (activity) =>
+                  activity.isLiveSession &&
+                  (activity.liveStatus == 'COMPLETED' ||
+                      activity.liveStatus == 'CANCELLED'),
+            ),
+        ]..sort((a, b) {
+          final aTime = a.exactStartsAt, bTime = b.exactStartsAt;
+          if (aTime == null) return bTime == null ? b.id.compareTo(a.id) : 1;
+          if (bTime == null) return -1;
+          return bTime.compareTo(aTime);
+        });
+    await showNexLingoBottomSheet<void>(
+      context: context,
+      builder: (context) => SafeArea(
+        top: false,
+        child: SizedBox(
+          height: MediaQuery.sizeOf(context).height * .7,
+          child: ListView(
+            key: const ValueKey('liveSessionsHistoryList'),
+            padding: const EdgeInsets.all(AppSpacing.space4),
+            children: [
+              Text(
+                context.l10n.classroomLiveHistory,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: AppSpacing.space4),
+              if (history.isEmpty) Text(context.l10n.classroomLiveHistoryEmpty),
+              for (final activity in history)
+                _WeekActivityCard(
+                  activity: activity,
+                  courseId: widget.courseId,
+                  readOnly: true,
+                  joining: false,
+                  joinedResult: _joinedSessions[activity.id],
+                  onJoinLive: () {},
+                  onMaterial: (_) {},
+                  onTopic: (_) {},
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

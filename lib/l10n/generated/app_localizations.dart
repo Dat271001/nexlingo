@@ -98,6 +98,24 @@ abstract class AppLocalizations {
     Locale('vi'),
   ];
 
+  /// No description provided for @classroomLiveHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get classroomLiveHistory;
+
+  /// No description provided for @classroomLiveHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No past online lessons yet.'**
+  String get classroomLiveHistoryEmpty;
+
+  /// No description provided for @classroomNoUpcomingLiveSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'No upcoming online lessons.'**
+  String get classroomNoUpcomingLiveSessions;
+
   /// No description provided for @vocabProficient.
   ///
   /// In en, this message translates to:

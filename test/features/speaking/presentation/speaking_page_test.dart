@@ -1576,7 +1576,9 @@ void main() {
       await tester.pumpAndSettle();
       repo.reportPending = null;
       expect(find.text('80/100'), findsOneWidget);
-      expect(find.text('72'), findsOneWidget);
+      expect(find.text('72'), findsNothing);
+      expect(find.byKey(const Key('speakingFluencyScore')), findsNothing);
+      expect(find.byKey(const Key('speakingIntonationScore')), findsNothing);
       expect(find.text('Clear speech.'), findsOneWidget);
       expect(find.text(l.speakingDone), findsNothing);
       expect(repo.order.where((op) => op == 'report'), hasLength(2));
@@ -2097,7 +2099,11 @@ void main() {
     testWidgets(
       'Back returns from $phase to the correct level without waiting',
       (tester) async {
-        final repo = SpeakingFakeRepository();
+        final repo = SpeakingFakeRepository()
+          ..endResult = Result.success(
+            testSession([]).replace(status: SpeakingSessionStatus.cancelled),
+          );
+        final untouched = phase == 'waiting' || phase == 'recording';
         final player = _SlowPlayer();
         final recorder = _Recorder();
         final journal = SpeakingFakeJournal();
@@ -2188,11 +2194,14 @@ void main() {
           expect(find.byType(SpeakingPage), findsOneWidget);
           expect(find.text('Caller'), findsNothing);
           expect(find.byKey(const Key('speakingTimeline')), findsNothing);
-          expect(find.byKey(const Key('speakingResume')), findsOneWidget);
-          expect(journal.entry?.sessionId, 42);
+          expect(
+            find.byKey(const Key('speakingResume')),
+            untouched ? findsNothing : findsOneWidget,
+          );
+          expect(journal.entry?.sessionId, untouched ? isNull : 42);
           expect(session.isClosed, true);
         }
-        expect(repo.ends, isEmpty);
+        expect(repo.ends, untouched ? [42] : isEmpty);
         expect(player.stopping!.isCompleted, false);
         expect(session.isClosed, true);
         if (phase == 'recording') expect(recorder.cancels, 1);
@@ -2216,7 +2225,10 @@ void main() {
         expect(identical(session.state, last), true);
         if (phase != 'idle') {
           expect(find.byKey(const Key('speakingTimeline')), findsNothing);
-          expect(find.byKey(const Key('speakingResume')), findsOneWidget);
+          expect(
+            find.byKey(const Key('speakingResume')),
+            untouched ? findsNothing : findsOneWidget,
+          );
           // Late results cannot reopen chat; picker Back returns to the caller.
           await tester.tap(find.byType(BackButton));
           await tester.pumpAndSettle();
@@ -2276,7 +2288,12 @@ void main() {
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
-        final repo = SpeakingFakeRepository();
+        final repo = SpeakingFakeRepository()
+          ..snapshot = testSession([
+            testTurn(),
+            testTurn(id: 11, index: 2, speaker: 'STUDENT'),
+            testTurn(id: 12, index: 3),
+          ]);
         repo.activeCandidates = [repo.snapshot];
         final journal = SpeakingFakeJournal()
           ..entry = const SpeakingJournalEntry(
@@ -2879,13 +2896,8 @@ void main() {
       }).toDomain();
       await session.reconcile();
       await tester.pumpAndSettle();
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('speakingFluencyScore')),
-          matching: find.text(l10n.speakingNotAssessed),
-        ),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('speakingFluencyScore')), findsNothing);
+      expect(find.byKey(const Key('speakingIntonationScore')), findsNothing);
       expect(tester.takeException(), isNull);
       await _capture(tester, key, '${width.toInt()}-$scale-report-completed');
       expect(find.text(l10n.speakingDone), findsNothing);
