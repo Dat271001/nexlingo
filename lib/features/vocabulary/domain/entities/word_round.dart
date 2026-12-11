@@ -26,6 +26,8 @@ final class PlayableWord {
     this.lastScore,
     this.lastCompletedAt,
     this.learningStatus,
+    this.partsOfSpeech = const [],
+    this.attribution = const {},
   });
   final int id;
   final String word;
@@ -34,6 +36,8 @@ final class PlayableWord {
   final int? lastScore;
   final DateTime? lastCompletedAt;
   final VocabularyStatus? learningStatus;
+  final List<String> partsOfSpeech;
+  final Map<String, String> attribution;
 }
 
 final class RoundAssignment {

@@ -13,6 +13,37 @@ import '../helpers/vocabulary_fakes.dart';
 
 void main() {
   test(
+    'word cache isolates exact verb filters and preserves ordered metadata',
+    () async {
+      final cache = SwrCache();
+      await cache.activateAccount('a');
+      final remote = VocabularyFakeRepository()
+        ..words = const [
+          VocabularyWord(id: 1, word: 'run', partsOfSpeech: ['VERB', 'NOUN']),
+          VocabularyWord(
+            id: 2,
+            word: 'give up',
+            partsOfSpeech: ['PHRASAL_VERB'],
+          ),
+        ];
+      final repository = CachedVocabularyRepository(remote, cache);
+      final verbs = (await repository.getWords(
+        partOfSpeech: 'VERB',
+      )).dataOrNull!;
+      final phrasal = (await repository.getWords(
+        partOfSpeech: 'PHRASAL_VERB',
+      )).dataOrNull!;
+      final all = (await repository.getWords()).dataOrNull!;
+      expect(verbs.items.single.id, 1);
+      expect(verbs.items.single.partsOfSpeech, ['VERB', 'NOUN']);
+      expect(phrasal.items.single.id, 2);
+      expect(all.items, hasLength(2));
+      await repository.getWords(partOfSpeech: 'VERB');
+      expect(remote.searches, hasLength(3));
+    },
+  );
+
+  test(
     'Home and Progress share stats; refresh error preserves newest snapshot',
     () async {
       var now = DateTime.utc(2026, 9, 19);

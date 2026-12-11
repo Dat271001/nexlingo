@@ -295,6 +295,9 @@ final class _RoundWordsPageState extends State<RoundWordsPage> {
                             subtitle: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
+                                VocabularyWordTypes(
+                                  partsOfSpeech: word.partsOfSpeech,
+                                ),
                                 Text(roundWordStatus(context, word.status)),
                                 if (word.lastScore != null)
                                   Text(l.vocabGameScore(word.lastScore!)),

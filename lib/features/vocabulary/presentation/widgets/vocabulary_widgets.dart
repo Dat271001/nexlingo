@@ -357,6 +357,7 @@ final class _WordMetadata extends StatelessWidget {
       children: [
         if (word.ipaTranscription != null)
           Text(word.ipaTranscription!, style: theme.textTheme.bodyMedium),
+        VocabularyWordTypes(partsOfSpeech: word.partsOfSpeech),
         if (word.definitionVi != null)
           Text(word.definitionVi!, style: theme.textTheme.bodyMedium),
         if (word.cefrLevel != null || status != null) ...[
@@ -659,4 +660,32 @@ final class VocabularySearchField extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Localized in backend order, with the primary type first.
+final class VocabularyWordTypes extends StatelessWidget {
+  const VocabularyWordTypes({
+    required this.partsOfSpeech,
+    this.textAlign,
+    super.key,
+  });
+  final List<String> partsOfSpeech;
+  final TextAlign? textAlign;
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = partsOfSpeech
+        .map(context.l10n.vocabPartOfSpeech)
+        .where((label) => label.isNotEmpty)
+        .toList();
+    if (labels.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    return Text(
+      labels.join(' · '),
+      textAlign: textAlign,
+      style: theme.textTheme.bodySmall?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
+    );
+  }
 }

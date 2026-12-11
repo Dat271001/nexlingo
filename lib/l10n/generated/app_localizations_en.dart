@@ -6768,4 +6768,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tutorLocation => 'Location';
+
+  @override
+  String vocabPartOfSpeech(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'NOUN': 'Noun',
+      'VERB': 'Verb',
+      'MODAL_VERB': 'Modal verb',
+      'PHRASAL_VERB': 'Phrasal verb',
+      'ADJECTIVE': 'Adjective',
+      'ADVERB': 'Adverb',
+      'PRONOUN': 'Pronoun',
+      'PREPOSITION': 'Preposition',
+      'CONJUNCTION': 'Conjunction',
+      'DETERMINER': 'Determiner',
+      'INTERJECTION': 'Interjection',
+      'NUMERAL': 'Numeral',
+      'PHRASE': 'Phrase',
+      'other': '',
+    });
+    return '$_temp0';
+  }
 }

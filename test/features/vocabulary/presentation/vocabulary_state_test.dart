@@ -228,6 +228,7 @@ class _PendingCatalog extends VocabularyFakeRepository {
     int? topicId,
     CefrLevel? cefrLevel,
     String? wordSearch,
+    String? partOfSpeech,
   }) {
     final c = Completer<Result<VocabPage<VocabularyWord>>>();
     pending.add(c);

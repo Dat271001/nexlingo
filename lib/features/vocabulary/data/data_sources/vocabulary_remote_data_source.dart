@@ -14,6 +14,7 @@ abstract interface class VocabularyRemoteDataSource {
     int? topicId,
     String? cefrLevel,
     String? wordSearch,
+    String? partOfSpeech,
   });
   Future<VocabularyEnvelopeDto<VocabularyWordDto>> getWord(int id);
   Future<VocabularyEnvelopeDto<VocabularySummaryDto>> getSummary();
@@ -89,12 +90,14 @@ final class ApiVocabularyRemoteDataSource
     int? topicId,
     String? cefrLevel,
     String? wordSearch,
+    String? partOfSpeech,
   }) => _api.getWords(
     page: page,
     size: size,
     topicId: topicId,
     cefrLevel: cefrLevel,
     wordSearch: wordSearch,
+    partOfSpeech: partOfSpeech,
   );
   @override
   Future<VocabularyEnvelopeDto<VocabularyWordDto>> getWord(int id) =>

@@ -179,6 +179,7 @@ final class _DetailSummary extends StatelessWidget {
             ),
           ),
         ],
+        VocabularyWordTypes(partsOfSpeech: word.partsOfSpeech),
         if (word.cefrLevel != null || word.progress != null) ...[
           const SizedBox(height: AppSpacing.space3),
           Wrap(

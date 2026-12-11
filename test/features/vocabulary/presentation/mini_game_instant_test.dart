@@ -70,6 +70,7 @@ class _LoadingRepository extends _SyncRepository {
     int? topicId,
     CefrLevel? cefrLevel,
     String? wordSearch,
+    String? partOfSpeech,
   }) async {
     await loaded.future;
     if (failRead) {
@@ -83,6 +84,7 @@ class _LoadingRepository extends _SyncRepository {
       topicId: topicId,
       cefrLevel: cefrLevel,
       wordSearch: wordSearch,
+      partOfSpeech: partOfSpeech,
     );
   }
 }

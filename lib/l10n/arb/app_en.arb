@@ -2509,5 +2509,13 @@
   "tutorSlide": "Slide",
   "tutorSheet": "Sheet",
   "tutorSection": "Section",
-  "tutorLocation": "Location"
+  "tutorLocation": "Location",
+  "vocabPartOfSpeech": "{code, select, NOUN{Noun} VERB{Verb} MODAL_VERB{Modal verb} PHRASAL_VERB{Phrasal verb} ADJECTIVE{Adjective} ADVERB{Adverb} PRONOUN{Pronoun} PREPOSITION{Preposition} CONJUNCTION{Conjunction} DETERMINER{Determiner} INTERJECTION{Interjection} NUMERAL{Numeral} PHRASE{Phrase} other{}}",
+  "@vocabPartOfSpeech": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  }
 }

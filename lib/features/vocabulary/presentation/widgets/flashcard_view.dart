@@ -13,6 +13,7 @@ final class FlashcardView extends StatefulWidget {
     required this.onReveal,
     this.definition,
     this.ipa,
+    this.partsOfSpeech = const [],
     this.imageUrl,
     this.showImage = true,
     this.revealRequest = 0,
@@ -28,6 +29,7 @@ final class FlashcardView extends StatefulWidget {
   final VoidCallback? onReveal;
   final String? definition;
   final String? ipa;
+  final List<String> partsOfSpeech;
   final String? imageUrl;
   final bool showImage;
   final List<Widget> contextContent;
@@ -130,6 +132,10 @@ final class _FlashcardViewState extends State<FlashcardView>
           ),
         if (widget.showImage) const SizedBox(height: AppSpacing.space5),
         _word(context, centered: true),
+        VocabularyWordTypes(
+          partsOfSpeech: widget.partsOfSpeech,
+          textAlign: TextAlign.center,
+        ),
         if (widget.ipa?.trim().isNotEmpty == true) ...[
           const SizedBox(height: AppSpacing.space2),
           Text(
@@ -153,6 +159,7 @@ final class _FlashcardViewState extends State<FlashcardView>
       key: 'vocabFlashcardBack',
       children: [
         _word(context),
+        VocabularyWordTypes(partsOfSpeech: widget.partsOfSpeech),
         if (widget.ipa?.trim().isNotEmpty == true) ...[
           const SizedBox(height: AppSpacing.space2),
           Text(widget.ipa!, style: theme.textTheme.bodyLarge),

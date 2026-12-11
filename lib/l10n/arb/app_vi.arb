@@ -2476,5 +2476,13 @@
   "tutorSlide": "Slide",
   "tutorSheet": "Sheet",
   "tutorSection": "Đoạn",
-  "tutorLocation": "Vị trí"
+  "tutorLocation": "Vị trí",
+  "vocabPartOfSpeech": "{code, select, NOUN{Danh từ} VERB{Động từ} MODAL_VERB{Động từ khuyết thiếu} PHRASAL_VERB{Cụm động từ} ADJECTIVE{Tính từ} ADVERB{Trạng từ} PRONOUN{Đại từ} PREPOSITION{Giới từ} CONJUNCTION{Liên từ} DETERMINER{Từ hạn định} INTERJECTION{Thán từ} NUMERAL{Số từ} PHRASE{Cụm từ} other{}}",
+  "@vocabPartOfSpeech": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  }
 }
