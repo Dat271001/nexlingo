@@ -12229,6 +12229,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Location'**
   String get tutorLocation;
+
+  /// No description provided for @vocabPartOfSpeech.
+  ///
+  /// In en, this message translates to:
+  /// **'{code, select, NOUN{Noun} VERB{Verb} MODAL_VERB{Modal verb} PHRASAL_VERB{Phrasal verb} ADJECTIVE{Adjective} ADVERB{Adverb} PRONOUN{Pronoun} PREPOSITION{Preposition} CONJUNCTION{Conjunction} DETERMINER{Determiner} INTERJECTION{Interjection} NUMERAL{Numeral} PHRASE{Phrase} other{}}'**
+  String vocabPartOfSpeech(String code);
 }
 
 class _AppLocalizationsDelegate

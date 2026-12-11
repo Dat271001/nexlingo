@@ -88,6 +88,8 @@ final class VocabularyWord {
     this.topicId,
     this.topicNameEn,
     this.topicNameVi,
+    this.partsOfSpeech = const [],
+    this.attribution = const {},
     this.ipaTranscription,
     this.cefrLevel,
     this.definitionVi,
@@ -106,6 +108,8 @@ final class VocabularyWord {
   final int? topicId;
   final String? topicNameEn;
   final String? topicNameVi;
+  final List<String> partsOfSpeech;
+  final Map<String, String> attribution;
   final String? ipaTranscription;
   final String? cefrLevel;
   final String? definitionVi;

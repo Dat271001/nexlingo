@@ -33,8 +33,16 @@ abstract final class CacheKeys {
     int size,
     int? topic,
     String? level,
-    String? search,
-  ) => CacheKey(CacheResource.words, [page, size, topic, level, search]);
+    String? search, {
+    String? partOfSpeech,
+  }) => CacheKey(CacheResource.words, [
+    page,
+    size,
+    topic,
+    level,
+    search,
+    ?partOfSpeech,
+  ]);
   static CacheKey word(int id) => CacheKey(CacheResource.word, [id]);
   static CacheKey progress(int page, int size, String? status, bool due) =>
       CacheKey(CacheResource.progress, [page, size, status, due]);

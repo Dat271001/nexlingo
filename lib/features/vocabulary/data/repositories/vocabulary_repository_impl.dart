@@ -44,6 +44,7 @@ final class VocabularyRepositoryImpl implements VocabularyRepository {
     int? topicId,
     CefrLevel? cefrLevel,
     String? wordSearch,
+    String? partOfSpeech,
   }) => _call(() async {
     _query(page, size);
     if (topicId != null) _validId(topicId);
@@ -55,6 +56,7 @@ final class VocabularyRepositoryImpl implements VocabularyRepository {
           topicId: topicId,
           cefrLevel: cefrLevel?.backendValue,
           wordSearch: wordSearch,
+          partOfSpeech: partOfSpeech,
         ),
       ),
       _word,
@@ -151,6 +153,8 @@ final class VocabularyRepositoryImpl implements VocabularyRepository {
         word: _requiredText(value.word),
         topicId: value.topicId,
         topicNameEn: _text(value.topicNameEn),
+        partsOfSpeech: value.partsOfSpeech,
+        attribution: value.attribution,
         ipaTranscription: _text(value.ipaTranscription),
         cefrLevel: _text(value.cefrLevel),
         definitionVi: _text(value.definitionVi),
@@ -347,6 +351,8 @@ final class VocabularyRepositoryImpl implements VocabularyRepository {
     topicId: dto.topic?.id,
     topicNameEn: _text(dto.topic?.nameEn),
     topicNameVi: _text(dto.topic?.nameVi),
+    partsOfSpeech: dto.partsOfSpeech,
+    attribution: dto.attribution,
     ipaTranscription: _text(dto.ipaTranscription),
     cefrLevel: _text(dto.cefrLevel),
     definitionVi: _text(dto.definitionVi),

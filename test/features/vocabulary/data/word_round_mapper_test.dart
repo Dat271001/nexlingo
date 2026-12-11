@@ -7,6 +7,23 @@ import '../round_fixtures.dart';
 
 void main() {
   test(
+    'playable words retain ordered types, legacy fallback and provenance',
+    () {
+      final json = wordsJson();
+      final words = json['words'] as List;
+      (words[0] as Map<String, dynamic>).addAll(<String, Object>{
+        'partsOfSpeech': ['VERB', 'UNKNOWN', 'NOUN'],
+        'attribution': {'partOfSpeech': 'EDITOR'},
+      });
+      (words[1] as Map<String, dynamic>)['partOfSpeech'] = 'NOUN';
+      final mapped = WordRoundMapper.words(json).words;
+      expect(mapped.first.partsOfSpeech, ['VERB', 'NOUN']);
+      expect(mapped.first.attribution['partOfSpeech'], 'EDITOR');
+      expect(mapped.last.partsOfSpeech, ['NOUN']);
+    },
+  );
+
+  test(
     'answer awards come from answered.xpEarned, never cumulative total deltas',
     () {
       final answer = WordRoundMapper.answer({

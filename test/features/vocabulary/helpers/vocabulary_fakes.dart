@@ -98,10 +98,14 @@ class VocabularyFakeRepository extends Fake implements VocabularyRepository {
     int? topicId,
     CefrLevel? cefrLevel,
     String? wordSearch,
+    String? partOfSpeech,
   }) async {
     searches.add((page, wordSearch, cefrLevel, topicId));
     final items = words
         .where((w) => wordSearch == null || w.word.contains(wordSearch))
+        .where(
+          (w) => partOfSpeech == null || w.partsOfSpeech.contains(partOfSpeech),
+        )
         .toList();
     return Result.success(
       VocabPage(

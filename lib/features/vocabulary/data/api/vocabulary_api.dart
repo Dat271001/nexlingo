@@ -29,6 +29,7 @@ abstract class VocabularyApi {
     @Query('topicId') int? topicId,
     @Query('cefrLevel') String? cefrLevel,
     @Query('wordSearch') String? wordSearch,
+    @Query('partOfSpeech') String? partOfSpeech,
   });
 
   @GET('/api/v1/vocabulary/{id}')

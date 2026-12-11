@@ -20,6 +20,7 @@ abstract interface class VocabularyReadRepository
     int? topicId,
     CefrLevel? cefrLevel,
     String? wordSearch,
+    String? partOfSpeech,
     bool force = false,
   });
   Stream<Result<VocabularyWord>> watchWord(int id, {bool force = false});
@@ -71,6 +72,7 @@ extension VocabularyReads on VocabularyRepository {
     int? topicId,
     CefrLevel? cefrLevel,
     String? wordSearch,
+    String? partOfSpeech,
     bool force = false,
   }) => this is VocabularyReadRepository
       ? (this as VocabularyReadRepository).watchWords(
@@ -79,6 +81,7 @@ extension VocabularyReads on VocabularyRepository {
           topicId: topicId,
           cefrLevel: cefrLevel,
           wordSearch: wordSearch,
+          partOfSpeech: partOfSpeech,
           force: force,
         )
       : Stream.fromFuture(
@@ -88,6 +91,7 @@ extension VocabularyReads on VocabularyRepository {
             topicId: topicId,
             cefrLevel: cefrLevel,
             wordSearch: wordSearch,
+            partOfSpeech: partOfSpeech,
           ),
         );
   Stream<Result<VocabularyWord>> watchWord(int id, {bool force = false}) =>

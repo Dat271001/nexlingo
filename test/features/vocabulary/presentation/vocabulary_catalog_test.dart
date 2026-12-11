@@ -440,6 +440,7 @@ class _Repository extends VocabularyFakeRepository {
     int? topicId,
     CefrLevel? cefrLevel,
     String? wordSearch,
+    String? partOfSpeech,
   }) =>
       pending?.future ??
       super.getWords(
@@ -448,5 +449,6 @@ class _Repository extends VocabularyFakeRepository {
         topicId: topicId,
         cefrLevel: cefrLevel,
         wordSearch: wordSearch,
+        partOfSpeech: partOfSpeech,
       );
 }
