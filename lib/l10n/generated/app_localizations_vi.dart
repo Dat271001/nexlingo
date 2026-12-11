@@ -6714,4 +6714,25 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get tutorLocation => 'Vị trí';
+
+  @override
+  String vocabPartOfSpeech(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'NOUN': 'Danh từ',
+      'VERB': 'Động từ',
+      'MODAL_VERB': 'Động từ khuyết thiếu',
+      'PHRASAL_VERB': 'Cụm động từ',
+      'ADJECTIVE': 'Tính từ',
+      'ADVERB': 'Trạng từ',
+      'PRONOUN': 'Đại từ',
+      'PREPOSITION': 'Giới từ',
+      'CONJUNCTION': 'Liên từ',
+      'DETERMINER': 'Từ hạn định',
+      'INTERJECTION': 'Thán từ',
+      'NUMERAL': 'Số từ',
+      'PHRASE': 'Cụm từ',
+      'other': '',
+    });
+    return '$_temp0';
+  }
 }

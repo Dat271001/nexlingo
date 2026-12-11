@@ -1,5 +1,7 @@
 import 'package:json_annotation/json_annotation.dart';
 
+import 'vocabulary_word_metadata.dart';
+
 part 'vocabulary_dtos.g.dart';
 
 // json_serializable otherwise truncates fractional numbers when reading ints.
@@ -114,6 +116,8 @@ final class VocabularyWordDto {
     this.id,
     this.topic,
     this.word,
+    this.partsOfSpeech = const [],
+    this.attribution = const {},
     this.ipaTranscription,
     this.cefrLevel,
     this.definitionVi,
@@ -130,6 +134,13 @@ final class VocabularyWordDto {
   final int? id;
   final VocabularyTopicBriefDto? topic;
   final String? word;
+  @JsonKey(
+    readValue: readVocabularyPartsOfSpeech,
+    fromJson: parseVocabularyPartsOfSpeech,
+  )
+  final List<String> partsOfSpeech;
+  @JsonKey(fromJson: parseVocabularyAttribution)
+  final Map<String, String> attribution;
   final String? ipaTranscription;
   final String? cefrLevel;
   final String? definitionVi;
@@ -298,6 +309,8 @@ final class VocabularyDueWordDto {
     this.nextReviewAt,
     this.vocabularyId,
     this.word,
+    this.partsOfSpeech = const [],
+    this.attribution = const {},
     this.ipaTranscription,
     this.definitionVi,
     this.imageUrl,
@@ -313,6 +326,13 @@ final class VocabularyDueWordDto {
   final String? nextReviewAt;
   final int? vocabularyId;
   final String? word;
+  @JsonKey(
+    readValue: readVocabularyPartsOfSpeech,
+    fromJson: parseVocabularyPartsOfSpeech,
+  )
+  final List<String> partsOfSpeech;
+  @JsonKey(fromJson: parseVocabularyAttribution)
+  final Map<String, String> attribution;
   final String? ipaTranscription;
   final String? definitionVi;
   final String? imageUrl;

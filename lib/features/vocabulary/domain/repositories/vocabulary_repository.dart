@@ -16,6 +16,7 @@ abstract interface class VocabularyRepository {
     int? topicId,
     CefrLevel? cefrLevel,
     String? wordSearch,
+    String? partOfSpeech,
   });
 
   Future<Result<VocabularyWord>> getWord(int id);

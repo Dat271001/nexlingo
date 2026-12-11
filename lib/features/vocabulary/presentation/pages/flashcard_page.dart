@@ -208,6 +208,7 @@ final class _FlashcardPageState extends State<FlashcardPage> {
           child: FlashcardView(
             word: word.word,
             ipa: word.ipaTranscription,
+            partsOfSpeech: word.partsOfSpeech,
             imageUrl: word.imageUrl,
             showImage: false,
             definition: word.definitionVi,

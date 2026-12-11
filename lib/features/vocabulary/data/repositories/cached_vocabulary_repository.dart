@@ -59,9 +59,17 @@ final class CachedVocabularyRepository implements VocabularyReadRepository {
     int? topicId,
     CefrLevel? cefrLevel,
     String? wordSearch,
+    String? partOfSpeech,
     bool force = false,
   }) => _cache.read(
-    CacheKeys.words(page, size, topicId, cefrLevel?.name, wordSearch),
+    CacheKeys.words(
+      page,
+      size,
+      topicId,
+      cefrLevel?.name,
+      wordSearch,
+      partOfSpeech: partOfSpeech,
+    ),
     CachePolicies.vocabulary,
     () => _remote.getWords(
       page: page,
@@ -69,6 +77,7 @@ final class CachedVocabularyRepository implements VocabularyReadRepository {
       topicId: topicId,
       cefrLevel: cefrLevel,
       wordSearch: wordSearch,
+      partOfSpeech: partOfSpeech,
     ),
     force: force,
   );
@@ -129,12 +138,14 @@ final class CachedVocabularyRepository implements VocabularyReadRepository {
     int? topicId,
     CefrLevel? cefrLevel,
     String? wordSearch,
+    String? partOfSpeech,
   }) => watchWords(
     page: page,
     size: size,
     topicId: topicId,
     cefrLevel: cefrLevel,
     wordSearch: wordSearch,
+    partOfSpeech: partOfSpeech,
   ).first;
   @override
   Future<Result<VocabularyWord>> getWord(int id) => watchWord(id).first;

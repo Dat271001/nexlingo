@@ -72,6 +72,42 @@ void main() {
   tearDown(() => dio.close());
 
   test(
+    'ordered word types and attribution reach domain for detail and list',
+    () async {
+      final word = <String, dynamic>{
+        'id': 4,
+        'word': 'run',
+        'partsOfSpeech': ['VERB', 'NOUN', 'UNKNOWN'],
+        'attribution': {'partOfSpeech': 'EDITOR'},
+      };
+      response = {'success': true, 'data': word};
+      final detail = (await repository.getWord(4)).dataOrNull!;
+      expect(detail.partsOfSpeech, ['VERB', 'NOUN']);
+      expect(detail.attribution['partOfSpeech'], 'EDITOR');
+      response = {
+        'success': true,
+        'data': _page([word]),
+      };
+      final list = (await repository.getWords()).dataOrNull!;
+      expect(list.items.single.partsOfSpeech, detail.partsOfSpeech);
+      expect(list.items.single.attribution, detail.attribution);
+    },
+  );
+
+  for (final code in ['VERB', 'PHRASAL_VERB', 'MODAL_VERB']) {
+    test('filter sends exact singular partOfSpeech=$code', () async {
+      response = {'success': true, 'data': _page([])};
+      await repository.getWords(partOfSpeech: code);
+      expect(requests.single.queryParameters['partOfSpeech'], code);
+      expect(
+        requests.single.queryParameters.containsKey('partsOfSpeech'),
+        false,
+      );
+      expect(requests, hasLength(1));
+    });
+  }
+
+  test(
     '404/8005 maps missing progress without inventing an initialization write',
     () async {
       failure = DioExceptionType.badResponse;
@@ -278,6 +314,8 @@ void main() {
             {
               'vocabularyId': 4,
               'word': 'tea',
+              'partsOfSpeech': ['NOUN', 'VERB'],
+              'attribution': {'partOfSpeech': 'EDITOR'},
               'progressId': 9,
               'status': 'REVIEWING',
               'nextReviewAt': '2026-09-11T10:00:00Z',
@@ -293,6 +331,11 @@ void main() {
       final result = await repository.getDueReviews();
       expect(result.dataOrNull!.dueCount, 5);
       expect(result.dataOrNull!.items.single.id, 4);
+      expect(result.dataOrNull!.items.single.partsOfSpeech, ['NOUN', 'VERB']);
+      expect(
+        result.dataOrNull!.items.single.attribution['partOfSpeech'],
+        'EDITOR',
+      );
       expect(
         result.dataOrNull!.items.single.progress!.status,
         VocabularyStatus.reviewing,

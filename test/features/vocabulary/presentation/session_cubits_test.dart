@@ -60,6 +60,7 @@ class FakeRepository extends Fake implements VocabularyRepository {
     int? topicId,
     CefrLevel? cefrLevel,
     String? wordSearch,
+    String? partOfSpeech,
   }) async => const Result.success(
     VocabPage(items: words, page: 0, totalPages: 1, totalElements: 4),
   );

@@ -1,5 +1,6 @@
 import '../domain/entities/vocabulary_models.dart';
 import '../domain/entities/word_round.dart';
+import 'dto/vocabulary_word_metadata.dart';
 
 // Dedicated to the new contract: response pages are ONE-based, unlike the
 // legacy catalog. Keep server wall-clock dates unchanged for VN display.
@@ -105,6 +106,10 @@ abstract final class WordRoundMapper {
         return PlayableWord(
           id: integer(w['vocabularyId'], min: 1),
           word: text(w['word']),
+          partsOfSpeech: parseVocabularyPartsOfSpeech(
+            readVocabularyPartsOfSpeech(w, 'partsOfSpeech'),
+          ),
+          attribution: parseVocabularyAttribution(w['attribution']),
           status: status,
           imageUrl: optionalText(w['imageUrl']),
           lastScore: score(w['lastScore']),

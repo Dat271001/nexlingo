@@ -108,6 +108,7 @@ class _VocabularyApi implements VocabularyApi {
     int? topicId,
     String? cefrLevel,
     String? wordSearch,
+    String? partOfSpeech,
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{
@@ -116,6 +117,7 @@ class _VocabularyApi implements VocabularyApi {
       r'topicId': topicId,
       r'cefrLevel': cefrLevel,
       r'wordSearch': wordSearch,
+      r'partOfSpeech': partOfSpeech,
     };
     queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
