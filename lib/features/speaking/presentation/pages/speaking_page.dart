@@ -353,6 +353,17 @@ final class _SpeakingPageState extends State<SpeakingPage>
     if (action != _SpeakingExitAction.leave) return;
     FocusManager.instance.primaryFocus?.unfocus();
     if (active) {
+      if (session.canDiscardUntouchedSession) {
+        _leavePromptOpen = true;
+        try {
+          // The existing End contract cancels a greeting-only session without
+          // grading it. Pending learner input still follows explicit recovery.
+          await session.endSession(discardUntouched: true);
+        } finally {
+          _leavePromptOpen = false;
+        }
+        if (!mounted || !identical(session, _session) || _leaving) return;
+      }
       _returnToSelection();
       return;
     }

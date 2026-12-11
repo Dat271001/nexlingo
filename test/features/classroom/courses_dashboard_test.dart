@@ -676,6 +676,11 @@ void main() {
         of: find.widgetWithText(CourseSectionHeading, 'Enrolled courses'),
         matching: find.byType(TextButton),
       );
+      final dashboard = tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position;
+      dashboard.jumpTo(0);
+      await tester.pumpAndSettle();
       await tester.ensureVisible(seeAll);
       await tester.tap(seeAll);
       await tester.pumpAndSettle();
@@ -820,6 +825,8 @@ void main() {
       await tester.tap(seeAll);
       await tester.pumpAndSettle();
       expect(fake.catalogPages, [0, 0]);
+      await tester.scrollUntilVisible(find.text('Load more'), 300);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Load more'));
       await tester.pumpAndSettle();
       expect(fake.catalogPages, [0, 0, 1]);

@@ -33,6 +33,55 @@ void main() {
     await repo.dispose();
   });
 
+  test(
+    'untouched cancellation frees the next scenario without a conflict',
+    () async {
+      await cubit.initialize();
+      await cubit.start(1);
+      repo.endResult = Result.success(
+        testSession([]).replace(status: SpeakingSessionStatus.cancelled),
+      );
+      await cubit.endSession();
+      expect(cubit.state.session, isNull);
+      expect(cubit.state.resumeCandidate, isNull);
+      expect(journal.entry, isNull);
+      await cubit.start(2);
+      expect(repo.starts.map((entry) => entry.$1), [1, 2]);
+    },
+  );
+
+  test(
+    'suspended and disposed owners cannot start a new conversation',
+    () async {
+      await cubit.initialize();
+      await cubit.suspend();
+      await cubit.start(1);
+      await cubit.close();
+      await cubit.start(2);
+      expect(repo.starts, isEmpty);
+    },
+  );
+
+  test('untouched exit ignores a late report refresh', () async {
+    await cubit.initialize();
+    await cubit.start(1);
+    repo.reportPending = Completer();
+    final refresh = cubit.reconcile();
+    await _tick();
+    expect(cubit.canEnd, false);
+    expect(cubit.canDiscardUntouchedSession, true);
+    repo.endResult = Result.success(
+      testSession([]).replace(status: SpeakingSessionStatus.cancelled),
+    );
+    await cubit.endSession(discardUntouched: true);
+    expect(cubit.state.session, isNull);
+    repo.reportPending!.complete(Result.success(testSession([testTurn()])));
+    await refresh;
+    expect(cubit.state.session, isNull);
+    expect(journal.entry, isNull);
+    expect(repo.ends, [42]);
+  });
+
   test('backend End immediately removes the ongoing candidate', () async {
     repo.snapshot = testSession([
       testTurn(),
@@ -43,6 +92,7 @@ void main() {
     await cubit.initialize();
     await cubit.resumeSpeakingSession(42);
     expect(cubit.state.resumeCandidate?.sessionId, 42);
+    expect(cubit.canDiscardUntouchedSession, false);
     final reads = repo.activeCalls;
     await cubit.endSession();
     expect(cubit.state.session?.status, SpeakingSessionStatus.evaluating);
